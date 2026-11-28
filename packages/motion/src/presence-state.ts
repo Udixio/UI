@@ -38,9 +38,9 @@ export function writePhase(
 
 /** The hold an exit places on its element: `inert`, set now or once focus leaves it. */
 export interface InertHold {
-  /** Set `inert` now and end the wait for focus: the exit has ended. */
+  /** Set `inert` now and end the wait for focus: the exit has ended. Does nothing once the hold is released. */
   settle(): void;
-  /** End the wait and remove the `inert` this hold set; an `inert` the author set stays. */
+  /** End the wait and remove the `inert` this hold set; an `inert` the author set stays. Terminal: the hold ignores any later `settle` or `release`. */
   release(): void;
 }
 
@@ -62,6 +62,8 @@ export function holdInert(
   development: boolean,
 ): InertHold {
   let ownsInert = false;
+  // Set by `release`: the hold is over, and its methods do nothing from then on.
+  let released = false;
   // Set while the hold waits for focus to leave the element: calling it stops the wait.
   let stopWaiting: (() => void) | undefined;
 
@@ -98,8 +100,12 @@ export function holdInert(
   }
 
   return {
-    settle: setInert,
+    settle() {
+      if (!released) setInert();
+    },
     release() {
+      if (released) return;
+      released = true;
       stopWaiting?.();
       stopWaiting = undefined;
       if (!ownsInert) return;

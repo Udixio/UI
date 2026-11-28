@@ -145,6 +145,7 @@ export const RESERVED_TRIGGER_WORDS: readonly string[] = [
   'scale',
   'enter',
   'exit',
+  'paused',
 ];
 
 /** The prefixes a trigger name may not start with: each built-in name and `-` (the space of its options), the state names, and the prefixes of the CSS variables. */

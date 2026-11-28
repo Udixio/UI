@@ -38,6 +38,11 @@ describe('defineTrigger', () => {
     expect(() => defineTrigger(word, state())).toThrow(TypeError);
   });
 
+  it('reserves paused, the word of data-motion-paused', () => {
+    expect(RESERVED_TRIGGER_WORDS).toContain('paused');
+    expect(() => defineTrigger('paused', state())).toThrow(TypeError);
+  });
+
   it.each(RESERVED_TRIGGER_PREFIXES)(
     'throws on a name that starts with the reserved prefix %s',
     (prefix) => {
