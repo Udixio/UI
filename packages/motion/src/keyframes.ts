@@ -1,4 +1,4 @@
-import type { AxisBase } from './axis-base.js';
+import { parseAxisBase, type AxisBase } from './axis-base.js';
 
 /**
  * One keyframe: CSS values by camelCase property name (`borderRadius`) or custom property (`--x`). A number is unitless
@@ -198,6 +198,63 @@ export function channelsOf(
       for (const channel of channelsOfKey(key)) channels.add(channel);
   }
   return channels;
+}
+
+/**
+ * The keys of a frame that write one channel: `translate` writes `x` and `y`, `scale` writes `scaleX` and `scaleY`, and any other
+ * key writes its own channel. A `null` writes nothing.
+ * @param frame - The keyframe.
+ * @param channel - The channel.
+ * @returns The keys of the frame that write the channel.
+ */
+export function keysOfChannel(
+  frame: StyleKeyframe,
+  channel: Channel,
+): string[] {
+  return writtenEntries(frame)
+    .map(([key]) => key)
+    .filter((key) => channelsOfKey(key).includes(channel));
+}
+
+/**
+ * The part of a frame that writes one channel, as a frame of its own: `translate` and `scale` are split into their axes, so that the
+ * part of `x` is an `x` value. Empty when the frame does not write the channel.
+ * @param frame - The keyframe.
+ * @param channel - The channel.
+ * @returns A keyframe holding the channel's value only.
+ */
+export function channelFrame(
+  frame: StyleKeyframe,
+  channel: Channel,
+): StyleKeyframe {
+  const part: StyleKeyframe = {};
+  for (const [key, value] of writtenEntries(frame)) {
+    if (!channelsOfKey(key).includes(channel)) continue;
+    if (key === 'translate') {
+      const axes = parseAxisBase(
+        typeof value === 'number' ? `${value}px` : value,
+        'none',
+      );
+      part[channel] = channel === 'x' ? axes.x : axes.y;
+    } else if (key === 'scale') {
+      const axes = parseAxisBase('none', String(value));
+      part[channel] = channel === 'scaleX' ? axes.scaleX : axes.scaleY;
+    } else part[key] = value;
+  }
+  return part;
+}
+
+/**
+ * The channels a frame clears: those its `null` keys name, which keep nothing. `channelsOf` ignores them.
+ * @param frame - The keyframe.
+ * @returns The channels of its `null` keys.
+ */
+export function clearedChannelsOf(frame: StyleKeyframe): ReadonlySet<Channel> {
+  return new Set(
+    Object.entries(frame)
+      .filter(([key, value]) => value === null && !NOT_READ.has(key))
+      .flatMap(([key]) => channelsOfKey(key)),
+  );
 }
 
 /** The CSS property a channel writes: `x` and `y` write `translate`, `scaleX` and `scaleY` write `scale`, any other is its own. */

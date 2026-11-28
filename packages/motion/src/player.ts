@@ -171,7 +171,7 @@ function resolveAll(
 }
 
 /** The values the element shows now for the given keys, read before any animation of the play is created. */
-function valuesNow(
+export function valuesNow(
   element: MotionElement,
   keys: readonly string[],
 ): Record<string, string> {

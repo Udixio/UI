@@ -40,7 +40,7 @@ function scaleOf(element: Element): number {
 /** The vertical translation of an element now, in px: the second value of its computed `translate`; `none` is 0. */
 function translateYOf(element: Element): number {
   const value = getComputedStyle(element).translate;
-  return value === 'none' ? 0 : parseFloat(value.split(' ')[1]);
+  return value === 'none' ? 0 : parseFloat(value.split(' ')[1] ?? '0');
 }
 
 /** The horizontal translation of an element now, in px: the first value of its computed `translate`; `none` is 0. */
@@ -118,6 +118,24 @@ describe('the registry of claims, in the browser', () => {
     style.dataset.claimsTest = '';
     style.textContent = css;
     document.head.append(style);
+  }
+
+  /** Reads an element's horizontal translation at each frame, and a twin's in the same frames: the reference of `expectNoJump`. */
+  async function readXWithTwin(
+    element: HTMLElement,
+    twin: HTMLElement,
+    frames: number,
+  ) {
+    const twinValues: number[] = [];
+    const samples = await sampleFrames(() => {
+      twinValues.push(translateXOf(twin));
+      return translateXOf(element);
+    }, frames);
+    const reference: Sample[] = samples.map((sample, index) => ({
+      t: sample.t,
+      value: twinValues[index],
+    }));
+    return { samples, reference };
   }
 
   /** Reads a value at each frame, with the number of animations on the element at that frame. */
@@ -1087,5 +1105,257 @@ describe('the registry of claims, in the browser', () => {
         top: true,
       },
     ]);
+  });
+
+  it('a kept frame holds only what its last keyframe names: a hover over the other axis releases to both', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const first = [{ y: 20 }];
+    expect(
+      await claims.play(EVENT, first, eventPlanOf(first), 'keep').handle
+        .finished,
+    ).toBe('finished');
+    const hover = claims.hold(HOVER, [{ y: 30 }], planOf([{ y: 30 }]));
+    expect(await hover.handle.finished).toBe('finished');
+    expect(translateYOf(element)).toBeCloseTo(30, 3);
+
+    const second = [{ x: 100 }];
+    expect(
+      await claims.play(EVENT, second, eventPlanOf(second), 'keep').handle
+        .finished,
+    ).toBe('finished');
+    expect(await hover.release().finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+    expect(translateYOf(element)).toBeCloseTo(20, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+  });
+
+  it('a play that a release interrupts keeps its keep as data, and the release gives the channel back to it', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const frames = [{ x: 100 }];
+    const kept = claims.play(EVENT, frames, eventPlanOf(frames, 4), 'keep');
+    kept.handle.pause();
+    kept.handle.seek(kept.handle.duration * 0.4);
+    const other = [{ x: 20 }];
+    const released = claims.play(EVENT, other, eventPlanOf(other), 'release');
+    expect(await kept.handle.finished).toBe('cancelled');
+    expect(await released.handle.finished).toBe('finished');
+    const { samples, counts } = await readFrames(element, 10, () =>
+      translateXOf(element),
+    );
+    for (const sample of samples) expect(sample.value).toBeCloseTo(100, 3);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(1);
+    expect(claims.claims()).toEqual([
+      { channel: 'x', level: CLAIM_LEVELS.kept, source: 'event', top: true },
+    ]);
+  });
+
+  it('a partial cover does not settle a play: the property it still plays runs to its end, and the covered keep is data', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const plan: TimingPlan = {
+      groups: [
+        {
+          channels: new Set(['opacity']),
+          timing: { duration: 600, easing: 'linear' },
+        },
+        {
+          channels: new Set(['x']),
+          timing: { duration: 600, easing: 'linear' },
+        },
+      ],
+      delay: 0,
+      scale: 1,
+    };
+    const frames = [{ opacity: 0.5, x: 40 }];
+    const played = claims.play(EVENT, frames, plan, 'keep');
+    let settled = false;
+    void played.handle.finished.then(() => {
+      settled = true;
+    });
+    const exitFrames = [{ x: 0 }];
+    const exit = claims.play(
+      PRESENCE,
+      exitFrames,
+      eventPlanOf(exitFrames),
+      'hold',
+    );
+    await sampleFrames(() => 0, 3);
+    expect(settled).toBe(false);
+    expect(await played.handle.finished).toBe('finished');
+    expect(parseFloat(getComputedStyle(element).opacity)).toBeCloseTo(0.5, 3);
+    expect(translateXOf(element)).toBeCloseTo(0, 3);
+
+    // The covered keep was data: when the exit lets go, the channel shows the value it kept.
+    exit.handle.cancel();
+    expect(translateXOf(element)).toBeCloseTo(40, 3);
+    expect(await exit.handle.finished).toBe('finished');
+  });
+
+  it('an exit over a kept frame keeps the kept value at every frame, with no jump', async () => {
+    const element = mount();
+    const twin = mount();
+    const kept = [{ x: 100 }];
+    for (const target of [element, twin])
+      await claimsOf(target).play(EVENT, kept, eventPlanOf(kept), 'keep').handle
+        .finished;
+    const frames = [{ opacity: 0 }];
+    const exit = claimsOf(element).play(
+      PRESENCE,
+      frames,
+      eventPlanOf(frames),
+      'hold',
+    );
+    const { samples, reference } = await readXWithTwin(
+      element,
+      twin,
+      framesFor(exit.handle.duration),
+    );
+    expectNoJump(samples, 'px', reference);
+    expect(await exit.handle.finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+  });
+
+  it('an exit whose earlier keyframe names a channel its last keyframe leaves out ends on the frame under it, with no jump', async () => {
+    const element = mount();
+    const twin = mount();
+    const kept = [{ x: 100 }];
+    for (const target of [element, twin])
+      await claimsOf(target).play(EVENT, kept, eventPlanOf(kept), 'keep').handle
+        .finished;
+    const frames: StyleKeyframe[] = [{ x: 100 }, { opacity: 0 }];
+    const exit = claimsOf(element).play(
+      PRESENCE,
+      frames,
+      eventPlanOf(frames),
+      'hold',
+    );
+    const { samples, reference } = await readXWithTwin(
+      element,
+      twin,
+      framesFor(exit.handle.duration),
+    );
+    expectNoJump(samples, 'px', reference);
+    expect(await exit.handle.finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+  });
+
+  it('a property the first keyframe leaves out starts from the value shown, under a hold', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const hover = claims.hold(
+      HOVER,
+      [{ opacity: 0.5 }],
+      planOf([{ opacity: 0.5 }]),
+    );
+    expect(await hover.handle.finished).toBe('finished');
+    const frames: StyleKeyframe[] = [{ x: 50 }, { x: 80, opacity: 0 }];
+    const played = claims.play(EVENT, frames, eventPlanOf(frames), 'keep');
+    played.handle.pause();
+    played.handle.seek(0);
+    expect(parseFloat(getComputedStyle(element).opacity)).toBeCloseTo(0.5, 3);
+    played.handle.play();
+    expect(await played.handle.finished).toBe('finished');
+    // The hover is still on top of the kept opacity, which shows once the hover is released.
+    expect(parseFloat(getComputedStyle(element).opacity)).toBeCloseTo(0.5, 3);
+    expect(await hover.release().finished).toBe('finished');
+    expect(parseFloat(getComputedStyle(element).opacity)).toBeCloseTo(0, 3);
+  });
+
+  it("forget cancels the claims of an owner and removes its kept frames, and leaves the other owner's", async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const ownerY = {};
+    const ownerX = {};
+    const y = [{ y: 20 }];
+    await claims.play({ ...EVENT, owner: ownerY }, y, eventPlanOf(y), 'keep')
+      .handle.finished;
+    const x = [{ x: 100 }];
+    await claims.play({ ...EVENT, owner: ownerX }, x, eventPlanOf(x), 'keep')
+      .handle.finished;
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+
+    claims.forget(ownerX);
+    expect(translateXOf(element)).toBeCloseTo(0, 3);
+    expect(translateYOf(element)).toBeCloseTo(20, 3);
+    expect(claims.claims()).toEqual([
+      { channel: 'y', level: CLAIM_LEVELS.kept, source: 'event', top: true },
+    ]);
+  });
+
+  it('a later keep on a channel by another owner takes that kept frame over', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const ownerA = {};
+    const ownerB = {};
+    const first = [{ x: 100 }];
+    await claims.play(
+      { ...EVENT, owner: ownerA },
+      first,
+      eventPlanOf(first),
+      'keep',
+    ).handle.finished;
+    const second = [{ x: 20 }];
+    await claims.play(
+      { ...EVENT, owner: ownerB },
+      second,
+      eventPlanOf(second),
+      'keep',
+    ).handle.finished;
+    expect(translateXOf(element)).toBeCloseTo(20, 3);
+
+    claims.forget(ownerA);
+    expect(translateXOf(element)).toBeCloseTo(20, 3);
+    claims.forget(ownerB);
+    expect(translateXOf(element)).toBeCloseTo(0, 3);
+    expect(claims.claims()).toEqual([]);
+  });
+
+  it("a null in the last keyframe of a keep removes that channel's kept frame at its end, and leaves the others", async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const kept = [{ y: 20 }];
+    await claims.play(EVENT, kept, eventPlanOf(kept), 'keep').handle.finished;
+    const frames = [{ x: 100 }, { x: null }];
+    const played = claims.play(EVENT, frames, eventPlanOf(frames), 'keep');
+    expect(await played.handle.finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(0, 3);
+    expect(translateYOf(element)).toBeCloseTo(20, 3);
+    expect(claims.claims()).toEqual([
+      { channel: 'y', level: CLAIM_LEVELS.kept, source: 'event', top: true },
+    ]);
+  });
+
+  it('a play whose only mention of a channel is null removes its kept frame at once, with no transition', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const kept = [{ x: 100 }];
+    await claims.play(EVENT, kept, eventPlanOf(kept), 'keep').handle.finished;
+    const cleared = [{ x: null }];
+    const played = claims.play(EVENT, cleared, eventPlanOf(cleared), 'keep');
+    expect(translateXOf(element)).toBeCloseTo(0, 3);
+    expect(element.getAnimations()).toHaveLength(0);
+    expect(claims.claims()).toEqual([]);
+    expect(await played.handle.finished).toBe('finished');
+  });
+
+  it('forget rebuilds the hold above the kept frame it removes', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const hover = claims.hold(HOVER, [{ x: 30 }], planOf([{ x: 30 }]));
+    expect(await hover.handle.finished).toBe('finished');
+    const owner = {};
+    const kept = [{ y: 20 }];
+    await claims.play({ ...EVENT, owner }, kept, eventPlanOf(kept), 'keep')
+      .handle.finished;
+    expect(translateXOf(element)).toBeCloseTo(30, 3);
+    expect(translateYOf(element)).toBeCloseTo(20, 3);
+
+    claims.forget(owner);
+    expect(translateXOf(element)).toBeCloseTo(30, 3);
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(topSourcesOf(claims)).toEqual(['hover']);
   });
 });
