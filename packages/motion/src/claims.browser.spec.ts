@@ -1358,4 +1358,116 @@ describe('the registry of claims, in the browser', () => {
     expect(element.getAnimations()).toHaveLength(1);
     expect(topSourcesOf(claims)).toEqual(['hover']);
   });
+
+  it('removing a kept frame reads its axis again: the hold above keeps what is under it at once, with no transition', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const ownerA = {};
+    const a = [{ y: 20 }];
+    await claims.play({ ...EVENT, owner: ownerA }, a, eventPlanOf(a), 'keep')
+      .handle.finished;
+    const b = [{ x: 100 }];
+    await claims.play(EVENT, b, eventPlanOf(b), 'keep').handle.finished;
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+    expect(translateYOf(element)).toBeCloseTo(20, 3);
+
+    claims.forget(ownerA);
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.style.translate).toBe('');
+  });
+
+  it('a null that removes a kept frame rebuilds the hold above it the same way', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const a = [{ y: 20 }];
+    await claims.play(EVENT, a, eventPlanOf(a), 'keep').handle.finished;
+    const b = [{ x: 100 }];
+    await claims.play(EVENT, b, eventPlanOf(b), 'keep').handle.finished;
+    expect(translateYOf(element)).toBeCloseTo(20, 3);
+
+    const cleared = [{ y: null }];
+    const played = claims.play(EVENT, cleared, eventPlanOf(cleared), 'keep');
+    expect(await played.handle.finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.style.translate).toBe('');
+  });
+
+  it('a hover over both kept frames returns to what is under it, once the removed axis is read again', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const ownerA = {};
+    const a = [{ y: 20 }];
+    await claims.play({ ...EVENT, owner: ownerA }, a, eventPlanOf(a), 'keep')
+      .handle.finished;
+    const b = [{ x: 100 }];
+    await claims.play(EVENT, b, eventPlanOf(b), 'keep').handle.finished;
+    const hover = claims.hold(HOVER, [{ x: 30 }], planOf([{ x: 30 }]));
+    expect(await hover.handle.finished).toBe('finished');
+    expect(translateYOf(element)).toBeCloseTo(20, 3);
+
+    claims.forget(ownerA);
+    expect(translateXOf(element)).toBeCloseTo(30, 3);
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
+
+    expect(await hover.release().finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
+  });
+
+  it('a transition that runs while its kept frame is removed finishes, and its hold reads the axis again', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const ownerA = {};
+    const a = [{ y: 20 }];
+    await claims.play({ ...EVENT, owner: ownerA }, a, eventPlanOf(a), 'keep')
+      .handle.finished;
+    const hover = claims.hold(HOVER, [{ x: 30 }], planOf([{ x: 30 }]));
+
+    claims.forget(ownerA);
+    expect(await hover.handle.finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(30, 3);
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+  });
+
+  it('an event playing over a kept frame that is removed reads the axis again at its end, and keeps its own value', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const ownerA = {};
+    const a = [{ y: 20 }];
+    await claims.play({ ...EVENT, owner: ownerA }, a, eventPlanOf(a), 'keep')
+      .handle.finished;
+    const b = [{ x: 100 }];
+    const playing = claims.play(EVENT, b, eventPlanOf(b), 'keep');
+
+    claims.forget(ownerA);
+    expect(await playing.handle.finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+  });
+
+  it('a hold at once over a stale transition reads the axis first, and holds what is under it in the same task', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const ownerA = {};
+    const a = [{ y: 20 }];
+    await claims.play({ ...EVENT, owner: ownerA }, a, eventPlanOf(a), 'keep')
+      .handle.finished;
+    const hover = claims.hold(HOVER, [{ x: 30 }], planOf([{ x: 30 }]));
+
+    claims.forget(ownerA);
+    const press = claims.hold(PRESS, [{ x: 50 }], planOf([{ x: 50 }]), {
+      atOnce: ['x'],
+    });
+    expect(translateXOf(element)).toBeCloseTo(50, 3);
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(await hover.handle.finished).toBe('cancelled');
+    expect(await press.handle.finished).toBe('finished');
+  });
 });
