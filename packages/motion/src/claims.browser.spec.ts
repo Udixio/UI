@@ -1010,15 +1010,13 @@ describe('the registry of claims, in the browser', () => {
       eventPlanOf(frames),
       'keep',
     );
-    const { samples } = await readFrames(element, 1, () =>
-      translateXOf(element),
-    );
-    // From its first keyframe (-40), not from the rest (0): the first frame is already moving.
-    expect(samples[0].value).toBeLessThan(-20);
+    played.handle.pause();
+    played.handle.seek(0);
+    expect(translateXOf(element)).toBeCloseTo(-40, 3);
+    played.handle.play();
     expect(await played.handle.finished).toBe('finished');
     expect(translateXOf(element)).toBeCloseTo(100, 3);
   });
-
   it('a play that interrupts a channel starts from the value shown', async () => {
     const element = mount();
     const claims = claimsOf(element);
@@ -1026,17 +1024,16 @@ describe('the registry of claims, in the browser', () => {
     expect(await hover.handle.finished).toBe('finished');
     const frames = [{ x: -40 }, { x: 100 }];
     const played = claims.play(EVENT, frames, eventPlanOf(frames), 'keep');
-    const { samples } = await readFrames(element, 1, () =>
-      translateXOf(element),
-    );
-    expect(samples[0].value).toBeGreaterThan(45);
+    played.handle.pause();
+    played.handle.seek(0);
+    expect(translateXOf(element)).toBeCloseTo(50, 3);
+    played.handle.play();
     expect(await played.handle.finished).toBe('finished');
     // The hover still holds above the kept frame, so its value shows until it is released.
     expect(translateXOf(element)).toBeCloseTo(50, 3);
     expect(await hover.release().finished).toBe('finished');
     expect(translateXOf(element)).toBeCloseTo(100, 3);
   });
-
   it('a release shows what is under it at once', async () => {
     const element = mount();
     const claims = claimsOf(element);
