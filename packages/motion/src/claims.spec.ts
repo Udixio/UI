@@ -5,7 +5,6 @@ import {
   compareClaims,
   handBackAim,
 } from './claims.js';
-import type { TimingPlan } from './timing-plan.js';
 
 /** Every level of the model. */
 const LEVELS = Object.values(CLAIM_LEVELS);
@@ -92,13 +91,6 @@ describe('the verbs not implemented yet', () => {
   // The verbs throw before they read the element, so no element is needed.
   const registry = claimsOf({} as HTMLElement);
   const source = { level: CLAIM_LEVELS.event, name: 'event' };
-  const plan: TimingPlan = { groups: [], delay: 0, scale: 1 };
-
-  it('play names itself', () => {
-    expect(() => registry.play(source, [{ x: 1 }], plan, 'release')).toThrow(
-      'claims.play is not implemented yet',
-    );
-  });
 
   it('drive names itself', () => {
     expect(() => registry.drive(source, [{ x: 1 }], null)).toThrow(
