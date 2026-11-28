@@ -17,6 +17,7 @@ import {
   sampleFrames,
   type Sample,
 } from './test-utils/no-jump.js';
+import { claimExternally } from './claim-bridge.js';
 
 /** The length of a frame, which sizes the sampling of a test; the reads themselves follow requestAnimationFrame. */
 const FRAME_MS = 16;
@@ -29,6 +30,23 @@ const EVENT: ClaimSource = { level: CLAIM_LEVELS.event, name: 'event' };
 const PRESENCE: ClaimSource = {
   level: CLAIM_LEVELS.presence,
   name: 'presence',
+};
+/** The scroll timeline constructor: the DOM typings of this build do not declare it. */
+type ScrollTimelineConstructor = new (options: {
+  source: Element;
+  axis: 'block' | 'inline';
+}) => AnimationTimeline;
+const ScrollTimelineOf = window as unknown as {
+  ScrollTimeline: ScrollTimelineConstructor;
+};
+/** A driver of the scroll: the registry sees it at the level of a driver. */
+const SCROLL: ClaimSource = { level: CLAIM_LEVELS.driver, name: 'scroll' };
+/** A legacy binding that loops, at the level of a driver. */
+const LOOP: ClaimSource = { level: CLAIM_LEVELS.driver, name: 'legacy:loop' };
+/** A legacy binding that emphasises, at the level of an event. */
+const EMPHASIS: ClaimSource = {
+  level: CLAIM_LEVELS.event,
+  name: 'legacy:emphasize',
 };
 
 /** The scale an element shows now: `none` is the neutral 1. */
@@ -1487,5 +1505,345 @@ describe('the registry of claims, in the browser', () => {
     const samples = await sampleFrames(() => translateYOf(element), 20);
     for (const sample of samples) expect(sample.value).toBeCloseTo(0, 3);
     expect(translateXOf(element)).toBeCloseTo(100, 3);
+  });
+
+  it('a driver is sought by its progress, with nothing inline, and stops with its claim', () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const driver = claims.drive(SCROLL, [{ x: 0 }, { x: 100 }], null);
+    driver.seek(0.5);
+    expect(translateXOf(element)).toBeCloseTo(50, 0);
+    driver.seek(0.25);
+    expect(translateXOf(element)).toBeCloseTo(25, 0);
+    expect(element.style.getPropertyValue('translate')).toBe('');
+    const animations = element.getAnimations();
+    expect(animations).toHaveLength(1);
+    expect(animations[0].playState).toBe('paused');
+
+    driver.stop();
+    expect(element.getAnimations()).toHaveLength(0);
+    driver.seek(0.5);
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('a driver on a scroll timeline moves with the scroll of its container', async () => {
+    const scroller = document.createElement('div');
+    scroller.setAttribute(
+      'style',
+      'position: fixed; top: 0; left: 0; width: 300px; height: 100px; overflow: auto;',
+    );
+    const element = document.createElement('div');
+    element.setAttribute('style', 'width: 200px; height: 120px;');
+    const spacer = document.createElement('div');
+    spacer.setAttribute('style', 'height: 1000px;');
+    scroller.append(element, spacer);
+    document.body.append(scroller);
+    mounted.push(scroller, element);
+
+    const timeline = new ScrollTimelineOf.ScrollTimeline({
+      source: scroller,
+      axis: 'block',
+    });
+    const driver = claimsOf(element).drive(
+      SCROLL,
+      [{ y: 0 }, { y: 100 }],
+      timeline,
+    );
+    expect(element.getAnimations()[0].timeline).toBe(timeline);
+
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    scroller.scrollTop = max / 2;
+    await sampleFrames(() => 0, 2);
+    expect(translateYOf(element)).toBeCloseTo(50, 0);
+    scroller.scrollTop = max;
+    await sampleFrames(() => 0, 2);
+    expect(translateYOf(element)).toBeCloseTo(100, 0);
+
+    driver.stop();
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('a hold above a driver is created again, in the same task, when a driver animation is created under it', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const first = claims.drive(SCROLL, [{ scale: 1 }, { scale: 2 }], null);
+    first.seek(0.5);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+
+    const second = claims.drive(SCROLL, [{ scale: 1 }, { scale: 3 }], null);
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    second.seek(0.5);
+    const { samples } = await readFrames(element, 20);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1.04, 3);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(1);
+
+    second.stop();
+    first.stop();
+    await held.release().finished;
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('a driver that stops shows the kept frame under it at once', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const kept = [{ x: 100 }];
+    await claims.play(EVENT, kept, eventPlanOf(kept), 'keep').handle.finished;
+    const driver = claims.drive(SCROLL, [{ x: 0 }, { x: 40 }], null);
+    driver.seek(0.5);
+    expect(translateXOf(element)).toBeCloseTo(20, 0);
+
+    driver.stop();
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+    const { samples } = await readFrames(element, 10, () =>
+      translateXOf(element),
+    );
+    for (const sample of samples) expect(sample.value).toBeCloseTo(100, 3);
+    const animations = element.getAnimations();
+    expect(animations).toHaveLength(1);
+    expect(animations[0].replaceState).toBe('persisted');
+    expect(element.style.getPropertyValue('translate')).toBe('');
+  });
+
+  it('a hand-back to a driver ends on its live value, and the driver goes on', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const driver = claims.drive(SCROLL, [{ y: 0 }, { y: 40 }], null);
+    driver.seek(0.5);
+    const hover = claims.hold(HOVER, [{ y: -10 }], planOf([{ y: -10 }]));
+    expect(await hover.handle.finished).toBe('finished');
+    expect(translateYOf(element)).toBeCloseTo(-10, 3);
+
+    expect(await hover.release().finished).toBe('finished');
+    expect(translateYOf(element)).toBeCloseTo(20, 0);
+    expect(element.getAnimations()).toHaveLength(1);
+    driver.seek(0.75);
+    expect(translateYOf(element)).toBeCloseTo(30, 0);
+
+    driver.stop();
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('an external claim above a hold cancels nothing, and the hold shows again when the external ends', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    const [hold] = element.getAnimations();
+    expect(hold.replaceState).toBe('persisted');
+
+    const legacy = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const release = claimExternally(element, EMPHASIS, ['scale'], () => [
+      legacy,
+    ]);
+    expect(element.getAnimations()).toContain(hold);
+    expect(hold.replaceState).toBe('persisted');
+    expect(
+      claims.claims().find((view) => view.source === 'legacy:emphasize')?.top,
+    ).toBe(true);
+
+    legacy.cancel();
+    const { samples } = await readFrames(element, 20);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1.04, 3);
+    expect(element.getAnimations()).toContain(hold);
+    release();
+  });
+
+  it('a hold above a running legacy animation is created again, in the same task, when that animation is created again', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const first = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const releaseFirst = claimExternally(element, LOOP, ['scale'], () => [
+      first,
+    ]);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    const before = await readFrames(element, 20);
+    for (const sample of before.samples)
+      expect(sample.value).toBeCloseTo(1.04, 3);
+
+    first.cancel();
+    releaseFirst();
+    const second = element.animate([{ scale: 1 }, { scale: 3 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const releaseSecond = claimExternally(element, LOOP, ['scale'], () => [
+      second,
+    ]);
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(1);
+    const after = await readFrames(element, 20);
+    for (const sample of after.samples)
+      expect(sample.value).toBeCloseTo(1.04, 3);
+
+    releaseSecond();
+    second.cancel();
+  });
+
+  it('a legacy claim covers both axes of its property, and a covered state shows when the claim ends', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const release = claimExternally(element, EMPHASIS, ['translate']);
+    const hover = claims.hold(HOVER, [{ x: 30 }], planOf([{ x: 30 }]));
+    const covered = await readFrames(element, 10, () => translateXOf(element));
+    expect(covered.counts.every((count) => count === 0)).toBe(true);
+    for (const sample of covered.samples)
+      expect(sample.value).toBeCloseTo(0, 3);
+    expect(claims.claims().find((view) => view.source === 'hover')?.top).toBe(
+      false,
+    );
+
+    release();
+    const shown = await readFrames(element, framesFor(1000), () =>
+      translateXOf(element),
+    );
+    expect(shown.samples[shown.samples.length - 1].value).toBeCloseTo(30, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.getAnimations()[0].replaceState).toBe('persisted');
+    await hover.release().finished;
+  });
+
+  it('settle finishes the transitions of the given channels, and leaves the others running', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const scale = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    const opacity = claims.hold(
+      PRESS,
+      [{ opacity: 0.5 }],
+      planOf([{ opacity: 0.5 }]),
+    );
+    claims.settle(['scaleX', 'scaleY']);
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    expect(
+      element
+        .getAnimations()
+        .some((animation) => animation.playState === 'running'),
+    ).toBe(true);
+
+    expect(await scale.handle.finished).toBe('finished');
+    expect(await opacity.handle.finished).toBe('finished');
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(2);
+  });
+
+  it('a hold cancelled from outside cancels its claim, and nothing is created again', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const claims = claimsOf(element);
+      const held = claims.hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      expect(await held.handle.finished).toBe('finished');
+      const [hold] = element.getAnimations();
+      hold.cancel();
+
+      const { samples, counts } = await readFrames(element, 5);
+      for (const sample of samples) expect(sample.value).toBeCloseTo(1, 3);
+      expect(counts.every((count) => count === 0)).toBe(true);
+      expect(
+        claims.claims().filter((view) => view.source === 'hover'),
+      ).toHaveLength(0);
+      held.release();
+      expect(element.getAnimations()).toHaveLength(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'an animation of hover was cancelled from outside the registry',
+        ),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('a transition cancelled from outside cancels its claim, and is reported once per element', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const claims = claimsOf(element);
+      const held = claims.hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      const [transition] = element.getAnimations();
+      expect(transition.playState).toBe('running');
+      transition.cancel();
+      expect(await held.handle.finished).toBe('cancelled');
+      expect(claims.claims()).toHaveLength(0);
+      await readFrames(element, 3);
+      expect(element.getAnimations()).toHaveLength(0);
+      held.release();
+
+      const again = claims.hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      const [second] = element.getAnimations();
+      second.cancel();
+      expect(await again.handle.finished).toBe('cancelled');
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('was cancelled from outside the registry'),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('a hand-back to a legacy inline value ends on that value, with its end keyframe left out', async () => {
+    const element = mount('scale: 1.1;');
+    const claims = claimsOf(element);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+
+    expect(await held.release().finished).toBe('finished');
+    expect(scaleOf(element)).toBeCloseTo(1.1, 3);
+    expect(element.style.getPropertyValue('scale')).toBe('1.1');
+    expect(element.getAnimations()).toHaveLength(0);
   });
 });

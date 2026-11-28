@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CLAIM_LEVELS,
-  claimsOf,
-  compareClaims,
-  handBackAim,
-} from './claims.js';
+import { CLAIM_LEVELS, compareClaims, handBackAim } from './claims.js';
 
 /** Every level of the model. */
 const LEVELS = Object.values(CLAIM_LEVELS);
@@ -84,29 +79,5 @@ describe('the aim of a hand-back', () => {
     ];
     expect(handBackAim(under)).toBe('running');
     expect(handBackAim([...under].reverse())).toBe('running');
-  });
-});
-
-describe('the verbs not implemented yet', () => {
-  // The verbs throw before they read the element, so no element is needed.
-  const registry = claimsOf({} as HTMLElement);
-  const source = { level: CLAIM_LEVELS.event, name: 'event' };
-
-  it('drive names itself', () => {
-    expect(() => registry.drive(source, [{ x: 1 }], null)).toThrow(
-      'claims.drive is not implemented yet',
-    );
-  });
-
-  it('external names itself', () => {
-    expect(() => registry.external(source, ['x'])).toThrow(
-      'claims.external is not implemented yet',
-    );
-  });
-
-  it('settle names itself', () => {
-    expect(() => registry.settle(['x'])).toThrow(
-      'claims.settle is not implemented yet',
-    );
   });
 });

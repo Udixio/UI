@@ -93,17 +93,29 @@ function inlineHold(
  * removes them.
  * @param element - The element to hold.
  * @param keyframe - The WAAPI keyframe to hold, as `toWaapiKeyframes` writes it.
- * @returns What cancels the hold.
+ * @param onLost - Told when something other than `cancel` cancels the hold, such as a script of the page.
+ * @returns What cancels the hold: its own `cancel` does not tell `onLost`.
  */
 export function holdKeyframe(
   element: MotionElement,
   keyframe: Keyframe,
+  onLost?: () => void,
 ): { cancel(): void } {
   const held = heldKeyframe(keyframe);
   if (!canAnimate(element)) return inlineHold(element, held);
   const animation = element.animate([held], { duration: 0, fill: 'forwards' });
   animation.persist();
-  return { cancel: () => animation.cancel() };
+  let ours = false;
+  if (onLost !== undefined)
+    animation.addEventListener('cancel', () => {
+      if (!ours) onLost();
+    });
+  return {
+    cancel: () => {
+      ours = true;
+      animation.cancel();
+    },
+  };
 }
 
 /** The handle of one WAAPI animation of a play, with the delay and the duration the plan gives it. Its `finished` never rejects. */
