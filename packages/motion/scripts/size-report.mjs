@@ -4,7 +4,8 @@
  * they are the ceilings that `size-limit` enforces, and this report is what the bundles weigh.
  *
  * - Entries: `size-limit --json`, the tool and the bundle of the budget check, gzipped at level 9. Each figure is one
- *   entry alone: its own code and the shared code it imports, so the figures of entries that share code overlap.
+ *   entry alone: its own code and the shared code it imports, so the figures of entries that share code overlap. The
+ *   `engine` figure is the one exception: the files it adds to the core, gzipped one by one (see .size-limit.mjs).
  * - Adapters: every module of the motion part of an adapter (lib/motion, and for React the useMotion* hooks of
  *   lib/hooks), bundled with esbuild (ESM, minified, tree-shaken) with `@udixio/*`, `react`, `@angular/*` and `svelte`
  *   external, gzipped at level 9. They are measured on the TypeScript source: Angular's decorators and Svelte's runes are
