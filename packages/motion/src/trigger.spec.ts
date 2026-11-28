@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest';
+import { CLAIM_LEVELS } from './claims.js';
+import {
+  BUILT_IN_TRIGGERS,
+  DEFINED_TRIGGER_FACTS,
+  RESERVED_TRIGGER_PREFIXES,
+  RESERVED_TRIGGER_WORDS,
+  defineTrigger,
+  onTriggerDefined,
+  resolveTrigger,
+  type Trigger,
+} from './trigger.js';
+
+/** The registry of defined triggers, which `trigger.ts` keeps on `globalThis`. */
+const REGISTRY = Symbol.for('udixio.motion.triggers.preview.1');
+
+/** A state trigger that sets nothing: these tests check names and registration, not behaviour. */
+const state = (): Trigger => ({ contract: 'state', watch: () => () => {} });
+
+describe('defineTrigger', () => {
+  it('returns its name', () => {
+    expect(defineTrigger('named-state', state())).toBe('named-state');
+  });
+
+  it.each(['myState', '-a', 'a_b'])(
+    'throws on a name that is not kebab-case: %s',
+    (name) => {
+      expect(() => defineTrigger(name, state())).toThrow(TypeError);
+    },
+  );
+
+  it('throws on a name that is taken', () => {
+    defineTrigger('taken-state', state());
+    expect(() => defineTrigger('taken-state', state())).toThrow(TypeError);
+  });
+
+  it.each(RESERVED_TRIGGER_WORDS)('throws on the reserved word %s', (word) => {
+    expect(() => defineTrigger(word, state())).toThrow(TypeError);
+  });
+
+  it.each(RESERVED_TRIGGER_PREFIXES)(
+    'throws on a name that starts with the reserved prefix %s',
+    (prefix) => {
+      expect(() => defineTrigger(`${prefix}x`, state())).toThrow(TypeError);
+    },
+  );
+
+  it.each(['hover-x', 'state-open', 'duration-x', 'axis-x'])(
+    'throws on the reserved name %s',
+    (name) => {
+      expect(() => defineTrigger(name, state())).toThrow(TypeError);
+    },
+  );
+
+  it('accepts names that only begin like a reserved word', () => {
+    expect(defineTrigger('stateful', state())).toBe('stateful');
+    expect(defineTrigger('pressure', state())).toBe('pressure');
+  });
+
+  it('throws on a contract outside the three', () => {
+    const gesture = {
+      contract: 'gesture',
+      watch: () => () => {},
+    } as unknown as Trigger;
+    expect(() => defineTrigger('gesture-state', gesture)).toThrow(TypeError);
+  });
+
+  it('keeps the trigger in the registry shared through globalThis', () => {
+    const trigger = state();
+    defineTrigger('shared-state', trigger);
+    const registry = (
+      globalThis as unknown as Record<symbol, Map<string, Trigger>>
+    )[REGISTRY];
+    expect(registry.get('shared-state')).toBe(trigger);
+    expect(resolveTrigger('shared-state')).toBe(trigger);
+  });
+
+  it('reports the name to each listener until it unsubscribes', () => {
+    const heard: string[] = [];
+    const stop = onTriggerDefined((name) => heard.push(name));
+    defineTrigger('listened-state', state());
+    stop();
+    defineTrigger('unheard-state', state());
+    expect(heard).toEqual(['listened-state']);
+  });
+
+  it('resolves no built-in trigger', () => {
+    expect(resolveTrigger('hover')).toBeUndefined();
+  });
+});
+
+describe('the built-in triggers', () => {
+  it('BUILT_IN_TRIGGERS has the facts of the spec table', () => {
+    expect(BUILT_IN_TRIGGERS).toEqual({
+      presence: {
+        contract: 'event',
+        level: 9,
+        options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus'],
+        reduced: 'fade',
+        module: 'core',
+      },
+      hover: {
+        contract: 'state',
+        level: 5,
+        options: [],
+        reduced: 'end',
+        module: 'states',
+      },
+      press: {
+        contract: 'state',
+        level: 7,
+        options: [],
+        reduced: 'end',
+        module: 'states',
+      },
+      scroll: {
+        contract: 'driver',
+        level: 3,
+        options: ['track', 'container', 'range', 'axis'],
+        reduced: 'none',
+        module: 'drivers',
+      },
+      manual: {
+        contract: 'event',
+        level: 8,
+        options: ['atEnd'],
+        reduced: 'end',
+        module: 'core',
+      },
+    });
+  });
+
+  it('takes the levels of the claims, built-in and defined alike', () => {
+    expect(BUILT_IN_TRIGGERS.presence.level).toBe(CLAIM_LEVELS.presence);
+    expect(BUILT_IN_TRIGGERS.hover.level).toBe(CLAIM_LEVELS.hover);
+    expect(BUILT_IN_TRIGGERS.press.level).toBe(CLAIM_LEVELS.press);
+    expect(BUILT_IN_TRIGGERS.scroll.level).toBe(CLAIM_LEVELS.driver);
+    expect(BUILT_IN_TRIGGERS.manual.level).toBe(CLAIM_LEVELS.event);
+    expect(DEFINED_TRIGGER_FACTS).toEqual({
+      event: { level: CLAIM_LEVELS.event, reduced: 'none' },
+      state: { level: CLAIM_LEVELS.state, reduced: 'end' },
+      driver: { level: CLAIM_LEVELS.driver, reduced: 'none' },
+    });
+  });
+});

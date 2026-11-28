@@ -16,7 +16,7 @@ import {
 import { continuousModule, loadContinuous, loadText, textModule, type ContinuousApi } from './feature-loader.js';
 import type { LayoutTracking } from './layout.js';
 import { flushLayoutAround, layoutEngine, loadLayoutEngine } from './layout-loader.js';
-import { moveFocusTo } from './focus.js';
+import { holdInert, type InertHold } from './presence-state.js';
 import { playedSpec } from './named-motion.js';
 import { NAME_PATTERN } from './manifest.js';
 import { pinOutOfFlow } from './pin.js';
@@ -116,8 +116,6 @@ const LAYOUT_ON_SVG = 'A layout motion applies to an HTML element, not to an SVG
 /** The refusal of a spec without a verb by the old entry points, which names the one that takes it. */
 const VERBLESS_REFUSED = 'motion() needs a spec with a verb; attach(element, { presence: … }) takes this one';
 
-/** The elements reported in development for an exit that holds focus with no restoreFocus outside them: once per element. */
-const reportedFocus = new WeakSet<Element>();
 /** The elements reported in development for a play() that plays nothing: once per element. */
 const reportedPlays = new WeakSet<Element>();
 
@@ -825,9 +823,8 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
   let present = verb === 'emphasize' || options.present !== false;
   let handle: MotionHandle | null = null;
   let outcome: Promise<Outcome> = Promise.resolve('finished');
-  let ownsInert = false;
-  // Set while an exit that starts with focus inside waits for focus to leave the element: calling it stops the wait.
-  let stopWaiting: (() => void) | undefined;
+  // Set while the element exits: its hold sets `inert` (or waits for focus to leave the element), and releasing it ends that.
+  let exitHold: InertHold | undefined;
   // Set while an out-of-flow exit takes the element out of the flow: calling it puts the element back.
   let unpin: (() => void) | undefined;
   let destroyed = false;
@@ -846,18 +843,15 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     outcome = next.finished.then(result => {
       if (result !== 'finished' || handle !== next) return result;
       if (arriving) host.setAttribute('data-motion-presence', 'present');
-      else if (!present) setInert();
+      else if (!present) exitHold?.settle();
       return result;
     });
     return outcome;
   }
 
   function releaseInert() {
-    stopWaiting?.();
-    stopWaiting = undefined;
-    if (!ownsInert) return;
-    host.removeAttribute('inert');
-    ownsInert = false;
+    exitHold?.release();
+    exitHold = undefined;
   }
 
   /** Put the element back into the flow, if an out-of-flow exit took it out: its neighbours make room again. */
@@ -868,39 +862,11 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     if (isHtmlElement(target)) flushLayoutAround(target);
   }
 
-  /** Sets inert unless the author set it, and ends the wait for focus to leave the element if one runs. */
-  function setInert() {
-    stopWaiting?.();
-    stopWaiting = undefined;
-    if (host.hasAttribute('inert')) return;
-    host.setAttribute('inert', '');
-    ownsInert = true;
-  }
-
-  /**
-   * An exit that starts with focus inside the element keeps it focusable: inert is set once focus leaves it, or when the exit
-   * ends. Without a restore target outside the element, development reports it once per element.
-   */
-  function waitForFocusToLeave() {
-    if (development && !reportedFocus.has(host)) {
-      reportedFocus.add(host);
-      console.warn(
-        '[@udixio/motion] A presence exit started with focus inside the element and no restoreFocus outside it: the element stays focusable until focus leaves it. Pass restoreFocus to move focus where it belongs.',
-      );
-    }
-    const onFocusOut = (event: Event) => {
-      if (!host.contains((event as FocusEvent).relatedTarget as Node | null)) setInert();
-    };
-    host.addEventListener('focusout', onFocusOut);
-    stopWaiting = () => host.removeEventListener('focusout', onFocusOut);
-  }
-
-  function markExiting() {
+  /** Mark the element exiting and hold it: its focus moves first, then `inert` is set, now or once focus leaves it. */
+  function markExiting(restoreFocus?: BindOptions['restoreFocus']) {
+    exitHold = holdInert(host, restoreFocus, development);
     present = false;
     host.setAttribute('data-motion-presence', 'exiting');
-    if (host.hasAttribute('inert')) return;
-    if (host.matches(':focus-within')) waitForFocusToLeave();
-    else setInert();
   }
 
   /** Play the presence motion `active`: at once, or in the cascade of its definition when it staggers. */
@@ -936,12 +902,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
   }
 
   function exit(active: Readonly<KeyframedSpec>): Promise<Outcome> {
-    // Focus held inside moves to the restore target before the element goes inert, so inert never takes it from the element. A
-    // target that cannot take focus gets tabindex -1 for the move only.
-    const { restoreFocus } = options;
-    const to = host.matches(':focus-within') && (typeof restoreFocus === 'function' ? restoreFocus() : restoreFocus);
-    if (to) moveFocusTo(to);
-    markExiting();
+    markExiting(options.restoreFocus);
     // An out-of-flow exit takes the element out of the flow now, so that its neighbours close the gap as it fades.
     if (active.exit === 'out-of-flow' && isHtmlElement(target) && !runtime.policy.reduced && unpin === undefined) {
       unpin = pinOutOfFlow(target);

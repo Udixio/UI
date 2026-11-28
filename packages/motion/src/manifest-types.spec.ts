@@ -5,6 +5,7 @@ import { motionManifest, type MotionDocument } from './manifest.js';
 import type { VisualFrame } from './contract.js';
 import type { Verb, SpringRef, ReducedRender } from './motion-spec.js';
 import type { SequenceStep } from './sequence.js';
+import { defineTrigger } from './trigger.js';
 it('derives public domains and visual fields from the manifest', () => {
   expectTypeOf<Verb>().toEqualTypeOf<
     (typeof motionManifest.domains.verbs)[number]
@@ -98,6 +99,21 @@ it('types a motion without a verb, and refuses on it the options of the old mode
     const none: MotionFrames = [];
     void first;
     void none;
+  };
+  void typed;
+});
+
+it('types the three trigger contracts, and refuses a contract outside them and a state that takes a progress', () => {
+  // Type-checked only: defining a trigger writes the registry, and each refused form would throw at run time.
+  const typed = (): void => {
+    const name = defineTrigger('my-state', { contract: 'state', watch: (element, set) => { set(true); return () => {}; } });
+    expectTypeOf(name).toEqualTypeOf<'my-state'>();
+    defineTrigger('my-event', { contract: 'event', watch: (element, fire) => { fire(); return () => {}; } });
+    defineTrigger('my-driver', { contract: 'driver', watch: (element, set) => { set(0.5); return () => {}; } });
+    // @ts-expect-error a contract outside the three
+    defineTrigger('my-gesture', { contract: 'gesture', watch: () => () => {} });
+    // @ts-expect-error a state is set with a boolean, not a progress
+    defineTrigger('my-progress', { contract: 'state', watch: (element, set: (progress: number) => void) => { set(0.5); return () => {}; } });
   };
   void typed;
 });

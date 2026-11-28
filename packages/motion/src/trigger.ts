@@ -1,0 +1,237 @@
+import type { MotionElement } from './contract.js';
+import { NAME_PATTERN } from './manifest.js';
+import type { ReducedForm } from './reduced-form.js';
+
+/** A trigger on the event contract: each occurrence plays its motion once. */
+export interface EventTrigger<O = unknown> {
+  readonly contract: 'event';
+  /**
+   * Call `fire` on each occurrence.
+   * @returns The function that stops watching.
+   */
+  watch(element: MotionElement, fire: () => void, options: O): () => void;
+}
+
+/** A trigger on the state contract: while its state is active, the motion holds. */
+export interface StateTrigger<O = unknown> {
+  readonly contract: 'state';
+  /**
+   * Call `set` with `true` when the state starts and `false` when it stops.
+   * @returns The function that stops watching.
+   */
+  watch(
+    element: MotionElement,
+    set: (active: boolean) => void,
+    options: O,
+  ): () => void;
+}
+
+/** A trigger on the driver contract: the motion is held at the progress it gives, from 0 to 1. */
+export interface DriverTrigger<O = unknown> {
+  readonly contract: 'driver';
+  /**
+   * The timeline the browser runs the progress on, where it has one.
+   * @returns The timeline, or null when `watch` measures the progress itself.
+   */
+  timeline?(element: MotionElement, options: O): AnimationTimeline | null;
+  /**
+   * Call `set` with the progress, from 0 to 1, as it changes.
+   * @returns The function that stops watching.
+   */
+  watch(
+    element: MotionElement,
+    set: (progress: number) => void,
+    options: O,
+  ): () => void;
+}
+
+/** A trigger of any of the three contracts. */
+export type Trigger = EventTrigger | StateTrigger | DriverTrigger;
+
+/** What the registry knows of a built-in trigger: its contract, its level in the claims, its options and its reduced form. */
+export interface TriggerFacts {
+  /** The contract the trigger is written on. */
+  readonly contract: Trigger['contract'];
+  /** Its level in the claims. */
+  readonly level: number;
+  /** The names of the options it takes. */
+  readonly options: readonly string[];
+  /** The reduced form used when the author gives none. */
+  readonly reduced: ReducedForm;
+  /** The module that holds it: `core`, or an entry loaded on first use. */
+  readonly module: 'core' | 'states' | 'drivers';
+}
+
+/** The built-in triggers with their contract, level, options and default reduced form. */
+export const BUILT_IN_TRIGGERS: Readonly<Record<string, TriggerFacts>> = {
+  presence: {
+    contract: 'event',
+    level: 9,
+    options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus'],
+    reduced: 'fade',
+    module: 'core',
+  },
+  hover: {
+    contract: 'state',
+    level: 5,
+    options: [],
+    reduced: 'end',
+    module: 'states',
+  },
+  press: {
+    contract: 'state',
+    level: 7,
+    options: [],
+    reduced: 'end',
+    module: 'states',
+  },
+  scroll: {
+    contract: 'driver',
+    level: 3,
+    options: ['track', 'container', 'range', 'axis'],
+    reduced: 'none',
+    module: 'drivers',
+  },
+  manual: {
+    contract: 'event',
+    level: 8,
+    options: ['atEnd'],
+    reduced: 'end',
+    module: 'core',
+  },
+};
+
+/** The level and the default reduced form of a defined trigger, by its contract. */
+export const DEFINED_TRIGGER_FACTS: Readonly<
+  Record<Trigger['contract'], { level: number; reduced: ReducedForm }>
+> = {
+  event: { level: 8, reduced: 'none' },
+  state: { level: 4, reduced: 'end' },
+  driver: { level: 3, reduced: 'none' },
+};
+
+/** The built-in trigger names of the model. They are reserved even where `BUILT_IN_TRIGGERS` lists no facts for them yet. */
+const BUILT_IN_NAMES = [
+  'presence',
+  'change',
+  'in-view',
+  'hover',
+  'focus',
+  'press',
+  'scroll',
+  'pointer',
+  'loop',
+  'layout',
+  'manual',
+] as const;
+
+/** The words a trigger name may not be: the built-in names, the words the package writes after `data-motion-`, and the words of its CSS variables. */
+export const RESERVED_TRIGGER_WORDS: readonly string[] = [
+  ...BUILT_IN_NAMES,
+  'value',
+  'gesture',
+  'step',
+  'box',
+  'phase',
+  'policy',
+  'scope',
+  'shared',
+  'stagger',
+  'split',
+  'state',
+  'states',
+  'restore-focus',
+  'dragging',
+  'scale',
+  'enter',
+  'exit',
+];
+
+/** The prefixes a trigger name may not start with: each built-in name and `-` (the space of its options), the state names, and the prefixes of the CSS variables. */
+export const RESERVED_TRIGGER_PREFIXES: readonly string[] = [
+  ...BUILT_IN_NAMES.map((name) => `${name}-`),
+  'state-',
+  'axis-',
+  'duration-',
+  'easing-',
+  'spring-',
+  'distance-',
+  'stagger-',
+  'value-',
+];
+
+const TRIGGERS = Symbol.for('udixio.motion.triggers.preview.1');
+const TRIGGER_LISTENERS = Symbol.for(
+  'udixio.motion.trigger-listeners.preview.1',
+);
+const CONTRACTS: readonly string[] = ['event', 'state', 'driver'];
+
+type Listener = (name: string) => void;
+
+/** Registries live on globalThis so that every copy of the package shares them. */
+const shared = globalThis as unknown as Record<symbol, unknown>;
+
+function definitions(): Map<string, Trigger> {
+  shared[TRIGGERS] ??= new Map<string, Trigger>();
+  return shared[TRIGGERS] as Map<string, Trigger>;
+}
+
+function listeners(): Set<Listener> {
+  shared[TRIGGER_LISTENERS] ??= new Set<Listener>();
+  return shared[TRIGGER_LISTENERS] as Set<Listener>;
+}
+
+/**
+ * Throw a `TypeError` when `name` cannot name a trigger: not kebab-case, reserved, or already defined.
+ * @param name - The name to check.
+ */
+function assertTriggerName(name: string): void {
+  if (!NAME_PATTERN.test(name))
+    throw new TypeError(`Trigger name "${name}" must be kebab-case`);
+  if (
+    RESERVED_TRIGGER_WORDS.includes(name) ||
+    RESERVED_TRIGGER_PREFIXES.some((prefix) => name.startsWith(prefix))
+  )
+    throw new TypeError(`Trigger name "${name}" is reserved`);
+  if (definitions().has(name))
+    throw new TypeError(`Trigger name "${name}" is already defined`);
+}
+
+/**
+ * Define a trigger under a name. The name becomes an attribute (`data-motion-<name>`) and a CSS variable (`--udx-motion-<name>`),
+ * which is why it is checked. Each listener of `onTriggerDefined` then hears the name.
+ * @param name - The name of the trigger.
+ * @param trigger - The trigger, on one of the three contracts.
+ * @returns The name, with its literal type.
+ */
+export function defineTrigger<N extends string>(name: N, trigger: Trigger): N {
+  assertTriggerName(name);
+  if (!CONTRACTS.includes(trigger.contract))
+    throw new TypeError(
+      `Trigger "${name}" has a contract outside ${CONTRACTS.join(', ')}`,
+    );
+  definitions().set(name, trigger);
+  for (const listener of listeners()) listener(name);
+  return name;
+}
+
+/**
+ * The trigger defined under a name. Built-in triggers are not in the registry: `attach` resolves them itself.
+ * @param name - The name to look up.
+ * @returns The trigger, or undefined when none is defined under the name.
+ */
+export function resolveTrigger(name: string): Trigger | undefined {
+  return definitions().get(name);
+}
+
+/**
+ * Call `listener` with the name of each trigger defined from now on.
+ * @param listener - Receives the name.
+ * @returns The function that unsubscribes it.
+ */
+export function onTriggerDefined(listener: Listener): () => void {
+  listeners().add(listener);
+  return () => {
+    listeners().delete(listener);
+  };
+}

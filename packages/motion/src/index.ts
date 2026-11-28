@@ -15,6 +15,8 @@ export type { DurationToken, EasingToken, CurveTiming, Timing, ResolvedCurve, Mo
 export type { Verb, SpringRef, ReducedRender } from './motion-spec.js';
 export { defineMotion, defineShared, assertMotionName, resolveMotion, onMotionDefined, validateMotionSpec, validateVerblessSpec, definedMotions, isPresenceVerb, isVerbless, kindOf, contentKeyOf, readMotion } from './define-motion.js';
 export type { MotionSpec, LegacySpec, VerblessSpec, MotionSource, MotionReading, UnreadMotion, MotionRef, MotionKind, MotionName, MotionRegistry } from './define-motion.js';
+export { defineTrigger, resolveTrigger, onTriggerDefined, BUILT_IN_TRIGGERS, DEFINED_TRIGGER_FACTS, RESERVED_TRIGGER_WORDS, RESERVED_TRIGGER_PREFIXES } from './trigger.js';
+export type { EventTrigger, StateTrigger, DriverTrigger, Trigger, TriggerFacts } from './trigger.js';
 export { resolveValue, onValueDefined } from './registries.js';
 export type { ValueSpec, ValueRef, ValueSource, ValueAxis, ValueFormat, ValueUnit } from './value.js';
 export { getMotionRuntime, retainMotionRuntime } from './runtime.js';
