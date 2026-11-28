@@ -1,0 +1,39 @@
+// The files of a build that an entry loads at once, read from the static imports of its chunks. The weight lines of
+// `.size-limit.mjs` and their tests use it: a lazy entry is not followed, and the hashed chunk names are read, not written.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * The relative specifiers a built ES module loads at once: its static imports and its re-exports.
+ * @param {string} code - The source of the module.
+ * @returns {string[]} The specifiers, as written.
+ */
+export function staticSpecifiers(code) {
+  const imports = [...code.matchAll(/^import\b[^;]*?["'](\.[^"']+)["']/gm)];
+  const reexports = [
+    ...code.matchAll(/^export\b[^;]*?\bfrom\s*["'](\.[^"']+)["']/gm),
+  ];
+  return [...imports, ...reexports].map((match) => match[1]);
+}
+
+/**
+ * The files of a build that an entry loads at once: the entry, then each chunk its static imports reach, and the chunks those
+ * reach, in the order they are met. A dynamic `import()` is not followed: a lazy entry is not loaded with the one that names it.
+ * @param {string} dir - The folder of the build.
+ * @param {string} entry - The file of the entry, as the build names it (`index.js`).
+ * @returns {string[]} The file names, the entry first.
+ */
+export function staticClosure(dir, entry) {
+  const files = [];
+  const queue = [entry];
+  while (queue.length > 0) {
+    const file = queue.shift();
+    if (files.includes(file)) continue;
+    files.push(file);
+    for (const specifier of staticSpecifiers(
+      readFileSync(join(dir, file), 'utf8'),
+    ))
+      queue.push(specifier.replace(/^\.\//, ''));
+  }
+  return files;
+}

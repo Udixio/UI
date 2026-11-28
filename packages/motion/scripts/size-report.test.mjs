@@ -5,7 +5,7 @@ import { ADAPTER_FILES, isStale, measure, reportPath } from './size-report.mjs';
 
 const committedText = readFileSync(reportPath, 'utf8');
 const committed = JSON.parse(committedText);
-const budgets = JSON.parse(readFileSync(new URL('../.size-limit.json', import.meta.url), 'utf8'));
+const budgets = (await import(new URL('../.size-limit.mjs', import.meta.url))).default;
 
 test('size-report.json measures every entry of the budgets, and the motion part of each adapter', () => {
   assert.deepEqual(Object.keys(committed.entries), budgets.map(({ name }) => name));

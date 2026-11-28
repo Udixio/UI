@@ -5,6 +5,7 @@ import { rollup } from 'rollup';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { staticClosure as closureOf } from './dist-closure.mjs';
 
 const root = new URL('../', import.meta.url);
 const pkg = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
@@ -201,7 +202,7 @@ test('motion CSS size budget accepts the artifact and rejects an oversized one',
   const { randomBytes } = await import('node:crypto');
   const dir = await mkdtemp(join(tmpdir(), 'motion-size-'));
   try {
-    const config = JSON.parse(await readFile(new URL('.size-limit.json', root), 'utf8'));
+    const config = (await import(new URL('.size-limit.mjs', root))).default;
     const check = config.find(item => item.name === 'motion-css');
     assert.ok(check);
     await writeFile(join(dir, '.size-limit.json'), JSON.stringify([check]));
@@ -635,9 +636,20 @@ test('importing the engine entry hands its functions to the main entry, which ex
   }
 });
 
-test('the core-new line measures the whole engine: it lists each export of the engine entry', async () => {
-  const limits = JSON.parse(await readFile(new URL('.size-limit.json', root), 'utf8'));
-  const { import: imports } = limits.find(({ name }) => name === 'core-new');
-  const listed = imports['dist/engine.js'].replace(/[{}]/g, '').split(',').map(name => name.trim()).sort();
-  assert.deepEqual(listed, Object.keys(await import('@udixio/motion/engine')).sort());
+test('the core-new line is the main entry as attach, defineMotion and getBinding, with the whole engine', async () => {
+  const limits = (await import(new URL('.size-limit.mjs', root))).default;
+  const { path: files, import: imports } = limits.find(({ name }) => name === 'core-new');
+  assert.deepEqual(files, ['dist/index.js', 'dist/engine.js']);
+  assert.deepEqual(imports, { 'dist/index.js': '{ attach, defineMotion, getBinding }', 'dist/engine.js': '*' });
+  const main = await import('@udixio/motion');
+  for (const name of ['attach', 'defineMotion', 'getBinding']) assert.ok(name in main, `the main entry does not export ${name}`);
+});
+
+test('the engine line counts the files the engine adds to the core, and no file the core loads', async () => {
+  const limits = (await import(new URL('.size-limit.mjs', root))).default;
+  const { path: files } = limits.find(({ name }) => name === 'engine');
+  const core = closureOf(fileURLToPath(new URL('dist/', root)), 'index.js');
+  assert.ok(files.includes('dist/engine.js'));
+  assert.ok(!core.includes('engine.js'), 'the core loads the engine statically');
+  for (const file of files) assert.ok(!core.includes(file.slice('dist/'.length)), `${file} is loaded by the core`);
 });

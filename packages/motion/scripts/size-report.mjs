@@ -1,6 +1,6 @@
 /**
  * Measures the weight of @udixio/motion and of the motion part of each adapter, and writes size-report.json: the file
- * the documentation prints (apps/doc/src/lib/motion-facts.ts reads it). The budgets of .size-limit.json are not measures:
+ * the documentation prints (apps/doc/src/lib/motion-facts.ts reads it). The budgets of .size-limit.mjs are not measures:
  * they are the ceilings that `size-limit` enforces, and this report is what the bundles weigh.
  *
  * - Entries: `size-limit --json`, the tool and the bundle of the budget check, gzipped at level 9. Each figure is one
