@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { animateStyle } from './animate.js';
 import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { planTiming, resolveWaapiTiming } from './timing-plan.js';
@@ -360,6 +361,32 @@ describe('the registry of claims, in the browser', () => {
       expect(element.style.getPropertyValue('scale')).toBe('');
     } finally {
       Element.prototype.animate = animate;
+    }
+  });
+
+  it('in development, a component that animates the same property is reported', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const component = animateStyle(
+        element,
+        { scale: 1.2 },
+        { timing: { duration: 1000, easing: 'linear' } },
+      );
+      claimsOf(element).hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'scale is animated by two sources: animateStyle and hover',
+        ),
+        element,
+      );
+      component.cancel();
+    } finally {
+      warn.mockRestore();
     }
   });
 });
