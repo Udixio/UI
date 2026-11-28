@@ -4,7 +4,7 @@
  *
  * The weights are measured by `packages/motion/scripts/size-report.mjs` and committed in `packages/motion/size-report.json`
  * (a node test fails when that file is stale). They are gzipped sizes of what the bundles weigh. The budgets of
- * `.size-limit.json` are ceilings, not measures, and are not printed.
+ * `.size-limit.mjs` are ceilings, not measures, and are not printed.
  *
  * The browsers are the oldest releases of browserslist's `defaults` query, the support rule of the package, and the first
  * release of each engine that has a feature the package falls back from. Every version below is cited where it is written.
@@ -73,7 +73,7 @@ export type EntryLoad = 'core' | 'auto' | 'import';
 export type MotionEntry = {
   /** The import path. */
   path: string;
-  /** Its name in `size-report.json` and `.size-limit.json`. */
+  /** Its name in `size-report.json` and `.size-limit.mjs`. */
   name: string;
   load: EntryLoad;
   /** The slugs of the needs it serves (`MOTION_NEEDS`). */
