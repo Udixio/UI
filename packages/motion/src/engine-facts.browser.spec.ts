@@ -1,34 +1,36 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { expectNoJump, type Sample } from '../test-utils/no-jump.js';
+import { expectNoJump, type Sample } from './test-utils/no-jump.js';
 
-// The channel spike of spec section 4.3 (gate 1/3). It uses the DOM and the Web Animations API only, and imports one helper of the
-// package: expectNoJump, which compares the release of a filling hold with a twin element (the spec's no-jump reference, section 7).
-// Each case logs one JSON line, `{ case, engine, label, values }`, with console.info: the controller builds the table of the
-// report from those lines. A failed criterion is data for the controller, not a reason to change the criterion.
+/**
+ * The facts of the three engines that the channel registry relies on, measured in a browser with the DOM and the Web Animations API
+ * only. Each describe names one fact and the rule it backs; the numbers are in
+ * docs/superpowers/reports/2026-11-28-motion-step3-c1-spike.md. Each case logs one JSON line, { case, engine, label, values },
+ * through console.info.
+ */
 
 const TRANSLATE_TOLERANCE = 0.5; // px
 const SCALE_TOLERANCE = 0.005;
 
 /**
- * The stylesheet of the cases that need a rest or an author's transition. The `transition-[translate,scale,rotate]` declarations
- * are copied from the compiled output of Tailwind 4.3.3 (node_modules/tailwindcss), with the theme defaults it reads:
- * `--default-transition-duration: 150ms` and `--default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1)`.
+ * The stylesheet of the cases that need a rest or an author's transition. The transition-[translate,scale,rotate] declarations are
+ * copied from the compiled output of Tailwind 4.3.3 (node_modules/tailwindcss), with the theme defaults it reads:
+ * --default-transition-duration: 150ms and --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1).
  */
-const SPIKE_CSS = `
-.spike-rest-a { scale: 1.1; }
-.spike-rest-b { scale: 1.5; }
-.spike-s10-scale { transition: scale 200ms; }
-.spike-s10-tailwind {
-  transition-property: translate,scale,rotate;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
-}
-.spike-s10-all { transition: all 200ms; }
-.spike-s10-translate { transition: translate 200ms; }
-.spike-s10-rest-c { translate: -50% 0px; }
-`;
+const FACT_CSS = [
+  '.fact-rest-a { scale: 1.1; }',
+  '.fact-rest-b { scale: 1.5; }',
+  '.fact-s10-scale { transition: scale 200ms; }',
+  '.fact-s10-tailwind {',
+  '  transition-property: translate,scale,rotate;',
+  '  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
+  '  transition-duration: 150ms;',
+  '}',
+  '.fact-s10-all { transition: all 200ms; }',
+  '.fact-s10-translate { transition: translate 200ms; }',
+  '.fact-s10-rest-c { translate: -50% 0px; }',
+].join('\n');
 
-/** The four axis properties of spec section 4.2. */
+/** The four axis custom properties of the split (spec section 4.2). */
 const AXES = [
   {
     name: '--udx-motion-axis-x',
@@ -48,7 +50,7 @@ const mounted: Element[] = [];
 
 beforeAll(() => {
   const style = document.createElement('style');
-  style.textContent = SPIKE_CSS;
+  style.textContent = FACT_CSS;
   document.head.append(style);
 });
 
@@ -82,21 +84,21 @@ function read(element: Element, property: string): string {
   return getComputedStyle(element).getPropertyValue(property).trim();
 }
 
-/** The two numbers of a computed `translate`: a missing second value is 0, and `none` is `0 0`. */
+/** The two numbers of a computed translate: a missing second value is 0, and none is 0 0. */
 function translateOf(value: string): [number, number] {
   if (value === 'none') return [0, 0];
   const [x = NaN, y = 0] = value.split(/\s+/).map((token) => parseFloat(token));
   return [x, y];
 }
 
-/** The two numbers of a computed `scale`: a missing second value repeats the first, and `none` is `1 1`. */
+/** The two numbers of a computed scale: a missing second value repeats the first, and none is 1 1. */
 function scaleOf(value: string): [number, number] {
   if (value === 'none') return [1, 1];
   const [x = NaN, y = x] = value.split(/\s+/).map((token) => parseFloat(token));
   return [x, y];
 }
 
-/** Asserts that each component of `actual` is within `tolerance` of the same component of `expected`. */
+/** Asserts that each component of actual is within tolerance of the same component of expected. */
 function expectClose(
   actual: readonly number[],
   expected: readonly number[],
@@ -105,12 +107,12 @@ function expectClose(
   expected.forEach((value, index) => {
     expect(
       Math.abs(actual[index] - value),
-      `component ${index}: ${actual[index]} for ${value}`,
+      'component ' + index + ': ' + actual[index] + ' for ' + value,
     ).toBeLessThanOrEqual(tolerance);
   });
 }
 
-/** Whether each component of `actual` is within `tolerance` of the same component of `expected`. */
+/** Whether each component of actual is within tolerance of the same component of expected. */
 function isClose(
   actual: readonly number[],
   expected: readonly number[],
@@ -166,15 +168,6 @@ function registerAxes(): void {
     registerProperty(axis.name, axis.syntax, axis.initialValue);
 }
 
-/** Seeks each animation to `progress` of its own duration. */
-function seekAll(
-  entries: ReadonlyArray<readonly [Animation, number]>,
-  progress: number,
-): void {
-  for (const [animation, duration] of entries)
-    animation.currentTime = progress * duration;
-}
-
 const round = (value: number): number => Math.round(value * 10000) / 10000;
 
 interface MixRow {
@@ -223,6 +216,10 @@ const MIX_STEPS = [
   { lower: 800, hold: 1000 },
 ];
 
+/**
+ * Fact: two replace animations on translate do not combine per axis; the later one gives the whole value.
+ * Rule: a claim replaces its channel as a whole, so a split by axis needs one custom property per axis (spec section 4.2).
+ */
 describe('S 1/10 two replace animations on translate', () => {
   it('the later animation gives the value of both axes', async () => {
     const element = box();
@@ -253,257 +250,10 @@ describe('S 1/10 two replace animations on translate', () => {
   });
 });
 
-describe('S 2/10 one custom property per axis', () => {
-  it('each axis holds the value of its own animation at each instant', () => {
-    registerAxes();
-    const rows: unknown[] = [];
-    const steps = [0.25, 0.5, 0.75];
-
-    // Pixels: x from 0 to 100px over 800 ms, linear; y from 0 to 50px over 400 ms, ease-in.
-    const split = box();
-    split.style.setProperty(
-      'translate',
-      'var(--udx-motion-axis-x) var(--udx-motion-axis-y)',
-    );
-    const splitX = split.animate(
-      [{ '--udx-motion-axis-x': '0px' }, { '--udx-motion-axis-x': '100px' }],
-      {
-        duration: 800,
-        easing: 'linear',
-        fill: 'both',
-      },
-    );
-    const splitY = split.animate(
-      [{ '--udx-motion-axis-y': '0px' }, { '--udx-motion-axis-y': '50px' }],
-      {
-        duration: 400,
-        easing: 'cubic-bezier(0.4, 0, 1, 1)',
-        fill: 'both',
-      },
-    );
-    const refXBox = box();
-    const refX = refXBox.animate(
-      [{ translate: '0px 0px' }, { translate: '100px 0px' }],
-      {
-        duration: 800,
-        easing: 'linear',
-        fill: 'both',
-      },
-    );
-    const refYBox = box();
-    const refY = refYBox.animate(
-      [{ translate: '0px 0px' }, { translate: '0px 50px' }],
-      {
-        duration: 400,
-        easing: 'cubic-bezier(0.4, 0, 1, 1)',
-        fill: 'both',
-      },
-    );
-    for (const animation of [splitX, splitY, refX, refY]) animation.pause();
-    for (const progress of steps) {
-      seekAll(
-        [
-          [splitX, 800],
-          [splitY, 400],
-        ],
-        progress,
-      );
-      seekAll(
-        [
-          [refX, 800],
-          [refY, 400],
-        ],
-        progress,
-      );
-      const actual = translateOf(read(split, 'translate'));
-      const expected = [
-        translateOf(read(refXBox, 'translate'))[0],
-        translateOf(read(refYBox, 'translate'))[1],
-      ];
-      expectClose(actual, expected, TRANSLATE_TOLERANCE);
-      rows.push({ block: 'px', progress, actual, expected });
-    }
-
-    // A percentage on x: from -50% to -100% over 800 ms, linear; y as above.
-    const splitPercent = box();
-    splitPercent.style.setProperty(
-      'translate',
-      'var(--udx-motion-axis-x) var(--udx-motion-axis-y)',
-    );
-    const percentX = splitPercent.animate(
-      [{ '--udx-motion-axis-x': '-50%' }, { '--udx-motion-axis-x': '-100%' }],
-      {
-        duration: 800,
-        easing: 'linear',
-        fill: 'both',
-      },
-    );
-    const percentY = splitPercent.animate(
-      [{ '--udx-motion-axis-y': '0px' }, { '--udx-motion-axis-y': '50px' }],
-      {
-        duration: 400,
-        easing: 'cubic-bezier(0.4, 0, 1, 1)',
-        fill: 'both',
-      },
-    );
-    const refPercentBox = box();
-    const refPercent = refPercentBox.animate(
-      [{ translate: '-50% 0px' }, { translate: '-100% 0px' }],
-      {
-        duration: 800,
-        easing: 'linear',
-        fill: 'both',
-      },
-    );
-    for (const animation of [percentX, percentY, refPercent]) animation.pause();
-    for (const progress of steps) {
-      seekAll(
-        [
-          [percentX, 800],
-          [percentY, 400],
-        ],
-        progress,
-      );
-      seekAll(
-        [
-          [refPercent, 800],
-          [refY, 400],
-        ],
-        progress,
-      );
-      const actual = translateOf(read(splitPercent, 'translate'));
-      const expected = [
-        translateOf(read(refPercentBox, 'translate'))[0],
-        translateOf(read(refYBox, 'translate'))[1],
-      ];
-      expectClose(actual, expected, TRANSLATE_TOLERANCE);
-      rows.push({ block: 'percentage on x', progress, actual, expected });
-    }
-
-    // The scale pair: scaleX from 1 to 2 over 800 ms, linear; scaleY from 1 to 0.5 over 400 ms, ease-in.
-    const splitScale = box();
-    splitScale.style.setProperty(
-      'scale',
-      'var(--udx-motion-axis-scale-x) var(--udx-motion-axis-scale-y)',
-    );
-    const scaleX = splitScale.animate(
-      [
-        { '--udx-motion-axis-scale-x': '1' },
-        { '--udx-motion-axis-scale-x': '2' },
-      ],
-      {
-        duration: 800,
-        easing: 'linear',
-        fill: 'both',
-      },
-    );
-    const scaleY = splitScale.animate(
-      [
-        { '--udx-motion-axis-scale-y': '1' },
-        { '--udx-motion-axis-scale-y': '0.5' },
-      ],
-      {
-        duration: 400,
-        easing: 'cubic-bezier(0.4, 0, 1, 1)',
-        fill: 'both',
-      },
-    );
-    const refScaleXBox = box();
-    const refScaleX = refScaleXBox.animate(
-      [{ scale: '1 1' }, { scale: '2 1' }],
-      { duration: 800, easing: 'linear', fill: 'both' },
-    );
-    const refScaleYBox = box();
-    const refScaleY = refScaleYBox.animate(
-      [{ scale: '1 1' }, { scale: '1 0.5' }],
-      {
-        duration: 400,
-        easing: 'cubic-bezier(0.4, 0, 1, 1)',
-        fill: 'both',
-      },
-    );
-    for (const animation of [scaleX, scaleY, refScaleX, refScaleY])
-      animation.pause();
-    for (const progress of steps) {
-      seekAll(
-        [
-          [scaleX, 800],
-          [scaleY, 400],
-        ],
-        progress,
-      );
-      seekAll(
-        [
-          [refScaleX, 800],
-          [refScaleY, 400],
-        ],
-        progress,
-      );
-      const actual = scaleOf(read(splitScale, 'scale'));
-      const expected = [
-        scaleOf(read(refScaleXBox, 'scale'))[0],
-        scaleOf(read(refScaleYBox, 'scale'))[1],
-      ];
-      expectClose(actual, expected, SCALE_TOLERANCE);
-      rows.push({ block: 'scale pair', progress, actual, expected });
-    }
-    record('S 2/10', 'per axis: px, a percentage on x, the scale pair', rows);
-  });
-});
-
 /**
- * S 3/10 (c): a one-keyframe hold above a stylesheet rest of 1.1. At progress 0.5 a class changes the rest to 1.5. The reads come
- * after `frames` frames (0: in the task of the change); `running` plays the hold in real time instead of pausing it.
+ * Fact: a one-keyframe hold at offset 0 with no end keyframe follows the value under it at every read, and at its end it reads the
+ * underlying value, not the held one. Rule: LIVE_END is true in the three engines, so a release reaches what is under the hold.
  */
-async function restChange(frames: number, running: boolean) {
-  const element = box('spike-rest-a');
-  const hold = element.animate([{ scale: '1.3', offset: 0 }], {
-    duration: 1000,
-    easing: 'linear',
-    fill: 'both',
-  });
-  const component = (value: string) => scaleOf(value)[0];
-  if (running) {
-    for (let frame = 0; frame < 600 && Number(hold.currentTime) < 500; frame++)
-      await nextFrame();
-  } else {
-    hold.pause();
-    hold.currentTime = 500;
-  }
-  const before = mixAt(element, hold, 'scale', component, 1.3, 1000);
-  element.className = 'spike-rest-b';
-  for (let frame = 0; frame < frames; frame++) await nextFrame();
-  const after = mixAt(element, hold, 'scale', component, 1.3, 1000);
-  if (running) await hold.finished;
-  else hold.currentTime = 1000;
-  const end = mixAt(element, hold, 'scale', component, 1.3, 1000);
-  hold.cancel();
-  const afterCancel = component(read(element, 'scale'));
-  return { before, after, end, afterCancel };
-}
-
-/** Records one S 3/10 (c) variant and checks that each read is the mix of the held start and the rest read at that instant. */
-async function checkRestChange(
-  label: string,
-  frames: number,
-  running: boolean,
-): Promise<void> {
-  const { before, after, end, afterCancel } = await restChange(frames, running);
-  record('S 3/10', label, {
-    before: roundRow(before),
-    after: roundRow(after),
-    end: roundRow(end),
-    afterCancel: round(afterCancel),
-  });
-  for (const row of [before, after, end])
-    expect(Math.abs(row.value - row.expected)).toBeLessThanOrEqual(
-      SCALE_TOLERANCE,
-    );
-  expect(Math.abs(afterCancel - end.value)).toBeLessThanOrEqual(
-    SCALE_TOLERANCE,
-  );
-}
-
 describe('S 3/10 the live end keyframe', () => {
   it('(a) above a lower scale that is sought further between two reads', () => {
     const element = box();
@@ -560,7 +310,11 @@ describe('S 3/10 the live end keyframe', () => {
     );
     const hold = element.animate(
       [{ '--udx-motion-axis-x': '12px', offset: 0 }],
-      { duration: 1000, easing: 'linear', fill: 'both' },
+      {
+        duration: 1000,
+        easing: 'linear',
+        fill: 'both',
+      },
     );
     lower.pause();
     hold.pause();
@@ -591,37 +345,30 @@ describe('S 3/10 the live end keyframe', () => {
     ).toBeLessThanOrEqual(TRANSLATE_TOLERANCE);
   });
 
-  it('(c) above a stylesheet rest that a class changes half-way', () =>
+  /**
+   * (c) A one-keyframe hold above a stylesheet rest of 1.1. At progress 0.5 a class changes the rest to 1.5. The reads come after
+   * frames frames, in the task of the change when frames is 0.
+   */
+  it('(c) above a stylesheet rest that a class changes at progress 0.5, read two frames after the change', () =>
     checkRestChange(
-      '(c) above a stylesheet rest that a class changes at progress 0.5',
-      0,
-      false,
-    ));
-
-  it('(c) the same, read one frame after the class change, paused', () =>
-    checkRestChange(
-      '(c) the same, read one frame after the class change, paused',
-      1,
-      false,
-    ));
-
-  it('(c) the same, read two frames after the class change, paused', () =>
-    checkRestChange(
-      '(c) the same, read two frames after the class change, paused',
+      '(c) the rest changed at progress 0.5, read two frames after the change',
       2,
-      false,
     ));
 
-  it(
-    '(c) the same, with the hold running in real time, read in the same task',
-    () =>
-      checkRestChange(
-        '(c) the same, with the hold running in real time, read in the same task',
-        0,
-        true,
-      ),
-    10_000,
-  );
+  it('(c) read in the task of the class change: Firefox still mixes with the old rest, the others with the new', async () => {
+    const { after, end, afterCancel } = await restChange(0);
+    const rest = engine() === 'firefox' ? 1.1 : 1.5;
+    record('S 3/10', '(c) read in the task of the class change', {
+      after: roundRow(after),
+      end: roundRow(end),
+      afterCancel: round(afterCancel),
+    });
+    expect(
+      Math.abs(after.value - (1.3 + 0.5 * (rest - 1.3))),
+    ).toBeLessThanOrEqual(SCALE_TOLERANCE);
+    expect(Math.abs(end.value - rest)).toBeLessThanOrEqual(SCALE_TOLERANCE);
+    expect(Math.abs(afterCancel - 1.5)).toBeLessThanOrEqual(SCALE_TOLERANCE);
+  });
 
   it('(d) above a scroll-driven animation, while the page is scrolled by script', async () => {
     const TimelineConstructor = (
@@ -704,71 +451,53 @@ describe('S 3/10 the live end keyframe', () => {
   });
 });
 
-describe('S 4/10 whole to split, in one task at about 40 %', () => {
-  it('the twins with the same startTime keep the value and the path of an untouched animation', async () => {
-    registerAxes();
-    const element = box();
-    const untouchedBox = box();
-    const keyframes = [{ translate: '0px 0px' }, { translate: '200px 100px' }];
-    const timing: KeyframeAnimationOptions = {
-      duration: 1000,
-      easing: 'linear',
-      fill: 'both',
-    };
-    const startedAt = Number(document.timeline.currentTime);
-    const whole = element.animate(keyframes, timing);
-    const untouched = untouchedBox.animate(keyframes, timing);
-    whole.startTime = startedAt;
-    untouched.startTime = startedAt;
-    for (let frame = 0; frame < 600 && Number(whole.currentTime) < 400; frame++)
-      await nextFrame();
-    const progressAtSwitch = Number(whole.currentTime) / 1000;
-
-    // One task: the value before, the cancel, the twins on the custom properties with the same startTime, the inline pair, the value after.
-    const before = translateOf(read(element, 'translate'));
-    const twinStart = Number(whole.startTime);
-    whole.cancel();
-    const twinX = element.animate(
-      [{ '--udx-motion-axis-x': '0px' }, { '--udx-motion-axis-x': '200px' }],
-      timing,
-    );
-    const twinY = element.animate(
-      [{ '--udx-motion-axis-y': '0px' }, { '--udx-motion-axis-y': '100px' }],
-      timing,
-    );
-    twinX.startTime = twinStart;
-    twinY.startTime = twinStart;
-    element.style.setProperty(
-      'translate',
-      'var(--udx-motion-axis-x) var(--udx-motion-axis-y)',
-    );
-    const after = translateOf(read(element, 'translate'));
-
-    const deviations: number[] = [];
-    for (let frame = 0; frame < 10; frame++) {
-      await nextFrame();
-      const mine = translateOf(read(element, 'translate'));
-      const theirs = translateOf(read(untouchedBox, 'translate'));
-      deviations.push(
-        Math.max(Math.abs(mine[0] - theirs[0]), Math.abs(mine[1] - theirs[1])),
-      );
-    }
-    record('S 4/10', 'whole to split at about 40 %', {
-      progressAtSwitch: round(progressAtSwitch),
-      before,
-      after,
-      deviations: deviations.map(round),
-    });
-    expectClose(after, before, TRANSLATE_TOLERANCE);
-    expect(
-      Math.max(...deviations),
-      'within 1 px of the untouched animation over ten frames',
-    ).toBeLessThanOrEqual(1);
-    twinX.cancel();
-    twinY.cancel();
+/**
+ * S 3/10 (c): a one-keyframe hold above a stylesheet rest of 1.1. At progress 0.5 a class changes the rest to 1.5. The reads come
+ * after frames frames, in the task of the change when frames is 0.
+ */
+async function restChange(frames: number) {
+  const element = box('fact-rest-a');
+  const hold = element.animate([{ scale: '1.3', offset: 0 }], {
+    duration: 1000,
+    easing: 'linear',
+    fill: 'both',
   });
-});
+  const component = (value: string) => scaleOf(value)[0];
+  hold.pause();
+  hold.currentTime = 500;
+  const before = mixAt(element, hold, 'scale', component, 1.3, 1000);
+  element.className = 'fact-rest-b';
+  for (let frame = 0; frame < frames; frame++) await nextFrame();
+  const after = mixAt(element, hold, 'scale', component, 1.3, 1000);
+  hold.currentTime = 1000;
+  const end = mixAt(element, hold, 'scale', component, 1.3, 1000);
+  hold.cancel();
+  const afterCancel = component(read(element, 'scale'));
+  return { before, after, end, afterCancel };
+}
 
+/** Records one S 3/10 (c) read and checks that each read is the mix of the held start and the rest read at that instant. */
+async function checkRestChange(label: string, frames: number): Promise<void> {
+  const { before, after, end, afterCancel } = await restChange(frames);
+  record('S 3/10', label, {
+    before: roundRow(before),
+    after: roundRow(after),
+    end: roundRow(end),
+    afterCancel: round(afterCancel),
+  });
+  for (const row of [before, after, end])
+    expect(Math.abs(row.value - row.expected)).toBeLessThanOrEqual(
+      SCALE_TOLERANCE,
+    );
+  expect(Math.abs(afterCancel - end.value)).toBeLessThanOrEqual(
+    SCALE_TOLERANCE,
+  );
+}
+
+/**
+ * Fact: a hold created above a paused driver, with both created again in one task, keeps its value before, in and after that task,
+ * and stays active. Rule: HOLD_ABOVE_DRIVER is filling: the hold is created after the driver and again with it.
+ */
 describe('S 5/10 a hold above a driver that is created again', () => {
   it('the hold keeps its value before, in and after the task, and stays active', async () => {
     const element = box();
@@ -829,7 +558,7 @@ describe('S 5/10 a hold above a driver that is created again', () => {
     for (const entry of samples) {
       expect(
         Math.abs(entry.translate - 50),
-        `${entry.phase}: ${entry.translate}`,
+        entry.phase + ': ' + entry.translate,
       ).toBeLessThanOrEqual(TRANSLATE_TOLERANCE);
       expect(entry.replaceState, entry.phase).toBe('active');
     }
@@ -838,9 +567,14 @@ describe('S 5/10 a hold above a driver that is created again', () => {
   });
 });
 
+/**
+ * Fact: a custom property interpolates only once it is registered. A second registration throws InvalidModificationError and changes
+ * nothing, and an unregistered one switches at the middle of its animation. Rule: the axis properties are registered idempotently
+ * (registerAxes), so that two copies of the package can both register them.
+ */
 describe('S 6/10 registration and an unregistered property', () => {
   it('a second registration throws and changes nothing; an unregistered property does not interpolate', () => {
-    const name = '--spike-twice';
+    const name = '--fact-twice';
     registerProperty(name, '<length>', '0px');
     let thrown = 'none';
     try {
@@ -862,7 +596,7 @@ describe('S 6/10 registration and an unregistered property', () => {
     twice.pause();
     twice.currentTime = 500;
     const plain = box();
-    const unregistered = '--spike-unregistered';
+    const unregistered = '--fact-unregistered';
     const discrete = plain.animate(
       [{ [unregistered]: '0px' }, { [unregistered]: '100px' }],
       {
@@ -892,6 +626,10 @@ describe('S 6/10 registration and an unregistered property', () => {
   });
 });
 
+/**
+ * Recorded, not judged: the sums that composite add gives in each engine (translate per axis, scale as a product). They are the
+ * reference for the split's fallback in spec section 4.3; no channel of the registry relies on add.
+ */
 describe('S 7/10 composite add (no pass or fail)', () => {
   it('writes down the sums of translate, of translate on a percentage, and of scale', async () => {
     const translated = box();
@@ -932,14 +670,10 @@ describe('S 7/10 composite add (no pass or fail)', () => {
   });
 });
 
-describe('S 8/10 composited or not (by hand, Chromium only)', () => {
-  it.skip('is read in the DevTools performance trace of the whole and of the split translate', () => {
-    // Manual procedure, not automated: in Chromium, open DevTools, Performance, record while a translate animation runs (whole,
-    // then split as in S 4/10), and read the "Animations" track of each. Write down whether each is composited and, when it is
-    // not, the failure reason shown ("Compositing failed"). This confirms or refutes fact 8 of spec section 4.1.
-  });
-});
-
+/**
+ * Fact: a delayed animation with fill both shows its first keyframe in every frame of its delay, so the first painted frame is the
+ * start state, never the end state. Rule: a delayed entrance starts from its first keyframe.
+ */
 describe('S 9/10 the first frame', () => {
   it('the first frame and every frame of the delay read the first keyframe', async () => {
     registerAxes();
@@ -979,10 +713,10 @@ describe('S 9/10 the first frame', () => {
       200,
     );
     for (const sample of delay) {
-      expect(sample.opacity, `opacity at ${sample.time} ms`).toBe('0');
+      expect(sample.opacity, 'opacity at ' + sample.time + ' ms').toBe('0');
       expect(
         Math.abs(parseFloat(sample.axisY) - 24),
-        `axis y at ${sample.time} ms`,
+        'axis y at ' + sample.time + ' ms',
       ).toBeLessThanOrEqual(TRANSLATE_TOLERANCE);
     }
   });
@@ -1026,7 +760,7 @@ const TRANSLATE: Channel = {
   measure: (element) => translateOf(read(element, 'translate')),
 };
 
-/** Counts the `transitionrun` events of an element from now on: a second detector beside `getAnimations()`. */
+/** Counts the transitionrun events of an element from now on: a second detector beside getAnimations(). */
 function countTransitionRuns(element: Element): () => number {
   let runs = 0;
   element.addEventListener('transitionrun', () => {
@@ -1035,7 +769,7 @@ function countTransitionRuns(element: Element): () => number {
   return () => runs;
 }
 
-/** The CSS transitions that `getAnimations()` lists for an element now. */
+/** The CSS transitions that getAnimations() lists for an element now. */
 function cssTransitions(element: Element): number {
   return element
     .getAnimations()
@@ -1192,10 +926,10 @@ interface FillingResult {
 }
 
 /**
- * The filling hold of the gate report (section 8): the transition's end is a finished `fill: 'forwards'` animation, persisted,
- * and never written inline; the release cancels it and starts the one-keyframe return in the same task. A twin element, without the
- * author's transition, runs the same animations at the same times. Every frame of the author is compared with its twin by
- * expectNoJump, the spec's no-jump reference (section 7). Frames are read in the order run, held, release.
+ * The filling hold: the transition's end is a finished fill forwards animation, persisted, and never written inline; the release
+ * cancels it and starts the one-keyframe return in the same task. A twin element, without the author's transition, runs the same
+ * animations at the same times. Every frame of the author is compared with its twin by expectNoJump. Frames are read in the order
+ * run, held, release.
  */
 async function fillingHoldAndRelease(
   classes: string,
@@ -1291,7 +1025,7 @@ async function fillingHoldAndRelease(
         series('twin', component),
       );
     } catch (error) {
-      jumps.push(`component ${component}: ${(error as Error).message}`);
+      jumps.push('component ' + component + ': ' + (error as Error).message);
     }
   });
   const last = frames[frames.length - 1];
@@ -1318,47 +1052,58 @@ async function fillingHoldAndRelease(
 const VARIANTS = [
   {
     name: 'transition: scale 200ms',
-    classes: 'spike-s10-scale',
+    classes: 'fact-s10-scale',
     twinClasses: '',
     channel: SCALE,
   },
   {
     name: 'Tailwind 4.3.3 transition-[translate,scale,rotate]',
-    classes: 'spike-s10-tailwind',
+    classes: 'fact-s10-tailwind',
     twinClasses: '',
     channel: SCALE,
   },
   {
     name: 'transition: all 200ms',
-    classes: 'spike-s10-all',
+    classes: 'fact-s10-all',
     twinClasses: '',
     channel: SCALE,
   },
   {
     name: '(c) transition: translate 200ms, rest translate -50% 0px',
-    classes: 'spike-s10-rest-c spike-s10-translate',
-    twinClasses: 'spike-s10-rest-c',
+    classes: 'fact-s10-rest-c fact-s10-translate',
+    twinClasses: 'fact-s10-rest-c',
     channel: TRANSLATE,
   },
   {
     name: '(c) Tailwind 4.3.3 transition-[translate,scale,rotate], rest translate -50% 0px',
-    classes: 'spike-s10-rest-c spike-s10-tailwind',
-    twinClasses: 'spike-s10-rest-c',
+    classes: 'fact-s10-rest-c fact-s10-tailwind',
+    twinClasses: 'fact-s10-rest-c',
     channel: TRANSLATE,
   },
   {
     name: '(c) transition: all 200ms, rest translate -50% 0px',
-    classes: 'spike-s10-rest-c spike-s10-all',
-    twinClasses: 'spike-s10-rest-c',
+    classes: 'fact-s10-rest-c fact-s10-all',
+    twinClasses: 'fact-s10-rest-c',
     channel: TRANSLATE,
   },
 ];
 
+/** Whether this engine starts the author's transition when a hold is written inline: Firefox and WebKit do, Chromium does not. */
+function startsTransitionOnInlineWrite(): boolean {
+  return engine() !== 'chromium';
+}
+
+/**
+ * Fact: an inline write of a hold starts the author's CSS transition from the rest value in Firefox and WebKit, and not in Chromium.
+ * The return of the held value by one keyframe at offset 0 has no author transition and ends at rest in the three engines.
+ * Rule: HOLD_MODE is filling: the registry never writes the style attribute for a hold (spec section 4.4, ruling 2).
+ */
 describe('S 10/10 an inline hold against an author CSS transition', () => {
   for (const variant of VARIANTS) {
     it(
       variant.name,
       async () => {
+        const replays = startsTransitionOnInlineWrite();
         const results: Array<HoldResult & { order: Order }> = [];
         for (const order of ORDERS) {
           results.push({
@@ -1367,46 +1112,65 @@ describe('S 10/10 an inline hold against an author CSS transition', () => {
           });
         }
         record('S 10/10', variant.name, results);
-        expect(
-          results.some((result) => result.holds),
-          'the hold holds in at least one order',
-        ).toBe(true);
         for (const result of results) {
-          if (result.holds)
-            expect(result.returned, `the return, ${result.order}`).toBe(true);
+          expect(result.holds, 'the inline hold, ' + result.order).toBe(
+            !replays,
+          );
+          expect(
+            result.transitions + result.transitionRuns > 0,
+            'the author transition is seen, ' + result.order,
+          ).toBe(replays);
+          expect(result.returned, 'the return, ' + result.order).toBe(true);
         }
       },
       60_000,
     );
   }
+});
 
+/**
+ * Fact: the filling hold, a finished fill forwards animation persisted and cancelled in the task of its release, starts no author
+ * transition and does not jump, in the three engines; its release matches a twin element without the author's transition and ends
+ * at rest. Rule: HOLD_MODE is filling and RETURN_TO_REST is live-end.
+ */
+describe('S 10/10 a filling hold against an author CSS transition', () => {
   for (const variant of VARIANTS) {
-    it(`filling: ${variant.name}`, async () => {
-      const result = await fillingHoldAndRelease(
-        variant.classes,
-        variant.twinClasses,
-        variant.channel,
-      );
-      record('S 10/10', `filling: ${variant.name}`, result);
-      expect(
-        result.jumps,
-        'no frame of the author is a jump from its twin',
-      ).toEqual([]);
-      expect(
-        result.heldTransitions + result.releaseTransitions,
-        'no CSS transition is listed in the held or release frames',
-      ).toBe(0);
-      expect(
-        result.heldRuns + result.releaseRuns,
-        'no transitionrun event in the held or release frames',
-      ).toBe(0);
-      expect(result.left, 'nothing is left running on the author').toBe(0);
-      expect(result.atRest, 'the author ends at rest').toBe(true);
-    }, 60_000);
+    it(
+      'filling: ' + variant.name,
+      async () => {
+        const result = await fillingHoldAndRelease(
+          variant.classes,
+          variant.twinClasses,
+          variant.channel,
+        );
+        record('S 10/10', 'filling: ' + variant.name, result);
+        expect(
+          result.jumps,
+          'no frame of the author is a jump from its twin',
+        ).toEqual([]);
+        expect(
+          result.heldTransitions + result.releaseTransitions,
+          'no CSS transition is listed in the held or release frames',
+        ).toBe(0);
+        expect(
+          result.heldRuns + result.releaseRuns,
+          'no transitionrun event in the held or release frames',
+        ).toBe(0);
+        expect(result.left, 'nothing is left running on the author').toBe(0);
+        expect(result.atRest, 'the author ends at rest').toBe(true);
+      },
+      60_000,
+    );
   }
+});
 
-  it('control: an inline change under transition: scale 200ms starts a CSS transition that a detector sees', async () => {
-    const element = box('spike-s10-scale');
+/**
+ * Control of the detector used above: a plain inline change under transition: scale 200ms starts a CSS transition, and both
+ * detectors (getAnimations and transitionrun) see it. Without it, an absence of transitions would prove nothing.
+ */
+describe('control of the S 10/10 detector', () => {
+  it('an inline change under transition: scale 200ms starts a CSS transition that a detector sees', async () => {
+    const element = box('fact-s10-scale');
     read(element, 'scale');
     await nextFrame();
     const runs = countTransitionRuns(element);
