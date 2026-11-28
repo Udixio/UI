@@ -1470,4 +1470,22 @@ describe('the registry of claims, in the browser', () => {
     expect(await hover.handle.finished).toBe('cancelled');
     expect(await press.handle.finished).toBe('finished');
   });
+
+  it('removing a kept frame under an author transition on every property replays nothing', async () => {
+    rule('.claims-author-transition { transition: all 400ms linear; }');
+    const element = mount('', 'claims-author-transition');
+    const claims = claimsOf(element);
+    const ownerA = {};
+    const a = [{ y: 20 }];
+    await claims.play({ ...EVENT, owner: ownerA }, a, eventPlanOf(a), 'keep')
+      .handle.finished;
+    const b = [{ x: 100 }];
+    await claims.play(EVENT, b, eventPlanOf(b), 'keep').handle.finished;
+    expect(translateYOf(element)).toBeCloseTo(20, 3);
+
+    claims.forget(ownerA);
+    const samples = await sampleFrames(() => translateYOf(element), 20);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(0, 3);
+    expect(translateXOf(element)).toBeCloseTo(100, 3);
+  });
 });
