@@ -1,5 +1,7 @@
 [
-  { "name": "core", "path": "dist/index.js", "import": "*", "gzip": true, "ignore": ["./layout.js", "./value.js", "./sequence.js", "./gesture.js", "./text.js", "./continuous.js"], "limit": "25 kB" },
+  { "name": "core", "path": "dist/index.js", "import": "*", "gzip": true, "ignore": ["./layout.js", "./value.js", "./sequence.js", "./gesture.js", "./text.js", "./continuous.js", "./engine.js", "./states.js", "./drivers.js"], "limit": "25 kB" },
+  { "name": "engine", "path": "dist/engine.js", "import": "*", "gzip": true, "limit": "12.5 kB" },
+  { "name": "core-new", "path": ["dist/index.js", "dist/engine.js"], "import": { "dist/index.js": "*", "dist/engine.js": "{ CLAIM_LEVELS, DRIVER_TIMING, EXIT_SPRING, NEUTRAL_AXIS_BASE, SPATIAL_PROPERTIES, channelsOf, claimsOf, compareClaims, dispatchMotionEnd, dispatchMotionStart, handBackAim, holdKeyframe, parseAxisBase, planTiming, playPlan, propertyOf, readAxisBase, reducedPlan, setStateTween, stateTween, toWaapiKeyframes }" }, "gzip": true, "ignore": ["./layout.js", "./value.js", "./sequence.js", "./gesture.js", "./text.js", "./continuous.js", "./engine.js", "./states.js", "./drivers.js"], "limit": "31.6 kB" },
   { "name": "layout", "path": "dist/layout.js", "import": "*", "gzip": true, "limit": "14.1 kB" },
   { "name": "value", "path": "dist/value.js", "import": "*", "gzip": true, "limit": "10.9 kB" },
   { "name": "sequence", "path": "dist/sequence.js", "import": "*", "gzip": true, "limit": "14.3 kB" },

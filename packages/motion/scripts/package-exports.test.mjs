@@ -430,7 +430,7 @@ test('the animate entry loads from built ESM and CommonJS', async () => {
 });
 
 test('the main entry holds none of the animate code', async () => {
-  for (const code of await staticClosure('dist/index.js')) assert.doesNotMatch(code, /animateStyle|createSpring|needs at least one keyframe|function measureAuto/);
+  for (const code of await staticClosure('dist/index.js')) assert.doesNotMatch(code, /animateStyle|createSpring|function measureAuto/);
 });
 
 test('the animate entry imports only shared chunks, never the main entry', async () => {
@@ -584,4 +584,60 @@ test('the development build reads no process: a bundler development build has th
     const code = await readFile(new URL(name, dist), 'utf8');
     assert.doesNotMatch(code, /\bprocess\b/, `${name} reads process`);
   }
+});
+
+/** The values the engine entry exports: the main entry exported them until the engine became an entry of its own. */
+const ENGINE_VALUES = [
+  'CLAIM_LEVELS', 'DRIVER_TIMING', 'EXIT_SPRING', 'NEUTRAL_AXIS_BASE', 'SPATIAL_PROPERTIES', 'channelsOf', 'claimsOf',
+  'compareClaims', 'dispatchMotionEnd', 'dispatchMotionStart', 'handBackAim', 'holdKeyframe', 'parseAxisBase', 'planTiming',
+  'playPlan', 'propertyOf', 'readAxisBase', 'reducedPlan', 'setStateTween', 'stateTween', 'toWaapiKeyframes',
+];
+
+test('engine entry point is public in both export maps', () => {
+  assert.deepEqual(pkg.exports['./engine'], {
+    development: './src/engine-entry.ts', types: './dist/engine-entry.d.ts',
+    import: './dist/engine.js', require: './dist/engine.cjs', default: './dist/engine.js',
+  });
+  assert.deepEqual(defaultConditions('./engine'), {
+    types: './dist/engine-entry.d.ts', import: './dist/engine.js',
+    require: './dist/engine.cjs', default: './dist/engine.js',
+  });
+});
+
+test('the main entry reaches the engine only through a dynamic import, and holds none of its code', async () => {
+  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+    const sources = await staticClosure(entry);
+    const dynamicImport = extension === 'js'
+      ? /import\(["']\.\/engine\.js["']\)/
+      : /=>\s*require\(["']\.\/engine\.cjs["']\)/;
+    const staticImport = extension === 'js'
+      ? /^import\s[^;]*["']\.\/engine\.js["']/m
+      : /(?:^|[=,;])\s*require\(["']\.\/engine\.cjs["']\)/m;
+    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./engine dynamically`);
+    for (const code of sources) {
+      assert.doesNotMatch(code, staticImport);
+      assert.doesNotMatch(code, /playPlan needs at least one keyframe|udixio\.motion\.state-tween\.preview|motion-start|motion-end/);
+    }
+  }
+});
+
+test('importing the engine entry hands its functions to the main entry, which exports none of its values', async () => {
+  const engine = await import('@udixio/motion/engine');
+  const main = await import('@udixio/motion');
+  assert.equal(main.engineModule().claimsOf, engine.claimsOf);
+  assert.equal(typeof main.loadEngine, 'function');
+  for (const name of ENGINE_VALUES) {
+    assert.ok(name in engine, `the engine entry does not export ${name}`);
+    assert.equal(name in main, false, `the main entry still exports ${name}`);
+  }
+  for (const name of ['resolveWaapiTiming', 'waapiSupport', 'readKeyframes', 'isMotionFrames', 'readReducedWord', 'claimExternally']) {
+    assert.ok(name in main, `the main entry does not export ${name}`);
+  }
+});
+
+test('the core-new line measures the whole engine: it lists each export of the engine entry', async () => {
+  const limits = JSON.parse(await readFile(new URL('.size-limit.json', root), 'utf8'));
+  const { import: imports } = limits.find(({ name }) => name === 'core-new');
+  const listed = imports['dist/engine.js'].replace(/[{}]/g, '').split(',').map(name => name.trim()).sort();
+  assert.deepEqual(listed, Object.keys(await import('@udixio/motion/engine')).sort());
 });

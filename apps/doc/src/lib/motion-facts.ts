@@ -97,6 +97,7 @@ const entry = (name: string, path: string, load: EntryLoad, needs: string[] = []
  */
 export const MOTION_ENTRIES: MotionEntry[] = [
   entry('core', '@udixio/motion', 'core', ['presence', 'emphasis', 'reveal', 'accessibility']),
+  entry('engine', '@udixio/motion/engine', 'auto'),
   entry('layout', '@udixio/motion/layout', 'auto', ['layout', 'lists', 'shared-elements']),
   entry('value', '@udixio/motion/value', 'auto', ['values', 'counters']),
   entry('sequence', '@udixio/motion/sequence', 'auto', ['sequences']),
@@ -117,7 +118,11 @@ export const MOTION_ENTRIES: MotionEntry[] = [
   entry('animejs', '@udixio/motion/providers/animejs', 'import'),
 ];
 
+/** The measures of `size-report.json` that project several entries at once: a page does not name them, so they are not listed. */
+const PROJECTIONS = new Set(['core-new']);
+
 for (const name of Object.keys(report.entries)) {
+  if (PROJECTIONS.has(name)) continue;
   if (!MOTION_ENTRIES.some((listed) => listed.name === name)) {
     throw new Error(`motion-facts: "${name}" is measured in size-report.json but not listed in MOTION_ENTRIES`);
   }

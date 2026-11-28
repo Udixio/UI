@@ -1,0 +1,23 @@
+// The public entry `@udixio/motion/engine`: the engine of the motion model, which the main entry does not hold. The main
+// entry loads it with `loadEngine`; evaluating it hands `claimsOf` to the main entry through `engineModule()`.
+import { claimsOf } from './claims.js';
+import { provideEngine } from './feature-loader.js';
+
+provideEngine({ claimsOf });
+export {
+  CLAIM_LEVELS,
+  claimsOf,
+  compareClaims,
+  handBackAim,
+} from './claims.js';
+export { holdKeyframe, playPlan, setStateTween, stateTween } from './player.js';
+export { NEUTRAL_AXIS_BASE, parseAxisBase, readAxisBase } from './axis-base.js';
+export { DRIVER_TIMING, EXIT_SPRING, planTiming } from './timing-plan.js';
+export { reducedPlan } from './reduced-form.js';
+export {
+  SPATIAL_PROPERTIES,
+  channelsOf,
+  propertyOf,
+  toWaapiKeyframes,
+} from './keyframes.js';
+export { dispatchMotionEnd, dispatchMotionStart } from './events.js';

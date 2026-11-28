@@ -1,3 +1,4 @@
+import type { claimsOf } from './claims.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
 import type { getGesture, gesture } from './gesture-binding.js';
 import type { getSequence, sequence } from './sequence.js';
@@ -22,11 +23,15 @@ export type TextApi = {
 /** The functions that bind a scrub and a loop, as the continuous module provides them once it has evaluated in this copy of the package. */
 export type ContinuousApi = { readonly createScrubBinding: typeof createScrubBinding; readonly createLoopBinding: typeof createLoopBinding };
 
+/** The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package. */
+export type EngineApi = { readonly claimsOf: typeof claimsOf };
+
 let values: ValueApi | undefined;
 let sequences: SequenceApi | undefined;
 let gestures: GestureApi | undefined;
 let texts: TextApi | undefined;
 let continuous: ContinuousApi | undefined;
+let engine: EngineApi | undefined;
 
 /**
  * Called by the values module when it evaluates: a page that binds values from then on does it at once, with no wait
@@ -60,6 +65,13 @@ export function provideContinuous(api: ContinuousApi): void {
 }
 
 /**
+ * Called by the engine entry when it evaluates: the main entry has the engine's functions at once, with no wait for a load.
+ */
+export function provideEngine(api: EngineApi): void {
+  engine = api;
+}
+
+/**
  * Called by the text module when it evaluates: a binding that splits a text from then on does it at once, with no wait
  * for a load.
  */
@@ -90,6 +102,11 @@ export function textModule(): TextApi | undefined {
 /** The functions that bind a scrub and a loop, once the continuous module has evaluated in this copy of the package. */
 export function continuousModule(): ContinuousApi | undefined {
   return continuous;
+}
+
+/** The functions of the engine, once the engine entry has evaluated in this copy of the package. */
+export function engineModule(): EngineApi | undefined {
+  return engine;
 }
 
 /** A loader of a module: the module loads once, and a failed load rejects, so that a later call tries again. */
@@ -132,3 +149,9 @@ export const loadValues = /* @__PURE__ */ loader(() => import('./value-entry.js'
  * Load the sequences module, once. A failed load rejects, and a later call tries again.
  */
 export const loadSequences = /* @__PURE__ */ loader(() => import('./sequence-entry.js'));
+
+/**
+ * Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then reach the
+ * main entry through `engineModule()`. A failed load rejects, and a later call tries again.
+ */
+export const loadEngine = /* @__PURE__ */ loader(() => import('./engine-entry.js'));

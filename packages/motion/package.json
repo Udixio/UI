@@ -205,6 +205,17 @@
         "import": "./dist/scope.js",
         "require": "./dist/scope.cjs",
         "default": "./dist/scope.js"
+      },
+      "./engine": {
+        "types": "./dist/engine-entry.d.ts",
+        "development": {
+          "import": "./dist/development/engine.js",
+          "require": "./dist/development/engine.cjs",
+          "default": "./dist/development/engine.js"
+        },
+        "import": "./dist/engine.js",
+        "require": "./dist/engine.cjs",
+        "default": "./dist/engine.js"
       }
     }
   },
@@ -362,6 +373,13 @@
       "import": "./dist/scope.js",
       "require": "./dist/scope.cjs",
       "default": "./dist/scope.js"
+    },
+    "./engine": {
+      "development": "./src/engine-entry.ts",
+      "types": "./dist/engine-entry.d.ts",
+      "import": "./dist/engine.js",
+      "require": "./dist/engine.cjs",
+      "default": "./dist/engine.js"
     }
   },
   "dependencies": {
