@@ -8,8 +8,8 @@ import {
   defineTrigger,
   onTriggerDefined,
   resolveTrigger,
-  type Trigger,
-} from './trigger.js';
+} from './engine-entry.js';
+import type { Trigger } from './trigger.js';
 
 /** The registry of defined triggers, which `trigger.ts` keeps on `globalThis`. */
 const REGISTRY = Symbol.for('udixio.motion.triggers.preview.1');

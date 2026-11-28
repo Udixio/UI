@@ -10,11 +10,10 @@ import {
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
   onMotionDefined,
-  readMotion,
   type MotionReading,
   type MotionSource,
-  type UnreadMotion,
 } from './define-motion.js';
+import { readMotion, type UnreadMotion } from './read-motion.js';
 import { isMotionDevelopment } from './development.js';
 import type { MotionPhase } from './events.js';
 import { dispatchMotionEnd, dispatchMotionStart } from './events.js';

@@ -6,6 +6,8 @@ import {
   handBackAim,
 } from './claims.js';
 import { engineModule, loadEngine } from './feature-loader.js';
+import { readMotion } from './read-motion.js';
+import { defineTrigger } from './trigger.js';
 import * as main from './index.js';
 
 describe('the engine entry', () => {
@@ -21,6 +23,8 @@ describe('the engine entry', () => {
     expect(engine.claimsOf).toBe(claimsOf);
     expect(engine.compareClaims).toBe(compareClaims);
     expect(engine.handBackAim).toBe(handBackAim);
+    expect(engine.defineTrigger).toBe(defineTrigger);
+    expect(engine.readMotion).toBe(readMotion);
   });
 
   it('is not part of the main entry: the values it holds are not exported by ./index.js', () => {
@@ -29,6 +33,9 @@ describe('the engine entry', () => {
       'planTiming',
       'playPlan',
       'dispatchMotionStart',
+      'defineTrigger',
+      'readMotion',
+      'BUILT_IN_TRIGGERS',
     ]) {
       expect(name in main).toBe(false);
     }

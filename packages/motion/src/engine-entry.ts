@@ -23,3 +23,13 @@ export {
 } from './keyframes.js';
 export { dispatchMotionEnd, dispatchMotionStart } from './events.js';
 export { registerBuiltInTrigger } from './attachment.js';
+export {
+  BUILT_IN_TRIGGERS,
+  DEFINED_TRIGGER_FACTS,
+  RESERVED_TRIGGER_PREFIXES,
+  RESERVED_TRIGGER_WORDS,
+  defineTrigger,
+  onTriggerDefined,
+  resolveTrigger,
+} from './trigger.js';
+export { readMotion } from './read-motion.js';

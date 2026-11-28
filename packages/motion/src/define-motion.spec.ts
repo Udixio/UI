@@ -5,12 +5,12 @@ import {
   definedMotions,
   onMotionDefined,
   kindOf,
-  readMotion,
   resolveMotion,
   validateMotionSpec,
   assertMotionName,
   assertName,
 } from './define-motion.js';
+import { readMotion } from './engine-entry.js';
 import { motionManifest, type MotionDocument } from './manifest.js';
 import { dip, grow, press } from './presets.js';
 import { defineSequence } from './sequence.js';

@@ -13,9 +13,9 @@ export { defineTokens, resolveSpring, resolveCurve, springParams } from './token
 export type { SpringParams } from './spring.js';
 export type { DurationToken, EasingToken, CurveTiming, Timing, ResolvedCurve, MotionScheme, MotionTokens, SpringToken, SpringSupport, ResolvedSpring } from './tokens.js';
 export type { Verb, SpringRef, ReducedRender } from './motion-spec.js';
-export { defineMotion, defineShared, assertMotionName, resolveMotion, onMotionDefined, validateMotionSpec, validateVerblessSpec, definedMotions, isPresenceVerb, isVerbless, kindOf, contentKeyOf, readMotion } from './define-motion.js';
-export type { MotionSpec, LegacySpec, VerblessSpec, MotionSource, MotionReading, UnreadMotion, MotionRef, MotionKind, MotionName, MotionRegistry } from './define-motion.js';
-export { defineTrigger, resolveTrigger, onTriggerDefined, BUILT_IN_TRIGGERS, DEFINED_TRIGGER_FACTS, RESERVED_TRIGGER_WORDS, RESERVED_TRIGGER_PREFIXES } from './trigger.js';
+export { defineMotion, defineShared, assertMotionName, resolveMotion, onMotionDefined, validateMotionSpec, validateVerblessSpec, definedMotions, isPresenceVerb, isVerbless, kindOf, contentKeyOf } from './define-motion.js';
+export type { MotionSpec, LegacySpec, VerblessSpec, MotionSource, MotionReading, MotionRef, MotionKind, MotionName, MotionRegistry } from './define-motion.js';
+export type { UnreadMotion } from './read-motion.js';
 export type { EventTrigger, StateTrigger, DriverTrigger, Trigger, TriggerFacts } from './trigger.js';
 export { attach, attachmentsOf, getBinding } from './attach.js';
 export type { Of, Triggers, PresenceOptions, ScrollOptions, ScrollCommon, ViewRangeName, Live, Attached, AttachOptions, Attachment, Binding, TriggerRuntime, TriggerBinding } from './attach.js';

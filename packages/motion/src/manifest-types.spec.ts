@@ -1,11 +1,11 @@
 import { expectTypeOf, it } from 'vitest';
-import { defineMotion, readMotion } from './define-motion.js';
+import { defineMotion } from './define-motion.js';
 import type { MotionFrames, StyleKeyframe } from './keyframes.js';
 import { motionManifest, type MotionDocument } from './manifest.js';
 import type { VisualFrame } from './contract.js';
 import type { Verb, SpringRef, ReducedRender } from './motion-spec.js';
 import type { SequenceStep } from './sequence.js';
-import { defineTrigger } from './trigger.js';
+import { defineTrigger, readMotion } from './engine-entry.js';
 import { attach } from './attach.js';
 it('derives public domains and visual fields from the manifest', () => {
   expectTypeOf<Verb>().toEqualTypeOf<

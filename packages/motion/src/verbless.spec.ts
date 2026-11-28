@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MotionElement } from './contract.js';
 import { motion } from './bind.js';
-import { contentKeyOf, defineMotion, readMotion } from './define-motion.js';
+import { contentKeyOf, defineMotion } from './define-motion.js';
+import { readMotion } from './engine-entry.js';
 import { grow } from './presets.js';
 
 describe('readMotion', () => {
