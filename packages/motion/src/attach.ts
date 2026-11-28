@@ -1,0 +1,331 @@
+// The facade of `attach`, in the core: the types a caller writes, the record of what was asked, and the call that loads the engine.
+// What an attachment binds lives in the engine entry (`attachment.ts`), so that the core stays without it. An attachment made
+// before the engine lands binds when it lands, with no entry (spec §3.7).
+import type { ClaimRegistry } from './claims.js';
+import type { MotionElement, MotionHandle } from './contract.js';
+import type { MotionReading, MotionSource } from './define-motion.js';
+import { isMotionDevelopment } from './development.js';
+import { engineModule, loadEngine, type EngineApi } from './feature-loader.js';
+import type { ReducedCause } from './reduced-form.js';
+
+/** A trigger's value: a motion, or a motion with the options of its trigger. */
+export type Of<O> = MotionSource | ({ motion: MotionSource } & O);
+
+/** The options of the presence trigger. */
+export interface PresenceOptions {
+  /** Whether attaching a present element plays its entry: true by default, false for content painted before it was attached. */
+  enterOnAttach?: boolean;
+  /** Where focus goes when the element exits with focus inside it: an element, or a function read when the exit starts. */
+  restoreFocus?: Element | (() => Element | null | undefined);
+}
+
+/** A view range: where the element is in the view, by name. */
+export type ViewRangeName =
+  'cover' | 'contain' | 'entry' | 'exit' | 'entry-crossing' | 'exit-crossing';
+
+/** The options of the scroll trigger that every track takes. */
+export interface ScrollCommon {
+  /** The scroller the progress reads, when it is not the element's own view. */
+  container?: Element;
+  /** The axis the scroll runs along: `block` by default. */
+  axis?: 'block' | 'inline';
+}
+
+/** The options of the scroll trigger: over the element's view, by default; over a container's scroll with `track: 'container'`. */
+export type ScrollOptions = ScrollCommon &
+  (
+    | { track?: 'element'; range?: ViewRangeName | readonly [string, string] }
+    | { track: 'container'; range?: 'scroll' | readonly [string, string] }
+  );
+
+/** The triggers of an attachment, each by name: the built-in ones, and the defined ones under `triggers`. */
+export interface Triggers {
+  /** The presence of the element: its entry when it is shown, its exit when it is hidden. */
+  presence?:
+    | MotionSource
+    | ({
+        enter?: MotionSource;
+        exit?: MotionSource | 'none';
+      } & PresenceOptions);
+  /** The pointer over the element. */
+  hover?: Of<{}>;
+  /** The press on the element. */
+  press?: Of<{}>;
+  /** The progress of a scroll over the element, or over its container. */
+  scroll?: Of<ScrollOptions>;
+  /** The triggers defined with `defineTrigger`, by name. */
+  triggers?: Readonly<Record<string, Of<Record<string, unknown>>>>;
+}
+
+/** The values that change a presence, apart from its triggers. */
+export interface Live {
+  /** Whether the element is present: a change plays its entry or its exit. */
+  present?: boolean;
+}
+
+/** What an attachment is given: its triggers, and whether the element is present. */
+export type Attached = Triggers & Live;
+
+/** The options of an attachment. */
+export interface AttachOptions {
+  /** Whether to report in development. Default: the development checks of the build. */
+  development?: boolean;
+  /** Whether the element has no box: its claims go to its box (`motionBox`). */
+  boxless?: boolean;
+}
+
+/** A binding of one trigger of an attachment: its contract, what played last, and whether it is active. */
+export interface Binding {
+  /** The name of the trigger. */
+  readonly trigger: string;
+  /** The contract the trigger is written on. */
+  readonly contract: 'event' | 'state' | 'driver';
+  /** The handle of what plays or played last; null before the first play, and always for a driver. */
+  readonly handle: MotionHandle | null;
+  /** A state: whether it is active. A presence: whether the element is present. A driver: true. An event: whether its play runs. */
+  readonly active: boolean;
+  /** Removes this trigger from its attachment: its claims end, and its watchers stop. */
+  detach(): void;
+}
+
+/** What `attach` returns: the handle of one element's triggers, which the caller updates and detaches. */
+export interface Attachment {
+  /** New values: a trigger whose value changed (by content) is attached again; the others are kept. */
+  update(what: Attached): void;
+  /** Show or hide the element; resolves when the entry or the exit has ended. Never rejects. */
+  setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
+  /** Play a motion now, as an event of level 8. */
+  play(
+    what: MotionSource,
+    options?: { atEnd?: 'release' | 'keep' },
+  ): MotionHandle;
+  /** The binding of a trigger of this attachment, or undefined when it is not attached. */
+  binding(trigger: string): Binding | undefined;
+  /** Detaches every trigger of this attachment: its claims end, and nothing is left on the element. */
+  detach(): void;
+}
+
+/** What a trigger reads of its attachment: the element, its box, its motion, its options, and the claims it makes. */
+export interface TriggerRuntime {
+  /** The name the trigger is attached under. */
+  readonly name: string;
+  /** The element the trigger watches, which carries its state. */
+  readonly element: MotionElement;
+  /** The element whose claims the trigger makes: the element itself, or its box when it has none. */
+  readonly box: MotionElement;
+  /** The motion the trigger plays, read; undefined when it has none. */
+  readonly motion: MotionReading | undefined;
+  /** The exit of a presence: its motion, or 'none'. Absent for the other triggers. */
+  readonly exit?: MotionReading | 'none';
+  /** The option of the trigger with this key, read as it is now: a function option gives the latest function. */
+  option<T>(key: string): T | undefined;
+  /** The claims of the box. */
+  readonly claims: ClaimRegistry;
+  /** Why the motion is reduced now, or null when it is not. */
+  reducedCause(): ReducedCause | null;
+  /** Calls `listener` after each change of the reduced state; returns the function that stops it. */
+  onReducedChange(listener: () => void): () => void;
+  /** Whether the development checks are on for this attachment. */
+  readonly development: boolean;
+}
+
+/** A trigger once it is attached: the binding it exposes, and what it does when its attachment changes or ends. */
+export interface TriggerBinding {
+  /** The binding of the trigger, as `getBinding` returns it. */
+  readonly binding: Binding;
+  /** Called when the attachment changes and the trigger stays: the runtime to act with from now on. */
+  update(runtime: TriggerRuntime): void;
+  /** Shows or hides the element, for a presence. */
+  setPresent?(present: boolean): Promise<'finished' | 'cancelled'>;
+  /** Stops the trigger: its watchers stop, and its claims end. */
+  detach(): void;
+}
+
+/** What the facade gives the engine to bind an attachment: its element, the attachment that owns its claims, and what it was given. */
+export interface AttachmentRecord {
+  readonly element: MotionElement;
+  readonly owner: Attachment;
+  readonly description: Attached;
+  readonly options: AttachOptions;
+}
+
+/** An attachment the engine has bound: the facade forwards its calls to it. */
+export interface BoundAttachment {
+  update(what: Attached): void;
+  setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
+  binding(trigger: string): Binding | undefined;
+  detach(): void;
+}
+
+/** What the facade keeps of an attachment: what it was given, and the engine's binding once it has one. */
+interface Made {
+  readonly element: MotionElement;
+  readonly options: AttachOptions;
+  description: Attached;
+  bound: BoundAttachment | undefined;
+  detached: boolean;
+  /** The `setPresent` calls made before the engine bound the attachment: each resolves with the result of the last one. */
+  readonly presenceWaiting: Array<(result: 'finished' | 'cancelled') => void>;
+}
+
+/** The attachments of each element, in the order they were made. */
+const byElement = new WeakMap<Element, Attachment[]>();
+
+/** The attachments made before the engine landed, in order, with the handle each one returned. */
+const pending: Array<{ readonly made: Made; readonly owner: Attachment }> = [];
+
+/** The load of the engine, started by the first attachment made before it landed. */
+let engineLoad: Promise<void> | undefined;
+
+/**
+ * Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call; an
+ * attachment made before it lands binds then, and until then the element is what the stylesheet makes it.
+ * @param element - The element the triggers watch and animate.
+ * @param what - The triggers, and whether the element is present.
+ * @param options - Whether to report in development, and whether the element has no box.
+ * @returns The attachment, to update and detach.
+ */
+export function attach(
+  element: MotionElement,
+  what: Attached,
+  options: AttachOptions = {},
+): Attachment {
+  const made: Made = {
+    element,
+    options,
+    description: what,
+    bound: undefined,
+    detached: false,
+    presenceWaiting: [],
+  };
+  const owner: Attachment = {
+    update(next) {
+      if (made.detached) return;
+      made.description = {
+        ...next,
+        present: next.present ?? made.description.present,
+      };
+      made.bound?.update(made.description);
+    },
+    setPresent(present) {
+      if (made.detached) return Promise.resolve('cancelled');
+      made.description = { ...made.description, present };
+      if (made.bound !== undefined) return made.bound.setPresent(present);
+      return new Promise<'finished' | 'cancelled'>((resolve) => {
+        made.presenceWaiting.push(resolve);
+      });
+    },
+    play() {
+      throw new Error('not implemented yet');
+    },
+    binding: (trigger) => made.bound?.binding(trigger),
+    detach() {
+      if (made.detached) return;
+      made.detached = true;
+      removeAttachment(element, owner);
+      for (const resolve of made.presenceWaiting.splice(0))
+        resolve('cancelled');
+      made.bound?.detach();
+      made.bound = undefined;
+    },
+  };
+  byElement.set(element, [...(byElement.get(element) ?? []), owner]);
+  const engine = engineModule();
+  if (engine === undefined) {
+    pending.push({ made, owner });
+    awaitEngine();
+    return owner;
+  }
+  try {
+    bindNow(made, owner, engine);
+  } catch (error) {
+    removeAttachment(element, owner);
+    throw error;
+  }
+  return owner;
+}
+
+/**
+ * The attachments of an element that are made and not detached, in the order they were made.
+ * @param element - The element.
+ * @returns The attachments.
+ */
+export function attachmentsOf(element: Element): readonly Attachment[] {
+  return [...(byElement.get(element) ?? [])];
+}
+
+/**
+ * The binding of a trigger on an element, looked through every attachment of the element.
+ * @param element - The element.
+ * @param trigger - The name of the trigger: a built-in one, or a defined one.
+ * @returns The binding, or undefined when no attachment of the element attaches that trigger.
+ */
+export function getBinding(
+  element: Element,
+  trigger: string,
+): Binding | undefined {
+  for (const attachment of byElement.get(element) ?? []) {
+    const binding = attachment.binding(trigger);
+    if (binding !== undefined) return binding;
+  }
+  return undefined;
+}
+
+/** Removes an attachment from its element's list. */
+function removeAttachment(element: Element, owner: Attachment): void {
+  const list = byElement.get(element);
+  if (list === undefined) return;
+  const index = list.indexOf(owner);
+  if (index >= 0) list.splice(index, 1);
+  const waiting = pending.findIndex((entry) => entry.owner === owner);
+  if (waiting >= 0) pending.splice(waiting, 1);
+}
+
+/** Binds an attachment with the engine, and gives the `setPresent` calls made before it the result of the last one. */
+function bindNow(made: Made, owner: Attachment, engine: EngineApi): void {
+  made.bound = engine.bindAttachment({
+    element: made.element,
+    owner,
+    description: made.description,
+    options: made.options,
+  });
+  const waiting = made.presenceWaiting.splice(0);
+  if (waiting.length === 0) return;
+  const present = made.description.present;
+  if (present === undefined) {
+    for (const resolve of waiting) resolve('finished');
+    return;
+  }
+  void made.bound.setPresent(present).then((result) => {
+    for (const resolve of waiting) resolve(result);
+  });
+}
+
+/** Binds the attachments that waited for the engine, in the order they were made. */
+function bindPending(): void {
+  const engine = engineModule();
+  if (engine === undefined) return;
+  for (const { made, owner } of pending.splice(0)) {
+    if (made.detached) continue;
+    try {
+      bindNow(made, owner, engine);
+    } catch (error) {
+      console.error(
+        '[@udixio/motion] An attachment made before the engine landed could not bind:',
+        error,
+      );
+    }
+  }
+}
+
+/** Starts the load of the engine, once: a failed load is reported in development, and the next attachment tries again. */
+function awaitEngine(): void {
+  engineLoad ??= loadEngine().then(bindPending, (error: unknown) => {
+    engineLoad = undefined;
+    if (isMotionDevelopment())
+      console.warn(
+        '[@udixio/motion] The engine did not load: the attachments made before it stay at rest, and the next attach tries again.',
+        error,
+      );
+  });
+}

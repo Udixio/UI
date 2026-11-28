@@ -1,3 +1,4 @@
+import type { bindAttachment } from './attachment.js';
 import type { claimsOf } from './claims.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
 import type { getGesture, gesture } from './gesture-binding.js';
@@ -24,7 +25,7 @@ export type TextApi = {
 export type ContinuousApi = { readonly createScrubBinding: typeof createScrubBinding; readonly createLoopBinding: typeof createLoopBinding };
 
 /** The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package. */
-export type EngineApi = { readonly claimsOf: typeof claimsOf };
+export type EngineApi = { readonly claimsOf: typeof claimsOf; readonly bindAttachment: typeof bindAttachment };
 
 let values: ValueApi | undefined;
 let sequences: SequenceApi | undefined;

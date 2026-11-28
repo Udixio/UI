@@ -6,6 +6,7 @@ import type { VisualFrame } from './contract.js';
 import type { Verb, SpringRef, ReducedRender } from './motion-spec.js';
 import type { SequenceStep } from './sequence.js';
 import { defineTrigger } from './trigger.js';
+import { attach } from './attach.js';
 it('derives public domains and visual fields from the manifest', () => {
   expectTypeOf<Verb>().toEqualTypeOf<
     (typeof motionManifest.domains.verbs)[number]
@@ -114,6 +115,32 @@ it('types the three trigger contracts, and refuses a contract outside them and a
     defineTrigger('my-gesture', { contract: 'gesture', watch: () => () => {} });
     // @ts-expect-error a state is set with a boolean, not a progress
     defineTrigger('my-progress', { contract: 'state', watch: (element, set: (progress: number) => void) => { set(0.5); return () => {}; } });
+  };
+  void typed;
+});
+
+it('types the attach triggers, and refuses the options they do not take', () => {
+  // Type-checked only: attaching writes the element, so each form is typed and never run.
+  const typed = (): void => {
+    const el = document.createElement('div');
+    attach(el, { presence: 'rise' });
+    attach(el, { presence: { enter: 'rise', exit: 'none' } });
+    attach(el, { hover: { keyframes: { y: -2 } } });
+    attach(el, { press: { motion: 'dip' } });
+    attach(el, { scroll: { motion: 'parallax', range: ['entry 0%', 'cover 50%'] } });
+    attach(el, { triggers: { 'my-state': 'lift' } });
+    // @ts-expect-error an unknown key of an attachment
+    attach(el, { hoverr: 'lift' });
+    // @ts-expect-error an exit is a motion or 'none'
+    attach(el, { presence: { exit: 5 } });
+    // @ts-expect-error 'cross' is not a range name
+    attach(el, { scroll: { motion: 'parallax', range: 'cross' } });
+    // @ts-expect-error a view range name is not a range of a container
+    attach(el, { scroll: { motion: 'parallax', track: 'container', range: 'cover' } });
+    // @ts-expect-error 'scroll' is the range of a container, not of an element
+    attach(el, { scroll: { motion: 'parallax', range: 'scroll' } });
+    // @ts-expect-error hold is not an option of the slice
+    attach(el, { hover: { hold: false } });
   };
   void typed;
 });

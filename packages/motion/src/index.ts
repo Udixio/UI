@@ -17,6 +17,8 @@ export { defineMotion, defineShared, assertMotionName, resolveMotion, onMotionDe
 export type { MotionSpec, LegacySpec, VerblessSpec, MotionSource, MotionReading, UnreadMotion, MotionRef, MotionKind, MotionName, MotionRegistry } from './define-motion.js';
 export { defineTrigger, resolveTrigger, onTriggerDefined, BUILT_IN_TRIGGERS, DEFINED_TRIGGER_FACTS, RESERVED_TRIGGER_WORDS, RESERVED_TRIGGER_PREFIXES } from './trigger.js';
 export type { EventTrigger, StateTrigger, DriverTrigger, Trigger, TriggerFacts } from './trigger.js';
+export { attach, attachmentsOf, getBinding } from './attach.js';
+export type { Of, Triggers, PresenceOptions, ScrollOptions, ScrollCommon, ViewRangeName, Live, Attached, AttachOptions, Attachment, Binding, TriggerRuntime, TriggerBinding } from './attach.js';
 export { resolveValue, onValueDefined } from './registries.js';
 export type { ValueSpec, ValueRef, ValueSource, ValueAxis, ValueFormat, ValueUnit } from './value.js';
 export { getMotionRuntime, retainMotionRuntime } from './runtime.js';

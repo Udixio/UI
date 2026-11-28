@@ -69,6 +69,8 @@ export interface ClaimSource {
    * left.
    */
   readonly owner?: object;
+  /** The name of the motion the claim plays, when it is defined by name: the development report names it. */
+  readonly motion?: string;
 }
 
 /** A claim as the registry lists it: once for each channel it writes. */
@@ -1308,8 +1310,9 @@ function reportUnshown(
   reported.add(source.name);
   reportedMotions.set(keyframes, reported);
   const one = unshown.length === 1;
+  const subject = source.motion === undefined ? '' : `"${source.motion}" `;
   console.warn(
-    `[@udixio/motion] under ${source.name}: ${unshown.join(', ')} ${one ? 'is' : 'are'} not in the last keyframe, so the state never shows ${one ? 'it' : 'them'}.`,
+    `[@udixio/motion] ${subject}under ${source.name}: ${unshown.join(', ')} ${one ? 'is' : 'are'} not in the last keyframe, so the state never shows ${one ? 'it' : 'them'}.`,
   );
 }
 

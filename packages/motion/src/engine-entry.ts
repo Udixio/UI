@@ -1,9 +1,10 @@
 // The public entry `@udixio/motion/engine`: the engine of the motion model, which the main entry does not hold. The main
 // entry loads it with `loadEngine`; evaluating it hands `claimsOf` to the main entry through `engineModule()`.
+import { bindAttachment } from './attachment.js';
 import { claimsOf } from './claims.js';
 import { provideEngine } from './feature-loader.js';
 
-provideEngine({ claimsOf });
+provideEngine({ claimsOf, bindAttachment });
 export {
   CLAIM_LEVELS,
   claimsOf,
@@ -21,3 +22,4 @@ export {
   toWaapiKeyframes,
 } from './keyframes.js';
 export { dispatchMotionEnd, dispatchMotionStart } from './events.js';
+export { registerBuiltInTrigger } from './attachment.js';
