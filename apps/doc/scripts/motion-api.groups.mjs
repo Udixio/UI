@@ -499,6 +499,35 @@ export const GROUPS = [
         },
       },
       {
+        title: 'Claims registry',
+        symbols: {
+          CLAIM_LEVELS: null,
+          ClaimSource: null,
+          ClaimView: null,
+          ClaimEntry: null,
+          ClaimRegistry: null,
+          HeldClaim: null,
+          PlayedClaim: null,
+          DrivenClaim: null,
+          claimsOf: null,
+          compareClaims: null,
+          HandBackAim: null,
+          handBackAim: null,
+          ExternalClaim: null,
+          claimExternally: null,
+          externalClaimsOf: null,
+          onExternalClaims: null,
+        },
+      },
+      {
+        title: 'Engine entry',
+        symbols: {
+          EngineApi: null,
+          engineModule: null,
+          loadEngine: null,
+        },
+      },
+      {
         title: 'Player and events',
         symbols: {
           playPlan: null,

@@ -16,7 +16,11 @@
         "Box",
         "Capability",
         "Channel",
-        "channelsOf",
+        "ClaimEntry",
+        "claimExternally",
+        "ClaimRegistry",
+        "ClaimSource",
+        "ClaimView",
         "composeHandles",
         "connectMotion",
         "ConnectOptions",
@@ -32,13 +36,14 @@
         "defineMotion",
         "defineShared",
         "defineTokens",
-        "dispatchMotionEnd",
-        "dispatchMotionStart",
         "distanceScaleOf",
-        "DRIVER_TIMING",
+        "DrivenClaim",
         "DurationToken",
         "EasingToken",
-        "EXIT_SPRING",
+        "EngineApi",
+        "engineModule",
+        "ExternalClaim",
+        "externalClaimsOf",
         "flushLayoutAround",
         "GestureApi",
         "GestureBinding",
@@ -50,8 +55,9 @@
         "getMotion",
         "getMotionRuntime",
         "getMotions",
+        "HandBackAim",
         "hasNoBox",
-        "holdKeyframe",
+        "HeldClaim",
         "isMotionDevelopment",
         "isMotionFrames",
         "isPresenceVerb",
@@ -63,6 +69,7 @@
         "LegacySpec",
         "listedTarget",
         "loadContinuous",
+        "loadEngine",
         "loadGestures",
         "loadLayoutEngine",
         "loadSequences",
@@ -98,7 +105,7 @@
         "MotionTokens",
         "motionWhenDefined",
         "moveFocusTo",
-        "NEUTRAL_AXIS_BASE",
+        "onExternalClaims",
         "onGestureDefined",
         "onMotionDefined",
         "onSequenceDefined",
@@ -106,24 +113,19 @@
         "orderMotions",
         "OwnTransform",
         "paintFrame",
-        "parseAxisBase",
         "pinOutOfFlow",
-        "planTiming",
         "PlayedAnimations",
+        "PlayedClaim",
         "playFrames",
         "playListed",
         "playMotion",
-        "playPlan",
         "prepareDraw",
         "PresenceTaker",
-        "propertyOf",
-        "readAxisBase",
         "readKeyframes",
         "readMotion",
         "readReducedWord",
         "ReducedCause",
         "ReducedForm",
-        "reducedPlan",
         "ReducedPlan",
         "ReducedRender",
         "releaseFrame",
@@ -152,9 +154,7 @@
         "SequenceStepName",
         "SequenceStepRegistry",
         "setPresentByHidden",
-        "setStateTween",
         "settledHandle",
-        "SPATIAL_PROPERTIES",
         "splitFrames",
         "springParams",
         "SpringParams",
@@ -164,7 +164,6 @@
         "staggerDelay",
         "staggered",
         "StaggerOptions",
-        "stateTween",
         "StateTween",
         "Stretch",
         "StyleKeyframe",
@@ -174,7 +173,6 @@
         "Timing",
         "TimingGroup",
         "TimingPlan",
-        "toWaapiKeyframes",
         "UnreadMotion",
         "validateMotionSpec",
         "validateVerblessSpec",
@@ -447,6 +445,33 @@
         "MotionInspection",
         "MotionInspectionBinding",
         "revert"
+      ]
+    },
+    {
+      "entry": "@udixio/motion/engine",
+      "source": "packages/motion/src/engine-entry.ts",
+      "exports": [
+        "channelsOf",
+        "CLAIM_LEVELS",
+        "claimsOf",
+        "compareClaims",
+        "dispatchMotionEnd",
+        "dispatchMotionStart",
+        "DRIVER_TIMING",
+        "EXIT_SPRING",
+        "handBackAim",
+        "holdKeyframe",
+        "NEUTRAL_AXIS_BASE",
+        "parseAxisBase",
+        "planTiming",
+        "playPlan",
+        "propertyOf",
+        "readAxisBase",
+        "reducedPlan",
+        "setStateTween",
+        "SPATIAL_PROPERTIES",
+        "stateTween",
+        "toWaapiKeyframes"
       ]
     },
     {
@@ -1030,6 +1055,35 @@
             "api-waapiSupport",
             "api-DRIVER_TIMING",
             "api-EXIT_SPRING"
+          ]
+        },
+        {
+          "title": "Claims registry",
+          "symbols": [
+            "api-CLAIM_LEVELS",
+            "api-ClaimSource",
+            "api-ClaimView",
+            "api-ClaimEntry",
+            "api-ClaimRegistry",
+            "api-HeldClaim",
+            "api-PlayedClaim",
+            "api-DrivenClaim",
+            "api-claimsOf",
+            "api-compareClaims",
+            "api-HandBackAim",
+            "api-handBackAim",
+            "api-ExternalClaim",
+            "api-claimExternally",
+            "api-externalClaimsOf",
+            "api-onExternalClaims"
+          ]
+        },
+        {
+          "title": "Engine entry",
+          "symbols": [
+            "api-EngineApi",
+            "api-engineModule",
+            "api-loadEngine"
           ]
         },
         {
@@ -2414,7 +2468,7 @@
       "id": "api-channelsOf",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "channelsOf",
       "source": "packages/motion/src/keyframes.ts",
@@ -2436,6 +2490,378 @@
         "description": ""
       },
       "description": "The channels a set of frames writes.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-CLAIM_LEVELS": {
+      "id": "api-CLAIM_LEVELS",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "CLAIM_LEVELS",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "constant",
+      "signatures": [
+        "const CLAIM_LEVELS: { readonly kept: 2; readonly driver: 3; readonly state: 4; readonly hover: 5; readonly focus: 6; readonly press: 7; readonly event: 8; readonly presence: 9; }"
+      ],
+      "type": "{ readonly kept: 2; readonly driver: 3; readonly state: 4; readonly hover: 5; readonly focus: 6; readonly press: 7; readonly event: 8; readonly presence: 9; }",
+      "description": "The level of each kind of claim on a channel (spec §3.4). On one channel the higher level is the one seen; at one level, the\nclaim that started, or was attached, later.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ClaimEntry": {
+      "id": "api-ClaimEntry",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ClaimEntry",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ClaimEntry"
+      ],
+      "members": [
+        {
+          "name": "level",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "order",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "sequence",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "What orders two claims on a channel: their level, their rank at that level (`ClaimSource.order`, or else the order they started\nin), and the sequence in which they started.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-claimExternally": {
+      "id": "api-claimExternally",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "claimExternally",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "function",
+      "signatures": [
+        "claimExternally(element: Element, source: ClaimSource, properties: Iterable<string>, animations?: () => readonly Animation[]): () => void"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element the binding animates."
+        },
+        {
+          "name": "source",
+          "type": "ClaimSource",
+          "optional": false,
+          "default": null,
+          "description": "The claim's source: its level, and its name in development."
+        },
+        {
+          "name": "properties",
+          "type": "Iterable<string>",
+          "optional": false,
+          "default": null,
+          "description": "The CSS properties the binding animates."
+        },
+        {
+          "name": "animations",
+          "type": "() => readonly Animation[]",
+          "optional": true,
+          "default": null,
+          "description": "The animations the binding runs now, when it gives them."
+        }
+      ],
+      "returns": {
+        "type": "() => void",
+        "description": "The release of the claim, which the binding calls when it stops."
+      },
+      "description": "Claims properties of an element for a legacy binding, which animates them itself. The registry of the element sees the claim:\nit covers the claims below it, and it creates again the holds above an animation it sees for the first time.\n\nOne external claim per life of an animation: the binding claims in the task where it creates the animation, after creating it, and\nreleases in the task where it cancels it. An animation created again is a release, then a claim. The registry learns of the claims\nthrough the listeners of the bridge, which need nothing else.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ClaimRegistry": {
+      "id": "api-ClaimRegistry",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ClaimRegistry",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ClaimRegistry"
+      ],
+      "members": [
+        {
+          "name": "hold",
+          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], plan: TimingPlan, options?: { atOnce?: Iterable<Channel> }) => HeldClaim",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "State contract: go to the last keyframe on every channel the claim is the top of, and hold it. Only the last keyframe is\nclaimed: an earlier one animates nothing. `atOnce` names the channels that change at once, with no transition. Until step\n4/8 it is all or nothing per property: a property changes at once only when every one of its channels is named."
+        },
+        {
+          "name": "play",
+          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], plan: TimingPlan, atEnd: 'release' | 'keep' | 'hold') => PlayedClaim",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Event contract: play the frames, then end as `atEnd` says (`'hold'` is the exit of a presence)."
+        },
+        {
+          "name": "drive",
+          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], timeline: AnimationTimeline | null) => DrivenClaim",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Driver contract: an animation on a timeline, or paused and sought."
+        },
+        {
+          "name": "external",
+          "type": "(source: ClaimSource, channels: Iterable<Channel>) => () => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "A claim that something else animates, such as a legacy binding. Returns its release."
+        },
+        {
+          "name": "settle",
+          "type": "(channels: Iterable<Channel>) => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Finishes at once the transitions of the states, and their returns, that write one of the given channels. An event keeps playing;\nholds and drivers stay as they are."
+        },
+        {
+          "name": "claims",
+          "type": "() => readonly ClaimView[]",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "The claims, channel by channel."
+        },
+        {
+          "name": "forget",
+          "type": "(owner: object) => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Cancels every claim of an owner, and removes the kept frames it left: what `detach` and `revert` call."
+        }
+      ],
+      "description": "The claims of one element, channel by channel.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-claimsOf": {
+      "id": "api-claimsOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "claimsOf",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "function",
+      "signatures": [
+        "claimsOf(element: MotionElement): ClaimRegistry"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "MotionElement",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        }
+      ],
+      "returns": {
+        "type": "ClaimRegistry",
+        "description": "Its registry."
+      },
+      "description": "The claims of an element, made on first use. Every claim on its channels goes through this registry, so that a channel shows\none animation at a time.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ClaimSource": {
+      "id": "api-ClaimSource",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ClaimSource",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ClaimSource"
+      ],
+      "members": [
+        {
+          "name": "level",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "order",
+          "type": "number",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The rank at this level, when the caller owns it (an app state: its index in `state`); otherwise the claim ranks by the order\nit started in."
+        },
+        {
+          "name": "owner",
+          "type": "object",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Whose claim it is, compared by identity. `ClaimRegistry.forget` cancels the claims of an owner and removes the kept frames it\nleft."
+        }
+      ],
+      "description": "Who makes a claim: its level, its name (the trigger's, or `legacy:<kind>`), and its rank at that level when the caller owns it.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ClaimView": {
+      "id": "api-ClaimView",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ClaimView",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ClaimView"
+      ],
+      "members": [
+        {
+          "name": "channel",
+          "type": "Channel",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "top",
+          "type": "boolean",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Whether it is the one seen on its channel."
+        }
+      ],
+      "description": "A claim as the registry lists it: once for each channel it writes.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-compareClaims": {
+      "id": "api-compareClaims",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "compareClaims",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "function",
+      "signatures": [
+        "compareClaims(a: ClaimEntry, b: ClaimEntry): number"
+      ],
+      "params": [
+        {
+          "name": "a",
+          "type": "ClaimEntry",
+          "optional": false,
+          "default": null,
+          "description": "A claim."
+        },
+        {
+          "name": "b",
+          "type": "ClaimEntry",
+          "optional": false,
+          "default": null,
+          "description": "Another claim."
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "The difference of their places, positive when `a` is above."
+      },
+      "description": "Compares two claims: positive when `a` is above `b`. The level decides, then the rank, then the later start.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -3348,7 +3774,7 @@
       "id": "api-dispatchMotionEnd",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "dispatchMotionEnd",
       "source": "packages/motion/src/events.ts",
@@ -3387,7 +3813,7 @@
       "id": "api-dispatchMotionStart",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "dispatchMotionStart",
       "source": "packages/motion/src/events.ts",
@@ -3481,11 +3907,48 @@
       "need": "/motion/svg",
       "tier": "essential"
     },
+    "api-DrivenClaim": {
+      "id": "api-DrivenClaim",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "DrivenClaim",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface DrivenClaim"
+      ],
+      "members": [
+        {
+          "name": "seek",
+          "type": "(progress: number) => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "stop",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "A driver's animation, sought by its progress.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-DRIVER_TIMING": {
       "id": "api-DRIVER_TIMING",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "DRIVER_TIMING",
       "source": "packages/motion/src/timing-plan.ts",
@@ -3574,11 +4037,65 @@
       "need": "/motion/tokens",
       "tier": "advanced"
     },
+    "api-EngineApi": {
+      "id": "api-EngineApi",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "EngineApi",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "type",
+      "signatures": [
+        "type EngineApi = { … }"
+      ],
+      "type": "{ … }",
+      "members": [
+        {
+          "name": "claimsOf",
+          "type": "typeof claimsOf",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-engineModule": {
+      "id": "api-engineModule",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "engineModule",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "engineModule(): EngineApi | undefined"
+      ],
+      "params": [],
+      "returns": {
+        "type": "EngineApi | undefined",
+        "description": ""
+      },
+      "description": "The functions of the engine, once the engine entry has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-EXIT_SPRING": {
       "id": "api-EXIT_SPRING",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "EXIT_SPRING",
       "source": "packages/motion/src/timing-plan.ts",
@@ -3588,6 +4105,83 @@
       ],
       "type": "SpringRef",
       "description": "The spring of every property of an exit, so that nothing overshoots while it leaves.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ExternalClaim": {
+      "id": "api-ExternalClaim",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ExternalClaim",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ExternalClaim"
+      ],
+      "members": [
+        {
+          "name": "source",
+          "type": "ClaimSource",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "properties",
+          "type": "ReadonlySet<string>",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The CSS properties it animates, whole: a legacy binding does not split an axis."
+        },
+        {
+          "name": "animations",
+          "type": "() => readonly Animation[]",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "A claim that something other than the registry animates on an element: a legacy binding, which keeps writing its own\nanimations. `animations`, when given, returns the ones it runs now.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-externalClaimsOf": {
+      "id": "api-externalClaimsOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "externalClaimsOf",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "function",
+      "signatures": [
+        "externalClaimsOf(element: Element): readonly ExternalClaim[]"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        }
+      ],
+      "returns": {
+        "type": "readonly ExternalClaim[]",
+        "description": "The claims, in the order they were made."
+      },
+      "description": "The external claims of an element now.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -4324,6 +4918,58 @@
       "need": "/motion/presets",
       "tier": "advanced"
     },
+    "api-handBackAim": {
+      "id": "api-handBackAim",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "handBackAim",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "function",
+      "signatures": [
+        "handBackAim(under: readonly { level: number; runs: boolean }[]): HandBackAim"
+      ],
+      "params": [
+        {
+          "name": "under",
+          "type": "readonly { level: number; runs: boolean }[]",
+          "optional": false,
+          "default": null,
+          "description": "The claims under the stopping one, in any order."
+        }
+      ],
+      "returns": {
+        "type": "HandBackAim",
+        "description": "What the return aims at."
+      },
+      "description": "The aim of a hand-back: what the highest claim under the stopping one is. `runs` marks an animation the registry does not own\n(a driver, a legacy loop), which keeps running under the return. At one level, what runs is the higher: the aim does not depend\non the order of the claims.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-HandBackAim": {
+      "id": "api-HandBackAim",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "HandBackAim",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "type",
+      "signatures": [
+        "type HandBackAim = 'state' | 'kept' | 'running' | 'rest'"
+      ],
+      "type": "'state' | 'kept' | 'running' | 'rest'",
+      "description": "Where a channel goes when its top claim stops: to a state's frame, to a kept frame, to something that runs, or to rest.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-hasNoBox": {
       "id": "api-hasNoBox",
       "package": "@udixio/motion",
@@ -4363,17 +5009,54 @@
       "need": "/motion/choosing-an-api",
       "tier": "advanced"
     },
+    "api-HeldClaim": {
+      "id": "api-HeldClaim",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "HeldClaim",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface HeldClaim"
+      ],
+      "members": [
+        {
+          "name": "handle",
+          "type": "MotionHandle",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Settles `'finished'` when the hold is reached, and `'cancelled'` when a higher claim stops the transition, or when the claim is\nreleased or cancelled first. `pause`, `play` and `seek` reach the transition while it runs, and `reverse` does nothing.\n`cancel` stops the claim now and leaves nothing of it: no return is made, and a covered state under it is held at once."
+        },
+        {
+          "name": "release",
+          "type": "(options?: { atOnce?: Iterable<Channel> }) => MotionHandle",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Stops holding: hands the channels back, and returns the handle of the return. `atOnce` names the channels that change with no\ntransition; until step 4/8 it is all or nothing per property."
+        }
+      ],
+      "description": "A state held on an element.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-holdKeyframe": {
       "id": "api-holdKeyframe",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "holdKeyframe",
       "source": "packages/motion/src/player.ts",
       "kind": "function",
       "signatures": [
-        "holdKeyframe(element: MotionElement, keyframe: Keyframe): { cancel(): void }"
+        "holdKeyframe(element: MotionElement, keyframe: Keyframe, onLost?: () => void): { cancel(): void }"
       ],
       "params": [
         {
@@ -4389,11 +5072,18 @@
           "optional": false,
           "default": null,
           "description": "The WAAPI keyframe to hold, as `toWaapiKeyframes` writes it."
+        },
+        {
+          "name": "onLost",
+          "type": "() => void",
+          "optional": true,
+          "default": null,
+          "description": "Told when something other than `cancel` cancels the hold, such as a script of the page."
         }
       ],
       "returns": {
         "type": "{ cancel(): void }",
-        "description": "What cancels the hold."
+        "description": "What cancels the hold: its own `cancel` does not tell `onLost`."
       },
       "description": "Holds a keyframe on an element: one zero-duration animation that fills forwards and is persisted, so that the value stays, and\nno transition of the author replays from rest. Without `Element.prototype.animate` the values are written inline, and `cancel`\nremoves them.",
       "tags": {},
@@ -4895,6 +5585,30 @@
       "examples": [],
       "group": "scroll-pages",
       "need": "/motion/scrub",
+      "tier": "advanced"
+    },
+    "api-loadEngine": {
+      "id": "api-loadEngine",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "loadEngine",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "loadEngine() => Promise<void>"
+      ],
+      "params": [],
+      "returns": {
+        "type": "Promise<void>",
+        "description": ""
+      },
+      "description": "Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then reach the\nmain entry through `engineModule()`. A failed load rejects, and a later call tries again.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-loadGestures": {
@@ -6927,7 +7641,7 @@
       "id": "api-NEUTRAL_AXIS_BASE",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "NEUTRAL_AXIS_BASE",
       "source": "packages/motion/src/axis-base.ts",
@@ -6937,6 +7651,45 @@
       ],
       "type": "AxisBase",
       "description": "The base of an element with no translate and no scale.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-onExternalClaims": {
+      "id": "api-onExternalClaims",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "onExternalClaims",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "function",
+      "signatures": [
+        "onExternalClaims(element: Element, listener: () => void): () => void"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        },
+        {
+          "name": "listener",
+          "type": "() => void",
+          "optional": false,
+          "default": null,
+          "description": "Told when the claims change."
+        }
+      ],
+      "returns": {
+        "type": "() => void",
+        "description": "What stops listening."
+      },
+      "description": "Listens to the external claims of an element: the listener is told after each claim and each release.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -7237,7 +7990,7 @@
       "id": "api-parseAxisBase",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "parseAxisBase",
       "source": "packages/motion/src/axis-base.ts",
@@ -7400,7 +8153,7 @@
       "id": "api-planTiming",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "planTiming",
       "source": "packages/motion/src/timing-plan.ts",
@@ -7508,6 +8261,35 @@
         }
       ],
       "description": "The animations a play created, and the handle that drives them.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-PlayedClaim": {
+      "id": "api-PlayedClaim",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "PlayedClaim",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface PlayedClaim"
+      ],
+      "members": [
+        {
+          "name": "handle",
+          "type": "MotionHandle",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Settles `finished` when the play ends as its `atEnd` says, and `cancelled` when a higher claim stops it, or when it is\ncancelled first. `cancel` stops it now and leaves nothing of it: its `atEnd` is not applied."
+        }
+      ],
+      "description": "An event's play, as the registry plays it.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -7749,7 +8531,7 @@
       "id": "api-playPlan",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "playPlan",
       "source": "packages/motion/src/player.ts",
@@ -8075,7 +8857,7 @@
       "id": "api-propertyOf",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "propertyOf",
       "source": "packages/motion/src/keyframes.ts",
@@ -8176,7 +8958,7 @@
       "id": "api-readAxisBase",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "readAxisBase",
       "source": "packages/motion/src/axis-base.ts",
@@ -8383,7 +9165,7 @@
       "id": "api-reducedPlan",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "reducedPlan",
       "source": "packages/motion/src/reduced-form.ts",
@@ -9920,7 +10702,7 @@
       "id": "api-setStateTween",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "setStateTween",
       "source": "packages/motion/src/player.ts",
@@ -10068,7 +10850,7 @@
       "id": "api-SPATIAL_PROPERTIES",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "SPATIAL_PROPERTIES",
       "source": "packages/motion/src/keyframes.ts",
@@ -10961,7 +11743,7 @@
       "id": "api-stateTween",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "stateTween",
       "source": "packages/motion/src/player.ts",
@@ -11333,7 +12115,7 @@
         "type Timing = SpringRef | CurveTiming"
       ],
       "type": "SpringRef | CurveTiming",
-      "resolved": "CurveTiming | \"spring.fast.spatial\" | \"spring.fast.effects\" | \"spring.default.spatial\" | \"spring.default.effects\" | \"spring.slow.spatial\" | \"spring.slow.effects\"",
+      "resolved": "\"spring.fast.spatial\" | \"spring.fast.effects\" | \"spring.default.spatial\" | \"spring.default.effects\" | \"spring.slow.spatial\" | \"spring.slow.effects\" | CurveTiming",
       "description": "The one timing grammar of",
       "tags": {
         "udixio": "/motion: a spring token, or a curve. Each API takes the forms its nature allows: a scrub\ntakes none, a loop a curve, what follows a moving target and keeps its velocity (a spring number, a\nscroll, a gesture, a smoothed value) a spring, and everything else both."
@@ -11586,7 +12368,7 @@
       "id": "api-toWaapiKeyframes",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "toWaapiKeyframes",
       "source": "packages/motion/src/keyframes.ts",
