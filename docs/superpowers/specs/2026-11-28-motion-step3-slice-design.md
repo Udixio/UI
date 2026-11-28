@@ -1428,6 +1428,8 @@ measures everything `dist/index.js` exports, without the six lazy chunks.
 
 ### 6.2 The budget: the measure, and the engine entry
 
+**Read with §6.5**, which corrects how the lazy lines are measured and moves `defineTrigger` and `readMotion` to the engine.
+
 **The estimate of revision 2 was wrong by half, and its planned ceiling of 27 kB is withdrawn** [Design; weight
 ruling of 2026-11-28]. After Task 10/35 the core measures **29.64 kB** [Test: `size-report.json`], with `attach`, the
 presence trigger, `defineTrigger` and the scanner's attributes still to come: near 33 kB if nothing moved [Hyp].
@@ -1522,6 +1524,85 @@ One task is added before Task 11/35, and the tasks after it follow this table. "
 | 24/35, 25/35   | React calls the facade; nothing of the engine is imported by the adapter at this step. The browser fixture imports the entry where a case reads a first frame on the first client render.                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 28/35          | The lines of §6.2, measured; `core-new` added; no `core` raise.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 31/35          | "Loading and weight": the three new chunks; the sentence on the static import (§3.7); the sentence that explained a core above 25 kB is not written.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+### 6.5 After Task 12/35: the measure corrected, and what leaves the core
+
+Reported after `f0d1fbc9`: `core` 24.85 kB, `engine` 18.72 kB, `core-new` 33.41 kB. Read on the build of 2026-11-28
+23:08 [Test: the import closure of each entry in `dist/`, each file gzipped]:
+
+| What                                                                    | Figure                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dist/engine.js`, the only file the engine loads that the core does not | **9.70 kB**                                                                                                                                                                                                            |
+| Files `dist/engine.js` imports that `dist/index.js` imports too         | about 9 kB: `define-motion` 4.25, `manifest` 3.07, `motion-style` 2.26, `runtime` 2.19, `spring-data` 1.73, `timing-plan` 1.33, `claim-bridge` 1.26, `slots` 1.20, `runtime-policy` 0.93, `box` 0.73, three small ones |
+| `attachment.ts` alone (minified, gzipped)                               | 2.80 kB for 715 lines; `claims.ts` 5.23 kB for 1840 lines                                                                                                                                                              |
+
+**(a) Neither the estimate nor the code is the problem: the line is.** The `engine` line bundles `dist/engine.js` with
+everything it imports, so it counts nine kilobytes that a page already has with the core. The 6.8 kB that
+`attachment.ts` "added" are 2.8 kB of its own and the core's chunks it is the first to import (`runtime`,
+`motion-style`, `box`, `define-motion`). The engine's own weight is 9.70 kB, under the estimate of §6.2. No rewrite of
+`attachment.ts` is asked for. If the engine passes its cap later, `claims.ts` is read first (it is more than half of
+it), then `attachment.ts` (the review's list: the options view, the comparison helpers, the waiting).
+
+**(b) The structure stays: one engine, no chunk per trigger.** What changes is what the three lazy lines measure
+[Design]:
+
+- **A lazy line of the new model measures what its entry adds to a page that has the core**: the bundle of the entry
+  with every file of the import closure of `dist/index.js` left out. For `states` and `drivers`, the closure of
+  `dist/engine.js` is left out too.
+- How: the chunk names carry a hash, so the list of what to leave out is computed from `dist/` when the check runs,
+  not written by hand. The task turns the configuration into a script form of the same content, or gives
+  `scripts/size-report.mjs` the computation and the test; it reads `size-limit`'s documentation for the form and
+  keeps one source for the figures. Whatever the form, the figure of `engine` on the build above must be 9.7 kB.
+- The older lazy lines (`layout`, `value`, `sequence`, `gesture`, `text`, `continuous`) keep their measure and their
+  ceilings: they are not touched at this step. The "Loading and weight" page says, for the three new chunks, that
+  the figure is what they add.
+- **The cap of `engine` stays 13 kB, on that measure.** Expected at the end of the step, with the manual play, the
+  presence trigger, the HTML reading, `defineTrigger` and `readMotion` (below): near 12.5 kB [Hyp]. Above 13 kB the
+  task stops and the figures per module go to the designer; the HTML reading (`html-attributes.ts`, which only the
+  scanner needs) is then the first thing that can become a chunk of its own.
+- **`core-new` was written the wrong way round**: it imports the main entry whole (the old model with it) and the
+  engine by names. It is the main entry imported as `{ attach, defineMotion, getBinding }` and `dist/engine.js`
+  imported whole, the other lazy entries left out. Its ceiling is its first measure plus 5 %.
+
+**(c) The core has 0.15 kB left, and about 1 kB is still to come** (the facade's waiting play, the scanner's
+detection, the legacy claims and the phase mark in `bind.ts`, `inserted.ts`) [Hyp]. Two things leave it now, both
+because only the engine uses them [Design]:
+
+- **`defineTrigger`, the map of trigger definitions and the check of the reserved names** (`trigger.ts`, 0.90 kB
+  alone) are the engine's, exported from `@udixio/motion/engine`; the three contracts' **types** stay in the main
+  entry. A page that defines a trigger needs the engine to play it, so it imports the entry it must have anyway, and
+  that static import also binds its first attachments in the calling task (§3.7). The scanner does not need the
+  map: it hands to the engine every `data-motion-<word>` whose word is not one of the package's own (§6.4, 22/35).
+- **`readMotion`, `MotionReading`'s builder and `UnreadMotion`** move from `define-motion.ts` to a module of the
+  engine, `read-motion.ts`, exported from the engine entry (types from the main one). `defineMotion`, its two
+  validations and `resolveMotion` stay.
+- Expected: `core` near 23.5 kB after the two moves, near 24.5 kB at the end of the step [Hyp]. `presence-state.ts`,
+  `claim-bridge.ts` and the facade of `attach` stay: the old bindings use the first two, and the third is the seam.
+- **The next lever, named now and applied only if the core passes 25 kB again**: `manifest.js` is 3.07 kB of the
+  core's closure, because `define-motion.ts` imports the whole manifest for a name pattern, the reserved lists and
+  the keys of a spec [Doc: the imports of `define-motion.ts` and `trigger.ts`; Hyp for how much of it the bundle
+  keeps]. Those few lists go in a small module that both the core and `manifest.ts` import. It changes no behaviour
+  and no export. Its gain is measured before it is promised.
+- Above 25 kB after that lever: the figure is the maintainer's to accept (§6.3).
+
+**(d) The lines and the tasks.**
+
+| Line       | Measure                                                                              | Limit                                                        |
+| ---------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `core`     | `dist/index.js` whole, the lazy entries left out (as now)                            | 25 kB                                                        |
+| `engine`   | what it adds to the core                                                             | 10.2 kB now (9.70 plus 5 %); at most 13 kB at the end        |
+| `states`   | what it adds to the core and the engine                                              | first measure plus 5 %, at most 2.5 kB                       |
+| `drivers`  | what it adds to the core and the engine                                              | first measure plus 5 %, at most 4 kB                         |
+| `core-new` | the main entry as `{ attach, defineMotion, getBinding }` with `dist/engine.js` whole | first measure plus 5 %; reported to the designer of step 4/8 |
+
+| Task              | Placement, in addition to §6.4                                                                                                                                                                                                                                                                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 12b/35 (new, now) | `trigger.ts`'s values and `readMotion` (`read-motion.ts`) become the engine's, with their exports moved from `index.ts` to `engine-entry.ts` (types kept in `index.ts`); the three lazy lines measure what they add; `core-new` corrected; `size-report.json` and its test follow. **Controller**: build and measure; `core` near 23.5 kB, `engine` near 11 kB. |
+| 13/35             | Engine only, except the facade's waiting play (a deferred handle, a few lines). The registry's `onSettle` (§3.6) is in `claims.ts`.                                                                                                                                                                                                                             |
+| 14/35             | `triggers/presence.ts` in the engine. In the core, only what an absent element needs before the engine lands: one call to `presence-state.ts`.                                                                                                                                                                                                                  |
+| 15/35 to 18/35    | `states` and `drivers`: nothing in the core but their two loaders. A built-in trigger registers with the engine's map when its entry evaluates.                                                                                                                                                                                                                 |
+| 19/35             | Tests only.                                                                                                                                                                                                                                                                                                                                                     |
+| After each        | The controller records `core`, `engine` and `core-new` in the ledger. A `core` above 24.8 kB before Task 20/35 applies the manifest lever first.                                                                                                                                                                                                                |
 
 ---
 
@@ -1959,3 +2040,7 @@ hold; `settle` leaves events alone; one external claim per life of an animation 
 After tasks 11/35 and 12/35 (2026-11-29): the order of the events on a takeover is kept by a synchronous `onSettle`
 from the registry, and a trigger dispatches its start after the registry call returns (§3.6); `ClaimSource.motion`
 names the motion in development reports (§3.4); `paused` is a reserved trigger word (the model, §3.2).
+
+After the measure of Task 12/35 (2026-11-29): the engine weighs 9.70 kB of its own and its line counted the core's
+chunks; the three lazy lines of the new model measure what they add; `defineTrigger` and `readMotion` are the
+engine's; `core-new` is corrected; the manifest's lists are the next lever for the core (§6.5).
