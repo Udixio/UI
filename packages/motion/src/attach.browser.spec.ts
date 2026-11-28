@@ -8,7 +8,13 @@ import {
 import { claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
 import { engineModule } from './feature-loader.js';
-import { defineTrigger } from './trigger.js';
+import { defineTrigger, type StateTrigger } from './trigger.js';
+import { resolveWaapiTiming } from './timing-plan.js';
+import {
+  expectNoJump,
+  sampleFrames,
+  type Sample,
+} from './test-utils/no-jump.js';
 
 // This file runs with the engine cold: nothing here imports the engine entry at its top level. The first test checks that an
 // attachment made before the engine lands binds when it lands; the test after it imports the entry first.
@@ -92,12 +98,78 @@ defineTrigger('attach-range', {
   },
 });
 
+/** A state on a data attribute, which reports the attribute when it is attached, as a page's own state does. */
+function attributeState(attribute: string): StateTrigger {
+  return {
+    contract: 'state',
+    watch(element, set) {
+      set(element.hasAttribute(attribute));
+      const observer = new MutationObserver(() =>
+        set(element.hasAttribute(attribute)),
+      );
+      observer.observe(element, {
+        attributes: true,
+        attributeFilter: [attribute],
+      });
+      return () => observer.disconnect();
+    },
+  };
+}
+defineTrigger('attach-rank-a', attributeState('data-rank-a'));
+defineTrigger('attach-rank-b', attributeState('data-rank-b'));
+// Throws when the element is marked broken: the watch of a trigger that fails.
+defineTrigger('attach-fragile', {
+  contract: 'event',
+  watch(element, fire) {
+    if (element.hasAttribute('data-broken'))
+      throw new Error('the watch failed');
+    const onPing = () => fire();
+    element.addEventListener('ping', onPing);
+    return () => element.removeEventListener('ping', onPing);
+  },
+});
+/** Counts each watch: a trigger that is attached again is watched again. */
+let anchorWatches = 0;
+defineTrigger('attach-anchor', {
+  contract: 'event',
+  watch(element, fire) {
+    anchorWatches += 1;
+    const onPing = () => fire();
+    element.addEventListener('ping', onPing);
+    return () => element.removeEventListener('ping', onPing);
+  },
+});
+/** What the last `shape` event read of its options: their keys, a copy of them, and whether `read` is among them. */
+let shapeReads:
+  { keys: string[]; spread: Record<string, unknown>; has: boolean } | undefined;
+defineTrigger('attach-shape', {
+  contract: 'event',
+  watch(element, fire, options) {
+    const bag = options as Record<string, unknown>;
+    const onShape = () => {
+      shapeReads = {
+        keys: Object.keys(bag),
+        spread: { ...bag },
+        has: 'read' in bag,
+      };
+      fire();
+    };
+    element.addEventListener('shape', onShape);
+    return () => element.removeEventListener('shape', onShape);
+  },
+});
+
 // The motions of this file.
 defineMotion('attach-lift', { keyframes: { scale: 1.1 } });
 defineMotion('attach-pulse', { keyframes: [{ opacity: 0.2 }, { opacity: 1 }] });
 defineMotion('attach-slide', { keyframes: [{ scale: 1 }, { scale: 2 }] });
 defineMotion('attach-reflow', { verb: 'layout' });
 defineMotion('attach-draw', { verb: 'emphasize', keyframes: [{ draw: 1 }] });
+defineMotion('attach-lift-more', { keyframes: { scale: 1.2 } });
+defineMotion('attach-mixed', {
+  verb: 'emphasize',
+  keyframes: [{ opacity: 0.5, draw: 1 }],
+});
 
 let root: HTMLElement;
 const made: Attachment[] = [];
@@ -190,7 +262,7 @@ describe('attach: defined triggers', () => {
     expect(await until(() => Math.abs(scaleOf(range) - 1.5) < 0.02)).toBe(true);
   });
 
-  it('update keeps what is equal, and detaches what is absent with its hold', async () => {
+  it('update keeps what is equal, and releases what is absent with its return', async () => {
     const el = element();
     const att = attached(
       attach(el, {
@@ -207,9 +279,10 @@ describe('attach: defined triggers', () => {
     att.update({ triggers: { 'attach-ping': 'attach-pulse' } });
     expect(getBinding(el, 'attach-toggle')).toBeUndefined();
     expect(getBinding(el, 'attach-ping')).toBe(ping);
-    await nextFrame();
-    expect(el.getAnimations()).toHaveLength(0);
-    expect(scaleOf(el)).toBe(1);
+    // The absent state goes back to rest with its return, and nothing is left once it has.
+    expect(
+      await until(() => el.getAnimations().length === 0 && scaleOf(el) === 1),
+    ).toBe(true);
   });
 
   it('an equal inline spec given again as a new object creates nothing, and a changed value attaches again', () => {
@@ -420,5 +493,336 @@ describe('attach: defined triggers', () => {
     expect(log).toEqual(['start enter', 'end enter cancelled', 'start exit']);
     await getBinding(el, 'attach-toggle')!.handle!.finished;
     expect(log.at(-1)).toBe('end exit finished');
+  });
+});
+
+/** The WAAPI timing a state's scale transition plays with, as the registry gives it. */
+function stateTimingOf(element: HTMLElement) {
+  const route = resolveWaapiTiming(
+    element,
+    'spring.fast.spatial',
+    'expressive',
+  );
+  if (route === null)
+    throw new Error('spring.fast.spatial has no route in this browser');
+  return {
+    duration: route.duration,
+    easing: route.easing,
+    fill: 'both' as const,
+  };
+}
+
+/** Frames to read for a transition of the given length, with a tail. */
+const framesOf = (duration: number): number => Math.ceil(duration / 16) + 10;
+
+/** Reads an element's scale at each frame, and a twin's in the same frames: the reference of `expectNoJump`. */
+async function readWithTwin(
+  element: HTMLElement,
+  twin: HTMLElement,
+  frames: number,
+) {
+  const twinValues: number[] = [];
+  const samples = await sampleFrames(() => {
+    twinValues.push(scaleOf(twin));
+    return scaleOf(element);
+  }, frames);
+  const reference: Sample[] = samples.map((sample, index) => ({
+    t: sample.t,
+    value: twinValues[index],
+  }));
+  return { samples, reference };
+}
+
+describe('attach: update, names and the reserved words', () => {
+  it('an absent state goes back to rest with its return, and nothing is left', async () => {
+    const el = element();
+    const att = attached(
+      attach(el, { triggers: { 'attach-state': 'attach-lift' } }),
+    );
+    el.setAttribute('data-active', '');
+    expect(await until(() => Math.abs(scaleOf(el) - 1.1) < 0.001)).toBe(true);
+    const phases: string[] = [];
+    el.addEventListener('motion-start', (event) => {
+      phases.push((event as CustomEvent).detail.phase);
+    });
+    att.update({ triggers: {} });
+    expect(getBinding(el, 'attach-state')).toBeUndefined();
+    expect(phases).toEqual(['exit']);
+    expect(el.getAnimations().length).toBeGreaterThan(0);
+    expect(
+      await until(() => el.getAnimations().length === 0 && scaleOf(el) === 1),
+    ).toBe(true);
+    expect(el.style.scale).toBe('');
+  });
+
+  it('a changed motion on an active state starts from the value shown: a twin that starts there shows no jump', async () => {
+    const el = element();
+    el.setAttribute('data-active', '');
+    const att = attached(
+      attach(el, { triggers: { 'attach-state': 'attach-lift' } }),
+    );
+    expect(await until(() => Math.abs(scaleOf(el) - 1.1) < 0.001)).toBe(true);
+    const twin = element();
+    const timing = stateTimingOf(twin);
+    twin.animate([{ scale: '1.1' }, { scale: '1.2' }], timing);
+    att.update({ triggers: { 'attach-state': 'attach-lift-more' } });
+    const { samples, reference } = await readWithTwin(
+      el,
+      twin,
+      framesOf(timing.duration),
+    );
+    expectNoJump(samples, 'scale', reference);
+    expect(await until(() => Math.abs(scaleOf(el) - 1.2) < 0.001)).toBe(true);
+  });
+
+  it('a stale binding, left by a trigger that was attached again, touches nothing of the new one', () => {
+    const el = element();
+    const att = attached(
+      attach(el, { triggers: { 'attach-ping': 'attach-pulse' } }),
+    );
+    const stale = getBinding(el, 'attach-ping');
+    att.update({ triggers: { 'attach-ping': 'attach-slide' } });
+    const current = getBinding(el, 'attach-ping');
+    expect(current).toBeDefined();
+    expect(current).not.toBe(stale);
+    stale?.detach();
+    expect(getBinding(el, 'attach-ping')).toBe(current);
+    el.dispatchEvent(new Event('ping'));
+    expect(getBinding(el, 'attach-ping')?.handle).not.toBeNull();
+  });
+
+  it('a binder that throws holds no name: the next attachment binds it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    el.setAttribute('data-broken', '');
+    expect(() =>
+      attach(
+        el,
+        { triggers: { 'attach-fragile': 'attach-pulse' } },
+        { development: true },
+      ),
+    ).toThrow('the watch failed');
+    el.removeAttribute('data-broken');
+    attached(
+      attach(
+        el,
+        { triggers: { 'attach-fragile': 'attach-pulse' } },
+        { development: true },
+      ),
+    );
+    expect(getBinding(el, 'attach-fragile')?.contract).toBe('event');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('a definition that lands with a failing trigger stops neither the other attachments nor defineMotion', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const broken = element();
+    broken.setAttribute('data-broken', '');
+    const working = element();
+    attached(
+      attach(broken, { triggers: { 'attach-fragile': 'attach-late-motion' } }),
+    );
+    attached(
+      attach(working, { triggers: { 'attach-fragile': 'attach-late-motion' } }),
+    );
+    expect(() =>
+      defineMotion('attach-late-motion', { keyframes: { scale: 1.3 } }),
+    ).not.toThrow();
+    expect(getBinding(working, 'attach-fragile')?.contract).toBe('event');
+    expect(getBinding(broken, 'attach-fragile')).toBeUndefined();
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('a reserved word that no trigger can take is reported in development, and not waited for', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    attached(
+      attach(
+        el,
+        { triggers: { focus: 'attach-pulse' } },
+        { development: true },
+      ),
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain(
+      '"focus" is a reserved word',
+    );
+  });
+
+  it('constructor is an ordinary name: it waits for its definition, then binds', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    attached(
+      attach(
+        el,
+        { triggers: { constructor: 'attach-pulse' } },
+        { development: true },
+      ),
+    );
+    expect(getBinding(el, 'constructor')).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+    defineTrigger('constructor', {
+      contract: 'event',
+      watch(target, fire) {
+        const onPing = () => fire();
+        target.addEventListener('ping', onPing);
+        return () => target.removeEventListener('ping', onPing);
+      },
+    });
+    expect(getBinding(el, 'constructor')?.contract).toBe('event');
+  });
+
+  it('the rank of two defined states is their key order, and an update keeps it', async () => {
+    const el = element();
+    el.setAttribute('data-rank-a', '');
+    el.setAttribute('data-rank-b', '');
+    const att = attached(
+      attach(el, {
+        triggers: {
+          'attach-rank-a': 'attach-lift',
+          'attach-rank-b': 'attach-slide',
+        },
+      }),
+    );
+    expect(await until(() => Math.abs(scaleOf(el) - 2) < 0.001)).toBe(true);
+    att.update({
+      triggers: {
+        'attach-rank-a': 'attach-lift-more',
+        'attach-rank-b': 'attach-slide',
+      },
+    });
+    expect(getBinding(el, 'attach-rank-a')?.active).toBe(true);
+    for (let frame = 0; frame < 30; frame++) await nextFrame();
+    expect(scaleOf(el)).toBeCloseTo(2, 3);
+  });
+
+  it('an element of another window is compared by identity, at any depth of an option', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const foreign = frame.contentDocument!.createElement('div');
+    const other = frame.contentDocument!.createElement('div');
+    const el = element();
+    const before = anchorWatches;
+    const att = attached(
+      attach(el, {
+        triggers: {
+          'attach-anchor': { motion: 'attach-pulse', anchors: [foreign] },
+        },
+      }),
+    );
+    expect(anchorWatches).toBe(before + 1);
+    att.update({
+      triggers: {
+        'attach-anchor': { motion: 'attach-pulse', anchors: [foreign] },
+      },
+    });
+    expect(anchorWatches).toBe(before + 1);
+    att.update({
+      triggers: {
+        'attach-anchor': { motion: 'attach-pulse', anchors: [other] },
+      },
+    });
+    expect(anchorWatches).toBe(before + 2);
+    frame.remove();
+  });
+
+  it('a defined trigger reads its options as a whole: keys, a copy and in see the latest function', () => {
+    const el = element();
+    const att = attached(
+      attach(el, {
+        triggers: { 'attach-shape': { motion: 'attach-pulse', read: () => 1 } },
+      }),
+    );
+    const latest = () => 2;
+    att.update({
+      triggers: { 'attach-shape': { motion: 'attach-pulse', read: latest } },
+    });
+    el.dispatchEvent(new Event('shape'));
+    expect(shapeReads?.keys).toEqual(['read']);
+    expect(shapeReads?.has).toBe(true);
+    expect((shapeReads?.spread.read as () => number)()).toBe(2);
+  });
+
+  it('two attachments on one element: detaching the second leaves the claims of the first', async () => {
+    const el = element();
+    el.setAttribute('data-active', '');
+    const first = attached(
+      attach(el, { triggers: { 'attach-state': 'attach-lift' } }),
+    );
+    const second = attached(
+      attach(el, { triggers: { 'attach-ping': 'attach-pulse' } }),
+    );
+    el.dispatchEvent(new Event('ping'));
+    // A channel is listed on its own: the two axes of scale are two entries, so the sources are compared as a set.
+    const sources = () =>
+      [
+        ...new Set(
+          claimsOf(el)
+            .claims()
+            .map((view) => view.source),
+        ),
+      ].sort();
+    expect(sources()).toEqual(['attach-ping', 'attach-state']);
+    second.detach();
+    expect(sources()).toEqual(['attach-state']);
+    expect(first.binding('attach-state')?.active).toBe(true);
+    expect(await until(() => Math.abs(scaleOf(el) - 1.1) < 0.001)).toBe(true);
+  });
+
+  it('a named motion is read in each mode: a development read reports what it skips after a production read', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    attached(
+      attach(
+        element(),
+        { triggers: { 'attach-toggle': 'attach-mixed' } },
+        { development: false },
+      ),
+    );
+    expect(warn).not.toHaveBeenCalled();
+    attached(
+      attach(
+        element(),
+        { triggers: { 'attach-toggle': 'attach-mixed' } },
+        { development: true },
+      ),
+    );
+    expect(
+      warn.mock.calls.some((call) =>
+        String(call[0]).includes('draw and along are not read yet'),
+      ),
+    ).toBe(true);
+  });
+
+  it('update is atomic: a value that is not a motion throws before any trigger changes', () => {
+    const el = element();
+    attached(attach(el, { triggers: { 'attach-ping': 'attach-pulse' } }));
+    const before = getBinding(el, 'attach-ping');
+    const att = attachmentsOf(el)[0];
+    expect(() =>
+      att.update({
+        triggers: {
+          'attach-ping': 'attach-slide',
+          'attach-toggle': {
+            verb: 'nonsense',
+            keyframes: { scale: 1.1 },
+          } as never,
+        },
+      }),
+    ).toThrow();
+    expect(getBinding(el, 'attach-ping')).toBe(before);
+    expect(getBinding(el, 'attach-toggle')).toBeUndefined();
+  });
+
+  it('detaching during a return leaves nothing: the return is cancelled, and no inline value is written', async () => {
+    const el = element();
+    el.setAttribute('data-active', '');
+    const att = attach(el, { triggers: { 'attach-state': 'attach-lift' } });
+    expect(await until(() => Math.abs(scaleOf(el) - 1.1) < 0.001)).toBe(true);
+    att.update({ triggers: {} });
+    expect(el.getAnimations().length).toBeGreaterThan(0);
+    att.detach();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.style.scale).toBe('');
+    expect(claimsOf(el).claims()).toEqual([]);
   });
 });

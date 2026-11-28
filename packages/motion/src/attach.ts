@@ -94,7 +94,7 @@ export interface Attachment {
   update(what: Attached): void;
   /** Show or hide the element; resolves when the entry or the exit has ended. Never rejects. */
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
-  /** Play a motion now, as an event of level 8. */
+  /** Plays a motion now, as an event of level 8. Not implemented yet: it throws until the manual play of step 3/8 implements it. */
   play(
     what: MotionSource,
     options?: { atEnd?: 'release' | 'keep' },
@@ -137,7 +137,9 @@ export interface TriggerBinding {
   update(runtime: TriggerRuntime): void;
   /** Shows or hides the element, for a presence. */
   setPresent?(present: boolean): Promise<'finished' | 'cancelled'>;
-  /** Stops the trigger: its watchers stop, and its claims end. */
+  /** Stops the trigger as an update removes it: it stops watching, and its claims go back with their return. */
+  release(): void;
+  /** Stops the trigger: its watchers stop, and its claims end at once. */
   detach(): void;
 }
 
@@ -164,8 +166,13 @@ interface Made {
   description: Attached;
   bound: BoundAttachment | undefined;
   detached: boolean;
-  /** The `setPresent` calls made before the engine bound the attachment: each resolves with the result of the last one. */
-  readonly presenceWaiting: Array<(result: 'finished' | 'cancelled') => void>;
+  /** The last `setPresent` call made before the engine bound the attachment: it applies then, and the call it superseded is cancelled. */
+  presenceWaiting:
+    | {
+        readonly present: boolean;
+        readonly resolve: (result: 'finished' | 'cancelled') => void;
+      }
+    | undefined;
 }
 
 /** The attachments of each element, in the order they were made. */
@@ -196,35 +203,38 @@ export function attach(
     description: what,
     bound: undefined,
     detached: false,
-    presenceWaiting: [],
+    presenceWaiting: undefined,
   };
   const owner: Attachment = {
     update(next) {
       if (made.detached) return;
-      made.description = {
+      const description = {
         ...next,
         present: next.present ?? made.description.present,
       };
-      made.bound?.update(made.description);
+      // The engine checks the new values first: when it throws, the description is left as it was.
+      made.bound?.update(description);
+      made.description = description;
     },
     setPresent(present) {
       if (made.detached) return Promise.resolve('cancelled');
       made.description = { ...made.description, present };
       if (made.bound !== undefined) return made.bound.setPresent(present);
+      made.presenceWaiting?.resolve('cancelled');
       return new Promise<'finished' | 'cancelled'>((resolve) => {
-        made.presenceWaiting.push(resolve);
+        made.presenceWaiting = { present, resolve };
       });
     },
     play() {
-      throw new Error('not implemented yet');
+      throw new Error('Attachment.play is not implemented yet.');
     },
     binding: (trigger) => made.bound?.binding(trigger),
     detach() {
       if (made.detached) return;
       made.detached = true;
       removeAttachment(element, owner);
-      for (const resolve of made.presenceWaiting.splice(0))
-        resolve('cancelled');
+      made.presenceWaiting?.resolve('cancelled');
+      made.presenceWaiting = undefined;
       made.bound?.detach();
       made.bound = undefined;
     },
@@ -236,6 +246,8 @@ export function attach(
     awaitEngine();
     return owner;
   }
+  // The attachments made before the engine landed bind first: the first attachment to hold a trigger name keeps it.
+  bindPending();
   try {
     bindNow(made, owner, engine);
   } catch (error) {
@@ -281,7 +293,7 @@ function removeAttachment(element: Element, owner: Attachment): void {
   if (waiting >= 0) pending.splice(waiting, 1);
 }
 
-/** Binds an attachment with the engine, and gives the `setPresent` calls made before it the result of the last one. */
+/** Binds an attachment with the engine; a `setPresent` call made before it gets the result of the one that applies. */
 function bindNow(made: Made, owner: Attachment, engine: EngineApi): void {
   made.bound = engine.bindAttachment({
     element: made.element,
@@ -289,16 +301,10 @@ function bindNow(made: Made, owner: Attachment, engine: EngineApi): void {
     description: made.description,
     options: made.options,
   });
-  const waiting = made.presenceWaiting.splice(0);
-  if (waiting.length === 0) return;
-  const present = made.description.present;
-  if (present === undefined) {
-    for (const resolve of waiting) resolve('finished');
-    return;
-  }
-  void made.bound.setPresent(present).then((result) => {
-    for (const resolve of waiting) resolve(result);
-  });
+  const waiting = made.presenceWaiting;
+  made.presenceWaiting = undefined;
+  if (waiting === undefined) return;
+  void made.bound.setPresent(waiting.present).then(waiting.resolve);
 }
 
 /** Binds the attachments that waited for the engine, in the order they were made. */

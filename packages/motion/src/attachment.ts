@@ -29,6 +29,7 @@ import type { ReducedCause } from './reduced-form.js';
 import { planTiming, type Contract, type TimingPlan } from './timing-plan.js';
 import {
   BUILT_IN_TRIGGERS,
+  isReservedTriggerName,
   onTriggerDefined,
   resolveTrigger,
   type DriverTrigger,
@@ -57,14 +58,11 @@ const holders = new WeakMap<Element, Map<string, object>>();
 /** The reports already made, by element, so that each is made once per element. */
 const reports = new WeakMap<Element, Set<string>>();
 
-/** The readings of the motions defined by name: one reading, so one frames array, per motion. */
+/** The readings of the motions defined by name, by mode: one reading, so one frames array, per motion and mode. */
 const namedReadings = new Map<string, MotionReading | UnreadMotion>();
 
 /** The slots waiting for a trigger, a motion or a built-in binder to be defined. */
 const waiting = new Set<Slot>();
-
-/** The order of each attachment of a defined state: the order it was attached in. */
-let stateOrder = 0;
 
 /** The identity of each element an option holds, for the comparison of `update`. */
 const ids = new WeakMap<Element, number>();
@@ -74,14 +72,16 @@ let nextId = 0;
 interface Slot {
   readonly name: string;
   /** The comparison key of the value the trigger was given. */
-  key: string;
-  motion: MotionSource | undefined;
+  readonly key: string;
+  readonly motion: MotionSource | undefined;
   /** The options of the value as they were given last: a function option is read through them. */
   options: Record<string, unknown>;
+  /** The rank of a defined state: its place in the key order of the triggers, which `update` keeps. */
+  readonly rank: number;
   reading: MotionReading | undefined;
   bound:
     { readonly trigger: TriggerBinding; readonly binding: Binding } | undefined;
-  /** Binds the trigger when it can: called at attach, at update, and when a definition it waits for lands. */
+  /** Binds the trigger when it can, as a definition it waits for lands: a failure is reported, and the other slots still bind. */
   readonly attempt: () => void;
 }
 
@@ -122,14 +122,35 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const box = motionBox(element, record.options.boxless);
   const claims = claimsOf(box);
   const slots = new Map<string, Slot>();
+  /** The rank of each name, given at its first sight: the key order of the triggers, which `update` keeps. */
+  const ranks = new Map<string, number>();
+  /** The handles of the returns of the triggers that `update` released: `detach` cancels the ones still running. */
+  const returning = new Set<MotionHandle>();
   let detached = false;
+
+  /** Frees the name the attachment holds on the element, once its trigger is gone. */
+  function freeName(name: string): void {
+    const held = holders.get(element);
+    if (held?.get(name) === owner) held.delete(name);
+  }
 
   /** Binds a slot if its trigger, its motion and its name are all here; otherwise it waits, or is reported and not bound. */
   function attempt(slot: Slot): void {
     if (detached || slot.bound !== undefined) return;
     const definition = definitionOf(slot.name);
     if (definition === undefined) {
-      waiting.add(slot);
+      // A reserved name is reported and not waited for: no trigger can be defined under it.
+      if (
+        !Object.hasOwn(BUILT_IN_TRIGGERS, slot.name) &&
+        isReservedTriggerName(slot.name)
+      )
+        reportOnce(
+          element,
+          development,
+          `reserved:${slot.name}`,
+          `[@udixio/motion] "${slot.name}" is a reserved word: no trigger can be defined under it, so nothing is attached.`,
+        );
+      else waiting.add(slot);
       return;
     }
     let reading: MotionReading | undefined;
@@ -156,7 +177,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       return;
     }
     waiting.delete(slot);
-    holdersOf(element).set(slot.name, owner);
     slot.reading = reading;
     const runtime = runtimeOf(slot, reading);
     const trigger =
@@ -168,7 +188,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
             runtime,
             optionsOf(slot),
             owner,
+            slot.rank,
           );
+    // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
+    holdersOf(element).set(slot.name, owner);
     const binding: Binding = {
       trigger: slot.name,
       get contract() {
@@ -181,6 +204,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         return trigger.binding.active;
       },
       detach() {
+        // A binding its trigger has left, released or attached again, touches nothing of the trigger that replaced it.
+        if (slot.bound?.binding !== binding) return;
         if (slots.get(slot.name) === slot) slots.delete(slot.name);
         detachSlot(slot);
       },
@@ -206,54 +231,94 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     };
   }
 
-  /** Stops a slot's trigger, and frees the name it held on the element. */
+  /** Stops a slot's trigger at once: its claims end, and its name is freed. */
   function detachSlot(slot: Slot): void {
     waiting.delete(slot);
     const bound = slot.bound;
     if (bound === undefined) return;
     slot.bound = undefined;
     bound.trigger.detach();
-    const held = holders.get(element);
-    if (held?.get(slot.name) === owner) held.delete(slot.name);
+    freeName(slot.name);
   }
 
-  /** The new values of the attachment: a trigger that is absent is detached, an equal one is kept, a changed one is attached again. */
+  /** Releases a slot's trigger: its claims go back with their return, which `detach` cancels if it is still running. */
+  function releaseSlot(slot: Slot): void {
+    waiting.delete(slot);
+    const bound = slot.bound;
+    if (bound === undefined) return;
+    slot.bound = undefined;
+    freeName(slot.name);
+    bound.trigger.release();
+    const handle = bound.trigger.binding.handle;
+    if (handle === null) return;
+    returning.add(handle);
+    void handle.finished.then(() => returning.delete(handle));
+  }
+
+  /** The slot of a trigger given a value: it binds, or waits, when `attempt` runs. */
+  function slotOf(
+    name: string,
+    key: string,
+    motion: MotionSource | undefined,
+    options: Record<string, unknown>,
+  ): Slot {
+    const slot: Slot = {
+      name,
+      key,
+      motion,
+      options,
+      rank: ranks.get(name) ?? 0,
+      reading: undefined,
+      bound: undefined,
+      attempt: () => {
+        try {
+          attempt(slot);
+        } catch (error) {
+          console.error(
+            `[@udixio/motion] "${name}" could not be attached when its definition landed:`,
+            error,
+          );
+        }
+      },
+    };
+    return slot;
+  }
+
+  /**
+   * The new values of the attachment: an absent trigger is released, an equal one is kept, and a changed one is attached again, the
+   * old one released first so that the new one starts from the value shown. Every value is read before anything changes.
+   */
   function update(what: Attached): void {
     if (detached) return;
-    const named = new Map(entriesOf(what, element, development));
+    const next = entriesOf(what, element, development).map(([name, value]) => ({
+      name,
+      key: keyOf(value, development),
+      ...parseOf(value),
+    }));
+    for (const { name } of next)
+      if (!ranks.has(name)) ranks.set(name, ranks.size);
+    const names = new Set(next.map((entry) => entry.name));
     for (const [name, slot] of slots) {
-      if (named.has(name)) continue;
+      if (names.has(name)) continue;
       slots.delete(name);
-      detachSlot(slot);
+      releaseSlot(slot);
     }
-    for (const [name, value] of named) {
-      const { motion, options } = parseOf(value);
-      const key = keyOf(value, development);
+    for (const { name, key, motion, options } of next) {
       const slot = slots.get(name);
-      if (slot === undefined) {
-        const created: Slot = {
-          name,
-          key,
-          motion,
-          options,
-          reading: undefined,
-          bound: undefined,
-          attempt: () => attempt(created),
-        };
-        slots.set(name, created);
-        attempt(created);
-      } else if (slot.key === key) {
+      if (slot?.key === key) {
         slot.options = options;
         if (slot.bound !== undefined)
           slot.bound.trigger.update(runtimeOf(slot, slot.reading));
         else attempt(slot);
-      } else {
-        detachSlot(slot);
-        slot.key = key;
-        slot.motion = motion;
-        slot.options = options;
-        attempt(slot);
+        continue;
       }
+      if (slot !== undefined) {
+        slots.delete(name);
+        releaseSlot(slot);
+      }
+      const created = slotOf(name, key, motion, options);
+      slots.set(name, created);
+      attempt(created);
     }
   }
 
@@ -263,12 +328,14 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     return presence?.setPresent?.(present) ?? Promise.resolve('finished');
   }
 
-  /** Detaches every trigger, and every claim of the attachment with them, and what it kept. */
+  /** Detaches every trigger, every claim of the attachment with them, and what it kept: the returns still running are cancelled too. */
   function detach(): void {
     if (detached) return;
     detached = true;
     for (const slot of slots.values()) detachSlot(slot);
     slots.clear();
+    for (const handle of returning) handle.cancel();
+    returning.clear();
     claims.forget(owner);
   }
 
@@ -294,6 +361,11 @@ function optionsOf(slot: Slot): object {
     {
       get: (_target, key) =>
         typeof key === 'string' ? slot.options[key] : undefined,
+      has: (_target, key) =>
+        typeof key === 'string' && Object.hasOwn(slot.options, key),
+      ownKeys: () => Reflect.ownKeys(slot.options),
+      getOwnPropertyDescriptor: (_target, key) =>
+        Reflect.getOwnPropertyDescriptor(slot.options, key),
     },
   );
 }
@@ -313,22 +385,24 @@ function definitionOf(name: string): Definition | undefined {
   const builtIn = builtIns.get(name);
   if (builtIn !== undefined) return { builtIn };
   // A built-in trigger that its module has not registered yet is waited for, not looked up as a defined one.
-  if (name in BUILT_IN_TRIGGERS) return undefined;
+  if (Object.hasOwn(BUILT_IN_TRIGGERS, name)) return undefined;
   const defined = resolveTrigger(name);
   return defined === undefined ? undefined : { defined };
 }
 
-/** The reading of a motion: one per name, read once; an inline spec is read at each use. */
+/** The reading of a motion: one per name and mode, read once; an inline spec is read at each use. */
 function readingOf(
   source: MotionSource,
   development: boolean,
 ): MotionReading | UnreadMotion | undefined {
   const name = nameOf(source);
   if (name === undefined) return readMotion(source, development);
-  const known = namedReadings.get(name);
+  // The mode is part of the key, so that a read in development reports what it skips even after a read in production.
+  const key = `${development}:${name}`;
+  const known = namedReadings.get(key);
   if (known !== undefined) return known;
   const read = readMotion(source, development);
-  if (read !== undefined) namedReadings.set(name, read);
+  if (read !== undefined) namedReadings.set(key, read);
   return read;
 }
 
@@ -376,15 +450,31 @@ function motionKeyOf(motion: MotionSource, development: boolean): string {
   return `spec:${readMotion(motion, development)?.key ?? ''}`;
 }
 
-/** The comparison value of an option: an element by identity, anything else by its content. */
+/** The comparison value of an option: an element by identity, at any depth of an array or an object; anything else by its content. */
 function optionKeyOf(option: unknown): unknown {
-  if (!(option instanceof Element)) return option;
-  let id = ids.get(option);
-  if (id === undefined) {
-    id = ++nextId;
-    ids.set(option, id);
+  if (isElement(option)) {
+    let id = ids.get(option);
+    if (id === undefined) {
+      id = ++nextId;
+      ids.set(option, id);
+    }
+    return { element: id };
   }
-  return { element: id };
+  if (Array.isArray(option)) return option.map(optionKeyOf);
+  if (typeof option === 'object' && option !== null)
+    return Object.fromEntries(
+      Object.entries(option).map(([key, value]) => [key, optionKeyOf(value)]),
+    );
+  return option;
+}
+
+/** Whether a value is an element of any realm: an element of another window is not an `Element` of this one. */
+function isElement(value: unknown): value is Element {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as Node).nodeType === 1
+  );
 }
 
 /** The entries of a description: each built-in trigger by its key, and each defined trigger under `triggers`. */
@@ -398,7 +488,7 @@ function entriesOf(
     if (what[key] !== undefined) entries.push([key, what[key]]);
   for (const [name, value] of Object.entries(what.triggers ?? {})) {
     if (value === undefined) continue;
-    if (name in BUILT_IN_TRIGGERS)
+    if (Object.hasOwn(BUILT_IN_TRIGGERS, name))
       reportOnce(
         element,
         development,
@@ -535,12 +625,13 @@ function bindDefined(
   runtime: TriggerRuntime,
   options: object,
   owner: object,
+  rank: number,
 ): TriggerBinding {
   switch (trigger.contract) {
     case 'event':
       return bindEvent(name, trigger, runtime, options, owner);
     case 'state':
-      return bindState(name, trigger, runtime, options, owner);
+      return bindState(name, trigger, runtime, options, owner, rank);
     case 'driver':
       return bindDriver(name, trigger, runtime, options, owner);
   }
@@ -594,48 +685,56 @@ function bindEvent(
     update(next) {
       current = next;
     },
+    // Released, no play starts again: the one that runs ends as its atEnd says.
+    release: stop,
     detach: dispose,
   };
 }
 
-/** A state trigger: while it is active the motion holds its last keyframe, at level 4 ordered by the order of attachment. */
+/**
+ * A state trigger: while it is active the motion holds its last keyframe, at level 4 ordered by the rank of the trigger. Released
+ * while active, it returns to what is under it.
+ */
 function bindState(
   name: string,
   trigger: StateTrigger,
   first: TriggerRuntime,
   options: object,
   owner: object,
+  rank: number,
 ): TriggerBinding {
   let current = first;
-  const order = stateOrder++;
   let active = false;
   let hold: HeldClaim | undefined;
   let handle: MotionHandle | null = null;
   let play: ReportedPlay | undefined;
+  /** The state stops: its entry ends, cancelled if it had not reached its frame, and its return starts from the value shown. */
+  const leave = (): void => {
+    play?.end('cancelled');
+    play = undefined;
+    const returned = hold?.release();
+    hold = undefined;
+    if (returned === undefined) return;
+    handle = returned;
+    play = reportedPlay(current.element, name, 'exit', returned);
+  };
   const stop = trigger.watch(
     first.element,
     (next) => {
       if (next === active) return;
       active = next;
+      if (!next) return leave();
       const reading = current.motion;
       play?.end('cancelled');
       play = undefined;
-      if (next) {
-        if (reading === undefined) return;
-        hold = current.claims.hold(
-          sourceOf(name, CLAIM_LEVELS.state, owner, reading, order),
-          reading.frames,
-          planOf(current.element, reading, 'state'),
-        );
-        handle = hold.handle;
-        play = reportedPlay(current.element, name, 'enter', hold.handle);
-        return;
-      }
-      const returned = hold?.release();
-      hold = undefined;
-      if (returned === undefined) return;
-      handle = returned;
-      play = reportedPlay(current.element, name, 'exit', returned);
+      if (reading === undefined) return;
+      hold = current.claims.hold(
+        sourceOf(name, CLAIM_LEVELS.state, owner, reading, rank),
+        reading.frames,
+        planOf(current.element, reading, 'state'),
+      );
+      handle = hold.handle;
+      play = reportedPlay(current.element, name, 'enter', hold.handle);
     },
     options,
   );
@@ -661,6 +760,12 @@ function bindState(
     },
     update(next) {
       current = next;
+    },
+    release() {
+      stop();
+      if (!active) return;
+      active = false;
+      leave();
     },
     detach: dispose,
   };
@@ -702,6 +807,7 @@ function bindDriver(
       detach: dispose,
     },
     update() {},
+    release: dispose,
     detach: dispose,
   };
 }

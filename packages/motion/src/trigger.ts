@@ -183,16 +183,26 @@ function listeners(): Set<Listener> {
 }
 
 /**
+ * Whether a name is reserved: a built-in name, a word the package writes after `data-motion-`, or a word of its CSS variables. No
+ * trigger can be defined under it.
+ * @param name - The name to check.
+ * @returns Whether it is reserved.
+ */
+export function isReservedTriggerName(name: string): boolean {
+  return (
+    RESERVED_TRIGGER_WORDS.includes(name) ||
+    RESERVED_TRIGGER_PREFIXES.some((prefix) => name.startsWith(prefix))
+  );
+}
+
+/**
  * Throw a `TypeError` when `name` cannot name a trigger: not kebab-case, reserved, or already defined.
  * @param name - The name to check.
  */
 function assertTriggerName(name: string): void {
   if (!NAME_PATTERN.test(name))
     throw new TypeError(`Trigger name "${name}" must be kebab-case`);
-  if (
-    RESERVED_TRIGGER_WORDS.includes(name) ||
-    RESERVED_TRIGGER_PREFIXES.some((prefix) => name.startsWith(prefix))
-  )
+  if (isReservedTriggerName(name))
     throw new TypeError(`Trigger name "${name}" is reserved`);
   if (definitions().has(name))
     throw new TypeError(`Trigger name "${name}" is already defined`);
