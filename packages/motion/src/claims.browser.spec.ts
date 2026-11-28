@@ -39,6 +39,12 @@ type ScrollTimelineConstructor = new (options: {
 const ScrollTimelineOf = window as unknown as {
   ScrollTimeline: ScrollTimelineConstructor;
 };
+
+/**
+ * Whether this browser has scroll timelines. Firefox has none in this build: there a driver is only sought by its progress, which
+ * the first driver case covers in every engine.
+ */
+const HAS_SCROLL_TIMELINE = 'ScrollTimeline' in window;
 /** A driver of the scroll: the registry sees it at the level of a driver. */
 const SCROLL: ClaimSource = { level: CLAIM_LEVELS.driver, name: 'scroll' };
 /** A legacy binding that loops, at the level of a driver. */
@@ -1526,42 +1532,45 @@ describe('the registry of claims, in the browser', () => {
     expect(element.getAnimations()).toHaveLength(0);
   });
 
-  it('a driver on a scroll timeline moves with the scroll of its container', async () => {
-    const scroller = document.createElement('div');
-    scroller.setAttribute(
-      'style',
-      'position: fixed; top: 0; left: 0; width: 300px; height: 100px; overflow: auto;',
-    );
-    const element = document.createElement('div');
-    element.setAttribute('style', 'width: 200px; height: 120px;');
-    const spacer = document.createElement('div');
-    spacer.setAttribute('style', 'height: 1000px;');
-    scroller.append(element, spacer);
-    document.body.append(scroller);
-    mounted.push(scroller, element);
+  it.runIf(HAS_SCROLL_TIMELINE)(
+    'a driver on a scroll timeline moves with the scroll of its container',
+    async () => {
+      const scroller = document.createElement('div');
+      scroller.setAttribute(
+        'style',
+        'position: fixed; top: 0; left: 0; width: 300px; height: 100px; overflow: auto;',
+      );
+      const element = document.createElement('div');
+      element.setAttribute('style', 'width: 200px; height: 120px;');
+      const spacer = document.createElement('div');
+      spacer.setAttribute('style', 'height: 1000px;');
+      scroller.append(element, spacer);
+      document.body.append(scroller);
+      mounted.push(scroller, element);
 
-    const timeline = new ScrollTimelineOf.ScrollTimeline({
-      source: scroller,
-      axis: 'block',
-    });
-    const driver = claimsOf(element).drive(
-      SCROLL,
-      [{ y: 0 }, { y: 100 }],
-      timeline,
-    );
-    expect(element.getAnimations()[0].timeline).toBe(timeline);
+      const timeline = new ScrollTimelineOf.ScrollTimeline({
+        source: scroller,
+        axis: 'block',
+      });
+      const driver = claimsOf(element).drive(
+        SCROLL,
+        [{ y: 0 }, { y: 100 }],
+        timeline,
+      );
+      expect(element.getAnimations()[0].timeline).toBe(timeline);
 
-    const max = scroller.scrollHeight - scroller.clientHeight;
-    scroller.scrollTop = max / 2;
-    await sampleFrames(() => 0, 2);
-    expect(translateYOf(element)).toBeCloseTo(50, 0);
-    scroller.scrollTop = max;
-    await sampleFrames(() => 0, 2);
-    expect(translateYOf(element)).toBeCloseTo(100, 0);
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      scroller.scrollTop = max / 2;
+      await sampleFrames(() => 0, 2);
+      expect(translateYOf(element)).toBeCloseTo(50, 0);
+      scroller.scrollTop = max;
+      await sampleFrames(() => 0, 2);
+      expect(translateYOf(element)).toBeCloseTo(100, 0);
 
-    driver.stop();
-    expect(element.getAnimations()).toHaveLength(0);
-  });
+      driver.stop();
+      expect(element.getAnimations()).toHaveLength(0);
+    },
+  );
 
   it('a hold above a driver is created again, in the same task, when a driver animation is created under it', async () => {
     const element = mount();
