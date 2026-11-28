@@ -345,7 +345,8 @@ function defineTrigger<N extends string>(
   §5.6), so it is kebab-case and `defineTrigger` throws on a name that is taken in either space:
   - a built-in trigger, or a name that starts with a built-in trigger followed by `-` (the space of its options);
   - a word the package writes after `data-motion-`: `value`, `gesture`, `step`, `box`, `phase`, `policy`, `scope`,
-    `shared`, `stagger`, `split`, `state`, `states`, `restore-focus`, `dragging`, or a name that starts with `state-`;
+    `shared`, `stagger`, `split`, `state`, `states`, `restore-focus`, `dragging`, `paused` (the package writes
+    `data-motion-paused`; added at step 3/8), or a name that starts with `state-`;
   - a word or a prefix of the package's CSS variables: `scale`, `enter`, `exit`, and the prefixes `duration-`,
     `easing-`, `spring-`, `distance-`, `stagger-`, `value-` [Doc: manifest, `tokens.css`].
 - **The inside is one player, not one contract.** The review's lead "the driver as the base contract" [Hyp] is not
