@@ -1,4 +1,4 @@
-import { readAxisBase, type AxisBase } from './axis-base.js';
+import { NEUTRAL_AXIS_BASE, readAxisBase, type AxisBase } from './axis-base.js';
 import { composeHandles, settledHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
@@ -39,10 +39,17 @@ export const CLAIM_LEVELS = {
   presence: 9,
 } as const;
 
-/** Who makes a claim: its level, and its name (the trigger's, or `legacy:<kind>`). */
+/**
+ * Who makes a claim: its level, its name (the trigger's, or `legacy:<kind>`), and its rank at that level when the caller owns it.
+ */
 export interface ClaimSource {
   readonly level: number;
   readonly name: string;
+  /**
+   * The rank at this level, when the caller owns it (an app state: its index in `state`); otherwise the claim ranks by the order
+   * it started in.
+   */
+  readonly order?: number;
 }
 
 /** A claim as the registry lists it: once for each channel it writes. */
@@ -57,13 +64,14 @@ export interface ClaimView {
 /** A state held on an element. */
 export interface HeldClaim {
   /**
-   * Settles `'finished'` when the hold is reached, and `'cancelled'` when a higher claim stops the transition, or when the claim
-   * is released first. Cancelling it releases the claim.
+   * Settles `'finished'` when the hold is reached, and `'cancelled'` when a higher claim stops the transition, or when the claim is
+   * released or cancelled first. `pause`, `play` and `seek` reach the transition while it runs, and `reverse` does nothing.
+   * `cancel` stops the claim now and leaves nothing of it: no return is made, and a covered state under it is held at once.
    */
   readonly handle: MotionHandle;
   /**
    * Stops holding: hands the channels back, and returns the handle of the return. `atOnce` names the channels that change with no
-   * transition.
+   * transition; until step 4/8 it is all or nothing per property.
    */
   release(options?: { atOnce?: Iterable<Channel> }): MotionHandle;
 }
@@ -82,8 +90,9 @@ export interface DrivenClaim {
 /** The claims of one element, channel by channel. */
 export interface ClaimRegistry {
   /**
-   * State contract: go to the last frame on every channel the claim is the top of, and hold it. `atOnce` names the channels that
-   * change at once, with no transition.
+   * State contract: go to the last keyframe on every channel the claim is the top of, and hold it. Only the last keyframe is
+   * claimed: an earlier one animates nothing. `atOnce` names the channels that change at once, with no transition. Until step
+   * 4/8 it is all or nothing per property: a property changes at once only when every one of its channels is named.
    */
   hold(
     source: ClaimSource,
@@ -112,20 +121,24 @@ export interface ClaimRegistry {
   claims(): readonly ClaimView[];
 }
 
-/** What orders two claims on a channel: their level, and their order (when they started, or were attached, or were created). */
+/**
+ * What orders two claims on a channel: their level, their rank at that level (`ClaimSource.order`, or else the order they started
+ * in), and the sequence in which they started.
+ */
 export interface ClaimEntry {
   readonly level: number;
   readonly order: number;
+  readonly sequence: number;
 }
 
 /**
- * Compares two claims: positive when `a` is above `b`. The level decides; at one level, the later order is above.
+ * Compares two claims: positive when `a` is above `b`. The level decides, then the rank, then the later start.
  * @param a - A claim.
  * @param b - Another claim.
  * @returns The difference of their places, positive when `a` is above.
  */
 export function compareClaims(a: ClaimEntry, b: ClaimEntry): number {
-  return a.level - b.level || a.order - b.order;
+  return a.level - b.level || a.order - b.order || a.sequence - b.sequence;
 }
 
 /** Where a channel goes when its top claim stops: to a state's frame, to a kept frame, to something that runs, or to rest. */
@@ -133,7 +146,8 @@ export type HandBackAim = 'state' | 'kept' | 'running' | 'rest';
 
 /**
  * The aim of a hand-back: what the highest claim under the stopping one is. `runs` marks an animation the registry does not own
- * (a driver, a legacy loop), which keeps running under the return.
+ * (a driver, a legacy loop), which keeps running under the return. At one level, what runs is the higher: the aim does not depend
+ * on the order of the claims.
  * @param under - The claims under the stopping one, in any order.
  * @returns What the return aims at.
  */
@@ -142,7 +156,12 @@ export function handBackAim(
 ): HandBackAim {
   let top: { level: number; runs: boolean } | undefined;
   for (const claim of under) {
-    if (top === undefined || claim.level > top.level) top = claim;
+    if (
+      top === undefined ||
+      claim.level > top.level ||
+      (claim.level === top.level && claim.runs && !top.runs)
+    )
+      top = claim;
   }
   if (top === undefined) return 'rest';
   if (top.runs) return 'running';
@@ -167,9 +186,9 @@ export function claimsOf(element: MotionElement): ClaimRegistry {
   return registry;
 }
 
-/** A verb of the registry that is not implemented yet. */
-function notImplemented(): never {
-  throw new Error('not implemented yet');
+/** A verb of the registry that is not implemented yet: it throws, and says which verb. */
+function notImplemented(verb: string): never {
+  throw new Error(`claims.${verb} is not implemented yet`);
 }
 
 /** The outcome of a claim's hold: settled once, by the first result given. */
@@ -187,7 +206,7 @@ function pendingOutcome(): Outcome {
   return { promise, settle };
 }
 
-/** A claim the registry holds: its frames, its plan, the axis base it started with, and the channels it writes. */
+/** A claim the registry holds: the frames it shows, its plan, the axis base it started with, and the channels it writes. */
 interface ClaimRecord extends ClaimEntry {
   readonly source: ClaimSource;
   readonly frames: MotionFrames;
@@ -199,7 +218,7 @@ interface ClaimRecord extends ClaimEntry {
   readonly properties: ReadonlyMap<string, ReadonlySet<Channel>>;
   /** The transitions it started that have not reached their hold yet. */
   pending: number;
-  /** The transitions it started: the handle of its hold plays them. */
+  /** The transitions it started: their timing is the span of its handle. */
   readonly starts: MotionHandle[];
   readonly outcome: Outcome;
   released: boolean;
@@ -222,12 +241,12 @@ interface Visible {
 /** What one element's registry holds: its claims, and the animation it shows on each property. */
 interface RegistryState {
   readonly element: MotionElement;
-  /** The claims not released, in creation order. */
+  /** The claims not released, in the order they started. */
   claims: ClaimRecord[];
   /** The one animation shown on each property. */
   readonly visible: Map<string, Visible>;
-  /** The order the next claim gets. */
-  nextOrder: number;
+  /** The sequence the next claim starts with. */
+  nextSequence: number;
 }
 
 /** The registry of an element: the state its claims share, and the functions of `ClaimRegistry` over it. */
@@ -236,15 +255,15 @@ function registryOf(element: MotionElement): ClaimRegistry {
     element,
     claims: [],
     visible: new Map(),
-    nextOrder: 0,
+    nextSequence: 0,
   };
   return {
     hold: (source, frames, plan, options = {}) =>
       holdOn(state, source, frames, plan, new Set(options.atOnce)),
-    play: notImplemented,
-    drive: notImplemented,
-    external: notImplemented,
-    settle: notImplemented,
+    play: () => notImplemented('play'),
+    drive: () => notImplemented('drive'),
+    external: () => notImplemented('external'),
+    settle: () => notImplemented('settle'),
     claims: () => viewsOf(state),
   };
 }
@@ -314,6 +333,14 @@ function heldFrameOn(claim: ClaimRecord, property: string): Keyframe {
   return toWaapiKeyframes([last], channelsOn(claim, property), claim.base)[0];
 }
 
+/** The channels that move an axis: their keyframes are written from the axis base of the element. */
+const AXIS_CHANNELS: ReadonlySet<Channel> = new Set([
+  'x',
+  'y',
+  'scaleX',
+  'scaleY',
+]);
+
 /** A claim as the registry keeps it: its channels grouped by property, and its outcome pending. */
 function recordOf(
   state: RegistryState,
@@ -330,13 +357,17 @@ function recordOf(
       (properties.get(property) ?? new Set<Channel>()).add(channel),
     );
   }
+  const sequence = state.nextSequence++;
+  // The axis base is read only when an axis channel needs it.
+  const needsAxis = [...channels].some((channel) => AXIS_CHANNELS.has(channel));
   return {
     source,
     level: source.level,
-    order: state.nextOrder++,
+    order: source.order ?? sequence,
+    sequence,
     frames,
     plan,
-    base: readAxisBase(state.element),
+    base: needsAxis ? readAxisBase(state.element) : NEUTRAL_AXIS_BASE,
     channels,
     properties,
     pending: 0,
@@ -571,18 +602,48 @@ function returnedVisible(
   return visible;
 }
 
+/** The motions a development report has named, by their keyframes, with the triggers they were reported under. */
+const reportedMotions = new WeakMap<readonly StyleKeyframe[], Set<string>>();
+
+/**
+ * Development: reports once per motion and trigger the channels that an earlier keyframe animates and the last one does not. A state
+ * animates its last keyframe only, so these never show.
+ */
+function reportUnshown(
+  source: ClaimSource,
+  keyframes: readonly StyleKeyframe[],
+  last: StyleKeyframe,
+): void {
+  const lastChannels = channelsOf([last]);
+  const unshown = [...channelsOf(keyframes.slice(0, -1))].filter(
+    (channel) => !lastChannels.has(channel),
+  );
+  if (unshown.length === 0) return;
+  const reported = reportedMotions.get(keyframes) ?? new Set<string>();
+  if (reported.has(source.name)) return;
+  reported.add(source.name);
+  reportedMotions.set(keyframes, reported);
+  const one = unshown.length === 1;
+  console.warn(
+    `[@udixio/motion] under ${source.name}: ${unshown.join(', ')} ${one ? 'is' : 'are'} not in the last keyframe, so the state never shows ${one ? 'it' : 'them'}.`,
+  );
+}
+
 /**
  * Starts a claim: it is the top on each property it writes, or it is covered there. A covered property gets no animation, and its
- * frame is only recorded.
+ * frame is only recorded. Only the last keyframe is claimed.
  */
 function holdOn(
   state: RegistryState,
   source: ClaimSource,
-  frames: readonly StyleKeyframe[],
+  keyframes: readonly StyleKeyframe[],
   plan: TimingPlan,
   atOnce: ReadonlySet<Channel>,
 ): HeldClaim {
-  const claim = recordOf(state, source, readKeyframes(frames), plan);
+  const read = readKeyframes(keyframes);
+  const last = read[read.length - 1];
+  if (__MOTION_CHECKS__) reportUnshown(source, keyframes, last);
+  const claim = recordOf(state, source, readKeyframes([last]), plan);
   state.claims.push(claim);
   for (const [property] of claim.properties) {
     if (topOn(state, property) !== claim) continue;
@@ -619,31 +680,53 @@ function releaseOn(
   return returns.length > 0 ? composeHandles(returns) : settledHandle();
 }
 
-/** The held claim a hold returns: its handle plays its transitions, and cancelling it releases the claim. */
+/** The handle of the transitions of a claim that run now: the only ones its commands reach. */
+function runningOf(state: RegistryState, claim: ClaimRecord): MotionHandle {
+  const handles = [...state.visible.values()].flatMap((visible) =>
+    visible.owner === claim &&
+    visible.start &&
+    visible.transition !== undefined &&
+    visible.transition.animations.every(isRunning)
+      ? [visible.transition.handle]
+      : [],
+  );
+  return composeHandles(handles);
+}
+
+/** Whether an animation runs or is paused: one that has ended or was cancelled is never restarted by a command. */
+function isRunning(animation: Animation): boolean {
+  return animation.playState === 'running' || animation.playState === 'paused';
+}
+
+/**
+ * The held claim a hold returns. Its span is the timing of its transitions. Its commands reach the transitions that run now, and no
+ * other: a transition that has reached its hold, or was stopped, is not restarted. `reverse` does nothing. `cancel` releases the claim
+ * with every channel at once, so that it leaves nothing.
+ */
 function heldOf(state: RegistryState, claim: ClaimRecord): HeldClaim {
-  const inner = composeHandles(claim.starts);
+  const span = composeHandles(claim.starts);
   return {
     handle: {
-      backend: inner.backend,
+      backend: span.backend,
       get delay() {
-        return inner.delay;
+        return span.delay;
       },
       get duration() {
-        return inner.duration;
+        return span.duration;
       },
       get currentTime() {
-        return inner.currentTime;
+        return span.currentTime;
       },
       finished: claim.outcome.promise,
       get velocity() {
-        return inner.velocity;
+        return span.velocity;
       },
-      play: () => inner.play(),
-      pause: () => inner.pause(),
-      reverse: () => inner.reverse(),
-      seek: (timeMs) => inner.seek(timeMs),
+      play: () => runningOf(state, claim).play(),
+      pause: () => runningOf(state, claim).pause(),
+      reverse: () => undefined,
+      seek: (timeMs) => runningOf(state, claim).seek(timeMs),
       cancel: () => {
-        releaseOn(state, claim, new Set());
+        releaseOn(state, claim, new Set(claim.channels));
       },
     },
     release: (options = {}) => releaseOn(state, claim, new Set(options.atOnce)),

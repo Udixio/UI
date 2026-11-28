@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { animateStyle } from './animate.js';
-import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
+import {
+  CLAIM_LEVELS,
+  claimsOf,
+  type ClaimRegistry,
+  type ClaimSource,
+} from './claims.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
-import { planTiming, resolveWaapiTiming } from './timing-plan.js';
+import {
+  planTiming,
+  resolveWaapiTiming,
+  type TimingPlan,
+} from './timing-plan.js';
 import {
   expectNoJump,
   sampleFrames,
@@ -26,6 +35,19 @@ function scaleOf(element: Element): number {
 /** The vertical translation of an element now, in px: the second value of its computed `translate`. */
 function translateYOf(element: Element): number {
   return parseFloat(getComputedStyle(element).translate.split(' ')[1]);
+}
+
+/** The horizontal translation of an element now, in px: the first value of its computed `translate`. */
+function translateXOf(element: Element): number {
+  return parseFloat(getComputedStyle(element).translate.split(' ')[0]);
+}
+
+/** The sources of the claims that are the top on their channels, one entry per channel. */
+function topSourcesOf(claims: ClaimRegistry): string[] {
+  return claims
+    .claims()
+    .filter((view) => view.top)
+    .map((view) => view.source);
 }
 
 /** The timing plan a state plays its frames with, at the given scale. */
@@ -362,6 +384,396 @@ describe('the registry of claims, in the browser', () => {
     } finally {
       Element.prototype.animate = animate;
     }
+  });
+
+  it('a state animates the properties of its last keyframe only, and reports the others in development', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const claims = claimsOf(element);
+      const frames: StyleKeyframe[] = [{ opacity: 0.2, x: 4 }, { x: 10 }];
+      const held = claims.hold(HOVER, frames, planOf(frames));
+      const opacities: string[] = [];
+      await sampleFrames(() => {
+        opacities.push(getComputedStyle(element).opacity);
+        return 0;
+      }, framesFor(held.handle.duration));
+      expect(await held.handle.finished).toBe('finished');
+      expect(translateXOf(element)).toBeCloseTo(10, 3);
+      expect(opacities.every((opacity) => opacity === '1')).toBe(true);
+      expect(claims.claims().map((view) => view.channel)).toEqual(['x']);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        '[@udixio/motion] under hover: opacity is not in the last keyframe, so the state never shows it.',
+      );
+      claims.hold(HOVER, frames, planOf(frames));
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('a claim of a higher rank is above, whatever started first', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const lower: ClaimSource = {
+      level: CLAIM_LEVELS.state,
+      name: 'lower',
+      order: 0,
+    };
+    const ranked: ClaimSource = {
+      level: CLAIM_LEVELS.state,
+      name: 'ranked',
+      order: 1,
+    };
+    const high = claims.hold(
+      ranked,
+      [{ scale: 1.1 }],
+      planOf([{ scale: 1.1 }]),
+    );
+    expect(await high.handle.finished).toBe('finished');
+    const low = claims.hold(lower, [{ scale: 0.9 }], planOf([{ scale: 0.9 }]));
+    expect(topSourcesOf(claims)).toEqual(['ranked', 'ranked']);
+    expect(await low.handle.finished).toBe('finished');
+    const { samples } = await readFrames(element, 20);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1.1, 3);
+  });
+
+  it('a claim of a higher rank that starts later takes the top, and cancels the lower transition', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const lower: ClaimSource = {
+      level: CLAIM_LEVELS.state,
+      name: 'lower',
+      order: 0,
+    };
+    const ranked: ClaimSource = {
+      level: CLAIM_LEVELS.state,
+      name: 'ranked',
+      order: 1,
+    };
+    const first = claims.hold(
+      lower,
+      [{ scale: 0.9 }],
+      planOf([{ scale: 0.9 }]),
+    );
+    const second = claims.hold(
+      ranked,
+      [{ scale: 1.1 }],
+      planOf([{ scale: 1.1 }]),
+    );
+    expect(topSourcesOf(claims)).toEqual(['ranked', 'ranked']);
+    expect(await first.handle.finished).toBe('cancelled');
+    expect(await second.handle.finished).toBe('finished');
+    const { samples } = await readFrames(element, 20);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1.1, 3);
+  });
+
+  it('cancel leaves nothing: during the transition, the covered state is held at once', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const hover = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await hover.handle.finished).toBe('finished');
+    const press = claims.hold(
+      PRESS,
+      [{ scale: 0.96 }],
+      planOf([{ scale: 0.96 }], 4),
+    );
+    // Part-way through its transition, so that the value the cancel leaves is not the hover's.
+    press.handle.seek(press.handle.duration * 0.4);
+    press.handle.pause();
+    expect(scaleOf(element)).toBeLessThan(1.03);
+    press.handle.cancel();
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(await press.handle.finished).toBe('cancelled');
+
+    const { samples, counts } = await readFrames(element, 10);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1.04, 3);
+    expect(counts.every((count) => count === 1)).toBe(true);
+    expect(claims.claims().some((view) => view.source === 'press')).toBe(false);
+    expect(topSourcesOf(claims)).toEqual(['hover', 'hover']);
+  });
+
+  it('cancel leaves nothing: during the hold, the covered state stays held and no return is made', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const hover = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await hover.handle.finished).toBe('finished');
+    const press = claims.hold(
+      PRESS,
+      [{ scale: 0.96 }],
+      planOf([{ scale: 0.96 }]),
+    );
+    expect(await press.handle.finished).toBe('finished');
+    press.handle.cancel();
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.getAnimations()[0].replaceState).toBe('persisted');
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    expect(topSourcesOf(claims)).toEqual(['hover', 'hover']);
+  });
+
+  it('cancel leaves nothing over rest, even when the hold was at once', () => {
+    const element = mount();
+    const held = claimsOf(element).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+      { atOnce: ['scaleX', 'scaleY'] },
+    );
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    held.handle.cancel();
+    expect(element.getAnimations()).toHaveLength(0);
+    expect(scaleOf(element)).toBeCloseTo(1, 3);
+    expect(element.style.getPropertyValue('scale')).toBe('');
+  });
+
+  it('cancel after a release leaves the return alone', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const hover = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await hover.handle.finished).toBe('finished');
+    const press = claims.hold(
+      PRESS,
+      [{ scale: 0.96 }],
+      planOf([{ scale: 0.96 }]),
+    );
+    expect(await press.handle.finished).toBe('finished');
+    const back = press.release();
+    press.handle.cancel();
+
+    const { counts } = await readFrames(element, framesFor(back.duration));
+    expect(Math.max(...counts)).toBeLessThanOrEqual(1);
+    expect(await back.finished).toBe('finished');
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+  });
+
+  it('a release while the transition runs ends cancelled, and returns to the live rest from the value reached', async () => {
+    rule('.claims-rest { scale: 1.1; }');
+    const element = mount('', 'claims-rest');
+    const held = claimsOf(element).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }], 4),
+    );
+    held.handle.seek(held.handle.duration * 0.4);
+    held.handle.pause();
+    const mid = scaleOf(element);
+    expect(mid).toBeGreaterThan(1);
+    expect(mid).toBeLessThanOrEqual(1.04);
+
+    const back = held.release();
+    expect(await held.handle.finished).toBe('cancelled');
+    const { samples } = await readFrames(element, framesFor(back.duration));
+    expect(Math.abs(samples[0].value - mid)).toBeLessThan(0.01);
+    expect(await back.finished).toBe('finished');
+    expect(scaleOf(element)).toBeCloseTo(1.1, 3);
+    expect(element.style.getPropertyValue('scale')).toBe('');
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('a release of a covered claim removes its record and shows nothing', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const hover = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await hover.handle.finished).toBe('finished');
+    const press = claims.hold(
+      PRESS,
+      [{ scale: 0.96 }],
+      planOf([{ scale: 0.96 }]),
+    );
+    expect(await press.handle.finished).toBe('finished');
+    const before = element.getAnimations().length;
+
+    const back = hover.release();
+    expect(claims.claims().some((view) => view.source === 'hover')).toBe(false);
+    expect(element.getAnimations()).toHaveLength(before);
+    expect(element.style.getPropertyValue('scale')).toBe('');
+    expect(await back.finished).toBe('finished');
+    const { samples } = await readFrames(element, 5);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(0.96, 3);
+    expect(topSourcesOf(claims)).toEqual(['press', 'press']);
+  });
+
+  it('a claim on two properties finishes once both have reached their holds', async () => {
+    const element = mount();
+    const plan: TimingPlan = {
+      groups: [
+        {
+          channels: new Set(['opacity']),
+          timing: { duration: 100, easing: 'linear' },
+        },
+        {
+          channels: new Set(['scaleX', 'scaleY']),
+          timing: { duration: 600, easing: 'linear' },
+        },
+      ],
+      delay: 0,
+      scale: 1,
+    };
+    const held = claimsOf(element).hold(
+      HOVER,
+      [{ opacity: 0.5, scale: 1.04 }],
+      plan,
+    );
+    let finished = false;
+    void held.handle.finished.then(() => {
+      finished = true;
+    });
+    const reads: { opacity: number; scale: number; finished: boolean }[] = [];
+    await sampleFrames(() => {
+      reads.push({
+        opacity: parseFloat(getComputedStyle(element).opacity),
+        scale: scaleOf(element),
+        finished,
+      });
+      return 0;
+    }, 60);
+
+    // The opacity holds long before the scale does: the claim is not finished in that window.
+    expect(
+      reads.some(
+        (read) => Math.abs(read.opacity - 0.5) < 1e-3 && !read.finished,
+      ),
+    ).toBe(true);
+    const done = reads.find((read) => read.finished);
+    expect(done).toBeDefined();
+    expect(done?.scale).toBeCloseTo(1.04, 3);
+    expect(await held.handle.finished).toBe('finished');
+  });
+
+  it('a covered property does not hold back the outcome of its claim', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const press = claims.hold(
+      PRESS,
+      [{ scale: 0.96 }],
+      planOf([{ scale: 0.96 }]),
+    );
+    expect(await press.handle.finished).toBe('finished');
+    const hover = claims.hold(
+      HOVER,
+      [{ opacity: 0.5, scale: 1.04 }],
+      planOf([{ opacity: 0.5, scale: 1.04 }]),
+    );
+    expect(await hover.handle.finished).toBe('finished');
+    expect(scaleOf(element)).toBeCloseTo(0.96, 3);
+    expect(parseFloat(getComputedStyle(element).opacity)).toBeCloseTo(0.5, 3);
+    expect(
+      claims
+        .claims()
+        .filter((view) => view.source === 'hover' && view.channel === 'scaleX')
+        .every((view) => !view.top),
+    ).toBe(true);
+  });
+
+  it('claims() after a release shows the claim under it as the top', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const hover = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await hover.handle.finished).toBe('finished');
+    const press = claims.hold(
+      PRESS,
+      [{ scale: 0.96 }],
+      planOf([{ scale: 0.96 }]),
+    );
+    expect(await press.handle.finished).toBe('finished');
+    expect(topSourcesOf(claims)).toEqual(['press', 'press']);
+
+    press.release();
+    expect(claims.claims().map((view) => view.source)).toEqual([
+      'hover',
+      'hover',
+    ]);
+    expect(topSourcesOf(claims)).toEqual(['hover', 'hover']);
+  });
+
+  it('pause and play reach the running transition', async () => {
+    const element = mount();
+    const held = claimsOf(element).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }], 2),
+    );
+    held.handle.seek(held.handle.duration * 0.4);
+    held.handle.pause();
+    const frozen = scaleOf(element);
+    const { samples } = await readFrames(element, 5);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(frozen, 6);
+
+    held.handle.play();
+    expect(await held.handle.finished).toBe('finished');
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+  });
+
+  it('reverse does nothing to the running transition', async () => {
+    const element = mount();
+    const held = claimsOf(element).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }], 4),
+    );
+    held.handle.seek(held.handle.duration * 0.4);
+    held.handle.reverse();
+    // The engine applies a change of direction at the next frame.
+    await readFrames(element, 2);
+    expect(element.getAnimations()[0].playbackRate).toBe(1);
+  });
+
+  it('after the hold, no command restarts the transition', async () => {
+    const element = mount();
+    const held = claimsOf(element).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    held.handle.play();
+    held.handle.pause();
+    held.handle.seek(0);
+    held.handle.reverse();
+    held.handle.play();
+
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.getAnimations()[0].replaceState).toBe('persisted');
+    const { samples, counts } = await readFrames(element, 10);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1.04, 3);
+    expect(counts.every((count) => count === 1)).toBe(true);
+  });
+
+  it('after a cancel, no command restarts the transition', () => {
+    const element = mount();
+    const held = claimsOf(element).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }], 4),
+    );
+    held.handle.cancel();
+    held.handle.play();
+    held.handle.seek(0);
+    expect(element.getAnimations()).toHaveLength(0);
+    expect(scaleOf(element)).toBeCloseTo(1, 3);
   });
 
   it('in development, a component that animates the same property is reported', () => {
