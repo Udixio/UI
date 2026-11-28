@@ -138,7 +138,10 @@ export interface ClaimRegistry {
   ): DrivenClaim;
   /** A claim that something else animates, such as a legacy binding. Returns its release. */
   external(source: ClaimSource, channels: Iterable<Channel>): () => void;
-  /** Finishes at once the transitions of the properties that write one of the given channels; holds and drivers stay as they are. */
+  /**
+   * Finishes at once the transitions of the states, and their returns, that write one of the given channels. An event keeps playing;
+   * holds and drivers stay as they are.
+   */
   settle(channels: Iterable<Channel>): void;
   /** The claims, channel by channel. */
   claims(): readonly ClaimView[];
@@ -229,6 +232,15 @@ function pendingOutcome(): Outcome {
 /** How an event ends: released, kept as a kept frame, or held as the exit of a presence. */
 type AtEnd = 'release' | 'keep' | 'hold';
 
+/**
+ * How a claim stops, which decides what shows under it (spec §3.4, "Hand-back"). `release` is a state's `release()`: it hands each
+ * channel back to what is under it with a transition, unless the channels it names change at once. `end` is an event that ends with
+ * `release`, a driver that stops, or an external claim that is released: a covered state shown before is held again at once, and one
+ * never shown arrives with its own transition. `cancel` is `handle.cancel()`, `forget`, and an animation cancelled from outside: what is
+ * under is held at once. Over what runs or over rest, `end` and `cancel` create nothing.
+ */
+type Stop = 'release' | 'end' | 'cancel';
+
 /** A driver's animations, the listings of its properties, and its length when it is sought by its progress. */
 interface DriverRun {
   readonly animations: readonly Animation[];
@@ -257,6 +269,11 @@ interface ClaimRecord extends ClaimEntry {
   readonly starts: MotionHandle[];
   readonly outcome: Outcome;
   released: boolean;
+  /**
+   * The properties whose frame the claim has reached: its hold, or the end of its transition. A covered state that was shown is held
+   * again at once when its cover ends with an event, a driver or an external claim; one never shown arrives with its transition.
+   */
+  readonly shown: Set<string>;
   /** How an event ends; none for a state and for a kept frame. */
   readonly atEnd?: AtEnd;
   /** Whether it animates by itself, below what the registry shows: a driver, or a legacy claim. No claim above stops it. */
@@ -453,6 +470,7 @@ function recordOf(
     outcome: pendingOutcome(),
     released: false,
     atEnd,
+    shown: new Set(),
   };
 }
 
@@ -492,6 +510,7 @@ function holdVisible(
   keyframe: Keyframe,
   listed: RunningStyle | undefined,
 ): Visible {
+  owner?.shown.add(property);
   let visible: Visible | undefined;
   const hold = holdKeyframe(state.element, keyframe, () => {
     if (visible !== undefined) lostOn(state, property, visible);
@@ -777,9 +796,10 @@ function settleClaim(claim: ClaimRecord): void {
 
 /**
  * What a transition does when it ends. Cancelled by something other than the registry, it cancels its claim on the property. Finished,
- * a return to rest leaves nothing. A state's transition reaches its hold: the hold is created first, then the transition is cancelled,
- * in this task, so no frame shows anything else. When an axis of the property is stale, the transition is cancelled first, so that the
- * axis is read with nothing shown. An event's transitions stay, filling, until the last of them is over: then its end applies.
+ * a return to rest leaves nothing. A state's transition reaches its hold: the hold is created first, then the transition is cancelled, in
+ * this task, so no frame shows anything else. A state's transition that ends under a higher external animation is not swapped: it stays,
+ * persisted, as the hold until that claim releases (`swapFinishedOn`). When an axis of the property is stale, the transition is cancelled
+ * first, so that the axis is read with nothing shown. An event's transitions stay, filling, until the last of them is over: then its end applies.
  */
 function onTransitionEnd(
   state: RegistryState,
@@ -801,6 +821,11 @@ function onTransitionEnd(
   }
   if (owner.atEnd !== undefined) {
     if (startDone(owner, visible, true)) endEvent(state, owner);
+    return;
+  }
+  if (topOn(state, property) !== owner) {
+    owner.shown.add(property);
+    if (startDone(owner, visible, true)) settleClaim(owner);
     return;
   }
   if (staleOn(state, property)) {
@@ -866,6 +891,15 @@ function replaceVisible(
 }
 
 /**
+ * Persists the transitions a state creates: one that a higher external animation covers still fills, and is the hold, until that claim
+ * releases (spec §3.4). An event's transitions are not persisted, since their end applies once they are over.
+ */
+function persistTransition(claim: ClaimRecord, played: PlayedAnimations): void {
+  if (claim.atEnd !== undefined) return;
+  for (const animation of played.animations) animation.persist();
+}
+
+/**
  * The animation a claim shows on a property when it becomes the top there: a transition from the values shown now to its frame,
  * or a hold at once when every channel of the claim changes at once. An event that starts on an idle property (`first`) plays
  * from its first keyframe; one that interrupts what shows the property (`current`) plays from the values shown.
@@ -894,6 +928,7 @@ function startOn(
     base: claim.base,
     from,
   });
+  persistTransition(claim, played);
   const visible = transitionVisible(state, claim, property, played, true);
   if (visible.start) {
     claim.pending += 1;
@@ -924,7 +959,7 @@ function releaseKept(state: RegistryState, channel: Channel): void {
       claim.level === CLAIM_LEVELS.kept &&
       claim.properties.get(propertyOf(channel))?.has(channel) === true,
   );
-  if (kept !== undefined) releaseOn(state, kept, channelSetOf(kept));
+  if (kept !== undefined) releaseOn(state, kept, 'cancel');
 }
 
 /**
@@ -960,6 +995,7 @@ function keepOn(
       starts: [],
       outcome,
       released: false,
+      shown: new Set(),
     });
   }
 }
@@ -991,26 +1027,31 @@ function leave(state: RegistryState, claim: ClaimRecord): void {
   state.claims = state.claims.filter((other) => other !== claim);
 }
 
-/** Gives one property of a claim back to what is under it, at once: the claim no longer claims that property. */
+/**
+ * Gives one property of a claim back to what is under it: the claim no longer claims that property. Something changes on screen only
+ * where the claim was the top: a covered claim has nothing of its own shown there.
+ */
 function giveBack(
   state: RegistryState,
   claim: ClaimRecord,
   property: string,
+  stop: Stop,
 ): void {
-  const channels = channelsOn(claim, property);
+  const seen = topOn(state, property) === claim;
   claim.properties.delete(property);
+  if (!seen) return;
   replaceVisible(
     state,
     property,
-    () => returnOn(state, claim, property, channels, []),
+    () => returnOn(state, claim, property, stop, new Set(), []),
     false,
   );
 }
 
 /**
- * Ends an event once its transitions are over, as its `atEnd` says. `release` gives each property back to what is under it, at once.
- * `keep` keeps its last keyframe first, and removes the kept frames its `null`s clear. `hold`, the exit of a presence, holds it, and
- * the claim stays until it is cancelled. A stale axis of its properties is read again first, with nothing of the event shown.
+ * Ends an event once its transitions are over, as its `atEnd` says. `release` hands each property back to what is under it (`end`).
+ * `keep` keeps its last keyframe first, and removes the kept frames its `null`s clear. `hold`, the exit of a presence, holds it, and the
+ * claim stays until it is cancelled. A stale axis of its properties is read again first, with nothing of the event shown.
  */
 function endEvent(state: RegistryState, claim: ClaimRecord): void {
   if (claim.released) return;
@@ -1043,7 +1084,7 @@ function endEvent(state: RegistryState, claim: ClaimRecord): void {
           true,
         );
       } else {
-        giveBack(state, claim, property);
+        giveBack(state, claim, property, 'end');
       }
     }
     if (claim.properties.size === 0) leave(state, claim);
@@ -1055,17 +1096,66 @@ function endEvent(state: RegistryState, claim: ClaimRecord): void {
     for (const channel of clearedChannelsOf(lastFrameOf(claim)))
       releaseKept(state, channel);
   }
-  releaseOn(state, claim, channelSetOf(claim));
+  releaseOn(state, claim, 'end');
 }
 
 /**
- * What a property shows when its top claim stops: the frame of the claim now on top, reached by a transition, or, when nothing is under
- * the stopping claim, the underlying value, reached by a live end. Nothing is written when the channels change at once.
+ * Removes the transition or the hold that a claim owns on a property it is no longer the top of: the claim loses the property with no
+ * return, since a higher external animation shows over what is under it. Nothing is cancelled that the claim does not own.
+ */
+function dropOwnOn(
+  state: RegistryState,
+  claim: ClaimRecord,
+  property: string,
+): void {
+  const visible = state.visible.get(property);
+  if (visible === undefined || visible.owner !== claim) return;
+  state.visible.delete(property);
+  stopVisible(state, visible);
+}
+
+/**
+ * Removes the kept frames of a property, both channels and whoever kept them, once their hold was cancelled from outside: nothing is
+ * built again, and the channels show what is under them.
+ */
+function dropKeptOn(state: RegistryState, property: string): void {
+  const kept = state.claims.filter(
+    (claim) =>
+      claim.level === CLAIM_LEVELS.kept && claim.properties.has(property),
+  );
+  const channels = kept.flatMap((claim) => [...channelsOn(claim, property)]);
+  for (const claim of kept) leave(state, claim);
+  rebaseOn(state, channels);
+  for (const channel of channels) state.stale.delete(channel);
+}
+
+/** Whether a claim under an ended one was shown before it was covered: a kept frame always was (spec §3.4). */
+function heldBefore(claim: ClaimRecord, property: string): boolean {
+  return claim.level === CLAIM_LEVELS.kept || claim.shown.has(property);
+}
+
+/**
+ * Whether the channels a claim writes on a property change at once when it stops: all of them on a cancel, and else those `atOnce` names.
+ */
+function changesAtOnce(
+  stop: Stop,
+  claim: ClaimRecord,
+  property: string,
+  atOnce: ReadonlySet<Channel>,
+): boolean {
+  return stop === 'cancel' || allAtOnce(channelsOn(claim, property), atOnce);
+}
+
+/**
+ * What a property shows when its top claim stops: the frame of the claim now on top, or, with nothing under the stopping claim, the
+ * underlying value. A covered state or a kept frame is held at once or reached with a transition, as `stop` says. Over what runs or over
+ * rest, a release goes to the underlying value live, and the other stops create nothing. Nothing is written when the channels change at once.
  */
 function returnOn(
   state: RegistryState,
   stopping: ClaimRecord,
   property: string,
+  stop: Stop,
   atOnce: ReadonlySet<Channel>,
   returns: MotionHandle[],
 ): Visible | undefined {
@@ -1073,10 +1163,14 @@ function returnOn(
   const aim = handBackAim(
     under.map((claim) => ({ level: claim.level, runs: claim.runs === true })),
   );
-  const instant = allAtOnce(channelsOn(stopping, property), atOnce);
+  const instant = changesAtOnce(stop, stopping, property, atOnce);
   if ((aim === 'state' || aim === 'kept') && under.length > 0) {
     const target = under[0];
-    if (instant)
+    const atOnceTarget =
+      stop === 'release'
+        ? instant
+        : stop === 'cancel' || heldBefore(target, property);
+    if (atOnceTarget)
       return heldVisible(
         state,
         target,
@@ -1084,20 +1178,23 @@ function returnOn(
         holdKeyframeOn(state, target, property, target.base),
       );
     const channels = new Set(channelsOfProperty(property));
+    // A covered state that arrives takes its own timing first; a claim that stops hands back with its own.
+    const plans =
+      stop === 'end'
+        ? [target.plan, stopping.plan, ...under.map((claim) => claim.plan)]
+        : [stopping.plan, ...under.map((claim) => claim.plan)];
     const played = playPlan(
       state.element,
       readKeyframes([shownFrameOn(state, target, property, target.base)]),
       channels,
-      returnPlan(channels, [
-        stopping.plan,
-        ...under.map((claim) => claim.plan),
-      ]),
+      returnPlan(channels, plans),
       { base: target.base, from: 'current' },
     );
+    persistTransition(target, played);
     return returnedVisible(state, target, property, played, returns);
   }
-  // A claim that runs stops with nothing to show over what runs or over rest: the channels are the underlying value.
-  if (instant || stopping.runs === true) return undefined;
+  // Over what runs or over rest: a release goes to the underlying value, live; the other stops hand back nothing.
+  if (stop !== 'release' || instant || stopping.runs === true) return undefined;
   const channels = channelsOn(stopping, property);
   const played = playPlan(
     state.element,
@@ -1110,13 +1207,15 @@ function returnOn(
 }
 
 /**
- * Releases a claim: each property it was the top of shows what is under it, and the claim leaves the registry. Its outcome settles
- * `cancelled` unless it had reached its end. A kept claim goes through `releaseKeptOn`, which builds the hold above it again.
+ * Releases a claim: each property it is the top of shows what is under it, and each property it is not the top of loses its transition or
+ * hold, with no return. The claim leaves the registry, and its outcome settles `cancelled` unless it had reached its end. A kept claim goes
+ * through `releaseKeptOn`, which builds the hold above it again.
  */
 function releaseOn(
   state: RegistryState,
   claim: ClaimRecord,
-  atOnce: ReadonlySet<Channel>,
+  stop: Stop,
+  atOnce: ReadonlySet<Channel> = new Set(),
 ): MotionHandle {
   if (claim.released) return settledHandle();
   if (claim.level === CLAIM_LEVELS.kept) {
@@ -1131,14 +1230,16 @@ function releaseOn(
     (property) => topOn(state, property) === claim,
   );
   leave(state, claim);
+  for (const property of properties)
+    if (!seen.includes(property)) dropOwnOn(state, claim, property);
   const returns: MotionHandle[] = [];
   for (const property of seen)
     replaceVisible(
       state,
       property,
-      () => returnOn(state, claim, property, atOnce, returns),
+      () => returnOn(state, claim, property, stop, atOnce, returns),
       false,
-      allAtOnce(channelsOn(claim, property), atOnce),
+      changesAtOnce(stop, claim, property, atOnce),
     );
   claim.outcome.settle('cancelled');
   return returns.length > 0 ? composeHandles(returns) : settledHandle();
@@ -1164,7 +1265,7 @@ function releaseKeptOn(state: RegistryState, kept: ClaimRecord): void {
     rebaseOn(state, channels);
     for (const channel of channels) state.stale.delete(channel);
     const top = topOn(state, property);
-    if (top !== undefined)
+    if (top !== undefined && top.runs !== true)
       state.visible.set(
         property,
         heldVisible(
@@ -1182,7 +1283,7 @@ function forgetOn(state: RegistryState, owner: object): void {
   for (const claim of state.claims.filter(
     (other) => other.source.owner === owner && other.bridged === undefined,
   ))
-    releaseOn(state, claim, channelSetOf(claim));
+    releaseOn(state, claim, 'cancel');
 }
 
 /** The motions a development report has named, by their keyframes, with the triggers they were reported under. */
@@ -1241,7 +1342,8 @@ function holdOn(
   if (claim.pending === 0) claim.outcome.settle('finished');
   return {
     handle: handleOf(state, claim),
-    release: (options = {}) => releaseOn(state, claim, new Set(options.atOnce)),
+    release: (options = {}) =>
+      releaseOn(state, claim, 'release', new Set(options.atOnce)),
   };
 }
 
@@ -1320,7 +1422,7 @@ function handleOf(state: RegistryState, claim: ClaimRecord): MotionHandle {
     reverse: () => undefined,
     seek: (timeMs) => runningOf(state, claim).seek(timeMs),
     cancel: () => {
-      releaseOn(state, claim, channelSetOf(claim));
+      releaseOn(state, claim, 'cancel');
     },
   };
 }
@@ -1360,8 +1462,8 @@ function reportOutside(element: MotionElement, name: string): void {
 
 /**
  * Stops a visible that the registry did not stop: an animation cancelled from outside, by a script of the page or by a test. Its claim
- * loses the property, as `handle.cancel()` leaves it: nothing is created again for it, and what is under it shows at once. A kept
- * frame cancelled from outside goes with its kept claim.
+ * loses the property, as `handle.cancel()` leaves it: nothing is created again for it, and what is under it shows at once. A kept hold
+ * cancelled from outside takes both channels of its property with it.
  */
 function lostOn(
   state: RegistryState,
@@ -1379,11 +1481,11 @@ function lostOn(
   }
   reportOutside(state.element, owner.source.name);
   if (owner.level === CLAIM_LEVELS.kept) {
-    releaseOn(state, owner, channelSetOf(owner));
+    dropKeptOn(state, property);
     return;
   }
   const done = startDone(owner, visible, false);
-  giveBack(state, owner, property);
+  giveBack(state, owner, property, 'cancel');
   if (owner.properties.size === 0) {
     leave(state, owner);
     settleClaim(owner);
@@ -1394,10 +1496,10 @@ function lostOn(
   settleClaim(owner);
 }
 
-/** A driver whose animation was cancelled from outside: its claim is released, as a stop of it would, with nothing left of it. */
+/** A driver whose animation was cancelled from outside: its claim is released, as a cancel of it would, with nothing left of it. */
 function lostRunOn(state: RegistryState, claim: ClaimRecord): void {
   reportOutside(state.element, claim.source.name);
-  releaseOn(state, claim, channelSetOf(claim));
+  releaseOn(state, claim, 'cancel');
 }
 
 /** Cancels the animations of a driver and forgets their listings: a driver that has stopped has no animation. */
@@ -1469,8 +1571,34 @@ function seekRunOn(run: DriverRun | undefined, progress: number): void {
 }
 
 /**
- * Starts a driver: its frames, on its timeline or sought by its progress. No claim above it stops it. A hold above the properties it
- * animates is created again, since its animation is created under the hold.
+ * Lifts what shows above a driver on its properties, before the driver reads its base: a state's hold or transition, and an exit's hold,
+ * where that claim is the top. A transition is cancelled, not finished, so that the base holds none of its values. The holds lifted are
+ * created again above the driver's animation (`driveOn`). An event's transition keeps playing where it is.
+ */
+function liftAboveDriver(
+  state: RegistryState,
+  frames: MotionFrames,
+): { owner: ClaimRecord; property: string }[] {
+  const lifted: { owner: ClaimRecord; property: string }[] = [];
+  for (const property of new Set([...channelsOf(frames)].map(propertyOf))) {
+    const visible = state.visible.get(property);
+    const owner = visible?.owner;
+    if (visible === undefined || owner === undefined) continue;
+    if (owner.level <= CLAIM_LEVELS.driver || topOn(state, property) !== owner)
+      continue;
+    if (owner.atEnd !== undefined && visible.transition !== undefined) continue;
+    state.visible.delete(property);
+    visible.cancel();
+    unlistOn(state.element, visible.listed);
+    if (startDone(owner, visible, true)) settleClaim(owner);
+    lifted.push({ owner, property });
+  }
+  return lifted;
+}
+
+/**
+ * Starts a driver: its frames, on its timeline or sought by its progress. The holds above its properties are lifted before its base is
+ * read, and created again above its animation. No claim above it stops it.
  */
 function driveOn(
   state: RegistryState,
@@ -1479,6 +1607,7 @@ function driveOn(
   timeline: AnimationTimeline | null,
 ): DrivenClaim {
   const read = readKeyframes(frames);
+  const lifted = liftAboveDriver(state, read);
   const claim = recordOf(
     state,
     source,
@@ -1490,17 +1619,28 @@ function driveOn(
   claim.run = startRunOn(state, claim, read, timeline);
   for (const property of claim.properties.keys())
     holdAgainAbove(state, property, claim);
+  for (const { owner, property } of lifted)
+    state.visible.set(
+      property,
+      heldVisible(
+        state,
+        owner,
+        property,
+        holdKeyframeOn(state, owner, property, owner.base),
+      ),
+    );
   return {
     seek: (progress) => seekRunOn(claim.run, progress),
     stop: () => {
-      releaseOn(state, claim, channelSetOf(claim));
+      releaseOn(state, claim, 'end');
     },
   };
 }
 
 /**
- * Creates again, above an animation the registry does not own, the hold that a claim above it shows on a property: the animation
- * created under it last would otherwise be the one seen. A transition above it is left to end, and its hold is then created above.
+ * Creates again, above an animation the registry does not own, the hold that the top claim shows on a property: the animation created under
+ * it last would otherwise be the one seen. A state's transition that runs above it is settled in this task: it is finished, and its hold is
+ * created above it, at its frame. An event's transition keeps playing.
  */
 function holdAgainAbove(
   state: RegistryState,
@@ -1508,14 +1648,14 @@ function holdAgainAbove(
   under: ClaimRecord,
 ): void {
   const visible = state.visible.get(property);
-  if (
-    visible === undefined ||
-    visible.transition !== undefined ||
-    visible.owner === undefined
-  )
+  const owner = visible?.owner;
+  if (visible === undefined || owner === undefined) return;
+  if (compareClaims(owner, under) <= 0 || topOn(state, property) !== owner)
     return;
-  const { owner } = visible;
-  if (compareClaims(owner, under) <= 0) return;
+  if (visible.transition !== undefined) {
+    if (owner.atEnd !== undefined) return;
+    for (const animation of visible.transition.animations) animation.finish();
+  }
   replaceVisible(
     state,
     property,
@@ -1527,6 +1667,7 @@ function holdAgainAbove(
         holdKeyframeOn(state, owner, property, owner.base),
       ),
     false,
+    true,
   );
 }
 
@@ -1573,12 +1714,52 @@ function externalRecordOf(
     released: false,
     runs: true,
     bridged: external,
+    shown: new Set(),
   };
 }
 
 /**
- * Releases a legacy claim. A property that has a visible keeps it: what is under is shown already. Any other property it was the top of
- * shows what is under it, from the value shown: a covered claim starts there, and nothing under it shows nothing.
+ * Swaps a state's transition, which ended under a higher external animation, for its hold once the state is the top again. Until then the
+ * transition fills, persisted, and shows its frame. A transition the page cancelled meanwhile loses the property.
+ */
+function swapFinishedOn(state: RegistryState, property: string): void {
+  const visible = state.visible.get(property);
+  if (visible === undefined || visible.transition === undefined) return;
+  if (visible.start) return;
+  const { owner, transition } = visible;
+  if (owner === undefined || owner.atEnd !== undefined) return;
+  if (
+    transition.animations.some((animation) => animation.playState === 'idle')
+  ) {
+    lostOn(state, property, visible);
+    return;
+  }
+  if (topOn(state, property) !== owner) return;
+  if (
+    !transition.animations.every(
+      (animation) => animation.playState === 'finished',
+    )
+  )
+    return;
+  replaceVisible(
+    state,
+    property,
+    () =>
+      heldVisible(
+        state,
+        owner,
+        property,
+        holdKeyframeOn(state, owner, property, owner.base),
+      ),
+    false,
+    true,
+  );
+}
+
+/**
+ * Releases a legacy claim. A property that has a visible keeps it, which already shows what is under it, unless that visible is a
+ * transition which ended under the claim: it becomes its hold (`swapFinishedOn`). Any other property the claim was the top of shows what
+ * is under it, as an end does.
  */
 function releaseExternalOn(state: RegistryState, claim: ClaimRecord): void {
   const seen = [...claim.properties.keys()].filter(
@@ -1586,11 +1767,14 @@ function releaseExternalOn(state: RegistryState, claim: ClaimRecord): void {
   );
   leave(state, claim);
   for (const property of seen) {
-    if (state.visible.has(property)) continue;
+    if (state.visible.has(property)) {
+      swapFinishedOn(state, property);
+      continue;
+    }
     replaceVisible(
       state,
       property,
-      () => returnOn(state, claim, property, new Set(), []),
+      () => returnOn(state, claim, property, 'end', new Set(), []),
       false,
     );
   }
@@ -1636,12 +1820,14 @@ function externalOn(
 }
 
 /**
- * Finishes at once the transitions of the properties that write one of the channels. Holds and drivers stay as they are.
+ * Finishes at once the transitions of the states, and their returns, that write one of the given channels. An event keeps playing and
+ * its end is not applied early; holds and drivers stay as they are.
  */
 function settleOn(state: RegistryState, channels: Iterable<Channel>): void {
   const wanted = new Set(channels);
   for (const [property, visible] of state.visible) {
-    if (visible.transition === undefined) continue;
+    if (visible.transition === undefined || visible.owner?.atEnd !== undefined)
+      continue;
     if (
       ![...channelsOfProperty(property)].some((channel) => wanted.has(channel))
     )

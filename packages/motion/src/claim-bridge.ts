@@ -37,6 +37,10 @@ function bridgeOf(element: Element): Bridge {
 /**
  * Claims properties of an element for a legacy binding, which animates them itself. The registry of the element sees the claim:
  * it covers the claims below it, and it creates again the holds above an animation it sees for the first time.
+ *
+ * One external claim per life of an animation: the binding claims in the task where it creates the animation, after creating it, and
+ * releases in the task where it cancels it. An animation created again is a release, then a claim. The registry learns of the claims
+ * through the listeners of the bridge, which need nothing else.
  * @param element - The element the binding animates.
  * @param source - The claim's source: its level, and its name in development.
  * @param properties - The CSS properties the binding animates.

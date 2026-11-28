@@ -36,6 +36,8 @@ export { dispatchMotionStart, dispatchMotionEnd } from './events.js';
 export type { MotionPhase, MotionStartDetail, MotionEndDetail, MotionStartEvent, MotionEndEvent } from './events.js';
 export { CLAIM_LEVELS, claimsOf, compareClaims, handBackAim } from './claims.js';
 export type { ClaimEntry, ClaimRegistry, ClaimSource, ClaimView, DrivenClaim, HandBackAim, HeldClaim, PlayedClaim } from './claims.js';
+export { claimExternally, externalClaimsOf, onExternalClaims } from './claim-bridge.js';
+export type { ExternalClaim } from './claim-bridge.js';
 export { prepareDraw, restoreDraw } from './svg-fields.js';
 export { motion, motionWhenDefined, motionsWhenDefined, getMotion, getMotions, playListed, listedTarget, orderMotions, motionBox, hasNoBox, reserveMotion } from './bind.js';
 export { MOTION_BOX } from './box.js';

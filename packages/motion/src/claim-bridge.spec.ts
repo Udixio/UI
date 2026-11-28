@@ -5,6 +5,7 @@ import {
   onExternalClaims,
 } from './claim-bridge.js';
 import { CLAIM_LEVELS, type ClaimSource } from './claims.js';
+import * as motion from './index.js';
 
 const LOOP: ClaimSource = { level: CLAIM_LEVELS.driver, name: 'legacy:loop' };
 
@@ -52,5 +53,11 @@ describe('the bridge of external claims', () => {
 
     const [claim] = externalClaimsOf(element);
     expect(claim.animations?.()).toEqual([animation]);
+  });
+
+  it('the package index exports the bridge', () => {
+    expect(motion.claimExternally).toBe(claimExternally);
+    expect(motion.externalClaimsOf).toBe(externalClaimsOf);
+    expect(motion.onExternalClaims).toBe(onExternalClaims);
   });
 });

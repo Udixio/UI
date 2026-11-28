@@ -1855,4 +1855,490 @@ describe('the registry of claims, in the browser', () => {
     expect(element.style.getPropertyValue('scale')).toBe('1.1');
     expect(element.getAnimations()).toHaveLength(0);
   });
+  it('a hold released while an external claim covers it is cancelled, with no return, and leaves nothing', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    const legacy = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const release = claimExternally(element, EMPHASIS, ['scale'], () => [
+      legacy,
+    ]);
+
+    held.release();
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.getAnimations()[0]).toBe(legacy);
+    expect(
+      claims.claims().filter((view) => view.source === 'hover'),
+    ).toHaveLength(0);
+
+    legacy.cancel();
+    release();
+    const { samples } = await readFrames(element, 5);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1, 3);
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('a transition released under an external claim is cancelled too, and its claim ends cancelled', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    const [transition] = element.getAnimations();
+    const legacy = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const release = claimExternally(element, EMPHASIS, ['scale'], () => [
+      legacy,
+    ]);
+
+    held.release();
+    expect(transition.playState).toBe('idle');
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.getAnimations()[0]).toBe(legacy);
+    expect(await held.handle.finished).toBe('cancelled');
+
+    legacy.cancel();
+    release();
+    await readFrames(element, 3);
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('handle.cancel of a covered hold leaves nothing, with no return', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    const legacy = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const release = claimExternally(element, EMPHASIS, ['scale'], () => [
+      legacy,
+    ]);
+
+    held.handle.cancel();
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.getAnimations()[0]).toBe(legacy);
+    expect(
+      claims.claims().filter((view) => view.source === 'hover'),
+    ).toHaveLength(0);
+
+    legacy.cancel();
+    release();
+    const { samples } = await readFrames(element, 5);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1, 3);
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('forget of a covered owner cancels its hold, with no return', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const owner = {};
+    const held = claims.hold(
+      { ...HOVER, owner },
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    const legacy = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const release = claimExternally(element, EMPHASIS, ['scale'], () => [
+      legacy,
+    ]);
+
+    claims.forget(owner);
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.getAnimations()[0]).toBe(legacy);
+
+    legacy.cancel();
+    release();
+    const { samples } = await readFrames(element, 5);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1, 3);
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('an event that ends with release holds a covered state shown before at once', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    const frames = [{ scale: 1.5 }];
+    const played = claims.play(EVENT, frames, eventPlanOf(frames), 'release');
+    expect(await played.handle.finished).toBe('finished');
+
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.playState === 'running'),
+    ).toHaveLength(0);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(1);
+  });
+
+  it('an event that ends with release gives a covered state that never showed its own transition', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const frames = [{ scale: 1.5 }];
+    const played = claims.play(EVENT, frames, eventPlanOf(frames), 'release');
+    claims.hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]));
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(0);
+    expect(await played.handle.finished).toBe('finished');
+
+    expect(
+      element
+        .getAnimations()
+        .some((animation) => animation.playState === 'running'),
+    ).toBe(true);
+    expect(scaleOf(element)).not.toBeCloseTo(1.04, 2);
+    const { samples } = await readFrames(element, framesFor(1000));
+    expect(samples[samples.length - 1].value).toBeCloseTo(1.04, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.getAnimations()[0].replaceState).toBe('persisted');
+  });
+
+  it('a legacy claim released over a covered state shown before holds it at once', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    const frames = [{ scale: 1.5 }];
+    const played = claims.play(EVENT, frames, eventPlanOf(frames), 'release');
+    const legacy = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const release = claimExternally(element, EMPHASIS, ['scale'], () => [
+      legacy,
+    ]);
+    expect(await played.handle.finished).toBe('finished');
+
+    legacy.cancel();
+    release();
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.playState === 'running'),
+    ).toHaveLength(0);
+  });
+
+  it('a legacy claim released over a covered state that never showed arrives with a transition of its own', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const legacy = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const release = claimExternally(element, EMPHASIS, ['scale'], () => [
+      legacy,
+    ]);
+    claims.hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]));
+
+    legacy.cancel();
+    release();
+    expect(
+      element
+        .getAnimations()
+        .some((animation) => animation.playState === 'running'),
+    ).toBe(true);
+    const { samples } = await readFrames(element, framesFor(1000));
+    expect(samples[0].value).toBeLessThan(1.04);
+    expect(samples[samples.length - 1].value).toBeCloseTo(1.04, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.getAnimations()[0].replaceState).toBe('persisted');
+  });
+
+  it('a transition that ends under an external claim is kept as the hold, and swapped when that claim releases', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    const [transition] = element.getAnimations();
+    expect(transition.replaceState).toBe('persisted');
+    const legacy = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const release = claimExternally(element, EMPHASIS, ['scale'], () => [
+      legacy,
+    ]);
+
+    expect(await held.handle.finished).toBe('finished');
+    expect(element.getAnimations()).toContain(transition);
+    expect(transition.playState).toBe('finished');
+
+    legacy.cancel();
+    release();
+    expect(element.getAnimations()).not.toContain(transition);
+    const { samples } = await readFrames(element, 5);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1.04, 3);
+    expect(element.getAnimations()).toHaveLength(1);
+    expect(element.getAnimations()[0].replaceState).toBe('persisted');
+  });
+
+  it('a transition running above an animation created again is settled in that task, and its hold is created above it', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    const loop = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const release = claimExternally(element, LOOP, ['scale'], () => [loop]);
+
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(1);
+    expect(await held.handle.finished).toBe('finished');
+    const { samples } = await readFrames(element, 5);
+    for (const sample of samples) expect(sample.value).toBeCloseTo(1.04, 3);
+
+    loop.cancel();
+    release();
+  });
+
+  it('settle leaves an entry running, and applies its atEnd only when it ends', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const frames = [{ x: 0 }, { x: 30 }];
+    const played = claims.play(PRESENCE, frames, eventPlanOf(frames), 'hold');
+
+    claims.settle(['x']);
+    expect(
+      element
+        .getAnimations()
+        .some((animation) => animation.playState === 'running'),
+    ).toBe(true);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(0);
+    expect(
+      claims.claims().some((view) => view.source === 'presence' && view.top),
+    ).toBe(true);
+
+    expect(await played.handle.finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(30, 0);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(1);
+  });
+
+  it('a hold cancelled from outside after it was reached keeps that outcome, and claims() no longer lists it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const claims = claimsOf(element);
+      const held = claims.hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      expect(await held.handle.finished).toBe('finished');
+      element.getAnimations()[0].cancel();
+      await readFrames(element, 2);
+
+      expect(await held.handle.finished).toBe('finished');
+      expect(
+        claims.claims().filter((view) => view.source === 'hover'),
+      ).toHaveLength(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('a kept hold cancelled from outside takes the kept frames of both channels, and nothing is built again', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const claims = claimsOf(element);
+      const first = [{ x: 100 }];
+      await claims.play(EVENT, first, eventPlanOf(first), 'keep').handle
+        .finished;
+      const second = [{ y: 20 }];
+      await claims.play(EVENT, second, eventPlanOf(second), 'keep').handle
+        .finished;
+      expect(translateXOf(element)).toBeCloseTo(100, 0);
+      expect(translateYOf(element)).toBeCloseTo(20, 0);
+      const [hold] = element.getAnimations();
+      expect(hold.replaceState).toBe('persisted');
+
+      hold.cancel();
+      const { samples } = await readFrames(element, 5, () =>
+        translateXOf(element),
+      );
+      for (const sample of samples) expect(sample.value).toBeCloseTo(0, 3);
+      expect(translateYOf(element)).toBeCloseTo(0, 3);
+      expect(
+        claims.claims().filter((view) => view.level === CLAIM_LEVELS.kept),
+      ).toHaveLength(0);
+      expect(element.getAnimations()).toHaveLength(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('a driver that starts under a shown hold reads its base without that hold, and the hold is created again above it', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const held = claims.hold(HOVER, [{ y: 10 }], planOf([{ y: 10 }]));
+    expect(await held.handle.finished).toBe('finished');
+    expect(translateYOf(element)).toBeCloseTo(10, 3);
+
+    const driver = claims.drive(SCROLL, [{ x: 0 }, { x: 100 }], null);
+    driver.seek(0.5);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(1);
+
+    expect(await held.release().finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(50, 0);
+    expect(translateYOf(element)).toBeCloseTo(0, 1);
+    driver.stop();
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('a driver cancelled from outside cancels its claim, and is reported once in development', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const claims = claimsOf(element);
+      const driver = claims.drive(SCROLL, [{ x: 0 }, { x: 100 }], null);
+      driver.seek(0.5);
+      expect(translateXOf(element)).toBeCloseTo(50, 0);
+
+      element.getAnimations()[0].cancel();
+      const { samples } = await readFrames(element, 3, () =>
+        translateXOf(element),
+      );
+      for (const sample of samples) expect(sample.value).toBeCloseTo(0, 3);
+      expect(
+        claims.claims().filter((view) => view.source === 'scroll'),
+      ).toHaveLength(0);
+      expect(element.getAnimations()).toHaveLength(0);
+
+      driver.seek(0.25);
+      driver.stop();
+      expect(translateXOf(element)).toBeCloseTo(0, 3);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'an animation of scroll was cancelled from outside the registry',
+        ),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('removing a kept frame under a running driver builds no hold over it', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const owner = {};
+    const kept = [{ x: 100 }];
+    await claims.play({ ...EVENT, owner }, kept, eventPlanOf(kept), 'keep')
+      .handle.finished;
+    const driver = claims.drive(SCROLL, [{ x: 0 }, { x: 40 }], null);
+    driver.seek(0.5);
+    expect(translateXOf(element)).toBeCloseTo(20, 0);
+
+    claims.forget(owner);
+    expect(translateXOf(element)).toBeCloseTo(20, 0);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(0);
+    driver.seek(1);
+    expect(translateXOf(element)).toBeCloseTo(40, 0);
+    driver.stop();
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('a covered claim re-creates no hold above the claim that covers it, when an animation under it is claimed', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const loop = element.animate([{ scale: 1 }, { scale: 3 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    const held = claims.hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(await held.handle.finished).toBe('finished');
+    const cover = element.animate([{ scale: 1 }, { scale: 2 }], {
+      duration: 10000,
+      fill: 'both',
+    });
+    cover.currentTime = 5000;
+    const releaseCover = claimExternally(element, EMPHASIS, ['scale'], () => [
+      cover,
+    ]);
+    const releaseLoop = claimExternally(element, LOOP, ['scale'], () => [loop]);
+
+    expect(scaleOf(element)).toBeCloseTo(1.5, 2);
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation.replaceState === 'persisted'),
+    ).toHaveLength(1);
+
+    cover.cancel();
+    releaseCover();
+    loop.cancel();
+    releaseLoop();
+  });
 });
