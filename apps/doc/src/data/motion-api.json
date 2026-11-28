@@ -10,8 +10,14 @@
         "applyFrame",
         "applyRestingFrame",
         "assertMotionName",
+        "attach",
+        "Attached",
+        "Attachment",
+        "attachmentsOf",
+        "AttachOptions",
         "AxisBase",
         "AxisProgress",
+        "Binding",
         "BindOptions",
         "Box",
         "Capability",
@@ -38,10 +44,12 @@
         "defineTokens",
         "distanceScaleOf",
         "DrivenClaim",
+        "DriverTrigger",
         "DurationToken",
         "EasingToken",
         "EngineApi",
         "engineModule",
+        "EventTrigger",
         "ExternalClaim",
         "externalClaimsOf",
         "flushLayoutAround",
@@ -52,12 +60,15 @@
         "gesturesModule",
         "GestureSpec",
         "GestureType",
+        "getBinding",
         "getMotion",
         "getMotionRuntime",
         "getMotions",
         "HandBackAim",
         "hasNoBox",
         "HeldClaim",
+        "holdInert",
+        "InertHold",
         "isMotionDevelopment",
         "isMotionFrames",
         "isPresenceVerb",
@@ -68,6 +79,7 @@
         "LayoutTracking",
         "LegacySpec",
         "listedTarget",
+        "Live",
         "loadContinuous",
         "loadEngine",
         "loadGestures",
@@ -105,6 +117,7 @@
         "MotionTokens",
         "motionWhenDefined",
         "moveFocusTo",
+        "Of",
         "onExternalClaims",
         "onGestureDefined",
         "onMotionDefined",
@@ -120,9 +133,11 @@
         "playListed",
         "playMotion",
         "prepareDraw",
+        "PresenceOptions",
+        "PresencePhase",
+        "presencePhaseOf",
         "PresenceTaker",
         "readKeyframes",
-        "readMotion",
         "readReducedWord",
         "ReducedCause",
         "ReducedForm",
@@ -145,6 +160,8 @@
         "restoreDraw",
         "retainMotionRuntime",
         "RUNTIME_KEY",
+        "ScrollCommon",
+        "ScrollOptions",
         "SequenceApi",
         "SequenceBinding",
         "SequenceRef",
@@ -164,6 +181,7 @@
         "staggerDelay",
         "staggered",
         "StaggerOptions",
+        "StateTrigger",
         "StateTween",
         "Stretch",
         "StyleKeyframe",
@@ -173,6 +191,11 @@
         "Timing",
         "TimingGroup",
         "TimingPlan",
+        "Trigger",
+        "TriggerBinding",
+        "TriggerFacts",
+        "TriggerRuntime",
+        "Triggers",
         "UnreadMotion",
         "validateMotionSpec",
         "validateVerblessSpec",
@@ -189,10 +212,12 @@
         "VerblessSpec",
         "ViewAxis",
         "viewedBox",
+        "ViewRangeName",
         "VisualFrame",
         "visualRanks",
         "waapiSupport",
-        "watchView"
+        "watchView",
+        "writePhase"
       ]
     },
     {
@@ -451,10 +476,13 @@
       "entry": "@udixio/motion/engine",
       "source": "packages/motion/src/engine-entry.ts",
       "exports": [
+        "BUILT_IN_TRIGGERS",
         "channelsOf",
         "CLAIM_LEVELS",
         "claimsOf",
         "compareClaims",
+        "DEFINED_TRIGGER_FACTS",
+        "defineTrigger",
         "dispatchMotionEnd",
         "dispatchMotionStart",
         "DRIVER_TIMING",
@@ -462,12 +490,18 @@
         "handBackAim",
         "holdKeyframe",
         "NEUTRAL_AXIS_BASE",
+        "onTriggerDefined",
         "parseAxisBase",
         "planTiming",
         "playPlan",
         "propertyOf",
         "readAxisBase",
+        "readMotion",
         "reducedPlan",
+        "registerBuiltInTrigger",
+        "RESERVED_TRIGGER_PREFIXES",
+        "RESERVED_TRIGGER_WORDS",
+        "resolveTrigger",
         "setStateTween",
         "SPATIAL_PROPERTIES",
         "stateTween",
@@ -1055,6 +1089,50 @@
             "api-waapiSupport",
             "api-DRIVER_TIMING",
             "api-EXIT_SPRING"
+          ]
+        },
+        {
+          "title": "Attach and triggers",
+          "symbols": [
+            "api-attach",
+            "api-Attached",
+            "api-Attachment",
+            "api-attachmentsOf",
+            "api-AttachOptions",
+            "api-Binding",
+            "api-getBinding",
+            "api-Trigger",
+            "api-Triggers",
+            "api-EventTrigger",
+            "api-StateTrigger",
+            "api-DriverTrigger",
+            "api-TriggerBinding",
+            "api-TriggerFacts",
+            "api-TriggerRuntime",
+            "api-Live",
+            "api-Of",
+            "api-defineTrigger",
+            "api-resolveTrigger",
+            "api-onTriggerDefined",
+            "api-registerBuiltInTrigger",
+            "api-BUILT_IN_TRIGGERS",
+            "api-DEFINED_TRIGGER_FACTS",
+            "api-RESERVED_TRIGGER_WORDS",
+            "api-RESERVED_TRIGGER_PREFIXES",
+            "api-ScrollCommon",
+            "api-ScrollOptions",
+            "api-ViewRangeName"
+          ]
+        },
+        {
+          "title": "Presence state",
+          "symbols": [
+            "api-PresenceOptions",
+            "api-PresencePhase",
+            "api-presencePhaseOf",
+            "api-writePhase",
+            "api-holdInert",
+            "api-InertHold"
           ]
         },
         {
@@ -2125,6 +2203,202 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-attach": {
+      "id": "api-attach",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "attach",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "function",
+      "signatures": [
+        "attach(element: MotionElement, what: Attached, options?: AttachOptions): Attachment"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "MotionElement",
+          "optional": false,
+          "default": null,
+          "description": "The element the triggers watch and animate."
+        },
+        {
+          "name": "what",
+          "type": "Attached",
+          "optional": false,
+          "default": null,
+          "description": "The triggers, and whether the element is present."
+        },
+        {
+          "name": "options",
+          "type": "AttachOptions",
+          "optional": true,
+          "default": "{}",
+          "description": "Whether to report in development, and whether the element has no box."
+        }
+      ],
+      "returns": {
+        "type": "Attachment",
+        "description": "The attachment, to update and detach."
+      },
+      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call; an\nattachment made before it lands binds then, and until then the element is what the stylesheet makes it.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-Attached": {
+      "id": "api-Attached",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "Attached",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "type",
+      "signatures": [
+        "type Attached = Triggers & Live"
+      ],
+      "type": "Triggers & Live",
+      "description": "What an attachment is given: its triggers, and whether the element is present.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-Attachment": {
+      "id": "api-Attachment",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "Attachment",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface Attachment"
+      ],
+      "members": [
+        {
+          "name": "update",
+          "type": "(what: Attached) => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "New values: a trigger whose value changed (by content) is attached again; the others are kept."
+        },
+        {
+          "name": "setPresent",
+          "type": "(present: boolean) => Promise<'finished' | 'cancelled'>",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Show or hide the element; resolves when the entry or the exit has ended. Never rejects."
+        },
+        {
+          "name": "play",
+          "type": "(what: MotionSource, options?: { atEnd?: 'release' | 'keep' }) => MotionHandle",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Plays a motion now, as an event of level 8. Not implemented yet: it throws until the manual play of step 3/8 implements it."
+        },
+        {
+          "name": "binding",
+          "type": "(trigger: string) => Binding | undefined",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "The binding of a trigger of this attachment, or undefined when it is not attached."
+        },
+        {
+          "name": "detach",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Detaches every trigger of this attachment: its claims end, and nothing is left on the element."
+        }
+      ],
+      "description": "What `attach` returns: the handle of one element's triggers, which the caller updates and detaches.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-attachmentsOf": {
+      "id": "api-attachmentsOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "attachmentsOf",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "function",
+      "signatures": [
+        "attachmentsOf(element: Element): readonly Attachment[]"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        }
+      ],
+      "returns": {
+        "type": "readonly Attachment[]",
+        "description": "The attachments."
+      },
+      "description": "The attachments of an element that are made and not detached, in the order they were made.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-AttachOptions": {
+      "id": "api-AttachOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "AttachOptions",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface AttachOptions"
+      ],
+      "members": [
+        {
+          "name": "development",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": "the development checks of the build",
+          "description": "Whether to report in development. Default: the development checks of the build."
+        },
+        {
+          "name": "boxless",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Whether the element has no box: its claims go to its box (`motionBox`)."
+        }
+      ],
+      "description": "The options of an attachment.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-AxisBase": {
       "id": "api-AxisBase",
       "package": "@udixio/motion",
@@ -2230,6 +2504,67 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/layout",
+      "tier": "advanced"
+    },
+    "api-Binding": {
+      "id": "api-Binding",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "Binding",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface Binding"
+      ],
+      "members": [
+        {
+          "name": "trigger",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The name of the trigger."
+        },
+        {
+          "name": "contract",
+          "type": "'event' | 'state' | 'driver'",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The contract the trigger is written on."
+        },
+        {
+          "name": "handle",
+          "type": "MotionHandle | null",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The handle of what plays or played last; null before the first play, and always for a driver."
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "A state: whether it is active. A presence: whether the element is present. A driver: true. An event: whether its play runs."
+        },
+        {
+          "name": "detach",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Removes this trigger from its attachment: its claims end, and its watchers stop."
+        }
+      ],
+      "description": "A binding of one trigger of an attachment: its contract, what played last, and whether it is active.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-BindOptions": {
@@ -2403,6 +2738,26 @@
       "group": "define",
       "need": "/motion/loop",
       "tier": "essential"
+    },
+    "api-BUILT_IN_TRIGGERS": {
+      "id": "api-BUILT_IN_TRIGGERS",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "BUILT_IN_TRIGGERS",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "constant",
+      "signatures": [
+        "const BUILT_IN_TRIGGERS: Readonly<Record<string, TriggerFacts>>"
+      ],
+      "type": "Readonly<Record<string, TriggerFacts>>",
+      "description": "The built-in triggers with their contract, level, options and default reduced form.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
     },
     "api-Capability": {
       "id": "api-Capability",
@@ -2767,6 +3122,14 @@
           "readonly": true,
           "default": null,
           "description": "Whose claim it is, compared by identity. `ClaimRegistry.forget` cancels the claims of an owner and removes the kept frames it\nleft."
+        },
+        {
+          "name": "motion",
+          "type": "string",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The name of the motion the claim plays, when it is defined by name: the development report names it."
         }
       ],
       "description": "Who makes a claim: its level, its name (the trigger's, or `legacy:<kind>`), and its rank at that level when the caller owns it.",
@@ -3494,6 +3857,26 @@
       "need": "/motion/presence",
       "tier": "advanced"
     },
+    "api-DEFINED_TRIGGER_FACTS": {
+      "id": "api-DEFINED_TRIGGER_FACTS",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "DEFINED_TRIGGER_FACTS",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "constant",
+      "signatures": [
+        "const DEFINED_TRIGGER_FACTS: Readonly<Record<Trigger['contract'], { level: number; reduced: ReducedForm }>>"
+      ],
+      "type": "Readonly<Record<Trigger['contract'], { level: number; reduced: ReducedForm }>>",
+      "description": "The level and the default reduced form of a defined trigger, by its contract.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-definedMotions": {
       "id": "api-definedMotions",
       "package": "@udixio/motion",
@@ -3709,6 +4092,45 @@
       "examples": [],
       "group": "define",
       "need": "/motion/tokens",
+      "tier": "advanced"
+    },
+    "api-defineTrigger": {
+      "id": "api-defineTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "defineTrigger",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "function",
+      "signatures": [
+        "defineTrigger<N extends string>(name: N, trigger: Trigger): N"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "type": "N",
+          "optional": false,
+          "default": null,
+          "description": "The name of the trigger."
+        },
+        {
+          "name": "trigger",
+          "type": "Trigger",
+          "optional": false,
+          "default": null,
+          "description": "The trigger, on one of the three contracts."
+        }
+      ],
+      "returns": {
+        "type": "N",
+        "description": "The name, with its literal type."
+      },
+      "description": "Define a trigger under a name. The name becomes an attribute (`data-motion-<name>`) and a CSS variable (`--udx-motion-<name>`),\nwhich is why it is checked. Each listener of `onTriggerDefined` then hears the name.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-defineValue": {
@@ -3964,6 +4386,51 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-DriverTrigger": {
+      "id": "api-DriverTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "DriverTrigger",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface DriverTrigger<O = unknown>"
+      ],
+      "members": [
+        {
+          "name": "contract",
+          "type": "'driver'",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "timeline",
+          "type": "(element: MotionElement, options: O) => AnimationTimeline | null",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The timeline the browser runs the progress on, where it has one."
+        },
+        {
+          "name": "watch",
+          "type": "(element: MotionElement, set: (progress: number) => void, options: O) => () => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Call `set` with the progress, from 0 to 1, as it changes."
+        }
+      ],
+      "description": "A trigger on the driver contract: the motion is held at the progress it gives, from 0 to 1.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-DurationToken": {
       "id": "api-DurationToken",
       "package": "@udixio/motion",
@@ -4058,6 +4525,14 @@
           "readonly": true,
           "default": null,
           "description": ""
+        },
+        {
+          "name": "bindAttachment",
+          "type": "typeof bindAttachment",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
         }
       ],
       "description": "The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package.",
@@ -4085,6 +4560,43 @@
         "description": ""
       },
       "description": "The functions of the engine, once the engine entry has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-EventTrigger": {
+      "id": "api-EventTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "EventTrigger",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface EventTrigger<O = unknown>"
+      ],
+      "members": [
+        {
+          "name": "contract",
+          "type": "'event'",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "watch",
+          "type": "(element: MotionElement, fire: () => void, options: O) => () => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Call `fire` on each occurrence."
+        }
+      ],
+      "description": "A trigger on the event contract: each occurrence plays its motion once.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -4650,6 +5162,45 @@
       "need": "/motion/gestures",
       "tier": "advanced"
     },
+    "api-getBinding": {
+      "id": "api-getBinding",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "getBinding",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "function",
+      "signatures": [
+        "getBinding(element: Element, trigger: string): Binding | undefined"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        },
+        {
+          "name": "trigger",
+          "type": "string",
+          "optional": false,
+          "default": null,
+          "description": "The name of the trigger: a built-in one, or a defined one."
+        }
+      ],
+      "returns": {
+        "type": "Binding | undefined",
+        "description": "The binding, or undefined when no attachment of the element attaches that trigger."
+      },
+      "description": "The binding of a trigger on an element, looked through every attachment of the element.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-getGesture": {
       "id": "api-getGesture",
       "package": "@udixio/motion",
@@ -5046,6 +5597,52 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-holdInert": {
+      "id": "api-holdInert",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "holdInert",
+      "source": "packages/motion/src/presence-state.ts",
+      "kind": "function",
+      "signatures": [
+        "holdInert(element: Element, restoreFocus: Element | (() => Element | null | undefined) | undefined, development: boolean): InertHold"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element that exits."
+        },
+        {
+          "name": "restoreFocus",
+          "type": "Element | (() => Element | null | undefined) | undefined",
+          "optional": false,
+          "default": null,
+          "description": "Where focus goes when it is inside the element: an element, or a function that gives one."
+        },
+        {
+          "name": "development",
+          "type": "boolean",
+          "optional": false,
+          "default": null,
+          "description": "Whether to warn, once per element, when focus stays inside with no target outside it."
+        }
+      ],
+      "returns": {
+        "type": "InertHold",
+        "description": "The hold: `settle` when the exit ends, `release` when the element is shown again or removed."
+      },
+      "description": "Hold an exiting element. Focus inside it moves to `restoreFocus` first, before `inert` is set (a function is read then);\nthen `inert` is set at once, or, while focus stays inside, once focus leaves the element. An element that already has\n`inert` keeps it. A target that cannot take focus gets `tabindex=\"-1\"` for the move only (`moveFocusTo`).",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-holdKeyframe": {
       "id": "api-holdKeyframe",
       "package": "@udixio/motion",
@@ -5086,6 +5683,43 @@
         "description": "What cancels the hold: its own `cancel` does not tell `onLost`."
       },
       "description": "Holds a keyframe on an element: one zero-duration animation that fills forwards and is persisted, so that the value stays, and\nno transition of the author replays from rest. Without `Element.prototype.animate` the values are written inline, and `cancel`\nremoves them.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-InertHold": {
+      "id": "api-InertHold",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "InertHold",
+      "source": "packages/motion/src/presence-state.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface InertHold"
+      ],
+      "members": [
+        {
+          "name": "settle",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Set `inert` now and end the wait for focus: the exit has ended. Does nothing once the hold is released."
+        },
+        {
+          "name": "release",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "End the wait and remove the `inert` this hold set; an `inert` the author set stays. Terminal: the hold ignores any later `settle` or `release`."
+        }
+      ],
+      "description": "The hold an exit places on its element: `inert`, set now or once focus leaves it.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -5515,6 +6149,35 @@
       "examples": [],
       "group": "attach",
       "need": "/motion/choosing-an-api",
+      "tier": "advanced"
+    },
+    "api-Live": {
+      "id": "api-Live",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "Live",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface Live"
+      ],
+      "members": [
+        {
+          "name": "present",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Whether the element is present: a change plays its entry or its exit."
+        }
+      ],
+      "description": "The values that change a presence, apart from its triggers.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-liveContentBoxes": {
@@ -7657,6 +8320,26 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-Of": {
+      "id": "api-Of",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "Of",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "type",
+      "signatures": [
+        "type Of<O> = MotionSource | ({ motion: MotionSource } & O)"
+      ],
+      "type": "MotionSource | ({ motion: MotionSource } & O)",
+      "description": "A trigger's value: a motion, or a motion with the options of its trigger.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-onExternalClaims": {
       "id": "api-onExternalClaims",
       "package": "@udixio/motion",
@@ -7792,6 +8475,38 @@
       "examples": [],
       "group": "sequences",
       "need": "/motion/sequences",
+      "tier": "advanced"
+    },
+    "api-onTriggerDefined": {
+      "id": "api-onTriggerDefined",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "onTriggerDefined",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "function",
+      "signatures": [
+        "onTriggerDefined(listener: Listener): () => void"
+      ],
+      "params": [
+        {
+          "name": "listener",
+          "type": "Listener",
+          "optional": false,
+          "default": null,
+          "description": "Receives the name."
+        }
+      ],
+      "returns": {
+        "type": "() => void",
+        "description": "The function that unsubscribes it."
+      },
+      "description": "Call `listener` with the name of each trigger defined from now on.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-onValueDefined": {
@@ -8698,6 +9413,95 @@
       "need": "/motion/svg",
       "tier": "advanced"
     },
+    "api-PresenceOptions": {
+      "id": "api-PresenceOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "PresenceOptions",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface PresenceOptions"
+      ],
+      "members": [
+        {
+          "name": "enterOnAttach",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": "true",
+          "description": "Whether attaching a present element plays its entry: true by default, false for content painted before it was attached."
+        },
+        {
+          "name": "restoreFocus",
+          "type": "Element | (() => Element | null | undefined)",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Where focus goes when the element exits with focus inside it: an element, or a function read when the exit starts."
+        }
+      ],
+      "description": "The options of the presence trigger.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-PresencePhase": {
+      "id": "api-PresencePhase",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "PresencePhase",
+      "source": "packages/motion/src/presence-state.ts",
+      "kind": "type",
+      "signatures": [
+        "type PresencePhase = 'enter' | 'rest' | 'exit'"
+      ],
+      "type": "'enter' | 'rest' | 'exit'",
+      "description": "The phase of a presence: `data-motion-phase` holds one of these on an element while it is in a presence.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-presencePhaseOf": {
+      "id": "api-presencePhaseOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "presencePhaseOf",
+      "source": "packages/motion/src/presence-state.ts",
+      "kind": "function",
+      "signatures": [
+        "presencePhaseOf(element: Element): PresencePhase | undefined"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element that may carry the mark."
+        }
+      ],
+      "returns": {
+        "type": "PresencePhase | undefined",
+        "description": ""
+      },
+      "description": "The phase of an element in a presence: `data-motion-phase` when it holds a phase, else the old mark\n`data-motion-presence` (`entering`, `present`, `exiting`). Undefined for an element in no presence.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-PresenceTaker": {
       "id": "api-PresenceTaker",
       "package": "@udixio/motion",
@@ -9022,10 +9826,10 @@
       "id": "api-readMotion",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "readMotion",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/read-motion.ts",
       "kind": "function",
       "signatures": [
         "readMotion(source: MotionSource, development?: boolean): MotionReading | UnreadMotion | undefined"
@@ -9311,6 +10115,45 @@
       "need": "/motion/layout",
       "tier": "essential"
     },
+    "api-registerBuiltInTrigger": {
+      "id": "api-registerBuiltInTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "registerBuiltInTrigger",
+      "source": "packages/motion/src/attachment.ts",
+      "kind": "function",
+      "signatures": [
+        "registerBuiltInTrigger(name: 'presence' | 'hover' | 'press' | 'scroll', bind: Binder): void"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "type": "'presence' | 'hover' | 'press' | 'scroll'",
+          "optional": false,
+          "default": null,
+          "description": "The built-in trigger."
+        },
+        {
+          "name": "bind",
+          "type": "Binder",
+          "optional": false,
+          "default": null,
+          "description": "Its binder."
+        }
+      ],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Registers the binder of a built-in trigger. An attachment that names the trigger binds once it is registered, and the attachments\nwaiting for it bind now.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-releaseFrame": {
       "id": "api-releaseFrame",
       "package": "@udixio/motion",
@@ -9425,6 +10268,46 @@
       "tags": {},
       "examples": [],
       "group": "play",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-RESERVED_TRIGGER_PREFIXES": {
+      "id": "api-RESERVED_TRIGGER_PREFIXES",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "RESERVED_TRIGGER_PREFIXES",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "constant",
+      "signatures": [
+        "const RESERVED_TRIGGER_PREFIXES: readonly string[]"
+      ],
+      "type": "readonly string[]",
+      "description": "The prefixes a trigger name may not start with: each built-in name and `-` (the space of its options), the state names, and the prefixes of the CSS variables.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-RESERVED_TRIGGER_WORDS": {
+      "id": "api-RESERVED_TRIGGER_WORDS",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "RESERVED_TRIGGER_WORDS",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "constant",
+      "signatures": [
+        "const RESERVED_TRIGGER_WORDS: readonly string[]"
+      ],
+      "type": "readonly string[]",
+      "description": "The words a trigger name may not be: the built-in names, the words the package writes after `data-motion-`, and the words of its CSS variables.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
       "need": null,
       "tier": "advanced"
     },
@@ -9746,6 +10629,38 @@
       "examples": [],
       "group": "define",
       "need": "/motion/tokens",
+      "tier": "advanced"
+    },
+    "api-resolveTrigger": {
+      "id": "api-resolveTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "resolveTrigger",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "function",
+      "signatures": [
+        "resolveTrigger(name: string): Trigger | undefined"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "default": null,
+          "description": "The name to look up."
+        }
+      ],
+      "returns": {
+        "type": "Trigger | undefined",
+        "description": "The trigger, or undefined when none is defined under the name."
+      },
+      "description": "The trigger defined under a name. Built-in triggers are not in the registry: `attach` resolves them itself.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-resolveValue": {
@@ -10271,6 +11186,63 @@
       "tags": {},
       "examples": [],
       "group": "tooling",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ScrollCommon": {
+      "id": "api-ScrollCommon",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ScrollCommon",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ScrollCommon"
+      ],
+      "members": [
+        {
+          "name": "container",
+          "type": "Element",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The scroller the progress reads, when it is not the element's own view."
+        },
+        {
+          "name": "axis",
+          "type": "'block' | 'inline'",
+          "optional": true,
+          "readonly": false,
+          "default": "block",
+          "description": "The axis the scroll runs along: `block` by default."
+        }
+      ],
+      "description": "The options of the scroll trigger that every track takes.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ScrollOptions": {
+      "id": "api-ScrollOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ScrollOptions",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "type",
+      "signatures": [
+        "type ScrollOptions = ScrollCommon & (| { track?: 'element'; range?: ViewRangeName | readonly [string, string] } | { track: 'container'; range?: 'scroll' | readonly [string, string] })"
+      ],
+      "type": "ScrollCommon & (| { track?: 'element'; range?: ViewRangeName | readonly [string, string] } | { track: 'container'; range?: 'scroll' | readonly [string, string] })",
+      "description": "The options of the scroll trigger: over the element's view, by default; over a container's scroll with `track: 'container'`.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
       "need": null,
       "tier": "advanced"
     },
@@ -11739,6 +12711,43 @@
       "need": "/motion/scrub",
       "tier": "advanced"
     },
+    "api-StateTrigger": {
+      "id": "api-StateTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "StateTrigger",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface StateTrigger<O = unknown>"
+      ],
+      "members": [
+        {
+          "name": "contract",
+          "type": "'state'",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "watch",
+          "type": "(element: MotionElement, set: (active: boolean) => void, options: O) => () => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Call `set` with `true` when the state starts and `false` when it stops."
+        }
+      ],
+      "description": "A trigger on the state contract: while its state is active, the motion holds.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-stateTween": {
       "id": "api-stateTween",
       "package": "@udixio/motion",
@@ -12482,6 +13491,310 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
+    "api-Trigger": {
+      "id": "api-Trigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "Trigger",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "type",
+      "signatures": [
+        "type Trigger = EventTrigger | StateTrigger | DriverTrigger"
+      ],
+      "type": "EventTrigger | StateTrigger | DriverTrigger",
+      "description": "A trigger of any of the three contracts.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-TriggerBinding": {
+      "id": "api-TriggerBinding",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "TriggerBinding",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface TriggerBinding"
+      ],
+      "members": [
+        {
+          "name": "binding",
+          "type": "Binding",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The binding of the trigger, as `getBinding` returns it."
+        },
+        {
+          "name": "update",
+          "type": "(runtime: TriggerRuntime) => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Called when the attachment changes and the trigger stays: the runtime to act with from now on."
+        },
+        {
+          "name": "setPresent",
+          "type": "(present: boolean) => Promise<'finished' | 'cancelled'>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Shows or hides the element, for a presence."
+        },
+        {
+          "name": "release",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Stops the trigger as an update removes it: it stops watching, and its claims go back with their return."
+        },
+        {
+          "name": "detach",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Stops the trigger: its watchers stop, and its claims end at once."
+        }
+      ],
+      "description": "A trigger once it is attached: the binding it exposes, and what it does when its attachment changes or ends.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-TriggerFacts": {
+      "id": "api-TriggerFacts",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "TriggerFacts",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface TriggerFacts"
+      ],
+      "members": [
+        {
+          "name": "contract",
+          "type": "Trigger['contract']",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The contract the trigger is written on."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Its level in the claims."
+        },
+        {
+          "name": "options",
+          "type": "readonly string[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The names of the options it takes."
+        },
+        {
+          "name": "reduced",
+          "type": "ReducedForm",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The reduced form used when the author gives none."
+        },
+        {
+          "name": "module",
+          "type": "'core' | 'states' | 'drivers'",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The module that holds it: `core`, or an entry loaded on first use."
+        }
+      ],
+      "description": "What the registry knows of a built-in trigger: its contract, its level in the claims, its options and its reduced form.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-TriggerRuntime": {
+      "id": "api-TriggerRuntime",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "TriggerRuntime",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface TriggerRuntime"
+      ],
+      "members": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The name the trigger is attached under."
+        },
+        {
+          "name": "element",
+          "type": "MotionElement",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The element the trigger watches, which carries its state."
+        },
+        {
+          "name": "box",
+          "type": "MotionElement",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The element whose claims the trigger makes: the element itself, or its box when it has none."
+        },
+        {
+          "name": "motion",
+          "type": "MotionReading | undefined",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The motion the trigger plays, read; undefined when it has none."
+        },
+        {
+          "name": "exit",
+          "type": "MotionReading | 'none'",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The exit of a presence: its motion, or 'none'. Absent for the other triggers."
+        },
+        {
+          "name": "option",
+          "type": "<T>(key: string) => T | undefined",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "The option of the trigger with this key, read as it is now: a function option gives the latest function."
+        },
+        {
+          "name": "claims",
+          "type": "ClaimRegistry",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The claims of the box."
+        },
+        {
+          "name": "reducedCause",
+          "type": "() => ReducedCause | null",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Why the motion is reduced now, or null when it is not."
+        },
+        {
+          "name": "onReducedChange",
+          "type": "(listener: () => void) => () => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Calls `listener` after each change of the reduced state; returns the function that stops it."
+        },
+        {
+          "name": "development",
+          "type": "boolean",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Whether the development checks are on for this attachment."
+        }
+      ],
+      "description": "What a trigger reads of its attachment: the element, its box, its motion, its options, and the claims it makes.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-Triggers": {
+      "id": "api-Triggers",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "Triggers",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface Triggers"
+      ],
+      "members": [
+        {
+          "name": "presence",
+          "type": "MotionSource | ({ enter?: MotionSource; exit?: MotionSource | 'none'; } & PresenceOptions)",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The presence of the element: its entry when it is shown, its exit when it is hidden."
+        },
+        {
+          "name": "hover",
+          "type": "Of<{}>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The pointer over the element."
+        },
+        {
+          "name": "press",
+          "type": "Of<{}>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The press on the element."
+        },
+        {
+          "name": "scroll",
+          "type": "Of<ScrollOptions>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The progress of a scroll over the element, or over its container."
+        },
+        {
+          "name": "triggers",
+          "type": "Readonly<Record<string, Of<Record<string, unknown>>>>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The triggers defined with `defineTrigger`, by name."
+        }
+      ],
+      "description": "The triggers of an attachment, each by name: the built-in ones, and the defined ones under `triggers`.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-UnreadMotion": {
       "id": "api-UnreadMotion",
       "package": "@udixio/motion",
@@ -12489,7 +13802,7 @@
         "@udixio/motion"
       ],
       "name": "UnreadMotion",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/read-motion.ts",
       "kind": "interface",
       "signatures": [
         "interface UnreadMotion"
@@ -13306,6 +14619,26 @@
       "need": "/motion/reveal",
       "tier": "advanced"
     },
+    "api-ViewRangeName": {
+      "id": "api-ViewRangeName",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ViewRangeName",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "type",
+      "signatures": [
+        "type ViewRangeName = 'cover' | 'contain' | 'entry' | 'exit' | 'entry-crossing' | 'exit-crossing'"
+      ],
+      "type": "'cover' | 'contain' | 'entry' | 'exit' | 'entry-crossing' | 'exit-crossing'",
+      "description": "A view range: where the element is in the view, by name.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-VisualFrame": {
       "id": "api-VisualFrame",
       "package": "@udixio/motion",
@@ -13626,6 +14959,45 @@
       "examples": [],
       "group": "scroll-pages",
       "need": "/motion/reveal",
+      "tier": "advanced"
+    },
+    "api-writePhase": {
+      "id": "api-writePhase",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "writePhase",
+      "source": "packages/motion/src/presence-state.ts",
+      "kind": "function",
+      "signatures": [
+        "writePhase(element: Element, phase: PresencePhase | null): void"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element in the presence."
+        },
+        {
+          "name": "phase",
+          "type": "PresencePhase | null",
+          "optional": false,
+          "default": null,
+          "description": "The phase to write, or `null` to remove it."
+        }
+      ],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Write the phase of a presence element to `data-motion-phase`, or remove the attribute with `null`. The old mark is left as it is.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "react-Motion": {
