@@ -141,6 +141,7 @@
         "orderMotions",
         "OwnTransform",
         "paintFrame",
+        "PHASE_OF_OLD_MARK",
         "pinOutOfFlow",
         "PlayedAnimations",
         "PlayedClaim",
@@ -877,6 +878,7 @@
             "api-holdInert",
             "api-InertHold",
             "api-OLD_PRESENCE_MARKS",
+            "api-PHASE_OF_OLD_MARK",
             "api-restoreTargetOf"
           ]
         },
@@ -2111,7 +2113,7 @@
         "type": "void",
         "description": ""
       },
-      "description": "Hands the live claims to the engine, once. The engine calls it as it lands, before it provides its functions, so that the registry lists\nevery legacy claim before a claim of the new model can be made under one (spec §5.1). Each live claim is taken in the order it was made;\na claim made afterwards is taken at once. A second call replaces nothing, and development reports it.",
+      "description": "Hands the live claims to the engine, once. The engine calls it as it lands, before it provides its functions, so that the registry lists\nevery legacy claim before a claim of the new model can be made under one (spec §5.1). Each live claim is taken in the order it was made.\nA take that throws is reported in development, and the others are still taken: the claim that failed is not kept live. A claim made\nwhile the takes run is taken by the same loop, and the claimer is kept last, once the loop is over. A second call replaces nothing, and\ndevelopment reports it.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -3624,11 +3626,11 @@
         },
         {
           "name": "settle",
-          "type": "(channels: Iterable<Channel>) => void",
+          "type": "(channels: Iterable<Channel>) => SettledVelocities",
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Finishes at once the transitions of the states, and their returns, that write one of the given channels. An event keeps playing;\nholds and drivers stay as they are."
+          "description": "Finishes at once the transitions of the states, and their returns, that write one of the given channels. An event keeps playing;\nholds and drivers stay as they are. Returns the velocity that each channel of the finished transitions had, read before they ended."
         },
         {
           "name": "claims",
@@ -9631,7 +9633,7 @@
         "const OLD_PRESENCE_MARKS: ReadonlySet<string>"
       ],
       "type": "ReadonlySet<string>",
-      "description": "The values of the old presence mark in `data-motion-presence`: a legacy presence writes them, and none of them names a trigger.",
+      "description": "The values of the old presence mark, as keys of `PHASE_OF_OLD_MARK`.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -10154,6 +10156,26 @@
       "tags": {
         "throws": "A `TypeError` for a word that is no view range name (`cross`, `enter` and `scroll` among them), or an offset without a percentage."
       },
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-PHASE_OF_OLD_MARK": {
+      "id": "api-PHASE_OF_OLD_MARK",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "PHASE_OF_OLD_MARK",
+      "source": "packages/motion/src/presence-state.ts",
+      "kind": "constant",
+      "signatures": [
+        "const PHASE_OF_OLD_MARK: Readonly<Record<OldPresenceMark, PresencePhase>>"
+      ],
+      "type": "Readonly<Record<OldPresenceMark, PresencePhase>>",
+      "description": "The phase that each old presence mark stands for: the one table of both reads and writes. A legacy presence writes the mark and the\nphase together, so that one reader serves both models (spec §3.6).",
+      "tags": {},
       "examples": [],
       "group": "triggers",
       "need": null,
@@ -12851,7 +12873,7 @@
         "const SAMPLES_PER_SECOND: 60"
       ],
       "type": "60",
-      "description": "The keyframes of a sampled spring per second of real time: one per frame of a 60 Hz screen.",
+      "description": "The keyframes of a sampled spring per second of real time, at a scale between MIN_SAMPLED_SCALE and MAX_SAMPLED_SCALE: one per frame of a 60 Hz screen.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -13757,7 +13779,7 @@
       "source": "packages/motion/src/claims.ts",
       "kind": "function",
       "signatures": [
-        "settleClaims(element: MotionElement, channels: Iterable<Channel>): void"
+        "settleClaims(element: MotionElement, channels: Iterable<Channel>): SettledVelocities | undefined"
       ],
       "params": [
         {
@@ -13776,8 +13798,8 @@
         }
       ],
       "returns": {
-        "type": "void",
-        "description": ""
+        "type": "SettledVelocities | undefined",
+        "description": "The velocity, per second of real time, that each channel of the finished transitions had (spec §9.2, point 5), or undefined\nfor an element with no registry."
       },
       "description": "Finishes at once the transitions of the states, and their returns, that the registry of an element holds on the given channels, so\nthat the rest a layout measures next is where the state is going (spec §3.9). Does nothing for an element that has no registry.",
       "tags": {},
@@ -14533,7 +14555,7 @@
         "type": "number",
         "description": "The number of intervals."
       },
-      "description": "The number of intervals over which a spring of `seconds` of its own time is sampled for a motion at `scale`: one keyframe per frame of\nreal time, and at least MIN_SAMPLES. Nothing to play (no time, or no scale) takes one interval: two keyframes at the same value.",
+      "description": "The number of intervals over which a spring of `seconds` of its own time is sampled for a motion at `scale`: SAMPLES_PER_SECOND per second\nof its own time times the scale clamped between MIN_SAMPLED_SCALE and MAX_SAMPLED_SCALE, and at least MIN_SAMPLES. Nothing to play (no\ntime, or no scale) takes one interval: two keyframes at the same value.",
       "tags": {},
       "examples": [],
       "group": "triggers",

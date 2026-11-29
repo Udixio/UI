@@ -189,6 +189,7 @@ export const GROUPS = [
           holdInert: null,
           InertHold: null,
           OLD_PRESENCE_MARKS: null,
+          PHASE_OF_OLD_MARK: null,
           restoreTargetOf: null,
         },
       },

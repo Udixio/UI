@@ -921,6 +921,7 @@
         "OLD_PRESENCE_MARKS",
         "Of",
         "OwnTransform",
+        "PHASE_OF_OLD_MARK",
         "PlayedAnimations",
         "PlayedClaim",
         "PresenceOptions",

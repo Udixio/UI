@@ -28,7 +28,7 @@ export { composeHandles, deferredHandle, settledHandle, splitFrames } from './co
 export { playMotion, playFrames, applyFrame, releaseFrame, paintFrame, applyRestingFrame, releaseOwned, restingFields, distanceScaleOf } from './play.js';
 export { resolveWaapiTiming, waapiSupport } from './timing-plan.js';
 export type { Contract, TimingGroup, TimingPlan } from './timing-plan.js';
-export { presencePhaseOf, writePhase, holdInert, OLD_PRESENCE_MARKS } from './presence-state.js';
+export { presencePhaseOf, writePhase, holdInert, OLD_PRESENCE_MARKS, PHASE_OF_OLD_MARK } from './presence-state.js';
 export type { InertHold, PresencePhase } from './presence-state.js';
 export { readReducedWord } from './reduced-form.js';
 export type { ReducedForm, ReducedCause, ReducedPlan } from './reduced-form.js';
