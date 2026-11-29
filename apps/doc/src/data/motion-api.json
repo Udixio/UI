@@ -16,6 +16,8 @@
         "Attachment",
         "attachmentsOf",
         "AttachOptions",
+        "AttributesApi",
+        "attributesModule",
         "AxisBase",
         "AxisProgress",
         "Binding",
@@ -83,6 +85,7 @@
         "LegacySpec",
         "listedTarget",
         "Live",
+        "loadAttributes",
         "loadContinuous",
         "loadDrivers",
         "loadEngine",
@@ -531,6 +534,7 @@
         "claimsOf",
         "compareClaims",
         "DEFINED_TRIGGER_FACTS",
+        "definedTriggers",
         "defineTrigger",
         "dispatchMotionEnd",
         "dispatchMotionStart",
@@ -559,6 +563,16 @@
         "SPATIAL_PROPERTIES",
         "stateTween",
         "toWaapiKeyframes"
+      ]
+    },
+    {
+      "entry": "@udixio/motion/attributes",
+      "source": "packages/motion/src/attributes-entry.ts",
+      "exports": [
+        "attributeNames",
+        "ReadOptions",
+        "readTriggerAttributes",
+        "TriggerLookup"
       ]
     },
     {
@@ -1188,7 +1202,12 @@
             "api-defineTrigger",
             "api-resolveTrigger",
             "api-onTriggerDefined",
+            "api-definedTriggers",
             "api-registerBuiltInTrigger",
+            "api-attributeNames",
+            "api-readTriggerAttributes",
+            "api-ReadOptions",
+            "api-TriggerLookup",
             "api-BUILT_IN_TRIGGERS",
             "api-DEFINED_TRIGGER_FACTS",
             "api-RESERVED_TRIGGER_WORDS",
@@ -1273,6 +1292,9 @@
             "api-DriversApi",
             "api-driversModule",
             "api-loadDrivers",
+            "api-AttributesApi",
+            "api-attributesModule",
+            "api-loadAttributes",
             "api-PressStart"
           ]
         },
@@ -2597,6 +2619,92 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-attributeNames": {
+      "id": "api-attributeNames",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/attributes"
+      ],
+      "name": "attributeNames",
+      "source": "packages/motion/src/html-attributes.ts",
+      "kind": "function",
+      "signatures": [
+        "attributeNames(): string[]"
+      ],
+      "params": [],
+      "returns": {
+        "type": "string[]",
+        "description": "The names, each trigger before its options."
+      },
+      "description": "The exact names of the attributes of the built-in triggers and of their options: the scanner observes them once this entry has landed.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-AttributesApi": {
+      "id": "api-AttributesApi",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "AttributesApi",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "type",
+      "signatures": [
+        "type AttributesApi = { … }"
+      ],
+      "type": "{ … }",
+      "members": [
+        {
+          "name": "attributeNames",
+          "type": "typeof attributeNames",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "readTriggerAttributes",
+          "type": "typeof readTriggerAttributes",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "The functions of the attributes entry, as the entry provides them once it has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-attributesModule": {
+      "id": "api-attributesModule",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "attributesModule",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "attributesModule(): AttributesApi | undefined"
+      ],
+      "params": [],
+      "returns": {
+        "type": "AttributesApi | undefined",
+        "description": ""
+      },
+      "description": "The functions that read the trigger attributes, once the attributes entry has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-AxisBase": {
       "id": "api-AxisBase",
       "package": "@udixio/motion",
@@ -3651,7 +3759,7 @@
         "type": "() => void",
         "description": "A function that disconnects the scanner and destroys its bindings."
       },
-      "description": "Bind the `[data-motion]` elements under `root` and keep the bindings in step with the DOM:\nan insertion plays its entry, a removal destroys, and `data-motion` and `hidden` drive the motion. A change of\n`data-motion-state` calls play() without a kind: the first listed motion that is not a presence plays (an emphasis\nreplays, a reveal replays from its first frame, a layout compares and moves, a loop resumes). While `data-motion-paused` is set, the loop of the element is paused. An element may\nlist several motions, one per kind: of the names of a kind, the first listed is bound, and the others are ignored (and\nreported in development). A `data-motion-shared` gives the layout motion of the element a shared\nidentity: it morphs from the place of another element with the same key. A `data-motion-value` binds the named values\nof the element, each written as a variable there. A `data-motion` name that is a defined sequence binds the sequence\non the element; its `data-motion-step` children need no scanning of their own. A `data-motion-gesture` binds the gesture\nit names on the element. A `data-motion-restore-focus=\"<selector>\"` names the element focus moves to when an exit starts, or a\nswipe flies out, with focus inside it (a swipe without one sends focus to its next neighbour with the same gesture). The values, the sequences and the gestures are loaded the first time a page meets one of them.\nThe returned function disconnects the scanner and destroys its bindings.",
+      "description": "Bind the `[data-motion]` elements under `root` and keep the bindings in step with the DOM:\nan insertion plays its entry, a removal destroys, and `data-motion` and `hidden` drive the motion. A change of\n`data-motion-state` calls play() without a kind: the first listed motion that is not a presence plays (an emphasis\nreplays, a reveal replays from its first frame, a layout compares and moves, a loop resumes). While `data-motion-paused` is set, the loop of the element is paused. An element may\nlist several motions, one per kind: of the names of a kind, the first listed is bound, and the others are ignored (and\nreported in development). A `data-motion-shared` gives the layout motion of the element a shared\nidentity: it morphs from the place of another element with the same key. A `data-motion-value` binds the named values\nof the element, each written as a variable there. A `data-motion` name that is a defined sequence binds the sequence\non the element; its `data-motion-step` children need no scanning of their own. A `data-motion-gesture` binds the gesture\nit names on the element. A `data-motion-restore-focus=\"<selector>\"` names the element focus moves to when an exit starts, or a\nswipe flies out, with focus inside it (a swipe without one sends focus to its next neighbour with the same gesture). The values, the sequences and the gestures are loaded the first time a page meets one of them.\nA trigger attribute (`data-motion-presence`, `data-motion-hover`, `data-motion-press`, `data-motion-scroll`, or `data-motion-<name>` for a defined\ntrigger, and their options) attaches a trigger to the element. The first one met loads the engine and the attributes entry.\nThe returned function disconnects the scanner and destroys its bindings.",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -4223,6 +4331,30 @@
       "examples": [],
       "group": "define",
       "need": "/motion/presets",
+      "tier": "advanced"
+    },
+    "api-definedTriggers": {
+      "id": "api-definedTriggers",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "definedTriggers",
+      "source": "packages/motion/src/trigger.ts",
+      "kind": "function",
+      "signatures": [
+        "definedTriggers(): string[]"
+      ],
+      "params": [],
+      "returns": {
+        "type": "string[]",
+        "description": "The names."
+      },
+      "description": "The names of the triggers defined so far, in the order they were defined. `onTriggerDefined` does not repeat them to a listener.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-defineGesture": {
@@ -4854,6 +4986,14 @@
           "description": ""
         },
         {
+          "name": "options",
+          "type": "readonly string[]",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The kebab-case names of the options the trigger takes in HTML: each `data-motion-<name>-<option>` on an element is read."
+        },
+        {
           "name": "timeline",
           "type": "(element: MotionElement, options: O) => AnimationTimeline | null",
           "optional": true,
@@ -5019,6 +5159,30 @@
           "readonly": true,
           "default": null,
           "description": "Finishes at once the transitions of an element's registry on some channels, for a layout that plans a flight (spec §3.9)."
+        },
+        {
+          "name": "definedTriggers",
+          "type": "typeof definedTriggers",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The names of the triggers defined so far: the scanner reads them when it connects."
+        },
+        {
+          "name": "onTriggerDefined",
+          "type": "typeof onTriggerDefined",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Calls a listener with the name of each trigger defined from now on."
+        },
+        {
+          "name": "resolveTrigger",
+          "type": "typeof resolveTrigger",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The trigger defined under a name, with its options, or undefined."
         }
       ],
       "description": "The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package.",
@@ -5072,6 +5236,14 @@
           "readonly": true,
           "default": null,
           "description": ""
+        },
+        {
+          "name": "options",
+          "type": "readonly string[]",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The kebab-case names of the options the trigger takes in HTML: each `data-motion-<name>-<option>` on an element is read."
         },
         {
           "name": "watch",
@@ -6782,6 +6954,30 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/layout",
+      "tier": "advanced"
+    },
+    "api-loadAttributes": {
+      "id": "api-loadAttributes",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "loadAttributes",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "loadAttributes() => Promise<void>"
+      ],
+      "params": [],
+      "returns": {
+        "type": "Promise<void>",
+        "description": ""
+      },
+      "description": "Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the first time it\nmeets one. A failed load rejects, and a later call tries again.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-loadContinuous": {
@@ -10758,6 +10954,43 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-ReadOptions": {
+      "id": "api-ReadOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/attributes"
+      ],
+      "name": "ReadOptions",
+      "source": "packages/motion/src/html-attributes.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ReadOptions"
+      ],
+      "members": [
+        {
+          "name": "report",
+          "type": "(message: string) => void",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Receives a message in development: an undeclared option, a boolean that is neither `true` nor `false`, a selector that matches nothing."
+        },
+        {
+          "name": "enterOnAttach",
+          "type": "boolean",
+          "optional": true,
+          "readonly": true,
+          "default": "true",
+          "description": "Whether an attached presence plays its entry when `presence-enter-on-attach` is absent. Default: true."
+        }
+      ],
+      "description": "What a reading takes: where its messages go, and the default of `presence-enter-on-attach`.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-readReducedWord": {
       "id": "api-readReducedWord",
       "package": "@udixio/motion",
@@ -10788,6 +11021,52 @@
       "examples": [],
       "group": "policy",
       "need": "/motion/accessibility",
+      "tier": "advanced"
+    },
+    "api-readTriggerAttributes": {
+      "id": "api-readTriggerAttributes",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/attributes"
+      ],
+      "name": "readTriggerAttributes",
+      "source": "packages/motion/src/html-attributes.ts",
+      "kind": "function",
+      "signatures": [
+        "readTriggerAttributes(element: Element, resolve: TriggerLookup, options?: ReadOptions): Attached | null"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        },
+        {
+          "name": "resolve",
+          "type": "TriggerLookup",
+          "optional": false,
+          "default": null,
+          "description": "The defined trigger of a name, or undefined."
+        },
+        {
+          "name": "options",
+          "type": "ReadOptions",
+          "optional": true,
+          "default": "{}",
+          "description": "Where the messages go, and the default of `presence-enter-on-attach`."
+        }
+      ],
+      "returns": {
+        "type": "Attached | null",
+        "description": "What `attach` takes, or null when the element has no trigger attribute."
+      },
+      "description": "Reads the trigger attributes of an element (spec §3.10): the built-in triggers and the defined ones, with their options. An old\npresence mark (`data-motion-presence` holding `entering`, `present` or `exiting`) is not a trigger. A `restoreFocus` reads its\nselector when the exit starts, so that a change of the attribute needs no new reading.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-readVisualState": {
@@ -14003,6 +14282,14 @@
           "description": ""
         },
         {
+          "name": "options",
+          "type": "readonly string[]",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The kebab-case names of the options the trigger takes in HTML: each `data-motion-<name>-<option>` on an element is read."
+        },
+        {
           "name": "watch",
           "type": "(element: MotionElement, set: (active: boolean) => void, options: O) => () => void",
           "optional": false,
@@ -14897,6 +15184,26 @@
         }
       ],
       "description": "What the registry knows of a built-in trigger: its contract, its level in the claims, its options and its reduced form.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-TriggerLookup": {
+      "id": "api-TriggerLookup",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/attributes"
+      ],
+      "name": "TriggerLookup",
+      "source": "packages/motion/src/html-attributes.ts",
+      "kind": "type",
+      "signatures": [
+        "type TriggerLookup = (name: string,) => { readonly options?: readonly string[] } | undefined"
+      ],
+      "type": "(name: string,) => { readonly options?: readonly string[] } | undefined",
+      "description": "Looks up a defined trigger by name: the options it declared, or undefined when no trigger is defined under the name.",
       "tags": {},
       "examples": [],
       "group": "model",

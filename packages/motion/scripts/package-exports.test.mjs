@@ -593,7 +593,7 @@ const ENGINE_VALUES = [
   'compareClaims', 'dispatchMotionEnd', 'dispatchMotionStart', 'handBackAim', 'holdKeyframe', 'parseAxisBase', 'planTiming',
   'playPlan', 'propertyOf', 'readAxisBase', 'reducedPlan', 'setStateTween', 'stateTween', 'toWaapiKeyframes',
   'BUILT_IN_TRIGGERS', 'DEFINED_TRIGGER_FACTS', 'RESERVED_TRIGGER_PREFIXES', 'RESERVED_TRIGGER_WORDS', 'defineTrigger',
-  'onTriggerDefined', 'readMotion', 'registerBuiltInTrigger', 'resolveTrigger',
+  'definedTriggers', 'onTriggerDefined', 'readMotion', 'registerBuiltInTrigger', 'resolveTrigger',
   'claimExternally', 'claimLegacy', 'LEVEL_OF_VERB', 'settleClaims',
 ];
 
@@ -785,4 +785,50 @@ test('the main entry exports neither function of the inserted entry, and holds n
   assert.equal(main.insertedByScript, undefined);
   for (const code of await staticClosure('dist/index.js'))
     assert.doesNotMatch(code, /insertedByScript|watchInsertions/);
+});
+
+test('attributes entry point is public in both export maps', () => {
+  assert.deepEqual(pkg.exports['./attributes'], {
+    development: './src/attributes-entry.ts', types: './dist/attributes-entry.d.ts',
+    import: './dist/attributes.js', require: './dist/attributes.cjs', default: './dist/attributes.js',
+  });
+  assert.deepEqual(defaultConditions('./attributes'), {
+    types: './dist/attributes-entry.d.ts', import: './dist/attributes.js',
+    require: './dist/attributes.cjs', default: './dist/attributes.js',
+  });
+});
+
+test('the main entry reaches the attributes entry only through a dynamic import, and holds none of its code', async () => {
+  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+    const sources = await staticClosure(entry);
+    const dynamicImport = extension === 'js'
+      ? /import\(["']\.\/attributes\.js["']\)/
+      : /=>\s*require\(["']\.\/attributes\.cjs["']\)/;
+    const staticImport = extension === 'js'
+      ? /^import\s[^;]*["']\.\/attributes\.js["']/m
+      : /(?:^|[=,;])\s*require\(["']\.\/attributes\.cjs["']\)/m;
+    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./attributes dynamically`);
+    for (const code of sources) assert.doesNotMatch(code, staticImport);
+  }
+});
+
+test('the attributes entry imports only shared chunks, never the main entry, and makes attributesModule answer in the main entry', async () => {
+  const attributes = await readFile(new URL('dist/attributes.js', root), 'utf8');
+  const imports = [...attributes.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm)].map(match => match[1]);
+  for (const file of imports) {
+    assert.notEqual(file, './index.js', 'the attributes entry imports the main entry');
+    await readFile(new URL(file, new URL('dist/', root)), 'utf8');
+  }
+  assert.equal((await import('@udixio/motion')).attributesModule(), undefined);
+  await import('@udixio/motion/attributes');
+  assert.notEqual((await import('@udixio/motion')).attributesModule(), undefined);
+});
+
+test('the attributes line counts the files the attributes entry adds to the core and the engine, and no file they load', async () => {
+  const limits = (await import(new URL('.size-limit.mjs', root))).default;
+  const { path: files } = limits.find(({ name }) => name === 'attributes');
+  const dist = fileURLToPath(new URL('dist/', root));
+  const loaded = [...closureOf(dist, 'index.js'), ...closureOf(dist, 'engine.js')];
+  assert.ok(files.includes('dist/attributes.js'));
+  for (const file of files) assert.ok(!loaded.includes(file.slice('dist/'.length)), `${file} is loaded by the core or the engine`);
 });

@@ -27,6 +27,7 @@ const LAZY_ENTRIES = [
   './engine.js',
   './states.js',
   './drivers.js',
+  './attributes.js',
 ];
 
 /** The files of `dist/` that `entry` loads and that `loaded` does not hold, as the paths of a check: the entry, and the chunks only it imports. */
@@ -56,7 +57,7 @@ export default [
     path: addedTo('engine.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '16.25 kB',
+    limit: '16.35 kB',
   },
   {
     name: 'states',
@@ -73,6 +74,12 @@ export default [
     limit: '3.0 kB',
   },
   {
+    name: 'attributes',
+    path: addedTo('attributes.js', [...coreFiles, ...engineFiles]),
+    gzip: true,
+    limit: '1.45 kB',
+  },
+  {
     name: 'core-new',
     path: ['dist/index.js', 'dist/engine.js'],
     import: {
@@ -81,7 +88,7 @@ export default [
     },
     gzip: true,
     ignore: LAZY_ENTRIES,
-    limit: '26.25 kB',
+    limit: '26.35 kB',
   },
   {
     name: 'inserted',

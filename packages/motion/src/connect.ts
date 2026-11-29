@@ -1,16 +1,24 @@
 import { getMotion, hasNoBox, listedTarget, motion, motionBox, orderMotions, reportSameKind, type MotionBinding } from './bind.js';
 import { definedMotions, isVerbless, kindOf, onMotionDefined, resolveMotion, type MotionKind, type MotionRef } from './define-motion.js';
 import {
+  attributesModule,
+  engineModule,
   gesturesModule,
+  loadAttributes,
+  loadEngine,
   loadGestures,
   loadSequences,
   loadValues,
   sequencesModule,
   valuesModule,
+  whenEngine,
   type GestureApi,
   type SequenceApi,
   type ValueApi,
 } from './feature-loader.js';
+import { attach, type Attachment } from './attach.js';
+import { OLD_PRESENCE_MARKS } from './presence-state.js';
+import { restoreTargetOf } from './focus.js';
 import type { GestureBinding } from './gesture-binding.js';
 import type { MotionElement } from './contract.js';
 import { releaseHiddenHold, setPresentByHidden } from './hidden-presence.js';
@@ -51,6 +59,12 @@ export function stopScanning(scope: Element): void {
 /** A motion the scanner bound on an element: the name it came from, and its binding. */
 type Owned = { name: string; binding: MotionBinding };
 
+/** The built-in triggers whose attribute starts one on a scan: `presence-exit` too, which alone is a presence (spec §3.10). */
+const STARTING_TRIGGERS = ['presence', 'presence-exit', 'hover', 'press', 'scroll'] as const;
+
+/** The attributes the observer watches for the legacy bindings: `data-motion` and its lists, and `hidden`. */
+const LEGACY_ATTRIBUTES = ['data-motion', 'data-motion-shared', 'data-motion-paused', 'data-motion-value', 'data-motion-gesture', 'data-motion-state', 'hidden'];
+
 /** Whether an element can carry motions: an HTML or an SVG element, as its own window knows them. */
 function motionable(el: Element): el is MotionElement {
   const view = el.ownerDocument.defaultView ?? window;
@@ -85,18 +99,9 @@ function gestureNameOf(el: Element): string {
  * selector is reported in development.
  */
 function restoreFocusOf(el: MotionElement, development: boolean): () => Element | null {
-  return () => {
-    const selector = el.getAttribute('data-motion-restore-focus')?.trim();
-    if (!selector) return null;
-    let target: Element | null;
-    try {
-      target = el.ownerDocument.querySelector(selector);
-    } catch {
-      if (development) console.error(`[@udixio/motion] data-motion-restore-focus="${selector}" is not a valid selector: focus does not move.`);
-      return null;
-    }
-    return target && !el.contains(target) ? target : null;
-  };
+  return restoreTargetOf(el, (message) => {
+    if (development) console.error(message);
+  });
 }
 
 /**
@@ -125,6 +130,8 @@ function sharedOf(el: Element, development: boolean): string | undefined {
  * on the element; its `data-motion-step` children need no scanning of their own. A `data-motion-gesture` binds the gesture
  * it names on the element. A `data-motion-restore-focus="<selector>"` names the element focus moves to when an exit starts, or a
  * swipe flies out, with focus inside it (a swipe without one sends focus to its next neighbour with the same gesture). The values, the sequences and the gestures are loaded the first time a page meets one of them.
+ * A trigger attribute (`data-motion-presence`, `data-motion-hover`, `data-motion-press`, `data-motion-scroll`, or `data-motion-<name>` for a defined
+ * trigger, and their options) attaches a trigger to the element. The first one met loads the engine and the attributes entry.
  * The returned function disconnects the scanner and destroys its bindings.
  * @param options - The root to scan, and the development reports.
  * @returns A function that disconnects the scanner and destroys its bindings.
@@ -158,6 +165,20 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   let live = true;
   /** The subtrees `stopScanning` released: the scanner does not bind inside them. */
   const suspended = new WeakSet<Element>();
+  /** The trigger attachments the scanner made, by element: each owns the triggers that the attributes of its element give. */
+  const triggerOf = new Map<MotionElement, Attachment>();
+  /** The elements waiting for the trigger entry, with whether their entry plays once they are attached. */
+  const waitingTriggers = new Map<MotionElement, boolean>();
+  /** The defined triggers, by name, with the options each declares. */
+  const defined = new Map<string, readonly string[]>();
+  /** Where the loads of the triggers stand; `ready` once the attributes entry has landed and the observer watches its exact names. */
+  let triggersState: 'idle' | 'loading' | 'ready' = 'idle';
+  /** Whether the observer watches the attributes: set by the first call of `watchAttributes`. */
+  let watching = false;
+  /** The subscription to the engine's trigger definitions, while the scanner is connected. */
+  let stopDefined: (() => void) | undefined;
+  /** The messages already reported in development, each once. */
+  const reportedTriggers = new Set<string>();
 
   /** Whether `el` is in a subtree that `stopScanning` released, or in one of its ancestors. */
   function suspendedAt(el: Element): boolean {
@@ -473,9 +494,11 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
         }
         // A node moved within the root keeps its binding: it is still under root when its removal is read.
         for (const el of Array.from(record.removedNodes).flatMap(scannedElements)) if (!root.contains(el)) forget(el);
+        for (const el of Array.from(record.removedNodes).flatMap(startingUnder)) if (!root.contains(el)) forgetTrigger(el);
         for (const el of Array.from(record.addedNodes).flatMap(scannedElements)) {
           if (current(el) && !bound.has(el) && !boundValues.has(el) && !boundSequences.has(el) && !boundGestures.has(el)) bind(el, true);
         }
+        for (const el of Array.from(record.addedNodes).flatMap(startingUnder)) trackTrigger(el, true);
         continue;
       }
       const el = record.target;
@@ -499,18 +522,135 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
         else loop?.play();
       } else {
         syncPresence(el);
+        trackTrigger(el, false);
       }
     }
   }
 
+  /** The attribute names the observer watches: the legacy ones; the trigger names (the built-in four until the entry has landed, its exact names after); the defined triggers' names and declared options. */
+  function watchedAttributes(): string[] {
+    const builtIn = triggersState === 'ready' ? (attributesModule()?.attributeNames() ?? []) : STARTING_TRIGGERS.map((name) => `data-motion-${name}`);
+    const declared = [...defined].flatMap(([name, options]) => [`data-motion-${name}`, ...options.map((option) => `data-motion-${name}-${option}`)]);
+    return [...LEGACY_ATTRIBUTES, ...builtIn, ...declared];
+  }
+
+  /** Observes the attributes of `watchedAttributes`: a call replaces the set observed, so it is made again when the names change. */
+  function watchAttributes(): void {
+    watching = true;
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: watchedAttributes() });
+  }
+
+  /** The selector of the elements a trigger attribute starts on: the built-in triggers, and the defined ones. */
+  function startSelector(): string {
+    return [...STARTING_TRIGGERS, ...defined.keys()].map((name) => `[data-motion-${name}]`).join(', ');
+  }
+
+  /** The elements under `node`, the node itself included, that a trigger attribute starts on. */
+  function startingUnder(node: Node): MotionElement[] {
+    const selector = startSelector();
+    const within = node instanceof Element || node instanceof Document ? [...node.querySelectorAll(selector)] : [];
+    return [...(node instanceof Element && node.matches(selector) ? [node] : []), ...within].filter(motionable);
+  }
+
+  /** Whether an element carries a trigger attribute with a value: a built-in name or a defined one. An old presence mark is not one. */
+  function startsTrigger(el: Element): boolean {
+    const value = (name: string): string => (el.getAttribute(`data-motion-${name}`) ?? '').trim();
+    const presence = value('presence');
+    return (
+      (presence !== '' && !OLD_PRESENCE_MARKS.has(presence)) ||
+      value('presence-exit') !== '' ||
+      value('hover') !== '' ||
+      value('press') !== '' ||
+      value('scroll') !== '' ||
+      [...defined.keys()].some((name) => value(name) !== '')
+    );
+  }
+
+  /** The defined trigger of a name, as the engine knows it: the reading looks up its options here. */
+  const resolveDefined = (name: string): { readonly options?: readonly string[] } | undefined => engineModule()?.resolveTrigger(name);
+
+  /** Reports a message in development, each message once: an undeclared option is said once, however often its element is read. */
+  const reportTrigger = (message: string): void => {
+    if (!development || reportedTriggers.has(message)) return;
+    reportedTriggers.add(message);
+    console.error(message);
+  };
+
+  /** Learns a defined trigger: its name and declared options join the observed attributes, and the elements that carry it are read. */
+  function learnDefined(name: string): void {
+    defined.set(name, engineModule()?.resolveTrigger(name)?.options ?? []);
+    if (watching) watchAttributes();
+    for (const el of root.querySelectorAll(`[data-motion-${name}]`)) if (motionable(el)) trackTrigger(el, false);
+  }
+
+  /**
+   * Hands an element to the trigger scanner: it is read, attached, updated or detached by what its attributes give. Until the entry has
+   * landed it waits, and meeting a trigger attribute starts both loads.
+   */
+  function trackTrigger(el: MotionElement, entering: boolean): void {
+    if (!current(el) || (!triggerOf.has(el) && !waitingTriggers.has(el) && !startsTrigger(el))) return;
+    if (triggersState !== 'ready') {
+      if (!waitingTriggers.has(el)) waitingTriggers.set(el, entering && engineModule() !== undefined);
+      startTriggers();
+      return;
+    }
+    syncTrigger(el, entering);
+  }
+
+  /**
+   * Starts the loads of the engine and of the attributes entry, once. When both have landed, the observer watches their exact names, and
+   * only then are the waiting elements read.
+   */
+  function startTriggers(): void {
+    if (triggersState !== 'idle') return;
+    triggersState = 'loading';
+    Promise.all([loadEngine(), loadAttributes()]).then(
+      () => {
+        if (!live) return;
+        triggersState = 'ready';
+        watchAttributes();
+        for (const [el, entering] of [...waitingTriggers]) {
+          waitingTriggers.delete(el);
+          if (current(el)) syncTrigger(el, entering);
+        }
+      },
+      (error: unknown) => {
+        triggersState = 'idle';
+        if (development) console.error('[@udixio/motion] The triggers failed to load:', error);
+      },
+    );
+  }
+
+  /** Reads the trigger attributes of an element: attaches it, updates its attachment, or detaches it when none is left. */
+  function syncTrigger(el: MotionElement, entering: boolean): void {
+    const description = attributesModule()?.readTriggerAttributes(el, resolveDefined, { report: reportTrigger, enterOnAttach: entering }) ?? null;
+    if (description === null) {
+      forgetTrigger(el);
+      return;
+    }
+    const owned = triggerOf.get(el);
+    if (owned !== undefined) owned.update(description);
+    else triggerOf.set(el, attach(el, description, { development }));
+  }
+
+  /** Detaches the attachment of an element that left the root or lost its trigger attributes, and forgets the element. */
+  function forgetTrigger(el: MotionElement): void {
+    triggerOf.get(el)?.detach();
+    triggerOf.delete(el);
+    waitingTriggers.delete(el);
+  }
+
   for (const el of scannedElements(root)) bind(el, false);
   const observer = new MutationObserver(observe);
-  observer.observe(root, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['data-motion', 'data-motion-shared', 'data-motion-paused', 'data-motion-value', 'data-motion-gesture', 'data-motion-state', 'hidden'],
+  watchAttributes();
+  // The defined triggers: those the engine has defined already, and those it defines later, as they are defined.
+  whenEngine(() => {
+    const engine = engineModule();
+    if (!live || engine === undefined) return;
+    stopDefined = engine.onTriggerDefined(learnDefined);
+    for (const name of engine.definedTriggers()) learnDefined(name);
   });
+  for (const el of startingUnder(root)) trackTrigger(el, false);
   const unsubscribe = onMotionDefined(ref => {
     const waiting = pending.get(ref.name);
     if (!waiting) return;
@@ -568,6 +708,9 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
       waitingStates.clear();
       pendingValues.clear();
       pendingGestures.clear();
+      stopDefined?.();
+      for (const el of [...triggerOf.keys()]) forgetTrigger(el);
+      waitingTriggers.clear();
     },
   };
   scanners.add(scanner);

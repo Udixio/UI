@@ -6,6 +6,7 @@ import {
   RESERVED_TRIGGER_PREFIXES,
   RESERVED_TRIGGER_WORDS,
   defineTrigger,
+  definedTriggers,
   onTriggerDefined,
   resolveTrigger,
 } from './engine-entry.js';
@@ -146,5 +147,35 @@ describe('the built-in triggers', () => {
       state: { level: CLAIM_LEVELS.state, reduced: 'end' },
       driver: { level: CLAIM_LEVELS.driver, reduced: 'none' },
     });
+  });
+});
+
+describe('the options of a trigger', () => {
+  it('throws on an option that is not kebab-case', () => {
+    expect(() =>
+      defineTrigger('opt-case', {
+        contract: 'state',
+        options: ['Count'],
+        watch: () => () => undefined,
+      }),
+    ).toThrow(TypeError);
+  });
+
+  it('throws on an option listed twice', () => {
+    expect(() =>
+      defineTrigger('opt-twice', {
+        contract: 'state',
+        options: ['count', 'count'],
+        watch: () => () => undefined,
+      }),
+    ).toThrow(TypeError);
+  });
+
+  it('lists the defined names in the order they were defined', () => {
+    defineTrigger('listed-a', state());
+    defineTrigger('listed-b', state());
+    expect(
+      definedTriggers().filter((name) => name.startsWith('listed-')),
+    ).toEqual(['listed-a', 'listed-b']);
   });
 });

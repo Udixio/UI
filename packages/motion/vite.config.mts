@@ -155,6 +155,7 @@ export default defineConfig(({ mode }) => {
           continuous: 'src/continuous-entry.ts',
           scope: 'src/scope-entry.ts',
           inserted: 'src/inserted.ts',
+          attributes: 'src/attributes-entry.ts',
           manifest: 'src/manifest.ts',
           'providers/css': 'src/providers/css.ts',
           'providers/waapi': 'src/providers/waapi.ts',

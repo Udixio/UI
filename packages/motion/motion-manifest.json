@@ -848,6 +848,7 @@
         "Attached",
         "AttachedView",
         "Attachment",
+        "AttributesApi",
         "AxisBase",
         "AxisProgress",
         "BindOptions",
@@ -978,6 +979,7 @@
         "assertMotionName",
         "attach",
         "attachmentsOf",
+        "attributesModule",
         "composeHandles",
         "connectMotion",
         "contentKeyOf",
@@ -1006,6 +1008,7 @@
         "layoutEngine",
         "layoutScopeOf",
         "listedTarget",
+        "loadAttributes",
         "loadContinuous",
         "loadDrivers",
         "loadEngine",
@@ -1102,6 +1105,16 @@
       ]
     },
     {
+      "name": "@udixio/motion/attributes",
+      "source": "src/attributes-entry.ts",
+      "exports": [
+        "ReadOptions",
+        "TriggerLookup",
+        "attributeNames",
+        "readTriggerAttributes"
+      ]
+    },
+    {
       "name": "@udixio/motion/continuous",
       "source": "src/continuous-entry.ts",
       "exports": [
@@ -1154,6 +1167,7 @@
         "claimsOf",
         "compareClaims",
         "defineTrigger",
+        "definedTriggers",
         "dispatchMotionEnd",
         "dispatchMotionStart",
         "handBackAim",

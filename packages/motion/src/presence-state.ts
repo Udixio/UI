@@ -3,6 +3,13 @@ import { moveFocusTo } from './focus.js';
 /** The phase of a presence: `data-motion-phase` holds one of these on an element while it is in a presence. */
 export type PresencePhase = 'enter' | 'rest' | 'exit';
 
+/** The values of the old presence mark in `data-motion-presence`: a legacy presence writes them, and none of them names a trigger. */
+export const OLD_PRESENCE_MARKS: ReadonlySet<string> = new Set([
+  'entering',
+  'present',
+  'exiting',
+]);
+
 /**
  * The phase of an element in a presence: `data-motion-phase` when it holds a phase, else the old mark
  * `data-motion-presence` (`entering`, `present`, `exiting`). Undefined for an element in no presence.

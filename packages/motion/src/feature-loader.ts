@@ -1,4 +1,6 @@
 import type { attachedViewsOf, bindAttachment, registerBuiltInTrigger } from './attachment.js';
+import type { attributeNames, readTriggerAttributes } from './html-attributes.js';
+import type { definedTriggers, onTriggerDefined, resolveTrigger } from './trigger.js';
 import type { claimLegacy } from './claim-bridge.js';
 import type { claimsOf, settleClaims } from './claims.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
@@ -38,6 +40,12 @@ export type EngineApi = {
   readonly claimLegacy: typeof claimLegacy;
   /** Finishes at once the transitions of an element's registry on some channels, for a layout that plans a flight (spec §3.9). */
   readonly settleClaims: typeof settleClaims;
+  /** The names of the triggers defined so far: the scanner reads them when it connects. */
+  readonly definedTriggers: typeof definedTriggers;
+  /** Calls a listener with the name of each trigger defined from now on. */
+  readonly onTriggerDefined: typeof onTriggerDefined;
+  /** The trigger defined under a name, with its options, or undefined. */
+  readonly resolveTrigger: typeof resolveTrigger;
 };
 
 /** The functions of the states entry, as the entry provides them once it has evaluated in this copy of the package. */
@@ -45,6 +53,12 @@ export type StatesApi = { readonly press: typeof press };
 
 /** The functions of the drivers entry, as the entry provides them once it has evaluated in this copy of the package. */
 export type DriversApi = Record<never, never>;
+
+/** The functions of the attributes entry, as the entry provides them once it has evaluated in this copy of the package. */
+export type AttributesApi = {
+  readonly attributeNames: typeof attributeNames;
+  readonly readTriggerAttributes: typeof readTriggerAttributes;
+};
 
 let values: ValueApi | undefined;
 let sequences: SequenceApi | undefined;
@@ -54,6 +68,7 @@ let continuous: ContinuousApi | undefined;
 let engine: EngineApi | undefined;
 let states: StatesApi | undefined;
 let drivers: DriversApi | undefined;
+let attributes: AttributesApi | undefined;
 const engineWaiters: Array<() => void> = [];
 
 /**
@@ -120,6 +135,13 @@ export function provideDrivers(api: DriversApi): void {
 }
 
 /**
+ * Called by the attributes entry when it evaluates: the scanner reads the trigger attributes from then on, with no wait for a load.
+ */
+export function provideAttributes(api: AttributesApi): void {
+  attributes = api;
+}
+
+/**
  * Called by the text module when it evaluates: a binding that splits a text from then on does it at once, with no wait
  * for a load.
  */
@@ -165,6 +187,11 @@ export function statesModule(): StatesApi | undefined {
 /** The functions of the drivers entry, once the drivers entry has evaluated in this copy of the package. */
 export function driversModule(): DriversApi | undefined {
   return drivers;
+}
+
+/** The functions that read the trigger attributes, once the attributes entry has evaluated in this copy of the package. */
+export function attributesModule(): AttributesApi | undefined {
+  return attributes;
 }
 
 /** A loader of a module: the module loads once, and a failed load rejects, so that a later call tries again. */
@@ -231,3 +258,9 @@ export const loadDrivers = /* @__PURE__ */ loader(async () => {
   await loadEngine();
   await import('./driver-entry.js');
 });
+
+/**
+ * Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the first time it
+ * meets one. A failed load rejects, and a later call tries again.
+ */
+export const loadAttributes = /* @__PURE__ */ loader(() => import('./attributes-entry.js'));

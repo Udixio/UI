@@ -239,6 +239,17 @@
         "require": "./dist/engine.cjs",
         "default": "./dist/engine.js"
       },
+      "./attributes": {
+        "types": "./dist/attributes-entry.d.ts",
+        "development": {
+          "import": "./dist/development/attributes.js",
+          "require": "./dist/development/attributes.cjs",
+          "default": "./dist/development/attributes.js"
+        },
+        "import": "./dist/attributes.js",
+        "require": "./dist/attributes.cjs",
+        "default": "./dist/attributes.js"
+      },
       "./inserted": {
         "types": "./dist/inserted.d.ts",
         "development": {
@@ -427,6 +438,13 @@
       "import": "./dist/engine.js",
       "require": "./dist/engine.cjs",
       "default": "./dist/engine.js"
+    },
+    "./attributes": {
+      "development": "./src/attributes-entry.ts",
+      "types": "./dist/attributes-entry.d.ts",
+      "import": "./dist/attributes.js",
+      "require": "./dist/attributes.cjs",
+      "default": "./dist/attributes.js"
     },
     "./inserted": {
       "development": "./src/inserted.ts",

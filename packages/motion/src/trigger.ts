@@ -5,6 +5,8 @@ import type { ReducedForm } from './reduced-form.js';
 /** A trigger on the event contract: each occurrence plays its motion once. */
 export interface EventTrigger<O = unknown> {
   readonly contract: 'event';
+  /** The kebab-case names of the options the trigger takes in HTML: each `data-motion-<name>-<option>` on an element is read. */
+  readonly options?: readonly string[];
   /**
    * Call `fire` on each occurrence.
    * @returns The function that stops watching.
@@ -15,6 +17,8 @@ export interface EventTrigger<O = unknown> {
 /** A trigger on the state contract: while its state is active, the motion holds. */
 export interface StateTrigger<O = unknown> {
   readonly contract: 'state';
+  /** The kebab-case names of the options the trigger takes in HTML: each `data-motion-<name>-<option>` on an element is read. */
+  readonly options?: readonly string[];
   /**
    * Call `set` with `true` when the state starts and `false` when it stops.
    * @returns The function that stops watching.
@@ -29,6 +33,8 @@ export interface StateTrigger<O = unknown> {
 /** A trigger on the driver contract: the motion is held at the progress it gives, from 0 to 1. */
 export interface DriverTrigger<O = unknown> {
   readonly contract: 'driver';
+  /** The kebab-case names of the options the trigger takes in HTML: each `data-motion-<name>-<option>` on an element is read. */
+  readonly options?: readonly string[];
   /**
    * The timeline the browser runs the progress on, where it has one.
    * @returns The timeline, or null when `watch` measures the progress itself.
@@ -218,6 +224,27 @@ function assertTriggerName(name: string): void {
 }
 
 /**
+ * Throw a `TypeError` when an option cannot name an attribute: not kebab-case, or listed twice.
+ * @param name - The trigger the options belong to.
+ * @param options - The options to check.
+ */
+function assertOptionNames(
+  name: string,
+  options: readonly string[] = [],
+): void {
+  for (const [index, option] of options.entries()) {
+    if (!NAME_PATTERN.test(option))
+      throw new TypeError(
+        `Option "${option}" of trigger "${name}" must be kebab-case`,
+      );
+    if (options.indexOf(option) !== index)
+      throw new TypeError(
+        `Option "${option}" of trigger "${name}" is listed twice`,
+      );
+  }
+}
+
+/**
  * Define a trigger under a name. The name becomes an attribute (`data-motion-<name>`) and a CSS variable (`--udx-motion-<name>`),
  * which is why it is checked. Each listener of `onTriggerDefined` then hears the name.
  * @param name - The name of the trigger.
@@ -226,6 +253,7 @@ function assertTriggerName(name: string): void {
  */
 export function defineTrigger<N extends string>(name: N, trigger: Trigger): N {
   assertTriggerName(name);
+  assertOptionNames(name, trigger.options);
   if (!CONTRACTS.includes(trigger.contract))
     throw new TypeError(
       `Trigger "${name}" has a contract outside ${CONTRACTS.join(', ')}`,
@@ -242,6 +270,14 @@ export function defineTrigger<N extends string>(name: N, trigger: Trigger): N {
  */
 export function resolveTrigger(name: string): Trigger | undefined {
   return definitions().get(name);
+}
+
+/**
+ * The names of the triggers defined so far, in the order they were defined. `onTriggerDefined` does not repeat them to a listener.
+ * @returns The names.
+ */
+export function definedTriggers(): string[] {
+  return [...definitions().keys()];
 }
 
 /**

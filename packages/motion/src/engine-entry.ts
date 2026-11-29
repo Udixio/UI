@@ -5,6 +5,7 @@ import { claimLegacy } from './claim-bridge.js';
 import { claimsOf, settleClaims } from './claims.js';
 import { provideEngine } from './feature-loader.js';
 import { presenceTrigger } from './triggers/presence.js';
+import { definedTriggers, onTriggerDefined, resolveTrigger } from './trigger.js';
 
 provideEngine({
   claimsOf,
@@ -13,6 +14,9 @@ provideEngine({
   registerBuiltInTrigger,
   claimLegacy,
   settleClaims,
+  definedTriggers,
+  onTriggerDefined,
+  resolveTrigger,
 });
 registerPresenceTrigger(presenceTrigger);
 export { presenceTrigger } from './triggers/presence.js';
@@ -46,6 +50,7 @@ export {
   RESERVED_TRIGGER_PREFIXES,
   RESERVED_TRIGGER_WORDS,
   defineTrigger,
+  definedTriggers,
   onTriggerDefined,
   resolveTrigger,
 } from './trigger.js';
