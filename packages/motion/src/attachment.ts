@@ -4,6 +4,7 @@
 import {
   claimsOf,
   CLAIM_LEVELS,
+  type ClaimOutcome,
   type ClaimSource,
   type HeldClaim,
 } from './claims.js';
@@ -17,14 +18,18 @@ import { readMotion, type UnreadMotion } from './read-motion.js';
 import { isMotionDevelopment } from './development.js';
 import type { MotionPhase } from './events.js';
 import { dispatchMotionEnd, dispatchMotionStart } from './events.js';
-import { motionBox } from './box.js';
+import { elementLabel, motionBox } from './box.js';
+import { composeHandles, deferredHandle, settledHandle } from './compose.js';
+import { reportNoBox } from './ignored-report.js';
+import { readKeyframes, type MotionFrames } from './keyframes.js';
+import type { SpringRef } from './motion-spec.js';
 import {
   motionDisabledIn,
   motionScaleIn,
   timeScaleIn,
 } from './motion-style.js';
 import { getMotionRuntime, retainMotionRuntime } from './runtime.js';
-import type { ReducedCause } from './reduced-form.js';
+import { reducedPlan, type ReducedCause } from './reduced-form.js';
 import { planTiming, type Contract, type TimingPlan } from './timing-plan.js';
 import {
   BUILT_IN_TRIGGERS,
@@ -44,6 +49,7 @@ import type {
   TriggerBinding,
   TriggerRuntime,
 } from './attach.js';
+import { cancelledHandle } from './attach.js';
 
 /** The binder of a built-in trigger: it takes the runtime of an attachment and gives the trigger's binding. */
 type Binder = (runtime: TriggerRuntime) => TriggerBinding;
@@ -119,12 +125,20 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const { element, owner } = record;
   const development = record.options.development ?? isMotionDevelopment();
   const box = motionBox(element, record.options.boxless);
+  // A box marked none has no box to give (its surface is elsewhere): nothing attaches to it, and development says so once.
+  if (box.getAttribute('data-motion-box') === 'none') {
+    if (development)
+      reportNoBox(box, firstTriggerName(record.description), elementLabel(box));
+    return inertAttachment();
+  }
   const claims = claimsOf(box);
   const slots = new Map<string, Slot>();
   /** The rank of each name, given at its first sight: the key order of the triggers, which `update` keeps. */
   const ranks = new Map<string, number>();
   /** The handles of the returns of the triggers that `update` released: `detach` cancels the ones still running. */
   const returning = new Set<MotionHandle>();
+  /** The plays waiting for a name to be defined. */
+  const waits = new Set<ReturnType<typeof deferredHandle>>();
   let detached = false;
 
   /** Frees the name the attachment holds on the element, once its trigger is gone. */
@@ -331,6 +345,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   function detach(): void {
     if (detached) return;
     detached = true;
+    for (const waiting of [...waits]) waiting.handle.cancel();
     for (const slot of slots.values()) detachSlot(slot);
     slots.clear();
     for (const handle of returning) handle.cancel();
@@ -338,10 +353,88 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     claims.forget(owner);
   }
 
+  /** Plays a motion now, as an event of level 8 on the claims of the box: the manual play. A name not defined yet waits for it. */
+  function play(
+    what: MotionSource,
+    options: { atEnd?: 'release' | 'keep' } = {},
+  ): MotionHandle {
+    if (detached) return cancelledHandle();
+    const atEnd = options.atEnd ?? 'keep';
+    const reading = readingOf(what, development);
+    if (reading === undefined) return playWhenDefined(what, atEnd);
+    if (reading.frames === null) {
+      reportUnread(element, 'manual', reading, development);
+      return cancelledHandle();
+    }
+    return playReading(reading, atEnd);
+  }
+
+  /** A name not defined yet: nothing is written, and the play starts when the name is defined, unless it is cancelled first. */
+  function playWhenDefined(
+    what: MotionSource,
+    atEnd: 'release' | 'keep',
+  ): MotionHandle {
+    const waiting = deferredHandle();
+    const stop = onMotionDefined(() => {
+      if (detached || waiting.cancelled) {
+        stop();
+        waits.delete(waiting);
+        return;
+      }
+      const reading = readingOf(what, development);
+      if (reading === undefined) return;
+      stop();
+      waits.delete(waiting);
+      if (reading.frames === null) {
+        reportUnread(element, 'manual', reading, development);
+        waiting.handle.cancel();
+      } else waiting.resolve(playReading(reading, atEnd));
+    });
+    waits.add(waiting);
+    return waiting.handle;
+  }
+
+  /** Plays a reading now: the registry takes its play, the events are sent, and the handle is the registry's own, or that of its parts. */
+  function playReading(
+    reading: MotionReading,
+    atEnd: 'release' | 'keep',
+  ): MotionHandle {
+    const cause = reducedCauseOf(element);
+    const source = sourceOf('manual', CLAIM_LEVELS.event, owner, reading);
+    const parts =
+      cause === null
+        ? [{ frames: reading.frames, plan: planOf(element, reading, 'event') }]
+        : reducedPartsOf(element, reading, cause);
+    const events = manualEvents(element, cause !== null);
+    if (parts.length === 0) {
+      events.start();
+      events.end('finished');
+      return settledHandle();
+    }
+    const plays = parts.map((part, index) =>
+      claims.play(
+        source,
+        part.frames,
+        part.plan,
+        atEnd,
+        index === 0
+          ? { onSettle: (outcome) => events.end(outcome) }
+          : undefined,
+      ),
+    );
+    events.start();
+    const first = plays[0];
+    if (first.outcome !== undefined) events.end(first.outcome);
+    return plays.length === 1
+      ? first.handle
+      : composeHandles(plays.map((played) => played.handle));
+  }
+
   const bound: BoundAttachment = {
     update,
     setPresent,
     binding: (trigger) => slots.get(trigger)?.bound?.binding,
+    play,
     detach,
   };
   try {
@@ -351,6 +444,92 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     throw error;
   }
   return bound;
+}
+
+/** The spring of a reduced fade: the effects spring, as the presence's fade plays it (spec `3.8). */
+const FADE_TIMING: SpringRef = 'spring.default.effects';
+
+/** A plan with no timing group: its play has nothing to animate, so it ends inside the call that makes it. */
+const AT_ONCE_PLAN: TimingPlan = { groups: [], delay: 0, scale: 1 };
+
+/** The trigger a report names: the first built-in trigger of the attachment, else its first defined one, else manual. */
+function firstTriggerName(description: Attached): string {
+  for (const key of ['presence', 'hover', 'press', 'scroll'] as const)
+    if (description[key] !== undefined) return key;
+  return Object.keys(description.triggers ?? {})[0] ?? 'manual';
+}
+
+/** What an attachment that binds nothing gives: its calls do nothing, and its play is cancelled at once. */
+function inertAttachment(): BoundAttachment {
+  return {
+    update() {},
+    setPresent: () => Promise.resolve<'finished'>('finished'),
+    binding: () => undefined,
+    play: () => cancelledHandle(),
+    detach() {},
+  };
+}
+
+/**
+ * The plays a reduced manual play makes, in order (spec `3.8): the fade of the opacity on the effects spring, then the frame that is set at
+ * once. A form that sets nothing makes none.
+ * @param element - The element the play is on.
+ * @param reading - The motion that is played.
+ * @param cause - Why the motion is reduced.
+ * @returns The plays, each with its frames and its plan.
+ */
+function reducedPartsOf(
+  element: MotionElement,
+  reading: MotionReading,
+  cause: ReducedCause,
+): Array<{ readonly frames: MotionFrames; readonly plan: TimingPlan }> {
+  const { fade, set } = reducedPlan(reading.frames, reading.reduced ?? 'end', {
+    contract: 'event',
+    phase: 'enter',
+    cause,
+  });
+  const parts: Array<{
+    readonly frames: MotionFrames;
+    readonly plan: TimingPlan;
+  }> = [];
+  if (fade !== null)
+    parts.push({
+      frames: readKeyframes(fade),
+      plan: planTiming(fade, {
+        contract: 'event',
+        timing: FADE_TIMING,
+        scale: timeScaleIn(styleOf(element)),
+      }),
+    });
+  if (set !== null)
+    parts.push({ frames: readKeyframes(set), plan: AT_ONCE_PLAN });
+  return parts;
+}
+
+function manualEvents(
+  element: MotionElement,
+  reduced: boolean,
+): { start(): void; end(outcome: ClaimOutcome): void } {
+  let open = true;
+  return {
+    start() {
+      dispatchMotionStart(element, {
+        trigger: 'manual',
+        phase: 'enter',
+        reduced,
+      });
+    },
+    end(outcome) {
+      if (!open) return;
+      open = false;
+      dispatchMotionEnd(element, {
+        trigger: 'manual',
+        phase: 'enter',
+        reduced,
+        outcome,
+      });
+    },
+  };
 }
 
 /** The slot's options as a trigger reads them: each read gives the option as it is now, so a function option is the latest one. */

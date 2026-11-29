@@ -82,6 +82,12 @@ export interface ClaimView {
   readonly top: boolean;
 }
 
+/** How a claim settled: \`finished\` when it played to its end, \`cancelled\` when something stopped it first. */
+export type ClaimOutcome = 'finished' | 'cancelled';
+
+/** Told how a claim settled, in the call that settles it; never in the call that made the claim. */
+export type SettleListener = (outcome: ClaimOutcome) => void;
+
 /** A state held on an element. */
 export interface HeldClaim {
   /**
@@ -90,6 +96,8 @@ export interface HeldClaim {
    * `cancel` stops the claim now and leaves nothing of it: no return is made, and a covered state under it is held at once.
    */
   readonly handle: MotionHandle;
+  /** The outcome, once the claim has settled: set on the claim that a call returns, when it settled during that call. */
+  readonly outcome: ClaimOutcome | undefined;
   /**
    * Stops holding: hands the channels back, and returns the handle of the return. `atOnce` names the channels that change with no
    * transition; until step 4/8 it is all or nothing per property.
@@ -104,6 +112,8 @@ export interface PlayedClaim {
    * cancelled first. `cancel` stops it now and leaves nothing of it: its `atEnd` is not applied.
    */
   readonly handle: MotionHandle;
+  /** The outcome, once the play has settled: set on the claim that a call returns, when it settled during that call. */
+  readonly outcome: ClaimOutcome | undefined;
 }
 
 /** A driver's animation, sought by its progress. */
@@ -123,7 +133,7 @@ export interface ClaimRegistry {
     source: ClaimSource,
     frames: readonly StyleKeyframe[],
     plan: TimingPlan,
-    options?: { atOnce?: Iterable<Channel> },
+    options?: { atOnce?: Iterable<Channel>; onSettle?: SettleListener },
   ): HeldClaim;
   /** Event contract: play the frames, then end as `atEnd` says (`'hold'` is the exit of a presence). */
   play(
@@ -131,6 +141,7 @@ export interface ClaimRegistry {
     frames: readonly StyleKeyframe[],
     plan: TimingPlan,
     atEnd: 'release' | 'keep' | 'hold',
+    options?: { onSettle?: SettleListener },
   ): PlayedClaim;
   /** Driver contract: an animation on a timeline, or paused and sought. */
   drive(
@@ -216,19 +227,42 @@ export function claimsOf(element: MotionElement): ClaimRegistry {
   return registry;
 }
 
-/** The outcome of a claim's hold: settled once, by the first result given. */
+/**
+ * The outcome of a claim: settled once, by the first result given. A listener asked for before the result hears it in the call that gives
+ * it; one asked for after it hears nothing, and reads the result instead.
+ */
 interface Outcome {
-  readonly promise: Promise<'finished' | 'cancelled'>;
-  settle(result: 'finished' | 'cancelled'): void;
+  readonly promise: Promise<ClaimOutcome>;
+  /** The result, once it is given. */
+  readonly result: ClaimOutcome | undefined;
+  settle(result: ClaimOutcome): void;
+  /** Asks to hear the result when it is given. */
+  listen(listener: SettleListener): void;
 }
 
 /** An outcome not settled yet. */
 function pendingOutcome(): Outcome {
-  let settle!: (result: 'finished' | 'cancelled') => void;
-  const promise = new Promise<'finished' | 'cancelled'>((resolve) => {
-    settle = resolve;
+  let resolve!: (result: ClaimOutcome) => void;
+  const promise = new Promise<ClaimOutcome>((done) => {
+    resolve = done;
   });
-  return { promise, settle };
+  let given: ClaimOutcome | undefined;
+  let listener: SettleListener | undefined;
+  return {
+    promise,
+    get result() {
+      return given;
+    },
+    settle(result) {
+      if (given !== undefined) return;
+      given = result;
+      resolve(result);
+      listener?.(result);
+    },
+    listen(next) {
+      if (given === undefined) listener = next;
+    },
+  };
 }
 
 /** How an event ends: released, kept as a kept frame, or held as the exit of a presence. */
@@ -334,9 +368,16 @@ function registryOf(element: MotionElement): ClaimRegistry {
   syncExternalsOn(state);
   return {
     hold: (source, frames, plan, options = {}) =>
-      holdOn(state, source, frames, plan, new Set(options.atOnce)),
-    play: (source, frames, plan, atEnd) =>
-      playOn(state, source, frames, plan, atEnd),
+      holdOn(
+        state,
+        source,
+        frames,
+        plan,
+        new Set(options.atOnce),
+        options.onSettle,
+      ),
+    play: (source, frames, plan, atEnd, options = {}) =>
+      playOn(state, source, frames, plan, atEnd, options.onSettle),
     drive: (source, frames, timeline) =>
       driveOn(state, source, frames, timeline),
     external: (source, channels) => externalOn(state, source, channels),
@@ -852,10 +893,7 @@ function onTransitionEnd(
  */
 function stopVisible(state: RegistryState, visible: Visible): void {
   const { owner } = visible;
-  const reached =
-    visible.transition?.animations.every(
-      (animation) => animation.playState === 'finished',
-    ) ?? false;
+  const reached = endedOn(visible);
   visible.cancel();
   unlistOn(state.element, visible.listed);
   if (owner === undefined || !startDone(owner, visible, reached)) return;
@@ -863,10 +901,132 @@ function stopVisible(state: RegistryState, visible: Visible): void {
   settleClaim(owner);
 }
 
+/** Channels whose values are unit-less, with 1 as their neutral value; the other channels are lengths and angles, neutral at 0. */
+const UNITLESS_CHANNELS: ReadonlySet<Channel> = new Set([
+  'opacity',
+  'scale',
+  'scaleX',
+  'scaleY',
+]);
+
+/** The elements reported in development for an event that ends away from rest: once per element. */
+const reportedAway = new WeakSet<MotionElement>();
+
+/**
+ * Settles the claim of a visible that a new animation replaces, before that animation is created: its transition counts as it stands,
+ * and an event whose last transition this was ends as its `atEnd` says. The visible itself is cancelled afterwards, by `cancelVisible`.
+ * @param state - The registry of the element.
+ * @param visible - The visible that the new animation replaces.
+ */
+function settleReplaced(state: RegistryState, visible: Visible): void {
+  const { owner } = visible;
+  if (owner === undefined || !startDone(owner, visible, endedOn(visible)))
+    return;
+  if (owner.atEnd !== undefined) endEvent(state, owner);
+  settleClaim(owner);
+}
+
+/** Cancels a visible and stops listing it: the visible that replaces it shows the property from now on. */
+function cancelVisible(state: RegistryState, visible: Visible): void {
+  visible.cancel();
+  unlistOn(state.element, visible.listed);
+}
+
+/** Whether the transition of a visible has played to its end, as its animations say. */
+function endedOn(visible: Visible): boolean {
+  return (
+    visible.transition?.animations.every(
+      (animation) => animation.playState === 'finished',
+    ) ?? false
+  );
+}
+
+/** Whether the transition a claim shows on a property has played to its end, and its end is not counted yet. */
+function reachedOn(
+  state: RegistryState,
+  claim: ClaimRecord,
+  property: string,
+): boolean {
+  const visible = state.visible.get(property);
+  return (
+    visible !== undefined &&
+    visible.owner === claim &&
+    visible.start &&
+    endedOn(visible)
+  );
+}
+
+/** The properties a claim is the top of: the ones it shows now. */
+function shownPropertiesOn(state: RegistryState, claim: ClaimRecord): string[] {
+  return [...claim.properties.keys()].filter(
+    (property) => topOn(state, property) === claim,
+  );
+}
+
+function underValueOf(
+  element: MotionElement,
+  channel: Channel,
+): number | undefined {
+  if (AXIS_CHANNELS.has(channel)) {
+    const base = readAxisBase(element);
+    if (channel === 'scaleX') return base.scaleX;
+    if (channel === 'scaleY') return base.scaleY;
+    const length = channel === 'x' ? base.x : base.y;
+    return length.endsWith('px') ? Number.parseFloat(length) : undefined;
+  }
+  const computed = valuesNow(element, [channel])[channel].trim();
+  if (computed === 'none') return UNITLESS_CHANNELS.has(channel) ? 1 : 0;
+  const value = Number.parseFloat(computed);
+  return Number.isNaN(value) ? undefined : value;
+}
+
+/**
+ * Whether an event that releases ends one of the channels it shows away from what is under it. Each channel of its last keyframe is read
+ * against the value under it, after the release. The tolerance is the spike's: 0.5 px (or degrees), 0.005 for a unit-less value.
+ * @param element - The element the event played on.
+ * @param claim - The event, which has released.
+ * @param shown - The properties it showed at its end.
+ * @returns Whether a channel ends away from what is under it.
+ */
+function endsAwayFromRest(
+  element: MotionElement,
+  claim: ClaimRecord,
+  shown: readonly string[],
+): boolean {
+  const last = lastFrameOf(claim);
+  return [...channelsOf([last])].some((channel) => {
+    if (!shown.includes(propertyOf(channel))) return false;
+    const wanted = last[channel];
+    if (typeof wanted !== 'number') return false;
+    const under = underValueOf(element, channel);
+    const tolerance = UNITLESS_CHANNELS.has(channel) ? 0.005 : 0.5;
+    return under !== undefined && Math.abs(wanted - under) > tolerance;
+  });
+}
+
+/**
+ * Reports in development, once per element, an event that releases away from what is under it.
+ * @param element - The element.
+ * @param source - The source of the event: its trigger, and its motion when it has a name.
+ */
+function reportAway(element: MotionElement, source: ClaimSource): void {
+  if (reportedAway.has(element)) return;
+  reportedAway.add(element);
+  const subject =
+    source.motion === undefined
+      ? source.name
+      : '"' + source.motion + '" under ' + source.name;
+  console.warn(
+    '[@udixio/motion] ' +
+      subject +
+      " ends away from rest: end at rest, hold it with a state, or set atEnd: 'keep'.",
+  );
+}
+
 /**
  * Makes the visible of a property the one that `create` builds, and removes the one it had. A covered event leaves its data first, so
- * that the claim taking the property is built with it. With WAAPI the new one is built first, so that it reads the value the old one
- * shows. Without WAAPI, and for a change at once on a stale property, the old one goes first: the new one writes inline, or reads the
+ * that the claim taking the property is built with it. With WAAPI the replaced claim settles first, so that its outcome and its listener come
+ * before the new animation is created; the new one is built from the values the old one shows, and only then is the old one cancelled. Without WAAPI, and for a change at once on a stale property, the old one goes first: the new one writes inline, or reads the
  * axes with nothing shown on the property.
  */
 function replaceVisible(
@@ -881,8 +1041,9 @@ function replaceVisible(
     coverEvent(state, previous.owner, property);
   let next: Visible | undefined;
   if (canAnimate(state.element) && !(atOnce && staleOn(state, property))) {
+    if (previous !== undefined) settleReplaced(state, previous);
     next = create();
-    if (previous !== undefined) stopVisible(state, previous);
+    if (previous !== undefined) cancelVisible(state, previous);
   } else {
     if (previous !== undefined) stopVisible(state, previous);
     settleStale(state, property);
@@ -1057,7 +1218,6 @@ function giveBack(
  */
 function endEvent(state: RegistryState, claim: ClaimRecord): void {
   if (claim.released) return;
-  claim.outcome.settle('finished');
   for (const property of claim.properties.keys()) {
     if (topOn(state, property) !== claim || !staleOn(state, property)) continue;
     const visible = state.visible.get(property);
@@ -1090,6 +1250,7 @@ function endEvent(state: RegistryState, claim: ClaimRecord): void {
       }
     }
     if (claim.properties.size === 0) leave(state, claim);
+    settleClaim(claim);
     return;
   }
   if (claim.atEnd === 'keep') {
@@ -1098,7 +1259,15 @@ function endEvent(state: RegistryState, claim: ClaimRecord): void {
     for (const channel of clearedChannelsOf(lastFrameOf(claim)))
       releaseKept(state, channel);
   }
+  const shown =
+    claim.atEnd === 'release' ? shownPropertiesOn(state, claim) : [];
   releaseOn(state, claim, 'end');
+  if (
+    __MOTION_CHECKS__ &&
+    claim.atEnd === 'release' &&
+    endsAwayFromRest(state.element, claim, shown)
+  )
+    reportAway(state.element, claim.source);
 }
 
 /**
@@ -1234,6 +1403,14 @@ function releaseOn(
   leave(state, claim);
   for (const property of properties)
     if (!seen.includes(property)) dropOwnOn(state, claim, property);
+  // The claim settles before what replaces its transitions is created. A cancel settles 'cancelled'; any other stop settles by what the
+  // transitions played to their end, the ones that reached it counting before their own stop.
+  if (stop === 'cancel') claim.outcome.settle('cancelled');
+  else {
+    if (seen.some((property) => reachedOn(state, claim, property)))
+      claim.played = true;
+    settleClaim(claim);
+  }
   const returns: MotionHandle[] = [];
   for (const property of seen)
     replaceVisible(
@@ -1243,7 +1420,6 @@ function releaseOn(
       false,
       changesAtOnce(stop, claim, property, atOnce),
     );
-  claim.outcome.settle('cancelled');
   return returns.length > 0 ? composeHandles(returns) : settledHandle();
 }
 
@@ -1326,14 +1502,17 @@ function holdOn(
   keyframes: readonly StyleKeyframe[],
   plan: TimingPlan,
   atOnce: ReadonlySet<Channel>,
+  onSettle?: SettleListener,
 ): HeldClaim {
   const read = readKeyframes(keyframes);
   const last = read[read.length - 1];
   if (__MOTION_CHECKS__) reportUnshown(source, keyframes, last);
   const claim = recordOf(state, source, readKeyframes([last]), plan);
   state.claims.push(claim);
+  let top = false;
   for (const [property] of claim.properties) {
     if (topOn(state, property) !== claim) continue;
+    top = true;
     replaceVisible(
       state,
       property,
@@ -1342,9 +1521,17 @@ function holdOn(
       allAtOnce(channelsOn(claim, property), atOnce),
     );
   }
-  if (claim.pending === 0) claim.outcome.settle('finished');
+  // A hold covered on every property from its start settles 'cancelled'; one shown at once, or with nothing to show, has reached its frame.
+  if (claim.pending === 0) {
+    if (top || claim.properties.size === 0) claim.played = true;
+    settleClaim(claim);
+  }
+  if (onSettle !== undefined) claim.outcome.listen(onSettle);
   return {
     handle: handleOf(state, claim),
+    get outcome() {
+      return claim.outcome.result;
+    },
     release: (options = {}) =>
       releaseOn(state, claim, 'release', new Set(options.atOnce)),
   };
@@ -1360,11 +1547,14 @@ function playOn(
   keyframes: readonly StyleKeyframe[],
   plan: TimingPlan,
   atEnd: AtEnd,
+  onSettle?: SettleListener,
 ): PlayedClaim {
   const claim = recordOf(state, source, readKeyframes(keyframes), plan, atEnd);
   state.claims.push(claim);
+  let top = false;
   for (const property of [...claim.properties.keys()]) {
     if (topOn(state, property) !== claim) continue;
+    top = true;
     const shown =
       state.visible.has(property) ||
       stackOn(state, property).some((other) => other.runs === true);
@@ -1376,8 +1566,17 @@ function playOn(
       true,
     );
   }
-  if (claim.pending === 0) endEvent(state, claim);
-  return { handle: handleOf(state, claim) };
+  if (claim.pending === 0) {
+    if (top || claim.properties.size === 0) claim.played = true;
+    endEvent(state, claim);
+  }
+  if (onSettle !== undefined) claim.outcome.listen(onSettle);
+  return {
+    handle: handleOf(state, claim),
+    get outcome() {
+      return claim.outcome.result;
+    },
+  };
 }
 
 /** The handle of the transitions of a claim that run now: the only ones its commands reach. */

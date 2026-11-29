@@ -4,6 +4,9 @@
 import { settledHandle } from './compose.js';
 import type { MotionBinding } from './bind.js';
 import type { MotionKind, LegacySpec } from './define-motion.js';
+import { reportIgnored } from './ignored-report.js';
+
+export { reportNoBox } from './ignored-report.js';
 
 /**
  * The motion of each kind on an element, at most one per kind: a binding of `motion()`, or the slot of a kind a component
@@ -12,8 +15,6 @@ import type { MotionKind, LegacySpec } from './define-motion.js';
 export const bindings = new WeakMap<Element, Map<MotionKind, MotionBinding>>();
 /** The name a binding was made from, when it was made from a name or a definition. */
 export const names = new WeakMap<MotionBinding, string>();
-/** The elements reported in development for a motion left out (its kind is held, or the element has no box): once per element. */
-const reportedKinds = new WeakSet<Element>();
 
 /** The outcome of a presence that has nothing to wait for: already settled, and shared. */
 export const settled = Promise.resolve<'finished' | 'cancelled'>('finished');
@@ -25,13 +26,6 @@ export function nameOf(binding: MotionBinding): string | undefined {
 
 /** A kind with its article, as a message says it: "a presence", "an emphasis". */
 const withArticle = (kind: MotionKind): string => `${kind.startsWith('e') ? 'an' : 'a'} ${kind}`;
-
-/** Report a motion left out on an element, once per element, in development. */
-function reportIgnored(target: Element, message: string): void {
-  if (reportedKinds.has(target)) return;
-  reportedKinds.add(target);
-  console.error(`[@udixio/motion] ${message}`);
-}
 
 /**
  * Report in development, once per element, a motion left out because the element already has one of its kind: `connectMotion`
@@ -49,14 +43,6 @@ export function reportReserved(target: Element, ignored: string, owner: string, 
   reportIgnored(
     target,
     `"${ignored}" ignored: ${owner} already holds ${withArticle(kind)} on this element, for its own animation: an element carries one motion of each kind.`,
-  );
-}
-
-/** Report in development, once per element, a motion left out because the element has no box to give (`data-motion-box="none"`). */
-export function reportNoBox(target: Element, ignored: string, label: string): void {
-  reportIgnored(
-    target,
-    `"${ignored}" ignored: ${label} has no box to give (data-motion-box="none"): its component shows its surface elsewhere (a portal, the top layer). Animate the component with its own motion prop.`,
   );
 }
 

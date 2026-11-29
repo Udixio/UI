@@ -296,7 +296,7 @@ describe('the registry of claims, in the browser', () => {
       [{ scale: 1.04 }],
       planOf([{ scale: 1.04 }]),
     );
-    expect(await hover.handle.finished).toBe('finished');
+    expect(await hover.handle.finished).toBe('cancelled');
     const { samples, counts } = await readFrames(element, 10);
     expect(counts.every((count) => count === before)).toBe(true);
     for (const sample of samples) expect(sample.value).toBeCloseTo(0.96, 3);
@@ -385,7 +385,7 @@ describe('the registry of claims, in the browser', () => {
     expect(before).toBe(1);
 
     const hover = claims.hold(HOVER, [{ x: 8 }], planOf([{ x: 8 }]));
-    expect(await hover.handle.finished).toBe('finished');
+    expect(await hover.handle.finished).toBe('cancelled');
     const { samples, counts } = await readFrames(element, 10, () =>
       translateYOf(element),
     );
@@ -488,7 +488,7 @@ describe('the registry of claims, in the browser', () => {
     expect(await high.handle.finished).toBe('finished');
     const low = claims.hold(lower, [{ scale: 0.9 }], planOf([{ scale: 0.9 }]));
     expect(topSourcesOf(claims)).toEqual(['ranked', 'ranked']);
-    expect(await low.handle.finished).toBe('finished');
+    expect(await low.handle.finished).toBe('cancelled');
     const { samples } = await readFrames(element, 20);
     for (const sample of samples) expect(sample.value).toBeCloseTo(1.1, 3);
   });

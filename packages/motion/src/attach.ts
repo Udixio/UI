@@ -2,6 +2,7 @@
 // What an attachment binds lives in the engine entry (`attachment.ts`), so that the core stays without it. An attachment made
 // before the engine lands binds when it lands, with no entry (spec §3.7).
 import type { ClaimRegistry } from './claims.js';
+import { deferredHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import type { MotionReading, MotionSource } from './define-motion.js';
 import { isMotionDevelopment } from './development.js';
@@ -94,7 +95,7 @@ export interface Attachment {
   update(what: Attached): void;
   /** Show or hide the element; resolves when the entry or the exit has ended. Never rejects. */
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
-  /** Plays a motion now, as an event of level 8. Not implemented yet: it throws until the manual play of step 3/8 implements it. */
+  /** Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. */
   play(
     what: MotionSource,
     options?: { atEnd?: 'release' | 'keep' },
@@ -156,6 +157,10 @@ export interface BoundAttachment {
   update(what: Attached): void;
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
   binding(trigger: string): Binding | undefined;
+  play(
+    what: MotionSource,
+    options?: { atEnd?: 'release' | 'keep' },
+  ): MotionHandle;
   detach(): void;
 }
 
@@ -166,6 +171,8 @@ interface Made {
   description: Attached;
   bound: BoundAttachment | undefined;
   detached: boolean;
+  /** The plays made before the engine bound the attachment, in order. */
+  playsWaiting: PlayWaiting[];
   /** The last `setPresent` call made before the engine bound the attachment: it applies then, and the call it superseded is cancelled. */
   presenceWaiting:
     | {
@@ -173,6 +180,13 @@ interface Made {
         readonly resolve: (result: 'finished' | 'cancelled') => void;
       }
     | undefined;
+}
+
+/** A play made before the engine landed: it plays when the engine binds its attachment, unless it is cancelled first. */
+interface PlayWaiting {
+  readonly what: MotionSource;
+  readonly options: { atEnd?: 'release' | 'keep' } | undefined;
+  readonly waiting: ReturnType<typeof deferredHandle>;
 }
 
 /** The attachments of each element, in the order they were made. */
@@ -204,6 +218,7 @@ export function attach(
     bound: undefined,
     detached: false,
     presenceWaiting: undefined,
+    playsWaiting: [],
   };
   const owner: Attachment = {
     update(next) {
@@ -225,8 +240,13 @@ export function attach(
         made.presenceWaiting = { present, resolve };
       });
     },
-    play() {
-      throw new Error('Attachment.play is not implemented yet.');
+    play(what, options) {
+      if (made.detached) return cancelledHandle();
+      if (made.bound !== undefined) return made.bound.play(what, options);
+      // Before the engine lands, the play waits for it, and plays when the engine binds this attachment (spec `3.7).
+      const waiting = deferredHandle();
+      made.playsWaiting.push({ what, options, waiting });
+      return waiting.handle;
     },
     binding: (trigger) => made.bound?.binding(trigger),
     detach() {
@@ -237,6 +257,8 @@ export function attach(
       made.presenceWaiting = undefined;
       made.bound?.detach();
       made.bound = undefined;
+      for (const play of made.playsWaiting.splice(0))
+        play.waiting.handle.cancel();
     },
   };
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
@@ -283,6 +305,16 @@ export function getBinding(
   return undefined;
 }
 
+/**
+ * A handle that is cancelled before it plays: it has nothing to play, and its `finished` says so at once.
+ * @returns The handle.
+ */
+export function cancelledHandle(): MotionHandle {
+  const waiting = deferredHandle();
+  waiting.handle.cancel();
+  return waiting.handle;
+}
+
 /** Removes an attachment from its element's list. */
 function removeAttachment(element: Element, owner: Attachment): void {
   const list = byElement.get(element);
@@ -303,8 +335,12 @@ function bindNow(made: Made, owner: Attachment, engine: EngineApi): void {
   });
   const waiting = made.presenceWaiting;
   made.presenceWaiting = undefined;
-  if (waiting === undefined) return;
-  void made.bound.setPresent(waiting.present).then(waiting.resolve);
+  if (waiting !== undefined)
+    void made.bound.setPresent(waiting.present).then(waiting.resolve);
+  for (const play of made.playsWaiting.splice(0)) {
+    if (!play.waiting.cancelled)
+      play.waiting.resolve(made.bound.play(play.what, play.options));
+  }
 }
 
 /** Binds the attachments that waited for the engine, in the order they were made. */
@@ -320,6 +356,8 @@ function bindPending(): void {
         '[@udixio/motion] An attachment made before the engine landed could not bind:',
         error,
       );
+      for (const play of made.playsWaiting.splice(0))
+        play.waiting.handle.cancel();
     }
   }
 }
