@@ -39,6 +39,16 @@ const NOTHING: ReducedPlan = { fade: null, set: null };
 const hasOpacity = (frame: StyleKeyframe): boolean =>
   frame.opacity !== undefined && frame.opacity !== null;
 
+/**
+ * Whether a motion names an opacity in one of its frames. One that does not gets the fade its reduced form adds, which is released under
+ * keep; one that does keeps the opacity it names, as written.
+ * @param frames - The keyframes of the motion.
+ * @returns Whether one of them writes an opacity.
+ */
+export function namesOpacity(frames: readonly StyleKeyframe[]): boolean {
+  return frames.some(hasOpacity);
+}
+
 /** The frame without its opacity and its offset, or null when nothing else is left. */
 function restOf(frame: StyleKeyframe): StyleKeyframe | null {
   const entries = Object.entries(frame).filter(
@@ -66,7 +76,9 @@ function opacityOf(frames: readonly StyleKeyframe[]): StyleKeyframe[] | null {
  * What a motion shows under a reduced cause, for one phase and one contract. `fade` is `end` under `disabled` and
  * `zero-scale`, and `none` under a driver; `start` is `none` under a state. Under a state, `fade` animates the opacity
  * of the held frame and sets the rest, in both phases; under an event, only opacity animates, and an exit keeps the rest.
- * On a state's exit the frames returned are read for their keys only, not their values: the registry hands back what it holds.
+ * An event's fade is the opacity the motion names, or, when it names none, the fade the form adds: on an enter, one keyframe at
+ * `offset: 0` (from 0 to the element's own opacity, its end left out); on an exit, one keyframe at `offset: 1` (from the element's
+ * opacity to 0). On a state's exit the frames returned are read for their keys only, not their values: the registry hands back what it holds.
  */
 export function reducedPlan(
   frames: readonly StyleKeyframe[],
@@ -89,11 +101,11 @@ export function reducedPlan(
     };
   if (request.phase === 'exit')
     return {
-      fade: opacityOf(frames) ?? [{ opacity: 1 }, { opacity: 0 }],
+      fade: opacityOf(frames) ?? [{ opacity: 0, offset: 1 }],
       set: null,
     };
   return {
-    fade: opacityOf(frames) ?? [{ opacity: 0 }, { opacity: 1 }],
+    fade: opacityOf(frames) ?? [{ opacity: 0, offset: 0 }],
     set: restOf(last),
   };
 }

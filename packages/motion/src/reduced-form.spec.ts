@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readReducedWord, reducedPlan } from './reduced-form.js';
+import { namesOpacity, readReducedWord, reducedPlan } from './reduced-form.js';
 import type { StyleKeyframe } from './keyframes.js';
 
 const rise: StyleKeyframe[] = [
@@ -24,21 +24,27 @@ describe('reducedPlan', () => {
         ...exit,
       }),
     ).toEqual({
-      fade: [{ opacity: 1 }, { opacity: 0 }],
+      fade: [{ opacity: 0, offset: 1 }],
       set: null,
     });
   });
 
-  it('a motion with no opacity fades 0 to 1', () => {
+  it("a motion with no opacity fades from 0 to the element's own opacity, its end left out", () => {
     expect(
       reducedPlan([{ y: 24 }, { y: 0 }], 'fade', {
         contract: 'event',
         ...enter,
       }),
     ).toEqual({
-      fade: [{ opacity: 0 }, { opacity: 1 }],
+      fade: [{ opacity: 0, offset: 0 }],
       set: { y: 0 },
     });
+  });
+
+  it('a motion names an opacity when one of its frames writes one', () => {
+    expect(namesOpacity([{ y: 24 }, { y: 0 }])).toBe(false);
+    expect(namesOpacity([{ y: 24 }, { opacity: null, y: 0 }])).toBe(false);
+    expect(namesOpacity([{ opacity: 0, y: 24 }, { y: 0 }])).toBe(true);
   });
 
   it('fade under a state fades the frame opacity and sets the rest, both ways', () => {

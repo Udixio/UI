@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { CLAIM_LEVELS, claimsOf } from './claims.js';
+import type { MotionHandle } from './contract.js';
 import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
 import { planTiming } from './timing-plan.js';
@@ -84,87 +85,120 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('claims: the settle signal of a hold', () => {
+describe('claims: the notifications of a claim', () => {
   const plan = planTiming([{ scale: 1.04 }], { contract: 'state', scale: 1 });
+  const HOVER = { level: CLAIM_LEVELS.hover, name: 'hover' };
+  const PRESS = { level: CLAIM_LEVELS.press, name: 'press' };
+  const PRESENCE = { level: CLAIM_LEVELS.presence, name: 'presence' };
 
-  it('a hold that takes a running transition calls its onSettle before it returns', () => {
+  it('a hold that takes a running transition has its onSettle called before the call returns', () => {
     const claims = claimsOf(element());
     const settled: string[] = [];
-    const low = claims.hold(
-      { level: CLAIM_LEVELS.hover, name: 'low' },
-      [{ scale: 1.04 }],
-      plan,
-      { onSettle: (outcome) => settled.push(`low:${outcome}`) },
-    );
-    expect(low.outcome).toBeUndefined();
-    expect(settled).toEqual([]);
-    claims.hold(
-      { level: CLAIM_LEVELS.press, name: 'high' },
-      [{ scale: 1.2 }],
-      plan,
-    );
-    expect(settled).toEqual(['low:cancelled']);
-    expect(low.outcome).toBe('cancelled');
-  });
-
-  it('onSettle runs before the animation of the claim that replaces it is created', () => {
-    const el = element();
-    const claims = claimsOf(el);
-    const order: string[] = [];
-    const animate = el.animate.bind(el);
-    vi.spyOn(el, 'animate').mockImplementation((...args) => {
-      order.push('animate');
-      return animate(...args);
+    claims.hold(HOVER, [{ scale: 1.04 }], plan, {
+      onSettle: (outcome) => settled.push(`hover:${outcome}`),
     });
-    claims.hold(
-      { level: CLAIM_LEVELS.hover, name: 'low' },
-      [{ scale: 1.04 }],
-      plan,
-      {
-        onSettle: () => order.push('settled'),
-      },
-    );
-    order.length = 0;
-    claims.hold(
-      { level: CLAIM_LEVELS.press, name: 'high' },
-      [{ scale: 1.2 }],
-      plan,
-    );
-    expect(order).toEqual(['settled', 'animate']);
+    expect(settled).toEqual([]);
+    claims.hold(PRESS, [{ scale: 1.2 }], plan);
+    expect(settled).toEqual(['hover:cancelled']);
   });
 
-  it('a claim settled when its call returns carries its outcome, and its onSettle is not called', () => {
+  it('an at-once hold is told its start, then its finish, before the call returns', () => {
     const claims = claimsOf(element());
-    const onSettle = vi.fn();
-    const held = claims.hold(
-      { level: CLAIM_LEVELS.hover, name: 'at-once' },
-      [{ scale: 1.04 }],
-      plan,
-      { atOnce: ['scaleX', 'scaleY'], onSettle },
-    );
-    expect(held.outcome).toBe('finished');
-    expect(onSettle).not.toHaveBeenCalled();
+    const order: string[] = [];
+    claims.hold(HOVER, [{ scale: 1.04 }], plan, {
+      atOnce: ['scaleX', 'scaleY'],
+      onStart: () => order.push('start'),
+      onSettle: (outcome) => order.push(outcome),
+    });
+    expect(order).toEqual(['start', 'finished']);
   });
 
-  it('a claim covered from its start settles cancelled, at once', () => {
+  it('a claim covered from its start is told its start, then its cancellation', () => {
     const claims = claimsOf(element());
-    claims.hold(
-      { level: CLAIM_LEVELS.press, name: 'high' },
-      [{ scale: 1.2 }],
-      plan,
-      {
-        atOnce: ['scaleX', 'scaleY'],
+    claims.hold(PRESS, [{ scale: 1.2 }], plan, {
+      atOnce: ['scaleX', 'scaleY'],
+    });
+    const order: string[] = [];
+    claims.hold(HOVER, [{ scale: 1.04 }], plan, {
+      onStart: () => order.push('start'),
+      onSettle: (outcome) => order.push(outcome),
+    });
+    expect(order).toEqual(['start', 'cancelled']);
+  });
+
+  it('a call made by a listener does its work at once, and queues its notifications behind those waiting', () => {
+    const claims = claimsOf(element());
+    const order: string[] = [];
+    claims.hold(HOVER, [{ scale: 1.04 }], plan, {
+      onStart: () => order.push('hover start'),
+      onSettle: (outcome) => {
+        order.push(`hover ${outcome}`);
+        claims.hold(PRESENCE, [{ scale: 1.5 }], plan, {
+          onStart: () => order.push('presence start'),
+        });
       },
-    );
-    const onSettle = vi.fn();
-    const covered = claims.hold(
-      { level: CLAIM_LEVELS.hover, name: 'low' },
-      [{ scale: 1.04 }],
-      plan,
-      { onSettle },
-    );
-    expect(covered.outcome).toBe('cancelled');
-    expect(onSettle).not.toHaveBeenCalled();
+    });
+    claims.hold(PRESS, [{ scale: 1.2 }], plan, {
+      onStart: () => order.push('press start'),
+      onSettle: (outcome) => order.push(`press ${outcome}`),
+    });
+    expect(order).toEqual([
+      'hover start',
+      'hover cancelled',
+      'press start',
+      'press cancelled',
+      'presence start',
+    ]);
+    expect(
+      claims
+        .claims()
+        .filter((view) => view.top)
+        .map((view) => view.source),
+    ).toEqual(['presence', 'presence']);
+  });
+
+  it('a notification that throws does not stop the others, and the call that drained the queue throws its error', () => {
+    const claims = claimsOf(element());
+    const order: string[] = [];
+    claims.hold(HOVER, [{ scale: 1.04 }], plan, {
+      onSettle: () => {
+        throw new Error('boom');
+      },
+    });
+    expect(() =>
+      claims.hold(PRESS, [{ scale: 1.2 }], plan, {
+        onStart: () => order.push('press start'),
+      }),
+    ).toThrow('boom');
+    expect(order).toEqual(['press start']);
+    expect(
+      claims
+        .claims()
+        .filter((view) => view.top)
+        .map((view) => view.source),
+    ).toEqual(['press', 'press']);
+  });
+
+  it('release tells its return its start at once, and its end when the return ends', async () => {
+    const claims = claimsOf(element());
+    const order: string[] = [];
+    const held = claims.hold(HOVER, [{ scale: 1.04 }], plan, {
+      onStart: () => order.push('hold start'),
+      onSettle: (outcome) => order.push(`hold ${outcome}`),
+    });
+    const returned = held.release({
+      onStart: () => order.push('return start'),
+      onSettle: (outcome) => order.push(`return ${outcome}`),
+    });
+    expect(order).toEqual(['hold start', 'hold cancelled', 'return start']);
+    expect(await returned.finished).toBe('finished');
+    await nextFrame();
+    expect(order).toEqual([
+      'hold start',
+      'hold cancelled',
+      'return start',
+      'return finished',
+    ]);
   });
 });
 
@@ -288,7 +322,8 @@ describe('attach: the manual play', () => {
 
   it('with boxless, its claims go to the box and not to the element', async () => {
     const el = element();
-    const box = document.createElement('span');
+    // A block box: WebKit computes no translate for an inline one, though its animation runs.
+    const box = document.createElement('div');
     el.append(box);
     await attached(attach(el, {}, { boxless: true })).play({
       keyframes: { x: 100 },
@@ -344,5 +379,189 @@ describe('attach: the manual play', () => {
     attachment.play({ keyframes: { x: null } });
     expect(getComputedStyle(el).translate).toBe('none');
     expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('a play chained from the natural end of another: start, end, start, end, one animation', async () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(attach(el, {}));
+    const chained: MotionHandle[] = [];
+    el.addEventListener('motion-end', () => {
+      if (chained.length === 0)
+        chained.push(attachment.play({ keyframes: { x: 200 } }));
+    });
+    await attachment.play({ keyframes: { x: 100 } }).finished;
+    await chained[0].finished;
+    expect(events).toEqual([
+      ['motion-start', 'manual', 'enter', undefined, false],
+      ['motion-end', 'manual', 'enter', 'finished', false],
+      ['motion-start', 'manual', 'enter', undefined, false],
+      ['motion-end', 'manual', 'enter', 'finished', false],
+    ]);
+    expect(translateOf(el)).toEqual({ x: 200, y: 0 });
+    expect(el.getAnimations()).toHaveLength(1);
+  });
+
+  it('a play chained from the motion-end of a takeover: start, cancelled, start, cancelled, start, finished', async () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(attach(el, {}));
+    const chained: MotionHandle[] = [];
+    el.addEventListener('motion-end', (event) => {
+      const { outcome } = (event as CustomEvent).detail;
+      if (outcome === 'cancelled' && chained.length === 0)
+        chained.push(attachment.play({ keyframes: { x: 300 } }));
+    });
+    attachment.play({ keyframes: { x: 100 } });
+    const taker = attachment.play({ keyframes: { x: 200 } });
+    expect(await taker.finished).toBe('cancelled');
+    await chained[0].finished;
+    expect(events).toEqual([
+      ['motion-start', 'manual', 'enter', undefined, false],
+      ['motion-end', 'manual', 'enter', 'cancelled', false],
+      ['motion-start', 'manual', 'enter', undefined, false],
+      ['motion-end', 'manual', 'enter', 'cancelled', false],
+      ['motion-start', 'manual', 'enter', undefined, false],
+      ['motion-end', 'manual', 'enter', 'finished', false],
+    ]);
+    expect(translateOf(el)).toEqual({ x: 300, y: 0 });
+    expect(el.getAnimations()).toHaveLength(1);
+  });
+
+  it('a detach called from the motion-end of a play ends it, with nothing left on the element', async () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(attach(el, {}));
+    el.addEventListener('motion-end', () => attachment.detach());
+    await attachment.play({ keyframes: { x: 100 } }).finished;
+    expect(events).toEqual([
+      ['motion-start', 'manual', 'enter', undefined, false],
+      ['motion-end', 'manual', 'enter', 'finished', false],
+    ]);
+    expect(getComputedStyle(el).translate).toBe('none');
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('a play that replaces a running one: the first ends cancelled before the second starts', async () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(attach(el, {}));
+    attachment.play({ keyframes: { x: 100 } });
+    const second = attachment.play({ keyframes: { x: 200 } });
+    expect(await second.finished).toBe('finished');
+    expect(events).toEqual([
+      ['motion-start', 'manual', 'enter', undefined, false],
+      ['motion-end', 'manual', 'enter', 'cancelled', false],
+      ['motion-start', 'manual', 'enter', undefined, false],
+      ['motion-end', 'manual', 'enter', 'finished', false],
+    ]);
+    expect(translateOf(el)).toEqual({ x: 200, y: 0 });
+    expect(el.getAnimations()).toHaveLength(1);
+  });
+
+  it('a play whose only mention of a channel is null finishes at once, and says so', async () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(attach(el, {}));
+    await attachment.play({ keyframes: { x: 100 } }).finished;
+    events.length = 0;
+    const cleared = attachment.play({ keyframes: { x: null } });
+    expect(await cleared.finished).toBe('finished');
+    expect(events).toEqual([
+      ['motion-start', 'manual', 'enter', undefined, false],
+      ['motion-end', 'manual', 'enter', 'finished', false],
+    ]);
+    expect(getComputedStyle(el).translate).toBe('none');
+  });
+
+  it("a reduced fade the motion does not name ends on the element's own opacity, and is released under keep", async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    el.style.opacity = '0.6';
+    const attachment = attached(attach(el, {}));
+    await attachment.play({ keyframes: { x: 100 }, reduced: 'fade' }).finished;
+    expect(getComputedStyle(el).opacity).toBe('0.6');
+    expect(el.style.opacity).toBe('0.6');
+    expect(translateOf(el)).toEqual({ x: 100, y: 0 });
+    expect(el.getAnimations()).toHaveLength(1);
+  });
+
+  it('a reduced fade released under release leaves the element at its own opacity and at rest', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    el.style.opacity = '0.6';
+    await attached(attach(el, {})).play(
+      { keyframes: { x: 100 }, reduced: 'fade' },
+      { atEnd: 'release' },
+    ).finished;
+    expect(getComputedStyle(el).opacity).toBe('0.6');
+    expect(getComputedStyle(el).translate).toBe('none');
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('an opacity the motion names is kept as written, under a reduced fade', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    await attached(attach(el, {})).play({
+      keyframes: [{ opacity: 0.2 }, { opacity: 0.8 }],
+      reduced: 'fade',
+    }).finished;
+    expect(getComputedStyle(el).opacity).toBe('0.8');
+  });
+
+  it('a reduced start shows the first keyframe at once, and keeps it', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    await attached(attach(el, {})).play({
+      keyframes: [{ x: 10 }, { x: 100 }],
+      reduced: 'start',
+    }).finished;
+    expect(translateOf(el)).toEqual({ x: 10, y: 0 });
+  });
+
+  it('a reduced none writes nothing, and its events are sent in the call, reduced', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    const events = recordEvents(el);
+    attached(attach(el, {})).play({ keyframes: { x: 100 }, reduced: 'none' });
+    expect(events).toEqual([
+      ['motion-start', 'manual', 'enter', undefined, true],
+      ['motion-end', 'manual', 'enter', 'finished', true],
+    ]);
+    expect(getComputedStyle(el).translate).toBe('none');
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('a reduced keyframe is shown at once, in place of the motion', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    await attached(attach(el, {})).play({
+      keyframes: { x: 100 },
+      reduced: { x: 50 },
+    }).finished;
+    expect(translateOf(el)).toEqual({ x: 50, y: 0 });
+  });
+
+  it('a play waiting for a name, cancelled, ends at once and never plays when the name is defined', async () => {
+    const el = element();
+    const events = recordEvents(el);
+    const handle = attached(attach(el, {})).play('play-cancelled');
+    handle.cancel();
+    expect(await handle.finished).toBe('cancelled');
+    defineMotion('play-cancelled', { keyframes: { x: 30 } });
+    await nextFrame();
+    expect(events).toEqual([]);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.style.translate).toBe('');
+  });
+
+  it('a box marked none reports the motion it leaves out, by its name, not the trigger', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    el.setAttribute('data-motion-box', 'none');
+    attached(attach(el, { triggers: { 'play-ping': 'play-away' } }));
+    expect(messagesWith(error, '"play-away" ignored')).toHaveLength(1);
+    expect(messagesWith(error, 'play-ping')).toHaveLength(0);
   });
 });

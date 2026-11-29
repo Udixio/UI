@@ -37,7 +37,7 @@ export type { StyleKeyframe, Channel, MotionFrames } from './keyframes.js';
 export type { AxisBase } from './axis-base.js';
 export type { PlayedAnimations, StateTween } from './player.js';
 export type { MotionPhase, MotionStartDetail, MotionEndDetail, MotionStartEvent, MotionEndEvent } from './events.js';
-export type { ClaimEntry, ClaimRegistry, ClaimSource, ClaimView, DrivenClaim, HandBackAim, HeldClaim, PlayedClaim } from './claims.js';
+export type { ClaimEntry, ClaimListeners, ClaimRegistry, ClaimSource, ClaimView, DrivenClaim, HandBackAim, HeldClaim, PlayedClaim } from './claims.js';
 export { claimExternally, externalClaimsOf, onExternalClaims } from './claim-bridge.js';
 export type { ExternalClaim } from './claim-bridge.js';
 export { prepareDraw, restoreDraw } from './svg-fields.js';

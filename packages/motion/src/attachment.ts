@@ -7,6 +7,7 @@ import {
   type ClaimOutcome,
   type ClaimSource,
   type HeldClaim,
+  type SettleListener,
 } from './claims.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
@@ -19,9 +20,9 @@ import { isMotionDevelopment } from './development.js';
 import type { MotionPhase } from './events.js';
 import { dispatchMotionEnd, dispatchMotionStart } from './events.js';
 import { elementLabel, motionBox } from './box.js';
-import { composeHandles, deferredHandle, settledHandle } from './compose.js';
+import { composeHandles, deferredHandle } from './compose.js';
 import { reportNoBox } from './ignored-report.js';
-import { readKeyframes, type MotionFrames } from './keyframes.js';
+import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import type { SpringRef } from './motion-spec.js';
 import {
   motionDisabledIn,
@@ -29,7 +30,11 @@ import {
   timeScaleIn,
 } from './motion-style.js';
 import { getMotionRuntime, retainMotionRuntime } from './runtime.js';
-import { reducedPlan, type ReducedCause } from './reduced-form.js';
+import {
+  namesOpacity,
+  reducedPlan,
+  type ReducedCause,
+} from './reduced-form.js';
 import { planTiming, type Contract, type TimingPlan } from './timing-plan.js';
 import {
   BUILT_IN_TRIGGERS,
@@ -93,12 +98,11 @@ interface Slot {
 /** What a trigger name resolves to: a built-in binder, or a trigger the app defined. */
 type Definition = { readonly builtIn: Binder } | { readonly defined: Trigger };
 
-/** One play of a trigger, as the trigger reports it: `motion-start` at once, and `motion-end` once, when it ends or is ended here. */
-interface ReportedPlay {
-  /** Reports the end of the play with its outcome, once. */
-  end(outcome: 'finished' | 'cancelled'): void;
-  /** Whether the play has not ended yet. */
-  readonly open: boolean;
+/** One part of a manual play: its frames, the plan that times them, and how it ends. */
+interface ManualPart {
+  readonly frames: readonly StyleKeyframe[];
+  readonly plan: TimingPlan;
+  readonly atEnd: 'release' | 'keep';
 }
 
 /**
@@ -128,7 +132,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   // A box marked none has no box to give (its surface is elsewhere): nothing attaches to it, and development says so once.
   if (box.getAttribute('data-motion-box') === 'none') {
     if (development)
-      reportNoBox(box, firstTriggerName(record.description), elementLabel(box));
+      reportNoBox(box, motionLabelOf(record.description), elementLabel(box));
     return inertAttachment();
   }
   const claims = claimsOf(box);
@@ -369,18 +373,20 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     return playReading(reading, atEnd);
   }
 
-  /** A name not defined yet: nothing is written, and the play starts when the name is defined, unless it is cancelled first. */
+  /**
+   * A name not defined yet: nothing is written, and the play starts when the name is defined. Cancelled first, it ends at once, and it
+   * stops waiting for the name.
+   */
   function playWhenDefined(
     what: MotionSource,
     atEnd: 'release' | 'keep',
   ): MotionHandle {
-    const waiting = deferredHandle();
-    const stop = onMotionDefined(() => {
-      if (detached || waiting.cancelled) {
-        stop();
-        waits.delete(waiting);
-        return;
-      }
+    let stop = (): void => undefined;
+    const waiting = deferredHandle(() => {
+      stop();
+      waits.delete(waiting);
+    });
+    stop = onMotionDefined(() => {
       const reading = readingOf(what, development);
       if (reading === undefined) return;
       stop();
@@ -394,39 +400,35 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     return waiting.handle;
   }
 
-  /** Plays a reading now: the registry takes its play, the events are sent, and the handle is the registry's own, or that of its parts. */
+  /**
+   * Plays a reading now: the registry takes its parts, in order, and the handle is the registry's own, or the composition of theirs. The
+   * events of the play are sent from the registry's notifications.
+   */
   function playReading(
     reading: MotionReading,
     atEnd: 'release' | 'keep',
   ): MotionHandle {
     const cause = reducedCauseOf(element);
     const source = sourceOf('manual', CLAIM_LEVELS.event, owner, reading);
-    const parts =
+    const parts: ManualPart[] =
       cause === null
-        ? [{ frames: reading.frames, plan: planOf(element, reading, 'event') }]
-        : reducedPartsOf(element, reading, cause);
-    const events = manualEvents(element, cause !== null);
-    if (parts.length === 0) {
-      events.start();
-      events.end('finished');
-      return settledHandle();
-    }
+        ? [
+            {
+              frames: reading.frames,
+              plan: planOf(element, reading, 'event'),
+              atEnd,
+            },
+          ]
+        : reducedPartsOf(element, reading, cause, atEnd);
+    const events = manualEventsOf(element, cause !== null, parts.length);
     const plays = parts.map((part, index) =>
-      claims.play(
-        source,
-        part.frames,
-        part.plan,
-        atEnd,
-        index === 0
-          ? { onSettle: (outcome) => events.end(outcome) }
-          : undefined,
-      ),
+      claims.play(source, part.frames, part.plan, part.atEnd, {
+        onStart: index === 0 ? events.onStart : undefined,
+        onSettle: events.onSettle,
+      }),
     );
-    events.start();
-    const first = plays[0];
-    if (first.outcome !== undefined) events.end(first.outcome);
     return plays.length === 1
-      ? first.handle
+      ? plays[0].handle
       : composeHandles(plays.map((played) => played.handle));
   }
 
@@ -452,11 +454,30 @@ const FADE_TIMING: SpringRef = 'spring.default.effects';
 /** A plan with no timing group: its play has nothing to animate, so it ends inside the call that makes it. */
 const AT_ONCE_PLAN: TimingPlan = { groups: [], delay: 0, scale: 1 };
 
-/** The trigger a report names: the first built-in trigger of the attachment, else its first defined one, else manual. */
-function firstTriggerName(description: Attached): string {
-  for (const key of ['presence', 'hover', 'press', 'scroll'] as const)
-    if (description[key] !== undefined) return key;
-  return Object.keys(description.triggers ?? {})[0] ?? 'manual';
+/**
+ * The motion a report names: the first motion the triggers of an attachment give, by its name, or "a motion spec" for one given inline.
+ * @param description - What the attachment was given.
+ * @returns The name the report gives the motion.
+ */
+function motionLabelOf(description: Attached): string {
+  const presence = description.presence;
+  const values: unknown[] = [
+    presence !== undefined &&
+    typeof presence === 'object' &&
+    'enter' in presence
+      ? presence.enter
+      : presence,
+    description.hover,
+    description.press,
+    description.scroll,
+    ...Object.values(description.triggers ?? {}),
+  ];
+  for (const value of values) {
+    if (value === undefined) continue;
+    const { motion } = parseOf(value);
+    if (motion !== undefined) return nameOf(motion) ?? 'a motion spec';
+  }
+  return 'a motion spec';
 }
 
 /** What an attachment that binds nothing gives: its calls do nothing, and its play is cancelled at once. */
@@ -471,27 +492,27 @@ function inertAttachment(): BoundAttachment {
 }
 
 /**
- * The plays a reduced manual play makes, in order (spec `3.8): the fade of the opacity on the effects spring, then the frame that is set at
- * once. A form that sets nothing makes none.
+ * The parts of a reduced manual play, in order (spec `3.8): the fade of the opacity on the effects spring, then the frame that is set at
+ * once. A fade the motion does not name is one the form adds, and it is released under keep: only an opacity the motion names is kept as
+ * written. A form that sets nothing is one part with no frames, which starts and ends in the call that makes it.
  * @param element - The element the play is on.
  * @param reading - The motion that is played.
  * @param cause - Why the motion is reduced.
- * @returns The plays, each with its frames and its plan.
+ * @param atEnd - How the play ends, for the parts that keep what they show.
+ * @returns The parts, each with its frames, its plan and how it ends.
  */
 function reducedPartsOf(
   element: MotionElement,
   reading: MotionReading,
   cause: ReducedCause,
-): Array<{ readonly frames: MotionFrames; readonly plan: TimingPlan }> {
+  atEnd: 'release' | 'keep',
+): ManualPart[] {
   const { fade, set } = reducedPlan(reading.frames, reading.reduced ?? 'end', {
     contract: 'event',
     phase: 'enter',
     cause,
   });
-  const parts: Array<{
-    readonly frames: MotionFrames;
-    readonly plan: TimingPlan;
-  }> = [];
+  const parts: ManualPart[] = [];
   if (fade !== null)
     parts.push({
       frames: readKeyframes(fade),
@@ -500,34 +521,45 @@ function reducedPartsOf(
         timing: FADE_TIMING,
         scale: timeScaleIn(styleOf(element)),
       }),
+      atEnd: namesOpacity(reading.frames) ? atEnd : 'release',
     });
   if (set !== null)
-    parts.push({ frames: readKeyframes(set), plan: AT_ONCE_PLAN });
-  return parts;
+    parts.push({ frames: readKeyframes(set), plan: AT_ONCE_PLAN, atEnd });
+  return parts.length > 0 ? parts : [{ frames: [], plan: AT_ONCE_PLAN, atEnd }];
 }
 
-function manualEvents(
+/**
+ * The events of a manual play made of parts: `motion-start` when the first part starts, and `motion-end` once every part has settled,
+ * with `cancelled` when one of them was.
+ * @param element - The element the play is on.
+ * @param reduced - Whether the play is reduced.
+ * @param parts - How many parts the play is made of.
+ * @returns The listeners: the first part is given `onStart`, and every part `onSettle`.
+ */
+function manualEventsOf(
   element: MotionElement,
   reduced: boolean,
-): { start(): void; end(outcome: ClaimOutcome): void } {
-  let open = true;
+  parts: number,
+): { readonly onStart: () => void; readonly onSettle: SettleListener } {
+  let open = parts;
+  let outcome: ClaimOutcome = 'finished';
   return {
-    start() {
+    onStart: () =>
       dispatchMotionStart(element, {
         trigger: 'manual',
         phase: 'enter',
         reduced,
-      });
-    },
-    end(outcome) {
-      if (!open) return;
-      open = false;
-      dispatchMotionEnd(element, {
-        trigger: 'manual',
-        phase: 'enter',
-        reduced,
-        outcome,
-      });
+      }),
+    onSettle(result) {
+      if (result === 'cancelled') outcome = 'cancelled';
+      open -= 1;
+      if (open === 0)
+        dispatchMotionEnd(element, {
+          trigger: 'manual',
+          phase: 'enter',
+          reduced,
+          outcome,
+        });
     },
   };
 }
@@ -773,26 +805,25 @@ function sourceOf(
   };
 }
 
-/** Starts reporting a play: `motion-start` now, and `motion-end` when the handle settles, or when it is ended here. */
-function reportedPlay(
+/**
+ * The notifications of a trigger's play: the registry calls them, in order, and they dispatch `motion-start` and `motion-end` on the
+ * element. No other code dispatches them.
+ * @param element - The element the play is on.
+ * @param trigger - The name of the trigger.
+ * @param phase - `enter` for a play that comes in, `exit` for a return.
+ * @param reduced - Whether the play is reduced.
+ * @returns The start and the settlement of the play.
+ */
+function eventsOf(
   element: MotionElement,
   trigger: string,
   phase: MotionPhase,
-  handle: MotionHandle,
-): ReportedPlay {
-  let open = true;
-  const end = (outcome: 'finished' | 'cancelled') => {
-    if (!open) return;
-    open = false;
-    dispatchMotionEnd(element, { trigger, phase, reduced: false, outcome });
-  };
-  dispatchMotionStart(element, { trigger, phase, reduced: false });
-  void handle.finished.then(end);
+  reduced: boolean,
+): { readonly onStart: () => void; readonly onSettle: SettleListener } {
   return {
-    end,
-    get open() {
-      return open;
-    },
+    onStart: () => dispatchMotionStart(element, { trigger, phase, reduced }),
+    onSettle: (outcome) =>
+      dispatchMotionEnd(element, { trigger, phase, reduced, outcome }),
   };
 }
 
@@ -824,28 +855,36 @@ function bindEvent(
   owner: object,
 ): TriggerBinding {
   let current = first;
-  let play: ReportedPlay | undefined;
+  let running = false;
   let handle: MotionHandle | null = null;
   const stop = trigger.watch(
     first.element,
     () => {
       const reading = current.motion;
       if (reading === undefined) return;
-      play?.end('cancelled');
+      const events = eventsOf(current.element, name, 'enter', false);
       const played = current.claims.play(
         sourceOf(name, CLAIM_LEVELS.event, owner, reading),
         reading.frames,
         planOf(current.element, reading, 'event'),
         'release',
+        {
+          onStart: () => {
+            running = true;
+            events.onStart();
+          },
+          onSettle: (outcome) => {
+            running = false;
+            events.onSettle(outcome);
+          },
+        },
       );
       handle = played.handle;
-      play = reportedPlay(current.element, name, 'enter', played.handle);
     },
     options,
   );
   const dispose = () => {
     stop();
-    play?.end('cancelled');
     handle?.cancel();
   };
   return {
@@ -856,7 +895,7 @@ function bindEvent(
         return handle;
       },
       get active() {
-        return play?.open ?? false;
+        return running;
       },
       detach: dispose,
     },
@@ -885,16 +924,14 @@ function bindState(
   let active = false;
   let hold: HeldClaim | undefined;
   let handle: MotionHandle | null = null;
-  let play: ReportedPlay | undefined;
-  /** The state stops: its entry ends, cancelled if it had not reached its frame, and its return starts from the value shown. */
+  /** The state stops: its entry has settled already, and its return starts from the value shown, reported as the exit. */
   const leave = (): void => {
-    play?.end('cancelled');
-    play = undefined;
-    const returned = hold?.release();
+    const returned = hold?.release(
+      eventsOf(current.element, name, 'exit', false),
+    );
     hold = undefined;
     if (returned === undefined) return;
     handle = returned;
-    play = reportedPlay(current.element, name, 'exit', returned);
   };
   const stop = trigger.watch(
     first.element,
@@ -903,24 +940,20 @@ function bindState(
       active = next;
       if (!next) return leave();
       const reading = current.motion;
-      play?.end('cancelled');
-      play = undefined;
       if (reading === undefined) return;
       hold = current.claims.hold(
         sourceOf(name, CLAIM_LEVELS.state, owner, reading, rank),
         reading.frames,
         planOf(current.element, reading, 'state'),
+        eventsOf(current.element, name, 'enter', false),
       );
       handle = hold.handle;
-      play = reportedPlay(current.element, name, 'enter', hold.handle);
     },
     options,
   );
   const dispose = () => {
     stop();
     active = false;
-    play?.end('cancelled');
-    play = undefined;
     handle?.cancel();
     hold = undefined;
   };

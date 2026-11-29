@@ -88,6 +88,17 @@ export type ClaimOutcome = 'finished' | 'cancelled';
 /** Told how a claim settled, in the call that settles it; never in the call that made the claim. */
 export type SettleListener = (outcome: ClaimOutcome) => void;
 
+/**
+ * What the caller of a claim is told about it: `onStart` when the claim starts, and `onSettle` with how it settled. The registry never
+ * calls them while it works: it queues them, and calls them, in order, before the call that queued them returns.
+ */
+export interface ClaimListeners {
+  /** Called when the claim starts: after what it replaces has settled, and before its own outcome is told. */
+  readonly onStart?: () => void;
+  /** Called with how the claim settled. */
+  readonly onSettle?: SettleListener;
+}
+
 /** A state held on an element. */
 export interface HeldClaim {
   /**
@@ -96,13 +107,14 @@ export interface HeldClaim {
    * `cancel` stops the claim now and leaves nothing of it: no return is made, and a covered state under it is held at once.
    */
   readonly handle: MotionHandle;
-  /** The outcome, once the claim has settled: set on the claim that a call returns, when it settled during that call. */
-  readonly outcome: ClaimOutcome | undefined;
   /**
    * Stops holding: hands the channels back, and returns the handle of the return. `atOnce` names the channels that change with no
-   * transition; until step 4/8 it is all or nothing per property.
+   * transition; until step 4/8 it is all or nothing per property. The return's `onStart` is queued now, and its `onSettle` tells how it
+   * ended: `'cancelled'` when something replaces it first.
    */
-  release(options?: { atOnce?: Iterable<Channel> }): MotionHandle;
+  release(
+    options?: ClaimListeners & { readonly atOnce?: Iterable<Channel> },
+  ): MotionHandle;
 }
 
 /** An event's play, as the registry plays it. */
@@ -112,8 +124,6 @@ export interface PlayedClaim {
    * cancelled first. `cancel` stops it now and leaves nothing of it: its `atEnd` is not applied.
    */
   readonly handle: MotionHandle;
-  /** The outcome, once the play has settled: set on the claim that a call returns, when it settled during that call. */
-  readonly outcome: ClaimOutcome | undefined;
 }
 
 /** A driver's animation, sought by its progress. */
@@ -133,15 +143,18 @@ export interface ClaimRegistry {
     source: ClaimSource,
     frames: readonly StyleKeyframe[],
     plan: TimingPlan,
-    options?: { atOnce?: Iterable<Channel>; onSettle?: SettleListener },
+    options?: ClaimListeners & { readonly atOnce?: Iterable<Channel> },
   ): HeldClaim;
-  /** Event contract: play the frames, then end as `atEnd` says (`'hold'` is the exit of a presence). */
+  /**
+   * Event contract: play the frames, then end as `atEnd` says (`'hold'` is the exit of a presence). No frame plays nothing: the play
+   * starts and finishes in the call that makes it.
+   */
   play(
     source: ClaimSource,
     frames: readonly StyleKeyframe[],
     plan: TimingPlan,
     atEnd: 'release' | 'keep' | 'hold',
-    options?: { onSettle?: SettleListener },
+    options?: ClaimListeners,
   ): PlayedClaim;
   /** Driver contract: an animation on a timeline, or paused and sought. */
   drive(
@@ -227,27 +240,35 @@ export function claimsOf(element: MotionElement): ClaimRegistry {
   return registry;
 }
 
+/** The notifications a registry has queued: each is called once, in order, by the outermost call that queued it. */
+type Notifications = Array<() => void>;
+
 /**
- * The outcome of a claim: settled once, by the first result given. A listener asked for before the result hears it in the call that gives
- * it; one asked for after it hears nothing, and reads the result instead.
+ * The outcome of a claim: settled once, by the first result given. Its listener, when the claim has one, is queued for the call that
+ * gives the result: the registry calls it when that call ends, never while it works.
  */
 interface Outcome {
   readonly promise: Promise<ClaimOutcome>;
   /** The result, once it is given. */
   readonly result: ClaimOutcome | undefined;
   settle(result: ClaimOutcome): void;
-  /** Asks to hear the result when it is given. */
-  listen(listener: SettleListener): void;
 }
 
-/** An outcome not settled yet. */
-function pendingOutcome(): Outcome {
+/**
+ * An outcome not settled yet.
+ * @param queue - The notifications of the registry, where the listener is queued.
+ * @param listener - Told the result, when the claim has a listener.
+ * @returns The outcome.
+ */
+function pendingOutcome(
+  queue: Notifications,
+  listener?: SettleListener,
+): Outcome {
   let resolve!: (result: ClaimOutcome) => void;
   const promise = new Promise<ClaimOutcome>((done) => {
     resolve = done;
   });
   let given: ClaimOutcome | undefined;
-  let listener: SettleListener | undefined;
   return {
     promise,
     get result() {
@@ -257,10 +278,7 @@ function pendingOutcome(): Outcome {
       if (given !== undefined) return;
       given = result;
       resolve(result);
-      listener?.(result);
-    },
-    listen(next) {
-      if (given === undefined) listener = next;
+      if (listener !== undefined) queue.push(() => listener(result));
     },
   };
 }
@@ -352,6 +370,10 @@ interface RegistryState {
   readonly stale: Set<Channel>;
   /** The legacy claims of the bridge, each with the record that stands for it. */
   readonly bridged: Map<ExternalClaim, ClaimRecord>;
+  /** The notifications the calls of the registry queue, which the outermost call drains (see `working`). */
+  readonly queue: Notifications;
+  /** Whether a call of the registry is under way: a call made meanwhile only does its work and queues its notifications. */
+  working: boolean;
 }
 
 /** The registry of an element: the state its claims share, and the functions of `ClaimRegistry` over it. */
@@ -363,28 +385,71 @@ function registryOf(element: MotionElement): ClaimRegistry {
     nextSequence: 0,
     stale: new Set(),
     bridged: new Map(),
+    queue: [],
+    working: false,
   };
-  onExternalClaims(element, () => syncExternalsOn(state));
-  syncExternalsOn(state);
+  onExternalClaims(element, () => working(state, () => syncExternalsOn(state)));
+  working(state, () => syncExternalsOn(state));
   return {
     hold: (source, frames, plan, options = {}) =>
-      holdOn(
-        state,
-        source,
-        frames,
-        plan,
-        new Set(options.atOnce),
-        options.onSettle,
+      working(state, () =>
+        holdOn(state, source, frames, plan, new Set(options.atOnce), options),
       ),
     play: (source, frames, plan, atEnd, options = {}) =>
-      playOn(state, source, frames, plan, atEnd, options.onSettle),
+      working(state, () => playOn(state, source, frames, plan, atEnd, options)),
     drive: (source, frames, timeline) =>
-      driveOn(state, source, frames, timeline),
-    external: (source, channels) => externalOn(state, source, channels),
-    settle: (channels) => settleOn(state, channels),
+      working(state, () => driveOn(state, source, frames, timeline)),
+    external: (source, channels) =>
+      working(state, () => externalOn(state, source, channels)),
+    settle: (channels) => working(state, () => settleOn(state, channels)),
     claims: () => viewsOf(state),
-    forget: (owner) => forgetOn(state, owner),
+    forget: (owner) => working(state, () => forgetOn(state, owner)),
   };
+}
+
+/**
+ * Runs a call of the registry. The outermost call drains the notifications it queued, first in, first out, before it returns. A call made
+ * while the registry works (from a notification that the drain calls, for example) does its work at once, on the registry as it is, and
+ * only queues its own notifications behind those waiting. A notification that throws does not stop the others: the first error is thrown
+ * once the queue is empty, and any other is reported in the console.
+ * @param state - The registry of the element.
+ * @param call - The work of the call.
+ * @returns What the call returns.
+ */
+function working<T>(state: RegistryState, call: () => T): T {
+  if (state.working) return call();
+  state.working = true;
+  const errors: unknown[] = [];
+  let result: T | undefined;
+  try {
+    result = call();
+  } catch (error) {
+    errors.push(error);
+  }
+  errors.push(...drain(state.queue));
+  state.working = false;
+  if (errors.length > 0) {
+    for (const extra of errors.slice(1)) console.error(extra);
+    throw errors[0];
+  }
+  return result as T;
+}
+
+/**
+ * Calls the queued notifications in order, until none is left.
+ * @param queue - The queue to empty.
+ * @returns The errors the notifications threw, in order.
+ */
+function drain(queue: Notifications): unknown[] {
+  const errors: unknown[] = [];
+  for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+    try {
+      next();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  return errors;
 }
 
 /** The channels a claim writes on one property. */
@@ -485,6 +550,7 @@ function recordOf(
   frames: MotionFrames,
   plan: TimingPlan,
   atEnd?: AtEnd,
+  onSettle?: SettleListener,
 ): ClaimRecord {
   const channels = channelsOf(frames);
   const properties = new Map<string, Set<Channel>>();
@@ -510,7 +576,7 @@ function recordOf(
     pending: 0,
     played: false,
     starts: [],
-    outcome: pendingOutcome(),
+    outcome: pendingOutcome(state.queue, onSettle),
     released: false,
     atEnd,
     shown: new Set(),
@@ -556,7 +622,8 @@ function holdVisible(
   owner?.shown.add(property);
   let visible: Visible | undefined;
   const hold = holdKeyframe(state.element, keyframe, () => {
-    if (visible !== undefined) lostOn(state, property, visible);
+    const lost = visible;
+    if (lost !== undefined) working(state, () => lostOn(state, property, lost));
   });
   visible = {
     owner,
@@ -605,7 +672,7 @@ function transitionVisible(
   };
   if (animated) {
     void played.handle.finished.then((result) =>
-      onTransitionEnd(state, property, visible, result),
+      working(state, () => onTransitionEnd(state, property, visible, result)),
     );
   }
   return visible;
@@ -981,12 +1048,13 @@ function underValueOf(
 }
 
 /**
- * Whether an event that releases ends one of the channels it shows away from what is under it. Each channel of its last keyframe is read
- * against the value under it, after the release. The tolerance is the spike's: 0.5 px (or degrees), 0.005 for a unit-less value.
+ * Whether an event that releases ends one of its numeric channels away from what is under it. After the release, each numeric value of
+ * its last keyframe is read against the value under it: a string is never away, and a last keyframe at `offset: 0` ends on nothing (its
+ * channels stay live). The tolerance is the spike's: 0.5 px (or degrees), 0.005 for a unit-less value.
  * @param element - The element the event played on.
  * @param claim - The event, which has released.
  * @param shown - The properties it showed at its end.
- * @returns Whether a channel ends away from what is under it.
+ * @returns Whether a numeric channel ends away from what is under it.
  */
 function endsAwayFromRest(
   element: MotionElement,
@@ -994,6 +1062,7 @@ function endsAwayFromRest(
   shown: readonly string[],
 ): boolean {
   const last = lastFrameOf(claim);
+  if (last.offset === 0) return false;
   return [...channelsOf([last])].some((channel) => {
     if (!shown.includes(propertyOf(channel))) return false;
     const wanted = last[channel];
@@ -1025,9 +1094,10 @@ function reportAway(element: MotionElement, source: ClaimSource): void {
 
 /**
  * Makes the visible of a property the one that `create` builds, and removes the one it had. A covered event leaves its data first, so
- * that the claim taking the property is built with it. With WAAPI the replaced claim settles first, so that its outcome and its listener come
- * before the new animation is created; the new one is built from the values the old one shows, and only then is the old one cancelled. Without WAAPI, and for a change at once on a stale property, the old one goes first: the new one writes inline, or reads the
- * axes with nothing shown on the property.
+ * that the claim taking the property is built with it. With WAAPI the replaced claim settles first, so that its outcome counts its
+ * transition as it stands; its listener is queued, and called once the call ends, when the new animation is in place. The new one is
+ * built from the values the old one shows, and only then is the old one cancelled. Without WAAPI, and for a change at once on a stale
+ * property, the old one goes first: the new one writes inline, or reads the axes with nothing shown on the property.
  */
 function replaceVisible(
   state: RegistryState,
@@ -1138,7 +1208,7 @@ function keepOn(
   for (const channel of endChannelsOn(claim, property)) {
     dropKept(state, channel);
     const sequence = state.nextSequence++;
-    const outcome = pendingOutcome();
+    const outcome = pendingOutcome(state.queue);
     outcome.settle('finished');
     state.claims.push({
       source: {
@@ -1378,17 +1448,51 @@ function returnOn(
 }
 
 /**
+ * Tells how the return of an exit ends: at once when there is no return (`returns` is empty), else when its transitions have all ended.
+ * The outcome reaches the listener through the queue, from a promise callback that is a call of its own when the return ends.
+ * @param state - The registry of the element.
+ * @param returns - The handles of the return's transitions.
+ * @param exit - The listeners of the exit.
+ */
+function settleExit(
+  state: RegistryState,
+  returns: readonly MotionHandle[],
+  exit: ClaimListeners,
+): void {
+  const { onSettle } = exit;
+  if (onSettle === undefined) return;
+  if (returns.length === 0) {
+    state.queue.push(() => onSettle('finished'));
+    return;
+  }
+  void composeHandles([...returns]).finished.then((outcome) =>
+    working(state, () => {
+      state.queue.push(() => onSettle(outcome));
+    }),
+  );
+}
+
+/**
  * Releases a claim: each property it is the top of shows what is under it, and each property it is not the top of loses its transition or
  * hold, with no return. The claim leaves the registry, and its outcome settles `cancelled` unless it had reached its end. A kept claim goes
- * through `releaseKeptOn`, which builds the hold above it again.
+ * through `releaseKeptOn`, which builds the hold above it again. `exit` gives the listeners of the return: its start is queued before the
+ * return is made, and its end when the return ends.
  */
 function releaseOn(
   state: RegistryState,
   claim: ClaimRecord,
   stop: Stop,
   atOnce: ReadonlySet<Channel> = new Set(),
+  exit?: ClaimListeners,
 ): MotionHandle {
-  if (claim.released) return settledHandle();
+  if (claim.released) {
+    // Nothing is left to return: the exit starts and ends in this call.
+    if (exit !== undefined) {
+      if (exit.onStart !== undefined) state.queue.push(exit.onStart);
+      settleExit(state, [], exit);
+    }
+    return settledHandle();
+  }
   if (claim.level === CLAIM_LEVELS.kept) {
     leave(state, claim);
     releaseKeptOn(state, claim);
@@ -1411,6 +1515,7 @@ function releaseOn(
       claim.played = true;
     settleClaim(claim);
   }
+  if (exit?.onStart !== undefined) state.queue.push(exit.onStart);
   const returns: MotionHandle[] = [];
   for (const property of seen)
     replaceVisible(
@@ -1420,6 +1525,7 @@ function releaseOn(
       false,
       changesAtOnce(stop, claim, property, atOnce),
     );
+  if (exit !== undefined) settleExit(state, returns, exit);
   return returns.length > 0 ? composeHandles(returns) : settledHandle();
 }
 
@@ -1502,12 +1608,19 @@ function holdOn(
   keyframes: readonly StyleKeyframe[],
   plan: TimingPlan,
   atOnce: ReadonlySet<Channel>,
-  onSettle?: SettleListener,
+  listeners: ClaimListeners,
 ): HeldClaim {
   const read = readKeyframes(keyframes);
   const last = read[read.length - 1];
   if (__MOTION_CHECKS__) reportUnshown(source, keyframes, last);
-  const claim = recordOf(state, source, readKeyframes([last]), plan);
+  const claim = recordOf(
+    state,
+    source,
+    readKeyframes([last]),
+    plan,
+    undefined,
+    listeners.onSettle,
+  );
   state.claims.push(claim);
   let top = false;
   for (const [property] of claim.properties) {
@@ -1521,19 +1634,19 @@ function holdOn(
       allAtOnce(channelsOn(claim, property), atOnce),
     );
   }
+  // What it replaced is queued by now, so the start of this claim follows it, and its own outcome follows the start.
+  if (listeners.onStart !== undefined) state.queue.push(listeners.onStart);
   // A hold covered on every property from its start settles 'cancelled'; one shown at once, or with nothing to show, has reached its frame.
   if (claim.pending === 0) {
     if (top || claim.properties.size === 0) claim.played = true;
     settleClaim(claim);
   }
-  if (onSettle !== undefined) claim.outcome.listen(onSettle);
   return {
     handle: handleOf(state, claim),
-    get outcome() {
-      return claim.outcome.result;
-    },
     release: (options = {}) =>
-      releaseOn(state, claim, 'release', new Set(options.atOnce)),
+      working(state, () =>
+        releaseOn(state, claim, 'release', new Set(options.atOnce), options),
+      ),
   };
 }
 
@@ -1547,9 +1660,25 @@ function playOn(
   keyframes: readonly StyleKeyframe[],
   plan: TimingPlan,
   atEnd: AtEnd,
-  onSettle?: SettleListener,
+  listeners: ClaimListeners,
 ): PlayedClaim {
-  const claim = recordOf(state, source, readKeyframes(keyframes), plan, atEnd);
+  // A play of no keyframe plays nothing: it starts and finishes in this call, and writes nothing.
+  if (keyframes.length === 0) {
+    if (listeners.onStart !== undefined) state.queue.push(listeners.onStart);
+    if (listeners.onSettle !== undefined) {
+      const { onSettle } = listeners;
+      state.queue.push(() => onSettle('finished'));
+    }
+    return { handle: settledHandle() };
+  }
+  const claim = recordOf(
+    state,
+    source,
+    readKeyframes(keyframes),
+    plan,
+    atEnd,
+    listeners.onSettle,
+  );
   state.claims.push(claim);
   let top = false;
   for (const property of [...claim.properties.keys()]) {
@@ -1566,17 +1695,12 @@ function playOn(
       true,
     );
   }
+  if (listeners.onStart !== undefined) state.queue.push(listeners.onStart);
   if (claim.pending === 0) {
     if (top || claim.properties.size === 0) claim.played = true;
     endEvent(state, claim);
   }
-  if (onSettle !== undefined) claim.outcome.listen(onSettle);
-  return {
-    handle: handleOf(state, claim),
-    get outcome() {
-      return claim.outcome.result;
-    },
-  };
+  return { handle: handleOf(state, claim) };
 }
 
 /** The handle of the transitions of a claim that run now: the only ones its commands reach. */
@@ -1624,7 +1748,7 @@ function handleOf(state: RegistryState, claim: ClaimRecord): MotionHandle {
     reverse: () => undefined,
     seek: (timeMs) => runningOf(state, claim).seek(timeMs),
     cancel: () => {
-      releaseOn(state, claim, 'cancel');
+      working(state, () => releaseOn(state, claim, 'cancel'));
     },
   };
 }
@@ -1757,7 +1881,7 @@ function startRunOn(
   }
   for (const animation of run.animations)
     animation.addEventListener('cancel', () => {
-      if (claim.run === run) lostRunOn(state, claim);
+      if (claim.run === run) working(state, () => lostRunOn(state, claim));
     });
   return run;
 }
@@ -1834,7 +1958,7 @@ function driveOn(
   return {
     seek: (progress) => seekRunOn(claim.run, progress),
     stop: () => {
-      releaseOn(state, claim, 'end');
+      working(state, () => releaseOn(state, claim, 'end'));
     },
   };
 }
@@ -1912,7 +2036,7 @@ function externalRecordOf(
     pending: 0,
     played: false,
     starts: [],
-    outcome: pendingOutcome(),
+    outcome: pendingOutcome(state.queue),
     released: false,
     runs: true,
     bridged: external,

@@ -51,9 +51,11 @@ export function composeHandles(handles: MotionHandle[]): MotionHandle {
 
 /**
  * A handle that exists before its animation: commands wait for the real handle, except cancel.
- * `cancelled` tells whether the handle was cancelled before its real handle arrived.
+ * `cancelled` tells whether the handle was cancelled before its real handle arrived, and `onCancel` is called at that moment.
+ * @param onCancel - Called when the handle is cancelled before its real handle arrives.
+ * @returns The handle, whether it was cancelled, and the function that gives it its real handle.
  */
-export function deferredHandle(): { handle: MotionHandle; readonly cancelled: boolean; resolve(real: MotionHandle): void } {
+export function deferredHandle(onCancel?: () => void): { handle: MotionHandle; readonly cancelled: boolean; resolve(real: MotionHandle): void } {
   let real: MotionHandle | undefined;
   let cancelled = false;
   let settle!: (result: 'finished' | 'cancelled') => void;
@@ -83,6 +85,7 @@ export function deferredHandle(): { handle: MotionHandle; readonly cancelled: bo
       if (real) real.cancel();
       else if (!cancelled) {
         cancelled = true;
+        onCancel?.();
         settle('cancelled');
       }
     },
