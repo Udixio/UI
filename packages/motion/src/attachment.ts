@@ -4,7 +4,9 @@
 import {
   claimsOf,
   CLAIM_LEVELS,
+  type ClaimListeners,
   type ClaimOutcome,
+  type ClaimRegistry,
   type ClaimSource,
   type HeldClaim,
   type SettleListener,
@@ -12,6 +14,7 @@ import {
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
   onMotionDefined,
+  type MotionKind,
   type MotionReading,
   type MotionSource,
 } from './define-motion.js';
@@ -21,7 +24,8 @@ import type { MotionPhase } from './events.js';
 import { dispatchMotionEnd, dispatchMotionStart } from './events.js';
 import { elementLabel, motionBox } from './box.js';
 import { composeHandles, deferredHandle } from './compose.js';
-import { reportNoBox } from './ignored-report.js';
+import { bindings } from './kind-bindings.js';
+import { reportIgnored, reportNoBox } from './ignored-report.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import type { SpringRef } from './motion-spec.js';
 import {
@@ -84,11 +88,19 @@ interface Slot {
   /** The comparison key of the value the trigger was given. */
   readonly key: string;
   readonly motion: MotionSource | undefined;
+  /** A presence's exit as it was given: a motion, or 'none'. Undefined: the entry played backwards. */
+  readonly exit: MotionSource | 'none' | undefined;
   /** The options of the value as they were given last: a function option is read through them. */
   options: Record<string, unknown>;
   /** The rank of a defined state: its place in the key order of the triggers, which `update` keeps. */
   readonly rank: number;
   reading: MotionReading | undefined;
+  /** A presence's exit as it is read: a reading, or 'none'; undefined for the entry played backwards. */
+  exitReading: MotionReading | 'none' | undefined;
+  /** Whether the trigger waited for a motion or a definition: an element it binds then is content painted before it was attached. */
+  waited: boolean;
+  /** The `setPresent` call that waits for the presence to bind: it resolves with the result of the call that applies. */
+  arrival: ((result: 'finished' | 'cancelled') => void) | undefined;
   bound:
     { readonly trigger: TriggerBinding; readonly binding: Binding } | undefined;
   /** Binds the trigger when it can, as a definition it waits for lands: a failure is reported, and the other slots still bind. */
@@ -98,12 +110,25 @@ interface Slot {
 /** What a trigger name resolves to: a built-in binder, or a trigger the app defined. */
 type Definition = { readonly builtIn: Binder } | { readonly defined: Trigger };
 
-/** One part of a manual play: its frames, the plan that times them, and how it ends. */
-interface ManualPart {
+/** One part of a play: its frames, the plan that times them, and how it ends. */
+export interface PlayPart {
   readonly frames: readonly StyleKeyframe[];
   readonly plan: TimingPlan;
-  readonly atEnd: 'release' | 'keep';
+  readonly atEnd: 'release' | 'keep' | 'hold';
 }
+
+/** A trigger's value, parsed: its motion (a presence's entry), its exit (a presence's, else undefined), and its options. */
+interface Parsed {
+  readonly motion: MotionSource | undefined;
+  readonly exit: MotionSource | 'none' | undefined;
+  readonly options: Record<string, unknown>;
+}
+
+/** The kinds a component may reserve on an element, and the trigger each one refuses (spec §3.3). */
+const RESERVED_KINDS = new Map<string, MotionKind>([
+  ['presence', 'presence'],
+  ['scroll', 'view'],
+]);
 
 /**
  * Registers the binder of a built-in trigger. An attachment that names the trigger binds once it is registered, and the attachments
@@ -143,6 +168,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const returning = new Set<MotionHandle>();
   /** The plays waiting for a name to be defined. */
   const waits = new Set<ReturnType<typeof deferredHandle>>();
+  /** Whether the attachment is present, as its presence trigger is told: a trigger bound later reads it too. */
+  let presentWanted = record.description.present ?? true;
   let detached = false;
 
   /** Frees the name the attachment holds on the element, once its trigger is gone. */
@@ -151,7 +178,13 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (held?.get(name) === owner) held.delete(name);
   }
 
-  /** Binds a slot if its trigger, its motion and its name are all here; otherwise it waits, or is reported and not bound. */
+  /** Makes a slot wait for the motion, the definition or the name it needs: it binds once they are all here. */
+  function waitFor(slot: Slot): void {
+    slot.waited = true;
+    waiting.add(slot);
+  }
+
+  /** Binds a slot if its trigger, its motions and its name are all here; otherwise it waits, or is reported and not bound. */
   function attempt(slot: Slot): void {
     if (detached || slot.bound !== undefined) return;
     const definition = definitionOf(slot.name);
@@ -164,38 +197,71 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         reportOnce(
           element,
           development,
-          `reserved:${slot.name}`,
-          `[@udixio/motion] "${slot.name}" is a reserved word: no trigger can be defined under it, so nothing is attached.`,
+          'reserved:' + slot.name,
+          '[@udixio/motion] "' +
+            slot.name +
+            '" is a reserved word: no trigger can be defined under it, so nothing is attached.',
         );
-      else waiting.add(slot);
+      else waitFor(slot);
       return;
     }
     let reading: MotionReading | undefined;
     if (slot.motion !== undefined) {
       const read = readingOf(slot.motion, development);
-      if (read === undefined) {
-        waiting.add(slot);
-        return;
-      }
+      if (read === undefined) return waitFor(slot);
       if (read.frames === null) {
         reportUnread(element, slot.name, read, development);
         return;
       }
       reading = read;
     }
+    let exit: MotionReading | 'none' | undefined =
+      slot.exit === 'none' ? 'none' : undefined;
+    if (slot.exit !== undefined && slot.exit !== 'none') {
+      const read = readingOf(slot.exit, development);
+      if (read === undefined) return waitFor(slot);
+      if (read.frames === null) {
+        reportUnread(element, slot.name, read, development);
+        return;
+      }
+      exit = read;
+    }
+    // A kind a component reserves on the element refuses the trigger that animates it, with today's report (spec §3.3).
+    const kind = RESERVED_KINDS.get(slot.name);
+    const reservedBy =
+      kind === undefined ? undefined : bindings.get(element)?.get(kind)?.owner;
+    if (kind !== undefined && reservedBy !== undefined) {
+      const article = kind.startsWith('e') ? 'an' : 'a';
+      reportIgnored(
+        element,
+        '"' +
+          slot.name +
+          '" ignored: ' +
+          reservedBy +
+          ' already holds ' +
+          article +
+          ' ' +
+          kind +
+          ' on this element, for its own animation: an element carries one motion of each kind.',
+      );
+      return;
+    }
     const holder = holders.get(element)?.get(slot.name);
     if (holder !== undefined && holder !== owner) {
       reportOnce(
         element,
         development,
-        `held:${slot.name}`,
-        `[@udixio/motion] "${slot.name}" is already attached to this element by another attachment: this one does not attach it, and the first one keeps it.`,
+        'held:' + slot.name,
+        '[@udixio/motion] "' +
+          slot.name +
+          '" is already attached to this element by another attachment: this one does not attach it, and the first one keeps it.',
       );
       return;
     }
     waiting.delete(slot);
     slot.reading = reading;
-    const runtime = runtimeOf(slot, reading);
+    slot.exitReading = exit;
+    const runtime = runtimeOf(slot);
     const trigger =
       'builtIn' in definition
         ? definition.builtIn(runtime)
@@ -228,18 +294,27 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       },
     };
     slot.bound = { trigger, binding };
+    // A `setPresent` call made while the presence waited applies now: its promise resolves with the result of that call.
+    const arrival = slot.arrival;
+    slot.arrival = undefined;
+    if (arrival !== undefined)
+      void trigger.setPresent?.(presentWanted)?.then(arrival);
   }
 
   /** The runtime a trigger of a slot reads now. */
-  function runtimeOf(
-    slot: Slot,
-    reading: MotionReading | undefined,
-  ): TriggerRuntime {
+  function runtimeOf(slot: Slot): TriggerRuntime {
     return {
       name: slot.name,
       element,
       box,
-      motion: reading,
+      owner,
+      motion: slot.reading,
+      exit: slot.exitReading,
+      present: presentWanted,
+      enterOnAttach:
+        !record.arrivedLate &&
+        !slot.waited &&
+        slot.options.enterOnAttach !== false,
       option: <T>(key: string) => slot.options[key] as T | undefined,
       claims,
       reducedCause: () => reducedCauseOf(element),
@@ -248,8 +323,16 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     };
   }
 
+  /** Ends a `setPresent` call that waits for its presence to bind: it resolves as cancelled, since the presence never binds it. */
+  function settleArrival(slot: Slot): void {
+    const arrival = slot.arrival;
+    slot.arrival = undefined;
+    arrival?.('cancelled');
+  }
+
   /** Stops a slot's trigger at once: its claims end, and its name is freed. */
   function detachSlot(slot: Slot): void {
+    settleArrival(slot);
     waiting.delete(slot);
     const bound = slot.bound;
     if (bound === undefined) return;
@@ -260,6 +343,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
 
   /** Releases a slot's trigger: its claims go back with their return, which `detach` cancels if it is still running. */
   function releaseSlot(slot: Slot): void {
+    settleArrival(slot);
     waiting.delete(slot);
     const bound = slot.bound;
     if (bound === undefined) return;
@@ -277,22 +361,29 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     name: string,
     key: string,
     motion: MotionSource | undefined,
+    exit: MotionSource | 'none' | undefined,
     options: Record<string, unknown>,
   ): Slot {
     const slot: Slot = {
       name,
       key,
       motion,
+      exit,
       options,
       rank: ranks.get(name) ?? 0,
       reading: undefined,
+      exitReading: undefined,
+      waited: false,
+      arrival: undefined,
       bound: undefined,
       attempt: () => {
         try {
           attempt(slot);
         } catch (error) {
           console.error(
-            `[@udixio/motion] "${name}" could not be attached when its definition landed:`,
+            '[@udixio/motion] "' +
+              name +
+              '" could not be attached when its definition landed:',
             error,
           );
         }
@@ -309,23 +400,25 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (detached) return;
     const next = entriesOf(what, element, development).map(([name, value]) => ({
       name,
-      key: keyOf(value, development),
-      ...parseOf(value),
+      key: keyOf(name, value, development),
+      ...parseOf(name, value),
     }));
     for (const { name } of next)
       if (!ranks.has(name)) ranks.set(name, ranks.size);
     const names = new Set(next.map((entry) => entry.name));
+    const presentBefore = presentWanted;
+    presentWanted = what.present ?? presentWanted;
     for (const [name, slot] of slots) {
       if (names.has(name)) continue;
       slots.delete(name);
       releaseSlot(slot);
     }
-    for (const { name, key, motion, options } of next) {
+    for (const { name, key, motion, exit, options } of next) {
       const slot = slots.get(name);
       if (slot?.key === key) {
         slot.options = options;
         if (slot.bound !== undefined)
-          slot.bound.trigger.update(runtimeOf(slot, slot.reading));
+          slot.bound.trigger.update(runtimeOf(slot));
         else attempt(slot);
         continue;
       }
@@ -333,16 +426,31 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         slots.delete(name);
         releaseSlot(slot);
       }
-      const created = slotOf(name, key, motion, options);
+      const created = slotOf(name, key, motion, exit, options);
       slots.set(name, created);
       attempt(created);
     }
+    // A bound presence is told of a change of presence; one that waits takes the value when it binds.
+    if (presentWanted !== presentBefore)
+      void slots.get('presence')?.bound?.trigger.setPresent?.(presentWanted);
   }
 
-  /** Shows or hides the element, through the presence trigger; resolves at once when no presence is attached. */
+  /** Shows or hides the element through the presence trigger: resolves when its entry or its exit has ended, and never rejects. */
   function setPresent(present: boolean): Promise<'finished' | 'cancelled'> {
-    const presence = slots.get('presence')?.bound?.trigger;
-    return presence?.setPresent?.(present) ?? Promise.resolve('finished');
+    presentWanted = present;
+    const presence = slots.get('presence');
+    if (presence === undefined) return Promise.resolve('finished');
+    if (presence.bound !== undefined)
+      return (
+        presence.bound.trigger.setPresent?.(present) ??
+        Promise.resolve('finished')
+      );
+    // A presence whose motion has not landed takes the call when it binds; the call it supersedes is cancelled.
+    if (!waiting.has(presence)) return Promise.resolve('finished');
+    settleArrival(presence);
+    return new Promise<'finished' | 'cancelled'>((resolve) => {
+      presence.arrival = resolve;
+    });
   }
 
   /** Detaches every trigger, every claim of the attachment with them, and what it kept: the returns still running are cancelled too. */
@@ -410,7 +518,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   ): MotionHandle {
     const cause = reducedCauseOf(element);
     const source = sourceOf('manual', CLAIM_LEVELS.event, owner, reading);
-    const parts: ManualPart[] =
+    const parts: PlayPart[] =
       cause === null
         ? [
             {
@@ -420,16 +528,12 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
             },
           ]
         : reducedPartsOf(element, reading, cause, atEnd);
-    const events = manualEventsOf(element, cause !== null, parts.length);
-    const plays = parts.map((part, index) =>
-      claims.play(source, part.frames, part.plan, part.atEnd, {
-        onStart: index === 0 ? events.onStart : undefined,
-        onSettle: events.onSettle,
-      }),
+    return playParts(
+      claims,
+      source,
+      parts,
+      partsEventsOf(element, 'manual', 'enter', cause !== null, parts.length),
     );
-    return plays.length === 1
-      ? plays[0].handle
-      : composeHandles(plays.map((played) => played.handle));
   }
 
   const bound: BoundAttachment = {
@@ -452,7 +556,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
 const FADE_TIMING: SpringRef = 'spring.default.effects';
 
 /** A plan with no timing group: its play has nothing to animate, so it ends inside the call that makes it. */
-const AT_ONCE_PLAN: TimingPlan = { groups: [], delay: 0, scale: 1 };
+export const AT_ONCE_PLAN: TimingPlan = { groups: [], delay: 0, scale: 1 };
 
 /**
  * The motion a report names: the first motion the triggers of an attachment give, by its name, or "a motion spec" for one given inline.
@@ -460,21 +564,16 @@ const AT_ONCE_PLAN: TimingPlan = { groups: [], delay: 0, scale: 1 };
  * @returns The name the report gives the motion.
  */
 function motionLabelOf(description: Attached): string {
-  const presence = description.presence;
-  const values: unknown[] = [
-    presence !== undefined &&
-    typeof presence === 'object' &&
-    'enter' in presence
-      ? presence.enter
-      : presence,
-    description.hover,
-    description.press,
-    description.scroll,
-    ...Object.values(description.triggers ?? {}),
+  const values: Array<[string, unknown]> = [
+    ['presence', description.presence],
+    ['hover', description.hover],
+    ['press', description.press],
+    ['scroll', description.scroll],
+    ...Object.entries(description.triggers ?? {}),
   ];
-  for (const value of values) {
+  for (const [name, value] of values) {
     if (value === undefined) continue;
-    const { motion } = parseOf(value);
+    const { motion } = parseOf(name, value);
     if (motion !== undefined) return nameOf(motion) ?? 'a motion spec';
   }
   return 'a motion spec';
@@ -492,27 +591,29 @@ function inertAttachment(): BoundAttachment {
 }
 
 /**
- * The parts of a reduced manual play, in order (spec `3.8): the fade of the opacity on the effects spring, then the frame that is set at
- * once. A fade the motion does not name is one the form adds, and it is released under keep: only an opacity the motion names is kept as
- * written. A form that sets nothing is one part with no frames, which starts and ends in the call that makes it.
+ * The parts of a reduced play, in order (spec §3.8): the fade of the opacity on the effects spring, then the frame that is set at once.
+ * A fade the motion does not name is one the form adds: it is released, except on the exit of a presence, which holds it. Only an opacity
+ * the motion names is kept as written. A form that sets nothing is one part with no frames, which starts and ends in the call that makes it.
  * @param element - The element the play is on.
- * @param reading - The motion that is played.
+ * @param reading - The motion that is played; its reduced form is `end` when it has none.
  * @param cause - Why the motion is reduced.
  * @param atEnd - How the play ends, for the parts that keep what they show.
+ * @param phase - `exit` for the exit of a presence.
  * @returns The parts, each with its frames, its plan and how it ends.
  */
-function reducedPartsOf(
+export function reducedPartsOf(
   element: MotionElement,
   reading: MotionReading,
   cause: ReducedCause,
-  atEnd: 'release' | 'keep',
-): ManualPart[] {
+  atEnd: PlayPart['atEnd'],
+  phase: MotionPhase = 'enter',
+): PlayPart[] {
   const { fade, set } = reducedPlan(reading.frames, reading.reduced ?? 'end', {
     contract: 'event',
-    phase: 'enter',
+    phase,
     cause,
   });
-  const parts: ManualPart[] = [];
+  const parts: PlayPart[] = [];
   if (fade !== null)
     parts.push({
       frames: readKeyframes(fade),
@@ -521,7 +622,8 @@ function reducedPartsOf(
         timing: FADE_TIMING,
         scale: timeScaleIn(styleOf(element)),
       }),
-      atEnd: namesOpacity(reading.frames) ? atEnd : 'release',
+      atEnd:
+        namesOpacity(reading.frames) || phase === 'exit' ? atEnd : 'release',
     });
   if (set !== null)
     parts.push({ frames: readKeyframes(set), plan: AT_ONCE_PLAN, atEnd });
@@ -529,37 +631,57 @@ function reducedPartsOf(
 }
 
 /**
- * The events of a manual play made of parts: `motion-start` when the first part starts, and `motion-end` once every part has settled,
- * with `cancelled` when one of them was.
+ * Plays the parts of one motion in the registry, in order. The first part is given `onStart`, and every part `onSettle`. The handle is
+ * the registry's own for one part, else the composition of the parts' handles.
+ * @param claims - The registry of the element the play is on.
+ * @param source - The claim source of the play.
+ * @param parts - The parts, in order.
+ * @param events - The listeners of the play, when it has any.
+ * @returns The handle of the play.
+ */
+export function playParts(
+  claims: ClaimRegistry,
+  source: ClaimSource,
+  parts: readonly PlayPart[],
+  events?: ClaimListeners,
+): MotionHandle {
+  const plays = parts.map((part, index) =>
+    claims.play(source, part.frames, part.plan, part.atEnd, {
+      onStart: index === 0 ? events?.onStart : undefined,
+      onSettle: events?.onSettle,
+    }),
+  );
+  return plays.length === 1
+    ? plays[0].handle
+    : composeHandles(plays.map((played) => played.handle));
+}
+
+/**
+ * The events of a play made of parts: `motion-start` when the first part starts, and `motion-end` once every part has settled, with
+ * `cancelled` when one of them was. The registry calls the listeners; no other code dispatches the events of a play.
  * @param element - The element the play is on.
+ * @param trigger - The trigger the events name: `manual` for a manual play, `presence` for an entry or an exit.
+ * @param phase - `enter` for a play that comes in, `exit` for a return.
  * @param reduced - Whether the play is reduced.
  * @param parts - How many parts the play is made of.
- * @returns The listeners: the first part is given `onStart`, and every part `onSettle`.
+ * @returns The listeners of the play.
  */
-function manualEventsOf(
+export function partsEventsOf(
   element: MotionElement,
+  trigger: string,
+  phase: MotionPhase,
   reduced: boolean,
   parts: number,
-): { readonly onStart: () => void; readonly onSettle: SettleListener } {
+): ClaimListeners {
   let open = parts;
   let outcome: ClaimOutcome = 'finished';
   return {
-    onStart: () =>
-      dispatchMotionStart(element, {
-        trigger: 'manual',
-        phase: 'enter',
-        reduced,
-      }),
+    onStart: () => dispatchMotionStart(element, { trigger, phase, reduced }),
     onSettle(result) {
       if (result === 'cancelled') outcome = 'cancelled';
       open -= 1;
       if (open === 0)
-        dispatchMotionEnd(element, {
-          trigger: 'manual',
-          phase: 'enter',
-          reduced,
-          outcome,
-        });
+        dispatchMotionEnd(element, { trigger, phase, reduced, outcome });
     },
   };
 }
@@ -622,24 +744,56 @@ function nameOf(source: MotionSource): string | undefined {
   return 'name' in source && 'spec' in source ? source.name : undefined;
 }
 
-/** The motion and the options of a trigger's value: a value with a `motion` key is the second form, anything else is a motion. */
-function parseOf(value: unknown): {
-  motion: MotionSource | undefined;
-  options: Record<string, unknown>;
-} {
+/**
+ * The motion, the exit and the options of a trigger's value. A presence gives a motion, or `{ enter, exit }` with its options; any other
+ * trigger gives a motion, or `{ motion, ...options }`.
+ * @param name - The name of the trigger.
+ * @param value - Its value.
+ * @returns The parsed value.
+ */
+function parseOf(name: string, value: unknown): Parsed {
+  if (name === 'presence') return parsePresenceOf(value);
   if (typeof value === 'object' && value !== null && 'motion' in value) {
     const { motion, ...options } = value as { motion: MotionSource } & Record<
       string,
       unknown
     >;
-    return { motion, options };
+    return { motion, exit: undefined, options };
   }
-  return { motion: value as MotionSource, options: {} };
+  return { motion: value as MotionSource, exit: undefined, options: {} };
 }
 
-/** The comparison key of a trigger's value: its motion by name, or by content for an inline spec, and its data options by content. */
-function keyOf(value: unknown, development: boolean): string {
-  const { motion, options } = parseOf(value);
+/**
+ * A presence's value: `{ enter, exit }` with its options, unless it is a motion itself. A motion has a `verb` (a legacy spec), `keyframes`
+ * (a spec without a verb) or `spec` (a definition).
+ * @param value - The value of the presence.
+ * @returns The parsed value.
+ */
+function parsePresenceOf(value: unknown): Parsed {
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    !('verb' in value || 'keyframes' in value || 'spec' in value)
+  ) {
+    const { enter, exit, ...options } = value as {
+      enter?: MotionSource;
+      exit?: MotionSource | 'none';
+    } & Record<string, unknown>;
+    return { motion: enter, exit, options };
+  }
+  return { motion: value as MotionSource, exit: undefined, options: {} };
+}
+
+/**
+ * The comparison key of a trigger's value: its motions by name, or by content for an inline spec, its exit likewise, and its data
+ * options by content. A function option is never compared.
+ * @param name - The name of the trigger.
+ * @param value - Its value.
+ * @param development - Whether the development checks are on.
+ * @returns The key.
+ */
+function keyOf(name: string, value: unknown, development: boolean): string {
+  const { motion, exit, options } = parseOf(name, value);
   // A function option is never compared: it is read through the slot when it is used.
   const compared = Object.keys(options)
     .filter(
@@ -649,6 +803,11 @@ function keyOf(value: unknown, development: boolean): string {
     .map((key) => [key, optionKeyOf(options[key])]);
   return JSON.stringify([
     motion === undefined ? null : motionKeyOf(motion, development),
+    exit === undefined
+      ? null
+      : exit === 'none'
+        ? 'none'
+        : motionKeyOf(exit, development),
     compared,
   ]);
 }
@@ -774,22 +933,40 @@ function onReducedChange(listener: () => void): () => void {
   };
 }
 
-/** The timing of a reading for an element now: its timing, its delay, and the time scale of the element. */
-function planOf(
+/**
+ * The timing of a reading for an element now: its timing, its delay, and the time scale of the element. An exit takes the exit spring
+ * unless the motion has a timing of its own.
+ * @param element - The element.
+ * @param reading - The motion.
+ * @param contract - The contract the motion plays on.
+ * @param exit - Whether the play is an exit.
+ * @returns The plan.
+ */
+export function planOf(
   element: MotionElement,
   reading: MotionReading,
   contract: Contract,
+  exit = false,
 ): TimingPlan {
   return planTiming(reading.frames, {
     contract,
+    exit,
     ...(reading.timing !== undefined && { timing: reading.timing }),
     delay: reading.delay,
     scale: timeScaleIn(styleOf(element)),
   });
 }
 
-/** The claim source of a trigger: its level, its name, its owner, the motion it plays, and its rank when it has one. */
-function sourceOf(
+/**
+ * The claim source of a trigger: its level, its name, its owner, the motion it plays, and its rank when it has one.
+ * @param name - The name of the trigger.
+ * @param level - Its level in the claims.
+ * @param owner - The attachment that owns the claim.
+ * @param reading - The motion it plays, when it plays one.
+ * @param order - The rank at its level, when the caller owns one.
+ * @returns The source.
+ */
+export function sourceOf(
   name: string,
   level: number,
   owner: object,

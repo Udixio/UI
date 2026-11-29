@@ -53,7 +53,7 @@ export default [
     path: addedToCore('engine.js'),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '13.4 kB',
+    limit: '14 kB',
   },
   {
     name: 'core-new',
@@ -64,7 +64,7 @@ export default [
     },
     gzip: true,
     ignore: LAZY_ENTRIES,
-    limit: '22.8 kB',
+    limit: '24.9 kB',
   },
   {
     name: 'layout',

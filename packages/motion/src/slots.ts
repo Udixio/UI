@@ -5,14 +5,11 @@ import { settledHandle } from './compose.js';
 import type { MotionBinding } from './bind.js';
 import type { MotionKind, LegacySpec } from './define-motion.js';
 import { reportIgnored } from './ignored-report.js';
+import { bindings } from './kind-bindings.js';
 
 export { reportNoBox } from './ignored-report.js';
 
-/**
- * The motion of each kind on an element, at most one per kind: a binding of `motion()`, or the slot of a kind a component
- * reserves (`reserveMotion`). An element declared with no box shares the map of its box.
- */
-export const bindings = new WeakMap<Element, Map<MotionKind, MotionBinding>>();
+export { bindings };
 /** The name a binding was made from, when it was made from a name or a definition. */
 export const names = new WeakMap<MotionBinding, string>();
 

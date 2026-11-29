@@ -1,0 +1,233 @@
+// The presence trigger of the engine (spec §3.5 to §3.8): the entry of an element that is present, the exit of one that is not, the phase
+// each leaves on the element, and the inert hold of an exit. The engine entry registers it under the built-in name `presence`; its plays
+// are claims of level 9 on the registry of the element.
+import type { Binding, TriggerBinding, TriggerRuntime } from '../attach.js';
+import {
+  AT_ONCE_PLAN,
+  partsEventsOf,
+  planOf,
+  playParts,
+  reducedPartsOf,
+  sourceOf,
+  type PlayPart,
+} from '../attachment.js';
+import { CLAIM_LEVELS } from '../claims.js';
+import type { MotionHandle } from '../contract.js';
+import type { MotionReading } from '../define-motion.js';
+import { readKeyframes } from '../keyframes.js';
+import {
+  holdInert,
+  presencePhaseOf,
+  writePhase,
+  type InertHold,
+} from '../presence-state.js';
+
+/** How a play of the presence ends: `finished` at its end, `cancelled` when a later claim replaces it, or when it is cancelled. */
+type Outcome = 'finished' | 'cancelled';
+
+/** The reading of an exit that is the entry played backwards: its keyframes in reverse, with the timing and the reduced form of the entry. */
+function backwardsOf(entry: MotionReading): MotionReading {
+  return { ...entry, frames: readKeyframes([...entry.frames].reverse()) };
+}
+
+/**
+ * The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An
+ * exit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`
+ * attribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts.
+ * @param first - The runtime the trigger is bound with.
+ * @returns The binding: `setPresent` shows and hides the element; `release` and `detach` remove the presence, with no exit.
+ */
+export function presenceTrigger(first: TriggerRuntime): TriggerBinding {
+  const { element } = first;
+  let current = first;
+  let present = first.present;
+  let stopped = false;
+  let handle: MotionHandle | null = null;
+  let hold: InertHold | undefined;
+  let outcome: Promise<Outcome> = Promise.resolve('finished');
+  /** The hold of an exit that has ended: it ends once the element is hidden through its `hidden` attribute. */
+  let held: MotionHandle | null = null;
+  const stopWatchingPolicy = first.onReducedChange(() => {
+    // The policy turning reduced seeks a play in progress to its end (spec §3.8).
+    if (handle !== null && current.reducedCause() !== null)
+      handle.seek(handle.delay + handle.duration);
+  });
+
+  /** The reading an exit plays: the one it names, else the entry played backwards; undefined when the element leaves at once. */
+  function exitOf(): MotionReading | undefined {
+    if (current.exit === 'none') return undefined;
+    if (current.exit !== undefined) return current.exit;
+    return current.motion === undefined
+      ? undefined
+      : backwardsOf(current.motion);
+  }
+
+  /**
+   * Plays a reading as the presence: at level 9, reduced under the cause now, with its events. `atOnce` plays it with no timing and no
+   * events: the exit of an element that is absent when it is attached.
+   */
+  function play(
+    reading: MotionReading,
+    phase: 'enter' | 'exit',
+    atEnd: 'release' | 'hold',
+    atOnce: boolean,
+  ): MotionHandle {
+    const cause = current.reducedCause();
+    const source = sourceOf(
+      'presence',
+      CLAIM_LEVELS.presence,
+      current.owner,
+      reading,
+    );
+    const parts: PlayPart[] =
+      cause === null
+        ? [
+            {
+              frames: reading.frames,
+              plan: planOf(element, reading, 'event', phase === 'exit'),
+              atEnd,
+            },
+          ]
+        : reducedPartsOf(
+            element,
+            { ...reading, reduced: reading.reduced ?? 'fade' },
+            cause,
+            atEnd,
+            phase,
+          );
+    if (atOnce)
+      return playParts(
+        current.claims,
+        source,
+        parts.map((part) => ({ ...part, plan: AT_ONCE_PLAN })),
+      );
+    return playParts(
+      current.claims,
+      source,
+      parts,
+      partsEventsOf(element, 'presence', phase, cause !== null, parts.length),
+    );
+  }
+
+  /** Shows the element: its exit's hold ends, and its entry plays from the values shown. Without an entry, the element is at rest. */
+  function enter(): Promise<Outcome> {
+    hold?.release();
+    hold = undefined;
+    held = null;
+    const previous = handle;
+    const entry = current.motion;
+    handle = null;
+    if (entry === undefined) {
+      writePhase(element, 'rest');
+      previous?.cancel();
+      return Promise.resolve('finished');
+    }
+    writePhase(element, 'enter');
+    const played = play(entry, 'enter', 'release', false);
+    handle = played;
+    // The exit it replaces is cancelled once the entry is above it, so the entry starts from the values the exit shows.
+    previous?.cancel();
+    void played.finished.then((result) => {
+      if (handle === played && result === 'finished')
+        writePhase(element, 'rest');
+    });
+    return played.finished;
+  }
+
+  /**
+   * Hides the element: its phase is `exit`, its focus moves and it is `inert` (or once focus has left it), and its exit plays. `atOnce`
+   * holds the exit's last keyframe with no transition, as for an element attached absent.
+   */
+  function leave(atOnce: boolean): Promise<Outcome> {
+    writePhase(element, 'exit');
+    const inert = holdInert(
+      element,
+      current.option<Element | (() => Element | null | undefined)>(
+        'restoreFocus',
+      ),
+      current.development,
+    );
+    hold = inert;
+    const previous = handle;
+    handle = null;
+    const exit = exitOf();
+    if (exit === undefined) {
+      inert.settle();
+      previous?.cancel();
+      return Promise.resolve('finished');
+    }
+    const played = play(exit, 'exit', 'hold', atOnce);
+    handle = played;
+    previous?.cancel();
+    if (atOnce) inert.settle();
+    void played.finished.then((result) => {
+      if (handle !== played || result !== 'finished') return;
+      inert.settle();
+      held = played;
+      if (element.hasAttribute('hidden')) endHold();
+    });
+    return played.finished;
+  }
+
+  /** Ends the hold of an exit that has ended: an element hidden through its `hidden` attribute has no animation left (spec §3.5). */
+  function endHold(): void {
+    held?.cancel();
+    if (handle === held) handle = null;
+    held = null;
+  }
+
+  /** Shows or hides the element: resolves when its entry or its exit has ended, and never rejects. */
+  function setPresent(next: boolean): Promise<Outcome> {
+    if (stopped) return Promise.resolve('cancelled');
+    if (next === present) {
+      // A hide asked again, on an element that is now hidden, ends the hold its exit left.
+      if (!next && held !== null && element.hasAttribute('hidden')) endHold();
+      return outcome;
+    }
+    present = next;
+    outcome = next ? enter() : leave(false);
+    return outcome;
+  }
+
+  /** Removes the presence: its play ends, its hold and its `inert` are released, and its phase is removed. No exit plays. */
+  function dispose(): void {
+    if (stopped) return;
+    stopped = true;
+    stopWatchingPolicy();
+    const playing = handle;
+    handle = null;
+    held = null;
+    playing?.cancel();
+    hold?.release();
+    hold = undefined;
+    writePhase(element, null);
+  }
+
+  // At bind: an absent element takes its exit's last keyframe at once. A present one enters, unless it is content painted before it was
+  // attached, which stays at rest.
+  if (!present) outcome = leave(true);
+  else if (first.enterOnAttach && presencePhaseOf(element) !== 'rest')
+    outcome = enter();
+  else writePhase(element, 'rest');
+
+  const binding: Binding = {
+    trigger: 'presence',
+    contract: 'event',
+    get handle() {
+      return handle;
+    },
+    get active() {
+      return present;
+    },
+    detach: dispose,
+  };
+  return {
+    binding,
+    update(next) {
+      current = next;
+    },
+    setPresent,
+    release: dispose,
+    detach: dispose,
+  };
+}

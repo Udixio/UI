@@ -1065,7 +1065,7 @@ function endsAwayFromRest(
   if (last.offset === 0) return false;
   return [...channelsOf([last])].some((channel) => {
     if (!shown.includes(propertyOf(channel))) return false;
-    const wanted = last[channel];
+    const wanted = channelFrame(last, channel)[channel];
     if (typeof wanted !== 'number') return false;
     const under = underValueOf(element, channel);
     const tolerance = UNITLESS_CHANNELS.has(channel) ? 0.005 : 0.5;

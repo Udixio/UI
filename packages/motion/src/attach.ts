@@ -7,6 +7,7 @@ import type { MotionElement, MotionHandle } from './contract.js';
 import type { MotionReading, MotionSource } from './define-motion.js';
 import { isMotionDevelopment } from './development.js';
 import { engineModule, loadEngine, type EngineApi } from './feature-loader.js';
+import { holdAbsent, type InertHold } from './presence-state.js';
 import type { ReducedCause } from './reduced-form.js';
 
 /** A trigger's value: a motion, or a motion with the options of its trigger. */
@@ -116,8 +117,14 @@ export interface TriggerRuntime {
   readonly box: MotionElement;
   /** The motion the trigger plays, read; undefined when it has none. */
   readonly motion: MotionReading | undefined;
-  /** The exit of a presence: its motion, or 'none'. Absent for the other triggers. */
+  /** The exit of a presence: its motion, or 'none'; absent when it names none (the entry plays backwards), and for the other triggers. */
   readonly exit?: MotionReading | 'none';
+  /** Whether the attachment is present: true unless it was given `present: false`. */
+  readonly present: boolean;
+  /** Whether an element attached present plays its entry: its `enterOnAttach` option, and false when it is content painted before it was attached. */
+  readonly enterOnAttach: boolean;
+  /** The attachment that owns the claims of the trigger: `detach` ends them. */
+  readonly owner: Attachment;
   /** The option of the trigger with this key, read as it is now: a function option gives the latest function. */
   option<T>(key: string): T | undefined;
   /** The claims of the box. */
@@ -150,6 +157,8 @@ export interface AttachmentRecord {
   readonly owner: Attachment;
   readonly description: Attached;
   readonly options: AttachOptions;
+  /** Whether the engine landed after the attachment was made: its element is then content painted before it was attached (spec §3.7). */
+  readonly arrivedLate: boolean;
 }
 
 /** An attachment the engine has bound: the facade forwards its calls to it. */
@@ -171,6 +180,8 @@ interface Made {
   description: Attached;
   bound: BoundAttachment | undefined;
   detached: boolean;
+  /** The hold of an element attached absent before the engine landed: it gives way to the engine's hold when the engine binds. */
+  absent: InertHold | undefined;
   /** The plays made before the engine bound the attachment, in order. */
   playsWaiting: PlayWaiting[];
   /** The last `setPresent` call made before the engine bound the attachment: it applies then, and the call it superseded is cancelled. */
@@ -217,6 +228,7 @@ export function attach(
     description: what,
     bound: undefined,
     detached: false,
+    absent: undefined,
     presenceWaiting: undefined,
     playsWaiting: [],
   };
@@ -253,6 +265,8 @@ export function attach(
       if (made.detached) return;
       made.detached = true;
       removeAttachment(element, owner);
+      made.absent?.release();
+      made.absent = undefined;
       made.presenceWaiting?.resolve('cancelled');
       made.presenceWaiting = undefined;
       made.bound?.detach();
@@ -264,6 +278,13 @@ export function attach(
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
   const engine = engineModule();
   if (engine === undefined) {
+    // Absent before the engine lands: its phase and `inert` are set now, and its exit's last keyframe when the engine binds (spec §3.7).
+    if (what.present === false && what.presence !== undefined)
+      made.absent = holdAbsent(
+        element,
+        restoreFocusOf(what.presence),
+        options.development ?? isMotionDevelopment(),
+      );
     pending.push({ made, owner });
     awaitEngine();
     return owner;
@@ -271,7 +292,7 @@ export function attach(
   // The attachments made before the engine landed bind first: the first attachment to hold a trigger name keeps it.
   bindPending();
   try {
-    bindNow(made, owner, engine);
+    bindNow(made, owner, engine, false);
   } catch (error) {
     removeAttachment(element, owner);
     throw error;
@@ -315,6 +336,15 @@ export function cancelledHandle(): MotionHandle {
   return waiting.handle;
 }
 
+/** The `restoreFocus` option of a presence given in its object form: the other forms have none. */
+function restoreFocusOf(
+  presence: NonNullable<Triggers['presence']>,
+): PresenceOptions['restoreFocus'] {
+  return typeof presence === 'object'
+    ? (presence as PresenceOptions).restoreFocus
+    : undefined;
+}
+
 /** Removes an attachment from its element's list. */
 function removeAttachment(element: Element, owner: Attachment): void {
   const list = byElement.get(element);
@@ -326,12 +356,21 @@ function removeAttachment(element: Element, owner: Attachment): void {
 }
 
 /** Binds an attachment with the engine; a `setPresent` call made before it gets the result of the one that applies. */
-function bindNow(made: Made, owner: Attachment, engine: EngineApi): void {
+function bindNow(
+  made: Made,
+  owner: Attachment,
+  engine: EngineApi,
+  arrivedLate: boolean,
+): void {
+  // The engine holds the element again in this task: the hold of the time before it landed gives way to it.
+  made.absent?.release();
+  made.absent = undefined;
   made.bound = engine.bindAttachment({
     element: made.element,
     owner,
     description: made.description,
     options: made.options,
+    arrivedLate,
   });
   const waiting = made.presenceWaiting;
   made.presenceWaiting = undefined;
@@ -350,7 +389,7 @@ function bindPending(): void {
   for (const { made, owner } of pending.splice(0)) {
     if (made.detached) continue;
     try {
-      bindNow(made, owner, engine);
+      bindNow(made, owner, engine, true);
     } catch (error) {
       console.error(
         '[@udixio/motion] An attachment made before the engine landed could not bind:',
