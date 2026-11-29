@@ -143,6 +143,7 @@
         "presencePhaseOf",
         "PresenceRuntime",
         "PresenceTaker",
+        "PressOptions",
         "PressStart",
         "readKeyframes",
         "readReducedWord",
@@ -485,14 +486,34 @@
       "entry": "@udixio/motion/states",
       "source": "packages/motion/src/state-entry.ts",
       "exports": [
+        "hoverTrigger",
         "press",
-        "PressStart"
+        "PressOptions",
+        "PressStart",
+        "pressTrigger"
       ]
     },
     {
       "entry": "@udixio/motion/drivers",
       "source": "packages/motion/src/driver-entry.ts",
-      "exports": []
+      "exports": [
+        "documentScrollPosition",
+        "documentScrollProgress",
+        "parseScrollRange",
+        "parseViewRange",
+        "ScrollAxis",
+        "scrollerOf",
+        "ScrollOffset",
+        "scrollPositionOf",
+        "scrollRangeProgress",
+        "scrollRangeText",
+        "scrollTrigger",
+        "viewGeometry",
+        "ViewGeometry",
+        "ViewOffset",
+        "viewProgress",
+        "viewRangeText"
+      ]
     },
     {
       "entry": "@udixio/motion/engine",
@@ -1152,6 +1173,10 @@
           "title": "Presence state",
           "symbols": [
             "api-presenceTrigger",
+            "api-hoverTrigger",
+            "api-pressTrigger",
+            "api-PressOptions",
+            "api-scrollTrigger",
             "api-registerPresenceTrigger",
             "api-PresenceRuntime",
             "api-PresenceOptions",
@@ -1160,6 +1185,26 @@
             "api-writePhase",
             "api-holdInert",
             "api-InertHold"
+          ]
+        },
+        {
+          "title": "Scroll measure",
+          "symbols": [
+            "api-ScrollAxis",
+            "api-ScrollOffset",
+            "api-ViewOffset",
+            "api-ViewGeometry",
+            "api-documentScrollPosition",
+            "api-documentScrollProgress",
+            "api-scrollerOf",
+            "api-scrollPositionOf",
+            "api-viewGeometry",
+            "api-viewProgress",
+            "api-parseScrollRange",
+            "api-parseViewRange",
+            "api-scrollRangeProgress",
+            "api-scrollRangeText",
+            "api-viewRangeText"
           ]
         },
         {
@@ -3072,11 +3117,11 @@
         },
         {
           "name": "drive",
-          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], timeline: AnimationTimeline | null) => DrivenClaim",
+          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], timeline: AnimationTimeline | null, range?: readonly [start: string, end: string]) => DrivenClaim",
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Driver contract: an animation on a timeline, or paused and sought."
+          "description": "Driver contract: an animation on a timeline, or paused and sought. On a timeline, `range` is the start and the end of the animation\nrange it plays over (`rangeStart` and `rangeEnd`); without one it is not read."
         },
         {
           "name": "external",
@@ -4389,6 +4434,84 @@
       "need": "/motion/tokens",
       "tier": "advanced"
     },
+    "api-documentScrollPosition": {
+      "id": "api-documentScrollPosition",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "documentScrollPosition",
+      "source": "packages/motion/src/scroll-progress.ts",
+      "kind": "function",
+      "signatures": [
+        "documentScrollPosition(view: Window, axis: ScrollAxis): { readonly position: number; readonly room: number }"
+      ],
+      "params": [
+        {
+          "name": "view",
+          "type": "Window",
+          "optional": false,
+          "default": null,
+          "description": "The window of the document."
+        },
+        {
+          "name": "axis",
+          "type": "ScrollAxis",
+          "optional": false,
+          "default": null,
+          "description": "The axis."
+        }
+      ],
+      "returns": {
+        "type": "{ readonly position: number; readonly room: number }",
+        "description": "The position and the room, in px."
+      },
+      "description": "Where the document is scrolled along an axis, and the room it can scroll, read on the window: the scroll position of the window, and the\nscroll size of the document less the window's own size. In a right-to-left page the horizontal scroll position is negative: its magnitude\nis the position.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-documentScrollProgress": {
+      "id": "api-documentScrollProgress",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "documentScrollProgress",
+      "source": "packages/motion/src/scroll-progress.ts",
+      "kind": "function",
+      "signatures": [
+        "documentScrollProgress(view: Window, axis: ScrollAxis): number"
+      ],
+      "params": [
+        {
+          "name": "view",
+          "type": "Window",
+          "optional": false,
+          "default": null,
+          "description": "The window of the document."
+        },
+        {
+          "name": "axis",
+          "type": "ScrollAxis",
+          "optional": false,
+          "default": null,
+          "description": "The axis."
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "The progress."
+      },
+      "description": "How far the document is scrolled along an axis, from 0 to 1, read on the window: its position over its room, and 0 when it cannot scroll.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-draw": {
       "id": "api-draw",
       "package": "@udixio/motion",
@@ -4540,6 +4663,14 @@
           "description": "The timeline the browser runs the progress on, where it has one."
         },
         {
+          "name": "range",
+          "type": "(element: MotionElement, options: O) => readonly [start: string, end: string] | undefined",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The range of the timeline the progress runs over, as the start and the end of an animation range (`0%`, `cover 0%`). Read with\n`timeline`, and not read without one. Undefined for the timeline's default range."
+        },
+        {
           "name": "watch",
           "type": "(element: MotionElement, set: (progress: number) => void, options: O) => () => void",
           "optional": false,
@@ -4657,6 +4788,14 @@
           "readonly": true,
           "default": null,
           "description": ""
+        },
+        {
+          "name": "registerBuiltInTrigger",
+          "type": "typeof registerBuiltInTrigger",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Registers a built-in trigger: the states and drivers entries call it, so they import none of the engine's modules."
         }
       ],
       "description": "The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package.",
@@ -5807,6 +5946,26 @@
         "description": "What cancels the hold: its own `cancel` does not tell `onLost`."
       },
       "description": "Holds a keyframe on an element: one zero-duration animation that fills forwards and is persisted, so that the value stays, and\nno transition of the author replays from rest. Without `Element.prototype.animate` the values are written inline, and `cancel`\nremoves them.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-hoverTrigger": {
+      "id": "api-hoverTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "hoverTrigger",
+      "source": "packages/motion/src/triggers/hover.ts",
+      "kind": "constant",
+      "signatures": [
+        "const hoverTrigger: StateTrigger"
+      ],
+      "type": "StateTrigger",
+      "description": "The `hover` state trigger (spec §3.2): the state is active while a mouse or a pen is over the element, and a touch pointer never\nmakes it active. Its first `set` tells whether the element is hovered already. It says what is true and nothing more: a hover on a\nleaving element is remembered by the engine's state binder, which claims it when the presence enters (spec §3.5).",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -9004,6 +9163,74 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
+    "api-parseScrollRange": {
+      "id": "api-parseScrollRange",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "parseScrollRange",
+      "source": "packages/motion/src/scroll-ranges.ts",
+      "kind": "function",
+      "signatures": [
+        "parseScrollRange(range: 'scroll' | readonly [string, string]): readonly [ScrollOffset, ScrollOffset]"
+      ],
+      "params": [
+        {
+          "name": "range",
+          "type": "'scroll' | readonly [string, string]",
+          "optional": false,
+          "default": null,
+          "description": "`'scroll'`, or the pair."
+        }
+      ],
+      "returns": {
+        "type": "readonly [ScrollOffset, ScrollOffset]",
+        "description": "The start and the end of the range."
+      },
+      "description": "The two ends of a scroll range: `scroll` (0 % to 100 %), or a pair of offsets along the scroll, each a percentage or a length in px.",
+      "tags": {
+        "throws": "A `TypeError` for a view name, or for a word that is no offset."
+      },
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-parseViewRange": {
+      "id": "api-parseViewRange",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "parseViewRange",
+      "source": "packages/motion/src/scroll-ranges.ts",
+      "kind": "function",
+      "signatures": [
+        "parseViewRange(range: ViewRangeName | readonly [string, string]): readonly [ViewOffset, ViewOffset]"
+      ],
+      "params": [
+        {
+          "name": "range",
+          "type": "ViewRangeName | readonly [string, string]",
+          "optional": false,
+          "default": null,
+          "description": "The name, or the pair."
+        }
+      ],
+      "returns": {
+        "type": "readonly [ViewOffset, ViewOffset]",
+        "description": "The start and the end of the range."
+      },
+      "description": "The two ends of a view range: a name (its 0 % and its 100 %), or a pair of offsets, each a name with a percentage (`'entry 0%'`).",
+      "tags": {
+        "throws": "A `TypeError` for a word that is no view range name (`cross`, `enter` and `scroll` among them), or an offset without a percentage."
+      },
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-pinOutOfFlow": {
       "id": "api-pinOutOfFlow",
       "package": "@udixio/motion",
@@ -9144,7 +9371,15 @@
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "One per timing group with a channel to play; none when the play ended at once."
+          "description": "One per timing group with a channel to play, when the player plays them; none when the play ended at once or a state tween played it."
+        },
+        {
+          "name": "tweened",
+          "type": "{ readonly handle: MotionHandle; readonly timing: SpringRef | CurveTiming; }",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Set when a state tween played the timing groups: the registry sees the transition through `handle` alone. It holds the first group's\nown handle and timing, which a tween that replaces this transition reads as `interrupted`."
         }
       ],
       "description": "The animations a play created, and the handle that drives them.",
@@ -9424,7 +9659,7 @@
       "source": "packages/motion/src/player.ts",
       "kind": "function",
       "signatures": [
-        "playPlan(element: MotionElement, frames: MotionFrames, channels: ReadonlySet<Channel>, plan: TimingPlan, options: { base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean }): PlayedAnimations"
+        "playPlan(element: MotionElement, frames: MotionFrames, channels: ReadonlySet<Channel>, plan: TimingPlan, options: { base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; }): PlayedAnimations"
       ],
       "params": [
         {
@@ -9457,10 +9692,10 @@
         },
         {
           "name": "options",
-          "type": "{ base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean }",
+          "type": "{ base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; }",
           "optional": false,
           "default": null,
-          "description": "The axis base of the element, where the first keyframe starts, and whether the end is live.",
+          "description": "The axis base of the element, where the first keyframe starts, whether the end is live, and the state tween, if the\nplay is a state's.",
           "fields": [
             {
               "name": "base",
@@ -9485,6 +9720,22 @@
               "readonly": false,
               "default": null,
               "description": ""
+            },
+            {
+              "name": "use",
+              "type": "StateTweenUse",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": ""
+            },
+            {
+              "name": "carried",
+              "type": "CarriedValues",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": "The values read before the caller cancelled what showed them: the play starts from these, not from what shows now."
             }
           ]
         }
@@ -9493,7 +9744,7 @@
         "type": "PlayedAnimations",
         "description": "The handle of the play, and the animations it created."
       },
-      "description": "Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling\ntask with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is\nmultiplied by the plan's scale; the plan has already multiplied its delay. Without WAAPI, or when a timing cannot be played, the end\nis written at once. Nothing is cancelled here: the caller decides what the play replaces.",
+      "description": "Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling\ntask with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is\nmultiplied by the plan's scale; the plan has already multiplied its delay. Without WAAPI, or when a timing cannot be played, the end\nis written at once. Nothing is cancelled here: the caller decides what the play replaces. With a state tween, each group goes to it\ninstead, and no animation is created here.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -9793,12 +10044,42 @@
         {
           "entry": "@udixio/motion/states",
           "source": "packages/motion/src/press.ts",
-          "description": "Starts a press on an element: a primary pointer down on it, or Enter or Space pressed while it has focus. `onStart`\nreceives the starting event and may return a callback that runs when the press ends (the pointer is released or\ncancelled, or the key is released or the element loses focus). A press does not start while one is active on the\nelement. Returns the function that detaches the element: a press in progress is then dropped without its callback."
+          "description": "Starts a press on an element: a primary pointer down on it, or, unless `keyboard` is false, Enter or Space pressed while it has\nfocus. `onStart` receives the starting event and may return a callback that runs when the press ends (the pointer is released or\ncancelled, or the key is released or the element loses focus). A press does not start while one is active on the element. Returns\nthe function that detaches the element: a press in progress is then dropped without its callback."
         }
       ],
       "group": "define",
       "need": "/motion/emphasis",
       "tier": "essential"
+    },
+    "api-PressOptions": {
+      "id": "api-PressOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion",
+        "@udixio/motion/states"
+      ],
+      "name": "PressOptions",
+      "source": "packages/motion/src/press.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface PressOptions"
+      ],
+      "members": [
+        {
+          "name": "keyboard",
+          "type": "boolean",
+          "optional": true,
+          "readonly": true,
+          "default": "true",
+          "description": "Whether Enter and Space start a press on a focused element, as a primary pointer does; true by default."
+        }
+      ],
+      "description": "The options of `press`: whether the keyboard starts a press.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
     },
     "api-PressStart": {
       "id": "api-PressStart",
@@ -9815,6 +10096,26 @@
       ],
       "type": "(event: PointerEvent | KeyboardEvent,) => (() => void) | void",
       "description": "Calls back when an element is pressed by a primary pointer or by the keyboard, and when that press ends.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-pressTrigger": {
+      "id": "api-pressTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "pressTrigger",
+      "source": "packages/motion/src/triggers/press.ts",
+      "kind": "constant",
+      "signatures": [
+        "const pressTrigger: StateTrigger"
+      ],
+      "type": "StateTrigger",
+      "description": "The `press` state trigger (spec §3.2): the state is active from the start of a press on the element until the press ends. The press\nstarts with a primary pointer down, and on an HTML element also with Enter or Space while it has focus. It says what is true and\nnothing more: a press on a leaving element is remembered by the engine's state binder (spec §3.5).",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -10395,29 +10696,29 @@
       "source": "packages/motion/src/attachment.ts",
       "kind": "function",
       "signatures": [
-        "registerBuiltInTrigger(name: 'hover' | 'press' | 'scroll', bind: Binder): void"
+        "registerBuiltInTrigger(name: string, trigger: StateTrigger | DriverTrigger): void"
       ],
       "params": [
         {
           "name": "name",
-          "type": "'hover' | 'press' | 'scroll'",
+          "type": "string",
           "optional": false,
           "default": null,
           "description": "The built-in trigger."
         },
         {
-          "name": "bind",
-          "type": "Binder",
+          "name": "trigger",
+          "type": "StateTrigger | DriverTrigger",
           "optional": false,
           "default": null,
-          "description": "Its binder."
+          "description": "Its trigger: a state or a driver."
         }
       ],
       "returns": {
         "type": "void",
         "description": ""
       },
-      "description": "Registers the binder of a built-in trigger. An attachment that names the trigger binds once it is registered, and the attachments\nwaiting for it bind now.",
+      "description": "Registers a built-in trigger of the `states` or `drivers` entry: a state or a driver, bound by the binder of its contract as a defined\ntrigger is, at the level its name gives. The name must be one the model reserves for a built-in trigger, and no trigger of the app may be\ndefined under it. An attachment that names the trigger binds once it is registered, and the attachments waiting for it bind now.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -11491,6 +11792,26 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-ScrollAxis": {
+      "id": "api-ScrollAxis",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "ScrollAxis",
+      "source": "packages/motion/src/scroll-progress.ts",
+      "kind": "type",
+      "signatures": [
+        "type ScrollAxis = 'block' | 'inline'"
+      ],
+      "type": "'block' | 'inline'",
+      "description": "The axis a scroll runs along: `block` (vertical) by default, or `inline` (horizontal).",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-ScrollCommon": {
       "id": "api-ScrollCommon",
       "package": "@udixio/motion",
@@ -11528,6 +11849,58 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-scrollerOf": {
+      "id": "api-scrollerOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "scrollerOf",
+      "source": "packages/motion/src/scroll-geometry.ts",
+      "kind": "function",
+      "signatures": [
+        "scrollerOf(element: Element): Element | null"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        }
+      ],
+      "returns": {
+        "type": "Element | null",
+        "description": "The container, or null when the document scrolls the element."
+      },
+      "description": "The nearest scroll container of an element: the nearest ancestor whose overflow is not `visible` or `clip` on either axis. The page's\nown scroller is the document, so the search stops at `body`.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ScrollOffset": {
+      "id": "api-ScrollOffset",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "ScrollOffset",
+      "source": "packages/motion/src/scroll-ranges.ts",
+      "kind": "type",
+      "signatures": [
+        "type ScrollOffset = { readonly percent: number } | { readonly px: number }"
+      ],
+      "type": "{ readonly percent: number } | { readonly px: number }",
+      "description": "One end of a scroll range: a percentage of the scroll, or a length in px from its start.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-ScrollOptions": {
       "id": "api-ScrollOptions",
       "package": "@udixio/motion",
@@ -11542,6 +11915,123 @@
       ],
       "type": "ScrollCommon & (| { track?: 'element'; range?: ViewRangeName | readonly [string, string] } | { track: 'container'; range?: 'scroll' | readonly [string, string] })",
       "description": "The options of the scroll trigger: over the element's view, by default; over a container's scroll with `track: 'container'`.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-scrollPositionOf": {
+      "id": "api-scrollPositionOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "scrollPositionOf",
+      "source": "packages/motion/src/scroll-geometry.ts",
+      "kind": "function",
+      "signatures": [
+        "scrollPositionOf(container: Element, axis: ScrollAxis): { readonly position: number; readonly room: number }"
+      ],
+      "params": [
+        {
+          "name": "container",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The scroller."
+        },
+        {
+          "name": "axis",
+          "type": "ScrollAxis",
+          "optional": false,
+          "default": null,
+          "description": "The axis."
+        }
+      ],
+      "returns": {
+        "type": "{ readonly position: number; readonly room: number }",
+        "description": "The position and the room, in px."
+      },
+      "description": "The scroll position of a container along an axis, and the room it can scroll. A right-to-left inline scroll is negative: its position\nis its magnitude.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-scrollRangeProgress": {
+      "id": "api-scrollRangeProgress",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "scrollRangeProgress",
+      "source": "packages/motion/src/scroll-ranges.ts",
+      "kind": "function",
+      "signatures": [
+        "scrollRangeProgress(position: number, room: number, range: readonly [ScrollOffset, ScrollOffset]): number"
+      ],
+      "params": [
+        {
+          "name": "position",
+          "type": "number",
+          "optional": false,
+          "default": null,
+          "description": "The scroll offset, in px along the axis."
+        },
+        {
+          "name": "room",
+          "type": "number",
+          "optional": false,
+          "default": null,
+          "description": "The scrollable length, in px."
+        },
+        {
+          "name": "range",
+          "type": "readonly [ScrollOffset, ScrollOffset]",
+          "optional": false,
+          "default": null,
+          "description": "The start and the end of the range."
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "The progress."
+      },
+      "description": "The progress of a scroll position through a scroll range, from 0 to 1 and clamped. A percentage is of the room.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-scrollRangeText": {
+      "id": "api-scrollRangeText",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "scrollRangeText",
+      "source": "packages/motion/src/scroll-ranges.ts",
+      "kind": "function",
+      "signatures": [
+        "scrollRangeText(range: readonly [ScrollOffset, ScrollOffset]): readonly [string, string]"
+      ],
+      "params": [
+        {
+          "name": "range",
+          "type": "readonly [ScrollOffset, ScrollOffset]",
+          "optional": false,
+          "default": null,
+          "description": "The start and the end of the range."
+        }
+      ],
+      "returns": {
+        "type": "readonly [string, string]",
+        "description": "The start and the end, as text."
+      },
+      "description": "The two ends of a scroll range as the animation range of a native scroll timeline takes them: a percentage of the scroll, or a length.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -11566,6 +12056,26 @@
       "examples": [],
       "group": "scroll-pages",
       "need": "/motion/scrub",
+      "tier": "advanced"
+    },
+    "api-scrollTrigger": {
+      "id": "api-scrollTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "scrollTrigger",
+      "source": "packages/motion/src/triggers/scroll.ts",
+      "kind": "constant",
+      "signatures": [
+        "const scrollTrigger: DriverTrigger<ScrollOptions>"
+      ],
+      "type": "DriverTrigger<ScrollOptions>",
+      "description": "The scroll trigger: the progress of a scroll over an element's view (`track: 'element'`, the default), or over a container's scroll\n(`track: 'container'`). The progress runs from 0 to 1 over the range, in the direction of the scroll.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-sequence": {
@@ -11982,22 +12492,22 @@
       "source": "packages/motion/src/player.ts",
       "kind": "function",
       "signatures": [
-        "setStateTween(tween: StateTween): void"
+        "setStateTween(tween: StateTween | undefined): void"
       ],
       "params": [
         {
           "name": "tween",
-          "type": "StateTween",
+          "type": "StateTween | undefined",
           "optional": false,
           "default": null,
-          "description": "The tween that plays a state."
+          "description": "The tween that plays a state, or undefined."
         }
       ],
       "returns": {
         "type": "void",
         "description": ""
       },
-      "description": "Replaces the state tween: the function every state's transition goes through.",
+      "description": "Replaces the state tween: the function every state's transition goes through. `undefined` restores the registry's own path, which\nplays a state with WAAPI.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -14983,6 +15493,173 @@
       "need": "/motion/reveal",
       "tier": "advanced"
     },
+    "api-viewGeometry": {
+      "id": "api-viewGeometry",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "viewGeometry",
+      "source": "packages/motion/src/scroll-geometry.ts",
+      "kind": "function",
+      "signatures": [
+        "viewGeometry(element: Element, scroller: Element | null, axis: ScrollAxis): ViewGeometry"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The subject."
+        },
+        {
+          "name": "scroller",
+          "type": "Element | null",
+          "optional": false,
+          "default": null,
+          "description": "Its scroll container, or null for the document."
+        },
+        {
+          "name": "axis",
+          "type": "ScrollAxis",
+          "optional": false,
+          "default": null,
+          "description": "The axis."
+        }
+      ],
+      "returns": {
+        "type": "ViewGeometry",
+        "description": "The geometry, in px."
+      },
+      "description": "Where an element is in the view of its scroller, along an axis: its start edge against the scrollport's start edge, its size, and the\nscrollport's size. On a right-to-left inline axis the start edge is the right one.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ViewGeometry": {
+      "id": "api-ViewGeometry",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "ViewGeometry",
+      "source": "packages/motion/src/scroll-ranges.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ViewGeometry"
+      ],
+      "members": [
+        {
+          "name": "start",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The subject's start edge, relative to the scrollport's start edge: positive while the subject starts below it."
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The subject's size along the axis."
+        },
+        {
+          "name": "viewport",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The scrollport's size along the axis."
+        }
+      ],
+      "description": "Where a subject is in its scrollport, along the axis, in px.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ViewOffset": {
+      "id": "api-ViewOffset",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "ViewOffset",
+      "source": "packages/motion/src/scroll-ranges.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ViewOffset"
+      ],
+      "members": [
+        {
+          "name": "name",
+          "type": "ViewRangeName",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "percent",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "One end of a view range: a range name, at a percentage of that range.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-viewProgress": {
+      "id": "api-viewProgress",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "viewProgress",
+      "source": "packages/motion/src/scroll-ranges.ts",
+      "kind": "function",
+      "signatures": [
+        "viewProgress(geometry: ViewGeometry, range: readonly [ViewOffset, ViewOffset]): number"
+      ],
+      "params": [
+        {
+          "name": "geometry",
+          "type": "ViewGeometry",
+          "optional": false,
+          "default": null,
+          "description": "Where the subject is, in px along the axis."
+        },
+        {
+          "name": "range",
+          "type": "readonly [ViewOffset, ViewOffset]",
+          "optional": false,
+          "default": null,
+          "description": "The start and the end of the range."
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "The progress."
+      },
+      "description": "The progress of a subject through a view range, from 0 to 1 and clamped: 0 where the range starts and 1 where it ends. The progress\nrises as the scroll goes on, when the subject's start edge moves from the scrollport's end towards its start.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-ViewRangeName": {
       "id": "api-ViewRangeName",
       "package": "@udixio/motion",
@@ -14997,6 +15674,38 @@
       ],
       "type": "'cover' | 'contain' | 'entry' | 'exit' | 'entry-crossing' | 'exit-crossing'",
       "description": "A view range: where the element is in the view, by name.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-viewRangeText": {
+      "id": "api-viewRangeText",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "viewRangeText",
+      "source": "packages/motion/src/scroll-ranges.ts",
+      "kind": "function",
+      "signatures": [
+        "viewRangeText(range: readonly [ViewOffset, ViewOffset]): readonly [string, string]"
+      ],
+      "params": [
+        {
+          "name": "range",
+          "type": "readonly [ViewOffset, ViewOffset]",
+          "optional": false,
+          "default": null,
+          "description": "The start and the end of the range."
+        }
+      ],
+      "returns": {
+        "type": "readonly [string, string]",
+        "description": "The start and the end, as text."
+      },
+      "description": "The two ends of a view range as the animation range of a native view timeline takes them: a name with its percentage (`cover 0%`).",
       "tags": {},
       "examples": [],
       "group": "model",
