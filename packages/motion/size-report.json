@@ -2,11 +2,11 @@
   "generatedBy": "scripts/size-report.mjs",
   "node": "v24.21.0",
   "entries": {
-    "core": 24987,
-    "engine": 15754,
+    "core": 25002,
+    "engine": 15779,
     "states": 826,
     "drivers": 2623,
-    "core-new": 25863,
+    "core-new": 25878,
     "layout": 13699,
     "value": 9812,
     "sequence": 13918,
@@ -24,7 +24,7 @@
     "waapi": 1095,
     "animejs": 14191,
     "testing": 1542,
-    "scope": 2979
+    "scope": 3013
   },
   "adapters": {
     "react": 4204,
