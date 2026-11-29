@@ -28,6 +28,8 @@ const FACT_CSS = [
   '.fact-s10-all { transition: all 200ms; }',
   '.fact-s10-translate { transition: translate 200ms; }',
   '.fact-s10-rest-c { translate: -50% 0px; }',
+  '.fact-add-a { translate: 0px 0px; scale: 1; rotate: 0deg; opacity: 0.2; }',
+  '.fact-add-b { translate: 100px 0px; scale: 2; rotate: 90deg; opacity: 0.6; }',
 ].join('\n');
 
 /** The four axis custom properties of the split (spec section 4.2). */
@@ -667,6 +669,215 @@ describe('S 7/10 composite add (no pass or fail)', () => {
       translate: read(percent, 'translate'),
     });
     record('S 7/10', 'add: scale 1.5 on 2', { scale: read(scaled, 'scale') });
+  });
+});
+
+/** The tolerance of an angle, in degrees. */
+const ANGLE_TOLERANCE = 0.5;
+
+/**
+ * One of the four properties of a state's spring: its offset, held at progress 0 and neutral at progress 1, added by composite add, and a
+ * rest that a lower animation or a class moves from `rest[0]` to `rest[1]`.
+ */
+interface AddCase {
+  readonly property: string;
+  readonly held: readonly [string, string];
+  readonly rest: readonly [string, string];
+  readonly tolerance: number;
+  /** The number a computed value of the property is. */
+  readonly component: (value: string) => number;
+  /** The value shown over an underlying value `under` at `progress`: the offset added, or multiplied for a scale. */
+  readonly shown: (under: number, progress: number) => number;
+  /**
+   * The offset an engine shows over a moving underlying, by engine, at `progress` of the offset and `lower` of the underlying's
+   * animation. Recorded per engine as measured (spec §9.2, point 4): an engine that adds as the others do has no entry here.
+   */
+  readonly movingReading?: Partial<
+    Record<string, (progress: number, lower: number) => number>
+  >;
+}
+
+const ADD_CASES: readonly AddCase[] = [
+  {
+    property: 'translate',
+    held: ['-12px 0px', '0px 0px'],
+    rest: ['0px 0px', '100px 0px'],
+    tolerance: TRANSLATE_TOLERANCE,
+    component: (value) => translateOf(value)[0],
+    shown: (under, progress) => under - 12 * (1 - progress),
+  },
+  {
+    property: 'scale',
+    held: ['0.8', '1'],
+    rest: ['1', '2'],
+    tolerance: SCALE_TOLERANCE,
+    component: (value) => scaleOf(value)[0],
+    shown: (under, progress) => under * (0.8 + 0.2 * progress),
+  },
+  {
+    property: 'rotate',
+    held: ['30deg', '0deg'],
+    rest: ['0deg', '90deg'],
+    tolerance: ANGLE_TOLERANCE,
+    component: (value) => (value === 'none' ? 0 : parseFloat(value)),
+    shown: (under, progress) => under + 30 * (1 - progress),
+    // Chromium multiplies the offset by what is left of the moving underlying's progress: 11.25 for 67.5 at 0.5 and 0.25.
+    movingReading: {
+      chromium: (progress, lower) => (1 - lower) * 30 * (1 - progress),
+    },
+  },
+  {
+    property: 'opacity',
+    held: ['0.3', '0'],
+    rest: ['0.2', '0.6'],
+    tolerance: SCALE_TOLERANCE,
+    component: (value) => parseFloat(value),
+    shown: (under, progress) => under + 0.3 * (1 - progress),
+  },
+];
+
+/**
+ * The value an engine reads for an opacity offset of -0.3 added to 0.5, as measured: Chromium keeps the offset, Firefox and WebKit clamp it
+ * to zero before the sum (spec §9.2, point 4). A recorded fact: an engine that changes it is seen.
+ */
+const NEGATIVE_OPACITY_READING: Readonly<Record<string, number>> = {
+  chromium: 0.2,
+  firefox: 0.5,
+  webkit: 0.5,
+};
+
+describe('S 11/11 composite add of a state offset, on the four properties of a state', () => {
+  // The underlying value is read on a control element that carries the same rest and no offset: reading the element itself would mean
+  // removing its effect, which this file does not do for the add cases.
+  it.each(ADD_CASES)(
+    '$property: over a sought lower animation, the value is the rest with the offset (S 3/10 (a))',
+    (c) => {
+      const element = box();
+      const control = box();
+      const lower = element.animate(
+        [{ [c.property]: c.rest[0] }, { [c.property]: c.rest[1] }],
+        { duration: 1000, easing: 'linear', fill: 'both' },
+      );
+      const lowerControl = control.animate(
+        [{ [c.property]: c.rest[0] }, { [c.property]: c.rest[1] }],
+        { duration: 1000, easing: 'linear', fill: 'both' },
+      );
+      const hold = element.animate(
+        [{ [c.property]: c.held[0] }, { [c.property]: c.held[1] }],
+        { duration: 1000, easing: 'linear', fill: 'both', composite: 'add' },
+      );
+      lower.pause();
+      lowerControl.pause();
+      hold.pause();
+      const reading = c.movingReading?.[engine()];
+      const rows = MIX_STEPS.map((step) => {
+        lower.currentTime = step.lower;
+        lowerControl.currentTime = step.lower;
+        hold.currentTime = step.hold;
+        const progress = step.hold / 1000;
+        const under = c.component(read(control, c.property));
+        const value = c.component(read(element, c.property));
+        const expected =
+          reading === undefined
+            ? c.shown(under, progress)
+            : reading(progress, step.lower / 1000);
+        return {
+          progress,
+          under: round(under),
+          value: round(value),
+          expected: round(expected),
+        };
+      });
+      record(
+        'S 11/11',
+        '(a) ' + c.property + ': add above a sought lower animation',
+        { rows },
+      );
+      for (const row of rows)
+        expect(
+          Math.abs(row.value - row.expected),
+          c.property + ' at progress ' + row.progress,
+        ).toBeLessThanOrEqual(c.tolerance);
+      expect(
+        new Set(rows.map((row) => row.under)).size,
+        'the underlying value moves',
+      ).toBeGreaterThan(1);
+      hold.cancel();
+      lower.cancel();
+      lowerControl.cancel();
+    },
+  );
+
+  it.each(ADD_CASES)(
+    '$property: a rest that a class changes at progress 0.5 is followed within two frames (S 3/10 (c))',
+    async (c) => {
+      const element = box('fact-add-a');
+      const control = box('fact-add-a');
+      const hold = element.animate(
+        [{ [c.property]: c.held[0] }, { [c.property]: c.held[1] }],
+        { duration: 1000, easing: 'linear', fill: 'both', composite: 'add' },
+      );
+      hold.pause();
+      hold.currentTime = 500;
+      const readNow = () => ({
+        under: c.component(read(control, c.property)),
+        value: c.component(read(element, c.property)),
+      });
+      const before = readNow();
+      element.className = 'fact-add-b';
+      control.className = 'fact-add-b';
+      // The task of the change: an engine may still show the old rest here, so the test accepts the old one or the new one.
+      const same = readNow();
+      for (let frame = 0; frame < 2; frame++) await nextFrame();
+      const later = readNow();
+      hold.currentTime = 1000;
+      const end = readNow();
+      hold.cancel();
+      record(
+        'S 11/11',
+        '(c) ' + c.property + ': add above a rest that a class changes',
+        {
+          before: { under: round(before.under), value: round(before.value) },
+          same: { under: round(same.under), value: round(same.value) },
+          later: { under: round(later.under), value: round(later.value) },
+          end: { under: round(end.under), value: round(end.value) },
+        },
+      );
+      const shownBefore = c.shown(before.under, 0.5);
+      expect(Math.abs(before.value - shownBefore)).toBeLessThanOrEqual(
+        c.tolerance,
+      );
+      expect(
+        Math.abs(same.value - shownBefore) <= c.tolerance ||
+          Math.abs(same.value - c.shown(same.under, 0.5)) <= c.tolerance,
+        'the task of the change shows the old rest or the new one',
+      ).toBe(true);
+      expect(
+        Math.abs(later.value - c.shown(later.under, 0.5)),
+      ).toBeLessThanOrEqual(c.tolerance);
+      expect(Math.abs(end.value - c.shown(end.under, 1))).toBeLessThanOrEqual(
+        c.tolerance,
+      );
+    },
+  );
+
+  it('records and checks, per engine, how an opacity offset below zero reads (spec §9.2, point 4)', () => {
+    const element = box();
+    element.style.opacity = '0.5';
+    const hold = element.animate([{ opacity: '-0.3' }, { opacity: '-0.3' }], {
+      duration: 1000,
+      fill: 'forwards',
+      composite: 'add',
+    });
+    hold.finish();
+    const value = parseFloat(read(element, 'opacity'));
+    record('S 11/11', 'opacity: a keyframe of -0.3 added to 0.5', {
+      value: round(value),
+    });
+    expect(
+      Math.abs(value - NEGATIVE_OPACITY_READING[engine()]),
+      'the engine reads the offset as measured',
+    ).toBeLessThanOrEqual(SCALE_TOLERANCE);
   });
 });
 
