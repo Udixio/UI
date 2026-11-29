@@ -60,17 +60,21 @@ interface WatchedLoads {
  * first requests that match a pattern (or all of them), as a lost network does, and lets the others through.
  */
 function moduleLoadCommands() {
+  // By session and pattern: the files of a run share these commands, and the files that run at once each have their own page.
   const watched = new Map<string, WatchedLoads>();
-  const stop = async (page: Page, pattern: string) => {
-    const watch = watched.get(pattern);
+  const keyOf = (sessionId: string, pattern: string) =>
+    sessionId + ':' + pattern;
+  const stop = async (page: Page, sessionId: string, pattern: string) => {
+    const key = keyOf(sessionId, pattern);
+    const watch = watched.get(key);
     if (watch === undefined) return;
-    watched.delete(pattern);
+    watched.delete(key);
     await page.unroute(watch.url, watch.handler);
   };
   const watchModuleLoads: BrowserCommand<
     [pattern: string, failFirst: number | 'all']
-  > = async ({ page }, pattern, failFirst) => {
-    await stop(page, pattern);
+  > = async ({ page, sessionId }, pattern, failFirst) => {
+    await stop(page, sessionId, pattern);
     const url = new RegExp(pattern);
     const watch: WatchedLoads = {
       url,
@@ -84,17 +88,17 @@ function moduleLoadCommands() {
         } else await route.fallback();
       },
     };
-    watched.set(pattern, watch);
+    watched.set(keyOf(sessionId, pattern), watch);
     await page.route(url, watch.handler);
   };
   const moduleLoadRequests: BrowserCommand<[pattern: string]> = (
-    _context,
+    { sessionId },
     pattern,
-  ) => watched.get(pattern)?.requests ?? 0;
+  ) => watched.get(keyOf(sessionId, pattern))?.requests ?? 0;
   const restoreModuleLoads: BrowserCommand<[pattern: string]> = (
-    { page },
+    { page, sessionId },
     pattern,
-  ) => stop(page, pattern);
+  ) => stop(page, sessionId, pattern);
   return { watchModuleLoads, moduleLoadRequests, restoreModuleLoads };
 }
 
