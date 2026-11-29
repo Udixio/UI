@@ -495,6 +495,7 @@
         "parseAxisBase",
         "planTiming",
         "playPlan",
+        "presenceTrigger",
         "propertyOf",
         "readAxisBase",
         "readMotion",
@@ -1128,6 +1129,7 @@
         {
           "title": "Presence state",
           "symbols": [
+            "api-presenceTrigger",
             "api-PresenceOptions",
             "api-PresencePhase",
             "api-presencePhaseOf",
@@ -9578,6 +9580,38 @@
       "need": "/motion/presence",
       "tier": "advanced"
     },
+    "api-presenceTrigger": {
+      "id": "api-presenceTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "presenceTrigger",
+      "source": "packages/motion/src/triggers/presence.ts",
+      "kind": "function",
+      "signatures": [
+        "presenceTrigger(first: TriggerRuntime): TriggerBinding"
+      ],
+      "params": [
+        {
+          "name": "first",
+          "type": "TriggerRuntime",
+          "optional": false,
+          "default": null,
+          "description": "The runtime the trigger is bound with."
+        }
+      ],
+      "returns": {
+        "type": "TriggerBinding",
+        "description": "The binding: `setPresent` shows and hides the element; `release` and `detach` remove the presence, with no exit."
+      },
+      "description": "The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An\nexit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`\nattribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-press": {
       "id": "api-press",
       "package": "@udixio/motion",
@@ -13731,7 +13765,31 @@
           "optional": true,
           "readonly": true,
           "default": null,
-          "description": "The exit of a presence: its motion, or 'none'. Absent for the other triggers."
+          "description": "The exit of a presence: its motion, or 'none'; absent when it names none (the entry plays backwards), and for the other triggers."
+        },
+        {
+          "name": "present",
+          "type": "boolean",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Whether the attachment is present: true unless it was given `present: false`."
+        },
+        {
+          "name": "enterOnAttach",
+          "type": "boolean",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Whether an element attached present plays its entry: its `enterOnAttach` option, and false when it is content painted before it was attached."
+        },
+        {
+          "name": "owner",
+          "type": "Attachment",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The attachment that owns the claims of the trigger: `detach` ends them."
         },
         {
           "name": "option",

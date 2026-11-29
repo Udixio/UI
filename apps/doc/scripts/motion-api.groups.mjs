@@ -534,6 +534,7 @@ export const GROUPS = [
       {
         title: 'Presence state',
         symbols: {
+          presenceTrigger: null,
           PresenceOptions: null,
           PresencePhase: null,
           presencePhaseOf: null,
