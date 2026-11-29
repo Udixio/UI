@@ -31,13 +31,15 @@ export function watchInsertions(
 }
 
 /**
- * Whether a script inserted the element, or one of its ancestors, into a document that `watchInsertions` watches. It is false for
- * the page's own content, and for an element of a document that was never watched. The mutations not yet delivered are read first,
- * so that the answer holds in the task that inserted the element.
+ * Whether a script inserted the element, or one of its ancestors, into a document that `watchInsertions` watches. An element that is
+ * not connected has never been painted, so it counts as inserted: the observer cannot have seen it. It is false for the page's own
+ * content, and for a connected element of a document that was never watched. The mutations not yet delivered are read first, so
+ * that the answer holds in the task that inserted the element.
  * @param element - The element to check.
- * @returns True when a script inserted it.
+ * @returns True when a script inserted it, or it is not connected.
  */
 export function insertedByScript(element: Element): boolean {
+  if (!element.isConnected) return true;
   const doc = element.ownerDocument;
   const observer = observers.get(doc);
   if (observer === undefined) return false;

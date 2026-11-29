@@ -141,6 +141,13 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         expect(atNextFrame.mounted).toBeGreaterThan(0);
         // `settled: false` on the server element asks for the entry anyway.
         expect(atNextFrame.replayed).toBeGreaterThan(0);
+        // An element whose attachment ran while its subtree was detached was never painted: it plays its entry once connected.
+        await page.evaluate(() => (window as any).connectDetached());
+        expect(
+          await page.evaluate(
+            () => (window as any).detachedServer.getAnimations().length,
+          ),
+        ).toBeGreaterThan(0);
         // The settled server element stays without an animation after its frames.
         expect(
           await page.evaluate(

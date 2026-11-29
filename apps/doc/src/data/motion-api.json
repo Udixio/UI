@@ -6174,9 +6174,9 @@
       ],
       "returns": {
         "type": "boolean",
-        "description": "True when a script inserted it."
+        "description": "True when a script inserted it, or it is not connected."
       },
-      "description": "Whether a script inserted the element, or one of its ancestors, into a document that `watchInsertions` watches. It is false for\nthe page's own content, and for an element of a document that was never watched. The mutations not yet delivered are read first,\nso that the answer holds in the task that inserted the element.",
+      "description": "Whether a script inserted the element, or one of its ancestors, into a document that `watchInsertions` watches. An element that is\nnot connected has never been painted, so it counts as inserted: the observer cannot have seen it. It is false for the page's own\ncontent, and for a connected element of a document that was never watched. The mutations not yet delivered are read first, so\nthat the answer holds in the task that inserted the element.",
       "tags": {},
       "examples": [],
       "group": "tooling",

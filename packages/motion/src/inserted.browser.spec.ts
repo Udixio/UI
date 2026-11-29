@@ -52,6 +52,14 @@ describe('insertedByScript', () => {
     node.remove();
   });
 
+  it('an element that is not connected is inserted by script', () => {
+    watchInsertions();
+    const list = document.createElement('ul');
+    const item = document.createElement('li');
+    list.append(item);
+    expect(insertedByScript(item)).toBe(true);
+  });
+
   it('a descendant of an added node is inserted by script', () => {
     watchInsertions();
     const list = document.createElement('ul');
