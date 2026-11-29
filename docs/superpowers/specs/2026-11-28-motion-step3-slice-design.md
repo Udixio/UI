@@ -1871,9 +1871,13 @@ it), then `attachment.ts` (the review's list: the options view, the comparison h
     not one of the four lines of the sum: it is a helper of the Svelte adapter and no page of the new model loads it
     for the engine's sake.
   - **The core is at 25 002 B: two bytes above its 25 kB**, since the main entry exports `attachmentsOf` again
-    (§3.3). It is not accepted and not rounded: the fourth measure of the list above, the manifest's lists, is
-    applied now, before Task 22/35 adds its detection, and its gain is recorded. If it gives less than what Task
-    22/35 needs, the task stops as written above.
+    (§3.3), and **no lever is left**. The manifest's lists were tried in the fix round of Task 20/35 (`abf092f1`)
+    and gave 0 B (24 998 B before and after): the core reads `motionManifest` whole, so a smaller module beside it
+    removes nothing; the experiment was undone. Task 22/35 still adds the scanner's detection.
+  - **The core's figure is therefore the maintainer's** (§6.3). He has been asked, with questions 1 and 2 of §11,
+    to accept a core of up to 27 kB while both models coexist, back to 25 kB at the removal that ends step 5/8.
+    Until he answers, the `core` line is not raised by the planner or an implementer, the tasks that write in the
+    core record their bytes in the ledger, and nothing is cut from the spec's behaviour to hide them.
   - **An entry reaches the engine through `engineModule()`, never by importing one of its modules** [Design]. A
     static import of `attachment.js` from `driver-entry.ts` makes the build cut that module out of `dist/engine.js`
     into a chunk of its own, and the engine's line pays 0.72 kB for the same code in two files [Test: Task 18/35].
