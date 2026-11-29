@@ -349,8 +349,8 @@ type Trigger = EventTrigger | StateTrigger | DriverTrigger;
 function defineTrigger<N extends string>(name: N, trigger: Trigger): N;
 function resolveTrigger(name: string): Trigger | undefined;
 function onTriggerDefined(listener: (name: string) => void): () => void;
-/** The built-in triggers with their contract, level, options and default reduced form. */
-const BUILT_IN_TRIGGERS: Readonly<Record<string, TriggerFacts>>;
+/** The built-in triggers, `manual` included, with their contract, level, options and default reduced form. */
+const BUILT_IN_FACTS: Readonly<Record<BuiltInTrigger | 'manual', TriggerFacts>>;
 ```
 
 | Trigger                    | Contract         | Level                      | Options in the slice                                                    | Default reduced form                     | Module    |
