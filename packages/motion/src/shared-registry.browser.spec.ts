@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest';
+import { attach } from './attach.js';
+import { defineMotion } from './define-motion.js';
+import { loadEngine } from './feature-loader.js';
 import { createSharedRegistry } from './shared-registry.js';
+
+// The presence below is the new trigger, which needs the engine: it is loaded before the first case.
+await loadEngine();
+defineMotion('shared-present-fade', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 
 it('promotes the first eligible registration in token order, including repeated elements', () => {
   const registry = createSharedRegistry(document, false);
@@ -97,4 +104,49 @@ it('clears all registrations and makes old removal tokens harmless after reuse',
     remove();
     expect(registry.resolve('card')).toBeUndefined();
   } finally { element.remove(); }
+});
+
+it('a new presence that is leaving is not live: the registry resolves the other element until it is shown again', async () => {
+  const registry = createSharedRegistry(document, false);
+  const a = document.createElement('div');
+  const b = document.createElement('div');
+  document.body.append(a, b);
+  const attachment = attach(b, { presence: 'shared-present-fade' });
+  try {
+    const removeB = registry.register('card', b);
+    const removeA = registry.register('card', a);
+    expect(registry.resolve('card')).toBe(b);
+    const exit = attachment.setPresent(false);
+    expect(b.getAttribute('data-motion-phase')).toBe('exit');
+    expect(registry.resolve('card')).toBe(a);
+    expect(await attachment.setPresent(true)).toBe('finished');
+    expect(registry.resolve('card')).toBe(b);
+    expect(await exit).toBe('cancelled');
+    removeA();
+    removeB();
+  } finally {
+    attachment.detach();
+    a.remove();
+    b.remove();
+  }
+});
+
+it('an authored data-motion-presence that names a trigger is not a presence mark: the element stays live', () => {
+  const registry = createSharedRegistry(document, false);
+  const a = document.createElement('div');
+  const b = document.createElement('div');
+  document.body.append(a, b);
+  try {
+    const removeA = registry.register('card', a);
+    const removeB = registry.register('card', b);
+    b.dataset.motionPresence = 'rise';
+    expect(registry.resolve('card')).toBe(a);
+    a.remove();
+    expect(registry.resolve('card')).toBe(b);
+    removeA();
+    removeB();
+  } finally {
+    a.remove();
+    b.remove();
+  }
 });

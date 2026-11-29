@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { getMotion, motion, motionWhenDefined, type DeferredMotion, type MotionBinding } from './bind.js';
 import type { MotionHandle } from './contract.js';
 import { fade, reflow } from './presets.js';
+import { attach, type Attachment } from './attach.js';
+import { loadEngine } from './feature-loader.js';
 import { defineMotion } from './define-motion.js';
 import { springOffset, springVelocity } from './spring.js';
 import { springParams } from './tokens.js';
@@ -9,6 +11,7 @@ import { loadLayoutEngine } from './layout-loader.js';
 
 // Every test here binds a layout motion and expects it to follow at once: the engine is loaded before the first test.
 await loadLayoutEngine();
+await loadEngine();
 
 type Rect = { left: number; top: number; width: number; height: number };
 
@@ -48,6 +51,9 @@ let host: HTMLElement;
 let style: HTMLStyleElement;
 let bindings: MotionBinding[];
 let deferreds: DeferredMotion[];
+const attached: Attachment[] = [];
+
+defineMotion('layout-present-fade', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 
 /** Build the test markup in a host with its own stylesheet. */
 function page(stylesheet: string, markup: string): void {
@@ -79,6 +85,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const attachment of attached.splice(0)) attachment.detach();
   for (const deferred of deferreds) deferred.destroy();
   for (const binding of bindings) binding.destroy();
   host.remove();
@@ -1256,4 +1263,58 @@ it('holds the overflow anchoring of the page while a flight runs, and gives it b
   expect(window.scrollY).toBe(before);
   await moving(binding).finished;
   expect(document.documentElement.style.overflowAnchor).toBe('');
+});
+
+/** A presence attached with the new trigger, present: the test takes its exit with `setPresent(false)`. */
+function presenceOf(element: HTMLElement): Attachment {
+  const attachment = attach(element, { presence: 'layout-present-fade' });
+  attached.push(attachment);
+  return attachment;
+}
+
+it('a new presence that is leaving is busy for the layout, as a legacy exit is: a container change gives it no move', async () => {
+  page(css() + stackCss, stackMarkup);
+  const stack = byId('stack');
+  const layoutA = bindTo(byId('a'));
+  const b = byId('b');
+  const layoutB = bindTo(b);
+  const exit = presenceOf(b).setPresent(false);
+  const layoutC = bindTo(byId('c'));
+  stack.classList.add('end');
+  await Promise.resolve();
+  expect(b.getAttribute('data-motion-phase')).toBe('exit');
+  expect(layoutA.handle).not.toBeNull();
+  expect(layoutC.handle).not.toBeNull();
+  expect(layoutB.handle).toBeNull();
+  expect(b.getAnimations().some(isMove)).toBe(false);
+  const moves = [moving(layoutA).finished, moving(layoutC).finished];
+  expect(await Promise.all([exit, ...moves])).toEqual(['finished', 'finished', 'finished']);
+  expectNear(local(byId('a'), stack), { left: 0, top: 80, width: 50, height: 40 }, 0.5);
+  expectNear(local(byId('c'), stack), { left: 0, top: 160, width: 50, height: 40 }, 0.5);
+});
+
+it('an authored data-motion-presence that names a trigger is not a presence mark: a container change moves the element', async () => {
+  page(css() + stackCss, stackMarkup);
+  const stack = byId('stack');
+  const b = byId('b');
+  b.dataset.motionPresence = 'rise';
+  const layoutB = bindTo(b);
+  stack.classList.add('end');
+  await Promise.resolve();
+  expect(layoutB.handle).not.toBeNull();
+  await moving(layoutB).finished;
+  expectNear(local(b, stack), { left: 0, top: 120, width: 50, height: 40 }, 0.5);
+});
+
+it('a hidden change on an element in a presence is announced by the presence: the layout does not flush for it', async () => {
+  page(css() + stackCss, stackMarkup);
+  const layoutC = bindTo(byId('c'));
+  presenceOf(byId('b')).setPresent(false);
+  byId('b').hidden = true;
+  await Promise.resolve();
+  expect(layoutC.handle).toBeNull();
+  // The control: a hidden change on an element with no presence moves its neighbours at once.
+  byId('a').hidden = true;
+  await Promise.resolve();
+  expect(layoutC.handle).not.toBeNull();
 });
