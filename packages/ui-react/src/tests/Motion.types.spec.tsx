@@ -1,3 +1,4 @@
+import { createRef, type ComponentProps } from 'react';
 import {
   AnchorPositioner,
   Divider,
@@ -69,9 +70,94 @@ function typeChecks() {
   // @ts-expect-error the object form takes its triggers in one argument
   const misplaced = useMotion({ presence: 'rise' }, { present: true });
 
-  // T6: a native attribute of each component still passes through `as`, with a trigger present.
+  // T6: a native attribute of each component still passes through `as`, with a trigger present. A component that requires props
+  // is given them as a typed object of the props it requires (`Pick` of its `ComponentProps`): a spread of all its props would
+  // bring its own `step`, which `Motion` owns, and the case would not compile for another reason.
+  const anchorPositionerProps: Pick<
+    ComponentProps<typeof AnchorPositioner>,
+    'anchorRef' | 'children'
+  > = {
+    anchorRef: createRef<HTMLElement>(),
+    children: 'anchored',
+  };
+  const contextMenuProps: Pick<
+    ComponentProps<typeof ContextMenu>,
+    'trigger'
+  > = {
+    trigger: <span>Open</span>,
+  };
+  const fabMenuProps: Pick<
+    ComponentProps<typeof FabMenu>,
+    'label' | 'icon' | 'actions'
+  > = {
+    label: 'Actions',
+    icon: 'add',
+    actions: [],
+  };
+  const fabProps: Pick<ComponentProps<typeof Fab>, 'label' | 'icon'> = {
+    label: 'Add',
+    icon: 'add',
+  };
+  const iconButtonProps: Pick<
+    ComponentProps<typeof IconButton>,
+    'label' | 'icon'
+  > = {
+    label: 'Close',
+    icon: 'close',
+  };
+  const menuHeadlineProps: Pick<
+    ComponentProps<typeof MenuHeadline>,
+    'label'
+  > = {
+    label: 'Headline',
+  };
+  const snackbarProps: Pick<ComponentProps<typeof Snackbar>, 'message'> = {
+    message: 'Saved',
+  };
+  const menuSubmenuProps: Pick<ComponentProps<typeof MenuSubmenu>, 'label'> = {
+    label: 'Submenu',
+  };
+  const navigationRailItemProps: Pick<
+    ComponentProps<typeof NavigationRailItem>,
+    'icon' | 'iconSelected'
+  > = {
+    icon: 'home',
+    iconSelected: 'home',
+  };
+  const navigationRailSectionProps: Pick<
+    ComponentProps<typeof NavigationRailSection>,
+    'label' | 'isExtended'
+  > = {
+    label: 'Section',
+    isExtended: true,
+  };
+  const searchProps: Pick<ComponentProps<typeof Search>, 'label'> = {
+    label: 'Search',
+  };
+  const splitButtonProps: Pick<
+    ComponentProps<typeof SplitButton>,
+    'actions' | 'menuLabel'
+  > = {
+    actions: [],
+    menuLabel: 'More',
+  };
+  const stateLayerProps: Pick<
+    ComponentProps<typeof StateLayer>,
+    'colorName'
+  > = {
+    colorName: 'primary',
+  };
+  const textFieldProps: Pick<ComponentProps<typeof TextField>, 'label'> = {
+    label: 'Name',
+  };
+
   const t6AnchorPositioner = (
-    <Motion as={AnchorPositioner} className="case" hover="lift" />
+    <Motion
+      as={AnchorPositioner}
+      className="case"
+      {...anchorPositionerProps}
+      hover="lift"
+    />
   );
   const t6Divider = <Motion as={Divider} className="case" hover="lift" />;
   const t6Chip = <Motion as={Chip} className="case" hover="lift" />;
@@ -87,19 +173,40 @@ function typeChecks() {
     <Motion as={CarouselItem} className="case" hover="lift" />
   );
   const t6Checkbox = <Motion as={Checkbox} className="case" hover="lift" />;
-  const t6FabMenu = <Motion as={FabMenu} className="case" hover="lift" />;
+  const t6FabMenu = (
+    <Motion as={FabMenu} className="case" {...fabMenuProps} hover="lift" />
+  );
   const t6Carousel = <Motion as={Carousel} className="case" hover="lift" />;
-  const t6Fab = <Motion as={Fab} className="case" hover="lift" />;
-  const t6IconButton = <Motion as={IconButton} className="case" hover="lift" />;
+  const t6Fab = <Motion as={Fab} className="case" {...fabProps} hover="lift" />;
+  const t6IconButton = (
+    <Motion
+      as={IconButton}
+      className="case"
+      {...iconButtonProps}
+      hover="lift"
+    />
+  );
   const t6MenuGroup = <Motion as={MenuGroup} className="case" hover="lift" />;
   const t6MenuHeadline = (
-    <Motion as={MenuHeadline} className="case" hover="lift" />
+    <Motion
+      as={MenuHeadline}
+      className="case"
+      {...menuHeadlineProps}
+      hover="lift"
+    />
   );
   const t6MenuItem = <Motion as={MenuItem} className="case" hover="lift" />;
-  const t6Snackbar = <Motion as={Snackbar} className="case" hover="lift" />;
+  const t6Snackbar = (
+    <Motion as={Snackbar} className="case" {...snackbarProps} hover="lift" />
+  );
   const t6Toolbar = <Motion as={Toolbar} className="case" hover="lift" />;
   const t6ContextMenu = (
-    <Motion as={ContextMenu} className="case" hover="lift" />
+    <Motion
+      as={ContextMenu}
+      className="case"
+      {...contextMenuProps}
+      hover="lift"
+    />
   );
   const t6DatePicker = <Motion as={DatePicker} className="case" hover="lift" />;
   const t6ProgressIndicator = (
@@ -108,27 +215,98 @@ function typeChecks() {
   const t6SideSheet = <Motion as={SideSheet} className="case" hover="lift" />;
   const t6Slider = <Motion as={Slider} className="case" hover="lift" />;
   const t6SplitButton = (
-    <Motion as={SplitButton} className="case" hover="lift" />
+    <Motion
+      as={SplitButton}
+      className="case"
+      {...splitButtonProps}
+      hover="lift"
+    />
   );
   const t6MenuSubmenu = (
-    <Motion as={MenuSubmenu} className="case" hover="lift" />
+    <Motion
+      as={MenuSubmenu}
+      className="case"
+      {...menuSubmenuProps}
+      hover="lift"
+    />
   );
   const t6NavigationRailItem = (
-    <Motion as={NavigationRailItem} className="case" hover="lift" />
+    <Motion
+      as={NavigationRailItem}
+      className="case"
+      {...navigationRailItemProps}
+      hover="lift"
+    />
   );
   const t6NavigationRailSection = (
-    <Motion as={NavigationRailSection} className="case" hover="lift" />
+    <Motion
+      as={NavigationRailSection}
+      {...navigationRailSectionProps}
+      hover="lift"
+    />
   );
-  const t6Search = <Motion as={Search} className="case" hover="lift" />;
+  const t6Search = (
+    <Motion as={Search} className="case" {...searchProps} hover="lift" />
+  );
   const t6Tabs = <Motion as={Tabs} className="case" hover="lift" />;
   const t6TabPanel = <Motion as={TabPanel} className="case" hover="lift" />;
   const t6TabGroup = <Motion as={TabGroup} className="case" hover="lift" />;
-  const t6StateLayer = <Motion as={StateLayer} className="case" hover="lift" />;
-  const t6TextField = <Motion as={TextField} className="case" hover="lift" />;
+  const t6StateLayer = (
+    <Motion
+      as={StateLayer}
+      className="case"
+      {...stateLayerProps}
+      hover="lift"
+    />
+  );
+  const t6TextField = (
+    <Motion as={TextField} className="case" {...textFieldProps} hover="lift" />
+  );
   const t6Card = <Motion as={Card} className="case" hover="lift" />;
   const t6Chips = <Motion as={Chips} className="case" hover="lift" />;
   const t6Tab = <Motion as={Tab} className="case" hover="lift" />;
   const t6Tooltip = <Motion as={Tooltip} className="case" hover="lift" />;
+  const t6Cases = [
+    t6AnchorPositioner,
+    t6Divider,
+    t6Chip,
+    t6NavigationRail,
+    t6TabPanels,
+    t6Menu,
+    t6Badge,
+    t6Switch,
+    t6Button,
+    t6CarouselItem,
+    t6Checkbox,
+    t6FabMenu,
+    t6Carousel,
+    t6Fab,
+    t6IconButton,
+    t6MenuGroup,
+    t6MenuHeadline,
+    t6MenuItem,
+    t6Snackbar,
+    t6Toolbar,
+    t6ContextMenu,
+    t6DatePicker,
+    t6ProgressIndicator,
+    t6SideSheet,
+    t6Slider,
+    t6SplitButton,
+    t6MenuSubmenu,
+    t6NavigationRailItem,
+    t6NavigationRailSection,
+    t6Search,
+    t6Tabs,
+    t6TabPanel,
+    t6TabGroup,
+    t6StateLayer,
+    t6TextField,
+    t6Card,
+    t6Chips,
+    t6Tab,
+    t6Tooltip,
+  ];
 
   return [
     hover,
@@ -144,6 +322,7 @@ function typeChecks() {
     objectBinding,
     source,
     misplaced,
+    t6Cases,
   ];
 }
 

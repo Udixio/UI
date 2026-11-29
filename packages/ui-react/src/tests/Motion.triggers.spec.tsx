@@ -1,15 +1,28 @@
-import { forwardRef, StrictMode, useState } from 'react';
+import { createRef, forwardRef, StrictMode, type ReactNode } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { defineMotion, getBinding, loadEngine } from '@udixio/motion';
-import { Motion, useMotion, type UseMotionReturn } from '../lib/index.js';
+import {
+  attachmentsOf,
+  defineMotion,
+  getBinding,
+  loadEngine,
+  motionBox,
+} from '@udixio/motion';
+import {
+  Motion,
+  useMotion,
+  type MotionControls,
+  type UseMotionReturn,
+} from '../lib/index.js';
 
 // The motions and the triggers are the core's: this file checks the wiring of React to them, in jsdom, where the engine binds
 // without playing (no Web Animations API). The motion itself is tested in the browser by the core.
 defineMotion('triggers-lift', { keyframes: { scale: 1.04 } });
 defineMotion('triggers-dip', { keyframes: { scale: 0.96 } });
+// A presence-shaped motion: its entry ends at rest, so a presence plays it without a jump.
+defineMotion('triggers-rise', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 
 beforeAll(async () => {
   await loadEngine();
@@ -23,33 +36,35 @@ function byId(container: HTMLElement, id: string): HTMLElement {
 }
 
 describe('Motion with triggers', () => {
-  it('a trigger prop attaches once through the ref callback', async () => {
+  it('a trigger prop attaches the element once, through the ref callback', async () => {
     const { container } = render(
       <Motion as="div" data-testid="card" hover="triggers-lift" />,
     );
     const card = byId(container, 'card');
     await waitFor(() => expect(getBinding(card, 'hover')).toBeDefined());
+    expect(attachmentsOf(card)).toHaveLength(1);
     expect(getBinding(card, 'hover')?.contract).toBe('state');
   });
 
-  it('a changed trigger prop updates, the element is not re-attached', async () => {
+  it('a changed trigger prop updates the attachment: an unchanged trigger keeps its binding, and the element is not attached again', async () => {
     const { container, rerender } = render(
       <Motion
         as="div"
         data-testid="card"
-        presence="triggers-lift"
+        presence="triggers-rise"
         hover="triggers-lift"
       />,
     );
     const card = byId(container, 'card');
     await waitFor(() => expect(getBinding(card, 'hover')).toBeDefined());
+    const [attachment] = attachmentsOf(card);
     const hoverBefore = getBinding(card, 'hover');
     const presenceBefore = getBinding(card, 'presence');
     rerender(
       <Motion
         as="div"
         data-testid="card"
-        presence="triggers-lift"
+        presence="triggers-rise"
         hover="triggers-dip"
       />,
     );
@@ -57,28 +72,30 @@ describe('Motion with triggers', () => {
       expect(getBinding(card, 'hover')).not.toBe(hoverBefore),
     );
     expect(getBinding(card, 'presence')).toBe(presenceBefore);
-    expect(byId(container, 'card')).toBe(card);
+    expect(attachmentsOf(card)).toHaveLength(1);
+    expect(attachmentsOf(card)[0]).toBe(attachment);
   });
 
-  it('a new restoreFocus function per render does not re-attach', async () => {
+  it('a new restoreFocus function per render does not attach again', async () => {
     const target = document.createElement('button');
     document.body.append(target);
     const { container, rerender } = render(
       <Motion
         as="div"
         data-testid="card"
-        presence="triggers-lift"
+        presence="triggers-rise"
         restoreFocus={() => target}
       />,
     );
     const card = byId(container, 'card');
     await waitFor(() => expect(getBinding(card, 'presence')).toBeDefined());
+    const [attachment] = attachmentsOf(card);
     const presenceBefore = getBinding(card, 'presence');
     rerender(
       <Motion
         as="div"
         data-testid="card"
-        presence="triggers-lift"
+        presence="triggers-rise"
         restoreFocus={() => target}
       />,
     );
@@ -86,10 +103,11 @@ describe('Motion with triggers', () => {
       <Motion
         as="div"
         data-testid="card"
-        presence="triggers-lift"
+        presence="triggers-rise"
         restoreFocus={() => target}
       />,
     );
+    expect(attachmentsOf(card)[0]).toBe(attachment);
     expect(getBinding(card, 'presence')).toBe(presenceBefore);
     target.remove();
   });
@@ -111,25 +129,33 @@ describe('Motion with triggers', () => {
     expect(onMotionEnd.mock.calls[0][0].detail).toEqual(detail);
   });
 
-  it('with as={Component}, hover goes to the box, the wrapper carries the binding', async () => {
-    const Box = forwardRef<HTMLDivElement, { children?: React.ReactNode }>(
+  it('with as={Component}, hover and press reach the box, and the wrapper holds the attachment', async () => {
+    const Box = forwardRef<HTMLDivElement, { children?: ReactNode }>(
       (props, ref) => <div ref={ref} data-testid="box" {...props} />,
     );
     const { container } = render(
-      <Motion as={Box} hover="triggers-lift">
+      <Motion as={Box} hover="triggers-lift" press="triggers-dip">
         text
       </Motion>,
     );
     const wrapper = container.querySelector<HTMLElement>(
       '[data-motion-box="child"]',
     );
-    expect(wrapper).not.toBeNull();
-    await waitFor(() => expect(getBinding(wrapper!, 'hover')).toBeDefined());
+    if (!wrapper) throw new Error('no wrapper');
+    const box = byId(container, 'box');
+    await waitFor(() => {
+      expect(getBinding(wrapper, 'hover')).toBeDefined();
+      expect(getBinding(wrapper, 'press')).toBeDefined();
+    });
+    // The claims of both triggers go to the box: the wrapper has no box of its own.
+    expect(motionBox(wrapper)).toBe(box);
   });
 
   it('enterOnAttach is false while hydrating', async () => {
+    // This cannot fail on jsdom: the entry of a presence is a Web Animations play, which jsdom lacks, so the phase reads `rest`
+    // whatever `enterOnAttach` is. The first frame of a hydrated element is checked in a browser by case F4 of Task 25/35.
     const tree = (
-      <Motion as="div" data-testid="card" presence="triggers-lift">
+      <Motion as="div" data-testid="card" presence="triggers-rise">
         text
       </Motion>
     );
@@ -149,36 +175,133 @@ describe('Motion with triggers', () => {
     act(() => root?.unmount());
     container.remove();
   });
+
+  it('a presence added by a later render plays no entry, on an element the client mounted', async () => {
+    const { container, rerender } = render(
+      <Motion as="div" data-testid="card" hover="triggers-lift" />,
+    );
+    const card = byId(container, 'card');
+    await waitFor(() => expect(getBinding(card, 'hover')).toBeDefined());
+    rerender(
+      <Motion
+        as="div"
+        data-testid="card"
+        hover="triggers-lift"
+        presence="triggers-rise"
+      />,
+    );
+    // Read at once: an entry would show the phase `enter` until its play ends, a microtask later.
+    expect(card.getAttribute('data-motion-phase')).toBe('rest');
+    expect(getBinding(card, 'presence')?.active).toBe(true);
+  });
+
+  it('a presence added by a later render plays no entry, on a hydrated element', async () => {
+    const tree = (
+      <Motion as="div" data-testid="card" hover="triggers-lift">
+        text
+      </Motion>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    let root: Root | undefined;
+    act(() => {
+      root = hydrateRoot(container, tree);
+    });
+    const card = byId(container, 'card');
+    await waitFor(() => expect(getBinding(card, 'hover')).toBeDefined());
+    act(() => {
+      root?.render(
+        <Motion
+          as="div"
+          data-testid="card"
+          hover="triggers-lift"
+          presence="triggers-rise"
+        >
+          text
+        </Motion>,
+      );
+    });
+    expect(card.getAttribute('data-motion-phase')).toBe('rest');
+    expect(getBinding(card, 'presence')?.active).toBe(true);
+    act(() => root?.unmount());
+    container.remove();
+  });
+
+  it('a change of name rebinds the legacy motion, and keeps the attachment and a hover in flight', async () => {
+    const controls = createRef<MotionControls>();
+    const { container, rerender } = render(
+      <Motion
+        as="div"
+        data-testid="card"
+        name={{ verb: 'layout' }}
+        hover="triggers-lift"
+        motionRef={controls}
+      />,
+    );
+    const card = byId(container, 'card');
+    await waitFor(() => expect(getBinding(card, 'hover')).toBeDefined());
+    expect(controls.current?.getBinding('layout')).toBeDefined();
+    const [attachment] = attachmentsOf(card);
+    const hover = getBinding(card, 'hover');
+    card.dispatchEvent(new Event('pointerenter'));
+    expect(hover?.active).toBe(true);
+    rerender(
+      <Motion
+        as="div"
+        data-testid="card"
+        hover="triggers-lift"
+        motionRef={controls}
+      />,
+    );
+    expect(controls.current?.getBinding('layout')).toBeUndefined();
+    expect(attachmentsOf(card)[0]).toBe(attachment);
+    expect(getBinding(card, 'hover')).toBe(hover);
+    expect(hover?.active).toBe(true);
+  });
 });
 
 describe('useMotion object form', () => {
-  it('useMotion({ presence }) returns ref, mounted, play, binding and getBinding', () => {
+  it('useMotion({ presence }) plays a motion, binds the presence, and toggles it with an exit', async () => {
     let controls: UseMotionReturn<HTMLDivElement> | undefined;
-    function Probe() {
-      const [present] = useState(true);
+    function Probe({ present }: { present: boolean }) {
       controls = useMotion<HTMLDivElement>({
-        presence: 'triggers-lift',
+        presence: 'triggers-rise',
         present,
       });
-      return <div ref={controls.ref} data-testid="probe" />;
+      return controls.mounted ? (
+        <div ref={controls.ref} data-testid="probe" />
+      ) : null;
     }
-    render(<Probe />);
-    expect(controls).toBeDefined();
-    expect(typeof controls?.ref).toBe('function');
-    expect(controls?.mounted).toBe(true);
-    expect(typeof controls?.play).toBe('function');
-    expect(typeof controls?.binding).toBe('function');
-    expect(typeof controls?.getBinding).toBe('function');
+    const { container, rerender } = render(<Probe present />);
+    byId(container, 'probe');
+    await waitFor(() =>
+      expect(controls?.binding('presence')?.active).toBe(true),
+    );
+    // A manual play goes through the attachment, and its handle finishes; the presence stays bound.
+    expect(await controls?.play('triggers-lift')?.finished).toBe('finished');
+    expect(controls?.binding('presence')?.active).toBe(true);
+    // Hidden, the presence is inactive at once, and the element leaves once its exit has played.
+    rerender(<Probe present={false} />);
+    expect(controls?.binding('presence')?.active).toBe(false);
+    await waitFor(() =>
+      expect(container.querySelector('[data-testid="probe"]')).toBeNull(),
+    );
+    rerender(<Probe present />);
+    await waitFor(() =>
+      expect(controls?.binding('presence')?.active).toBe(true),
+    );
   });
 
-  it('useMotion({ verb }) is the form of today: a spec is the first argument', () => {
+  it('useMotion({ verb: "layout" }) is the form of today: a spec is the first argument', () => {
     let controls: UseMotionReturn<HTMLDivElement> | undefined;
     function Probe() {
-      controls = useMotion<HTMLDivElement>({ verb: 'layout' } as never);
+      controls = useMotion<HTMLDivElement>({ verb: 'layout' });
       return <div ref={controls.ref} data-testid="legacy" />;
     }
     render(<Probe />);
     expect(controls?.mounted).toBe(true);
+    expect(controls?.getBinding('layout')).toBeDefined();
     expect(controls?.binding('hover')).toBeUndefined();
   });
 });
