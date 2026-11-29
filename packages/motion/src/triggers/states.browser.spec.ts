@@ -6,10 +6,11 @@ import { defineMotion } from '../define-motion.js';
 import '../engine-entry.js';
 import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
 import { stateTween } from '../player.js';
-import { springOffset, springVelocity } from '../spring.js';
-import { expectNoJump, sampleFrames } from '../test-utils/no-jump.js';
+import { springOffset, springVelocity, type SpringParams } from '../spring.js';
+import { expectNoJump, NO_JUMP, sampleFrames } from '../test-utils/no-jump.js';
 import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
-import { springParams } from '../tokens.js';
+import { springParams, type Timing } from '../tokens.js';
+import type { MotionHandle } from '../contract.js';
 
 // The first import of this file loads the engine. The states entry loads with the first hover or press, so the first case of
 // this file meets a cold states entry.
@@ -913,6 +914,408 @@ describe('the state tween of the states entry (spec §9.2)', () => {
         ),
       ).toBe(true);
       expect(el.style.scale).toBe('');
+    },
+  );
+
+  defineMotion('st-spring-lift', { keyframes: { y: -40 } });
+  defineMotion('st-spring-wide', { keyframes: { scaleX: 1.12, scaleY: 1.04 } });
+  defineMotion('st-spring-turn', { keyframes: { rotate: '30deg' } });
+  defineMotion('st-spring-dim', { keyframes: { opacity: 0.5 } });
+
+  /** The spring a state of these keyframes plays with from rest, as the registry plans it at a motion scale. */
+  function stateSpring(keyframe: StyleKeyframe, speed: number): SpringParams {
+    const timing = planTiming(readKeyframes(keyframe).slice(), {
+      contract: 'state',
+      scale: speed,
+    }).groups[0].timing;
+    if (typeof timing !== 'string')
+      throw new Error('a state of a spring property has a spring timing');
+    return springParams(timing, 'expressive');
+  }
+
+  /** The first time, in the spring's own seconds, at which a spring from rest is 40 percent of the way to its target. */
+  function timeAt40(params: SpringParams): number {
+    let at40 = 0;
+    while (springOffset(params, 1, 0, at40) > 0.6) at40 += 0.0001;
+    return at40;
+  }
+
+  /**
+   * Starts a hover of `el` and pauses it at `seconds` of the spring's own time: the animation's time is those seconds times 1000 and
+   * the motion scale.
+   * @param el - The element hovered.
+   * @param seconds - The spring's own time at which the hover is paused.
+   * @param speed - The motion scale the hover plays at.
+   * @param underlying - The animations of the element that are not the hover.
+   * @returns The hover's transition, paused.
+   */
+  async function hoverPausedAt(
+    el: HTMLElement,
+    seconds: number,
+    speed: number,
+    underlying: Animation[] = [],
+  ): Promise<Animation> {
+    await userEvent.hover(el);
+    const hovers = () =>
+      el.getAnimations().filter((animation) => !underlying.includes(animation));
+    expect(
+      await until(
+        () =>
+          hovers().length === 1 && typeof hovers()[0].startTime === 'number',
+      ),
+    ).toBe(true);
+    const hover = hovers()[0];
+    hover.pause();
+    hover.currentTime = seconds * 1000 * speed;
+    return hover;
+  }
+
+  /**
+   * One hop on every axis of a state (spec §9.2, point 3), at speed 1: a hover paused at 40 percent of its way, a leave, and the first frame
+   * of the return. Each axis is read against the analytic continuation of the spring from the value and the velocity the hover was paused at.
+   * @param el - The element hovered.
+   * @param params - The spring of the state.
+   * @param axes - How each axis is read, the rest it returns to and the target of the hover.
+   * @returns Kept, one per axis: the change of the first frame over the change the spring alone makes from the same state.
+   */
+  async function hopKept(
+    el: HTMLElement,
+    params: SpringParams,
+    axes: { read: () => number[]; rest: number[]; target: number[] },
+  ): Promise<number[]> {
+    const at40 = timeAt40(params);
+    await hoverPausedAt(el, at40, 1);
+    const shown = axes.read();
+    const velocity = axes.rest.map((rest, axis) =>
+      springVelocity(params, rest - axes.target[axis], 0, at40),
+    );
+    await userEvent.unhover(el);
+    await nextFrame();
+    const time = Number(document.timeline.currentTime);
+    const first = axes.read();
+    const origin = el.getAnimations()[0].startTime;
+    if (typeof origin !== 'number')
+      throw new Error('the return is not running');
+    const seconds = (time - origin) / 1000;
+    return axes.rest.map(
+      (rest, axis) =>
+        (first[axis] - shown[axis]) /
+        (rest +
+          springOffset(params, shown[axis] - rest, velocity[axis], seconds) -
+          shown[axis]),
+    );
+  }
+
+  /** The two scale axes an element shows now: 1 on each where the stylesheet sets none. */
+  function scalesOf(el: Element): number[] {
+    const value = getComputedStyle(el).scale;
+    if (value === 'none') return [1, 1];
+    const [x, y = x] = value.split(' ');
+    return [Number.parseFloat(x), Number.parseFloat(y)];
+  }
+
+  /** The vertical translation an element shows now: 0 where it sets none. */
+  function translateYOf(el: Element): number {
+    const value = getComputedStyle(el).translate;
+    if (value === 'none') return 0;
+    const [, y = '0px'] = value.split(' ');
+    return Number.parseFloat(y);
+  }
+
+  it.each([1, 4])(
+    'at speed %i, a hover, a leave and a hover again chain on the spring: the return is a live end that follows the analytic spring, and the second hover keeps its velocity',
+    async (speed) => {
+      const el = element();
+      el.style.setProperty('--udx-motion-scale', String(speed));
+      attached(attach(el, { hover: 'st-spring-hover' }));
+      expect(await bound(el, 'hover')).toBe(true);
+      const params = stateSpring({ scale: 1.12 }, speed);
+      const at40 = timeAt40(params);
+      await hoverPausedAt(el, at40, speed);
+      const s1 = scaleOf(el);
+      const v1 = springVelocity(params, 1 - 1.12, 0, at40);
+
+      await userEvent.unhover(el);
+      const ret = el.getAnimations()[0];
+      expect((ret.effect as KeyframeEffect).composite).toBe('add');
+      await nextFrame();
+      // The first moment, in the spring's own seconds, at which the return is 40 percent of the way back to rest.
+      const back = 1 + 0.6 * (s1 - 1);
+      let t2 = 0;
+      while (1 + springOffset(params, s1 - 1, v1, t2) > back) t2 += 0.0001;
+      ret.pause();
+      ret.currentTime = t2 * 1000 * speed;
+      expect(scaleOf(el)).toBeCloseTo(
+        1 + springOffset(params, s1 - 1, v1, t2),
+        3,
+      );
+      const s2 = scaleOf(el);
+      const v2 = springVelocity(params, s1 - 1, v1, t2);
+
+      await userEvent.hover(el);
+      await nextFrame();
+      const time = Number(document.timeline.currentTime);
+      const origin = el.getAnimations()[0].startTime;
+      if (typeof origin !== 'number')
+        throw new Error('the second hover is not running');
+      const seconds = (time - origin) / 1000 / speed;
+      const first = scaleOf(el);
+      const kept =
+        (first - s2) /
+        (1.12 + springOffset(params, s2 - 1.12, v2, seconds) - s2);
+      expect(kept).toBeGreaterThanOrEqual(0.9);
+
+      await userEvent.unhover(el);
+      expect(
+        await until(
+          () => near(scaleOf(el), 1) && el.getAnimations().length === 0,
+          600,
+        ),
+      ).toBe(true);
+      expect(el.style.scale).toBe('');
+    },
+  );
+
+  it('a lift on translate, paused at 40 percent and left, keeps the velocity of its spring on the first frame of the return', async () => {
+    const el = element();
+    attached(attach(el, { hover: 'st-spring-lift' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    const [kept] = await hopKept(el, stateSpring({ y: -40 }, 1), {
+      read: () => [translateYOf(el)],
+      rest: [0],
+      target: [-40],
+    });
+    expect(kept).toBeGreaterThanOrEqual(0.9);
+    expect(el.style.translate).toBe('');
+  });
+
+  it('a scale of two axes, paused at 40 percent and left, keeps the velocity of each axis on the first frame of the return', async () => {
+    const el = element();
+    attached(attach(el, { hover: 'st-spring-wide' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    const kept = await hopKept(
+      el,
+      stateSpring({ scaleX: 1.12, scaleY: 1.04 }, 1),
+      { read: () => scalesOf(el), rest: [1, 1], target: [1.12, 1.04] },
+    );
+    for (const value of kept) expect(value).toBeGreaterThanOrEqual(0.9);
+    expect(el.style.scale).toBe('');
+  });
+
+  it('a return of scale follows a rest that a class changes during it, and ends at the new rest with nothing inline', async () => {
+    const style = document.createElement('style');
+    style.textContent = '.st-rest-high { scale: 1.2; }';
+    document.head.append(style);
+    styles.push(style);
+    const el = element();
+    attached(attach(el, { hover: 'st-spring-hover' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    const params = stateSpring({ scale: 1.12 }, 1);
+    const at40 = timeAt40(params);
+    await hoverPausedAt(el, at40, 1);
+    const s1 = scaleOf(el);
+    const v1 = springVelocity(params, 1 - 1.12, 0, at40);
+    await userEvent.unhover(el);
+    const ret = el.getAnimations()[0];
+    expect(await until(() => Number(ret.currentTime) >= 100)).toBe(true);
+    el.classList.add('st-rest-high');
+    await frames(2);
+    // The rest is 1.2 from now on; the return keeps its ratio to the rest it left, and the browser multiplies the two.
+    const t = Number(ret.currentTime) / 1000;
+    const shown = scaleOf(el);
+    expect(shown).toBeCloseTo(
+      1.2 * (1 + springOffset(params, s1 - 1, v1, t)),
+      3,
+    );
+    expect(await until(() => el.getAnimations().length === 0, 600)).toBe(true);
+    expect(scaleOf(el)).toBeCloseTo(1.2, 3);
+    expect(el.style.scale).toBe('');
+  });
+
+  it('a return of scale above a lower animation of scale, sought further, follows it: the underlying scale times the ratio of the return', async () => {
+    const el = element();
+    const control = element();
+    const keyframes = [{ scale: '1' }, { scale: '2' }];
+    const lower = el.animate(keyframes, {
+      duration: 1000,
+      easing: 'linear',
+      fill: 'both',
+    });
+    const underlying = control.animate(keyframes, {
+      duration: 1000,
+      easing: 'linear',
+      fill: 'both',
+    });
+    lower.pause();
+    underlying.pause();
+    attached(attach(el, { hover: 'st-spring-hover' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    const params = stateSpring({ scale: 1.12 }, 1);
+    const at40 = timeAt40(params);
+    await hoverPausedAt(el, at40, 1, [lower]);
+    const s1 = scaleOf(el);
+    const v1 = springVelocity(params, 1 - 1.12, 0, at40);
+    await userEvent.unhover(el);
+    const ret = el.getAnimations().find((animation) => animation !== lower);
+    if (ret === undefined) throw new Error('the return is not running');
+    expect((ret.effect as KeyframeEffect).composite).toBe('add');
+    expect(await until(() => Number(ret.currentTime) >= 100)).toBe(true);
+    lower.currentTime = 500;
+    underlying.currentTime = 500;
+    await frames(2);
+    const t = Number(ret.currentTime) / 1000;
+    const shown = scaleOf(el);
+    const base = scaleOf(control);
+    expect(base).toBeCloseTo(1.5, 3);
+    expect(
+      Math.abs(shown - base * (1 + springOffset(params, s1 - 1, v1, t))),
+    ).toBeLessThanOrEqual(NO_JUMP.referenceScale);
+    expect(
+      await until(
+        () => el.getAnimations().every((animation) => animation === lower),
+        600,
+      ),
+    ).toBe(true);
+    expect(scaleOf(el)).toBeCloseTo(1.5, 3);
+    expect(el.style.scale).toBe('');
+  });
+
+  it('a return of translate above a lower animation of translate, sought further, follows it: the underlying offset plus the offset of the return', async () => {
+    const el = element();
+    const control = element();
+    const keyframes = [{ translate: '0px 0px' }, { translate: '0px 100px' }];
+    const lower = el.animate(keyframes, {
+      duration: 1000,
+      easing: 'linear',
+      fill: 'both',
+    });
+    const underlying = control.animate(keyframes, {
+      duration: 1000,
+      easing: 'linear',
+      fill: 'both',
+    });
+    lower.pause();
+    underlying.pause();
+    attached(attach(el, { hover: 'st-spring-lift' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    const params = stateSpring({ y: -40 }, 1);
+    const at40 = timeAt40(params);
+    await hoverPausedAt(el, at40, 1, [lower]);
+    const s1 = translateYOf(el);
+    const v1 = springVelocity(params, 0 - -40, 0, at40);
+    await userEvent.unhover(el);
+    const ret = el.getAnimations().find((animation) => animation !== lower);
+    if (ret === undefined) throw new Error('the return is not running');
+    expect((ret.effect as KeyframeEffect).composite).toBe('add');
+    expect(await until(() => Number(ret.currentTime) >= 100)).toBe(true);
+    lower.currentTime = 500;
+    underlying.currentTime = 500;
+    await frames(2);
+    const t = Number(ret.currentTime) / 1000;
+    const shown = translateYOf(el);
+    const base = translateYOf(control);
+    expect(base).toBeCloseTo(50, 3);
+    expect(
+      Math.abs(shown - (base + springOffset(params, s1, v1, t))),
+    ).toBeLessThanOrEqual(NO_JUMP.referencePx);
+    expect(
+      await until(
+        () => el.getAnimations().every((animation) => animation === lower),
+        600,
+      ),
+    ).toBe(true);
+    expect(translateYOf(el)).toBeCloseTo(50, 3);
+    expect(el.style.translate).toBe('');
+  });
+
+  it('hover, leave, hover, leave: the element and a twin on the same tween show the same values frame by frame, and nothing is left inline', async () => {
+    const el = element();
+    const twin = element();
+    attached(attach(el, { hover: 'st-spring-hover' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    const tween = stateTween();
+    if (tween === undefined)
+      throw new Error('the states entry has not installed its tween');
+    // The twin is played as the registry plays the element: each start of the hover goes through the same tween, in the same task.
+    let replaced: { handle: MotionHandle; timing: Timing } | undefined;
+    el.addEventListener('motion-start', (event) => {
+      if (event.detail.trigger !== 'hover') return;
+      const target = event.detail.phase === 'enter' ? 1.12 : 1;
+      const from = scaleOf(twin);
+      const timing = planTiming(readKeyframes({ scale: target }), {
+        contract: 'state',
+        scale: 1,
+      }).groups[0].timing;
+      replaced?.handle.cancel();
+      const handle = tween({
+        element: twin,
+        keyframes: [{ scale: from }, { scale: target }],
+        timing,
+        delay: 0,
+        scale: 1,
+        ...(replaced !== undefined && { interrupted: replaced }),
+      });
+      replaced = handle === undefined ? undefined : { handle, timing };
+      void handle?.finished.then((result) => {
+        if (result === 'finished' && replaced?.handle === handle)
+          replaced = undefined;
+      });
+    });
+    const count = 240;
+    const driving = (async () => {
+      await userEvent.hover(el);
+      await frames(30);
+      await userEvent.unhover(el);
+      await frames(12);
+      await userEvent.hover(el);
+      await frames(30);
+      await userEvent.unhover(el);
+    })();
+    const [samples, reference] = await Promise.all([
+      sampleFrames(() => scaleOf(el), count),
+      sampleFrames(() => scaleOf(twin), count),
+    ]);
+    await driving;
+    expectNoJump(samples, 'scale', reference);
+    expect(await until(() => el.getAnimations().length === 0, 600)).toBe(true);
+    expect(el.style.scale).toBe('');
+  });
+
+  it.each([
+    ['st-spring-turn', 'rotate', ['none', '0deg']],
+    ['st-spring-dim', 'opacity', ['1']],
+  ])(
+    'a return of %s declines to candidate A: no animation adds an offset, and the element ends at rest with nothing inline',
+    async (motion, property, rest) => {
+      const el = element();
+      attached(attach(el, { hover: motion }));
+      expect(await bound(el, 'hover')).toBe(true);
+      await userEvent.hover(el);
+      expect(await until(() => el.getAnimations().length > 0 && idle(el))).toBe(
+        true,
+      );
+      await userEvent.unhover(el);
+      for (
+        let frame = 0;
+        frame < 600 && el.getAnimations().length > 0;
+        frame++
+      ) {
+        expect(
+          el
+            .getAnimations()
+            .every(
+              (animation) =>
+                (animation.effect as KeyframeEffect | null)?.composite !==
+                'add',
+            ),
+        ).toBe(true);
+        await nextFrame();
+      }
+      expect(el.getAnimations()).toHaveLength(0);
+      expect(rest).toContain(
+        getComputedStyle(el)[property as 'rotate' | 'opacity'],
+      );
+      expect(el.style.getPropertyValue(property)).toBe('');
     },
   );
 });

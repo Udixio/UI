@@ -199,6 +199,9 @@ function timingOf(
  * Mirrors the hover and the press of `el` on `twin`, each transition played alone by the shipped state tween: at each start of either
  * trigger, the twin's transition goes from the value it shows to the value `el` aims at, with the state timing at the same motion scale.
  * It takes over the transition it replaces, cancelled first, as the registry hands it over (spec §7, §9.2). Both start in the same task.
+ * It checks what the registry adds to the tween (which claim is shown, the hand-over of the interrupted transition, the order of the
+ * cancels, no jump at a swap): the element and its twin go through the same tween in the same tasks. It does not check the tween's curve
+ * or its velocity: the Kept tests do, against springOffset and springVelocity.
  */
 function mirrorStates(el: HTMLElement, twin: HTMLElement, scale = 1): void {
   const tween = stateTween();
