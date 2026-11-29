@@ -53,6 +53,25 @@ defineTrigger('co-set', {
   },
 });
 
+// A legacy disappear that ends on values it leaves inline: shown again, it takes its entered frame.
+defineMotion('co-vanish', {
+  verb: 'disappear',
+  keyframes: [
+    { opacity: 1, y: 0 },
+    { opacity: 0, y: 24 },
+  ],
+});
+// A reveal that repeats, and ends on a scale it leaves inline.
+defineMotion('co-reveal', {
+  verb: 'reveal',
+  repeat: 'always',
+  keyframes: [
+    { opacity: 0, scale: 0.9 },
+    { opacity: 1, scale: 1.1 },
+  ],
+});
+defineMotion('co-fade', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
+
 let root: HTMLElement;
 let reports: string[];
 const made: Attachment[] = [];
@@ -105,6 +124,32 @@ function xOf(el: Element): number {
 const opacityOf = (el: Element): number =>
   Number.parseFloat(getComputedStyle(el).opacity);
 
+/** The vertical translation an element shows now, in px. */
+function yOf(el: Element): number {
+  const value = getComputedStyle(el).translate;
+  return value === 'none' ? 0 : Number.parseFloat(value.split(' ')[1] ?? '0');
+}
+
+/** A spacer of 200vh, so that the page scrolls far enough for an element to reach the top of the viewport. */
+function spacer(): HTMLElement {
+  const filler = document.createElement('div');
+  filler.style.height = '200vh';
+  return filler;
+}
+
+/** An element between two spacers: out of view until the page scrolls to it. */
+function elementBelowFold(): HTMLElement {
+  root.append(spacer());
+  const el = element();
+  root.append(spacer());
+  return el;
+}
+
+/** Scrolls the page until the element is at the top of the viewport. */
+function scrollToTop(el: Element): void {
+  window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY);
+}
+
 /** The events an element receives from now on, as [type, trigger, phase, outcome]. */
 function eventsOf(el: Element): unknown[][] {
   const log: unknown[][] = [];
@@ -137,6 +182,7 @@ afterEach(() => {
   for (const binding of bound.splice(0)) binding.destroy();
   vi.restoreAllMocks();
   root.remove();
+  window.scrollTo(0, 0);
 });
 
 describe('a legacy binding and a new trigger on one element (spec §5)', () => {
@@ -277,16 +323,95 @@ describe('a legacy binding and a new trigger on one element (spec §5)', () => {
     ]);
   });
 
-  it('X5: a legacy entry that ends on a value it leaves inline is a kept frame of level 2', async () => {
+  it('X5: a legacy entry that ends on a value it leaves inline records nothing, and a later hover reads that value', async () => {
     const el = element();
     const entry = legacy(motion(el, 'co-grow'));
     await entry.handle!.finished;
     expect(el.style.scale).toBe('1.1');
-    const kept = claimsOf(el)
-      .claims()
-      .filter((view) => view.level === 2);
-    expect(kept.length).toBeGreaterThan(0);
-    expect(kept.every((view) => view.source === 'legacy:appear')).toBe(true);
+    expect(claimsOf(el).claims()).toEqual([]);
+    attached(attach(el, { hover: 'co-right' }));
+    await userEvent.hover(el);
+    expect(await until(() => Math.abs(xOf(el) - 8) < 0.01)).toBe(true);
+    // The hover moves x and leaves the scale where the entry left it.
+    expect(Math.abs(scaleOf(el) - 1.1)).toBeLessThan(0.005);
+  });
+
+  it('a legacy disappear shown again leaves no stale value: a hover on { x: 8 } keeps y at rest', async () => {
+    const el = element();
+    const vanishing = legacy(motion(el, 'co-vanish'));
+    await vanishing.setPresent(false);
+    await vanishing.setPresent(true);
+    expect(claimsOf(el).claims()).toEqual([]);
+    expect(Math.abs(opacityOf(el) - 1)).toBeLessThan(0.005);
+    attached(attach(el, { hover: 'co-right' }));
+    await userEvent.hover(el);
+    expect(await until(() => Math.abs(xOf(el) - 8) < 0.01)).toBe(true);
+    expect(Math.abs(yOf(el))).toBeLessThan(0.01);
+  });
+
+  it('under a motion scale of 0.5, a legacy entry leaves the value it shows inline, and a hover reads that value', async () => {
+    root.style.setProperty('--udx-motion-scale', '0.5');
+    const el = element();
+    const entry = legacy(motion(el, 'co-grow'));
+    await entry.handle!.finished;
+    const inline = scaleOf(el);
+    // Half the distance of the keyframe 1.1: the value the old path wrote, not the last keyframe of the motion.
+    expect(Math.abs(inline - 1.05)).toBeLessThan(0.005);
+    attached(attach(el, { hover: 'co-right' }));
+    await userEvent.hover(el);
+    expect(await until(() => Math.abs(xOf(el) - 8) < 0.01)).toBe(true);
+    expect(Math.abs(scaleOf(el) - inline)).toBeLessThan(0.005);
+  });
+
+  it('a repeating reveal that ends on a value it leaves inline shows its first frame while it waits out of view', async () => {
+    const el = elementBelowFold();
+    const reveal = legacy(motion(el, 'co-reveal'));
+    // The observer reports the state the element is bound in: out of view, before the page scrolls to it.
+    await nextFrame();
+    await nextFrame();
+    scrollToTop(el);
+    expect(await until(() => reveal.handle !== null)).toBe(true);
+    const first = reveal.handle!;
+    await first.finished;
+    expect(Math.abs(scaleOf(el) - 1.1)).toBeLessThan(0.005);
+    expect(claimsOf(el).claims()).toEqual([]);
+
+    window.scrollTo(0, 0);
+    expect(await until(() => el.style.opacity === '0')).toBe(true);
+    expect(Math.abs(scaleOf(el) - 0.9)).toBeLessThan(0.005);
+
+    scrollToTop(el);
+    expect(
+      await until(() => reveal.handle !== first && reveal.handle !== null),
+    ).toBe(true);
+    await reveal.handle!.finished;
+    expect(Math.abs(scaleOf(el) - 1.1)).toBeLessThan(0.005);
+    expect(claimsOf(el).claims()).toEqual([]);
+  });
+
+  it('O7: a second attachment that names a presence the element holds attaches nothing, and takes no kind until the first drops its presence', async () => {
+    const el = element();
+    const first = attached(attach(el, { presence: 'co-rise' }));
+    const second = attached(attach(el, { presence: 'co-fade' }));
+    expect(second.binding('presence')).toBeUndefined();
+    expect(packageReports()).toEqual([
+      '[@udixio/motion] "presence" is already attached to this element by another attachment: this one does not attach it, and the first one keeps it.',
+    ]);
+    first.update({});
+    expect(second.binding('presence')).toBeUndefined();
+    // Nothing holds the presence now: a legacy presence binds.
+    const fading = legacy(motion(el, fade));
+    expect(getMotion(el, 'presence')).toBe(fading);
+    expect(second.binding('presence')).toBeUndefined();
+  });
+
+  it('a legacy presence that a new trigger destroyed is not bound again when the trigger is detached', () => {
+    const el = element();
+    legacy(motion(el, fade));
+    const rise = attached(attach(el, { presence: 'co-rise' }));
+    expect(getMotion(el, 'presence')).toBeUndefined();
+    rise.detach();
+    expect(getMotion(el, 'presence')).toBeUndefined();
   });
 
   it('a scroll attached before a legacy parallax leaves the scrub unbound, with one report', async () => {

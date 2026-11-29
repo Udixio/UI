@@ -1,11 +1,4 @@
 import { NEUTRAL_AXIS_BASE, readAxisBase, type AxisBase } from './axis-base.js';
-import {
-  claimExternally,
-  externalClaimsOf,
-  onExternalClaims,
-  registerSettler,
-  type ExternalClaim,
-} from './claim-bridge.js';
 import { composeHandles, settledHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
@@ -170,8 +163,16 @@ export interface ClaimRegistry {
     timeline: AnimationTimeline | null,
     range?: readonly [start: string, end: string],
   ): DrivenClaim;
-  /** A claim that something else animates, such as a legacy binding. Returns its release. */
-  external(source: ClaimSource, channels: Iterable<Channel>): () => void;
+  /**
+   * A claim that something else animates, such as a legacy binding: it holds the whole properties of `channels`, and is listed until
+   * the returned release is called. `animations`, when given, returns the animations it runs now: a hold above them is created again,
+   * since they are new. The claim keeps nothing once it is released (spec §5.2).
+   */
+  external(
+    source: ClaimSource,
+    channels: Iterable<Channel>,
+    animations?: () => readonly Animation[],
+  ): () => void;
   /**
    * Finishes at once the transitions of the states, and their returns, that write one of the given channels. An event keeps playing;
    * holds and drivers stay as they are.
@@ -246,6 +247,19 @@ export function claimsOf(element: MotionElement): ClaimRegistry {
     registries.set(element, registry);
   }
   return registry;
+}
+
+/**
+ * Finishes at once the transitions of the states, and their returns, that the registry of an element holds on the given channels, so
+ * that the rest a layout measures next is where the state is going (spec §3.9). Does nothing for an element that has no registry.
+ * @param element - The element.
+ * @param channels - The channels to settle.
+ */
+export function settleClaims(
+  element: MotionElement,
+  channels: Iterable<Channel>,
+): void {
+  registries.get(element)?.settle(channels);
 }
 
 /** The notifications a registry has queued: each is called once, in order, by the outermost call that queued it. */
@@ -346,10 +360,8 @@ interface ClaimRecord extends ClaimEntry {
   runs?: boolean;
   /** A driver's animations, which the registry creates and stops. */
   run?: DriverRun;
-  /** The legacy claim this record stands for, as the bridge holds it. */
-  readonly bridged?: ExternalClaim;
-  /** The animations of a legacy claim seen so far: an animation not among them is one created again. */
-  seen?: WeakSet<Animation>;
+  /** Whether something else animates the claim: a legacy binding, or `ClaimRegistry.external`. It keeps no frame of its own. */
+  readonly external?: boolean;
 }
 
 /** The animation a registry shows on a property: the top claim's transition or hold, or a return to rest. */
@@ -380,8 +392,6 @@ interface RegistryState {
    * transition, not what is under it, so the axes are read again once nothing of the registry shows the property.
    */
   readonly stale: Set<Channel>;
-  /** The legacy claims of the bridge, each with the record that stands for it. */
-  readonly bridged: Map<ExternalClaim, ClaimRecord>;
   /** The notifications the calls of the registry queue, which the outermost call drains (see `working`). */
   readonly queue: Notifications;
   /** Whether a call of the registry is under way: a call made meanwhile only does its work and queues its notifications. */
@@ -396,15 +406,11 @@ function registryOf(element: MotionElement): ClaimRegistry {
     visible: new Map(),
     nextSequence: 0,
     stale: new Set(),
-    bridged: new Map(),
     queue: [],
     working: false,
   };
-  onExternalClaims(element, () => working(state, () => syncExternalsOn(state)));
-  working(state, () => syncExternalsOn(state));
   const settle = (channels: Iterable<Channel>) =>
     working(state, () => settleOn(state, channels));
-  registerSettler(element, settle);
   return {
     hold: (source, frames, plan, options = {}) =>
       working(state, () =>
@@ -414,8 +420,8 @@ function registryOf(element: MotionElement): ClaimRegistry {
       working(state, () => playOn(state, source, frames, plan, atEnd, options)),
     drive: (source, frames, timeline, range) =>
       working(state, () => driveOn(state, source, frames, timeline, range)),
-    external: (source, channels) =>
-      working(state, () => externalOn(state, source, channels)),
+    external: (source, channels, animations) =>
+      working(state, () => externalOn(state, source, channels, animations)),
     settle,
     claims: () => viewsOf(state),
     forget: (owner) => working(state, () => forgetOn(state, owner)),
@@ -709,7 +715,7 @@ function returnedVisible(
 }
 
 /** The channels of a property: the two axes of `translate` and of `scale`, and the property itself for the others. */
-function channelsOfProperty(property: string): readonly Channel[] {
+export function channelsOfProperty(property: string): readonly Channel[] {
   if (property === 'translate') return ['x', 'y'];
   if (property === 'scale') return ['scaleX', 'scaleY'];
   return [property];
@@ -1102,7 +1108,7 @@ function finishPlay(played: PlayedAnimations): void {
  */
 function isStateClaim(claim: ClaimRecord): boolean {
   return (
-    claim.bridged === undefined &&
+    !claim.external &&
     claim.atEnd === undefined &&
     claim.level >= CLAIM_LEVELS.state &&
     claim.level < CLAIM_LEVELS.event
@@ -1729,7 +1735,7 @@ function releaseKeptOn(state: RegistryState, kept: ClaimRecord): void {
 /** Cancels every claim of an owner, and with them the kept frames it left: each one ends as its `handle.cancel()` ends it. */
 function forgetOn(state: RegistryState, owner: object): void {
   for (const claim of state.claims.filter(
-    (other) => other.source.owner === owner && other.bridged === undefined,
+    (other) => other.source.owner === owner && !other.external,
   ))
     releaseOn(state, claim, 'cancel');
 }
@@ -2166,52 +2172,28 @@ function holdAgainAbove(
 }
 
 /**
- * Whether a legacy claim runs an animation the registry has not seen: a new one, which overrides the holds above the claim. The
- * animations seen are kept with the record.
- */
-function freshAnimationsOf(
-  record: ClaimRecord,
-  external: ExternalClaim,
-): boolean {
-  const seen = (record.seen ??= new WeakSet<Animation>());
-  let fresh = false;
-  for (const animation of external.animations?.() ?? []) {
-    if (seen.has(animation)) continue;
-    seen.add(animation);
-    fresh = true;
-  }
-  return fresh;
-}
-
-/**
- * The record of a legacy claim: it runs by itself, holds whole properties, and ends on nothing of its own. A kept one (spec §5.2) holds
- * the channels of the value its play left inline, as data: it builds no animation for them.
+ * The record of a claim that something else animates: it runs by itself, holds whole properties, and ends on nothing of its own. It
+ * keeps no frame: what its binding leaves inline is the element's own style, which a base is read from (spec §5.2).
+ * @param state - The registry of the element.
+ * @param source - The source of the claim.
+ * @param channels - The channels it animates: each one's property is claimed whole.
+ * @returns The record, not yet listed.
  */
 function externalRecordOf(
   state: RegistryState,
-  external: ExternalClaim,
+  source: ClaimSource,
+  channels: Iterable<Channel>,
 ): ClaimRecord {
   const sequence = state.nextSequence++;
-  const frames: MotionFrames =
-    external.frame === undefined ? [{}] : readKeyframes([external.frame]);
   const properties = new Map<string, Set<Channel>>();
-  if (external.frame === undefined)
-    for (const property of external.properties)
-      properties.set(property, new Set(channelsOfProperty(property)));
-  else
-    for (const channel of channelsOf(frames)) {
-      const property = propertyOf(channel);
-      properties.set(
-        property,
-        (properties.get(property) ?? new Set<Channel>()).add(channel),
-      );
-    }
+  for (const property of new Set([...channels].map(propertyOf)))
+    properties.set(property, new Set(channelsOfProperty(property)));
   return {
-    source: external.source,
-    level: external.source.level,
-    order: external.source.order ?? sequence,
+    source,
+    level: source.level,
+    order: source.order ?? sequence,
     sequence,
-    frames,
+    frames: [{}],
     plan: NO_PLAN,
     based: new Set(),
     properties,
@@ -2221,7 +2203,7 @@ function externalRecordOf(
     outcome: pendingOutcome(state.queue),
     released: false,
     runs: true,
-    bridged: external,
+    external: true,
     shown: new Set(),
   };
 }
@@ -2261,7 +2243,7 @@ function swapFinishedOn(state: RegistryState, property: string): void {
 }
 
 /**
- * Releases a legacy claim. A property that has a visible keeps it, which already shows what is under it, unless that visible is a
+ * Releases a claim that something else animates (spec §5.2). A property that has a visible keeps it, which already shows what is under it, unless that visible is a
  * transition which ended under the claim: it becomes its hold (`swapFinishedOn`). Any other property the claim was the top of shows what
  * is under it, as an end does.
  */
@@ -2285,42 +2267,30 @@ function releaseExternalOn(state: RegistryState, claim: ClaimRecord): void {
 }
 
 /**
- * Reads the legacy claims of the bridge on the element: a new claim gets its record, a claim that is gone is released, and an animation
- * a claim runs for the first time has the holds above its properties created again.
- */
-function syncExternalsOn(state: RegistryState): void {
-  const current = externalClaimsOf(state.element);
-  for (const [external, record] of [...state.bridged]) {
-    if (current.includes(external)) continue;
-    state.bridged.delete(external);
-    releaseExternalOn(state, record);
-  }
-  for (const external of current) {
-    let record = state.bridged.get(external);
-    if (record === undefined) {
-      record = externalRecordOf(state, external);
-      state.bridged.set(external, record);
-      state.claims.push(record);
-    }
-    if (freshAnimationsOf(record, external))
-      for (const property of record.properties.keys())
-        holdAgainAbove(state, property, record);
-  }
-}
-
-/**
- * A claim that something else animates, as `ClaimRegistry.external` gives it: the bridge holds it, over whole properties.
+ * A claim that something else animates (`ClaimRegistry.external`), listed until the returned release. Its animations, when it gives
+ * them, are new: a hold above them is created again, since the animation created under it last would be the one seen (spec §3.4).
+ * Its release shows what is under it (spec §5.2), and nothing of it is kept.
+ * @param state - The registry of the element.
+ * @param source - The source of the claim.
+ * @param channels - The channels it animates.
+ * @param animations - The animations it runs now, when it gives them.
+ * @returns The release of the claim: a second call does nothing.
  */
 function externalOn(
   state: RegistryState,
   source: ClaimSource,
   channels: Iterable<Channel>,
+  animations?: () => readonly Animation[],
 ): () => void {
-  return claimExternally(
-    state.element,
-    source,
-    new Set([...channels].map(propertyOf)),
-  );
+  const record = externalRecordOf(state, source, channels);
+  state.claims.push(record);
+  if ((animations?.() ?? []).length > 0)
+    for (const property of record.properties.keys())
+      holdAgainAbove(state, property, record);
+  return () => {
+    if (record.released) return;
+    working(state, () => releaseExternalOn(state, record));
+  };
 }
 
 /**

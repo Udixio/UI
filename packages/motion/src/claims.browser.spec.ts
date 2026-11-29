@@ -3,6 +3,7 @@ import { animateStyle } from './animate.js';
 import {
   CLAIM_LEVELS,
   claimsOf,
+  settleClaims,
   type ClaimRegistry,
   type ClaimSource,
 } from './claims.js';
@@ -17,7 +18,7 @@ import {
   sampleFrames,
   type Sample,
 } from './test-utils/no-jump.js';
-import { claimExternally, settleClaims } from './claim-bridge.js';
+import { claimExternally } from './claim-bridge.js';
 import type { MotionHandle } from './contract.js';
 import { setStateTween, type StateTween } from './player.js';
 

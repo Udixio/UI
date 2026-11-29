@@ -1,6 +1,6 @@
 import type { bindAttachment, registerBuiltInTrigger } from './attachment.js';
-import type { claimLegacy, settleClaims } from './claim-bridge.js';
-import type { claimsOf } from './claims.js';
+import type { claimLegacy } from './claim-bridge.js';
+import type { claimsOf, settleClaims } from './claims.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
 import type { getGesture, gesture } from './gesture-binding.js';
 import type { press } from './press.js';

@@ -113,6 +113,28 @@ export type BindOptions = {
 /** A spec with keyframes: a layout is bound by `createLayoutBinding` instead. */
 type KeyframedSpec = Exclude<LegacySpec, { verb: 'layout' }>;
 
+/**
+ * The legacy claims of the plays of one binding (spec §5.1): a play claims what it writes while it runs, and the claim of the play it
+ * replaces ends first, so that a binding holds one claim at a time.
+ * @param target - The element the binding plays on.
+ * @param name - The name of the motion, for the development reports.
+ * @returns `play`, which claims a play and returns it, and `release`, which ends the claim still running.
+ */
+function legacyClaimOf(target: MotionElement, name: string | undefined) {
+  let current: (() => void) | undefined;
+  return {
+    play(active: Readonly<KeyframedSpec>, next: MotionHandle): MotionHandle {
+      current?.();
+      current = engineModule()?.claimLegacy(target, active.verb, inlinePropertiesOf(fieldsOf(active)), { name, handle: next });
+      return next;
+    },
+    release(): void {
+      current?.();
+      current = undefined;
+    },
+  };
+}
+
 /** A layout follows HTML elements only: the layout engine measures the boxes of HTML. */
 const LAYOUT_ON_SVG = 'A layout motion applies to an HTML element, not to an SVG element';
 /** The refusal of a spec without a verb by the old entry points, which names the one that takes it. */
@@ -651,26 +673,13 @@ function createRevealBinding(target: MotionElement, spec: Readonly<Extract<Legac
   let destroyed = false;
   let watching = true;
   let unwatch: (() => void) | undefined;
-  let forget: (() => void) | undefined;
+  const claim = legacyClaimOf(target, name);
   let waiting: (() => void) | undefined;
 
   function stopWatching() {
     watching = false;
     unwatch?.();
     unwatch = undefined;
-  }
-
-  /** Claims the play that starts now, and the value it leaves when it ends (spec §5.1, §5.2). */
-  function claimed(active: Readonly<KeyframedSpec>, next: MotionHandle): MotionHandle {
-    unwait();
-    forget?.();
-    forget = engineModule()?.claimLegacy(
-      target,
-      'reveal',
-      inlinePropertiesOf(fieldsOf(active)),
-      { name, handle: next, end: active.keyframes[active.keyframes.length - 1] },
-    );
-    return next;
   }
 
   /** Claims the first frame of a reveal that waits out of view: the claim ends when the reveal plays (spec §5.1). */
@@ -701,9 +710,12 @@ function createRevealBinding(target: MotionElement, spec: Readonly<Extract<Legac
   /** Play `active` forward from its first frame, in the cascade of the definition when it staggers. */
   function start(active: Readonly<KeyframedSpec>): MotionHandle {
     const play = (delay: number) => playMotion(target, active, { direction: 'forward', carry: false, runtime, development, delay });
-    const next = claimed(active, active.split !== undefined
+    const playing = active.split !== undefined
       ? playEntry(target, active, { direction: 'forward', carry: false, runtime, development })
-      : active.stagger === undefined ? play(0) : staggered(target, active, { stagger: active.stagger, origin: active.origin, reduced: runtime.policy.reduced, phase: 'enter' }, play));
+      : active.stagger === undefined ? play(0) : staggered(target, active, { stagger: active.stagger, origin: active.origin, reduced: runtime.policy.reduced, phase: 'enter' }, play);
+    // The first frame that waited out of view is released now that the reveal plays.
+    unwait();
+    const next = claim.play(active, playing);
     const previous = handle;
     handle = next;
     previous?.cancel();
@@ -770,7 +782,7 @@ function createRevealBinding(target: MotionElement, spec: Readonly<Extract<Legac
       stopWatching();
       handle?.cancel();
       handle = null;
-      forget?.();
+      claim.release();
       unwait();
       writes.release();
       unregister(target, binding);
@@ -858,19 +870,8 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
   const verb = spec.verb;
   const writes = writesOf(target, spec, development);
 
-  // The legacy claim of the play that runs (spec §5.1), and the value it leaves when it ends (spec §5.2): both end with the next play.
-  let forget: (() => void) | undefined;
-  /** Claims the play `next` of `active` while it runs, and the value it leaves inline when it ends. */
-  function claimed(active: Readonly<KeyframedSpec>, direction: 'forward' | 'backward', next: MotionHandle): MotionHandle {
-    forget?.();
-    forget = engineModule()?.claimLegacy(
-      target,
-      active.verb,
-      inlinePropertiesOf(fieldsOf(active)),
-      { name, handle: next, end: direction === 'forward' ? active.keyframes[active.keyframes.length - 1] : active.keyframes[0] },
-    );
-    return next;
-  }
+  // The legacy claim of the plays (spec §5.1): each play claims while it runs, and the claim of the play it replaces ends first.
+  const claim = legacyClaimOf(target, name);
 
   let present = verb === 'emphasize' || options.present !== false;
   let handle: MotionHandle | null = null;
@@ -939,7 +940,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     releaseInert();
     returnToFlow();
     host.setAttribute('data-motion-presence', 'entering');
-    return track(replace(claimed(active, 'forward', playPresence(active, 'enter', 'forward', carry))), true);
+    return track(replace(claim.play(active, playPresence(active, 'enter', 'forward', carry))), true);
   }
 
   /** A disappear enters at once; the running exit is cancelled before the inline write. */
@@ -961,7 +962,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
       flushLayoutAround(target);
     }
     const direction = active.verb === 'disappear' ? 'forward' : 'backward';
-    return track(replace(claimed(active, direction, playPresence(active, 'exit', direction, true))), false);
+    return track(replace(claim.play(active, playPresence(active, 'exit', direction, true))), false);
   }
 
   function setPresent(next: boolean): Promise<Outcome> {
@@ -977,7 +978,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     if (verb !== 'emphasize') return reportPlay(host, 'presence', development);
     if (destroyed) return settledHandle();
     const active = writes.use();
-    return replace(claimed(active, 'forward', playMotion(target, active, { direction: 'forward', carry: active.interrupt === 'carry', runtime, development })));
+    return replace(claim.play(active, playMotion(target, active, { direction: 'forward', carry: active.interrupt === 'carry', runtime, development })));
   }
 
   function pause(): void {
@@ -995,7 +996,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     stopPolicy();
     handle?.cancel();
     handle = null;
-    forget?.();
+    claim.release();
     const pinned = unpin !== undefined;
     unpin?.();
     unpin = undefined;

@@ -1,93 +1,91 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { claimExternally, claimLegacy } from './claim-bridge.js';
 import {
-  claimExternally,
-  claimLegacy,
-  externalClaimsOf,
-  onExternalClaims,
-  registerSettler,
+  CLAIM_LEVELS,
+  claimsOf,
   settleClaims,
-} from './claim-bridge.js';
-import { CLAIM_LEVELS, type ClaimSource } from './claims.js';
+  type ClaimSource,
+} from './claims.js';
+import { settledHandle } from './compose.js';
+import type { MotionElement } from './contract.js';
+import * as engine from './engine-entry.js';
 import * as motion from './index.js';
 
 const LOOP: ClaimSource = { level: CLAIM_LEVELS.driver, name: 'legacy:loop' };
 
-describe('the bridge of external claims', () => {
-  it('lists a claim from its claim until its release, and keeps each element apart', () => {
-    const element = {} as Element;
-    const other = {} as Element;
+describe('claims that something else animates', () => {
+  it('lists a claim from its claim until its release, on its element only', () => {
+    const element = {} as MotionElement;
+    const other = {} as MotionElement;
     const release = claimExternally(element, LOOP, ['scale']);
 
-    const [claim] = externalClaimsOf(element);
-    expect(claim.source).toBe(LOOP);
-    expect([...claim.properties]).toEqual(['scale']);
-    expect(externalClaimsOf(other)).toEqual([]);
+    expect(
+      claimsOf(element)
+        .claims()
+        .map((view) => [view.channel, view.level, view.source]),
+    ).toEqual([
+      ['scaleX', CLAIM_LEVELS.driver, 'legacy:loop'],
+      ['scaleY', CLAIM_LEVELS.driver, 'legacy:loop'],
+    ]);
+    expect(claimsOf(other).claims()).toEqual([]);
 
     release();
-    expect(externalClaimsOf(element)).toEqual([]);
+    expect(claimsOf(element).claims()).toEqual([]);
   });
 
-  it('tells each listener of a claim and of its release, and a second release does nothing', () => {
-    const element = {} as Element;
-    const listener = vi.fn();
-    onExternalClaims(element, listener);
-
+  it('a second release does nothing', () => {
+    const element = {} as MotionElement;
     const release = claimExternally(element, LOOP, ['opacity']);
-    expect(listener).toHaveBeenCalledTimes(1);
     release();
-    release();
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(() => release()).not.toThrow();
+    expect(claimsOf(element).claims()).toEqual([]);
   });
 
-  it('stops telling a listener that unsubscribed', () => {
-    const element = {} as Element;
-    const listener = vi.fn();
-    const unsubscribe = onExternalClaims(element, listener);
-
-    unsubscribe();
-    claimExternally(element, LOOP, ['opacity']);
-    expect(listener).not.toHaveBeenCalled();
+  it('a legacy verb claims at the level of its verb: presence for the presence verbs, the event for an emphasis and a reveal, the driver for a scrub and a loop', () => {
+    const levelOf = (verb: Parameters<typeof claimLegacy>[1]) => {
+      const element = {} as MotionElement;
+      claimLegacy(element, verb, ['opacity']);
+      return claimsOf(element).claims()[0]?.level;
+    };
+    expect(levelOf('appear')).toBe(CLAIM_LEVELS.presence);
+    expect(levelOf('disappear')).toBe(CLAIM_LEVELS.presence);
+    expect(levelOf('emphasize')).toBe(CLAIM_LEVELS.event);
+    expect(levelOf('reveal')).toBe(CLAIM_LEVELS.event);
+    expect(levelOf('scrub')).toBe(CLAIM_LEVELS.driver);
+    expect(levelOf('loop')).toBe(CLAIM_LEVELS.driver);
   });
 
-  it('keeps the animations a claim gives, for the registry to read', () => {
-    const element = {} as Element;
-    const animation = { id: 'loop' } as unknown as Animation;
-    claimExternally(element, LOOP, ['scale'], () => [animation]);
-
-    const [claim] = externalClaimsOf(element);
-    expect(claim.animations?.()).toEqual([animation]);
+  it('a legacy play that ends leaves nothing in the registry: its claim ends and no kept frame remains', async () => {
+    const element = {} as MotionElement;
+    const handle = settledHandle();
+    claimLegacy(element, 'appear', ['opacity', 'translate'], { handle });
+    await handle.finished;
+    expect(claimsOf(element).claims()).toEqual([]);
   });
 
-  it('the engine entry exports the bridge, and the package index exports none of it', async () => {
-    const engine = await import('./engine-entry.js');
+  it('settleClaims does nothing for an element with no registry', () => {
+    expect(() => settleClaims({} as MotionElement, ['x'])).not.toThrow();
+    expect(claimsOf({} as MotionElement).claims()).toEqual([]);
+  });
+
+  it('the engine entry exports the claims of an element, and no longer the map of external claims', async () => {
     expect(engine.claimExternally).toBe(claimExternally);
-    expect(engine.externalClaimsOf).toBe(externalClaimsOf);
-    expect(engine.onExternalClaims).toBe(onExternalClaims);
     expect(engine.claimLegacy).toBe(claimLegacy);
-    expect(engine.registerSettler).toBe(registerSettler);
     expect(engine.settleClaims).toBe(settleClaims);
     for (const name of [
-      'claimExternally',
       'externalClaimsOf',
       'onExternalClaims',
+      'registerSettler',
+    ]) {
+      expect(name in engine).toBe(false);
+    }
+    for (const name of [
+      'claimExternally',
+      'claimLegacy',
+      'settleClaims',
       'CLAIM_LEVELS',
     ]) {
       expect(name in motion).toBe(false);
     }
-  });
-
-  it('settleClaims does nothing for an element with no registry, and calls the settle of its own element only', () => {
-    const element = {} as Element;
-    const other = {} as Element;
-    expect(() => settleClaims(element, ['x'])).not.toThrow();
-    const settle = vi.fn();
-    const unregister = registerSettler(element, settle);
-    settleClaims(element, ['x', 'y']);
-    settleClaims(other, ['x']);
-    expect(settle).toHaveBeenCalledTimes(1);
-    expect(settle).toHaveBeenCalledWith(['x', 'y']);
-    unregister();
-    settleClaims(element, ['x']);
-    expect(settle).toHaveBeenCalledTimes(1);
   });
 });
