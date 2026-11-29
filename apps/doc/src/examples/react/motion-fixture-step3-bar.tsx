@@ -2,7 +2,7 @@
 // with the Reduced motion switch and the Speed slider, and from md up a second row with the section navigation, at full width. Speed
 // sets the time factor of the page's main element. The views choose the HTML or the React column of section 1/4 on a narrow screen.
 // Not documentation examples.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Slider, Switch, Tab, Tabs } from '@udixio/ui-react';
 import {
   setMotionPolicy,

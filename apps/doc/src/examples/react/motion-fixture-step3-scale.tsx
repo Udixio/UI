@@ -230,7 +230,10 @@ export function MotionFixtureStep3Scale() {
       </div>
       {!reduced && (
         <div className="flex flex-col gap-2 text-body-medium text-on-surface">
-          <p>The same rise, at the same setting, under each rule.</p>
+          <p>
+            A setting between 0 and 1 now means a faster motion, not a smaller
+            one.
+          </p>
           <p className="text-body-small text-on-surface-variant">
             Answered on 29 November: durations. The amplitude leaves the old
             writing at the end of this step.
