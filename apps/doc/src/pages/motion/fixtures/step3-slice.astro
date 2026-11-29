@@ -1,0 +1,116 @@
+---
+// Test fixture, not linked from the navigation (motion-nav.ts), kept out of the search index and the sitemap (astro.config.ts): the
+// demo of the motion slice at step 3/8, for the maintainer (spec §9). Its sections are written in the order a visitor meets them.
+import { Divider } from '@udixio/ui-react';
+import MotionPage from '@/components/MotionPage.astro';
+import Code from '@/components/Code.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import SliceSectionHead from '@/components/motion/SliceSectionHead.astro';
+import {
+  MotionFixtureStep3Bar,
+  MotionFixtureStep3Views,
+} from '@/examples/react/motion-fixture-step3-bar.tsx';
+import { MotionFixtureStep3Slice } from '@/examples/react/motion-fixture-step3.tsx';
+import htmlSource from '../../../examples/html/motion-fixture-step3.html?raw';
+import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
+---
+
+<MotionPage
+  title="Fixture: the motion slice, step 3/8"
+  description="Test fixture, not linked from the navigation: the demo of the motion slice at step 3/8, for the maintainer."
+  docSidebar={false}
+  noindex
+>
+  <div class="not-prose mx-auto max-w-7xl! pb-24" data-pagefind-ignore="all">
+    <header class="max-w-[60ch] pt-12 pb-8 md:pt-16">
+      <h1 class="text-headline-small text-on-surface">The motion slice, step 3/8</h1>
+      <p class="mt-3 text-body-large text-on-surface-variant">Four things to look at. One of them is a question.</p>
+      <p class="mt-2 text-body-small text-on-surface-variant">Speed above 1× slows the new writing only.</p>
+    </header>
+
+    <MotionFixtureStep3Bar client:load />
+
+    <section id="slice" aria-labelledby="slice-title" class="scroll-mt-24 py-12 md:py-16">
+      <SliceSectionHead
+        id="slice-title"
+        position={1}
+        total={4}
+        label="The slice"
+        status="To try"
+        heading="Does it feel right, in HTML and in React?"
+        sentence="Hover, hold the press, release while still over, leave. Then the same with the keyboard. Then with Reduced motion on."
+      />
+      <div class="mt-8">
+        <MotionFixtureStep3Views client:load />
+      </div>
+      <div data-slice-columns data-view="html" class="group/slice mt-8 grid gap-8 md:grid-cols-2">
+        <div class="flex min-w-0 flex-col gap-6 max-md:group-data-[view=react]/slice:hidden">
+          <h3 class="text-title-medium text-on-surface">HTML</h3>
+          <HtmlExample name="motion-fixture-step3" />
+          <div class="flex flex-col gap-2">
+            <p class="text-label-large text-on-surface-variant">Source</p>
+            <div class="max-h-80 overflow-auto rounded-xl">
+              <Code data-code={htmlSource} data-language="html" />
+            </div>
+          </div>
+        </div>
+        <div class="flex min-w-0 flex-col gap-6 max-md:group-data-[view=html]/slice:hidden">
+          <h3 class="text-title-medium text-on-surface">React</h3>
+          <MotionFixtureStep3Slice client:only="react" />
+          <div class="flex flex-col gap-2">
+            <p class="text-label-large text-on-surface-variant">Source</p>
+            <div class="max-h-80 overflow-auto rounded-xl">
+              <Code data-code={reactSource} data-language="tsx" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <Divider />
+
+    <section id="spring" aria-labelledby="spring-title" class="scroll-mt-24 py-12 md:py-16">
+      <SliceSectionHead
+        id="spring-title"
+        position={2}
+        total={4}
+        label="The spring"
+        status="Open question"
+        open
+        heading="Which spring should a held state use?"
+        sentence="Three ways to play the same hover. Interrupt them and look at the corner."
+      />
+      {/* The section's controls and cards are added in its own step. */}
+    </section>
+
+    <Divider />
+
+    <section id="html-writing" aria-labelledby="html-writing-title" class="scroll-mt-24 py-12 md:py-16">
+      <SliceSectionHead
+        id="html-writing-title"
+        position={3}
+        total={4}
+        label="HTML writing"
+        status="Answered: one attribute per trigger"
+        heading="Is one attribute per trigger the writing?"
+        sentence="A name no longer says when it plays, so the attribute says it."
+      />
+      {/* The section's two writings are added in its own step. */}
+    </section>
+
+    <Divider />
+
+    <section id="scale" aria-labelledby="scale-title" class="scroll-mt-24 py-12 md:py-16">
+      <SliceSectionHead
+        id="scale-title"
+        position={4}
+        total={4}
+        label="The scale"
+        status="Answered: durations"
+        heading="Between 0 and 1, faster or smaller?"
+        sentence="The same rise, at the same setting, under each rule."
+      />
+      {/* The section's two rises are added in its own step. */}
+    </section>
+  </div>
+</MotionPage>
