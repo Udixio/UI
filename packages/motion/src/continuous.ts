@@ -9,7 +9,8 @@ import { settledHandle } from './compose.js';
 import type { LegacySpec } from './define-motion.js';
 import { motionManifest } from './manifest.js';
 import { amplitudeOf } from './amplitude.js';
-import { motionDisabled, motionScale } from './play.js';
+import { engineModule } from './feature-loader.js';
+import { inlinePropertiesOf, motionDisabled, motionScale } from './play.js';
 import { playedSpec } from './named-motion.js';
 import { waapiProvider } from './providers/waapi.js';
 import { getMotionRuntime, retainMotionRuntime } from './runtime.js';
@@ -17,6 +18,10 @@ import { startScrub } from './scroll.js';
 import { releaseDraw, shapeFrames } from './svg-fields.js';
 import { resolveCurve } from './tokens.js';
 import { viewedBox, watchView } from './viewport.js';
+
+/** The CSS properties a motion writes, from the fields its keyframes name. */
+const writtenBy = (keyframes: readonly VisualFrame[]): string[] =>
+  inlinePropertiesOf(keyframes.flatMap((frame) => Object.keys(frame) as (keyof VisualFrame)[]));
 
 /** Whether a spec draws a shape at some point of its keyframes: its binding restores the shape's pathLength when it ends. */
 const drawsShape = (spec: { keyframes: readonly VisualFrame[] }): boolean => spec.keyframes.some(frame => frame.draw !== undefined);
@@ -34,15 +39,21 @@ export function createScrubBinding(target: MotionElement, spec: Readonly<Extract
   const axis = spec.axis ?? 'block';
   const range = spec.range ?? 'cross';
   let animation: Animation | null = null;
+  let forget: (() => void) | undefined;
   let destroyed = false;
 
   function start() {
+    forget?.();
     animation = runtime.policy.reduced ? null : startScrub(target, spec.keyframes, { axis, range, development });
+    if (animation !== null)
+      forget = engineModule()?.claimLegacy(target, 'scrub', writtenBy(spec.keyframes), { animations: () => (animation === null ? [] : [animation]) });
   }
 
   function stop() {
     animation?.cancel();
     animation = null;
+    forget?.();
+    forget = undefined;
   }
 
   start();
@@ -102,6 +113,7 @@ export function createLoopBinding(target: MotionElement, spec: Readonly<Extract<
   const runtime = getMotionRuntime();
   const releaseRuntime = retainMotionRuntime(runtime);
   let animation: MotionHandle | null = null;
+  let forget: (() => void) | undefined;
   // The definition the running animation plays: `--udx-motion` is read when the loop starts or resumes.
   let running: Readonly<Extract<LegacySpec, { verb: 'loop' }>> | undefined;
   let authorPaused = options.paused ?? false;
@@ -142,12 +154,16 @@ export function createLoopBinding(target: MotionElement, spec: Readonly<Extract<
     }
     running = active;
     drawn ||= drawsShape(active);
+    forget?.();
+    forget = engineModule()?.claimLegacy(target, 'loop', writtenBy(active.keyframes));
     apply();
   }
 
   function stop() {
     animation?.cancel();
     animation = null;
+    forget?.();
+    forget = undefined;
   }
 
   const stopView = watchView(viewedBox(target), 'block', visible => {

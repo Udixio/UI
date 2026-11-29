@@ -594,6 +594,7 @@ const ENGINE_VALUES = [
   'playPlan', 'propertyOf', 'readAxisBase', 'reducedPlan', 'setStateTween', 'stateTween', 'toWaapiKeyframes',
   'BUILT_IN_TRIGGERS', 'DEFINED_TRIGGER_FACTS', 'RESERVED_TRIGGER_PREFIXES', 'RESERVED_TRIGGER_WORDS', 'defineTrigger',
   'onTriggerDefined', 'readMotion', 'registerBuiltInTrigger', 'resolveTrigger',
+  'claimExternally', 'claimLegacy', 'externalClaimsOf', 'onExternalClaims', 'registerSettler', 'settleClaims',
 ];
 
 test('engine entry point is public in both export maps', () => {
@@ -633,7 +634,7 @@ test('importing the engine entry hands its functions to the main entry, which ex
     assert.ok(name in engine, `the engine entry does not export ${name}`);
     assert.equal(name in main, false, `the main entry still exports ${name}`);
   }
-  for (const name of ['resolveWaapiTiming', 'waapiSupport', 'readKeyframes', 'isMotionFrames', 'readReducedWord', 'claimExternally']) {
+  for (const name of ['resolveWaapiTiming', 'waapiSupport', 'readKeyframes', 'isMotionFrames', 'readReducedWord']) {
     assert.ok(name in main, `the main entry does not export ${name}`);
   }
 });

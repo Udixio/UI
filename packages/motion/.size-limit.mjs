@@ -56,7 +56,7 @@ export default [
     path: addedTo('engine.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '15.55 kB',
+    limit: '16.1 kB',
   },
   {
     name: 'states',
@@ -70,7 +70,7 @@ export default [
     path: addedTo('drivers.js', [...coreFiles, ...engineFiles]),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '3.5 kB',
+    limit: '3.0 kB',
   },
   {
     name: 'core-new',
@@ -137,7 +137,7 @@ export default [
     path: 'dist/continuous.js',
     import: '*',
     gzip: true,
-    limit: '8.1 kB',
+    limit: '8.2 kB',
   },
   {
     name: 'presets',

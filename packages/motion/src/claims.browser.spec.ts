@@ -17,7 +17,7 @@ import {
   sampleFrames,
   type Sample,
 } from './test-utils/no-jump.js';
-import { claimExternally } from './claim-bridge.js';
+import { claimExternally, settleClaims } from './claim-bridge.js';
 import type { MotionHandle } from './contract.js';
 import { setStateTween, type StateTween } from './player.js';
 
@@ -2204,6 +2204,19 @@ describe('the registry of claims, in the browser', () => {
 
     loop.cancel();
     release();
+  });
+
+  it('settleClaims, through the bridge, settles the registry of its element, and does nothing for an element with none', async () => {
+    const element = mount();
+    settleClaims(mount(), ['scaleX', 'scaleY']);
+    const scale = claimsOf(element).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    settleClaims(element, ['scaleX', 'scaleY']);
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+    expect(await scale.handle.finished).toBe('finished');
   });
 
   it('settle leaves an entry running, and applies its atEnd only when it ends', async () => {

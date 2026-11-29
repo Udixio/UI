@@ -5,13 +5,11 @@ import { settledHandle } from './compose.js';
 import type { MotionBinding } from './bind.js';
 import type { MotionKind, LegacySpec } from './define-motion.js';
 import { reportIgnored, reportReserved } from './ignored-report.js';
-import { bindings } from './kind-bindings.js';
+import { bindings, names } from './kind-bindings.js';
 
 export { reportNoBox, reportReserved } from './ignored-report.js';
 
-export { bindings };
-/** The name a binding was made from, when it was made from a name or a definition. */
-export const names = new WeakMap<MotionBinding, string>();
+export { bindings, names };
 
 /** The outcome of a presence that has nothing to wait for: already settled, and shared. */
 export const settled = Promise.resolve<'finished' | 'cancelled'>('finished');

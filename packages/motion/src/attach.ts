@@ -4,7 +4,19 @@
 import type { ClaimRegistry } from './claims.js';
 import { deferredHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
-import type { MotionReading, MotionSource } from './define-motion.js';
+import type {
+  MotionKind,
+  MotionReading,
+  MotionRef,
+  MotionSource,
+} from './define-motion.js';
+import { reportTaken } from './ignored-report.js';
+import {
+  bindings,
+  names,
+  takenKinds,
+  type TakenKind,
+} from './kind-bindings.js';
 import { isMotionDevelopment } from './development.js';
 import {
   driversModule,
@@ -258,6 +270,12 @@ export function attach(
       made.bound?.update(description);
       const before = made.description;
       made.description = description;
+      syncKinds(
+        element,
+        owner,
+        description,
+        made.options.development ?? isMotionDevelopment(),
+      );
       // An entry is asked for when an update adds a trigger that needs it: an update that keeps the trigger asks for nothing.
       if (usesStates(description) && !usesStates(before))
         awaitEntry('states', statesModule, loadStates);
@@ -288,6 +306,7 @@ export function attach(
       if (made.detached) return;
       made.detached = true;
       removeAttachment(element, owner);
+      syncKinds(element, owner, {}, false);
       made.absent?.release();
       made.absent = undefined;
       made.presenceWaiting?.resolve('cancelled');
@@ -299,6 +318,7 @@ export function attach(
     },
   };
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
+  syncKinds(element, owner, what, options.development ?? isMotionDevelopment());
   if (usesStates(what)) awaitEntry('states', statesModule, loadStates);
   if (usesDrivers(what)) awaitEntry('drivers', driversModule, loadDrivers);
   const engine = engineModule();
@@ -320,6 +340,7 @@ export function attach(
     bindNow(made, owner, engine, false);
   } catch (error) {
     removeAttachment(element, owner);
+    syncKinds(element, owner, {}, false);
     throw error;
   }
   return owner;
@@ -394,6 +415,97 @@ function removeAttachment(element: Element, owner: Attachment): void {
   if (index >= 0) list.splice(index, 1);
   const waiting = pending.findIndex((entry) => entry.owner === owner);
   if (waiting >= 0) pending.splice(waiting, 1);
+}
+
+/**
+ * Records the kinds that the presence and the scroll of an attachment take on its element (spec §5.1), as its description gives them now:
+ * the first attachment that takes a kind keeps it, and a legacy binding of that kind that is already bound is destroyed. An empty
+ * description gives back what the attachment took.
+ * @param element - The element.
+ * @param owner - The attachment.
+ * @param what - Its description.
+ * @param development - Whether to report the legacy binding destroyed.
+ */
+function syncKinds(
+  element: Element,
+  owner: Attachment,
+  what: Attached,
+  development: boolean,
+): void {
+  const kinds = takenKinds.get(element) ?? new Map<MotionKind, TakenKind>();
+  takenKinds.set(element, kinds);
+  for (const [kind, taken] of kinds)
+    if (taken.owner === owner) kinds.delete(kind);
+  const wanted: [MotionKind, TakenKind][] = [];
+  if (what.presence !== undefined)
+    wanted.push([
+      'presence',
+      {
+        owner,
+        trigger: 'presence',
+        motion: motionNameOf(entryOf(what.presence)),
+      },
+    ]);
+  if (what.scroll !== undefined)
+    wanted.push([
+      'view',
+      { owner, trigger: 'scroll', motion: motionNameOf(motionOf(what.scroll)) },
+    ]);
+  for (const [kind, taken] of wanted) {
+    if (kinds.has(kind)) continue;
+    kinds.set(kind, taken);
+    destroyLegacy(element, kind, taken, development);
+  }
+}
+
+/** The source of a presence's entry: the presence itself, or its `enter` in the object form. */
+function entryOf(
+  presence: NonNullable<Triggers['presence']>,
+): MotionSource | undefined {
+  return typeof presence === 'object' && 'enter' in presence
+    ? presence.enter
+    : (presence as MotionSource);
+}
+
+/** The source of a scroll's motion: the scroll itself, or its `motion` in the object form. */
+function motionOf(scroll: NonNullable<Triggers['scroll']>): MotionSource {
+  return typeof scroll === 'object' && 'motion' in scroll
+    ? scroll.motion
+    : (scroll as MotionSource);
+}
+
+/** The name of a motion source, when it has one: a defined name or a definition. An inline spec has none. */
+function motionNameOf(source: MotionSource | undefined): string | undefined {
+  if (typeof source === 'string') return source;
+  return source !== undefined && 'name' in source
+    ? (source as MotionRef).name
+    : undefined;
+}
+
+/**
+ * Destroys the legacy binding of a kind that a trigger takes, unless a component reserved the kind: a presence for a presence, a scrub for
+ * a scroll (a reveal keeps its own). Development reports it, once per element, naming both.
+ * @param element - The element.
+ * @param kind - The kind the trigger takes.
+ * @param taken - What the trigger takes.
+ * @param development - Whether to report.
+ */
+function destroyLegacy(
+  element: Element,
+  kind: MotionKind,
+  taken: TakenKind,
+  development: boolean,
+): void {
+  const legacy = bindings.get(element)?.get(kind);
+  if (
+    legacy === undefined ||
+    legacy.owner !== undefined ||
+    (kind === 'view' && legacy.verb !== 'scrub')
+  )
+    return;
+  const ignored = names.get(legacy) ?? `a ${legacy.verb} spec`;
+  legacy.destroy();
+  if (development) reportTaken(element, ignored, taken);
 }
 
 /** Binds an attachment with the engine; a `setPresent` call made before it gets the result of the one that applies. */

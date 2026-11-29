@@ -1,4 +1,5 @@
 import type { bindAttachment, registerBuiltInTrigger } from './attachment.js';
+import type { claimLegacy, settleClaims } from './claim-bridge.js';
 import type { claimsOf } from './claims.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
 import type { getGesture, gesture } from './gesture-binding.js';
@@ -31,6 +32,10 @@ export type EngineApi = {
   readonly bindAttachment: typeof bindAttachment;
   /** Registers a built-in trigger: the states and drivers entries call it, so they import none of the engine's modules. */
   readonly registerBuiltInTrigger: typeof registerBuiltInTrigger;
+  /** Claims what a legacy binding writes while it plays (spec §5.1): nothing is claimed before the engine lands. */
+  readonly claimLegacy: typeof claimLegacy;
+  /** Finishes at once the transitions of an element's registry on some channels, for a layout that plans a flight (spec §3.9). */
+  readonly settleClaims: typeof settleClaims;
 };
 
 /** The functions of the states entry, as the entry provides them once it has evaluated in this copy of the package. */

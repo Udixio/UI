@@ -1,4 +1,5 @@
 import type { MotionKind } from './define-motion.js';
+import type { TakenKind } from './kind-bindings.js';
 // The development reports of a motion that an element leaves out. Shared by the old bindings (slots.ts) and the attachments of the engine
 // (attachment.ts), so that both report it the same way: once per element, on console.error.
 
@@ -54,5 +55,26 @@ export function reportReserved(
   reportIgnored(
     target,
     `"${ignored}" ignored: ${owner} already holds ${withArticle(kind)} on this element, for its own animation: an element carries one motion of each kind.`,
+  );
+}
+
+/**
+ * Reports in development, once per element, a legacy motion left out because a trigger takes its place: a presence for a presence, a
+ * scroll for a scrub (spec §5.1). The name of the trigger's motion is given when it has one.
+ * @param target - The element.
+ * @param ignored - The name of the legacy motion left out.
+ * @param taken - The kind the trigger takes, and the trigger.
+ */
+export function reportTaken(
+  target: Element,
+  ignored: string,
+  taken: TakenKind,
+): void {
+  const by = taken.motion === undefined ? '' : ` ("${taken.motion}")`;
+  reportIgnored(
+    target,
+    taken.trigger === 'presence'
+      ? `"${ignored}" ignored: this element has a presence trigger${by}, which takes the place of a legacy presence.`
+      : `"${ignored}" ignored: this element has a scroll trigger${by}, which takes the place of a legacy scrub.`,
   );
 }

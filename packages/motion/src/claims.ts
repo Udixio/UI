@@ -3,6 +3,7 @@ import {
   claimExternally,
   externalClaimsOf,
   onExternalClaims,
+  registerSettler,
   type ExternalClaim,
 } from './claim-bridge.js';
 import { composeHandles, settledHandle } from './compose.js';
@@ -401,6 +402,9 @@ function registryOf(element: MotionElement): ClaimRegistry {
   };
   onExternalClaims(element, () => working(state, () => syncExternalsOn(state)));
   working(state, () => syncExternalsOn(state));
+  const settle = (channels: Iterable<Channel>) =>
+    working(state, () => settleOn(state, channels));
+  registerSettler(element, settle);
   return {
     hold: (source, frames, plan, options = {}) =>
       working(state, () =>
@@ -412,7 +416,7 @@ function registryOf(element: MotionElement): ClaimRegistry {
       working(state, () => driveOn(state, source, frames, timeline, range)),
     external: (source, channels) =>
       working(state, () => externalOn(state, source, channels)),
-    settle: (channels) => working(state, () => settleOn(state, channels)),
+    settle,
     claims: () => viewsOf(state),
     forget: (owner) => working(state, () => forgetOn(state, owner)),
   };
@@ -2179,21 +2183,35 @@ function freshAnimationsOf(
   return fresh;
 }
 
-/** The record of a legacy claim: it runs by itself, holds whole properties, and ends on nothing of its own. */
+/**
+ * The record of a legacy claim: it runs by itself, holds whole properties, and ends on nothing of its own. A kept one (spec §5.2) holds
+ * the channels of the value its play left inline, as data: it builds no animation for them.
+ */
 function externalRecordOf(
   state: RegistryState,
   external: ExternalClaim,
 ): ClaimRecord {
   const sequence = state.nextSequence++;
+  const frames: MotionFrames =
+    external.frame === undefined ? [{}] : readKeyframes([external.frame]);
   const properties = new Map<string, Set<Channel>>();
-  for (const property of external.properties)
-    properties.set(property, new Set(channelsOfProperty(property)));
+  if (external.frame === undefined)
+    for (const property of external.properties)
+      properties.set(property, new Set(channelsOfProperty(property)));
+  else
+    for (const channel of channelsOf(frames)) {
+      const property = propertyOf(channel);
+      properties.set(
+        property,
+        (properties.get(property) ?? new Set<Channel>()).add(channel),
+      );
+    }
   return {
     source: external.source,
     level: external.source.level,
     order: external.source.order ?? sequence,
     sequence,
-    frames: [{}],
+    frames,
     plan: NO_PLAN,
     based: new Set(),
     properties,

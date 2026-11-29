@@ -13,10 +13,12 @@ import {
   type MotionSource,
   type MotionSpec,
 } from './define-motion.js';
-import { continuousModule, loadContinuous, loadText, textModule, type ContinuousApi } from './feature-loader.js';
+import { continuousModule, engineModule, loadContinuous, loadText, textModule, type ContinuousApi } from './feature-loader.js';
 import type { LayoutTracking } from './layout.js';
 import { flushLayoutAround, layoutEngine, loadLayoutEngine } from './layout-loader.js';
 import { holdInert, type InertHold } from './presence-state.js';
+import { reportTaken } from './ignored-report.js';
+import { takenKinds } from './kind-bindings.js';
 import { playedSpec } from './named-motion.js';
 import { NAME_PATTERN } from './manifest.js';
 import { pinOutOfFlow } from './pin.js';
@@ -233,6 +235,12 @@ export function motion(host: MotionElement, source: MotionSource, options: BindO
   const held = getMotion(target, kind);
   if (held?.owner !== undefined) {
     if (development) reportReserved(target, name ?? `a ${spec.verb} spec`, held.owner, kind);
+    return inertBinding(kind, spec.verb);
+  }
+  // A presence or a scrub that a trigger takes on this element is refused, with the report that names both (spec §5.1).
+  const taken = spec.verb === 'reveal' ? undefined : takenKinds.get(host)?.get(kind);
+  if (taken !== undefined) {
+    if (development) reportTaken(target, name ?? `a ${spec.verb} spec`, taken);
     return inertBinding(kind, spec.verb);
   }
   // Refused before the binding it would replace is destroyed.
@@ -643,6 +651,8 @@ function createRevealBinding(target: MotionElement, spec: Readonly<Extract<Legac
   let destroyed = false;
   let watching = true;
   let unwatch: (() => void) | undefined;
+  let forget: (() => void) | undefined;
+  let waiting: (() => void) | undefined;
 
   function stopWatching() {
     watching = false;
@@ -650,11 +660,36 @@ function createRevealBinding(target: MotionElement, spec: Readonly<Extract<Legac
     unwatch = undefined;
   }
 
+  /** Claims the play that starts now, and the value it leaves when it ends (spec §5.1, §5.2). */
+  function claimed(active: Readonly<KeyframedSpec>, next: MotionHandle): MotionHandle {
+    unwait();
+    forget?.();
+    forget = engineModule()?.claimLegacy(
+      target,
+      'reveal',
+      inlinePropertiesOf(fieldsOf(active)),
+      { name, handle: next, end: active.keyframes[active.keyframes.length - 1] },
+    );
+    return next;
+  }
+
+  /** Claims the first frame of a reveal that waits out of view: the claim ends when the reveal plays (spec §5.1). */
+  function wait(active: Readonly<KeyframedSpec>): void {
+    waiting?.();
+    waiting = engineModule()?.claimLegacy(target, 'reveal', inlinePropertiesOf(fieldsOf(active)), { name });
+  }
+
+  function unwait(): void {
+    waiting?.();
+    waiting = undefined;
+  }
+
   /** Put the element back in the first frame of `active`, out of sight, and stop what plays. */
   function hide(active: Readonly<KeyframedSpec>) {
     handle?.cancel();
     handle = null;
     writeFrame(target, active, runtime, active.keyframes[0]);
+    wait(active);
     revealed = false;
   }
 
@@ -666,9 +701,9 @@ function createRevealBinding(target: MotionElement, spec: Readonly<Extract<Legac
   /** Play `active` forward from its first frame, in the cascade of the definition when it staggers. */
   function start(active: Readonly<KeyframedSpec>): MotionHandle {
     const play = (delay: number) => playMotion(target, active, { direction: 'forward', carry: false, runtime, development, delay });
-    const next = active.split !== undefined
+    const next = claimed(active, active.split !== undefined
       ? playEntry(target, active, { direction: 'forward', carry: false, runtime, development })
-      : active.stagger === undefined ? play(0) : staggered(target, active, { stagger: active.stagger, origin: active.origin, reduced: runtime.policy.reduced, phase: 'enter' }, play);
+      : active.stagger === undefined ? play(0) : staggered(target, active, { stagger: active.stagger, origin: active.origin, reduced: runtime.policy.reduced, phase: 'enter' }, play));
     const previous = handle;
     handle = next;
     previous?.cancel();
@@ -685,6 +720,7 @@ function createRevealBinding(target: MotionElement, spec: Readonly<Extract<Legac
       else {
         const active = writes.use();
         writeFrame(target, active, runtime, active.keyframes[0]);
+        wait(active);
       }
       return;
     }
@@ -734,6 +770,8 @@ function createRevealBinding(target: MotionElement, spec: Readonly<Extract<Legac
       stopWatching();
       handle?.cancel();
       handle = null;
+      forget?.();
+      unwait();
       writes.release();
       unregister(target, binding);
       releaseRuntime();
@@ -820,6 +858,20 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
   const verb = spec.verb;
   const writes = writesOf(target, spec, development);
 
+  // The legacy claim of the play that runs (spec §5.1), and the value it leaves when it ends (spec §5.2): both end with the next play.
+  let forget: (() => void) | undefined;
+  /** Claims the play `next` of `active` while it runs, and the value it leaves inline when it ends. */
+  function claimed(active: Readonly<KeyframedSpec>, direction: 'forward' | 'backward', next: MotionHandle): MotionHandle {
+    forget?.();
+    forget = engineModule()?.claimLegacy(
+      target,
+      active.verb,
+      inlinePropertiesOf(fieldsOf(active)),
+      { name, handle: next, end: direction === 'forward' ? active.keyframes[active.keyframes.length - 1] : active.keyframes[0] },
+    );
+    return next;
+  }
+
   let present = verb === 'emphasize' || options.present !== false;
   let handle: MotionHandle | null = null;
   let outcome: Promise<Outcome> = Promise.resolve('finished');
@@ -887,7 +939,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     releaseInert();
     returnToFlow();
     host.setAttribute('data-motion-presence', 'entering');
-    return track(replace(playPresence(active, 'enter', 'forward', carry)), true);
+    return track(replace(claimed(active, 'forward', playPresence(active, 'enter', 'forward', carry))), true);
   }
 
   /** A disappear enters at once; the running exit is cancelled before the inline write. */
@@ -909,7 +961,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
       flushLayoutAround(target);
     }
     const direction = active.verb === 'disappear' ? 'forward' : 'backward';
-    return track(replace(playPresence(active, 'exit', direction, true)), false);
+    return track(replace(claimed(active, direction, playPresence(active, 'exit', direction, true))), false);
   }
 
   function setPresent(next: boolean): Promise<Outcome> {
@@ -925,7 +977,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     if (verb !== 'emphasize') return reportPlay(host, 'presence', development);
     if (destroyed) return settledHandle();
     const active = writes.use();
-    return replace(playMotion(target, active, { direction: 'forward', carry: active.interrupt === 'carry', runtime, development }));
+    return replace(claimed(active, 'forward', playMotion(target, active, { direction: 'forward', carry: active.interrupt === 'carry', runtime, development })));
   }
 
   function pause(): void {
@@ -943,6 +995,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     stopPolicy();
     handle?.cancel();
     handle = null;
+    forget?.();
     const pinned = unpin !== undefined;
     unpin?.();
     unpin = undefined;
