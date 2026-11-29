@@ -10,6 +10,7 @@ import { contentOf, hasText, measure, measureWith, ownOf, radiiOf, referenceOf, 
 import { dispose, layoutScopeOf, relevant, scopeOf, scopes } from './scope.js';
 import { SHARED_WINDOW, sharedOf } from '../shared-registry.js';
 import type { Change, Item, PlannedMove, ReferenceRects, Scope } from './types.js';
+import { presencePhaseOf } from '../presence-state.js';
 
 /** A changed element whose content is planned in this flush: its content nodes go to `list`; `from` and `visual` are its visual boxes before and after. */
 interface Host {
@@ -66,10 +67,10 @@ function dirtyItemsOf(scope: Scope, records: readonly MutationRecord[]): Set<Ite
   return dirty;
 }
 
-/** Whether an element is entering or leaving: its `data-motion-presence` is not `present`, and its presence owns its transform. */
+/** Whether an element is entering or leaving: its presence phase is `enter` or `exit`, and its presence owns its transform. */
 function isPresenceBusy(element: HTMLElement): boolean {
-  const presence = element.getAttribute('data-motion-presence');
-  return presence !== null && presence !== 'present';
+  const phase = presencePhaseOf(element);
+  return phase === 'enter' || phase === 'exit';
 }
 
 /**

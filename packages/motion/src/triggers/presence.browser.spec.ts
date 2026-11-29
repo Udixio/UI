@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { reserveMotion } from '../bind.js';
+import { motion, reserveMotion } from '../bind.js';
+import { fade } from '../presets.js';
+import { presencePhaseOf } from '../presence-state.js';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
 import '../engine-entry.js';
@@ -417,6 +419,25 @@ describe('presence: the entry and the exit', () => {
     att.setPresent(false);
     expect(el.dataset.motionPhase).toBe('exit');
     expect(el.dataset.motionPresence).toBe('rise');
+  });
+
+  it('P7 legacy: a legacy presence writes its old mark only, and presencePhaseOf reads enter, rest and exit at the three moments', async () => {
+    const el = element();
+    const legacy = motion(el, fade, { present: false });
+    expect(el.dataset.motionPresence).toBe('exiting');
+    expect(el.dataset.motionPhase).toBeUndefined();
+    expect(presencePhaseOf(el)).toBe('exit');
+    const entering = legacy.setPresent(true);
+    expect(el.dataset.motionPresence).toBe('entering');
+    expect(el.dataset.motionPhase).toBeUndefined();
+    expect(presencePhaseOf(el)).toBe('enter');
+    expect(await entering).toBe('finished');
+    expect(el.dataset.motionPresence).toBe('present');
+    expect(presencePhaseOf(el)).toBe('rest');
+    const exiting = legacy.setPresent(false);
+    expect(presencePhaseOf(el)).toBe('exit');
+    expect(await exiting).toBe('finished');
+    legacy.destroy();
   });
 
   it('F2 a delay: every frame of the delay reads the first keyframe', async () => {

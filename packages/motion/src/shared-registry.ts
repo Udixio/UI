@@ -1,4 +1,5 @@
 import type { MotionRuntime } from './runtime.js';
+import { presencePhaseOf } from './presence-state.js';
 
 /**
  * How long, in ms, the box of a holder serves as the place a shared identity arrives from, counted from the moment the
@@ -48,7 +49,7 @@ export function createSharedRegistry(document: Document, development: boolean) {
 
   function isLive(element: Element): boolean {
     return element.ownerDocument === document && element.isConnected &&
-      element.getAttribute('data-motion-presence') !== 'exiting';
+      presencePhaseOf(element) !== 'exit';
   }
 
   /** Whether a remembered holder still holds its key: it is live and displayed (an element with `display: none` is not). */
