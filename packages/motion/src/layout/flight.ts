@@ -6,6 +6,7 @@ import { resolveWaapiTiming } from '../play.js';
 import { correctedRadius, easingOf, sampleContent, type Radii } from '../project.js';
 import { springOffset, springSettleTime, springVelocity, type SpringParams } from '../spring.js';
 import { springParams, type MotionScheme } from '../tokens.js';
+import { sampleSpring, springSampleCount } from '../spring-samples.js';
 import { waapiProvider } from '../providers/waapi.js';
 import { FIELDS, type Field, type FieldMotion, type Flight, type Item, type PlannedMove, type Playback, type Velocity } from './types.js';
 
@@ -36,19 +37,14 @@ function fieldMotions([from, to]: [VisualFrame, VisualFrame], velocity: Velocity
   return { x: field('x'), y: field('y'), scaleX: field('scaleX'), scaleY: field('scaleY') };
 }
 
-/** Samples of a spring or a curve move: one per 1/60 s, between 8 and 90. */
-function sampleCount(seconds: number): number {
-  return Math.min(Math.max(Math.ceil(seconds * 60), 8), 90);
-}
-
 /** `steps + 1` frames of a spring flight at uniform instants of `seconds`; the last one is exactly the target. */
 function sampleFlight(params: SpringParams, fields: Record<Field, FieldMotion>, seconds: number, steps: number): VisualFrame[] {
+  const samples = FIELDS.map(name => sampleSpring(params, fields[name], seconds, steps));
   return Array.from({ length: steps + 1 }, (_, i) => {
     const frame: VisualFrame = {};
-    for (const name of FIELDS) {
-      const { from, to, velocity } = fields[name];
-      frame[name] = i === steps ? to : to + springOffset(params, from - to, velocity, (i * seconds) / steps);
-    }
+    FIELDS.forEach((name, index) => {
+      frame[name] = samples[index][i];
+    });
     return frame;
   });
 }
@@ -168,7 +164,7 @@ export function playbackOf({ element, item, frames, velocity, scale, content, ra
   const resolved = resolveWaapiTiming(element, timing, scheme);
   if (!resolved) return null;
   const base = resolved.duration / 1000;
-  const steps = sampleCount(base);
+  const steps = springSampleCount(base, scale);
   const token: Playback = { keyframes: frames, duration: resolved.duration * scale, easing: resolved.easing, flight: null, steps, baseProgress: null, styles: null };
   if (typeof timing !== 'string') {
     const ease = content !== null || radii !== null ? easingOf(resolved.easing) : null;
@@ -190,7 +186,7 @@ export function playbackOf({ element, item, frames, velocity, scale, content, ra
     );
     seconds = Math.min(Math.max(settle, base), base * 2);
   }
-  const sampled = sampleCount(seconds);
+  const sampled = springSampleCount(seconds, scale);
   const keyframes = sampleFlight(params, fields, seconds, sampled);
   return {
     keyframes,
