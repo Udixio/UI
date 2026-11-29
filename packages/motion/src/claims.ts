@@ -121,6 +121,9 @@ export interface DrivenClaim {
   stop(): void;
 }
 
+/** The velocity of each channel of the transitions a settle finished, per second of real time (spec §9.2, point 5). */
+export type SettledVelocities = Partial<Record<Channel, number>>;
+
 /** The claims of one element, channel by channel. */
 export interface ClaimRegistry {
   /**
@@ -167,9 +170,9 @@ export interface ClaimRegistry {
   ): () => void;
   /**
    * Finishes at once the transitions of the states, and their returns, that write one of the given channels. An event keeps playing;
-   * holds and drivers stay as they are.
+   * holds and drivers stay as they are. Returns the velocity that each channel of the finished transitions had, read before they ended.
    */
-  settle(channels: Iterable<Channel>): void;
+  settle(channels: Iterable<Channel>): SettledVelocities;
   /** The claims, channel by channel. */
   claims(): readonly ClaimView[];
   /** Cancels every claim of an owner, and removes the kept frames it left: what `detach` and `revert` call. */
@@ -246,12 +249,14 @@ export function claimsOf(element: MotionElement): ClaimRegistry {
  * that the rest a layout measures next is where the state is going (spec §3.9). Does nothing for an element that has no registry.
  * @param element - The element.
  * @param channels - The channels to settle.
+ * @returns The velocity, per second of real time, that each channel of the finished transitions had (spec §9.2, point 5), or undefined
+ * for an element with no registry.
  */
 export function settleClaims(
   element: MotionElement,
   channels: Iterable<Channel>,
-): void {
-  registries.get(element)?.settle(channels);
+): SettledVelocities | undefined {
+  return registries.get(element)?.settle(channels);
 }
 
 /** The notifications a registry has queued: each is called once, in order, by the outermost call that queued it. */
@@ -2445,10 +2450,15 @@ function externalOn(
 
 /**
  * Finishes at once the transitions of the states, and their returns, that write one of the given channels. An event keeps playing and
- * its end is not applied early; holds and drivers stay as they are.
+ * its end is not applied early; holds and drivers stay as they are. Returns the velocity of each channel of the transitions it finishes,
+ * read before they end: a state tween's transition has one, and a transition the registry played itself has none (spec §9.2, point 5).
  */
-function settleOn(state: RegistryState, channels: Iterable<Channel>): void {
+function settleOn(
+  state: RegistryState,
+  channels: Iterable<Channel>,
+): SettledVelocities {
   const wanted = new Set(channels);
+  const velocities: SettledVelocities = {};
   for (const [property, visible] of state.visible) {
     if (visible.transition === undefined || visible.owner?.atEnd !== undefined)
       continue;
@@ -2456,9 +2466,34 @@ function settleOn(state: RegistryState, channels: Iterable<Channel>): void {
       ![...channelsOfProperty(property)].some((channel) => wanted.has(channel))
     )
       continue;
+    Object.assign(velocities, velocityOfPlay(visible.transition, property));
     finishPlay(visible.transition);
     // The hold takes the transition's place now: the reaction to `finished` would create it after an animation the caller makes
     // above it, which would hide that animation (spec §3.9).
     onTransitionEnd(state, property, visible, 'finished');
   }
+  return velocities;
+}
+
+/**
+ * The velocity of each channel of a property that a transition plays, per second of real time, read from the handle of the state tween
+ * that played it. Nothing when the registry played the transition itself, or when the handle reads no velocity of the property.
+ * @param played - The transition.
+ * @param property - The property it animates.
+ * @returns The velocity of each channel of the property.
+ */
+function velocityOfPlay(
+  played: PlayedAnimations,
+  property: string,
+): SettledVelocities {
+  const velocity = played.tweened?.handle.velocity;
+  const components =
+    velocity?.source === 'exact' ? velocity.components?.[property] : undefined;
+  const velocities: SettledVelocities = {};
+  if (components === undefined) return velocities;
+  channelsOfProperty(property).forEach((channel, index) => {
+    const value = components[index];
+    if (value !== undefined) velocities[channel] = value;
+  });
+  return velocities;
 }

@@ -21,6 +21,10 @@ import {
 import { claimExternally } from './claim-bridge.js';
 import type { MotionHandle } from './contract.js';
 import { setStateTween, type StateTween } from './player.js';
+import { springStateTween } from './state-tween.js';
+import { springVelocity } from './spring.js';
+import type { SpringRef } from './motion-spec.js';
+import { springParams } from './tokens.js';
 
 /** The length of a frame, which sizes the sampling of a test; the reads themselves follow requestAnimationFrame. */
 const FRAME_MS = 16;
@@ -2539,6 +2543,36 @@ describe('the state tween, in the browser', () => {
     held.release();
     expect(requests).toHaveLength(2);
     expect(requests[1].keyframes).toHaveLength(1);
+  });
+
+  it("settle returns the velocity of each channel of the state transition it finishes, the spring's velocity at that instant; the registry's own path returns none", async () => {
+    const nextFrame = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    setStateTween(springStateTween);
+    const element = mount();
+    const claims = claimsOf(element);
+    const plan = planOf([{ scale: 1.04 }]);
+    const params = springParams(
+      plan.groups[0].timing as SpringRef,
+      'expressive',
+    );
+    claims.hold(HOVER, [{ scale: 1.04 }], plan);
+    for (let frame = 0; frame < 3; frame++) await nextFrame();
+    // Read at the instant the settle reads it, the transition is the element's only animation.
+    const [transition] = element.getAnimations();
+    const at = Number(transition.currentTime) / 1000;
+    const expected = springVelocity(params, 1 - 1.04, 0, at);
+    expect(Math.abs(expected)).toBeGreaterThan(0.01);
+    const velocities = claims.settle(['scaleX', 'scaleY']);
+    expect(velocities.scaleX).toBeCloseTo(expected, 6);
+    expect(velocities.scaleY).toBeCloseTo(expected, 6);
+    expect(velocities.x).toBeUndefined();
+
+    setStateTween(null);
+    const plain = mount();
+    claimsOf(plain).hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]));
+    for (let frame = 0; frame < 3; frame++) await nextFrame();
+    expect(claimsOf(plain).settle(['scaleX', 'scaleY'])).toEqual({});
   });
 
   it('with no tween installed, a hold is played by the registry itself', () => {

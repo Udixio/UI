@@ -9,7 +9,7 @@ import { centredOn, contentPlanOf, depthOf, flyingChange, isNegligible, resizes,
 import { contentOf, hasText, measure, measureWith, ownOf, radiiOf, referenceOf, unitOf, visualBoxOf } from './measure.js';
 import { dispose, layoutScopeOf, relevant, scopeOf, scopes } from './scope.js';
 import { SHARED_WINDOW, sharedOf } from '../shared-registry.js';
-import type { Change, Item, PlannedMove, ReferenceRects, Scope } from './types.js';
+import { FIELDS, type Change, type Field, type Item, type PlannedMove, type ReferenceRects, type Scope, type Velocity } from './types.js';
 import { presencePhaseOf } from '../presence-state.js';
 import { engineModule } from '../feature-loader.js';
 import { AXIS_CHANNELS } from '../axes.js';
@@ -216,6 +216,21 @@ export function flush(scope: Scope, records: readonly MutationRecord[] = []): vo
 }
 
 /**
+ * The velocity a planned move starts with (spec §9.2, point 5): the velocity of the flight the element was in, plus the velocity its settled
+ * transitions had. A settled velocity is per second of real time, so it is multiplied by the scale of the element to be per second of the
+ * spring's time, as the flight's velocity is. Null when the total is negligible, as `isNegligible` decides.
+ * @param own - The velocity of the flight the element was in, or null.
+ * @param settled - The velocity of each field the settled transitions had, per second of real time.
+ * @param scale - The motion scale of the element.
+ * @returns The velocity the move starts with, or null.
+ */
+function carriedVelocity(own: Velocity | null, settled: Partial<Record<Field, number>> | undefined, scale: number): Velocity | null {
+  const total = {} as Velocity;
+  for (const field of FIELDS) total[field] = (own?.[field] ?? 0) + (settled?.[field] ?? 0) * scale;
+  return isNegligible(total) ? null : total;
+}
+
+/**
  * Plans and plays the changed elements of a flush, or of one retarget (spec §3.9): a changed element's children change with it, the
  * moves that change stop, its rest is measured, and its new move starts from where it was on the screen.
  * @param scope - The scope of the elements.
@@ -246,7 +261,12 @@ function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HT
   // 2. Writes: stop only the moves whose destination changed, and the content that they carry. The states of these elements finish their
   // transitions on the axes first: the rest measured below is where the states are going (spec §3.9).
   for (const [, item] of changed) stopFlight(item);
-  for (const [element] of changed) engineModule()?.settleClaims(element, AXIS_CHANNELS);
+  // What each element's settled transitions had: the flight planned for the element starts with it (spec §9.2, point 5).
+  const settled = new Map<HTMLElement, Partial<Record<Field, number>>>();
+  for (const [element] of changed) {
+    const velocities = engineModule()?.settleClaims(element, AXIS_CHANNELS);
+    if (velocities !== undefined) settled.set(element, { ...settled.get(element), ...velocities });
+  }
   // 3. Reads, after the writes above: measure the new rest state of the changed elements, one computed style
   // per element, from which the move's rest transform, disabled flag and scale are all taken. The content is
   // planned against the cache as it was before this measure. A reference is planned before the elements it
@@ -287,7 +307,7 @@ function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HT
       continue;
     }
     // A move with a visible velocity still flies when its frames are null: the element is then at its destination.
-    const carry = isNegligible(velocity) ? null : velocity;
+    const carry = carriedVelocity(velocity, settled.get(element), scale);
     const frames = flipFrames(from, visual, item.rest) ?? (carry && restFrames(item.rest));
     if (!frames) continue;
     // Its content follows a move that resizes it, or a scale that the velocity still carries, even at the same size.

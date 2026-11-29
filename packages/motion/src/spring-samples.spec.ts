@@ -17,6 +17,8 @@ describe('springSampleCount (spec §9.2, point 2)', () => {
     expect(springSampleCount(0, 1)).toBe(1);
     expect(springSampleCount(0.5, 0)).toBe(1);
     expect(springSampleCount(0.5, Number.NaN)).toBe(1);
+    expect(springSampleCount(0.5, Number.POSITIVE_INFINITY)).toBe(1);
+    expect(springSampleCount(0.5, -1)).toBe(1);
   });
 
   it('samples one keyframe per frame of real time, and at least MIN_SAMPLES', () => {

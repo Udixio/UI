@@ -5,8 +5,11 @@ import { motion, type MotionBinding } from './bind.js';
 import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
 import { loadLayoutEngine } from './layout-loader.js';
-import { flushLayoutAround, retarget } from './layout.js';
+import { retarget } from './layout.js';
 import { reflow } from './presets.js';
+import { springOffset, springVelocity, type SpringParams } from './spring.js';
+import type { SpringRef } from './motion-spec.js';
+import { springParams } from './tokens.js';
 import { expectNoJump, type Sample } from './test-utils/no-jump.js';
 
 // The layout motions of this file follow at once: the engine is loaded before the first case.
@@ -193,17 +196,23 @@ async function until(done: () => boolean, cap = 300): Promise<boolean> {
 
 /**
  * Reads the scene once per frame, `count` frames. `acts` maps a frame index to what the test does in that frame, after the frame
- * has begun and before it is read.
+ * has begun and before it is read. `cue` does its act once, in the first frame where `ready` holds, after that frame's acts.
  */
 async function frames(
   s: Scene,
   count: number,
   acts: ReadonlyMap<number, () => unknown>,
+  cue?: { readonly ready: () => boolean; readonly act: () => void },
 ): Promise<Run> {
   const samples: Frame[] = [];
+  let cued = false;
   for (let frame = 0; frame < count; frame++) {
     await nextFrame();
     await acts.get(frame)?.();
+    if (cue !== undefined && !cued && cue.ready()) {
+      cued = true;
+      await cue.act();
+    }
     samples.push(readCard(s.card, s.row));
   }
   return { samples, marks: new Map(s.marks), events: [...s.events] };
@@ -316,18 +325,135 @@ function between(
   };
 }
 
-/**
- * The removal of the sibling, and the card's rest changed through `retarget`, in one task: the layout plans the flight from where the
- * card is, then the flight is planned again towards the new rest, as a state that changes during the removal does (spec §3.9).
- */
-function removalAndRetarget(
+/** The spring a state plays with, as the registry plans it (spec §3.4), and the spring of a flight (spec §3.9). */
+const STATE_SPRING = springParams(
+  'spring.fast.spatial' as SpringRef,
+  'expressive',
+);
+const LAYOUT_SPRING = springParams(
+  'spring.default.spatial' as SpringRef,
+  'expressive',
+);
+
+/** The state's own time, in seconds, at which its spring from rest is 40 percent of the way to its target. */
+function timeAt40(params: SpringParams): number {
+  let at40 = 0;
+  while (springOffset(params, 1, 0, at40) > 0.6) at40 += 0.0001;
+  return at40;
+}
+
+/** The transition a state runs on the card: the animation whose keyframes carry `key`, or undefined when none runs. */
+function stateAnimationOf(
   s: Scene,
-  change: (card: HTMLElement) => void,
-): void {
-  removal(s);
-  flushLayoutAround(s.card);
-  mark(s, 'retarget');
-  retarget(s.card, () => change(s.card));
+  key: 'translate' | 'scale',
+): Animation | undefined {
+  return s.card
+    .getAnimations()
+    .find(
+      (animation) =>
+        animation.effect instanceof KeyframeEffect &&
+        animation.effect.getKeyframes().some((frame) => key in frame),
+    );
+}
+
+/**
+ * The cue of a case where the removal starts a flight during a state's transition: the removal is made in the first frame where the state's
+ * own time reaches 40 percent of its way, so that the state is at that point with its own velocity, and no seek is needed. `cut` receives
+ * that time, in ms of the state's own timeline.
+ */
+function removalAt40(
+  s: Scene,
+  key: 'translate' | 'scale',
+  cut: { tau?: number },
+): { ready: () => boolean; act: () => void } {
+  const at40 = timeAt40(STATE_SPRING) * 1000;
+  return {
+    ready: () => {
+      const animation = stateAnimationOf(s, key);
+      return animation !== undefined && Number(animation.currentTime) >= at40;
+    },
+    act: () => {
+      const animation = stateAnimationOf(s, key);
+      if (animation === undefined || animation.currentTime === null)
+        throw new Error('the state is not running');
+      cut.tau = Number(animation.currentTime);
+      removal(s);
+    },
+  };
+}
+
+/** The state from `from` to `to`, `ms` after its origin, with no velocity: from `from` before it. */
+function stateValue(from: number, to: number, ms: number): number {
+  return to + springOffset(STATE_SPRING, from - to, 0, Math.max(0, ms) / 1000);
+}
+
+/** The velocity of the state of `stateValue` `ms` after its origin, per second of its own time (its motion scale is one). */
+function stateVelocity(from: number, to: number, ms: number): number {
+  return springVelocity(STATE_SPRING, from - to, 0, Math.max(0, ms) / 1000);
+}
+
+/** The flight that starts from `value` with `velocity` towards `to`, `ms` after its origin, on the layout's spring. */
+function flightValue(
+  value: number,
+  velocity: number,
+  to: number,
+  ms: number,
+): number {
+  return (
+    to +
+    springOffset(LAYOUT_SPRING, value - to, velocity, Math.max(0, ms) / 1000)
+  );
+}
+
+/**
+ * The analytic reference of a case where a flight starts during a state's transition (spec §9.2, point 5), at every frame of the run: the state's
+ * own spring from its origin, `tau` ms before the removal on the state's own time, then the layout's spring from the value the state had at the
+ * removal, with the velocity it had there, from the flight's origin.
+ */
+function handedReference(
+  run: Run,
+  key: Key,
+  tau: number,
+  removed: number,
+  from: number,
+  to: number,
+): Sample[] {
+  const origin = removed - tau;
+  const flight = removed;
+  const value = stateValue(from, to, tau);
+  const velocity = stateVelocity(from, to, tau);
+  return seriesOf(run, key).map(({ t }) => ({
+    t,
+    value:
+      t < flight
+        ? stateValue(from, to, t - origin)
+        : flightValue(value, velocity, to, t - flight),
+  }));
+}
+
+/**
+ * The Kept share of the flight's first moving frame (spec §9.2, point 5): the change of the value from the place the removal found it, over the
+ * change the layout's spring makes from that place with the velocity handed over, in the same time. The ideal is 1; a velocity that is not handed
+ * over makes it near zero.
+ */
+function keptOf(
+  run: Run,
+  key: Key,
+  tau: number,
+  removed: number,
+  from: number,
+  to: number,
+): number {
+  const origin = removed;
+  const value = stateValue(from, to, tau);
+  const velocity = stateVelocity(from, to, tau);
+  const frame = run.samples.find((sample) => sample.t > origin);
+  if (frame === undefined)
+    throw new Error('the run has no frame after the origin');
+  return (
+    (frame[key] - value) /
+    (flightValue(value, velocity, to, frame.t - origin) - value)
+  );
 }
 
 /** Hovers the card and waits until its lift has settled at -4: the lift's animation has ended, not only passed -4. */
@@ -427,21 +553,6 @@ const releaseAlone = () =>
     await pressCard(s);
     return frames(s, 60, new Map([[0, () => pressUp()]]));
   }, 'press');
-
-/** The press from frame 0 and the key's release at frame 40, with no removal, for 80 frames: the press and its release alone. */
-const pressThenReleaseAlone = () =>
-  scene(
-    (s) =>
-      frames(
-        s,
-        80,
-        new Map<number, () => unknown>([
-          [0, () => pressDown(s)],
-          [40, () => pressUp()],
-        ]),
-      ),
-    'press',
-  );
 
 it('L1 precondition: a hover at rest starts no flight, and the lift settles at -4', async () => {
   await scene(async (s) => {
@@ -550,61 +661,36 @@ it('L3b precondition: the lift alone reaches -4 and returns to rest at the leave
 });
 
 it('L3b a flight that starts during the hover transition: no jump, the card ends in place at rest, and the hover events are complete', async () => {
-  const lift = await liftThenLeaveAlone();
   const alone = await removalAlone(80, 2);
-  const run = await scene(async (s) =>
-    frames(
-      s,
-      80,
-      new Map<number, () => unknown>([
-        [0, () => userEvent.hover(s.card)],
-        [2, () => removal(s)],
-        [40, () => userEvent.hover(s.parking)],
-      ]),
-    ),
+  const cut: { tau?: number } = {};
+  const run = await scene(
+    (s) =>
+      frames(
+        s,
+        80,
+        new Map<number, () => unknown>([
+          [0, () => userEvent.hover(s.card)],
+          [40, () => userEvent.hover(s.parking)],
+        ]),
+        removalAt40(s, 'translate', cut),
+      ),
+    'hover',
   );
+  if (cut.tau === undefined)
+    throw new Error('the removal was not made during the hover');
   const removed = markOf(run, 'removal');
   const left = markOf(run, 'pointerleave');
-  // Before the removal the transition is the state's own, as alone.
-  const before = againstReference(
-    run,
-    'y',
-    'pointerenter',
-    lift,
-    'pointerenter',
-  );
-  const beforeWindow = between(before, -Infinity, removed);
-  expectNoJump(beforeWindow.samples, 'px', beforeWindow.expected);
-  // From the removal, the card carries the remaining travel from the place it is at: a twin at that place, moved in the removal's task.
-  const restY = valueAt(seriesOf(run, 'y'), removed);
-  const twin = await scene((s) => {
-    s.card.style.translate = `0px ${restY}px`;
-    return frames(
-      s,
-      80,
-      new Map<number, () => unknown>([
-        [
-          2,
-          () =>
-            removalAndRetarget(s, (card) => {
-              card.style.translate = '0px -4px';
-            }),
-        ],
-      ]),
-    );
-  }, 'none');
-  const flight = between(
-    againstReference(run, 'y', 'removal', twin, 'removal'),
-    removed,
+  // One window, from the start of the hover to the leave: the state's spring until the removal, then the layout's spring from there.
+  const y = between(
+    {
+      samples: seriesOf(run, 'y'),
+      expected: handedReference(run, 'y', cut.tau, removed, 0, -4),
+    },
+    -Infinity,
     left,
   );
-  expectNoJump(flight.samples, 'px', flight.expected);
-  // After the leave, the return is the state's own, as alone.
-  const back = between(
-    againstReference(run, 'y', 'pointerleave', lift, 'pointerleave'),
-    left,
-  );
-  expectNoJump(back.samples, 'px', back.expected);
+  expectNoJump(y.samples, 'px', y.expected);
+  expect(keptOf(run, 'y', cut.tau, removed, 0, -4)).toBeGreaterThanOrEqual(0.9);
   const x = againstReference(run, 'left', 'removal', alone, 'removal');
   expectNoJump(x.samples, 'px', x.expected);
   expect(run.samples.at(-1)?.y).toBeCloseTo(0, 1);
@@ -707,57 +793,38 @@ it('L4c the key goes up during a flight: no jump, the card ends in place at scal
 });
 
 it('L4d a flight that starts during the press transition: no jump, the card ends in place at scale 1, and the press events are complete', async () => {
-  const press = await pressThenReleaseAlone();
   const alone = await removalAlone(80, 2);
+  const cut: { tau?: number } = {};
   const run = await scene(
-    async (s) =>
+    (s) =>
       frames(
         s,
         80,
         new Map<number, () => unknown>([
           [0, () => pressDown(s)],
-          [2, () => removal(s)],
           [40, () => pressUp()],
         ]),
+        removalAt40(s, 'scale', cut),
       ),
     'press',
   );
+  if (cut.tau === undefined)
+    throw new Error('the removal was not made during the press');
   const removed = markOf(run, 'removal');
   const up = markOf(run, 'keyup');
-  // Before the removal the press is the state's own, as alone.
-  const before = againstReference(run, 'scale', 'keydown', press, 'keydown');
-  const beforeWindow = between(before, -Infinity, removed);
-  expectNoJump(beforeWindow.samples, 'scale', beforeWindow.expected);
-  // From the removal, the card carries the remaining travel from the scale it has: a twin at that scale, moved in the removal's task.
-  const restScale = valueAt(seriesOf(run, 'scale'), removed);
-  const twin = await scene((s) => {
-    s.card.style.scale = `${restScale}`;
-    return frames(
-      s,
-      80,
-      new Map<number, () => unknown>([
-        [
-          2,
-          () =>
-            removalAndRetarget(s, (card) => {
-              card.style.scale = '0.96';
-            }),
-        ],
-      ]),
-    );
-  }, 'none');
-  const flight = between(
-    againstReference(run, 'scale', 'removal', twin, 'removal'),
-    removed,
+  // One window, from the start of the press to the release: the state's spring until the removal, then the layout's spring from there.
+  const scaled = between(
+    {
+      samples: seriesOf(run, 'scale'),
+      expected: handedReference(run, 'scale', cut.tau, removed, 1, 0.96),
+    },
+    -Infinity,
     up,
   );
-  expectNoJump(flight.samples, 'scale', flight.expected);
-  // After the release, the return is the state's own, as alone.
-  const back = between(
-    againstReference(run, 'scale', 'keyup', press, 'keyup'),
-    up,
-  );
-  expectNoJump(back.samples, 'scale', back.expected);
+  expectNoJump(scaled.samples, 'scale', scaled.expected);
+  expect(
+    keptOf(run, 'scale', cut.tau, removed, 1, 0.96),
+  ).toBeGreaterThanOrEqual(0.9);
   const centre = againstReference(run, 'centre', 'removal', alone, 'removal');
   expectNoJump(centre.samples, 'px', centre.expected);
   expect(run.samples.at(-1)?.scale).toBeCloseTo(1, 2);

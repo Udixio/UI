@@ -24,7 +24,7 @@ export interface SpringSpan {
  * @returns The number of intervals.
  */
 export function springSampleCount(seconds: number, scale: number): number {
-  if (!(seconds > 0) || !(scale > 0)) return 1;
+  if (!(seconds > 0) || !(scale > 0) || !Number.isFinite(scale)) return 1;
   return Math.max(
     MIN_SAMPLES,
     Math.ceil(
