@@ -1,7 +1,12 @@
 // The presence trigger of the engine (spec §3.5 to §3.8): the entry of an element that is present, the exit of one that is not, the phase
 // each leaves on the element, and the inert hold of an exit. The engine entry registers it under the built-in name `presence`; its plays
 // are claims of level 9 on the registry of the element.
-import type { Binding, TriggerBinding, TriggerRuntime } from '../attach.js';
+import type {
+  Binding,
+  PresenceRuntime,
+  TriggerBinding,
+  TriggerRuntime,
+} from '../attach.js';
 import {
   AT_ONCE_PLAN,
   partsEventsOf,
@@ -25,9 +30,16 @@ import {
 /** How a play of the presence ends: `finished` at its end, `cancelled` when a later claim replaces it, or when it is cancelled. */
 type Outcome = 'finished' | 'cancelled';
 
-/** The reading of an exit that is the entry played backwards: its keyframes in reverse, with the timing and the reduced form of the entry. */
+/**
+ * The reading of an exit that is the entry played backwards: its keyframes in reverse, with the timing and the reduced form of the
+ * entry. It has no delay: the delay of an entry says when that entry starts, and its exit starts at once (spec §3.5).
+ */
 function backwardsOf(entry: MotionReading): MotionReading {
-  return { ...entry, frames: readKeyframes([...entry.frames].reverse()) };
+  return {
+    ...entry,
+    frames: readKeyframes([...entry.frames].reverse()),
+    delay: 0,
+  };
 }
 
 /**
@@ -37,10 +49,10 @@ function backwardsOf(entry: MotionReading): MotionReading {
  * @param first - The runtime the trigger is bound with.
  * @returns The binding: `setPresent` shows and hides the element; `release` and `detach` remove the presence, with no exit.
  */
-export function presenceTrigger(first: TriggerRuntime): TriggerBinding {
+export function presenceTrigger(first: PresenceRuntime): TriggerBinding {
   const { element } = first;
-  let current = first;
-  let present = first.present;
+  let current: TriggerRuntime = first;
+  let present = first.present();
   let stopped = false;
   let handle: MotionHandle | null = null;
   let hold: InertHold | undefined;
@@ -139,7 +151,7 @@ export function presenceTrigger(first: TriggerRuntime): TriggerBinding {
    * holds the exit's last keyframe with no transition, as for an element attached absent.
    */
   function leave(atOnce: boolean): Promise<Outcome> {
-    writePhase(element, 'exit');
+    // The hold first: the focus move it may make is read with the phase the element had, not `exit` (spec §3.5).
     const inert = holdInert(
       element,
       current.option<Element | (() => Element | null | undefined)>(
@@ -147,6 +159,7 @@ export function presenceTrigger(first: TriggerRuntime): TriggerBinding {
       ),
       current.development,
     );
+    writePhase(element, 'exit');
     hold = inert;
     const previous = handle;
     handle = null;

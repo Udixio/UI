@@ -2,9 +2,9 @@
   "generatedBy": "scripts/size-report.mjs",
   "node": "v24.21.0",
   "entries": {
-    "core": 24362,
-    "engine": 13921,
-    "core-new": 23639,
+    "core": 24399,
+    "engine": 14046,
+    "core-new": 23856,
     "layout": 13618,
     "value": 9754,
     "sequence": 13919,

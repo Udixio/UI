@@ -4,10 +4,10 @@
 import { settledHandle } from './compose.js';
 import type { MotionBinding } from './bind.js';
 import type { MotionKind, LegacySpec } from './define-motion.js';
-import { reportIgnored } from './ignored-report.js';
+import { reportIgnored, reportReserved } from './ignored-report.js';
 import { bindings } from './kind-bindings.js';
 
-export { reportNoBox } from './ignored-report.js';
+export { reportNoBox, reportReserved } from './ignored-report.js';
 
 export { bindings };
 /** The name a binding was made from, when it was made from a name or a definition. */
@@ -21,9 +21,6 @@ export function nameOf(binding: MotionBinding): string | undefined {
   return names.get(binding);
 }
 
-/** A kind with its article, as a message says it: "a presence", "an emphasis". */
-const withArticle = (kind: MotionKind): string => `${kind.startsWith('e') ? 'an' : 'a'} ${kind}`;
-
 /**
  * Report in development, once per element, a motion left out because the element already has one of its kind: `connectMotion`
  * and `motionsWhenDefined` keep the first listed name of each kind.
@@ -32,14 +29,6 @@ export function reportSameKind(target: Element, ignored: string, kept: string, k
   reportIgnored(
     target,
     `"${ignored}" ignored on an element that already has a ${kind} motion ("${kept}"): an element carries one motion of each kind, the first listed.`,
-  );
-}
-
-/** Report in development, once per element, a motion left out because a component holds its kind there (`reserveMotion`). */
-export function reportReserved(target: Element, ignored: string, owner: string, kind: MotionKind): void {
-  reportIgnored(
-    target,
-    `"${ignored}" ignored: ${owner} already holds ${withArticle(kind)} on this element, for its own animation: an element carries one motion of each kind.`,
   );
 }
 

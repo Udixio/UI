@@ -25,7 +25,8 @@ import { dispatchMotionEnd, dispatchMotionStart } from './events.js';
 import { elementLabel, motionBox } from './box.js';
 import { composeHandles, deferredHandle } from './compose.js';
 import { bindings } from './kind-bindings.js';
-import { reportIgnored, reportNoBox } from './ignored-report.js';
+import type { InertHold } from './presence-state.js';
+import { reportNoBox, reportReserved } from './ignored-report.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import type { SpringRef } from './motion-spec.js';
 import {
@@ -55,6 +56,7 @@ import type {
   AttachmentRecord,
   Binding,
   BoundAttachment,
+  PresenceRuntime,
   TriggerBinding,
   TriggerRuntime,
 } from './attach.js';
@@ -63,8 +65,14 @@ import { cancelledHandle } from './attach.js';
 /** The binder of a built-in trigger: it takes the runtime of an attachment and gives the trigger's binding. */
 type Binder = (runtime: TriggerRuntime) => TriggerBinding;
 
-/** The binders of the built-in triggers, by name, as the modules that hold them register them. */
+/** The binder of the presence trigger: the one built-in trigger that reads the presence runtime. */
+type PresenceBinder = (first: PresenceRuntime) => TriggerBinding;
+
+/** The binders of the built-in triggers other than the presence, by name, as the modules that hold them register them. */
 const builtIns = new Map<string, Binder>();
+
+/** The binder of the presence trigger, once its module has registered it. */
+let presenceBinder: PresenceBinder | undefined;
 
 /** The owner of each trigger name an element holds: a name is held once per element. */
 const holders = new WeakMap<Element, Map<string, object>>();
@@ -86,10 +94,10 @@ let nextId = 0;
 interface Slot {
   readonly name: string;
   /** The comparison key of the value the trigger was given. */
-  readonly key: string;
-  readonly motion: MotionSource | undefined;
+  key: string;
+  motion: MotionSource | undefined;
   /** A presence's exit as it was given: a motion, or 'none'. Undefined: the entry played backwards. */
-  readonly exit: MotionSource | 'none' | undefined;
+  exit: MotionSource | 'none' | undefined;
   /** The options of the value as they were given last: a function option is read through them. */
   options: Record<string, unknown>;
   /** The rank of a defined state: its place in the key order of the triggers, which `update` keeps. */
@@ -107,8 +115,11 @@ interface Slot {
   readonly attempt: () => void;
 }
 
-/** What a trigger name resolves to: a built-in binder, or a trigger the app defined. */
-type Definition = { readonly builtIn: Binder } | { readonly defined: Trigger };
+/** What a trigger name resolves to: a built-in binder, the presence binder, or a trigger the app defined. */
+type Definition =
+  | { readonly builtIn: Binder }
+  | { readonly presence: PresenceBinder }
+  | { readonly defined: Trigger };
 
 /** One part of a play: its frames, the plan that times them, and how it ends. */
 export interface PlayPart {
@@ -124,11 +135,14 @@ interface Parsed {
   readonly options: Record<string, unknown>;
 }
 
+/** The readings of a slot's motion and of its exit, once both are defined and have something to play. */
+interface Sources {
+  readonly reading: MotionReading | undefined;
+  readonly exit: MotionReading | 'none' | undefined;
+}
+
 /** The kinds a component may reserve on an element, and the trigger each one refuses (spec §3.3). */
-const RESERVED_KINDS = new Map<string, MotionKind>([
-  ['presence', 'presence'],
-  ['scroll', 'view'],
-]);
+const RESERVED_KINDS = new Map<string, MotionKind>([['presence', 'presence']]);
 
 /**
  * Registers the binder of a built-in trigger. An attachment that names the trigger binds once it is registered, and the attachments
@@ -137,10 +151,20 @@ const RESERVED_KINDS = new Map<string, MotionKind>([
  * @param bind - Its binder.
  */
 export function registerBuiltInTrigger(
-  name: 'presence' | 'hover' | 'press' | 'scroll',
+  name: 'hover' | 'press' | 'scroll',
   bind: Binder,
 ): void {
   builtIns.set(name, bind);
+  retryWaiting();
+}
+
+/**
+ * Registers the binder of the presence trigger, which reads the presence runtime: `present` and `enterOnAttach`. An attachment that
+ * names the presence binds once it is registered, and the attachments waiting for it bind now.
+ * @param bind - The binder of the presence trigger.
+ */
+export function registerPresenceTrigger(bind: PresenceBinder): void {
+  presenceBinder = bind;
   retryWaiting();
 }
 
@@ -158,6 +182,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   if (box.getAttribute('data-motion-box') === 'none') {
     if (development)
       reportNoBox(box, motionLabelOf(record.description), elementLabel(box));
+    record.absent?.release();
     return inertAttachment();
   }
   const claims = claimsOf(box);
@@ -171,6 +196,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   /** Whether the attachment is present, as its presence trigger is told: a trigger bound later reads it too. */
   let presentWanted = record.description.present ?? true;
   let detached = false;
+  /** The hold of an element attached absent before the engine landed: released once its presence takes it over, or no longer needs it. */
+  let absent: InertHold | undefined = record.absent;
 
   /** Frees the name the attachment holds on the element, once its trigger is gone. */
   function freeName(name: string): void {
@@ -186,7 +213,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
 
   /** Binds a slot if its trigger, its motions and its name are all here; otherwise it waits, or is reported and not bound. */
   function attempt(slot: Slot): void {
-    if (detached || slot.bound !== undefined) return;
+    if (detached) return;
+    if (slot.bound !== undefined) return reviseBound(slot);
     const definition = definitionOf(slot.name);
     if (definition === undefined) {
       // A reserved name is reported and not waited for: no trigger can be defined under it.
@@ -197,53 +225,21 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         reportOnce(
           element,
           development,
-          'reserved:' + slot.name,
-          '[@udixio/motion] "' +
-            slot.name +
-            '" is a reserved word: no trigger can be defined under it, so nothing is attached.',
+          `reserved:${slot.name}`,
+          `[@udixio/motion] "${slot.name}" is a reserved word: no trigger can be defined under it, so nothing is attached.`,
         );
       else waitFor(slot);
       return;
     }
-    let reading: MotionReading | undefined;
-    if (slot.motion !== undefined) {
-      const read = readingOf(slot.motion, development);
-      if (read === undefined) return waitFor(slot);
-      if (read.frames === null) {
-        reportUnread(element, slot.name, read, development);
-        return;
-      }
-      reading = read;
-    }
-    let exit: MotionReading | 'none' | undefined =
-      slot.exit === 'none' ? 'none' : undefined;
-    if (slot.exit !== undefined && slot.exit !== 'none') {
-      const read = readingOf(slot.exit, development);
-      if (read === undefined) return waitFor(slot);
-      if (read.frames === null) {
-        reportUnread(element, slot.name, read, development);
-        return;
-      }
-      exit = read;
-    }
+    const read = readSources(slot);
+    if (read === 'waiting') return waitFor(slot);
+    if (read === 'unread') return;
     // A kind a component reserves on the element refuses the trigger that animates it, with today's report (spec §3.3).
     const kind = RESERVED_KINDS.get(slot.name);
     const reservedBy =
       kind === undefined ? undefined : bindings.get(element)?.get(kind)?.owner;
     if (kind !== undefined && reservedBy !== undefined) {
-      const article = kind.startsWith('e') ? 'an' : 'a';
-      reportIgnored(
-        element,
-        '"' +
-          slot.name +
-          '" ignored: ' +
-          reservedBy +
-          ' already holds ' +
-          article +
-          ' ' +
-          kind +
-          ' on this element, for its own animation: an element carries one motion of each kind.',
-      );
+      if (development) reportReserved(element, slot.name, reservedBy, kind);
       return;
     }
     const holder = holders.get(element)?.get(slot.name);
@@ -251,28 +247,31 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       reportOnce(
         element,
         development,
-        'held:' + slot.name,
-        '[@udixio/motion] "' +
-          slot.name +
-          '" is already attached to this element by another attachment: this one does not attach it, and the first one keeps it.',
+        `held:${slot.name}`,
+        `[@udixio/motion] "${slot.name}" is already attached to this element by another attachment: this one does not attach it, and the first one keeps it.`,
       );
       return;
     }
     waiting.delete(slot);
-    slot.reading = reading;
-    slot.exitReading = exit;
-    const runtime = runtimeOf(slot);
-    const trigger =
-      'builtIn' in definition
-        ? definition.builtIn(runtime)
-        : bindDefined(
-            slot.name,
-            definition.defined,
-            runtime,
-            optionsOf(slot),
-            owner,
-            slot.rank,
-          );
+    slot.reading = read.reading;
+    slot.exitReading = read.exit;
+    let trigger: TriggerBinding;
+    if ('presence' in definition) {
+      // The presence takes the element over: the hold of an element attached absent gives way to the hold it sets itself.
+      absent?.release();
+      absent = undefined;
+      trigger = definition.presence(presenceRuntimeOf(slot));
+    } else if ('builtIn' in definition)
+      trigger = definition.builtIn(runtimeOf(slot));
+    else
+      trigger = bindDefined(
+        slot.name,
+        definition.defined,
+        runtimeOf(slot),
+        optionsOf(slot),
+        owner,
+        slot.rank,
+      );
     // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
     holdersOf(element).set(slot.name, owner);
     const binding: Binding = {
@@ -301,6 +300,64 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       void trigger.setPresent?.(presentWanted)?.then(arrival);
   }
 
+  /**
+   * The readings of a slot's motion and of its exit: `waiting` when one is not defined yet, `unread` when one has nothing to play (it is
+   * reported here), else both readings, the exit `'none'` or undefined when it is not given.
+   */
+  function readSources(slot: Slot): Sources | 'waiting' | 'unread' {
+    let reading: MotionReading | undefined;
+    if (slot.motion !== undefined) {
+      const read = readingOf(slot.motion, development);
+      if (read === undefined) return 'waiting';
+      if (read.frames === null) {
+        reportUnread(element, slot.name, read, development);
+        return 'unread';
+      }
+      reading = read;
+    }
+    let exit: MotionReading | 'none' | undefined =
+      slot.exit === 'none' ? 'none' : undefined;
+    if (slot.exit !== undefined && slot.exit !== 'none') {
+      const read = readingOf(slot.exit, development);
+      if (read === undefined) return 'waiting';
+      if (read.frames === null) {
+        reportUnread(element, slot.name, read, development);
+        return 'unread';
+      }
+      exit = read;
+    }
+    return { reading, exit };
+  }
+
+  /**
+   * A bound presence takes its new motions in place: its phase, its hold and its claims stay, and the motions are used from the next
+   * entry or exit (spec §3.5). A motion not defined yet is waited for, and the one it replaces is used until it lands; a motion with
+   * nothing to play releases the presence, as an attach of it would attach nothing.
+   */
+  function reviseBound(slot: Slot): void {
+    const read = readSources(slot);
+    if (read === 'waiting') {
+      waiting.add(slot);
+      return;
+    }
+    if (read === 'unread') {
+      if (slots.get(slot.name) === slot) slots.delete(slot.name);
+      releaseSlot(slot);
+      return;
+    }
+    waiting.delete(slot);
+    slot.reading = read.reading;
+    slot.exitReading = read.exit;
+    refresh(slot);
+  }
+
+  /** Gives the trigger of a bound slot its runtime again: the presence reads its own, every other trigger the common one. */
+  function refresh(slot: Slot): void {
+    slot.bound?.trigger.update(
+      slot.name === 'presence' ? presenceRuntimeOf(slot) : runtimeOf(slot),
+    );
+  }
+
   /** The runtime a trigger of a slot reads now. */
   function runtimeOf(slot: Slot): TriggerRuntime {
     return {
@@ -310,16 +367,23 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       owner,
       motion: slot.reading,
       exit: slot.exitReading,
-      present: presentWanted,
-      enterOnAttach:
-        !record.arrivedLate &&
-        !slot.waited &&
-        slot.options.enterOnAttach !== false,
       option: <T>(key: string) => slot.options[key] as T | undefined,
       claims,
       reducedCause: () => reducedCauseOf(element),
       onReducedChange,
       development,
+    };
+  }
+
+  /** The runtime of the presence: the common one, and the attachment's presence, which is read as it is when it is used. */
+  function presenceRuntimeOf(slot: Slot): PresenceRuntime {
+    return {
+      ...runtimeOf(slot),
+      present: () => presentWanted,
+      enterOnAttach:
+        !record.arrivedLate &&
+        !slot.waited &&
+        slot.options.enterOnAttach !== false,
     };
   }
 
@@ -381,9 +445,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
           attempt(slot);
         } catch (error) {
           console.error(
-            '[@udixio/motion] "' +
-              name +
-              '" could not be attached when its definition landed:',
+            `[@udixio/motion] "${name}" could not be attached when its definition landed:`,
             error,
           );
         }
@@ -394,7 +456,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
 
   /**
    * The new values of the attachment: an absent trigger is released, an equal one is kept, and a changed one is attached again, the
-   * old one released first so that the new one starts from the value shown. Every value is read before anything changes.
+   * old one released first so that the new one starts from the value shown. A bound presence takes a new motion in place (spec §3.5).
+   * Every value is read before anything changes.
    */
   function update(what: Attached): void {
     if (detached) return;
@@ -416,10 +479,18 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     for (const { name, key, motion, exit, options } of next) {
       const slot = slots.get(name);
       if (slot?.key === key) {
-        slot.options = options;
-        if (slot.bound !== undefined)
-          slot.bound.trigger.update(runtimeOf(slot));
+        setOptions(slot, options);
+        if (slot.bound !== undefined) refresh(slot);
         else attempt(slot);
+        continue;
+      }
+      if (slot?.bound !== undefined && name === 'presence') {
+        // The presence keeps its phase, its hold and its claims: its new motion is read in place.
+        slot.key = key;
+        slot.motion = motion;
+        slot.exit = exit;
+        setOptions(slot, options);
+        attempt(slot);
         continue;
       }
       if (slot !== undefined) {
@@ -430,14 +501,16 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       slots.set(name, created);
       attempt(created);
     }
-    // A bound presence is told of a change of presence; one that waits takes the value when it binds.
+    // A bound presence is told of a change of presence once its new description is in place; one that waits takes the value when it binds.
     if (presentWanted !== presentBefore)
       void slots.get('presence')?.bound?.trigger.setPresent?.(presentWanted);
+    settleAbsent();
   }
 
   /** Shows or hides the element through the presence trigger: resolves when its entry or its exit has ended, and never rejects. */
   function setPresent(present: boolean): Promise<'finished' | 'cancelled'> {
     presentWanted = present;
+    settleAbsent();
     const presence = slots.get('presence');
     if (presence === undefined) return Promise.resolve('finished');
     if (presence.bound !== undefined)
@@ -453,10 +526,25 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     });
   }
 
+  /**
+   * Releases the hold of an element attached absent before the engine landed, once nothing needs it: the element is shown, or it has no
+   * presence to wait for. A presence that waits for its motion keeps the hold until it binds (spec §3.7).
+   */
+  function settleAbsent(): void {
+    if (absent === undefined) return;
+    const presence = slots.get('presence');
+    if (!presentWanted && presence !== undefined && waiting.has(presence))
+      return;
+    absent.release();
+    absent = undefined;
+  }
+
   /** Detaches every trigger, every claim of the attachment with them, and what it kept: the returns still running are cancelled too. */
   function detach(): void {
     if (detached) return;
     detached = true;
+    absent?.release();
+    absent = undefined;
     for (const waiting of [...waits]) waiting.handle.cancel();
     for (const slot of slots.values()) detachSlot(slot);
     slots.clear();
@@ -686,20 +774,15 @@ export function partsEventsOf(
   };
 }
 
-/** The slot's options as a trigger reads them: each read gives the option as it is now, so a function option is the latest one. */
+/** The options of a slot: the object a trigger reads, updated in place, so that a function option is read as it is now. */
 function optionsOf(slot: Slot): object {
-  return new Proxy(
-    {},
-    {
-      get: (_target, key) =>
-        typeof key === 'string' ? slot.options[key] : undefined,
-      has: (_target, key) =>
-        typeof key === 'string' && Object.hasOwn(slot.options, key),
-      ownKeys: () => Reflect.ownKeys(slot.options),
-      getOwnPropertyDescriptor: (_target, key) =>
-        Reflect.getOwnPropertyDescriptor(slot.options, key),
-    },
-  );
+  return slot.options;
+}
+
+/** Gives a slot the options of its value as they are now: the object its trigger reads is updated in place. */
+function setOptions(slot: Slot, options: Record<string, unknown>): void {
+  for (const key of Object.keys(slot.options)) delete slot.options[key];
+  Object.assign(slot.options, options);
 }
 
 /** The holders of an element's trigger names, made on first use. */
@@ -714,6 +797,10 @@ function holdersOf(element: Element): Map<string, object> {
 
 /** The binders and the defined triggers a name resolves to, once it is defined. */
 function definitionOf(name: string): Definition | undefined {
+  if (name === 'presence')
+    return presenceBinder === undefined
+      ? undefined
+      : { presence: presenceBinder };
   const builtIn = builtIns.get(name);
   if (builtIn !== undefined) return { builtIn };
   // A built-in trigger that its module has not registered yet is waited for, not looked up as a defined one.

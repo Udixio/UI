@@ -119,10 +119,6 @@ export interface TriggerRuntime {
   readonly motion: MotionReading | undefined;
   /** The exit of a presence: its motion, or 'none'; absent when it names none (the entry plays backwards), and for the other triggers. */
   readonly exit?: MotionReading | 'none';
-  /** Whether the attachment is present: true unless it was given `present: false`. */
-  readonly present: boolean;
-  /** Whether an element attached present plays its entry: its `enterOnAttach` option, and false when it is content painted before it was attached. */
-  readonly enterOnAttach: boolean;
   /** The attachment that owns the claims of the trigger: `detach` ends them. */
   readonly owner: Attachment;
   /** The option of the trigger with this key, read as it is now: a function option gives the latest function. */
@@ -135,6 +131,14 @@ export interface TriggerRuntime {
   onReducedChange(listener: () => void): () => void;
   /** Whether the development checks are on for this attachment. */
   readonly development: boolean;
+}
+
+/** What the presence trigger reads of its attachment, beyond what every trigger reads: whether it is present, and whether it enters on attach. */
+export interface PresenceRuntime extends TriggerRuntime {
+  /** Whether the attachment is present, read as it is when it is used: true unless it was given `present: false`. */
+  present(): boolean;
+  /** Whether an element attached present plays its entry: its `enterOnAttach` option, and false when it is content painted before it was attached. */
+  readonly enterOnAttach: boolean;
 }
 
 /** A trigger once it is attached: the binding it exposes, and what it does when its attachment changes or ends. */
@@ -159,6 +163,8 @@ export interface AttachmentRecord {
   readonly options: AttachOptions;
   /** Whether the engine landed after the attachment was made: its element is then content painted before it was attached (spec §3.7). */
   readonly arrivedLate: boolean;
+  /** The hold of an element attached absent before the engine landed: its presence releases it when it binds, or once it is shown. */
+  readonly absent?: InertHold;
 }
 
 /** An attachment the engine has bound: the facade forwards its calls to it. */
@@ -242,11 +248,13 @@ export function attach(
       // The engine checks the new values first: when it throws, the description is left as it was.
       made.bound?.update(description);
       made.description = description;
+      releaseAbsentWhenShown(made);
     },
     setPresent(present) {
       if (made.detached) return Promise.resolve('cancelled');
       made.description = { ...made.description, present };
       if (made.bound !== undefined) return made.bound.setPresent(present);
+      releaseAbsentWhenShown(made);
       made.presenceWaiting?.resolve('cancelled');
       return new Promise<'finished' | 'cancelled'>((resolve) => {
         made.presenceWaiting = { present, resolve };
@@ -336,6 +344,22 @@ export function cancelledHandle(): MotionHandle {
   return waiting.handle;
 }
 
+/**
+ * Before the engine lands, the hold of an element attached absent gives way once the element is shown, or once it has no presence: the
+ * element is then what the stylesheet makes it (spec §3.7).
+ * @param made - The attachment.
+ */
+function releaseAbsentWhenShown(made: Made): void {
+  if (made.absent === undefined) return;
+  if (
+    made.description.presence !== undefined &&
+    made.description.present === false
+  )
+    return;
+  made.absent.release();
+  made.absent = undefined;
+}
+
 /** The `restoreFocus` option of a presence given in its object form: the other forms have none. */
 function restoreFocusOf(
   presence: NonNullable<Triggers['presence']>,
@@ -362,16 +386,23 @@ function bindNow(
   engine: EngineApi,
   arrivedLate: boolean,
 ): void {
-  // The engine holds the element again in this task: the hold of the time before it landed gives way to it.
-  made.absent?.release();
+  // The hold of an element attached absent before the engine landed goes to the engine: its presence takes it over when it binds,
+  // and keeps it while the presence waits for its motion.
+  const absent = made.absent;
   made.absent = undefined;
-  made.bound = engine.bindAttachment({
-    element: made.element,
-    owner,
-    description: made.description,
-    options: made.options,
-    arrivedLate,
-  });
+  try {
+    made.bound = engine.bindAttachment({
+      element: made.element,
+      owner,
+      description: made.description,
+      options: made.options,
+      arrivedLate,
+      absent,
+    });
+  } catch (error) {
+    absent?.release();
+    throw error;
+  }
   const waiting = made.presenceWaiting;
   made.presenceWaiting = undefined;
   if (waiting !== undefined)

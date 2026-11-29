@@ -128,8 +128,9 @@ export function holdAbsent(
   restoreFocus: Element | (() => Element | null | undefined) | undefined,
   development: boolean,
 ): InertHold {
-  writePhase(element, 'exit');
+  // The hold first, as an exit does: a focus handler that its focus move triggers reads the phase the element had.
   const hold = holdInert(element, restoreFocus, development);
+  writePhase(element, 'exit');
   return {
     settle: () => hold.settle(),
     release() {

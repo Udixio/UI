@@ -5,6 +5,12 @@ import { defineMotion } from '../define-motion.js';
 import '../engine-entry.js';
 import { setPresentByHidden } from '../hidden-presence.js';
 import { defineTrigger } from '../trigger.js';
+import {
+  expectNoJump,
+  sampleFrames,
+  type Sample,
+} from '../test-utils/no-jump.js';
+import { resolveWaapiTiming } from '../timing-plan.js';
 
 // The first import of this file loads the engine, so every attachment binds at once.
 
@@ -31,6 +37,7 @@ defineMotion('pres-delayed', {
   delay: 200,
 });
 defineMotion('pres-jump', { keyframes: [{ scale: 0.5 }, { scale: 1.1 }] });
+defineMotion('pres-fade-late', { keyframes: { opacity: 0 }, delay: 200 });
 defineTrigger('pres-ping', {
   contract: 'event',
   watch(element, fire) {
@@ -63,6 +70,78 @@ const nextFrame = () =>
 /** The opacity an element shows now. */
 const opacityOf = (el: Element): number =>
   Number.parseFloat(getComputedStyle(el).opacity);
+
+/** The timing of the effects spring, as an exit plays it: its duration and its easing, as WAAPI takes them. */
+function effectsTimingOf(element: HTMLElement): {
+  duration: number;
+  easing: string;
+  fill: 'both';
+} {
+  const route = resolveWaapiTiming(
+    element,
+    'spring.default.effects',
+    'expressive',
+  );
+  if (route === null)
+    throw new Error('spring.default.effects has no route in this browser');
+  return { duration: route.duration, easing: route.easing, fill: 'both' };
+}
+
+/** The stops of a linear() easing, one list of numbers per stop; undefined for another easing. */
+function linearStopsOf(easing: string): number[][] | undefined {
+  const inner = /^linear\((.*)\)$/.exec(easing.trim())?.[1];
+  return inner?.split(',').map((stop) =>
+    stop
+      .trim()
+      .split(/\s+/)
+      .map((part) => Number.parseFloat(part)),
+  );
+}
+
+/**
+ * Expects a timing to be the one `expected` names: its duration, and its easing stop by stop with a tolerance of a hundredth, since
+ * the browsers serialize the numbers of a linear() easing with fewer decimals than they were given.
+ */
+function expectTimingOf(
+  actual: EffectTiming | undefined,
+  expected: { duration: number; easing: string },
+): void {
+  expect(actual?.duration).toBe(expected.duration);
+  const stops = linearStopsOf(String(actual?.easing));
+  const wanted = linearStopsOf(expected.easing);
+  if (!stops || !wanted) {
+    expect(actual?.easing).toBe(expected.easing);
+    return;
+  }
+  expect(stops).toHaveLength(wanted.length);
+  stops.forEach((stop, index) => {
+    expect(stop).toHaveLength(wanted[index].length);
+    stop.forEach((value, part) =>
+      expect(value).toBeCloseTo(wanted[index][part], 2),
+    );
+  });
+}
+
+/**
+ * Samples the opacity of an element once per frame, with the opacity of its twin read in the same frames: the twin is the reference
+ * of the transition the element must follow.
+ */
+async function opacityWithTwin(
+  element: HTMLElement,
+  twin: HTMLElement,
+  frames: number,
+): Promise<{ samples: Sample[]; reference: Sample[] }> {
+  const twinValues: number[] = [];
+  const samples = await sampleFrames(() => {
+    twinValues.push(opacityOf(twin));
+    return opacityOf(element);
+  }, frames);
+  const reference = samples.map((sample, index) => ({
+    t: sample.t,
+    value: twinValues[index],
+  }));
+  return { samples, reference };
+}
 
 /** The x and the y of an element's computed translate, in pixels. */
 function translateOf(el: Element): { x: number; y: number } {
@@ -152,28 +231,37 @@ describe('presence: the entry and the exit', () => {
     style.remove();
   });
 
-  it('P2 an exit changes opacity only, holds its last keyframe, and ends with the element hidden', async () => {
+  it('P2 an exit through the hidden attribute changes opacity only, and ends its hold once the exit has finished', async () => {
     const el = element();
     const att = attached(
       attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } }),
     );
     await getBinding(el, 'presence')?.handle?.finished;
-    const exit = att.setPresent(false);
     const ys: number[] = [];
-    await frameUntil(exit, () => ys.push(translateOf(el).y));
+    // The real flow: setPresentByHidden sets hidden and plays the exit, so the hold ends in the finished callback of the exit.
+    await frameUntil(setPresentByHidden(el, false, [att]), () =>
+      ys.push(translateOf(el).y),
+    );
     expect(ys.length).toBeGreaterThan(2);
     expect(ys.every((y) => Math.abs(y) < 0.5)).toBe(true);
-    expect(await exit).toBe('finished');
+    expect(el.hasAttribute('hidden')).toBe(true);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.style.opacity).toBe('');
+  });
+
+  it('P2 an exit whose element is not hidden through the attribute keeps its last keyframe, held', async () => {
+    const el = element();
+    const att = attached(
+      attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } }),
+    );
+    await getBinding(el, 'presence')?.handle?.finished;
+    expect(await att.setPresent(false)).toBe('finished');
     expect(el.style.opacity).toBe('');
     for (let frame = 0; frame < 20; frame++) {
       await nextFrame();
       expect(opacityOf(el)).toBe(0);
     }
-    // Hidden through its hidden attribute: no animation is left.
-    await setPresentByHidden(el, false, [att]);
-    expect(el.hasAttribute('hidden')).toBe(true);
-    expect(el.getAnimations()).toHaveLength(0);
-    expect(el.style.opacity).toBe('');
+    expect(el.getAnimations().length).toBeGreaterThan(0);
   });
 
   it('P3 a presence given as one motion exits with its entry played backwards, in one timing', async () => {
@@ -183,22 +271,30 @@ describe('presence: the entry and the exit', () => {
     const exit = att.setPresent(false);
     const ys: number[] = [];
     const opacities: number[] = [];
-    const durations = new Set<number | undefined>();
+    const timings: EffectTiming[] = [];
     await frameUntil(exit, () => {
       ys.push(translateOf(el).y);
       opacities.push(opacityOf(el));
       // The hold an exit leaves after its end has no duration: only the exit's own animations count.
       for (const animation of el.getAnimations()) {
-        const duration = animation.effect?.getTiming().duration as
-          number | undefined;
-        if (duration !== undefined && duration > 0) durations.add(duration);
+        const timing = animation.effect?.getTiming();
+        if (timing !== undefined && Number(timing.duration) > 0)
+          timings.push(timing);
       }
     });
     // Backwards: the element sinks by its entry's 24 px while it fades out.
     expect(Math.max(...ys)).toBeCloseTo(24, 0);
     expect(opacities[opacities.length - 1]).toBeLessThan(0.05);
-    // Every property of an exit takes the effects spring: one duration.
-    expect(durations.size).toBe(1);
+    // Every property of an exit takes the effects spring: the duration and the easing of that token.
+    expect(timings.length).toBeGreaterThan(0);
+    const route = resolveWaapiTiming(
+      el,
+      'spring.default.effects',
+      'expressive',
+    );
+    if (route === null)
+      throw new Error('spring.default.effects has no route in this browser');
+    for (const timing of timings) expectTimingOf(timing, route);
   });
 
   it('P4 an exit of none leaves at once, and a presence with only an exit has no entry', async () => {
@@ -466,10 +562,117 @@ describe('presence: the entry and the exit', () => {
     );
     release();
   });
+
+  it('a presence whose motion changes while shown plays no entry, and its next exit uses the new motion', async () => {
+    const el = element();
+    const events = recordEvents(el);
+    const att = attached(attach(el, { presence: 'pres-rise' }));
+    await getBinding(el, 'presence')?.handle?.finished;
+    events.length = 0;
+    att.update({ presence: 'pres-exit-x' });
+    expect(events).toEqual([]);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.dataset.motionPhase).toBe('rest');
+    expect(getBinding(el, 'presence')).toBeDefined();
+    expect(await att.setPresent(false)).toBe('finished');
+    // The exit is the new motion played backwards: it moves on x and leaves the opacity alone.
+    expect(translateOf(el).x).toBeCloseTo(-50, 0);
+    expect(opacityOf(el)).toBe(1);
+    expect(events).toEqual([
+      ['motion-start', 'presence', 'exit', undefined, false],
+      ['motion-end', 'presence', 'exit', 'finished', false],
+    ]);
+  });
+
+  it('a presence whose motion changes during its entry lets that entry finish with the motion it started with', async () => {
+    const el = element();
+    const events = recordEvents(el);
+    const att = attached(attach(el, { presence: 'pres-rise' }));
+    await nextFrame();
+    expect(opacityOf(el)).toBeLessThan(1);
+    att.update({ presence: 'pres-exit-x' });
+    await getBinding(el, 'presence')?.handle?.finished;
+    expect(opacityOf(el)).toBe(1);
+    expect(translateOf(el)).toEqual({ x: 0, y: 0 });
+    expect(events).toEqual([
+      ['motion-start', 'presence', 'enter', undefined, false],
+      ['motion-end', 'presence', 'enter', 'finished', false],
+    ]);
+  });
+
+  it('the hold is set before the phase is written: a focus handler on the restoreFocus target reads the phase the element had', async () => {
+    const el = element();
+    const back = outsideProbe();
+    const seen: Array<string | undefined> = [];
+    back.addEventListener('focus', () => seen.push(el.dataset.motionPhase));
+    focusedButton(el);
+    const att = attached(
+      attach(el, {
+        presence: {
+          enter: 'pres-rise',
+          exit: 'pres-fade-out',
+          restoreFocus: back,
+        },
+      }),
+    );
+    await getBinding(el, 'presence')?.handle?.finished;
+    const exit = att.setPresent(false);
+    expect(document.activeElement).toBe(back);
+    expect(seen).toEqual(['rest']);
+    expect(el.dataset.motionPhase).toBe('exit');
+    expect(await exit).toBe('finished');
+  });
+
+  it('a backwards exit takes no delay of the entry', async () => {
+    const el = element();
+    const att = attached(attach(el, { presence: 'pres-delayed' }));
+    await getBinding(el, 'presence')?.handle?.finished;
+    const leaving = att.setPresent(false);
+    const opacities: number[] = [];
+    await frameUntil(leaving, () => opacities.push(opacityOf(el)));
+    // The entry waits 200 ms; its exit starts within the first frames.
+    const first = opacities.findIndex((opacity) => opacity < 0.999);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(first).toBeLessThan(6);
+  });
+
+  it('an exit written apart keeps its own delay', async () => {
+    const el = element();
+    const att = attached(
+      attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-late' } }),
+    );
+    await getBinding(el, 'presence')?.handle?.finished;
+    const leaving = att.setPresent(false);
+    const opacities: number[] = [];
+    await frameUntil(leaving, () => opacities.push(opacityOf(el)));
+    // Its 200 ms delay holds the first keyframe for the first frames, then the fade runs.
+    expect(opacities.slice(0, 6).every((opacity) => opacity === 1)).toBe(true);
+    expect(opacities.some((opacity) => opacity < 0.5)).toBe(true);
+  });
+
+  it('an entry interrupted by a backwards exit has no jump: the exit starts from the value shown', async () => {
+    const el = element();
+    const att = attached(attach(el, { presence: 'pres-rise' }));
+    for (let frame = 0; frame < 3; frame++) await nextFrame();
+    const shown = opacityOf(el);
+    expect(shown).toBeLessThan(0.95);
+    // The reference: the same fade from the value shown, started in the task of the exit.
+    const twin = element();
+    const timing = effectsTimingOf(twin);
+    twin.animate([{ opacity: shown }, { opacity: 0 }], timing);
+    const leaving = att.setPresent(false);
+    const { samples, reference } = await opacityWithTwin(
+      el,
+      twin,
+      Math.ceil(timing.duration / 16) + 4,
+    );
+    expectNoJump(samples, 'scale', reference);
+    expect(await leaving).toBe('finished');
+  });
 });
 
 describe('presence: the reduced path', () => {
-  it('R2 under the reduced policy, the entry moves nothing and the exit keeps translate, with reduced events', async () => {
+  it('R2 under the reduced policy, the entry fades and moves nothing, and the exit fades out and moves nothing', async () => {
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     const el = element();
     const events = recordEvents(el);
@@ -477,16 +680,36 @@ describe('presence: the reduced path', () => {
       attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } }),
     );
     const entryYs: number[] = [];
+    const entryOpacities: number[] = [];
     await frameUntil(
       getBinding(el, 'presence')?.handle?.finished ?? Promise.resolve(),
-      () => entryYs.push(translateOf(el).y),
+      () => {
+        entryYs.push(translateOf(el).y);
+        entryOpacities.push(opacityOf(el));
+      },
     );
+    // The entry fades from 0 to the element's own opacity, which is seen, and it moves nothing.
+    expect(
+      entryOpacities.some((opacity) => opacity > 0.05 && opacity < 0.95),
+    ).toBe(true);
+    expect(opacityOf(el)).toBe(1);
     expect(entryYs.every((y) => Math.abs(y) < 0.5)).toBe(true);
     const exitYs: number[] = [];
-    await frameUntil(att.setPresent(false), () =>
-      exitYs.push(translateOf(el).y),
-    );
+    const exitOpacities: number[] = [];
+    await frameUntil(att.setPresent(false), () => {
+      exitYs.push(translateOf(el).y);
+      exitOpacities.push(opacityOf(el));
+    });
+    expect(
+      exitOpacities.some((opacity) => opacity > 0.05 && opacity < 0.95),
+    ).toBe(true);
     expect(exitYs.every((y) => Math.abs(y) < 0.5)).toBe(true);
+    // The opacity goes to 0 and stays there.
+    for (let frame = 0; frame < 20; frame++) {
+      await nextFrame();
+      expect(opacityOf(el)).toBe(0);
+    }
+    expect(events.length).toBeGreaterThan(0);
     expect(events.every((event) => event[4] === true)).toBe(true);
   });
 
@@ -498,16 +721,30 @@ describe('presence: the reduced path', () => {
     expect(opacityOf(el)).toBe(1);
   });
 
-  it('R4 under --udx-motion none, and under a scale of 0, fade reads as end: nothing animates on the entry', () => {
+  it('R4 under --udx-motion none, and under a scale of 0, fade reads as end: the entry and the exit happen at once', async () => {
     for (const set of ['--udx-motion: none', '--udx-motion-scale: 0']) {
       const el = element();
       const [name, value] = set.split(': ');
       el.style.setProperty(name, value);
       const events = recordEvents(el);
-      attached(attach(el, { presence: 'pres-rise' }));
+      const att = attached(
+        attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } }),
+      );
       expect(el.getAnimations()).toHaveLength(0);
       expect(opacityOf(el)).toBe(1);
+      expect(events.length).toBeGreaterThan(0);
       expect(events.every((event) => event[4] === true)).toBe(true);
+      void att.setPresent(false);
+      expect(opacityOf(el)).toBe(0);
+      expect(
+        el
+          .getAnimations()
+          .every((animation) => animation.playState !== 'running'),
+      ).toBe(true);
+      await nextFrame();
+      expect(opacityOf(el)).toBe(0);
+      expect(translateOf(el)).toEqual({ x: 0, y: 0 });
+      att.detach();
     }
   });
 

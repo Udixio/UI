@@ -40,9 +40,32 @@ function element(): HTMLElement {
 }
 
 describe('attach before the engine lands', () => {
-  it('keeps the calls that wait for it, the first holder of a name, and a name defined after the entry', async () => {
+  it('keeps the calls that wait for it, the first holder of a name, a name defined after the entry, and the hold of an absent element', async () => {
     expect(engineModule()).toBeUndefined();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    // Attached absent, then shown before the engine lands: setPresent(true) releases the hold at once, as update({ present: true }) does.
+    const shown = element();
+    const shownLater = attach(shown, { presence: 'cold-lift', present: false });
+    expect(shown.hasAttribute('inert')).toBe(true);
+    expect(shown.dataset.motionPhase).toBe('exit');
+    void shownLater.setPresent(true);
+    expect(shown.hasAttribute('inert')).toBe(false);
+    expect(shown.dataset.motionPhase).toBeUndefined();
+    const updated = element();
+    const updatedLater = attach(updated, {
+      presence: 'cold-lift',
+      present: false,
+    });
+    updatedLater.update({ presence: 'cold-lift', present: true });
+    expect(updated.hasAttribute('inert')).toBe(false);
+    expect(updated.dataset.motionPhase).toBeUndefined();
+    shownLater.detach();
+    updatedLater.detach();
+
+    // Attached absent for a motion not defined yet: its presence waits, and the hold stays with the element until it binds.
+    const waiting = element();
+    attach(waiting, { presence: 'cold-presence-late', present: false });
 
     // Asked twice before the engine lands: the first call is cancelled at once, and the last one applies.
     const presence = attach(element(), {
@@ -75,6 +98,9 @@ describe('attach before the engine lands', () => {
 
     await import('./engine-entry.js');
     expect(engineModule()).toBeDefined();
+    expect(waiting.hasAttribute('inert')).toBe(true);
+    expect(waiting.dataset.motionPhase).toBe('exit');
+    expect(getBinding(waiting, 'presence')).toBeUndefined();
 
     // Made once the entry is in: the attachment made before it still holds the name, so this one does not attach it.
     const later = attach(
@@ -89,6 +115,12 @@ describe('attach before the engine lands', () => {
     expect(getBinding(late, 'cold-state')).toBeUndefined();
     defineMotion('cold-late', { keyframes: { scale: 1.2 } });
     expect(getBinding(late, 'cold-state')?.active).toBe(true);
+
+    // The motion lands: the presence binds, and the element is still absent, held as an exit leaves it.
+    defineMotion('cold-presence-late', { keyframes: { scale: 1.2 } });
+    expect(getBinding(waiting, 'presence')?.active).toBe(false);
+    expect(waiting.hasAttribute('inert')).toBe(true);
+    expect(waiting.dataset.motionPhase).toBe('exit');
 
     expect(await superseded).toBe('cancelled');
     expect(await dropped).toBe('cancelled');
