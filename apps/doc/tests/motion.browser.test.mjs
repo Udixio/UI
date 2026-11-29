@@ -163,6 +163,11 @@ test(`${name}: the side panel lists the Animation pages by question, each under 
     await page.goto(base + motionUrl('presence'));
     assert.equal((await page.locator('h1').first().textContent()).trim(), 'Presence');
     assert.equal((await page.locator('h1 + p').first().textContent()).trim(), 'Show and hide');
+    // A renamed page: its new word is the H1 and the head of its title, its old need stays the subtitle.
+    await page.goto(base + motionUrl('emphasis'));
+    assert.equal((await page.locator('h1').first().textContent()).trim(), 'On change');
+    assert.equal((await page.locator('h1 + p').first().textContent()).trim(), 'Draw attention');
+    assert.match(await page.title(), /^On change\b/);
   } finally { await browser.close(); }
 });
 
