@@ -176,6 +176,7 @@
         "restoreTargetOf",
         "retainMotionRuntime",
         "RUNTIME_KEY",
+        "schemeOf",
         "ScrollCommon",
         "ScrollOptions",
         "SequenceApi",
@@ -500,12 +501,31 @@
       "entry": "@udixio/motion/states",
       "source": "packages/motion/src/state-entry.ts",
       "exports": [
+        "ComponentSpring",
         "hoverTrigger",
+        "MAX_SAMPLED_SCALE",
+        "MIN_SAMPLES",
         "press",
         "PressOptions",
         "PressStart",
         "pressTrigger",
-        "springStateTween"
+        "readSpringValue",
+        "SAMPLES_PER_SECOND",
+        "sampleSpring",
+        "SPRING_PROPERTIES",
+        "SPRING_TOLERANCES",
+        "SpringEnd",
+        "SpringEnds",
+        "springEndsOf",
+        "springOffset",
+        "SpringParams",
+        "SpringProperty",
+        "springSampleCount",
+        "springSettleTime",
+        "springStateTween",
+        "SpringValue",
+        "springVelocity",
+        "startVelocities"
       ]
     },
     {
@@ -721,6 +741,7 @@
             "api-resolveSpring",
             "api-resolveCurve",
             "api-springParams",
+            "api-schemeOf",
             "api-SpringRef",
             "api-SpringToken",
             "api-DurationToken",
@@ -921,6 +942,21 @@
             "api-statesModule",
             "api-loadStates",
             "api-springStateTween",
+            "api-SPRING_PROPERTIES",
+            "api-SPRING_TOLERANCES",
+            "api-SpringProperty",
+            "api-SpringValue",
+            "api-SpringEnd",
+            "api-SpringEnds",
+            "api-ComponentSpring",
+            "api-readSpringValue",
+            "api-springEndsOf",
+            "api-startVelocities",
+            "api-sampleSpring",
+            "api-springSampleCount",
+            "api-SAMPLES_PER_SECOND",
+            "api-MIN_SAMPLES",
+            "api-MAX_SAMPLED_SCALE",
             "api-DriversApi",
             "api-driversModule",
             "api-loadDrivers"
@@ -3812,6 +3848,43 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-ComponentSpring": {
+      "id": "api-ComponentSpring",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "ComponentSpring",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ComponentSpring"
+      ],
+      "members": [
+        {
+          "name": "span",
+          "type": "SpringSpan",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "perRealSecond",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "A component of a spring tween: its span in the space its keyframes are written in, and the factor that turns its spring velocity into a velocity per second of real time.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-composeHandles": {
       "id": "api-composeHandles",
       "package": "@udixio/motion",
@@ -5310,6 +5383,14 @@
           "readonly": true,
           "default": null,
           "description": "The state tween in place, or undefined."
+        },
+        {
+          "name": "defaultStateTween",
+          "type": "typeof defaultStateTween",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Installs the tween a page gets while it has chosen nothing: the states entry gives the spring of held states with it."
         }
       ],
       "description": "The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package.",
@@ -7517,6 +7598,46 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-MAX_SAMPLED_SCALE": {
+      "id": "api-MAX_SAMPLED_SCALE",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "MAX_SAMPLED_SCALE",
+      "source": "packages/motion/src/spring-samples.ts",
+      "kind": "constant",
+      "signatures": [
+        "const MAX_SAMPLED_SCALE: 8"
+      ],
+      "type": "8",
+      "description": "The scale from which the density stops rising: above it a spring keeps SAMPLES_PER_SECOND × MAX_SAMPLED_SCALE keyframes per second of its own time.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-MIN_SAMPLES": {
+      "id": "api-MIN_SAMPLES",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "MIN_SAMPLES",
+      "source": "packages/motion/src/spring-samples.ts",
+      "kind": "constant",
+      "signatures": [
+        "const MIN_SAMPLES: 8"
+      ],
+      "type": "8",
+      "description": "The fewest keyframes of a sampled spring, however quickly it settles.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-morph": {
       "id": "api-morph",
       "package": "@udixio/motion",
@@ -8030,7 +8151,7 @@
         },
         {
           "name": "velocity",
-          "type": "{ value: number; source: 'exact' | 'estimated' | 'unavailable'; }",
+          "type": null,
           "optional": false,
           "readonly": true,
           "default": null,
@@ -11190,6 +11311,45 @@
       "need": "/motion/accessibility",
       "tier": "advanced"
     },
+    "api-readSpringValue": {
+      "id": "api-readSpringValue",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "readSpringValue",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "function",
+      "signatures": [
+        "readSpringValue(property: SpringProperty, value: unknown): SpringValue | undefined"
+      ],
+      "params": [
+        {
+          "name": "property",
+          "type": "SpringProperty",
+          "optional": false,
+          "default": null,
+          "description": "The property the value is of."
+        },
+        {
+          "name": "value",
+          "type": "unknown",
+          "optional": false,
+          "default": null,
+          "description": "The value, as a keyframe or as the computed style gives it."
+        }
+      ],
+      "returns": {
+        "type": "SpringValue | undefined",
+        "description": "The value, or undefined."
+      },
+      "description": "The numbers and the unit of a value of a property, with `none` and the missing components resolved; undefined when the value cannot be read\nas a spring's (a keyword, another unit in one value, an axis of a rotation, a value that is not finite).",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-readTriggerAttributes": {
       "id": "api-readTriggerAttributes",
       "package": "@udixio/motion",
@@ -12560,6 +12720,79 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
+    "api-SAMPLES_PER_SECOND": {
+      "id": "api-SAMPLES_PER_SECOND",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "SAMPLES_PER_SECOND",
+      "source": "packages/motion/src/spring-samples.ts",
+      "kind": "constant",
+      "signatures": [
+        "const SAMPLES_PER_SECOND: 60"
+      ],
+      "type": "60",
+      "description": "The keyframes of a sampled spring per second of real time: one per frame of a 60 Hz screen.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-sampleSpring": {
+      "id": "api-sampleSpring",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "sampleSpring",
+      "source": "packages/motion/src/spring-samples.ts",
+      "kind": "function",
+      "signatures": [
+        "sampleSpring(params: SpringParams, span: SpringSpan, seconds: number, count: number): number[]"
+      ],
+      "params": [
+        {
+          "name": "params",
+          "type": "SpringParams",
+          "optional": false,
+          "default": null,
+          "description": "The spring."
+        },
+        {
+          "name": "span",
+          "type": "SpringSpan",
+          "optional": false,
+          "default": null,
+          "description": "The component: where it starts, where it settles, and its velocity."
+        },
+        {
+          "name": "seconds",
+          "type": "number",
+          "optional": false,
+          "default": null,
+          "description": "The time sampled, in seconds of the spring's own time."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "optional": false,
+          "default": null,
+          "description": "The number of intervals, as springSampleCount gives."
+        }
+      ],
+      "returns": {
+        "type": "number[]",
+        "description": "The `count + 1` values."
+      },
+      "description": "One component of a spring at `count + 1` instants spread evenly over `seconds`: the first at its start, and the last exactly at its target.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-scale": {
       "id": "api-scale",
       "package": "@udixio/motion",
@@ -12640,6 +12873,38 @@
       "examples": [],
       "group": "tooling",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-schemeOf": {
+      "id": "api-schemeOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "schemeOf",
+      "source": "packages/motion/src/tokens.ts",
+      "kind": "function",
+      "signatures": [
+        "schemeOf(element: MotionElement): MotionScheme"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "MotionElement",
+          "optional": false,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "returns": {
+        "type": "MotionScheme",
+        "description": ""
+      },
+      "description": "The motion scheme of the document, as the player reads it: `standard` when the root element says so, else `expressive`.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/tokens",
       "tier": "advanced"
     },
     "api-ScrollAxis": {
@@ -13342,22 +13607,22 @@
       "source": "packages/motion/src/player.ts",
       "kind": "function",
       "signatures": [
-        "setStateTween(tween: StateTween | undefined): void"
+        "setStateTween(tween: StateTween | null): void"
       ],
       "params": [
         {
           "name": "tween",
-          "type": "StateTween | undefined",
+          "type": "StateTween | null",
           "optional": false,
           "default": null,
-          "description": "The tween that plays a state, or undefined."
+          "description": "The tween that plays a state, or null."
         }
       ],
       "returns": {
         "type": "void",
         "description": ""
       },
-      "description": "Replaces the state tween: the function every state's transition goes through. `undefined` restores the registry's own path, which\nplays a state with WAAPI.",
+      "description": "Sets the page's state tween: the function every state's transition goes through. `null` restores the registry's own path (candidate A),\nwhich plays a state with WAAPI and keeps no velocity. A choice made before the states entry loads is kept.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -13686,6 +13951,158 @@
       "need": "/motion/text",
       "tier": "advanced"
     },
+    "api-SPRING_PROPERTIES": {
+      "id": "api-SPRING_PROPERTIES",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "SPRING_PROPERTIES",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "constant",
+      "signatures": [
+        "const SPRING_PROPERTIES: Readonly<Record<SpringProperty, PropertyRule>>"
+      ],
+      "type": "Readonly<Record<SpringProperty, PropertyRule>>",
+      "description": "The properties a spring tween moves (spec §9.2, point 1). A missing component is zero for translate, `y` is `x` and `z` is 1 for scale, and\nthe rotation and the opacity have one component. A live end is played for translate and scale only (point 4).",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-SPRING_TOLERANCES": {
+      "id": "api-SPRING_TOLERANCES",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "SPRING_TOLERANCES",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "constant",
+      "signatures": [
+        "const SPRING_TOLERANCES: Readonly<Record<string, number>>"
+      ],
+      "type": "Readonly<Record<string, number>>",
+      "description": "The distance from its target, per unit, at which a spring is read to have settled: the two the layout flight uses, and the angle.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-SpringEnd": {
+      "id": "api-SpringEnd",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "SpringEnd",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface SpringEnd"
+      ],
+      "members": [
+        {
+          "name": "from",
+          "type": "SpringValue",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "to",
+          "type": "SpringValue",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "live",
+          "type": "boolean",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "A property of a request, read at both ends: the unit they share, and whether the end is live (its `to` is the rest the element shows).",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-SpringEnds": {
+      "id": "api-SpringEnds",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "SpringEnds",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "type",
+      "signatures": [
+        "type SpringEnds = Readonly<Partial<Record<SpringProperty, SpringEnd>>>"
+      ],
+      "type": "Readonly<Partial<Record<SpringProperty, SpringEnd>>>",
+      "description": "The ends of the properties of a request, in the order of `SPRING_PROPERTIES`.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-springEndsOf": {
+      "id": "api-springEndsOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "springEndsOf",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "function",
+      "signatures": [
+        "springEndsOf(element: MotionElement, keyframes: Keyframe[]): SpringEnds | undefined"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "MotionElement",
+          "optional": false,
+          "default": null,
+          "description": "The element of the request."
+        },
+        {
+          "name": "keyframes",
+          "type": "Keyframe[]",
+          "optional": false,
+          "default": null,
+          "description": "The keyframes of the request: two, or one for a live end."
+        }
+      ],
+      "returns": {
+        "type": "SpringEnds | undefined",
+        "description": "The ends of each property, or undefined."
+      },
+      "description": "The ends a request goes from and to, or undefined when the request is declined (spec §9.2, points 1 and 4). A request with two keyframes is\nabsolute. A request with one keyframe is a live end: its `from` is the keyframe and its `to` is the rest the element shows, read once, and it\ndeclines for a property that has no live end (rotate, opacity). It declines a timing that is not a spring, a keyframe with an easing or a\ncomposite, an offset other than an end, a property outside the table, and a value that cannot be read.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-SpringNumber": {
       "id": "api-SpringNumber",
       "package": "@udixio/motion",
@@ -13796,7 +14213,8 @@
       "id": "api-springOffset",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/layout"
+        "@udixio/motion/layout",
+        "@udixio/motion/states"
       ],
       "name": "springOffset",
       "source": "packages/motion/src/spring.ts",
@@ -13889,7 +14307,8 @@
       "package": "@udixio/motion",
       "entries": [
         "@udixio/motion",
-        "@udixio/motion/layout"
+        "@udixio/motion/layout",
+        "@udixio/motion/states"
       ],
       "name": "SpringParams",
       "source": "packages/motion/src/spring.ts",
@@ -13922,6 +14341,26 @@
       "need": "/motion/tokens",
       "tier": "advanced"
     },
+    "api-SpringProperty": {
+      "id": "api-SpringProperty",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "SpringProperty",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "type",
+      "signatures": [
+        "type SpringProperty = 'translate' | 'scale' | 'rotate' | 'opacity'"
+      ],
+      "type": "'translate' | 'scale' | 'rotate' | 'opacity'",
+      "description": "A property a spring tween moves.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-SpringRef": {
       "id": "api-SpringRef",
       "package": "@udixio/motion",
@@ -13944,11 +14383,51 @@
       "need": "/motion/tokens",
       "tier": "advanced"
     },
+    "api-springSampleCount": {
+      "id": "api-springSampleCount",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "springSampleCount",
+      "source": "packages/motion/src/spring-samples.ts",
+      "kind": "function",
+      "signatures": [
+        "springSampleCount(seconds: number, scale: number): number"
+      ],
+      "params": [
+        {
+          "name": "seconds",
+          "type": "number",
+          "optional": false,
+          "default": null,
+          "description": "The time the spring takes to settle, in seconds of its own time."
+        },
+        {
+          "name": "scale",
+          "type": "number",
+          "optional": false,
+          "default": null,
+          "description": "The scale of the motion: its real time is its spring time multiplied by it."
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "The number of intervals."
+      },
+      "description": "The number of intervals over which a spring of `seconds` of its own time is sampled for a motion at `scale`: one keyframe per frame of\nreal time, and at least MIN_SAMPLES. Nothing to play (no time, or no scale) takes one interval: two keyframes at the same value.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-springSettleTime": {
       "id": "api-springSettleTime",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/layout"
+        "@udixio/motion/layout",
+        "@udixio/motion/states"
       ],
       "name": "springSettleTime",
       "source": "packages/motion/src/spring.ts",
@@ -14059,7 +14538,7 @@
         "type": "MotionHandle | undefined",
         "description": "The handle of the animation, or undefined to decline."
       },
-      "description": "The spring of a held state (spec §9.2, candidate C): a WAAPI animation whose keyframes are the spring sampled from the value the element\nshows, with the velocity of the transition it replaces. It ends at rest with nothing written inline. It declines a request whose keys are\nnot a scale, whose timing is not a spring, or on an element without `animate`.",
+      "description": "The spring of a held state (spec §9.2): a WAAPI animation whose keyframes are the springs of the properties sampled from the values the\nelement shows, with the velocity of the transition it replaces. A live end is added to what is under; the other ends are absolute. It\ndeclines (undefined) whatever is not a spring's (see springEndsOf), a scale of 0 or less, and a value that is not finite.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -14158,11 +14637,49 @@
       "need": "/motion/tokens",
       "tier": "advanced"
     },
+    "api-SpringValue": {
+      "id": "api-SpringValue",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "SpringValue",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface SpringValue"
+      ],
+      "members": [
+        {
+          "name": "unit",
+          "type": "string | undefined",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "components",
+          "type": "readonly number[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "A value of a property read as numbers: its unit (undefined for `none` and a unitless zero, which take any unit), and its components.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-springVelocity": {
       "id": "api-springVelocity",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/layout"
+        "@udixio/motion/layout",
+        "@udixio/motion/states"
       ],
       "name": "springVelocity",
       "source": "packages/motion/src/spring.ts",
@@ -14501,6 +15018,52 @@
       "need": "/motion/scrub",
       "tier": "advanced"
     },
+    "api-startVelocities": {
+      "id": "api-startVelocities",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "startVelocities",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "function",
+      "signatures": [
+        "startVelocities(interrupted: { readonly handle: MotionHandle } | undefined, ends: SpringEnds, scale: number): Partial<Record<SpringProperty, number[]>> | undefined"
+      ],
+      "params": [
+        {
+          "name": "interrupted",
+          "type": "{ readonly handle: MotionHandle } | undefined",
+          "optional": false,
+          "default": null,
+          "description": "The transition replaced, when it came from a tween."
+        },
+        {
+          "name": "ends",
+          "type": "SpringEnds",
+          "optional": false,
+          "default": null,
+          "description": "The ends of the request."
+        },
+        {
+          "name": "scale",
+          "type": "number",
+          "optional": false,
+          "default": null,
+          "description": "The scale of the motion."
+        }
+      ],
+      "returns": {
+        "type": "Partial<Record<SpringProperty, number[]>> | undefined",
+        "description": "The velocities by property, or undefined."
+      },
+      "description": "The velocity each component of the request starts with, per second of its own spring time: the components of the transition it replaces,\nmatched by property and position; the first component of the first property takes the handle's value when it has no components; the rest is\nat rest. Undefined when a velocity is not finite.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-StatesApi": {
       "id": "api-StatesApi",
       "package": "@udixio/motion",
@@ -14615,9 +15178,9 @@
       "params": [],
       "returns": {
         "type": "StateTween | undefined",
-        "description": "The tween, if one is set."
+        "description": "The tween, if one is in place."
       },
-      "description": "The state tween in place, or undefined until the `states` entry installs one.",
+      "description": "The state tween in place: the page's choice, else the default. Undefined when the page chose null, or nothing is installed.",
       "tags": {},
       "examples": [],
       "group": "model",
