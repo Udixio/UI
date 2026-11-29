@@ -136,7 +136,7 @@ test(`${name}: Motion works without JavaScript and applies reduced-motion policy
   } finally { await browser.close(); }
 });
 
-test(`${name}: the side panel lists the Animation pages by mechanism, each under its concept word`, async () => {
+test(`${name}: the side panel lists the Animation pages by question, each under its concept word`, async () => {
   const browser = await browserType.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -149,11 +149,14 @@ test(`${name}: the side panel lists the Animation pages by mechanism, each under
     }));
     assert.deepEqual(sections, [
       ['Start', ['Overview', 'Getting started', 'How it works', 'Choosing an API']],
+      ['Motions', ['Presets']],
+      ['Triggers', ['Presence', 'On change', 'In view', 'Scroll', 'Loop']],
+      ['Targets', ['Lists', 'Text', 'SVG', 'Shared elements', 'Layout']],
+      ['Control', ['Sequences']],
+      ['Tools', ['Animate now', 'Values']],
+      ['Interactions', ['Gestures']],
+      ['System', ['Tokens', 'Accessibility', 'Per breakpoint', 'Loading and weight']],
       ['Recipes', ['Dialog', 'Toasts', 'Accordion', 'Tab indicator', 'Navigation menu']],
-      ['Motions', ['Presence', 'Emphasis', 'Layout', 'Lists', 'Shared elements', 'Reveal', 'Scrub', 'Loop', 'Text', 'SVG']],
-      ['Values, gestures, sequences', ['Values', 'Gestures', 'Sequences']],
-      ['Functions', ['animateStyle and springs']],
-      ['System', ['Tokens', 'Presets', 'Accessibility', 'Per breakpoint', 'Loading and weight']],
       ['Reference', ['API', 'Glossary', 'Troubleshooting', 'Inspect and revert', 'Limits']],
     ]);
     // A page's H1 is its concept word, and the need, in the reader's words, is the subtitle under it.

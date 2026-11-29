@@ -214,7 +214,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
       <Fragment slot="when">the element fades, moves, scales or turns, and it enters, leaves, replays, reveals, loops or follows the scroll.</Fragment>
       <Fragment slot="because">the motion gets a name that you attach in markup, and the runtime starts it, cascades it and reduces it for you.</Fragment>
     </Choice>
-    <Choice href="/motion/animate" link="animateStyle and springs">
+    <Choice href="/motion/animate" link="Animate now">
       <Fragment slot="title">animateStyle()</Fragment>
       <Fragment slot="when">you animate another property, such as <code>backgroundColor</code>, <code>borderRadius</code>, <code>width</code> or <code>--x</code>, from your own code.</Fragment>
       <Fragment slot="because">it takes any CSS, and the same timing tokens. You call it, and you get a <DocLink href={glossaryHref('handle')}>handle</DocLink> back.</Fragment>
@@ -256,7 +256,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
           <Fragment slot="when">you can render the element through it: an HTML element with <code>&lt;Motion as="li"&gt;</code>, a Udixio component with <code>&lt;Motion as=&#123;Button&#125;&gt;</code>, and above all inside a <code>&lt;Presence&gt;</code>.</Fragment>
           <Fragment slot="because">it renders the element itself: no ref to pass, a <code>gesture</code> on the same element, and <code>&lt;Presence&gt;</code> plays its exit. <code>&lt;Presence&gt;</code> only sees <code>&lt;Motion&gt;</code> children. Its <code>motionRef</code> gives <code>play()</code> and <code>getBinding()</code>; its <code>ref</code> stays the element's, or the component's.</Fragment>
         </Choice>
-        <Choice href="/motion/emphasis" link="Emphasis">
+        <Choice href="/motion/emphasis" link="On change">
           <Fragment slot="title">useMotion()</Fragment>
           <Fragment slot="when">you already render an HTML element, or you need <code>mounted</code> in your code.</Fragment>
           <Fragment slot="because">it returns a <code>ref</code> to put on any element, and the same controls as <code>motionRef</code>: <code>play()</code> and <code>getBinding()</code>. Without <code>&lt;Presence&gt;</code>, render the element while <code>mounted</code> is true.</Fragment>
@@ -501,7 +501,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
       <Fragment slot="when">an element spins, breathes or blinks with the motion fields: decoration, or a loop that is the content, such as an indeterminate bar.</Fragment>
       <Fragment slot="because">it pauses out of view and in a hidden tab, stays still under reduced motion, and states how a visitor pauses it (WCAG 2.2.2).</Fragment>
     </Choice>
-    <Choice href="/motion/animate" link="animateStyle and springs">
+    <Choice href="/motion/animate" link="Animate now">
       <Fragment slot="title">iterations: Infinity</Fragment>
       <Fragment slot="when">one element loops a CSS property that a motion cannot, such as a <code>box-shadow</code>.</Fragment>
       <Fragment slot="because"><code>animateStyle()</code> takes any property. You hold the handle: you pause it and cancel it.</Fragment>
@@ -519,12 +519,12 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
   <h2 id="scroll">Scroll: reveal, scrub, or a scroll value</h2>
   <p>Three parts of the library deal with the scroll. Ask yourself whether the scroll starts the motion, drives it, or is the motion.</p>
   <Choices>
-    <Choice href="/motion/reveal" link="Reveal">
+    <Choice href="/motion/reveal" link="In view">
       <Fragment slot="title">verb: 'reveal'</Fragment>
       <Fragment slot="when">an element enters as it scrolls into view: once, or on each entry with <code>repeat: 'always'</code>.</Fragment>
       <Fragment slot="because">the view starts it, and its timing plays it: scrolling faster does not make it faster.</Fragment>
     </Choice>
-    <Choice href="/motion/scrub" link="Scrub">
+    <Choice href="/motion/scrub" link="Scroll">
       <Fragment slot="title">verb: 'scrub'</Fragment>
       <Fragment slot="when">an element moves with the scroll position, forward and backward, such as a parallax.</Fragment>
       <Fragment slot="because">the element's crossing of the view drives its keyframes. It has no timing. Without a view timeline, the element keeps its stylesheet state.</Fragment>

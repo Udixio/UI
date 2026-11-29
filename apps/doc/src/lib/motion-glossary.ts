@@ -92,7 +92,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     aliases: ['emphases', 'emphasize'],
     definition:
       'A motion of the verb `emphasize`: a short move that draws attention to an element that stays in place, such as a press or a shake. It replays from its first keyframe each time you trigger it.',
-    see: { label: 'Emphasis', href: '/motion/emphasis' },
+    see: { label: 'On change', href: '/motion/emphasis' },
   },
   {
     term: 'entry and exit',
@@ -280,6 +280,13 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     see: { label: 'Lists', href: '/motion/lists' },
   },
   {
+    term: 'target',
+    slug: 'target',
+    definition:
+      'What a motion plays on: the element, each item of a list (a cascade), each piece of a split text, the stroke of an SVG shape, or two elements linked by a key.',
+    see: { label: 'Lists', href: '/motion/lists' },
+  },
+  {
     term: 'token',
     slug: 'token',
     aliases: ['tokens'],
@@ -315,7 +322,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     aliases: ['view', 'reveal', 'scrub'],
     definition:
       'A motion that the viewport drives. A reveal (`reveal`) plays when the element scrolls into view, and a scrub (`scrub`) follows the scroll position. Both are of the kind view, so an element holds one of the two.',
-    see: { label: 'Reveal', href: '/motion/reveal' },
+    see: { label: 'In view', href: '/motion/reveal' },
   },
 ];
 
