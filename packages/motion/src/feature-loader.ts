@@ -5,6 +5,7 @@ import type { claimLegacy } from './claim-bridge.js';
 import type { claimsOf, settleClaims } from './claims.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
 import type { getGesture, gesture } from './gesture-binding.js';
+import type { setStateTween, stateTween } from './player.js';
 import type { press } from './press.js';
 import type { getSequence, sequence } from './sequence.js';
 import type { applySplitFrame, playSplit, revertSplit } from './split-play.js';
@@ -46,6 +47,10 @@ export type EngineApi = {
   readonly onTriggerDefined: typeof onTriggerDefined;
   /** The trigger defined under a name, with its options, or undefined. */
   readonly resolveTrigger: typeof resolveTrigger;
+  /** Installs the state tween that every state's transition goes through; `undefined` restores the registry's own path. */
+  readonly setStateTween: typeof setStateTween;
+  /** The state tween in place, or undefined. */
+  readonly stateTween: typeof stateTween;
 };
 
 /** The functions of the states entry, as the entry provides them once it has evaluated in this copy of the package. */

@@ -1,4 +1,4 @@
-// Candidate state tweens of the motion demo (spec §9.2): fixture code, not a documentation example, and not exported by the package.
+// Candidate state tweens of the motion demo (spec §9.2): fixture code, not a documentation example. B is written here; C is the package's springStateTween.
 import {
   springParams,
   type MotionElement,
@@ -7,8 +7,8 @@ import {
   type StateTween,
 } from '@udixio/motion';
 import { stepSpring, type SpringState } from '@udixio/motion/gesture';
+import { springStateTween } from '@udixio/motion/states';
 import {
-  springOffset,
   springSettleTime,
   springVelocity,
   type SpringParams,
@@ -18,31 +18,12 @@ import {
 const SCALE = 'scale';
 /** A spring's settle time is read where it stays within this distance of its target, in scale units. */
 const SCALE_TOLERANCE = 0.001;
-/** Candidate C samples in real time: one keyframe per 1/60 s, between MIN_SAMPLES and MAX_SAMPLES. */
-const SAMPLES_PER_REAL_SECOND = 60;
-const MIN_SAMPLES = 8;
-/** Twenty real seconds: a spring settles within 5 s of its own time, and the largest scale of the demo is 4. */
-const MAX_SAMPLES = SAMPLES_PER_REAL_SECOND * 20;
-
 /** A spring that moves a scale from `from` to `to`, starting with `velocity`, in scale units per second of its own time. */
 export interface ScaleSpring {
   readonly params: SpringParams;
   readonly from: number;
   readonly to: number;
   readonly velocity: number;
-}
-
-/** The scale of a spring `seconds` after it starts, in its own time. */
-function scaleAt(spring: ScaleSpring, seconds: number): number {
-  return (
-    spring.to +
-    springOffset(
-      spring.params,
-      spring.from - spring.to,
-      spring.velocity,
-      seconds,
-    )
-  );
 }
 
 /** The velocity of a spring `seconds` after it starts, in scale units per second of its own time. */
@@ -73,13 +54,20 @@ function schemeOf(element: MotionElement): MotionScheme {
     : 'expressive';
 }
 
-/** A keyframe value or a computed value as a scale: `none` is the neutral 1; undefined for a value that is not one number. */
+/**
+ * A keyframe value or a computed value as a scale, as one number: `none` is the neutral 1, and a uniform scale is written once or twice (`1.04`,
+ * or `1.04 1.04` for its two axes). Undefined for any other value, such as two different axes.
+ */
 function scaleValue(value: unknown): number | undefined {
   if (value === 'none') return 1;
-  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
-  if (value === '') return undefined;
-  const number = Number(value);
-  return Number.isFinite(number) ? number : undefined;
+  if (typeof value === 'number')
+    return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== 'string' || value.trim() === '') return undefined;
+  const parts = value.trim().split(/\s+/).map(Number);
+  if (parts.length > 2 || parts.some((part) => !Number.isFinite(part)))
+    return undefined;
+  if (parts.length === 2 && parts[0] !== parts[1]) return undefined;
+  return parts[0];
 }
 
 /**
@@ -113,21 +101,6 @@ function startVelocity(
   return interrupted === undefined
     ? 0
     : interrupted.handle.velocity.value * scale;
-}
-
-/** The keyframes of a sampled spring: `samples + 1` of them over its `seconds`, evenly spaced, the last one exactly its target. */
-function sampledKeyframes(
-  spring: ScaleSpring,
-  seconds: number,
-  samples: number,
-): Keyframe[] {
-  return Array.from({ length: samples + 1 }, (_, index) => ({
-    [SCALE]: String(
-      index === samples
-        ? spring.to
-        : scaleAt(spring, (index * seconds) / samples),
-    ),
-  }));
 }
 
 /**
@@ -238,82 +211,9 @@ export const jsSpringTween: StateTween = (request) => {
 };
 
 /**
- * Candidate C, the sampled spring (spec §9.2): a WAAPI animation whose keyframes are the spring sampled from the value shown, with the
- * velocity of the transition it replaces. It keeps its velocity and stays a WAAPI animation. It declines a request that is not a
- * scale's, or whose timing is not a spring.
+ * Candidate C, the sampled spring (spec §9.2): the state tween the package ships, `springStateTween`, which the page gives its C card.
  */
-export const sampledSpringTween: StateTween = (request) => {
-  const { element, timing, scale, interrupted } = request;
-  if (typeof timing !== 'string') return undefined;
-  const scales = scalesOf(request);
-  if (scales === undefined) return undefined;
-  const spring: ScaleSpring = {
-    params: springParams(timing, schemeOf(element)),
-    from: scales.from,
-    to: scales.to,
-    velocity: startVelocity(interrupted, scale),
-  };
-  const delay = request.delay * scale;
-  const seconds = springSettleTime(
-    spring.params,
-    spring.from - spring.to,
-    spring.velocity,
-    SCALE_TOLERANCE,
-  );
-  const duration = seconds * 1000 * scale;
-  // Real time: the spring's seconds multiplied by the scale.
-  const samples = Math.min(
-    Math.max(Math.ceil(seconds * scale * SAMPLES_PER_REAL_SECOND), MIN_SAMPLES),
-    MAX_SAMPLES,
-  );
-  const animation = element.animate(
-    sampledKeyframes(spring, seconds, samples),
-    {
-      duration,
-      delay,
-      easing: 'linear',
-      fill: 'both',
-    },
-  );
-  animation.persist();
-  // The time and the velocity the handle had when it was cancelled: a cancelled WAAPI animation has no current time.
-  let frozen: { time: number; velocity: number } | undefined;
-  const timeNow = (): number => frozen?.time ?? Number(animation.currentTime);
-  const velocityAt = (time: number): number =>
-    springVelocityAt(spring, Math.max(time - delay, 0) / 1000 / scale) / scale;
-  const handle: MotionHandle = {
-    backend: 'waapi',
-    delay,
-    duration,
-    get currentTime() {
-      return timeNow();
-    },
-    finished: animation.finished.then(
-      () => 'finished' as const,
-      () => 'cancelled' as const,
-    ),
-    get velocity() {
-      return {
-        value: frozen?.velocity ?? velocityAt(timeNow()),
-        source: 'exact' as const,
-      };
-    },
-    play: () => animation.play(),
-    pause: () => animation.pause(),
-    reverse: () => animation.reverse(),
-    seek: (time) => {
-      animation.currentTime = Math.min(time, delay + duration);
-    },
-    cancel: () => {
-      if (frozen === undefined) {
-        const time = Number(animation.currentTime);
-        frozen = { time, velocity: velocityAt(time) };
-      }
-      animation.cancel();
-    },
-  };
-  return handle;
-};
+export const sampledSpringTween: StateTween = springStateTween;
 
 /** The candidate each card of the page plays with. */
 const cardTweens = new WeakMap<MotionElement, StateTween>();

@@ -5,8 +5,11 @@ import { claimsOf } from '../claims.js';
 import { defineMotion } from '../define-motion.js';
 import '../engine-entry.js';
 import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
+import { stateTween } from '../player.js';
+import { springOffset, springVelocity } from '../spring.js';
 import { expectNoJump, sampleFrames } from '../test-utils/no-jump.js';
 import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
+import { springParams } from '../tokens.js';
 
 // The first import of this file loads the engine. The states entry loads with the first hover or press, so the first case of
 // this file meets a cold states entry.
@@ -805,4 +808,111 @@ describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', (
     );
     await pressing;
   });
+});
+
+describe('the state tween of the states entry (spec §9.2)', () => {
+  defineMotion('st-spring-hover', { keyframes: { scale: 1.12 } });
+
+  /** Where an element is in one animation frame: the document timeline's time, and the scale the element shows then. */
+  interface Frame {
+    readonly time: number;
+    readonly scale: number;
+  }
+
+  /**
+   * Reads the scale an element shows in each animation frame, until `done` holds for a frame or `cap` frames have been read.
+   * @param el - The element read.
+   * @param done - Whether the frames read are enough.
+   * @param cap - The most frames read.
+   * @returns The frames read, in order.
+   */
+  async function framesUntil(
+    el: HTMLElement,
+    done: (frame: Frame) => boolean,
+    cap: number,
+  ): Promise<Frame[]> {
+    const read: Frame[] = [];
+    for (let index = 0; index < cap; index++) {
+      await nextFrame();
+      const frame = {
+        time: Number(document.timeline.currentTime),
+        scale: scaleOf(el),
+      };
+      read.push(frame);
+      if (done(frame)) break;
+    }
+    return read;
+  }
+
+  it('the states entry installs the spring of held states, and the registry plays with it', async () => {
+    const { springStateTween } = await import('../state-entry.js');
+    const el = element();
+    attached(attach(el, { hover: 'st-spring-hover' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    expect(stateTween()).toBe(springStateTween);
+  });
+
+  it.each([1, 4])(
+    'at speed %i, a hover paused at 40 percent and left keeps the velocity of its spring, reads no rest frame, and returns at rest with nothing inline',
+    async (speed) => {
+      const el = element();
+      el.style.setProperty('--udx-motion-scale', String(speed));
+      attached(attach(el, { hover: 'st-spring-hover' }));
+      expect(await bound(el, 'hover')).toBe(true);
+      const timing = planTiming(readKeyframes({ scale: 1.12 }), {
+        contract: 'state',
+        scale: speed,
+      }).groups[0].timing;
+      if (typeof timing !== 'string')
+        throw new Error('a state of a scale has a spring timing');
+      const params = springParams(timing, 'expressive');
+      // The hover's spring from rest, at `seconds` of its own time.
+      const hoverAt = (seconds: number): number =>
+        1.12 + springOffset(params, 1 - 1.12, 0, seconds);
+      const hoverVelocityAt = (seconds: number): number =>
+        springVelocity(params, 1 - 1.12, 0, seconds);
+      // The first moment, in its own time, at which the hover is 40 percent of the way to 1.12.
+      let at40 = 0;
+      while (hoverAt(at40) < 1 + 0.4 * 0.12) at40 += 0.0001;
+
+      await userEvent.hover(el);
+      expect(
+        await until(
+          () =>
+            el.getAnimations().length === 1 &&
+            typeof el.getAnimations()[0].startTime === 'number',
+        ),
+      ).toBe(true);
+      // About 40 percent: the transition is paused at that moment of its own time, as the spec allows, and left there.
+      const hover = el.getAnimations()[0];
+      hover.pause();
+      hover.currentTime = at40 * 1000 * speed;
+      const shown = scaleOf(el);
+      expect(shown).toBeCloseTo(hoverAt(at40), 2);
+      const velocity = hoverVelocityAt(at40);
+
+      await userEvent.unhover(el);
+      // The return's origin is set once its first frame has come: the frame the leave was made in.
+      const [first] = await framesUntil(el, () => true, 1);
+      const origin = el.getAnimations()[0].startTime;
+      if (typeof origin !== 'number') throw new Error('the return is running');
+      // Kept: the change of scale over the first frame of the return, as a share of the change the spring toward rest makes from the
+      // same state over that frame (spec §9.2).
+      const seconds = (first.time - origin) / 1000 / speed;
+      const restChange =
+        1 + springOffset(params, shown - 1, velocity, seconds) - shown;
+      const kept = (first.scale - shown) / restChange;
+      expect(kept).toBeGreaterThanOrEqual(0.9);
+      expect(first.scale).toBeGreaterThan(1.04);
+      expect(el.style.scale).toBe('');
+
+      expect(
+        await until(
+          () => near(scaleOf(el), 1) && el.getAnimations().length === 0,
+          600,
+        ),
+      ).toBe(true);
+      expect(el.style.scale).toBe('');
+    },
+  );
 });

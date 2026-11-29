@@ -504,7 +504,8 @@
         "press",
         "PressOptions",
         "PressStart",
-        "pressTrigger"
+        "pressTrigger",
+        "springStateTween"
       ]
     },
     {
@@ -919,6 +920,7 @@
             "api-StatesApi",
             "api-statesModule",
             "api-loadStates",
+            "api-springStateTween",
             "api-DriversApi",
             "api-driversModule",
             "api-loadDrivers"
@@ -2147,7 +2149,7 @@
           "optional": true,
           "readonly": false,
           "default": "0",
-          "description": "Milliseconds before the motion starts; 0 by default."
+          "description": "Milliseconds before the motion starts, multiplied by the motion scale as the duration is; 0 by default."
         },
         {
           "name": "iterations",
@@ -5292,6 +5294,22 @@
           "readonly": true,
           "default": null,
           "description": "The trigger defined under a name, with its options, or undefined."
+        },
+        {
+          "name": "setStateTween",
+          "type": "typeof setStateTween",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Installs the state tween that every state's transition goes through; `undefined` restores the registry's own path."
+        },
+        {
+          "name": "stateTween",
+          "type": "typeof stateTween",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The state tween in place, or undefined."
         }
       ],
       "description": "The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package.",
@@ -14014,6 +14032,38 @@
       "examples": [],
       "group": "gestures",
       "need": "/motion/gestures",
+      "tier": "advanced"
+    },
+    "api-springStateTween": {
+      "id": "api-springStateTween",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "springStateTween",
+      "source": "packages/motion/src/state-tween.ts",
+      "kind": "function",
+      "signatures": [
+        "springStateTween(request: { element: MotionElement; keyframes: Keyframe[]; timing: SpringRef | CurveTiming; delay: number; scale: number; interrupted?: { handle: MotionHandle; timing: SpringRef | CurveTiming; }; }): MotionHandle | undefined"
+      ],
+      "params": [
+        {
+          "name": "request",
+          "type": "{ element: MotionElement; keyframes: Keyframe[]; timing: SpringRef | CurveTiming; delay: number; scale: number; interrupted?: { handle: MotionHandle; timing: SpringRef | CurveTiming; }; }",
+          "optional": false,
+          "default": null,
+          "description": "The transition the registry asks for."
+        }
+      ],
+      "returns": {
+        "type": "MotionHandle | undefined",
+        "description": "The handle of the animation, or undefined to decline."
+      },
+      "description": "The spring of a held state (spec §9.2, candidate C): a WAAPI animation whose keyframes are the spring sampled from the value the element\nshows, with the velocity of the transition it replaces. It ends at rest with nothing written inline. It declines a request whose keys are\nnot a scale, whose timing is not a spring, or on an element without `animate`.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
       "tier": "advanced"
     },
     "api-SpringSupport": {

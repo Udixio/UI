@@ -256,6 +256,7 @@ export const GROUPS = [
           StatesApi: null,
           statesModule: null,
           loadStates: null,
+          springStateTween: null,
           DriversApi: null,
           driversModule: null,
           loadDrivers: null,

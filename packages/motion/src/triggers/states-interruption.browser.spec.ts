@@ -9,11 +9,15 @@ import {
 } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from '../attach.js';
+import type { MotionHandle } from '../contract.js';
 import { defineMotion } from '../define-motion.js';
 import '../engine-entry.js';
 import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
+import type { SpringRef } from '../motion-spec.js';
+import { stateTween } from '../player.js';
 import { expectNoJump, type Sample } from '../test-utils/no-jump.js';
 import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
+import type { CurveTiming } from '../tokens.js';
 
 // The first state of this file loads the states entry: the cases that need a bound state wait for it with `bound`.
 
@@ -192,25 +196,45 @@ function timingOf(
 }
 
 /**
- * Mirrors the hover and the press of `el` on `twin` in plain WAAPI: at each start of either trigger, the twin animates from the
- * value it shows to the value `el` aims at, with the state timing at the same motion scale. Both start in the same task.
+ * Mirrors the hover and the press of `el` on `twin`, each transition played alone by the shipped state tween: at each start of either
+ * trigger, the twin's transition goes from the value it shows to the value `el` aims at, with the state timing at the same motion scale.
+ * It takes over the transition it replaces, cancelled first, as the registry hands it over (spec §7, §9.2). Both start in the same task.
  */
 function mirrorStates(el: HTMLElement, twin: HTMLElement, scale = 1): void {
+  const tween = stateTween();
+  if (tween === undefined)
+    throw new Error('the states entry has not installed its tween');
   let hovered = false;
   let pressed = false;
+  let replaced:
+    { handle: MotionHandle; timing: SpringRef | CurveTiming } | undefined;
   el.addEventListener('motion-start', (event) => {
     const { trigger, phase } = event.detail;
     if (trigger === 'hover') hovered = phase === 'enter';
     else if (trigger === 'press') pressed = phase === 'enter';
     else return;
     const target = pressed ? 0.96 : hovered ? 1.04 : 1;
-    twin.animate(
-      [
-        { offset: 0, scale: scaleOf(twin) },
-        { offset: 1, scale: target },
-      ],
-      { ...timingOf(twin, { scale: target }, scale), fill: 'both' },
-    );
+    const from = scaleOf(twin);
+    const plan = planTiming(readKeyframes({ scale: target }), {
+      contract: 'state',
+      scale,
+    });
+    const timing = plan.groups[0].timing;
+    replaced?.handle.cancel();
+    const handle = tween({
+      element: twin,
+      keyframes: [{ scale: from }, { scale: target }],
+      timing,
+      delay: plan.scale > 0 ? plan.delay / plan.scale : 0,
+      scale: plan.scale,
+      ...(replaced !== undefined && { interrupted: replaced }),
+    });
+    replaced = handle === undefined ? undefined : { handle, timing };
+    // A transition that has finished is a hold, which the registry hands over to nothing: it is not replaced again.
+    void handle?.finished.then((result) => {
+      if (result === 'finished' && replaced?.handle === handle)
+        replaced = undefined;
+    });
   });
 }
 

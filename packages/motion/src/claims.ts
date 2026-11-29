@@ -673,12 +673,18 @@ function transitionVisible(
   start: boolean,
 ): Visible {
   const animated = runsOf(played);
+  let cancelled = false;
   const visible: Visible = {
     owner,
     start: start && animated,
     transition: animated ? played : undefined,
     listed: listOn(state.element, property, sourceName(owner)),
-    cancel: () => played.handle.cancel(),
+    // Once: a state tween's `replace` cancels the transition it replaces before the registry does.
+    cancel: () => {
+      if (cancelled) return;
+      cancelled = true;
+      played.handle.cancel();
+    },
   };
   if (animated) {
     void played.handle.finished.then((result) =>
@@ -1103,7 +1109,7 @@ function isStateClaim(claim: ClaimRecord): boolean {
 
 /**
  * The state tween a transition of a property goes through, when `plays` says it is a state's and a tween is installed, with the
- * transition it replaces when that one came from a tween (`interrupted`).
+ * transition it replaces when that one came from a tween (`interrupted`), and the cancel of the transition it replaces (`replace`).
  * @param state - The registry of the element.
  * @param property - The property the transition animates.
  * @param plays - Whether the transition is a state's.
@@ -1116,8 +1122,15 @@ function tweenUse(
 ): StateTweenUse | undefined {
   const tween = plays ? stateTween() : undefined;
   if (tween === undefined) return undefined;
-  const interrupted = state.visible.get(property)?.transition?.tweened;
-  return interrupted === undefined ? { tween } : { tween, interrupted };
+  const replaced = state.visible.get(property);
+  const interrupted = replaced?.transition?.tweened;
+  return {
+    tween,
+    replace: () => {
+      if (replaced !== undefined) cancelVisible(state, replaced);
+    },
+    ...(interrupted !== undefined && { interrupted }),
+  };
 }
 
 /** Whether the transition a claim shows on a property has played to its end, and its end is not counted yet. */
@@ -1208,7 +1221,8 @@ function reportAway(element: MotionElement, source: ClaimSource): void {
  * Makes the visible of a property the one that `create` builds, and removes the one it had. A covered event leaves its data first, so
  * that the claim taking the property is built with it. With WAAPI the replaced claim settles first, so that its outcome counts its
  * transition as it stands; its listener is queued, and called once the call ends, when the new animation is in place. The new one is
- * built from the values the old one shows, and only then is the old one cancelled. Without WAAPI, and for a change at once on a stale
+ * built from the values the old one shows, and the old one is cancelled once they are read: a state tween is called after that cancel,
+ * so that it is given the cancelled transition (`StateTweenUse.replace`). Without WAAPI, and for a change at once on a stale
  * property, the old one goes first: the new one writes inline, or reads the axes with nothing shown on the property. A return (the
  * 'returning' flag) takes the values the old one shows, cancels it, and only then is built: the base of a claim that arrives is what
  * is under once the old one is gone.

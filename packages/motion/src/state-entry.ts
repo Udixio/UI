@@ -1,7 +1,7 @@
-// The public entry `@udixio/motion/states`: `press()`, and the two state triggers `hover` and `press`. The main entry loads it with
-// `loadStates` the first time it meets a `hover` or a `press`, after the engine. Evaluating it hands `press` to the main entry through
-// `statesModule()`, and registers the two triggers with the engine: at once when the engine has evaluated, else when it does. It imports
-// no module of the engine, so that the engine stays in `dist/engine.js`.
+// The public entry `@udixio/motion/states`: `press()`, the two state triggers `hover` and `press`, and the spring of held states. The main
+// entry loads it with `loadStates` the first time it meets a `hover` or a `press`, after the engine. Evaluating it hands `press` to the main
+// entry through `statesModule()`, and registers the two triggers and the spring with the engine: at once when the engine has evaluated, else
+// when it does. It imports no module of the engine, so that the engine stays in `dist/engine.js`.
 import {
   engineModule,
   loadEngine,
@@ -9,6 +9,7 @@ import {
   whenEngine,
 } from './feature-loader.js';
 import { press } from './press.js';
+import { springStateTween } from './state-tween.js';
 import { hoverTrigger } from './triggers/hover.js';
 import { pressTrigger } from './triggers/press.js';
 
@@ -19,8 +20,16 @@ function registerTriggers(): void {
   engine?.registerBuiltInTrigger('press', pressTrigger);
 }
 
+/** Installs the spring of held states, unless the page has installed a tween of its own: a tween set before the entry loads is kept. */
+function installSpring(): void {
+  const engine = engineModule();
+  if (engine !== undefined && engine.stateTween() === undefined)
+    engine.setStateTween(springStateTween);
+}
+
 provideStates({ press });
 whenEngine(registerTriggers);
+whenEngine(installSpring);
 // A failed load of the engine is reported by the attachment that asked for it, in development: this entry stays silent, so that the
 // failure is reported once, and the next load that succeeds still registers the triggers.
 void loadEngine().catch(() => undefined);
@@ -29,3 +38,4 @@ export { press } from './press.js';
 export type { PressOptions, PressStart } from './press.js';
 export { hoverTrigger } from './triggers/hover.js';
 export { pressTrigger } from './triggers/press.js';
+export { springStateTween } from './state-tween.js';

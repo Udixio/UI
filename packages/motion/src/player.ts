@@ -40,7 +40,7 @@ export type StateTween = (request: {
   /** Milliseconds before it starts, as the motion writes them; the tween multiplies them by the scale, as its duration. */
   delay: number;
   scale: number;
-  /** What the transition being replaced was doing, when it was a state tween: for a tween that carries velocity. */
+  /** The transition being replaced, when it was a state tween: already cancelled, its handle keeps the time and velocity it had. */
   interrupted?: { handle: MotionHandle; timing: SpringRef | CurveTiming };
 }) => MotionHandle | undefined;
 
@@ -51,6 +51,11 @@ export interface StateTweenUse {
     readonly handle: MotionHandle;
     readonly timing: SpringRef | CurveTiming;
   };
+  /**
+   * Cancels the transition the play replaces. `playPlan` calls it after the values the play starts from are read and before the tween is
+   * called, so that the tween is given the replaced transition already cancelled (spec §3.4).
+   */
+  readonly replace?: () => void;
 }
 
 /** The slot of the state tween: on globalThis, as the registries are, so that every copy of the package shares one tween. */
@@ -321,6 +326,7 @@ function tweenedPlay(
     use: StateTweenUse;
   },
 ): PlayedAnimations | undefined {
+  options.use.replace?.();
   const delay = plan.scale > 0 ? plan.delay / plan.scale : 0;
   const handles: MotionHandle[] = [];
   for (const group of groups) {
