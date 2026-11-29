@@ -944,12 +944,11 @@ for (const name of browsers) {
         await page.waitForLoadState('networkidle');
         const blocks = await page.evaluate(() => [...document.querySelectorAll('.card-code pre')]
           .filter(pre => pre.getClientRects().length > 0)
-          .map(pre => ({ scroll: pre.scrollWidth, client: pre.clientWidth, font: getComputedStyle(pre).fontSize, line: getComputedStyle(pre).lineHeight, sample: pre.closest('[data-home-block]') !== null })));
+          .map(pre => ({ scroll: pre.scrollWidth, client: pre.clientWidth, font: getComputedStyle(pre).fontSize, line: getComputedStyle(pre).lineHeight })));
         assert.ok(blocks.length > 0, 'no code block is shown');
         for (const block of blocks) {
           assert.ok(block.scroll <= block.client, `a code block is ${block.scroll} px wide in ${block.client} px`);
-          // The root page's sample is the static code block of Code, at its own size (as on the Choosing an API page); a reading's code keeps the code style.
-          if (!block.sample) assert.deepEqual([block.font, block.line], ['16px', '28px'], 'a code block left the site\'s code style');
+          assert.deepEqual([block.font, block.line], ['16px', '28px'], 'a code block left the site\'s code style');
         }
       } finally { await browser.close(); }
     });

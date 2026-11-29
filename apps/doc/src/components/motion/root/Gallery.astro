@@ -9,6 +9,7 @@ import HomeBlock from './HomeBlock.astro';
 import Code from '@/components/Code.astro';
 import { MOTION_HOME_BLOCKS, MOTION_HOME_LEAD } from '@/lib/motion-home';
 import sample from './define-sample.ts?raw';
+import { rootCodeSizeClass } from './codeStyle';
 
 const code = sample.trim();
 ---
@@ -20,7 +21,11 @@ const code = sample.trim();
   <div class="grid gap-14 @max-[560px]/motion-root:gap-10">
     {MOTION_HOME_BLOCKS.map((block) => (
       <HomeBlock block={block}>
-        {block.cards.length === 0 && <Code data-code={code} data-language="ts" />}
+        {block.cards.length === 0 && (
+          <div class={`min-w-0 ${rootCodeSizeClass}`}>
+            <Code data-code={code} data-language="ts" />
+          </div>
+        )}
       </HomeBlock>
     ))}
   </div>

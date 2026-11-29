@@ -7,8 +7,8 @@ import type { HomeBlock as HomeBlockData } from '@/lib/motion-home';
 /**
  * One block of "What it does" on the root page: its question as the title, the sentence that answers it, its links and its
  * cards (`NeedCard.astro`). A block with no card shows its slot: the block's own example. The head and the cards share one
- * grid, so every row is whole: the head takes the cells its cards leave free in the last row, which depends on how many cards
- * the block has (the grid has two columns below 800 px of page, three from there, on `@container/motion-root`).
+ * grid, so every row is whole: the head never spans two cells, it takes one, or the full row when its cards fill whole rows
+ * by themselves (the grid has two columns below 800 px of page, three from there, on `@container/motion-root`).
  */
 
 type Props = {
@@ -21,19 +21,13 @@ const { block } = Astro.props;
 /** The cells the head shares with: its cards, or two for the example of a block with no card. */
 const cells = block.cards.length > 0 ? block.cards.length : 2;
 
-/** From 800 px, where the cards are in three columns: the head spans the cells the last row leaves free. */
-const HEAD_THREE_COLUMNS = {
-  0: '@min-[800px]/motion-root:col-span-3',
-  1: '@min-[800px]/motion-root:col-span-2',
-  2: '@min-[800px]/motion-root:col-span-1',
-} as const;
-
 const headSpan = [
   // Two columns from 600 px: an odd count leaves one cell free beside the head; below 600 px the head is the full row.
   cells % 2 === 1
     ? 'col-span-2 @min-[600px]/motion-root:@max-[799px]/motion-root:col-span-1'
     : 'col-span-2',
-  HEAD_THREE_COLUMNS[cells % 3 as 0 | 1 | 2],
+  // Three columns from 800 px: the full row when the cards fill whole rows, else one cell beside them.
+  cells % 3 === 0 ? '@min-[800px]/motion-root:col-span-3' : '@min-[800px]/motion-root:col-span-1',
 ].join(' ');
 
 const pages = block.links.map((link) => {
@@ -70,7 +64,7 @@ const pages = block.links.map((link) => {
       ))}
     </ul>
   ) : (
-    <div class="col-span-2 min-w-0 [&>.card-code]:mt-0" data-motion="rise">
+    <div class="col-span-2 min-w-0 [&_.card-code]:mt-0" data-motion="rise">
       <slot />
     </div>
   )}

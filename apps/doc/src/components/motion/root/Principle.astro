@@ -18,6 +18,7 @@ import { PrincipleToolbar } from './PrincipleToolbar';
 import { demoSurfaceClass } from '@/components/demoSurface';
 import HtmlExample from '@/components/motion/HtmlExample.astro';
 import { codeBodyClass, codeCardClass, codePanelClass } from '@/components/CodePreview';
+import { rootCodeSizeClass } from './codeStyle';
 
 /** The example files, read as text at build time (a glob, as MotionUsage reads the motion examples). */
 const files = import.meta.glob<string>('/src/examples/*/motion-principle.*', { query: '?raw', import: 'default', eager: true });
@@ -51,7 +52,7 @@ const code = [
   '[&_.tok-punctuation,&_.tok-comment]:text-on-surface-variant',
   '[&_pre.astro-code]:[--astro-code-foreground:var(--color-on-surface)] [&_pre.astro-code]:[--astro-code-background:transparent]',
   '[&_pre.astro-code]:m-0 [&_pre.astro-code]:!bg-transparent [&_pre.astro-code]:p-0',
-  '[&_pre.astro-code]:font-mono [&_pre.astro-code]:text-base [&_pre.astro-code]:leading-7 [&_pre.astro-code]:tracking-normal',
+  rootCodeSizeClass,
   '[&_pre.astro-code]:[tab-size:2] [&_pre.astro-code]:whitespace-pre-wrap',
 ].join(' ');
 /** A result: the example running as the page dresses it: its paragraph, and the HTML example's native button (`#toggle`; the
