@@ -1,5 +1,22 @@
-import { getMotion, hasNoBox, listedTarget, motion, motionBox, orderMotions, reportSameKind, type MotionBinding } from './bind.js';
-import { definedMotions, isVerbless, kindOf, onMotionDefined, resolveMotion, type MotionKind, type MotionRef } from './define-motion.js';
+import {
+  getMotion,
+  hasNoBox,
+  listedTarget,
+  motion,
+  motionBox,
+  orderMotions,
+  reportSameKind,
+  type MotionBinding,
+} from './bind.js';
+import {
+  definedMotions,
+  isVerbless,
+  kindOf,
+  onMotionDefined,
+  resolveMotion,
+  type MotionKind,
+  type MotionRef,
+} from './define-motion.js';
 import {
   attributesModule,
   engineModule,
@@ -23,7 +40,14 @@ import type { GestureBinding } from './gesture-binding.js';
 import type { MotionElement } from './contract.js';
 import { releaseHiddenHold, setPresentByHidden } from './hidden-presence.js';
 import { NAME_PATTERN } from './manifest.js';
-import { onGestureDefined, onSequenceDefined, onValueDefined, resolveGesture, resolveSequence, resolveValue } from './registries.js';
+import {
+  onGestureDefined,
+  onSequenceDefined,
+  onValueDefined,
+  resolveGesture,
+  resolveSequence,
+  resolveValue,
+} from './registries.js';
 import type { SequenceBinding } from './sequence.js';
 import { isHtmlElement } from './svg-fields.js';
 import type { ValueBinding } from './value-binding.js';
@@ -43,7 +67,11 @@ export interface ConnectOptions {
 }
 
 /** The scanners connected on this page, with their roots: `stopScanning` acts on those that cover a subtree. */
-const scanners = new Set<{ readonly root: Document | Element; disconnect(): void; suspend(scope: Element): void }>();
+const scanners = new Set<{
+  readonly root: Document | Element;
+  disconnect(): void;
+  suspend(scope: Element): void;
+}>();
 
 /**
  * Stop the scanners of the page within `scope`, for `revert`: a scanner rooted inside `scope` is disconnected, and a scanner
@@ -60,10 +88,24 @@ export function stopScanning(scope: Element): void {
 type Owned = { name: string; binding: MotionBinding };
 
 /** The built-in triggers whose attribute starts one on a scan: `presence-exit` too, which alone is a presence (spec §3.10). */
-const STARTING_TRIGGERS = ['presence', 'presence-exit', 'hover', 'press', 'scroll'] as const;
+const STARTING_TRIGGERS = [
+  'presence',
+  'presence-exit',
+  'hover',
+  'press',
+  'scroll',
+] as const;
 
 /** The attributes the observer watches for the legacy bindings: `data-motion` and its lists, and `hidden`. */
-const LEGACY_ATTRIBUTES = ['data-motion', 'data-motion-shared', 'data-motion-paused', 'data-motion-value', 'data-motion-gesture', 'data-motion-state', 'hidden'];
+const LEGACY_ATTRIBUTES = [
+  'data-motion',
+  'data-motion-shared',
+  'data-motion-paused',
+  'data-motion-value',
+  'data-motion-gesture',
+  'data-motion-state',
+  'hidden',
+];
 
 /** Whether an element can carry motions: an HTML or an SVG element, as its own window knows them. */
 function motionable(el: Element): el is MotionElement {
@@ -74,8 +116,14 @@ function motionable(el: Element): el is MotionElement {
 /** The elements under `node`, the node itself included, that carry `data-motion`, `data-motion-value` or `data-motion-gesture`. */
 function scannedElements(node: Node): MotionElement[] {
   const selector = '[data-motion], [data-motion-value], [data-motion-gesture]';
-  const within = node instanceof Element || node instanceof Document ? [...node.querySelectorAll(selector)] : [];
-  return [...(node instanceof Element && node.matches(selector) ? [node] : []), ...within].filter(motionable);
+  const within =
+    node instanceof Element || node instanceof Document
+      ? [...node.querySelectorAll(selector)]
+      : [];
+  return [
+    ...(node instanceof Element && node.matches(selector) ? [node] : []),
+    ...within,
+  ].filter(motionable);
 }
 
 /** The names listed in the `data-motion` of an element, in order. */
@@ -85,7 +133,9 @@ function namesOf(el: Element): string[] {
 
 /** The names listed in the `data-motion-value` of an element, in order. */
 function valueNamesOf(el: Element): string[] {
-  return (el.getAttribute('data-motion-value') ?? '').split(/\s+/).filter(Boolean);
+  return (el.getAttribute('data-motion-value') ?? '')
+    .split(/\s+/)
+    .filter(Boolean);
 }
 
 /** The gesture named by the `data-motion-gesture` of an element; an empty attribute names none. */
@@ -98,7 +148,10 @@ function gestureNameOf(el: Element): string {
  * the document when the exit starts. A selector that matches nothing, or an element inside `el`, gives no target; an invalid
  * selector is reported in development.
  */
-function restoreFocusOf(el: MotionElement, development: boolean): () => Element | null {
+function restoreFocusOf(
+  el: MotionElement,
+  development: boolean,
+): () => Element | null {
   return restoreTargetOf(el, (message) => {
     if (development) console.error(message);
   });
@@ -113,7 +166,9 @@ function sharedOf(el: Element, development: boolean): string | undefined {
   if (!value) return undefined;
   if (NAME_PATTERN.test(value)) return value;
   if (development) {
-    console.error(`[@udixio/motion] data-motion-shared="${value}" is not a kebab-case key: the element is bound without a shared identity.`);
+    console.error(
+      `[@udixio/motion] data-motion-shared="${value}" is not a kebab-case key: the element is bound without a shared identity.`,
+    );
   }
   return undefined;
 }
@@ -182,18 +237,25 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
 
   /** Whether `el` is in a subtree that `stopScanning` released, or in one of its ancestors. */
   function suspendedAt(el: Element): boolean {
-    for (let node: Element | null = el; node; node = node.parentElement) if (suspended.has(node)) return true;
+    for (let node: Element | null = el; node; node = node.parentElement)
+      if (suspended.has(node)) return true;
     return false;
   }
 
   /** Whether `el` is still under the root and not released: a binding for an element that has left it is not made. */
-  const current = (el: Element): boolean => live && root.contains(el) && !suspendedAt(el);
+  const current = (el: Element): boolean =>
+    live && root.contains(el) && !suspendedAt(el);
 
   /**
    * Run `task` with a module's functions: now when the module has evaluated, else once the scanner has loaded it. A
    * failed load is reported in development only, and the elements it was for stay as they are.
    */
-  function whenLoaded<A>(loaded: () => A | undefined, load: () => Promise<void>, task: (api: A) => void, what: string): void {
+  function whenLoaded<A>(
+    loaded: () => A | undefined,
+    load: () => Promise<void>,
+    task: (api: A) => void,
+    what: string,
+  ): void {
     const api = loaded();
     if (api) {
       task(api);
@@ -205,12 +267,19 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
         if (later && live) task(later);
       })
       .catch((error: unknown) => {
-        if (development) console.error(`[@udixio/motion] The ${what} module failed to load:`, error);
+        if (development)
+          console.error(
+            `[@udixio/motion] The ${what} module failed to load:`,
+            error,
+          );
       });
   }
-  const whenValues = (task: (api: ValueApi) => void) => whenLoaded(valuesModule, loadValues, task, 'values');
-  const whenSequences = (task: (api: SequenceApi) => void) => whenLoaded(sequencesModule, loadSequences, task, 'sequences');
-  const whenGestures = (task: (api: GestureApi) => void) => whenLoaded(gesturesModule, loadGestures, task, 'gestures');
+  const whenValues = (task: (api: ValueApi) => void) =>
+    whenLoaded(valuesModule, loadValues, task, 'values');
+  const whenSequences = (task: (api: SequenceApi) => void) =>
+    whenLoaded(sequencesModule, loadSequences, task, 'sequences');
+  const whenGestures = (task: (api: GestureApi) => void) =>
+    whenLoaded(gesturesModule, loadGestures, task, 'gestures');
 
   /** Bind the names of `el`, in order. A motion wins over a sequence of the same name; an undefined name waits alone. */
   function bind(el: MotionElement, entering: boolean): void {
@@ -233,10 +302,14 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
    * Bind the sequence `name` on `el` once the sequences module is loaded, at once when it is. A motion of that name that
    * is defined by then wins, as it does at bind; an element that no longer carries the name binds nothing.
    */
-  function bindSequenceName(el: MotionElement, name: string, entering: boolean): void {
+  function bindSequenceName(
+    el: MotionElement,
+    name: string,
+    entering: boolean,
+  ): void {
     // A sequence plays on the steps of an HTML element: an SVG element is left alone.
     if (!isHtmlElement(el)) return;
-    whenSequences(api => {
+    whenSequences((api) => {
       if (!current(el) || !namesOf(el).includes(name)) return;
       const ref = resolveMotion(name);
       if (ref) bindRef(el, ref, entering);
@@ -245,12 +318,20 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   }
 
   /** Bind the sequence `name` on `el`, unless the scanner already holds a sequence there that is still the registered one. */
-  function bindSequence(api: SequenceApi, el: HTMLElement, name: string, entering: boolean): void {
+  function bindSequence(
+    api: SequenceApi,
+    el: HTMLElement,
+    name: string,
+    entering: boolean,
+  ): void {
     const ref = resolveSequence(name);
     if (!ref) return;
     const owned = boundSequences.get(el);
     if (owned && api.getSequence(el) === owned) return;
-    boundSequences.set(el, api.sequence(el, ref, { settled: !entering, development }));
+    boundSequences.set(
+      el,
+      api.sequence(el, ref, { settled: !entering, development }),
+    );
   }
 
   /** Bind the value names of `el`, in order, once the values module is loaded; an element with no value name loads nothing. */
@@ -260,7 +341,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
       undeferValues(el);
       return;
     }
-    whenValues(api => {
+    whenValues((api) => {
       if (current(el)) bindValueNames(api, el);
     });
   }
@@ -290,7 +371,9 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     pendingValues.set(name, waiting.add(el));
     if (!development || reportedValues.has(name)) return;
     reportedValues.add(name);
-    console.error(`[@udixio/motion] Unknown value "${name}": it is bound once defineValue defines it.`);
+    console.error(
+      `[@udixio/motion] Unknown value "${name}": it is bound once defineValue defines it.`,
+    );
   }
 
   function undeferValues(el: MotionElement): void {
@@ -319,7 +402,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   function bindGesture(el: MotionElement): void {
     const name = gestureNameOf(el);
     if (!name || !isHtmlElement(el)) return;
-    whenGestures(api => {
+    whenGestures((api) => {
       if (!current(el) || gestureNameOf(el) !== name) return;
       if (resolveGesture(name)) bindGestureName(api, el, name);
       else deferGesture(el, name);
@@ -327,12 +410,22 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   }
 
   /** Bind the gesture `name` on `el`. The element carries one gesture at a time, so this replaces the one there. */
-  function bindGestureName(api: GestureApi, el: HTMLElement, name: string): void {
+  function bindGestureName(
+    api: GestureApi,
+    el: HTMLElement,
+    name: string,
+  ): void {
     undeferGesture(el);
     // The gesture the scanner holds, while it is still the registered one, follows its box by itself: it is kept.
     const owned = boundGestures.get(el);
     if (owned && api.getGesture(el) === owned) return;
-    boundGestures.set(el, api.gesture(el, name, { development, restoreFocus: restoreFocusOf(el, development) }));
+    boundGestures.set(
+      el,
+      api.gesture(el, name, {
+        development,
+        restoreFocus: restoreFocusOf(el, development),
+      }),
+    );
   }
 
   /** An undefined gesture name leaves the element untouched until defineGesture defines it. */
@@ -341,7 +434,9 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     pendingGestures.set(name, waiting.add(el));
     if (!development || reportedGestures.has(name)) return;
     reportedGestures.add(name);
-    console.error(`[@udixio/motion] Unknown gesture "${name}": it is bound once defineGesture defines it.`);
+    console.error(
+      `[@udixio/motion] Unknown gesture "${name}": it is bound once defineGesture defines it.`,
+    );
   }
 
   function undeferGesture(el: MotionElement): void {
@@ -354,7 +449,12 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   /** Destroy the gesture the scanner bound on `el`, while it is still the registered one, and forget the rest. */
   function forgetGesture(el: MotionElement): void {
     const binding = boundGestures.get(el);
-    if (binding && isHtmlElement(el) && gesturesModule()?.getGesture(el) === binding) binding.destroy();
+    if (
+      binding &&
+      isHtmlElement(el) &&
+      gesturesModule()?.getGesture(el) === binding
+    )
+      binding.destroy();
     boundGestures.delete(el);
     undeferGesture(el);
   }
@@ -368,7 +468,9 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     if (isVerbless(ref.spec)) {
       if (development && !refusedVerbless.has(el)) {
         refusedVerbless.add(el);
-        console.error(`[@udixio/motion] "${ref.name}" ignored: a motion without a verb is not bound by data-motion; use data-motion-presence, data-motion-hover, data-motion-press or data-motion-scroll.`);
+        console.error(
+          `[@udixio/motion] "${ref.name}" ignored: a motion without a verb is not bound by data-motion; use data-motion-presence, data-motion-hover, data-motion-press or data-motion-scroll.`,
+        );
       }
       return;
     }
@@ -376,7 +478,9 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     if (kind === 'layout' && !isHtmlElement(el)) {
       if (development && !refusedLayouts.has(el)) {
         refusedLayouts.add(el);
-        console.error(`[@udixio/motion] "${ref.name}" ignored on an SVG element: a layout motion applies to an HTML element.`);
+        console.error(
+          `[@udixio/motion] "${ref.name}" ignored on an SVG element: a layout motion applies to an HTML element.`,
+        );
       }
       return;
     }
@@ -384,7 +488,13 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     if (owned && getMotion(el, kind) === owned.binding) {
       const names = namesOf(el);
       const later = names.indexOf(owned.name) <= names.indexOf(ref.name);
-      if (development) reportSameKind(el, later ? ref.name : owned.name, later ? owned.name : ref.name, kind);
+      if (development)
+        reportSameKind(
+          el,
+          later ? ref.name : owned.name,
+          later ? owned.name : ref.name,
+          kind,
+        );
       if (later) return;
       owned.binding.destroy();
     }
@@ -399,7 +509,8 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     if (!kinds) bound.set(el, (kinds = new Map()));
     kinds.set(kind, { name: ref.name, binding });
     // A loop bound while the author holds it starts paused, and stays paused until the attribute is removed.
-    if (kind === 'loop' && el.hasAttribute('data-motion-paused')) binding.pause();
+    if (kind === 'loop' && el.hasAttribute('data-motion-paused'))
+      binding.pause();
   }
 
   /** A change of `data-motion-shared` re-binds the layout motion the scanner bound on `el`, under the same name and the new key. */
@@ -413,9 +524,14 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   }
 
   /** The binding of `kind` that the scanner bound on `el`, while it is still the registered one. */
-  function ownBinding(el: MotionElement, kind: MotionKind): MotionBinding | undefined {
+  function ownBinding(
+    el: MotionElement,
+    kind: MotionKind,
+  ): MotionBinding | undefined {
     const owned = bound.get(el)?.get(kind);
-    return owned && getMotion(el, kind) === owned.binding ? owned.binding : undefined;
+    return owned && getMotion(el, kind) === owned.binding
+      ? owned.binding
+      : undefined;
   }
 
   /** An undefined name leaves that name untouched until its motion is defined. */
@@ -424,7 +540,9 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     pending.set(name, waiting.add(el));
     if (!development || reported.has(name)) return;
     reported.add(name);
-    console.error(`[@udixio/motion] Unknown motion "${name}". Defined: ${definedMotions().join(', ')}`);
+    console.error(
+      `[@udixio/motion] Unknown motion "${name}". Defined: ${definedMotions().join(', ')}`,
+    );
   }
 
   function undefer(el: MotionElement): void {
@@ -440,10 +558,16 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
    */
   function forget(el: MotionElement, withGesture = true): void {
     releaseHiddenHold(el);
-    for (const kind of bound.get(el)?.keys() ?? []) ownBinding(el, kind)?.destroy();
+    for (const kind of bound.get(el)?.keys() ?? [])
+      ownBinding(el, kind)?.destroy();
     bound.delete(el);
     const sequenceBinding = boundSequences.get(el);
-    if (sequenceBinding && isHtmlElement(el) && sequencesModule()?.getSequence(el) === sequenceBinding) sequenceBinding.destroy();
+    if (
+      sequenceBinding &&
+      isHtmlElement(el) &&
+      sequencesModule()?.getSequence(el) === sequenceBinding
+    )
+      sequenceBinding.destroy();
     boundSequences.delete(el);
     undefer(el);
     waitingStates.delete(el);
@@ -460,13 +584,16 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     const binding = ownBinding(el, 'presence');
     if (!binding) return;
     const wanted = !el.hasAttribute('hidden');
-    if (wanted !== binding.present) void setPresentByHidden(el, wanted, [binding]);
+    if (wanted !== binding.present)
+      void setPresentByHidden(el, wanted, [binding]);
   }
 
   /** The bindings the scanner holds on `el`, in the order `data-motion` lists their names. */
   function listedOf(el: MotionElement): (MotionBinding | undefined)[] {
     const owned = [...(bound.get(el) ?? [])];
-    return namesOf(el).map(name => owned.find(([, each]) => each.name === name)?.[0]).map(kind => kind && ownBinding(el, kind));
+    return namesOf(el)
+      .map((name) => owned.find(([, each]) => each.name === name)?.[0])
+      .map((kind) => kind && ownBinding(el, kind));
   }
 
   /**
@@ -478,7 +605,11 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   function replayState(el: MotionElement): void {
     const target = listedTarget(listedOf(el));
     waitingStates.delete(el);
-    if ((!target || target.kind === 'presence') && namesOf(el).some(name => pending.get(name)?.has(el))) waitingStates.add(el);
+    if (
+      (!target || target.kind === 'presence') &&
+      namesOf(el).some((name) => pending.get(name)?.has(el))
+    )
+      waitingStates.add(el);
     else target?.play();
   }
 
@@ -488,17 +619,35 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
         // An element with no box follows its box: a new root rendered in place of the old one takes its motions, settled. Its
         // gesture follows the box in the binding itself, which stays the same: only the motions are bound again.
         const host = record.target as MotionElement;
-        if (boxes.has(host) && current(host) && motionBox(host) !== boxes.get(host)) {
+        if (
+          boxes.has(host) &&
+          current(host) &&
+          motionBox(host) !== boxes.get(host)
+        ) {
           forget(host, false);
           bind(host, false);
         }
         // A node moved within the root keeps its binding: it is still under root when its removal is read.
-        for (const el of Array.from(record.removedNodes).flatMap(scannedElements)) if (!root.contains(el)) forget(el);
-        for (const el of Array.from(record.removedNodes).flatMap(startingUnder)) if (!root.contains(el)) forgetTrigger(el);
-        for (const el of Array.from(record.addedNodes).flatMap(scannedElements)) {
-          if (current(el) && !bound.has(el) && !boundValues.has(el) && !boundSequences.has(el) && !boundGestures.has(el)) bind(el, true);
+        for (const el of Array.from(record.removedNodes).flatMap(
+          scannedElements,
+        ))
+          if (!root.contains(el)) forget(el);
+        for (const el of Array.from(record.removedNodes).flatMap(startingUnder))
+          if (!root.contains(el)) forgetTrigger(el);
+        for (const el of Array.from(record.addedNodes).flatMap(
+          scannedElements,
+        )) {
+          if (
+            current(el) &&
+            !bound.has(el) &&
+            !boundValues.has(el) &&
+            !boundSequences.has(el) &&
+            !boundGestures.has(el)
+          )
+            bind(el, true);
         }
-        for (const el of Array.from(record.addedNodes).flatMap(startingUnder)) trackTrigger(el, true);
+        for (const el of Array.from(record.addedNodes).flatMap(startingUnder))
+          trackTrigger(el, true);
         continue;
       }
       const el = record.target;
@@ -521,7 +670,9 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
         if (el.hasAttribute('data-motion-paused')) loop?.pause();
         else loop?.play();
       } else {
-        syncPresence(el);
+        // Only `hidden` moves a legacy presence: a trigger attribute, or the old mark a legacy presence writes in
+        // `data-motion-presence`, does not.
+        if (record.attributeName === 'hidden') syncPresence(el);
         trackTrigger(el, false);
       }
     }
@@ -529,32 +680,52 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
 
   /** The attribute names the observer watches: the legacy ones; the trigger names (the built-in four until the entry has landed, its exact names after); the defined triggers' names and declared options. */
   function watchedAttributes(): string[] {
-    const builtIn = triggersState === 'ready' ? (attributesModule()?.attributeNames() ?? []) : STARTING_TRIGGERS.map((name) => `data-motion-${name}`);
-    const declared = [...defined].flatMap(([name, options]) => [`data-motion-${name}`, ...options.map((option) => `data-motion-${name}-${option}`)]);
+    const builtIn =
+      triggersState === 'ready'
+        ? (attributesModule()?.attributeNames() ?? [])
+        : STARTING_TRIGGERS.map((name) => `data-motion-${name}`);
+    const declared = [...defined].flatMap(([name, options]) => [
+      `data-motion-${name}`,
+      ...options.map((option) => `data-motion-${name}-${option}`),
+    ]);
     return [...LEGACY_ATTRIBUTES, ...builtIn, ...declared];
   }
 
   /** Observes the attributes of `watchedAttributes`: a call replaces the set observed, so it is made again when the names change. */
   function watchAttributes(): void {
     watching = true;
-    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: watchedAttributes() });
+    observer.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: watchedAttributes(),
+    });
   }
 
   /** The selector of the elements a trigger attribute starts on: the built-in triggers, and the defined ones. */
   function startSelector(): string {
-    return [...STARTING_TRIGGERS, ...defined.keys()].map((name) => `[data-motion-${name}]`).join(', ');
+    return [...STARTING_TRIGGERS, ...defined.keys()]
+      .map((name) => `[data-motion-${name}]`)
+      .join(', ');
   }
 
   /** The elements under `node`, the node itself included, that a trigger attribute starts on. */
   function startingUnder(node: Node): MotionElement[] {
     const selector = startSelector();
-    const within = node instanceof Element || node instanceof Document ? [...node.querySelectorAll(selector)] : [];
-    return [...(node instanceof Element && node.matches(selector) ? [node] : []), ...within].filter(motionable);
+    const within =
+      node instanceof Element || node instanceof Document
+        ? [...node.querySelectorAll(selector)]
+        : [];
+    return [
+      ...(node instanceof Element && node.matches(selector) ? [node] : []),
+      ...within,
+    ].filter(motionable);
   }
 
   /** Whether an element carries a trigger attribute with a value: a built-in name or a defined one. An old presence mark is not one. */
   function startsTrigger(el: Element): boolean {
-    const value = (name: string): string => (el.getAttribute(`data-motion-${name}`) ?? '').trim();
+    const value = (name: string): string =>
+      (el.getAttribute(`data-motion-${name}`) ?? '').trim();
     const presence = value('presence');
     return (
       (presence !== '' && !OLD_PRESENCE_MARKS.has(presence)) ||
@@ -567,7 +738,10 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   }
 
   /** The defined trigger of a name, as the engine knows it: the reading looks up its options here. */
-  const resolveDefined = (name: string): { readonly options?: readonly string[] } | undefined => engineModule()?.resolveTrigger(name);
+  const resolveDefined = (
+    name: string,
+  ): { readonly options?: readonly string[] } | undefined =>
+    engineModule()?.resolveTrigger(name);
 
   /** Reports a message in development, each message once: an undeclared option is said once, however often its element is read. */
   const reportTrigger = (message: string): void => {
@@ -580,7 +754,8 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   function learnDefined(name: string): void {
     defined.set(name, engineModule()?.resolveTrigger(name)?.options ?? []);
     if (watching) watchAttributes();
-    for (const el of root.querySelectorAll(`[data-motion-${name}]`)) if (motionable(el)) trackTrigger(el, false);
+    for (const el of root.querySelectorAll(`[data-motion-${name}]`))
+      if (motionable(el)) trackTrigger(el, false);
   }
 
   /**
@@ -588,9 +763,14 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
    * landed it waits, and meeting a trigger attribute starts both loads.
    */
   function trackTrigger(el: MotionElement, entering: boolean): void {
-    if (!current(el) || (!triggerOf.has(el) && !waitingTriggers.has(el) && !startsTrigger(el))) return;
+    if (
+      !current(el) ||
+      (!triggerOf.has(el) && !waitingTriggers.has(el) && !startsTrigger(el))
+    )
+      return;
     if (triggersState !== 'ready') {
-      if (!waitingTriggers.has(el)) waitingTriggers.set(el, entering && engineModule() !== undefined);
+      if (!waitingTriggers.has(el))
+        waitingTriggers.set(el, entering && engineModule() !== undefined);
       startTriggers();
       return;
     }
@@ -616,14 +796,19 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
       },
       (error: unknown) => {
         triggersState = 'idle';
-        if (development) console.error('[@udixio/motion] The triggers failed to load:', error);
+        if (development)
+          console.error('[@udixio/motion] The triggers failed to load:', error);
       },
     );
   }
 
   /** Reads the trigger attributes of an element: attaches it, updates its attachment, or detaches it when none is left. */
   function syncTrigger(el: MotionElement, entering: boolean): void {
-    const description = attributesModule()?.readTriggerAttributes(el, resolveDefined, { report: reportTrigger, enterOnAttach: entering }) ?? null;
+    const description =
+      attributesModule()?.readTriggerAttributes(el, resolveDefined, {
+        report: reportTrigger,
+        enterOnAttach: entering,
+      }) ?? null;
     if (description === null) {
       forgetTrigger(el);
       return;
@@ -651,7 +836,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     for (const name of engine.definedTriggers()) learnDefined(name);
   });
   for (const el of startingUnder(root)) trackTrigger(el, false);
-  const unsubscribe = onMotionDefined(ref => {
+  const unsubscribe = onMotionDefined((ref) => {
     const waiting = pending.get(ref.name);
     if (!waiting) return;
     pending.delete(ref.name);
@@ -663,30 +848,40 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
       if (waitingStates.has(el)) replayState(el);
     }
   });
-  const unsubscribeSequences = onSequenceDefined(ref => {
+  const unsubscribeSequences = onSequenceDefined((ref) => {
     const waiting = pending.get(ref.name);
     if (!waiting) return;
     pending.delete(ref.name);
     // A sequence bound once its name is defined is settled: it does not play on the page it was waiting for.
     for (const el of waiting) if (waitingStates.has(el)) replayState(el);
-    whenSequences(api => {
-      for (const el of waiting) if (current(el) && isHtmlElement(el) && namesOf(el).includes(ref.name)) bindSequence(api, el, ref.name, false);
+    whenSequences((api) => {
+      for (const el of waiting)
+        if (current(el) && isHtmlElement(el) && namesOf(el).includes(ref.name))
+          bindSequence(api, el, ref.name, false);
     });
   });
-  const unsubscribeValues = onValueDefined(ref => {
+  const unsubscribeValues = onValueDefined((ref) => {
     const waiting = pendingValues.get(ref.name);
     if (!waiting) return;
     pendingValues.delete(ref.name);
-    whenValues(api => {
-      for (const el of waiting) if (current(el) && isHtmlElement(el) && valueNamesOf(el).includes(ref.name)) bindValue(api, el, ref.name);
+    whenValues((api) => {
+      for (const el of waiting)
+        if (
+          current(el) &&
+          isHtmlElement(el) &&
+          valueNamesOf(el).includes(ref.name)
+        )
+          bindValue(api, el, ref.name);
     });
   });
-  const unsubscribeGestures = onGestureDefined(ref => {
+  const unsubscribeGestures = onGestureDefined((ref) => {
     const waiting = pendingGestures.get(ref.name);
     if (!waiting) return;
     pendingGestures.delete(ref.name);
-    whenGestures(api => {
-      for (const el of waiting) if (current(el) && isHtmlElement(el) && gestureNameOf(el) === ref.name) bindGestureName(api, el, ref.name);
+    whenGestures((api) => {
+      for (const el of waiting)
+        if (current(el) && isHtmlElement(el) && gestureNameOf(el) === ref.name)
+          bindGestureName(api, el, ref.name);
     });
   });
 
@@ -703,7 +898,13 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
       unsubscribeSequences();
       unsubscribeValues();
       unsubscribeGestures();
-      for (const el of new Set([...bound.keys(), ...boundSequences.keys(), ...boundValues.keys(), ...boundGestures.keys()])) forget(el);
+      for (const el of new Set([
+        ...bound.keys(),
+        ...boundSequences.keys(),
+        ...boundValues.keys(),
+        ...boundGestures.keys(),
+      ]))
+        forget(el);
       pending.clear();
       waitingStates.clear();
       pendingValues.clear();

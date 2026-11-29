@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { getBinding } from './attach.js';
+import { getMotion } from './bind.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
@@ -17,6 +18,10 @@ defineMotion('trig-rise', {
 });
 defineMotion('trig-lift', { keyframes: { y: -4 } });
 defineMotion('trig-parallax', { keyframes: { y: -20 } });
+defineMotion('trig-appear', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
 
 let root: HTMLElement;
 let disconnect: (() => void) | undefined;
@@ -162,6 +167,18 @@ describe('the scanner of the trigger attributes', () => {
     await nextFrame();
     await nextFrame();
     expect(getBinding(el, 'hover')).toBe(before);
+  });
+
+  it('lets a legacy presence exit: the old mark it writes in data-motion-presence does not show it again', async () => {
+    const el = markup('<li data-motion="trig-appear">x</li>');
+    root.append(el);
+    connect();
+    const presence = getMotion(el, 'presence');
+    expect(presence).toBeDefined();
+    expect(await presence?.setPresent(false)).toBe('finished');
+    await nextFrame();
+    expect(presence?.present).toBe(false);
+    expect(el.getAttribute('data-motion-presence')).not.toBe('entering');
   });
 
   it('detaches an element removed from the root: no animation is left, and a later pointer event creates none', async () => {
