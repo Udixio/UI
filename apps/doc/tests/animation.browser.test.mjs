@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright';
 import { MOTION_NEEDS, MOTION_SECTIONS } from '../src/lib/motion-nav.ts';
 import { MOTION_HOME_BLOCKS } from '../src/lib/motion-home.ts';
+import { PROJECTIONS } from '../src/lib/motion-facts.ts';
 import { motionUrl } from './motion-url.mjs';
 import { splitFramework, splitMotionPath } from '../src/lib/framework-url.ts';
 
@@ -384,7 +385,9 @@ for (const name of browsers) {
       assert.equal(byPath['/layout'], kb(report.entries.layout));
       assert.equal(byPath['/svg'], kb(report.entries.svg));
       assert.equal(byPath['@udixio/ui-react'], kb(report.adapters.react));
-      assert.equal(Object.keys(byPath).length, Object.keys(report.entries).length + Object.keys(report.adapters).length, 'the full table lists every measured entry and every adapter');
+      // A projection (several entries measured at once) is not an import path, so it has no row.
+      const listed = Object.keys(report.entries).filter(entry => !PROJECTIONS.has(entry));
+      assert.equal(Object.keys(byPath).length, listed.length + Object.keys(report.adapters).length, 'the full table lists every measured entry and every adapter');
     } finally { await browser.close(); }
   });
 

@@ -123,7 +123,7 @@ export const MOTION_ENTRIES: MotionEntry[] = [
 ];
 
 /** The measures of `size-report.json` that project several entries at once: a page does not name them, so they are not listed. */
-const PROJECTIONS = new Set(['core-new']);
+export const PROJECTIONS: ReadonlySet<string> = new Set(['core-new']);
 
 for (const name of Object.keys(report.entries)) {
   if (PROJECTIONS.has(name)) continue;
