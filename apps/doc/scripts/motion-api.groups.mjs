@@ -508,6 +508,7 @@ export const GROUPS = [
           attachmentsOf: null,
           AttachedView: null,
           AttachOptions: null,
+          ManualPlayOptions: null,
           Binding: null,
           getBinding: null,
           Trigger: null,
@@ -667,6 +668,7 @@ export const ADAPTER_GROUPS = [
         symbols: {
           useMotion: 'emphasis',
           UseMotionOptions: 'emphasis',
+          UseMotionTriggers: 'presence',
           UseMotionReturn: 'emphasis',
           MotionControls: 'choosing-an-api',
           useMotionValue: 'values',
