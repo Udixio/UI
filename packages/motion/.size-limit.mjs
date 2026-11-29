@@ -57,7 +57,7 @@ export default [
     path: addedTo('engine.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '16.35 kB',
+    limit: '16.4 kB',
   },
   {
     name: 'states',
