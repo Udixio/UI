@@ -2066,6 +2066,31 @@ describe('the registry of claims, in the browser', () => {
     expect(element.getAnimations()[0].replaceState).toBe('persisted');
   });
 
+  it('a hold recorded under a half-way play reads its base once the play is gone, so the axis the play moved is at rest', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const nextFrame = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const frames = [{ y: 40 }];
+    const played = claims.play(EVENT, frames, eventPlanOf(frames), 'release');
+    // Half-way: y has moved 20 px, and the hold on x is recorded under the play, which covers translate.
+    for (let frame = 0; frame < 300 && translateYOf(element) < 20; frame++)
+      await nextFrame();
+    expect(translateYOf(element)).toBeGreaterThanOrEqual(20);
+    claims.hold(HOVER, [{ x: 8 }], planOf([{ x: 8 }]));
+    expect(await played.handle.finished).toBe('finished');
+    // The play is gone: the hold arrives, and its base is what y is then, at rest.
+    for (let frame = 0; frame < 300; frame++) {
+      const settled = element
+        .getAnimations()
+        .every((animation) => animation.playState === 'finished');
+      if (settled && Math.abs(translateXOf(element) - 8) < 0.01) break;
+      await nextFrame();
+    }
+    expect(translateXOf(element)).toBeCloseTo(8, 2);
+    expect(translateYOf(element)).toBeCloseTo(0, 2);
+  });
+
   it('a legacy claim released over a covered state shown before holds it at once', async () => {
     const element = mount();
     const claims = claimsOf(element);

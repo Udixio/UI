@@ -245,6 +245,12 @@ function keyframesToPlay(
   return [{ ...first, ...pick(keysOf(first)) }, ...rest];
 }
 
+/**
+ * The values a replaced animation showed, by key, read before the caller cancelled it. A play that is given them starts from them, so
+ * a return reads what is under only once the replaced animation is gone (spec §3.1, §3.4).
+ */
+export type CarriedValues = Readonly<Record<string, string>>;
+
 /** One timing group of a play, with the WAAPI keyframes that write its channels. */
 interface PlayGroup {
   readonly timing: SpringRef | CurveTiming;
@@ -253,11 +259,13 @@ interface PlayGroup {
 
 /**
  * The values the element shows now for the keys of the groups, read before anything of the play is created: when the play starts from
- * them, or ends live. Nothing otherwise.
+ * them, or ends live. Nothing otherwise. The values a caller read before it cancelled what showed them are taken as they are; only the
+ * keys they do not hold are read now.
  * @param element - The element the play is on.
  * @param groups - The timing groups of the play.
  * @param from - Where the play starts.
  * @param liveEnd - Whether the play ends on the underlying value.
+ * @param carried - The values the caller read before, by key.
  * @returns The values shown now, by key.
  */
 function valuesOfGroups(
@@ -265,12 +273,21 @@ function valuesOfGroups(
   groups: readonly PlayGroup[],
   from: 'first' | 'current',
   liveEnd: boolean,
+  carried?: CarriedValues,
 ): Record<string, string> {
   if (!liveEnd && from !== 'current') return {};
   const keys = [
     ...new Set(groups.flatMap((group) => group.keyframes.flatMap(keysOf))),
   ];
-  return valuesNow(element, keys);
+  if (carried === undefined) return valuesNow(element, keys);
+  const held = keys.filter((key) => key in carried);
+  return {
+    ...Object.fromEntries(held.map((key) => [key, carried[key]])),
+    ...valuesNow(
+      element,
+      keys.filter((key) => !held.includes(key)),
+    ),
+  };
 }
 
 /**
@@ -287,9 +304,20 @@ function tweenedPlay(
   element: MotionElement,
   groups: readonly PlayGroup[],
   plan: TimingPlan,
-  options: { from: 'first' | 'current'; liveEnd: boolean; use: StateTweenUse },
+  options: {
+    from: 'first' | 'current';
+    liveEnd: boolean;
+    use: StateTweenUse;
+    carried?: CarriedValues;
+  },
 ): PlayedAnimations {
-  const now = valuesOfGroups(element, groups, options.from, options.liveEnd);
+  const now = valuesOfGroups(
+    element,
+    groups,
+    options.from,
+    options.liveEnd,
+    options.carried,
+  );
   const delay = plan.scale > 0 ? plan.delay / plan.scale : 0;
   const handles = groups.map((group) =>
     options.use.tween({
@@ -339,6 +367,8 @@ export function playPlan(
     from: 'first' | 'current';
     liveEnd?: boolean;
     use?: StateTweenUse;
+    /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */
+    carried?: CarriedValues;
   },
 ): PlayedAnimations {
   if (__MOTION_CHECKS__ && !isMotionFrames(frames))
@@ -369,6 +399,7 @@ export function playPlan(
       from: options.from,
       liveEnd,
       use: options.use,
+      carried: options.carried,
     });
   const scheme: MotionScheme =
     element.ownerDocument.documentElement.dataset.motionScheme === 'standard'
@@ -384,7 +415,13 @@ export function playPlan(
   if (timings === null)
     return settleAtOnce(element, frames, playable, options.base, liveEnd);
 
-  const now = valuesOfGroups(element, groups, options.from, liveEnd);
+  const now = valuesOfGroups(
+    element,
+    groups,
+    options.from,
+    liveEnd,
+    options.carried,
+  );
   const legs = groups.map((group, index) => {
     const { duration, easing } = timings[index];
     const scaled = duration * plan.scale;

@@ -25,6 +25,7 @@ import {
   playPlan,
   stateTween,
   valuesNow,
+  type CarriedValues,
   type PlayedAnimations,
   type StateTweenUse,
 } from './player.js';
@@ -317,8 +318,12 @@ interface ClaimRecord extends ClaimEntry {
   readonly source: ClaimSource;
   readonly frames: MotionFrames;
   readonly plan: TimingPlan;
-  /** What the element showed under the claim at its start, with the axes read again since (see `rebaseOn`). */
-  base: AxisBase;
+  /**
+   * The axis base the claim writes its unnamed axes from, as `baseAt` reads it: undefined until the claim animates an axis.
+   */
+  base?: AxisBase;
+  /** The properties whose first animation the claim has created: the base of any other is read when the claim arrives. */
+  readonly based: Set<string>;
   /** The channels it writes, by the property they write. */
   readonly properties: Map<string, Set<Channel>>;
   /** The transitions it started that are not over: its end waits for them. */
@@ -568,8 +573,6 @@ function recordOf(
     );
   }
   const sequence = state.nextSequence++;
-  // The axis base is read only when an axis channel needs it.
-  const needsAxis = [...channels].some((channel) => AXIS_CHANNELS.has(channel));
   return {
     source,
     level: source.level,
@@ -577,7 +580,7 @@ function recordOf(
     sequence,
     frames,
     plan,
-    base: needsAxis ? readAxisBase(state.element) : NEUTRAL_AXIS_BASE,
+    based: new Set(),
     properties,
     pending: 0,
     played: false,
@@ -590,8 +593,9 @@ function recordOf(
 }
 
 /**
- * The plan of a return: each channel moves on the timing of the first plan that plays it, so the stopping claim's own timing comes
- * before the one it returns to. The scale is the stopping claim's, and a return has no delay.
+ * The plan of a return: each property moves on the timing of the first plan that plays one of its channels, so the stopping claim's
+ * own timing comes before the one it returns to, and a property has one animation (spec §3.4). The scale is the stopping claim's, and
+ * a return has no delay.
  */
 function returnPlan(
   channels: ReadonlySet<Channel>,
@@ -602,9 +606,12 @@ function returnPlan(
     { channels: Set<Channel>; timing: TimingGroup['timing'] }
   >();
   for (const channel of channels) {
+    const property = propertyOf(channel);
     const timing = plans
       .flatMap((plan) => plan.groups)
-      .find((group) => group.channels.has(channel))?.timing;
+      .find((group) =>
+        [...group.channels].some((other) => propertyOf(other) === property),
+      )?.timing;
     if (timing === undefined) continue;
     const key = typeof timing === 'string' ? timing : JSON.stringify(timing);
     const group = groups.get(key) ?? { channels: new Set<Channel>(), timing };
@@ -867,6 +874,46 @@ function withAxis(base: AxisBase, shown: AxisBase, channel: Channel): AxisBase {
 }
 
 /**
+ * The axis base a claim writes the unnamed axes of a property from. It is read when the claim's first animation on the property is
+ * created (spec §3.1), so a claim that started covered reads it when it arrives: the axes of a property it has not animated yet are
+ * read again, and the others keep what they were given. A property with no axis reads nothing.
+ * @param state - The registry of the element.
+ * @param claim - The claim.
+ * @param property - The property.
+ * @returns The base of the claim, with the axes of the property as the element shows them.
+ */
+function baseAt(
+  state: RegistryState,
+  claim: ClaimRecord,
+  property: string,
+): AxisBase {
+  const axes = [...channelsOfProperty(property)].filter((channel) =>
+    AXIS_CHANNELS.has(channel),
+  );
+  if (axes.length === 0) return claim.base ?? NEUTRAL_AXIS_BASE;
+  if (claim.base === undefined || !claim.based.has(property)) {
+    const shown = readAxisBase(state.element);
+    let base = claim.base ?? shown;
+    for (const channel of axes) base = withAxis(base, shown, channel);
+    claim.base = base;
+    claim.based.add(property);
+  }
+  return claim.base;
+}
+
+/**
+ * The axis base of a driver's frames: read for each of its properties when the driver's animation is created (spec §3.1).
+ * @param state - The registry of the element.
+ * @param claim - The driver's claim.
+ * @returns The base the driver's axes are written from.
+ */
+function driverBase(state: RegistryState, claim: ClaimRecord): AxisBase {
+  for (const property of claim.properties.keys())
+    baseAt(state, claim, property);
+  return claim.base ?? NEUTRAL_AXIS_BASE;
+}
+
+/**
  * Gives the axes among some channels, as the element shows them now, to every claim on their properties, shown or covered. Only
  * right where nothing of the registry animates those properties: what is shown is then what is under them.
  */
@@ -877,7 +924,8 @@ function rebaseOn(state: RegistryState, channels: readonly Channel[]): void {
   for (const claim of state.claims)
     for (const channel of axes)
       if (claim.properties.has(propertyOf(channel)))
-        claim.base = withAxis(claim.base, shown, channel);
+        if (claim.base !== undefined)
+          claim.base = withAxis(claim.base, shown, channel);
 }
 
 /** Reads again the stale axes of a property, once nothing of the registry shows it. */
@@ -952,7 +1000,7 @@ function onTransitionEnd(
     state,
     owner,
     property,
-    holdKeyframeOn(state, owner, property, owner.base),
+    holdKeyframeOn(state, owner, property, baseAt(state, owner, property)),
     visible.listed,
   );
   visible.cancel();
@@ -1165,14 +1213,17 @@ function reportAway(element: MotionElement, source: ClaimSource): void {
  * that the claim taking the property is built with it. With WAAPI the replaced claim settles first, so that its outcome counts its
  * transition as it stands; its listener is queued, and called once the call ends, when the new animation is in place. The new one is
  * built from the values the old one shows, and only then is the old one cancelled. Without WAAPI, and for a change at once on a stale
- * property, the old one goes first: the new one writes inline, or reads the axes with nothing shown on the property.
+ * property, the old one goes first: the new one writes inline, or reads the axes with nothing shown on the property. A return (the
+ * 'returning' flag) takes the values the old one shows, cancels it, and only then is built: the base of a claim that arrives is what
+ * is under once the old one is gone.
  */
 function replaceVisible(
   state: RegistryState,
   property: string,
-  create: () => Visible | undefined,
+  create: (carried?: CarriedValues) => Visible | undefined,
   covering: boolean,
   atOnce = false,
+  returning = false,
 ): void {
   const previous = state.visible.get(property);
   if (covering && previous?.owner?.atEnd !== undefined)
@@ -1180,8 +1231,15 @@ function replaceVisible(
   let next: Visible | undefined;
   if (canAnimate(state.element) && !(atOnce && staleOn(state, property))) {
     if (previous !== undefined) settleReplaced(state, previous);
-    next = create();
-    if (previous !== undefined) cancelVisible(state, previous);
+    if (returning && previous !== undefined) {
+      // The return takes what the replaced animation shows, cancels it, and is only then built: its base is read from what is under.
+      const carried = valuesNow(state.element, [property]);
+      cancelVisible(state, previous);
+      next = create(carried);
+    } else {
+      next = create();
+      if (previous !== undefined) cancelVisible(state, previous);
+    }
   } else {
     if (previous !== undefined) stopVisible(state, previous);
     settleStale(state, property);
@@ -1213,12 +1271,13 @@ function startOn(
   from: 'first' | 'current',
 ): Visible {
   const channels = channelsOn(claim, property);
+  const base = baseAt(state, claim, property);
   if (allAtOnce(channels, atOnce)) {
     return heldVisible(
       state,
       claim,
       property,
-      holdKeyframeOn(state, claim, property, claim.base),
+      holdKeyframeOn(state, claim, property, base),
     );
   }
   const frames =
@@ -1226,7 +1285,7 @@ function startOn(
       ? claim.frames
       : completedFrames(state, claim, property);
   const played = playPlan(state.element, frames, channels, claim.plan, {
-    base: claim.base,
+    base,
     from,
     use: tweenUse(state, property, isStateClaim(claim)),
   });
@@ -1290,7 +1349,8 @@ function keepOn(
       sequence,
       frames: readKeyframes([channelFrame(last, channel)]),
       plan: claim.plan,
-      base: claim.base,
+      base: baseAt(state, claim, property),
+      based: new Set([property]),
       properties: new Map([[property, new Set([channel])]]),
       pending: 0,
       played: true,
@@ -1345,8 +1405,10 @@ function giveBack(
   replaceVisible(
     state,
     property,
-    () => returnOn(state, claim, property, stop, new Set(), []),
+    (carried) => returnOn(state, claim, property, stop, new Set(), [], carried),
     false,
+    false,
+    true,
   );
 }
 
@@ -1379,7 +1441,12 @@ function endEvent(state: RegistryState, claim: ClaimRecord): void {
               state,
               claim,
               property,
-              holdKeyframeOn(state, claim, property, claim.base),
+              holdKeyframeOn(
+                state,
+                claim,
+                property,
+                baseAt(state, claim, property),
+              ),
             ),
           false,
           true,
@@ -1468,6 +1535,7 @@ function returnOn(
   stop: Stop,
   atOnce: ReadonlySet<Channel>,
   returns: MotionHandle[],
+  carried?: CarriedValues,
 ): Visible | undefined {
   const under = stackOn(state, property);
   const aim = handBackAim(
@@ -1485,8 +1553,14 @@ function returnOn(
         state,
         target,
         property,
-        holdKeyframeOn(state, target, property, target.base),
+        holdKeyframeOn(
+          state,
+          target,
+          property,
+          baseAt(state, target, property),
+        ),
       );
+    const targetBase = baseAt(state, target, property);
     const channels = new Set(channelsOfProperty(property));
     // A covered state that arrives takes its own timing first; a claim that stops hands back with its own.
     const plans =
@@ -1495,12 +1569,13 @@ function returnOn(
         : [stopping.plan, ...under.map((claim) => claim.plan)];
     const played = playPlan(
       state.element,
-      readKeyframes([shownFrameOn(state, target, property, target.base)]),
+      readKeyframes([shownFrameOn(state, target, property, targetBase)]),
       channels,
       returnPlan(channels, plans),
       {
-        base: target.base,
+        base: targetBase,
         from: 'current',
+        carried,
         use: tweenUse(
           state,
           property,
@@ -1520,8 +1595,9 @@ function returnOn(
     channels,
     returnPlan(channels, [stopping.plan]),
     {
-      base: stopping.base,
+      base: baseAt(state, stopping, property),
       from: 'current',
+      carried,
       liveEnd: true,
       use: tweenUse(state, property, isStateClaim(stopping)),
     },
@@ -1603,9 +1679,11 @@ function releaseOn(
     replaceVisible(
       state,
       property,
-      () => returnOn(state, claim, property, stop, atOnce, returns),
+      (carried) =>
+        returnOn(state, claim, property, stop, atOnce, returns, carried),
       false,
       changesAtOnce(stop, claim, property, atOnce),
+      true,
     );
   if (exit !== undefined) settleExit(state, returns, exit);
   return returns.length > 0 ? composeHandles(returns) : settledHandle();
@@ -1638,7 +1716,7 @@ function releaseKeptOn(state: RegistryState, kept: ClaimRecord): void {
           state,
           top,
           property,
-          holdKeyframeOn(state, top, property, top.base),
+          holdKeyframeOn(state, top, property, baseAt(state, top, property)),
         ),
       );
   }
@@ -1937,9 +2015,10 @@ function startRunOn(
     .filter((entry): entry is RunningStyle => entry !== undefined);
   if (!canAnimate(element)) return { animations: [], listed };
   const channels = channelSetOf(claim);
+  const base = driverBase(state, claim);
   let run: DriverRun;
   if (timeline !== null) {
-    const keyframes = toWaapiKeyframes(frames, channels, claim.base);
+    const keyframes = toWaapiKeyframes(frames, channels, base);
     const animation = element.animate(keyframes, {
       easing: 'linear',
       fill: 'both',
@@ -1949,7 +2028,7 @@ function startRunOn(
     run = { animations: [animation], listed };
   } else {
     const played = playPlan(element, frames, channels, claim.plan, {
-      base: claim.base,
+      base,
       from: 'first',
     });
     if (played.animations.length === 0) {
@@ -2037,7 +2116,7 @@ function driveOn(
         state,
         owner,
         property,
-        holdKeyframeOn(state, owner, property, owner.base),
+        holdKeyframeOn(state, owner, property, baseAt(state, owner, property)),
       ),
     );
   return {
@@ -2075,7 +2154,7 @@ function holdAgainAbove(
         state,
         owner,
         property,
-        holdKeyframeOn(state, owner, property, owner.base),
+        holdKeyframeOn(state, owner, property, baseAt(state, owner, property)),
       ),
     false,
     true,
@@ -2116,7 +2195,7 @@ function externalRecordOf(
     sequence,
     frames: [{}],
     plan: NO_PLAN,
-    base: NEUTRAL_AXIS_BASE,
+    based: new Set(),
     properties,
     pending: 0,
     played: false,
@@ -2156,7 +2235,7 @@ function swapFinishedOn(state: RegistryState, property: string): void {
         state,
         owner,
         property,
-        holdKeyframeOn(state, owner, property, owner.base),
+        holdKeyframeOn(state, owner, property, baseAt(state, owner, property)),
       ),
     false,
     true,
