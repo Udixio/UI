@@ -266,12 +266,13 @@ function loop(card: HTMLElement, preview: HTMLElement) {
         iterations: Infinity,
       });
     },
-    stop() {
-      if (!turning) return;
+    /** Brings the loop to rest; resolves once it has come to rest, so the queue of entries counts its last turn. */
+    stop(): Promise<void> | undefined {
+      if (!turning) return undefined;
       const angle = Number.parseFloat(getComputedStyle(spinner).rotate) || 0;
       turning.cancel();
       turning = undefined;
-      animateStyle(spinner, [{ rotate: `${angle}deg` }, { rotate: `${angle > 180 ? 360 : 0}deg` }], { timing: DEFAULT }).finished.then(() => {
+      return animateStyle(spinner, [{ rotate: `${angle}deg` }, { rotate: `${angle > 180 ? 360 : 0}deg` }], { timing: DEFAULT }).finished.then(() => {
         if (!turning) spinner.style.removeProperty('rotate');
       });
     },
@@ -354,7 +355,7 @@ export function mountPreviews(root: HTMLElement): () => void {
       if (reduced() || spinner.turning) return undefined;
       spinner.start();
       return new Promise<void>((resolve) => window.setTimeout(resolve, LOOP_ON_ENTRY)).then(() => {
-        if (!card.matches(':hover, :focus-visible')) spinner.stop();
+        if (!card.matches(':hover, :focus-visible')) return spinner.stop();
       });
     });
 

@@ -1,29 +1,29 @@
 ---
 /**
- * The gallery of the root page: every need, in the order of the side panel, as a small card that links to its page
- * (`NeedCard.astro`). The heading and the cards rise into view with the library's `rise` preset (a reveal that cascades
- * the cards entering together, in visual order); each card's preview then plays once (`root/previews.ts`, imported when
- * the gallery first nears the view).
+ * The gallery of the root page, "What it does": the blocks of `lib/motion-home.ts`, each a question with its sentence, its
+ * links and its cards (`NeedCard.astro`), rendered by `HomeBlock.astro`; the block with no card shows its example, the
+ * motion's sample (`root/define-sample.ts`), read as source. The heading and the blocks rise into view with the library's
+ * `rise` preset; each card's preview then plays once (`root/previews.ts`, imported when the gallery first nears the view).
  */
-import NeedCard from './NeedCard.astro';
-import { MOTION_NEEDS } from '@/lib/motion-nav';
+import HomeBlock from './HomeBlock.astro';
+import Code from '@/components/Code.astro';
+import { MOTION_HOME_BLOCKS, MOTION_HOME_LEAD } from '@/lib/motion-home';
+import sample from './define-sample.ts?raw';
 
-/** The needs: the pages of the side panel that have a scene, which leaves out the start and reference pages. */
-const needs = MOTION_NEEDS.filter((need) => need.scene !== undefined);
+const code = sample.trim();
 ---
-<section class="grid gap-6" aria-labelledby="gallery-title" data-gallery>
+<section class="grid gap-10" aria-labelledby="gallery-title" data-gallery>
   <div class="grid max-w-[62ch] gap-2" data-motion="rise">
     <h2 id="gallery-title" class="m-0 text-headline-medium text-on-surface">What it does</h2>
-    <p class="m-0 text-body-large text-on-surface-variant">
-      {needs.length} needs, each with a live example and its code in the four frameworks on its page.
-    </p>
+    <p class="m-0 text-body-large text-on-surface-variant">{MOTION_HOME_LEAD}</p>
   </div>
-  {/* Two cards a row on a phone, three from 600 px of page, four from 800 px. */}
-  <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 @min-[600px]/motion-root:grid-cols-3 @min-[800px]/motion-root:grid-cols-4">
-    {needs.map((need) => (
-      <li class="grid min-w-0" data-motion="rise"><NeedCard slug={need.slug} /></li>
+  <div class="grid gap-14 @max-[560px]/motion-root:gap-10">
+    {MOTION_HOME_BLOCKS.map((block) => (
+      <HomeBlock block={block}>
+        {block.cards.length === 0 && <Code data-code={code} data-language="ts" />}
+      </HomeBlock>
     ))}
-  </ul>
+  </div>
 </section>
 
 <script>

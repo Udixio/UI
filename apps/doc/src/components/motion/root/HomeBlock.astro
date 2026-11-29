@@ -1,0 +1,77 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import NeedCard from './NeedCard.astro';
+import { MOTION_NEEDS } from '@/lib/motion-nav';
+import type { HomeBlock as HomeBlockData } from '@/lib/motion-home';
+
+/**
+ * One block of "What it does" on the root page: its question as the title, the sentence that answers it, its links and its
+ * cards (`NeedCard.astro`). A block with no card shows its slot: the block's own example. The head and the cards share one
+ * grid, so every row is whole: the head takes the cells its cards leave free in the last row, which depends on how many cards
+ * the block has (the grid has two columns below 800 px of page, three from there, on `@container/motion-root`).
+ */
+
+type Props = {
+  /** The block, one of `MOTION_HOME_BLOCKS`. */
+  block: HomeBlockData;
+};
+
+const { block } = Astro.props;
+
+/** The cells the head shares with: its cards, or two for the example of a block with no card. */
+const cells = block.cards.length > 0 ? block.cards.length : 2;
+
+/** From 800 px, where the cards are in three columns: the head spans the cells the last row leaves free. */
+const HEAD_THREE_COLUMNS = {
+  0: '@min-[800px]/motion-root:col-span-3',
+  1: '@min-[800px]/motion-root:col-span-2',
+  2: '@min-[800px]/motion-root:col-span-1',
+} as const;
+
+const headSpan = [
+  // Two columns from 600 px: an odd count leaves one cell free beside the head; below 600 px the head is the full row.
+  cells % 2 === 1
+    ? 'col-span-2 @min-[600px]/motion-root:@max-[799px]/motion-root:col-span-1'
+    : 'col-span-2',
+  HEAD_THREE_COLUMNS[cells % 3 as 0 | 1 | 2],
+].join(' ');
+
+const pages = block.links.map((link) => {
+  const page = MOTION_NEEDS.find((need) => need.slug === link.slug);
+  if (page === undefined) throw new Error(`HomeBlock: "${link.slug}" is not a page of MOTION_NEEDS`);
+  return { ...link, href: page.href };
+});
+---
+<div class="grid grid-cols-2 gap-3 @min-[800px]/motion-root:grid-cols-3" data-home-block={block.id}>
+  <div class:list={['grid min-w-0 content-start justify-items-start gap-2 pr-2 pb-3', headSpan]} data-motion="rise">
+    <h3 id={`home-block-${block.id}`} class="m-0 text-title-large text-balance text-on-surface">{block.title}</h3>
+    <p class="m-0 max-w-[62ch] text-body-medium text-pretty text-on-surface-variant">{block.sentence}</p>
+    {pages.length > 0 && (
+      <div class="grid justify-items-start gap-1">
+        {pages.map((link) => (
+          <DocLink
+            href={link.href}
+            class="text-label-large text-primary no-underline hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-on-surface"
+            data-home-link={link.slug}
+          >
+            {link.label}
+          </DocLink>
+        ))}
+      </div>
+    )}
+  </div>
+
+  {block.cards.length > 0 ? (
+    <ul role="list" class="contents m-0 list-none p-0" aria-labelledby={`home-block-${block.id}`}>
+      {block.cards.map((card) => (
+        <li class="grid min-w-0 [&:last-child:nth-child(odd)]:col-span-2 @min-[600px]/motion-root:[&:last-child:nth-child(odd)]:col-span-1" data-motion="rise">
+          <NeedCard slug={card.slug} title={card.title} chip={card.chip} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <div class="col-span-2 min-w-0 [&>.card-code]:mt-0" data-motion="rise">
+      <slot />
+    </div>
+  )}
+</div>

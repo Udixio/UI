@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright';
 import { MOTION_NEEDS, MOTION_SECTIONS } from '../src/lib/motion-nav.ts';
+import { MOTION_HOME_BLOCKS } from '../src/lib/motion-home.ts';
 import { motionUrl } from './motion-url.mjs';
 import { splitFramework, splitMotionPath } from '../src/lib/framework-url.ts';
 
@@ -32,7 +33,7 @@ for (const name of browsers) {
   if (!Object.hasOwn(browserTypes, name)) throw new Error(`Unknown MOTION_BROWSERS entry: ${name}`);
   const browserType = browserTypes[name];
 
-  test(`${name}: the root page is a showcase: a hero, the principle, real components, a card per need in the side panel's order, and the facts`, async () => {
+  test(`${name}: the root page: a hero, the principle, six blocks of cards, and the facts`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -42,22 +43,36 @@ for (const name of browsers) {
       assert.deepEqual(sections.map(text => text.trim()), ['One example, four frameworks', 'What it does', 'Browsers and weight']);
       const needs = MOTION_NEEDS.filter(need => need.scene);
       assert.equal(needs.length, 18);
-      // One vocabulary: each card is a link named by its need (the subtitle of its page), to its page, with one API name; no
-      // code, no control.
-      const cards = await page.locator('[data-need-card]').evaluateAll(links => links.map(link => ({
-        slug: link.dataset.needCard,
-        href: link.getAttribute('href'),
-        name: link.querySelector('.card-name').textContent.trim(),
-        api: link.querySelector('.card-api')?.textContent.trim(),
-        controls: link.querySelectorAll('button, input, select, pre').length,
+      // The blocks, in order, each with its heading and its cards: one card a page, no code and no control in a card.
+      const blocks = await page.locator('[data-home-block]').evaluateAll(sections => sections.map(section => ({
+        id: section.dataset.homeBlock,
+        title: section.querySelector('h3').textContent.trim(),
+        cards: [...section.querySelectorAll('[data-need-card]')].map(link => ({
+          slug: link.dataset.needCard,
+          href: link.getAttribute('href'),
+          name: link.querySelector('.card-name').textContent.trim(),
+          chip: link.querySelector('.card-api')?.textContent.trim() ?? null,
+          controls: link.querySelectorAll('button, input, select, pre').length,
+        })),
       })));
-      assert.deepEqual(cards, needs.map(need => ({ slug: need.slug, href: motionUrl(need.slug), name: need.need ?? need.label, api: need.hints[0], controls: 0 })));
+      const expected = MOTION_HOME_BLOCKS.map(home => ({
+        id: home.id,
+        title: home.title,
+        cards: home.cards.map(card => {
+          const need = MOTION_NEEDS.find(item => item.slug === card.slug);
+          return { slug: card.slug, href: motionUrl(card.slug), name: card.title ?? need.need ?? need.label, chip: card.chip ? need.hints[0] : null, controls: 0 };
+        }),
+      }));
+      assert.deepEqual(blocks, expected);
+      assert.equal(blocks.flatMap(block => block.cards).length, 18);
       // The chips speak one vocabulary: a function of the package, `defineMotion` and `defineValue` followed by the word of
       // their spec that makes the need. No preset, attribute, CSS variable or token name.
       const functions = ['defineMotion', 'defineValue', 'defineGesture', 'defineSequence', 'animateStyle', 'morph'];
-      for (const { slug, api } of cards.filter(card => card.api !== undefined)) {
-        assert.match(api, /^[a-z][A-Za-z]*( · [a-z]+)?$/, `${slug}: "${api}" is not a function, or a function and a word`);
-        assert.ok(functions.includes(api.split(' · ')[0]), `${slug}: "${api}" does not start with a function of the package`);
+      const chips = blocks.flatMap(block => block.cards).filter(card => card.chip !== null);
+      assert.deepEqual(chips.map(card => card.slug), ['sequences', 'animate', 'values', 'counters', 'gestures']);
+      for (const { slug, chip } of chips) {
+        assert.match(chip, /^[a-z][A-Za-z]*( · [a-z]+)?$/, `${slug}: "${chip}" is not a function, or a function and a word`);
+        assert.ok(functions.includes(chip.split(' · ')[0]), `${slug}: "${chip}" does not start with a function of the package`);
       }
       for (const need of needs.slice(0, 3)) {
         assert.equal(await page.getByRole('link', { name: need.label, exact: true }).first().getAttribute('href'), motionUrl(need.slug));
@@ -76,6 +91,14 @@ for (const name of browsers) {
       const noComponents = page.locator('[data-no-components]:not([hidden])');
       assert.equal(await noComponents.count(), 1);
       assert.match((await noComponents.textContent()).replace(/\s+/g, ' ').trim(), /^No Udixio component needed: <Motion>, <Presence> and useMotion work on any element of yours\. They ship in @udixio\/ui-react/);
+      // The gallery promises no trigger the code does not have, and its block links to the presets in the reader's framework.
+      assert.doesNotMatch(await page.locator('[data-gallery]').innerText(), /\b(hover|focus|press)\b/i);
+      assert.deepEqual(await page.locator('[data-home-link]').evaluateAll(links => links.map(link => [link.textContent.trim(), link.getAttribute('href')])), [['Browse the presets', motionUrl('presets')]]);
+      await page.evaluate(() => localStorage.setItem('udixio:docs:preferred-example-framework', 'svelte'));
+      await page.reload({ waitUntil: 'load' });
+      await page.getByRole('heading', { level: 1, name: 'Material 3 motion, the same in every framework.' }).waitFor();
+      assert.deepEqual(await page.locator('[data-need-card]').evaluateAll(links => links.map(link => link.getAttribute('href'))), needs.map(need => motionUrl(need.slug, 'svelte')));
+      assert.equal(await page.locator('[data-home-link]').getAttribute('href'), motionUrl('presets', 'svelte'));
     } finally { await browser.close(); }
   });
 
@@ -909,7 +932,7 @@ for (const name of browsers) {
 
   // M2: a code block is never cut on the right at 375 px. It keeps the site's style (16 px on 28 px lines, long lines wrap),
   // and a word longer than the column breaks inside it.
-  for (const path of [motionUrl('presence'), motionUrl('lists'), motionUrl('getting-started')]) {
+  for (const path of ['/motion/', motionUrl('presence'), motionUrl('lists'), motionUrl('getting-started')]) {
     test(`${name}: at 375 px no code block of ${path} is cut on the right`, async () => {
       const browser = await browserType.launch();
       try {
@@ -918,11 +941,12 @@ for (const name of browsers) {
         await page.waitForLoadState('networkidle');
         const blocks = await page.evaluate(() => [...document.querySelectorAll('.card-code pre')]
           .filter(pre => pre.getClientRects().length > 0)
-          .map(pre => ({ scroll: pre.scrollWidth, client: pre.clientWidth, font: getComputedStyle(pre).fontSize, line: getComputedStyle(pre).lineHeight })));
+          .map(pre => ({ scroll: pre.scrollWidth, client: pre.clientWidth, font: getComputedStyle(pre).fontSize, line: getComputedStyle(pre).lineHeight, sample: pre.closest('[data-home-block]') !== null })));
         assert.ok(blocks.length > 0, 'no code block is shown');
         for (const block of blocks) {
           assert.ok(block.scroll <= block.client, `a code block is ${block.scroll} px wide in ${block.client} px`);
-          assert.deepEqual([block.font, block.line], ['16px', '28px'], 'a code block left the site\'s code style');
+          // The root page's sample is the static code block of Code, at its own size (as on the Choosing an API page); a reading's code keeps the code style.
+          if (!block.sample) assert.deepEqual([block.font, block.line], ['16px', '28px'], 'a code block left the site\'s code style');
         }
       } finally { await browser.close(); }
     });
