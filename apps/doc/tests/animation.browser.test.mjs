@@ -39,7 +39,7 @@ for (const name of browsers) {
       await page.goto(base + '/motion/', { waitUntil: 'load' });
       await page.getByRole('heading', { level: 1, name: 'Material 3 motion, the same in every framework.' }).waitFor();
       const sections = await page.locator('.motion-page h2').allTextContents();
-      assert.deepEqual(sections.map(text => text.trim()), ['One example, four frameworks', 'Your Udixio components already move with it', 'What it does', 'Browsers and weight']);
+      assert.deepEqual(sections.map(text => text.trim()), ['One example, four frameworks', 'What it does', 'Browsers and weight']);
       const needs = MOTION_NEEDS.filter(need => need.scene);
       assert.equal(needs.length, 18);
       // One vocabulary: each card is a link named by its need (the subtitle of its page), to its page, with one API name; no
@@ -1017,24 +1017,6 @@ for (const name of browsers) {
       await page.goto(base + motionUrl('lists'), { waitUntil: 'load' });
       const link = page.getByRole('navigation', { name: 'Animation documentation' }).getByRole('link', { name: 'Lists', exact: true });
       assert.equal(await link.getAttribute('aria-current'), 'page');
-    } finally { await browser.close(); }
-  });
-
-  // Review 6, minors: the sentence beside the tiles' Pause button follows the reduced-motion policy, as the button does.
-  test(`${name}: the components section says its tiles play by themselves, or that they rest under reduced motion`, async () => {
-    const browser = await browserType.launch();
-    try {
-      for (const [reducedMotion, says, not] of [
-        ['no-preference', 'Each one below plays by itself; point at it to take over.', 'rests until you use it'],
-        ['reduce', 'Each one below rests until you use it.', 'plays by itself'],
-      ]) {
-        const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion });
-        await page.goto(base + '/motion/', { waitUntil: 'load' });
-        const text = (await page.locator('[data-components-showcase] p').first().innerText()).replace(/\s+/g, ' ');
-        assert.ok(text.includes(says), `${reducedMotion}: the section says "${text}"`);
-        assert.ok(!text.includes(not), `${reducedMotion}: the section still says "${not}"`);
-        await page.close();
-      }
     } finally { await browser.close(); }
   });
 
