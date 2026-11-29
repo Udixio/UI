@@ -533,7 +533,6 @@ export const MOTION_NEEDS: MotionNeed[] = [
     related: [],
     nav: false,
   },
-
 ];
 
 /** The side panel of the Animation section: its pages, grouped by section. */

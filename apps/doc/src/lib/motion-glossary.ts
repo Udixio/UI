@@ -282,6 +282,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
   {
     term: 'target',
     slug: 'target',
+    aliases: ['targets'],
     definition:
       'What a motion plays on: the element, each item of a list (a cascade), each piece of a split text, the stroke of an SVG shape, or two elements linked by a key.',
     see: { label: 'Lists', href: '/motion/lists' },
