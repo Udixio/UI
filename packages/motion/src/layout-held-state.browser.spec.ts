@@ -26,10 +26,10 @@ interface Frame {
   readonly left: number;
 }
 
-/** What a run read: its frames, the timeline time of each mark it made, and the events of the card. */
+/** What a run read: its frames, the card read in the task of each mark it made, and the events of the card. */
 interface Run {
   readonly samples: readonly Frame[];
-  readonly marks: ReadonlyMap<string, number>;
+  readonly marks: ReadonlyMap<string, Frame>;
   readonly events: readonly string[];
 }
 
@@ -44,8 +44,8 @@ interface Scene {
   readonly attachment: Attachment | undefined;
   /** The motion-start and motion-end events of the card, in the order they arrive. */
   readonly events: string[];
-  /** The timeline time of each mark: the removal, and the first input of each kind on the card. */
-  readonly marks: Map<string, number>;
+  /** The card read in the task of each mark, before the mark's change: the removal, and the first input of each kind on the card. */
+  readonly marks: Map<string, Frame>;
 }
 
 /** What starts the motion of the card: its hover lifts it, and its press (a keyboard press on the focused card) dips it. */
@@ -74,16 +74,29 @@ const nextFrame = () =>
 /** The time of the document timeline now, in ms. A state that starts in a task starts at this time (spec §3.9). */
 const now = (): number => Number(document.timeline.currentTime);
 
-/** Records the timeline time of a mark of the scene. */
+/** Reads the card at the timeline time now: its translate y, its scale, and its centre and left in its row. */
+function readCard(card: HTMLElement, row: HTMLElement): Frame {
+  const box = card.getBoundingClientRect();
+  const rowBox = row.getBoundingClientRect();
+  return {
+    t: now(),
+    y: translateYOf(card),
+    scale: scaleOfElement(card),
+    centre: box.left + box.width / 2 - rowBox.left,
+    left: box.left - rowBox.left,
+  };
+}
+
+/** Records a mark of the scene: the card read in its task, before the change it marks. */
 function mark(s: Scene, name: string): void {
-  s.marks.set(name, now());
+  s.marks.set(name, readCard(s.card, s.row));
 }
 
 /** The timeline time of a mark of a run; the test fails when the run made no such mark. */
 function markOf(run: Run, name: string): number {
   const at = run.marks.get(name);
   if (at === undefined) throw new Error(`The run made no mark "${name}"`);
-  return at;
+  return at.t;
 }
 
 /** Builds a scene at rest, with its own layout binding and, unless `trigger` is `none`, its own attachment. Each run of a case gets a new one. */
@@ -96,19 +109,22 @@ function buildScene(trigger: Attached): Scene {
   const row = root.querySelector('.l-row') as HTMLElement;
   const card = row.children[1] as HTMLElement;
   const events: string[] = [];
-  const marks = new Map<string, number>();
+  const marks = new Map<string, Frame>();
   for (const type of ['motion-start', 'motion-end']) {
     card.addEventListener(type, () => events.push(type));
   }
   // The inputs of the card are marked in the task they arrive in, where a state starts or ends (spec §3.9).
   for (const type of ['pointerenter', 'pointerleave', 'keydown', 'keyup']) {
-    card.addEventListener(type, () => marks.set(type, now()));
+    card.addEventListener(type, () => marks.set(type, readCard(card, row)));
   }
   const binding = motion(card, reflow);
   const attachment =
     trigger === 'none'
       ? undefined
-      : attach(card, trigger === 'hover' ? { hover: 'l-lift' } : { press: 'l-dip' });
+      : attach(
+          card,
+          trigger === 'hover' ? { hover: 'l-lift' } : { press: 'l-dip' },
+        );
   return {
     root,
     row,
@@ -140,16 +156,26 @@ async function scene<T>(
   }
 }
 
+/** The translate y of an element, in px. */
+function translateYOf(element: HTMLElement): number {
+  const value = getComputedStyle(element).translate;
+  return value === 'none' ? 0 : Number.parseFloat(value.split(' ')[1] ?? '0');
+}
+
+/** The horizontal scale of an element. */
+function scaleOfElement(element: HTMLElement): number {
+  const value = getComputedStyle(element).scale;
+  return value === 'none' ? 1 : Number.parseFloat(value.split(' ')[0] ?? '1');
+}
+
 /** The translate y of the card, in px. */
 function translateY(s: Scene): number {
-  const value = getComputedStyle(s.card).translate;
-  return value === 'none' ? 0 : Number.parseFloat(value.split(' ')[1] ?? '0');
+  return translateYOf(s.card);
 }
 
 /** The horizontal scale of the card. */
 function scaleOf(s: Scene): number {
-  const value = getComputedStyle(s.card).scale;
-  return value === 'none' ? 1 : Number.parseFloat(value.split(' ')[0] ?? '1');
+  return scaleOfElement(s.card);
 }
 
 /** The number of animations of the card that are running now. */
@@ -178,15 +204,7 @@ async function frames(
   for (let frame = 0; frame < count; frame++) {
     await nextFrame();
     await acts.get(frame)?.();
-    const card = s.card.getBoundingClientRect();
-    const row = s.row.getBoundingClientRect();
-    samples.push({
-      t: now(),
-      y: translateY(s),
-      scale: scaleOf(s),
-      centre: card.left + card.width / 2 - row.left,
-      left: card.left - row.left,
-    });
+    samples.push(readCard(s.card, s.row));
   }
   return { samples, marks: new Map(s.marks), events: [...s.events] };
 }
@@ -201,6 +219,20 @@ function removal(s: Scene): void {
 type Key = 'y' | 'scale' | 'centre' | 'left';
 function seriesOf(run: Run, key: Key): Sample[] {
   return run.samples.map((frame) => ({ t: frame.t, value: frame[key] }));
+}
+
+/**
+ * The series of a reference run: its frames, and the card read at each mark whose time no frame has. An awaited input can end
+ * frames after its mark, so that the first frame of the reference comes late; the read at the mark gives the value at its origin.
+ */
+function referenceSeriesOf(run: Run, key: Key): Sample[] {
+  const times = new Set(run.samples.map((frame) => frame.t));
+  const atMarks = [...run.marks.values()].filter(
+    (frame) => !times.has(frame.t),
+  );
+  return [...run.samples, ...atMarks]
+    .sort((a, b) => a.t - b.t)
+    .map((frame) => ({ t: frame.t, value: frame[key] }));
 }
 
 /** The value of a series at the time `t`, interpolated between its frames and held at its ends. */
@@ -230,7 +262,7 @@ function againstReference(
   referenceMark: string,
 ): { samples: Sample[]; expected: Sample[] } {
   const samples = seriesOf(run, key);
-  const series = seriesOf(reference, key);
+  const series = referenceSeriesOf(reference, key);
   const origin = markOf(run, mark);
   const referenceOrigin = markOf(reference, referenceMark);
   return {
@@ -288,7 +320,10 @@ function between(
  * The removal of the sibling, and the card's rest changed through `retarget`, in one task: the layout plans the flight from where the
  * card is, then the flight is planned again towards the new rest, as a state that changes during the removal does (spec §3.9).
  */
-function removalAndRetarget(s: Scene, change: (card: HTMLElement) => void): void {
+function removalAndRetarget(
+  s: Scene,
+  change: (card: HTMLElement) => void,
+): void {
   removal(s);
   flushLayoutAround(s.card);
   mark(s, 'retarget');
@@ -377,30 +412,21 @@ const leaveAlone = () =>
 
 /** A press settled at 0.96, then the removal at frame `at` for `count` frames: the flight of a pressed card alone. */
 const pressedRemovalAlone = (count: number, at = 0) =>
-  scene(
-    async (s) => {
-      await pressCard(s);
-      return frames(s, count, new Map([[at, () => removal(s)]]));
-    },
-    'press',
-  );
+  scene(async (s) => {
+    await pressCard(s);
+    return frames(s, count, new Map([[at, () => removal(s)]]));
+  }, 'press');
 
 /** The press from frame 0, with no removal, for `count` frames: the press alone. */
 const pressAlone = (count: number) =>
-  scene(
-    (s) => frames(s, count, new Map([[0, () => pressDown(s)]])),
-    'press',
-  );
+  scene((s) => frames(s, count, new Map([[0, () => pressDown(s)]])), 'press');
 
 /** A press settled at 0.96, then the key goes up at frame 0, with no removal, for 60 frames: the release alone. */
 const releaseAlone = () =>
-  scene(
-    async (s) => {
-      await pressCard(s);
-      return frames(s, 60, new Map([[0, () => pressUp()]]));
-    },
-    'press',
-  );
+  scene(async (s) => {
+    await pressCard(s);
+    return frames(s, 60, new Map([[0, () => pressUp()]]));
+  }, 'press');
 
 /** The press from frame 0 and the key's release at frame 40, with no removal, for 80 frames: the press and its release alone. */
 const pressThenReleaseAlone = () =>
@@ -523,7 +549,7 @@ it('L3b precondition: the lift alone reaches -4 and returns to rest at the leave
   expect(alone.samples.at(-1)?.left).toBeCloseTo(0, 0);
 });
 
-it("L3b a flight that starts during the hover transition: no jump, the card ends in place at rest, and the hover events are complete", async () => {
+it('L3b a flight that starts during the hover transition: no jump, the card ends in place at rest, and the hover events are complete', async () => {
   const lift = await liftThenLeaveAlone();
   const alone = await removalAlone(80, 2);
   const run = await scene(async (s) =>
@@ -540,28 +566,44 @@ it("L3b a flight that starts during the hover transition: no jump, the card ends
   const removed = markOf(run, 'removal');
   const left = markOf(run, 'pointerleave');
   // Before the removal the transition is the state's own, as alone.
-  const before = againstReference(run, 'y', 'pointerenter', lift, 'pointerenter');
+  const before = againstReference(
+    run,
+    'y',
+    'pointerenter',
+    lift,
+    'pointerenter',
+  );
   const beforeWindow = between(before, -Infinity, removed);
   expectNoJump(beforeWindow.samples, 'px', beforeWindow.expected);
   // From the removal, the card carries the remaining travel from the place it is at: a twin at that place, moved in the removal's task.
   const restY = valueAt(seriesOf(run, 'y'), removed);
-  const twin = await scene(
-    (s) => {
-      s.card.style.translate = `0px ${restY}px`;
-      return frames(
-        s,
-        80,
-        new Map<number, () => unknown>([
-          [2, () => removalAndRetarget(s, (card) => { card.style.translate = '0px -4px'; })],
-        ]),
-      );
-    },
-    'none',
+  const twin = await scene((s) => {
+    s.card.style.translate = `0px ${restY}px`;
+    return frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [
+          2,
+          () =>
+            removalAndRetarget(s, (card) => {
+              card.style.translate = '0px -4px';
+            }),
+        ],
+      ]),
+    );
+  }, 'none');
+  const flight = between(
+    againstReference(run, 'y', 'removal', twin, 'removal'),
+    removed,
+    left,
   );
-  const flight = between(againstReference(run, 'y', 'removal', twin, 'removal'), removed, left);
   expectNoJump(flight.samples, 'px', flight.expected);
   // After the leave, the return is the state's own, as alone.
-  const back = between(againstReference(run, 'y', 'pointerleave', lift, 'pointerleave'), left);
+  const back = between(
+    againstReference(run, 'y', 'pointerleave', lift, 'pointerleave'),
+    left,
+  );
   expectNoJump(back.samples, 'px', back.expected);
   const x = againstReference(run, 'left', 'removal', alone, 'removal');
   expectNoJump(x.samples, 'px', x.expected);
@@ -643,21 +685,18 @@ it('L4c the key goes up during a flight: no jump, the card ends in place at scal
       s.card.style.scale = '0.96';
     },
   );
-  const run = await scene(
-    async (s) => {
-      await pressCard(s);
-      s.events.splice(0);
-      return frames(
-        s,
-        80,
-        new Map<number, () => unknown>([
-          [0, () => removal(s)],
-          [4, () => pressUp()],
-        ]),
-      );
-    },
-    'press',
-  );
+  const run = await scene(async (s) => {
+    await pressCard(s);
+    s.events.splice(0);
+    return frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [0, () => removal(s)],
+        [4, () => pressUp()],
+      ]),
+    );
+  }, 'press');
   const scale = againstReference(run, 'scale', 'keyup', twin, 'retarget');
   expectNoJump(scale.samples, 'scale', scale.expected);
   const centre = againstReference(run, 'centre', 'removal', alone, 'removal');
@@ -691,23 +730,33 @@ it('L4d a flight that starts during the press transition: no jump, the card ends
   expectNoJump(beforeWindow.samples, 'scale', beforeWindow.expected);
   // From the removal, the card carries the remaining travel from the scale it has: a twin at that scale, moved in the removal's task.
   const restScale = valueAt(seriesOf(run, 'scale'), removed);
-  const twin = await scene(
-    (s) => {
-      s.card.style.scale = `${restScale}`;
-      return frames(
-        s,
-        80,
-        new Map<number, () => unknown>([
-          [2, () => removalAndRetarget(s, (card) => { card.style.scale = '0.96'; })],
-        ]),
-      );
-    },
-    'none',
+  const twin = await scene((s) => {
+    s.card.style.scale = `${restScale}`;
+    return frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [
+          2,
+          () =>
+            removalAndRetarget(s, (card) => {
+              card.style.scale = '0.96';
+            }),
+        ],
+      ]),
+    );
+  }, 'none');
+  const flight = between(
+    againstReference(run, 'scale', 'removal', twin, 'removal'),
+    removed,
+    up,
   );
-  const flight = between(againstReference(run, 'scale', 'removal', twin, 'removal'), removed, up);
   expectNoJump(flight.samples, 'scale', flight.expected);
   // After the release, the return is the state's own, as alone.
-  const back = between(againstReference(run, 'scale', 'keyup', press, 'keyup'), up);
+  const back = between(
+    againstReference(run, 'scale', 'keyup', press, 'keyup'),
+    up,
+  );
   expectNoJump(back.samples, 'scale', back.expected);
   const centre = againstReference(run, 'centre', 'removal', alone, 'removal');
   expectNoJump(centre.samples, 'px', centre.expected);
@@ -718,7 +767,8 @@ it('L4d a flight that starts during the press transition: no jump, the card ends
 
 /** The attachment of a scene that has one: the cases of a hover, a press, or a manual play. */
 function attachmentOf(s: Scene): Attachment {
-  if (s.attachment === undefined) throw new Error('the scene has no attachment');
+  if (s.attachment === undefined)
+    throw new Error('the scene has no attachment');
   return s.attachment;
 }
 
