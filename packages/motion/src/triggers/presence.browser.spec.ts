@@ -71,6 +71,16 @@ const nextFrame = () =>
 const opacityOf = (el: Element): number =>
   Number.parseFloat(getComputedStyle(el).opacity);
 
+/** The opacity the exit of an element starts from: the first keyframe of its running opacity animation. */
+function exitStartOpacity(el: Element): number {
+  const keyframes = el
+    .getAnimations()
+    .map((animation) => (animation.effect as KeyframeEffect).getKeyframes())
+    .find((frames) => frames[0]?.opacity !== undefined);
+  if (keyframes === undefined) throw new Error('No opacity animation runs');
+  return Number.parseFloat(String(keyframes[0].opacity));
+}
+
 /** The timing of the effects spring, as an exit plays it: its duration and its easing, as WAAPI takes them. */
 function effectsTimingOf(element: HTMLElement): {
   duration: number;
@@ -653,14 +663,21 @@ describe('presence: the entry and the exit', () => {
   it('an entry interrupted by a backwards exit has no jump: the exit starts from the value shown', async () => {
     const el = element();
     const att = attached(attach(el, { presence: 'pres-rise' }));
-    for (let frame = 0; frame < 3; frame++) await nextFrame();
+    for (let frame = 0; frame < 2; frame++) await nextFrame();
+    const before = opacityOf(el);
+    await nextFrame();
     const shown = opacityOf(el);
     expect(shown).toBeLessThan(0.95);
-    // The reference: the same fade from the value shown, started in the task of the exit.
     const twin = element();
     const timing = effectsTimingOf(twin);
-    twin.animate([{ opacity: shown }, { opacity: 0 }], timing);
     const leaving = att.setPresent(false);
+    // WebKit samples a running opacity at the live time, not at the frame's: the exit reads it later in the task than `shown`, so it
+    // starts from a value the entry has moved on to since, by less than the entry moved in the frame before.
+    const start = exitStartOpacity(el);
+    expect(start).toBeGreaterThanOrEqual(shown);
+    expect(start - shown).toBeLessThan(shown - before);
+    // The reference: the same fade from the value the exit starts from, started in the task of the exit.
+    twin.animate([{ opacity: start }, { opacity: 0 }], timing);
     const { samples, reference } = await opacityWithTwin(
       el,
       twin,
