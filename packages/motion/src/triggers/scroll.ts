@@ -1,6 +1,7 @@
 // The scroll trigger (spec §3.2): the progress of a scroll over an element's view, or over a container's scroll. It is a driver: the
 // engine seeks its animation by the progress. Where the browser has the scroll-driven timeline the options use, the browser runs the
-// progress on it, over the range the trigger gives; elsewhere the progress is measured, one read per frame on scroll and resize.
+// progress on it, over the range the trigger gives; elsewhere the progress is measured, one read per frame on scroll and resize, and again
+// when the size of the subject or of its scroller changes. Each global it uses is the one of the element's own window.
 import type { ScrollOptions } from '../attach.js';
 import type { MotionElement } from '../contract.js';
 import {
@@ -8,7 +9,7 @@ import {
   scrollerOf,
   viewGeometry,
 } from '../scroll-geometry.js';
-import type { ScrollAxis } from '../scroll-progress.js';
+import { documentScrollPosition, type ScrollAxis } from '../scroll-progress.js';
 import {
   parseScrollRange,
   parseViewRange,
@@ -29,21 +30,39 @@ type ScrollTimelineConstructor = new (options: {
   axis: ScrollAxis;
 }) => AnimationTimeline;
 
-/** Whether the global scope has a scroll-driven timeline by this name. */
-function hasTimeline(name: 'ViewTimeline' | 'ScrollTimeline'): boolean {
-  return typeof Reflect.get(globalThis, name) === 'function';
+/**
+ * The window of an element: the one whose frames, timelines, resizes and scroll events its motion follows.
+ * @param element - The element.
+ * @returns Its window.
+ */
+function windowOf(element: MotionElement): Window {
+  return element.ownerDocument.defaultView ?? window;
+}
+
+/**
+ * Whether a window has a scroll-driven timeline by this name.
+ * @param view - The window.
+ * @param name - The constructor's name.
+ * @returns Whether it has the timeline.
+ */
+function hasTimeline(
+  view: Window,
+  name: 'ViewTimeline' | 'ScrollTimeline',
+): boolean {
+  return typeof Reflect.get(view, name) === 'function';
 }
 
 /**
  * Whether the browser runs the progress of these options on a native timeline: a scroll timeline over a container's scroll, or a view
  * timeline over an element's view. A view timeline has no source to choose, so an element's view with a container given is measured.
+ * @param view - The window of the element.
  * @param options - The options of the trigger.
  * @returns Whether the browser has the timeline the options use.
  */
-function runsNatively(options: ScrollOptions): boolean {
+function runsNatively(view: Window, options: ScrollOptions): boolean {
   return options.track === 'container'
-    ? hasTimeline('ScrollTimeline')
-    : options.container === undefined && hasTimeline('ViewTimeline');
+    ? hasTimeline(view, 'ScrollTimeline')
+    : options.container === undefined && hasTimeline(view, 'ViewTimeline');
 }
 
 /**
@@ -75,6 +94,16 @@ function containerFor(element: MotionElement, options: ScrollOptions): Element {
 }
 
 /**
+ * Whether a scroller is the document's own: its scroll events are the window's.
+ * @param scroller - The scroll container.
+ * @returns Whether it is the document's scrolling element or root.
+ */
+function isDocumentScroller(scroller: Element): boolean {
+  const { scrollingElement, documentElement } = scroller.ownerDocument;
+  return scroller === scrollingElement || scroller === documentElement;
+}
+
+/**
  * The native timeline of the options, or null when the progress is measured.
  * @param element - The element the trigger is attached to.
  * @param options - The options of the trigger.
@@ -84,19 +113,17 @@ function nativeTimelineOf(
   element: MotionElement,
   options: ScrollOptions,
 ): AnimationTimeline | null {
-  if (!runsNatively(options)) return null;
+  const view = windowOf(element);
+  if (!runsNatively(view, options)) return null;
   const axis = options.axis ?? 'block';
   if (options.track === 'container') {
     const Scroll = Reflect.get(
-      globalThis,
+      view,
       'ScrollTimeline',
     ) as ScrollTimelineConstructor;
     return new Scroll({ source: containerFor(element, options), axis });
   }
-  const View = Reflect.get(
-    globalThis,
-    'ViewTimeline',
-  ) as ViewTimelineConstructor;
+  const View = Reflect.get(view, 'ViewTimeline') as ViewTimelineConstructor;
   return new View({ subject: element, axis });
 }
 
@@ -114,7 +141,7 @@ function rangeTextOf(options: ScrollOptions): readonly [string, string] {
 
 /**
  * The progress of the options, read when called: over an element's view, or over a container's scroll. The ranges are parsed now, so
- * that an invalid one throws at once.
+ * that an invalid one throws at once. The document's scroll is read on the element's window, as the `scroll` value source reads it.
  * @param element - The element the trigger is attached to.
  * @param options - The options of the trigger.
  * @returns The reader.
@@ -126,25 +153,18 @@ function progressOf(
   const axis = options.axis ?? 'block';
   if (options.track === 'container') {
     const container = containerFor(element, options);
+    const view = windowOf(element);
     const range = parseScrollRange(options.range ?? 'scroll');
     return () => {
-      const { position, room } = scrollPositionOf(container, axis);
+      const { position, room } = isDocumentScroller(container)
+        ? documentScrollPosition(view, axis)
+        : scrollPositionOf(container, axis);
       return scrollRangeProgress(position, room, range);
     };
   }
   const scroller = scrollerFor(element, options);
   const range = parseViewRange(options.range ?? 'cover');
   return () => viewProgress(viewGeometry(element, scroller, axis), range);
-}
-
-/**
- * Whether a scroller is the document's own: its scroll events are the window's.
- * @param scroller - The scroll container.
- * @returns Whether it is the document's scrolling element or root.
- */
-function isDocumentScroller(scroller: Element): boolean {
-  const { scrollingElement, documentElement } = scroller.ownerDocument;
-  return scroller === scrollingElement || scroller === documentElement;
 }
 
 /**
@@ -156,13 +176,15 @@ export const scrollTrigger: DriverTrigger<ScrollOptions> = {
   timeline(element, options) {
     return nativeTimelineOf(element, options);
   },
-  range(_element, options) {
-    return runsNatively(options) ? rangeTextOf(options) : undefined;
+  range(element, options) {
+    return runsNatively(windowOf(element), options)
+      ? rangeTextOf(options)
+      : undefined;
   },
   watch(element, set, options) {
+    const view = windowOf(element);
     // The browser runs the progress of a native timeline: there is nothing to measure.
-    if (runsNatively(options)) return () => undefined;
-    const view = element.ownerDocument.defaultView ?? window;
+    if (runsNatively(view, options)) return () => undefined;
     const scroller =
       options.track === 'container'
         ? containerFor(element, options)
@@ -177,15 +199,22 @@ export const scrollTrigger: DriverTrigger<ScrollOptions> = {
       set(read());
     };
     const schedule = (): void => {
-      if (frame === 0) frame = requestAnimationFrame(update);
+      if (frame === 0) frame = view.requestAnimationFrame(update);
     };
     set(read());
+    // The progress depends on the sizes of the subject and of its scroller: a change of either is read again (spec §3.2). The observer is
+    // made before any listener, so that a window without it leaves nothing to undo.
+    const Sizes = Reflect.get(view, 'ResizeObserver') as typeof ResizeObserver;
+    const sizes = new Sizes(schedule);
+    sizes.observe(element);
+    sizes.observe(scroller ?? view.document.documentElement);
     target.addEventListener('scroll', schedule, { passive: true });
     view.addEventListener('resize', schedule);
     return () => {
+      sizes.disconnect();
       target.removeEventListener('scroll', schedule);
       view.removeEventListener('resize', schedule);
-      if (frame !== 0) cancelAnimationFrame(frame);
+      if (frame !== 0) view.cancelAnimationFrame(frame);
       frame = 0;
     };
   },

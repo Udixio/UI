@@ -21,10 +21,12 @@ void loadEngine().catch(() => undefined);
 provideDrivers({});
 
 export { scrollTrigger } from './triggers/scroll.js';
-export { documentScrollProgress } from './scroll-progress.js';
+export {
+  documentScrollPosition,
+  documentScrollProgress,
+} from './scroll-progress.js';
 export type { ScrollAxis } from './scroll-progress.js';
 export {
-  containerProgress,
   scrollPositionOf,
   scrollerOf,
   viewGeometry,

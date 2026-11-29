@@ -1,6 +1,7 @@
 // The view and scroll ranges of the scroll driver (spec §3.2): their parsers, the progress through them, and the text of each range as
 // a native timeline takes it. Pure: no DOM is read here, the layout is read in `scroll-geometry.ts`.
 import type { ViewRangeName } from './attach.js';
+import { clamp01 } from './scroll-progress.js';
 
 /** One end of a view range: a range name, at a percentage of that range. */
 export interface ViewOffset {
@@ -32,10 +33,6 @@ const VIEW_NAMES = [
 ] as const satisfies readonly ViewRangeName[];
 const VIEW_OFFSET = /^(\S+)\s+(-?\d+(?:\.\d+)?)%$/;
 const SCROLL_OFFSET = /^(?:scroll\s+)?(-?\d+(?:\.\d+)?)(%|px)$/;
-
-function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
 
 /**
  * Where `value` lies between `from` and `to`, from 0 to 1 and clamped. A range of no length is a step: 1 once `value` has reached `to`.

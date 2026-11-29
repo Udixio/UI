@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { claimsOf } from '../claims.js';
@@ -70,6 +70,34 @@ const near = (value: number, target: number): boolean =>
 /** Frames until the trigger of `name` on the element is bound, which waits for the states entry to land. */
 const bound = (el: Element, name: string): Promise<boolean> =>
   until(() => getBinding(el, name) !== undefined);
+
+/**
+ * The phase watches an element gets: each observer that observes it is recorded, and each one the code disconnects. The observers are
+ * the browser's own, so the spies count what the engine makes of them, not a copy of it.
+ * @param el - The element watched.
+ * @returns The observers of the element that are still connected.
+ */
+function phaseWatchesOf(el: Element): () => MutationObserver[] {
+  const observe = MutationObserver.prototype.observe;
+  const disconnect = MutationObserver.prototype.disconnect;
+  const observed = new Set<MutationObserver>();
+  const gone = new Set<MutationObserver>();
+  vi.spyOn(MutationObserver.prototype, 'observe').mockImplementation(function (
+    this: MutationObserver,
+    target: Node,
+    options?: MutationObserverInit,
+  ) {
+    if (target === el) observed.add(this);
+    return observe.call(this, target, options);
+  });
+  vi.spyOn(MutationObserver.prototype, 'disconnect').mockImplementation(
+    function (this: MutationObserver) {
+      gone.add(this);
+      return disconnect.call(this);
+    },
+  );
+  return () => [...observed].filter((watch) => !gone.has(watch));
+}
 
 /** The events an element receives from now on, as [type, trigger, phase, outcome]. */
 function eventsOf(el: Element): unknown[][] {
@@ -429,7 +457,7 @@ describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', (
       read.push({ events: log.length, scale: scaleOf(el) }),
     );
     await userEvent.hover(el);
-    expect(read).toHaveLength(1);
+    expect(await until(() => read.length === 1)).toBe(true);
     expect(read[0].events).toBe(2);
     expect(read[0].scale).toBeCloseTo(1.04, 3);
     expect(onlyFinishedHolds(el)).toBe(true);
@@ -437,6 +465,9 @@ describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', (
     expect(scaleOf(el)).toBeCloseTo(1.04, 3);
     expect(onlyFinishedHolds(el)).toBe(true);
     await userEvent.unhover(el);
+    expect(await until(() => getBinding(el, 'hover')?.active === false)).toBe(
+      true,
+    );
     expect(scaleOf(el)).toBeCloseTo(1, 3);
     expect(el.getAnimations()).toHaveLength(0);
     expect(log.map((entry) => [entry[0], entry[1], entry[2]])).toEqual([
@@ -457,9 +488,15 @@ describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', (
     expect(await bound(motion, 'hover')).toBe(true);
     document.documentElement.style.setProperty('--udx-motion', 'none');
     await userEvent.hover(motion);
+    expect(
+      await until(() => getBinding(motion, 'hover')?.active === true),
+    ).toBe(true);
     expect(scaleOf(motion)).toBeCloseTo(1.04, 3);
     expect(onlyFinishedHolds(motion)).toBe(true);
     await userEvent.unhover(motion);
+    expect(
+      await until(() => getBinding(motion, 'hover')?.active === false),
+    ).toBe(true);
     expect(scaleOf(motion)).toBeCloseTo(1, 3);
     document.documentElement.style.removeProperty('--udx-motion');
 
@@ -468,9 +505,15 @@ describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', (
     attached(attach(scaled, { hover: 'st-lift' }));
     expect(await bound(scaled, 'hover')).toBe(true);
     await userEvent.hover(scaled);
+    expect(
+      await until(() => getBinding(scaled, 'hover')?.active === true),
+    ).toBe(true);
     expect(scaleOf(scaled)).toBeCloseTo(1.04, 3);
     expect(onlyFinishedHolds(scaled)).toBe(true);
     await userEvent.unhover(scaled);
+    expect(
+      await until(() => getBinding(scaled, 'hover')?.active === false),
+    ).toBe(true);
     expect(scaleOf(scaled)).toBeCloseTo(1, 3);
   });
 
@@ -574,6 +617,167 @@ describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', (
     await userEvent.hover(returning);
     expect(returning.style.scale).toBe('');
     expect(returning.getAnimations()).toHaveLength(0);
+  });
+
+  it('P8: the presence removed by update during its exit: the hover reaches its frame, with no second pointerenter', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '4');
+    const presence = attached(attach(el, { presence: 'st-slide' }));
+    attached(attach(el, { hover: 'st-lift' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    await presence.setPresent(true);
+    const leaving = presence.setPresent(false);
+    await frames(3);
+    expect(el.dataset.motionPhase).toBe('exit');
+    let enters = 0;
+    el.addEventListener('pointerenter', () => {
+      enters += 1;
+    });
+    el.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    expect(getBinding(el, 'hover')?.handle).toBeNull();
+    presence.update({});
+    expect(await leaving).toBe('cancelled');
+    expect(el.dataset.motionPhase).toBeUndefined();
+    expect(await until(() => near(scaleOf(el), 1.04) && idle(el))).toBe(true);
+    expect(enters).toBe(1);
+  });
+
+  it('P8: the same after detach() of the presence attachment', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '4');
+    const presence = attached(attach(el, { presence: 'st-slide' }));
+    attached(attach(el, { hover: 'st-lift' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    await presence.setPresent(true);
+    const leaving = presence.setPresent(false);
+    await frames(3);
+    el.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    expect(getBinding(el, 'hover')?.handle).toBeNull();
+    presence.detach();
+    expect(await leaving).toBe('cancelled');
+    expect(el.dataset.motionPhase).toBeUndefined();
+    expect(await until(() => near(scaleOf(el), 1.04) && idle(el))).toBe(true);
+  });
+
+  it('P8: a legacy presence that exits, then enters, claims the hover remembered during its exit', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '4');
+    attached(attach(el, { hover: 'st-lift' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    el.setAttribute('data-motion-presence', 'exiting');
+    el.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    await frames(3);
+    expect(getBinding(el, 'hover')?.active).toBe(true);
+    expect(getBinding(el, 'hover')?.handle).toBeNull();
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+    el.setAttribute('data-motion-presence', 'entering');
+    await Promise.resolve();
+    expect(getBinding(el, 'hover')?.handle).not.toBeNull();
+    expect(await until(() => near(scaleOf(el), 1.04) && idle(el))).toBe(true);
+    el.removeAttribute('data-motion-presence');
+  });
+
+  it('P8: the phase watch is gone once the state has claimed, and once it is unset', async () => {
+    const el = element();
+    const presence = attached(
+      attach(el, { presence: 'st-slide', hover: 'st-lift' }),
+    );
+    expect(await bound(el, 'hover')).toBe(true);
+    await presence.setPresent(true);
+    const open = phaseWatchesOf(el);
+    const leaving = presence.setPresent(false);
+    await frames(3);
+    el.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    expect(open()).toHaveLength(1);
+    expect(await leaving).toBe('finished');
+    expect(await presence.setPresent(true)).toBe('finished');
+    expect(await until(() => near(scaleOf(el), 1.04) && idle(el))).toBe(true);
+    expect(open()).toHaveLength(0);
+    // Set during a later exit and unset before its end: the watch is gone at the unset.
+    el.dispatchEvent(
+      new PointerEvent('pointerleave', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    const leaving2 = presence.setPresent(false);
+    await frames(3);
+    el.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    expect(open()).toHaveLength(1);
+    el.dispatchEvent(
+      new PointerEvent('pointerleave', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    expect(open()).toHaveLength(0);
+    expect(await leaving2).toBe('finished');
+    vi.restoreAllMocks();
+  });
+
+  it('R6: the policy turning reduced during the return of a hover finishes the return at once', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '4');
+    attached(attach(el, { hover: 'st-lift' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    await userEvent.hover(el);
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
+    await userEvent.unhover(el);
+    expect(await until(() => getBinding(el, 'hover')?.active === false)).toBe(
+      true,
+    );
+    await frames(2);
+    expect(scaleOf(el)).toBeGreaterThan(1.001);
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await nextFrame();
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+    expect(idle(el)).toBe(true);
+  });
+
+  it('R7: after release() while its return runs, the policy turning reduced finishes the return at once', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '4');
+    const hover = attached(attach(el, { hover: 'st-lift' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    await userEvent.hover(el);
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
+    await userEvent.unhover(el);
+    expect(await until(() => getBinding(el, 'hover')?.active === false)).toBe(
+      true,
+    );
+    await frames(2);
+    hover.update({});
+    expect(getBinding(el, 'hover')).toBeUndefined();
+    expect(scaleOf(el)).toBeGreaterThan(1.001);
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await nextFrame();
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+    expect(idle(el)).toBe(true);
   });
 
   it('an SVG element takes the pointer for a press and not the keyboard', async () => {

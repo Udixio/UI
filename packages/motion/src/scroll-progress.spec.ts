@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { documentScrollProgress } from './scroll-progress.js';
+import {
+  documentScrollPosition,
+  documentScrollProgress,
+} from './scroll-progress.js';
 
 /**
  * A window over a document of 2000 by 1500 px, in a viewport of 800 by 500 px, scrolled to `x` and `y`. The window is a DOM object that
@@ -38,5 +41,18 @@ describe('documentScrollProgress', () => {
     } as unknown as Window;
     expect(documentScrollProgress(still, 'block')).toBe(0);
     expect(documentScrollProgress(still, 'inline')).toBe(0);
+  });
+});
+
+describe('documentScrollPosition', () => {
+  it('gives the window position and the room the progress divides, per axis', () => {
+    expect(documentScrollPosition(windowAt(-500, 600), 'block')).toEqual({
+      position: 600,
+      room: 1200,
+    });
+    expect(documentScrollPosition(windowAt(-500, 0), 'inline')).toEqual({
+      position: 500,
+      room: 1000,
+    });
   });
 });

@@ -918,6 +918,7 @@
         "PresencePhase",
         "PresenceRuntime",
         "PresenceTaker",
+        "PressOptions",
         "PressStart",
         "RUNTIME_KEY",
         "ReducedCause",
@@ -1113,7 +1114,24 @@
     {
       "name": "@udixio/motion/drivers",
       "source": "src/driver-entry.ts",
-      "exports": []
+      "exports": [
+        "ScrollAxis",
+        "ScrollOffset",
+        "ViewGeometry",
+        "ViewOffset",
+        "documentScrollPosition",
+        "documentScrollProgress",
+        "parseScrollRange",
+        "parseViewRange",
+        "scrollPositionOf",
+        "scrollRangeProgress",
+        "scrollRangeText",
+        "scrollTrigger",
+        "scrollerOf",
+        "viewGeometry",
+        "viewProgress",
+        "viewRangeText"
+      ]
     },
     {
       "name": "@udixio/motion/engine",
@@ -1311,8 +1329,11 @@
       "name": "@udixio/motion/states",
       "source": "src/state-entry.ts",
       "exports": [
+        "PressOptions",
         "PressStart",
-        "press"
+        "hoverTrigger",
+        "press",
+        "pressTrigger"
       ]
     },
     {

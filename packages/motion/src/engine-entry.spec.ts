@@ -5,6 +5,7 @@ import {
   compareClaims,
   handBackAim,
 } from './claims.js';
+import { registerBuiltInTrigger } from './attachment.js';
 import { engineModule, loadEngine } from './feature-loader.js';
 import { readMotion } from './read-motion.js';
 import { defineTrigger } from './trigger.js';
@@ -41,5 +42,18 @@ describe('the engine entry', () => {
     }
     expect(typeof main.loadEngine).toBe('function');
     expect(typeof main.engineModule).toBe('function');
+  });
+});
+
+describe('registerBuiltInTrigger', () => {
+  it('takes a name the model reserves for a built-in trigger, and refuses any other name', () => {
+    const trigger = {
+      contract: 'state' as const,
+      watch: () => () => undefined,
+    };
+    expect(() => registerBuiltInTrigger('focus', trigger)).not.toThrow();
+    expect(() => registerBuiltInTrigger('not-reserved', trigger)).toThrow(
+      TypeError,
+    );
   });
 });

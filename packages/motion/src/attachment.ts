@@ -84,9 +84,6 @@ const holders = new WeakMap<Element, Map<string, object>>();
 /** The reports already made, by element, so that each is made once per element. */
 const reports = new WeakMap<Element, Set<string>>();
 
-/** The rechecks of the state bindings on each element: each claims its state again when the presence of the element enters. */
-const stateRechecks = new WeakMap<Element, Set<() => void>>();
-
 /** The readings of the motions defined by name, by mode: one reading, so one frames array, per motion and mode. */
 const namedReadings = new Map<string, MotionReading | UnreadMotion>();
 
@@ -156,15 +153,21 @@ const RESERVED_KINDS = new Map<string, MotionKind>([
 
 /**
  * Registers a built-in trigger of the `states` or `drivers` entry: a state or a driver, bound by the binder of its contract as a defined
- * trigger is, at the level its name gives. An attachment that names the trigger binds once it is registered, and the attachments waiting
- * for it bind now.
+ * trigger is, at the level its name gives. The name must be one the model reserves for a built-in trigger, and no trigger of the app may be
+ * defined under it. An attachment that names the trigger binds once it is registered, and the attachments waiting for it bind now.
  * @param name - The built-in trigger.
  * @param trigger - Its trigger: a state or a driver.
  */
 export function registerBuiltInTrigger(
-  name: 'hover' | 'press' | 'scroll',
+  name: string,
   trigger: StateTrigger | DriverTrigger,
 ): void {
+  if (!isReservedTriggerName(name))
+    throw new TypeError(
+      `"${name}" is not a name reserved for a built-in trigger`,
+    );
+  if (resolveTrigger(name) !== undefined)
+    throw new TypeError(`Trigger name "${name}" is already defined`);
   builtIns.set(name, trigger);
   retryWaiting();
 }
@@ -1181,35 +1184,6 @@ function bindEvent(
   };
 }
 
-/**
- * Keeps a state's recheck on its element, until the function it returns is called.
- * @param element - The element the state is on.
- * @param recheck - What the state does when the presence of the element enters.
- * @returns The function that stops keeping the recheck.
- */
-function keepRecheck(element: Element, recheck: () => void): () => void {
-  let rechecks = stateRechecks.get(element);
-  if (rechecks === undefined) {
-    rechecks = new Set();
-    stateRechecks.set(element, rechecks);
-  }
-  const kept = rechecks;
-  kept.add(recheck);
-  return () => {
-    kept.delete(recheck);
-  };
-}
-
-/**
- * Evaluates again the states of an element whose presence enters: a state set while the element was leaving, and still set, claims
- * now, under the entry (spec §3.5). The presence trigger calls it once the element is no longer leaving.
- * @param element - The element whose presence enters.
- */
-export function recheckStates(element: Element): void {
-  const rechecks = stateRechecks.get(element);
-  if (rechecks !== undefined) for (const recheck of [...rechecks]) recheck();
-}
-
 /** The level of a state trigger by its name: `hover` and `press` keep their own levels; every other state has the level of the states. */
 function stateLevelOf(name: string): number {
   return name === 'hover' || name === 'press'
@@ -1279,9 +1253,37 @@ function once(stop: () => void): () => void {
 }
 
 /**
+ * Starts the watch of a trigger. A `set` the trigger makes while it starts runs as it is; when it throws, the error is kept, and it is
+ * thrown once the trigger has returned its stop function and the watch is stopped: a binding that does not start leaves no listener.
+ * @param watch - The `watch` of the trigger, given the setter that the binder passes it.
+ * @param set - The setter of the binder.
+ * @returns The function that stops watching.
+ */
+function startWatch<A extends unknown[]>(
+  watch: (set: (...args: A) => void) => () => void,
+  set: (...args: A) => void,
+): () => void {
+  let starting = true;
+  let failure: { readonly error: unknown } | undefined;
+  const stop = watch((...args) => {
+    if (!starting) return set(...args);
+    try {
+      set(...args);
+    } catch (error) {
+      failure ??= { error };
+    }
+  });
+  starting = false;
+  if (failure === undefined) return stop;
+  stop();
+  throw failure.error;
+}
+
+/**
  * A state trigger: while it is active the motion holds its last keyframe, at its level (spec §3.2). Under a reduced cause it shows its
- * reduced form at once (spec §3.8), and its events are sent in the call all the same. Released while active, it returns to what is under it.
- * While the element is leaving (spec §3.5) it is remembered and claims nothing: it claims when the presence enters.
+ * reduced form at once (spec §3.8), and its events are sent in the call all the same. Released while active, it returns to what is under
+ * it. While the element is leaving (spec §3.5) it is remembered and claims nothing: the mark of the element is watched, and the state
+ * claims once the mark no longer says `exit`. A return it runs is finished at once by the reduced policy until it ends (spec §3.8).
  */
 function bindState(
   name: string,
@@ -1294,11 +1296,19 @@ function bindState(
   const level = stateLevelOf(name);
   let current = first;
   let active = false;
+  let released = false;
   /** What the state shows while it is active: its reading, and its hold, which is none when its reduced form shows nothing. */
   let shown:
     | { readonly reading: MotionReading; readonly hold: HeldClaim | undefined }
     | undefined;
+  /** The return the state runs, from the stop of the state to the end of the return. */
+  let returning:
+    | { readonly reading: MotionReading; readonly handle: MotionHandle }
+    | undefined;
   let handle: MotionHandle | null = null;
+  /** The watch of the element's phase mark, while a state remembered during an exit waits for the exit to end. */
+  let phase: MutationObserver | undefined;
+  let stop: () => void = () => undefined;
   const claimOf = (reading: MotionReading): ClaimSource =>
     sourceOf(
       name,
@@ -1308,8 +1318,40 @@ function bindState(
       level === CLAIM_LEVELS.state ? rank : undefined,
     );
 
+  /** The lease on the reduced policy: kept while the state is attached and while its return runs. */
+  const stopWatchingPolicy = once(
+    first.onReducedChange(() => {
+      if (current.reducedCause() === null) return;
+      // The policy turning reduced finishes at once the transitions of the state's hold, or of its return (spec §3.8).
+      const reading = shown?.reading ?? returning?.reading;
+      if (reading !== undefined)
+        current.claims.settle(channelsOf(reading.frames));
+    }),
+  );
+  /** Whether the element is leaving: a state set now is remembered and claims nothing, until the mark no longer says `exit` (spec §3.5). */
+  const leaving = (): boolean => presencePhaseOf(first.element) === 'exit';
+  const unwatchPhase = (): void => {
+    phase?.disconnect();
+    phase = undefined;
+  };
+  /** Remembers a state set while the element leaves: the mark is watched, and the state claims once it no longer says `exit`, whoever wrote it. */
+  const watchPhase = (): void => {
+    if (phase !== undefined) return;
+    phase = new MutationObserver(() => {
+      if (leaving()) return;
+      unwatchPhase();
+      const reading = current.motion;
+      if (reading !== undefined) start(reading);
+    });
+    phase.observe(first.element, {
+      attributes: true,
+      attributeFilter: ['data-motion-phase', 'data-motion-presence'],
+    });
+  };
+
   /** The state starts: it holds its frame, or, when its reduced form shows nothing, it sends its events in an empty play. */
   const start = (reading: MotionReading): void => {
+    unwatchPhase();
     const cause = current.reducedCause();
     const events = eventsOf(current.element, name, 'enter', cause !== null);
     const show = showOf(current.element, reading, cause, 'state');
@@ -1330,6 +1372,15 @@ function bindState(
     });
     shown = { reading, hold };
     handle = hold.handle;
+  };
+  /** Follows a return from its start to its end: while it runs, the reduced policy finishes it at once (spec §3.8). */
+  const followReturn = (reading: MotionReading, ret: MotionHandle): void => {
+    const running = { reading, handle: ret };
+    returning = running;
+    void ret.finished.then(() => {
+      if (returning === running) returning = undefined;
+      if (released && returning === undefined) stopWatchingPolicy();
+    });
   };
   /** The state stops: its hold gives back under the cause now; after an empty start, its events are sent in an empty play. */
   const leave = (): void => {
@@ -1353,44 +1404,47 @@ function bindState(
         ? []
         : (showOf(current.element, reading, cause, 'state')?.atOnce ?? []);
     handle = hold.release({ ...events, atOnce });
+    followReturn(reading, handle);
   };
-  /** Whether the element is leaving: a state set now is remembered and claims nothing, until the presence enters (spec §3.5). */
-  const leaving = (): boolean => presencePhaseOf(current.element) === 'exit';
-  /** Claims a state that is still set when the presence of its element enters: the entry covers it, and it arrives once the entry ends. */
-  const recheck = (): void => {
-    if (!active || shown !== undefined || leaving()) return;
+  /** The trigger's setter: the state starts or stops, or, set while the element leaves, it is remembered (spec §3.5). */
+  const set = (next: boolean): void => {
+    if (released || next === active) return;
+    active = next;
+    if (!next) {
+      unwatchPhase();
+      leave();
+      return;
+    }
+    if (leaving()) {
+      watchPhase();
+      return;
+    }
     const reading = current.motion;
     if (reading !== undefined) start(reading);
   };
-  const stop = trigger.watch(
-    first.element,
-    (next) => {
-      if (next === active) return;
-      active = next;
-      if (!next) return leave();
-      // Set during an exit, the state is remembered: `recheck` claims it when the presence enters.
-      if (leaving()) return;
-      const reading = current.motion;
-      if (reading !== undefined) start(reading);
-    },
-    options,
-  );
-  const unkeep = keepRecheck(first.element, recheck);
-  // The policy turning reduced finishes the transitions of the state at once; its hold stays (spec §3.8).
-  const stopWatchingPolicy = once(
-    first.onReducedChange(() => {
-      if (shown !== undefined && current.reducedCause() !== null)
-        current.claims.settle(channelsOf(shown.reading.frames));
-    }),
-  );
+  /** Stops the state for good: its trigger, its phase watch and its lease are released, and its hold or return is cancelled. */
   const dispose = (): void => {
+    released = true;
     stop();
-    unkeep();
+    unwatchPhase();
     stopWatchingPolicy();
     active = false;
     handle?.cancel();
     shown = undefined;
+    returning = undefined;
   };
+
+  try {
+    stop = once(
+      startWatch(
+        (guarded) => trigger.watch(first.element, guarded, options),
+        set,
+      ),
+    );
+  } catch (error) {
+    dispose();
+    throw error;
+  }
   return {
     binding: {
       trigger: name,
@@ -1407,20 +1461,40 @@ function bindState(
       current = next;
     },
     release() {
+      released = true;
       stop();
-      unkeep();
-      stopWatchingPolicy();
-      if (!active) return;
-      active = false;
-      leave();
+      unwatchPhase();
+      if (active) {
+        active = false;
+        leave();
+      }
+      if (returning === undefined) stopWatchingPolicy();
     },
     detach: dispose,
   };
 }
 
+/** The binding of a driver with no motion to drive: it makes no timeline, starts no watch and holds no lease. */
+function inertDriver(name: string): TriggerBinding {
+  const nothing = (): void => undefined;
+  return {
+    binding: {
+      trigger: name,
+      contract: 'driver',
+      handle: null,
+      active: true,
+      detach: nothing,
+    },
+    update: nothing,
+    release: nothing,
+    detach: nothing,
+  };
+}
+
 /**
  * A driver trigger: its progress seeks the motion, on the timeline the trigger gives or on a paused animation. Under a reduced cause it
- * animates nothing: its reduced form shows at once, and the driver starts again at the progress it has when the policy turns back (spec §3.8).
+ * animates nothing: its reduced form shows at once, and the driver starts again at the progress it has when the policy turns back (spec
+ * §3.8). A driver with no motion drives nothing, so it makes no timeline and starts no watch.
  */
 function bindDriver(
   name: string,
@@ -1430,15 +1504,16 @@ function bindDriver(
   owner: object,
 ): TriggerBinding {
   const reading = first.motion;
+  if (reading === undefined) return inertDriver(name);
   const timeline = trigger.timeline?.(first.element, options) ?? null;
   const range =
     timeline === null ? undefined : trigger.range?.(first.element, options);
   let progress = 0;
   let driven: DrivenClaim | undefined;
   let reduced: HeldClaim | undefined;
+  let stop: () => void = () => undefined;
   /** Shows the motion as the cause now says: driven at the progress it has, or its reduced form, held at once. */
   const sync = (): void => {
-    if (reading === undefined) return;
     const cause = first.reducedCause();
     if (cause === null) {
       reduced?.handle.cancel();
@@ -1468,16 +1543,7 @@ function bindDriver(
         { atOnce: shown.atOnce },
       );
   };
-  const stop = trigger.watch(
-    first.element,
-    (next) => {
-      progress = next;
-      driven?.seek(next);
-    },
-    options,
-  );
   const stopWatchingPolicy = once(first.onReducedChange(sync));
-  sync();
   const dispose = (): void => {
     stop();
     stopWatchingPolicy();
@@ -1486,6 +1552,21 @@ function bindDriver(
     reduced?.handle.cancel();
     reduced = undefined;
   };
+  try {
+    stop = once(
+      startWatch(
+        (guarded) => trigger.watch(first.element, guarded, options),
+        (next: number) => {
+          progress = next;
+          driven?.seek(next);
+        },
+      ),
+    );
+    sync();
+  } catch (error) {
+    dispose();
+    throw error;
+  }
   return {
     binding: {
       trigger: name,

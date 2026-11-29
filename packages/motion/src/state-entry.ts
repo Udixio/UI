@@ -27,3 +27,5 @@ void loadEngine().catch(() => undefined);
 
 export { press } from './press.js';
 export type { PressOptions, PressStart } from './press.js';
+export { hoverTrigger } from './triggers/hover.js';
+export { pressTrigger } from './triggers/press.js';

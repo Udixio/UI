@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {
   attach,
@@ -606,4 +606,85 @@ it('O1: detach while a hover is held above the driver leaves nothing inline', as
   expect(el.style.translate).toBe('');
   expect(el.getAttribute('style')).toBe(before);
   await userEvent.unhover(el);
+});
+
+describe('the measure follows the element, its size and its own window (spec §3.2)', () => {
+  it('a change of the size of the subject moves the progress, with no scroll and no resize', async () => {
+    vi.stubGlobal('ViewTimeline', undefined);
+    const el = subject(stage(4000), 1000, 200);
+    window.scrollTo(0, documentTop(el) - 500);
+    const measured: number[] = [];
+    const stop = scrollTrigger.watch(
+      el,
+      (progress) => measured.push(progress),
+      {
+        range: 'cover',
+      },
+    );
+    try {
+      await frames(2);
+      const before = measured[measured.length - 1];
+      el.style.height = '600px';
+      expect(await until(() => measured[measured.length - 1] !== before)).toBe(
+        true,
+      );
+      const fresh: number[] = [];
+      scrollTrigger.watch(el, (progress) => fresh.push(progress), {
+        range: 'cover',
+      })();
+      expect(measured[measured.length - 1]).toBeCloseTo(fresh[0], 6);
+    } finally {
+      stop();
+    }
+  });
+
+  it("a subject in a frame is measured on the frame's window, and follows the frame's scroll", async () => {
+    const frame = document.createElement('iframe');
+    Object.assign(frame.style, {
+      width: '400px',
+      height: '300px',
+      border: '0',
+    });
+    page.append(frame);
+    const view = frame.contentWindow as Window;
+    const doc = view.document;
+    doc.body.style.margin = '0';
+    const stageInFrame = doc.createElement('div');
+    stageInFrame.style.position = 'relative';
+    stageInFrame.style.height = '3000px';
+    const el = doc.createElement('article');
+    Object.assign(el.style, {
+      position: 'absolute',
+      top: '1000px',
+      left: '0',
+      width: '100px',
+      height: '200px',
+    });
+    stageInFrame.append(el);
+    doc.body.append(stageInFrame);
+    // The frame has the native view timeline: the measure is the fallback under test.
+    Object.defineProperty(view, 'ViewTimeline', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+    const measured: number[] = [];
+    const stop = scrollTrigger.watch(
+      el,
+      (progress) => measured.push(progress),
+      {
+        range: 'cover',
+      },
+    );
+    try {
+      expect(measured).toHaveLength(1);
+      expect(measured[0]).toBeCloseTo(0, 6);
+      view.scrollTo(0, 1200);
+      expect(await until(() => measured[measured.length - 1] > 0.99)).toBe(
+        true,
+      );
+    } finally {
+      stop();
+    }
+  });
 });

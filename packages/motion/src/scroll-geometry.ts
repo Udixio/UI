@@ -8,10 +8,6 @@ function scrolls(overflow: string): boolean {
   return overflow !== 'visible' && overflow !== 'clip';
 }
 
-function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
-
 /**
  * The nearest scroll container of an element: the nearest ancestor whose overflow is not `visible` or `clip` on either axis. The page's
  * own scroller is the document, so the search stops at `body`.
@@ -51,20 +47,6 @@ export function scrollPositionOf(
     position: Math.abs(container.scrollLeft),
     room: container.scrollWidth - container.clientWidth,
   };
-}
-
-/**
- * How far a container is scrolled along an axis, from 0 to 1: 0 when it cannot scroll.
- * @param container - The scroller.
- * @param axis - The axis.
- * @returns The progress.
- */
-export function containerProgress(
-  container: Element,
-  axis: ScrollAxis,
-): number {
-  const { position, room } = scrollPositionOf(container, axis);
-  return room > 0 ? clamp01(position / room) : 0;
 }
 
 interface Box {

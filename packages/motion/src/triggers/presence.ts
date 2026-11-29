@@ -13,7 +13,6 @@ import {
   planOf,
   playParts,
   reducedPartsOf,
-  recheckStates,
   sourceOf,
   type PlayPart,
 } from '../attachment.js';
@@ -133,7 +132,6 @@ export function presenceTrigger(first: PresenceRuntime): TriggerBinding {
     if (entry === undefined) {
       writePhase(element, 'rest');
       previous?.cancel();
-      recheckStates(element);
       return Promise.resolve('finished');
     }
     writePhase(element, 'enter');
@@ -141,8 +139,6 @@ export function presenceTrigger(first: PresenceRuntime): TriggerBinding {
     handle = played;
     // The exit it replaces is cancelled once the entry is above it, so the entry starts from the values the exit shows.
     previous?.cancel();
-    // The states set while the element was leaving claim now, under the entry (spec §3.5).
-    recheckStates(element);
     void played.finished.then((result) => {
       if (handle === played && result === 'finished')
         writePhase(element, 'rest');
@@ -227,7 +223,6 @@ export function presenceTrigger(first: PresenceRuntime): TriggerBinding {
     outcome = enter();
   else {
     writePhase(element, 'rest');
-    recheckStates(element);
   }
 
   const binding: Binding = {
