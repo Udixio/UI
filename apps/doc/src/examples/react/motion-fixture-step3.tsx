@@ -86,7 +86,7 @@ export function MotionFixtureStep3Slice() {
       <div
         ref={setPanel}
         id="step3-react-panel"
-        className="h-80 w-full overflow-y-auto rounded-3xl bg-surface-container-low p-4"
+        className="h-90 w-full overflow-y-auto rounded-3xl bg-surface-container-low p-4"
       >
         <div className="grid gap-3">
           <Presence>

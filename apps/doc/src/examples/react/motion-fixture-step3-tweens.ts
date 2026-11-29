@@ -55,6 +55,16 @@ export function springVelocityAt(spring: ScaleSpring, seconds: number): number {
   );
 }
 
+/**
+ * The time of the document's timeline: the clock a WAAPI animation starts on and runs on. A run started in a frame has that frame's
+ * time as its origin, as the animations of the frame do, and each step reads the same clock, so that the candidates share one clock.
+ */
+function timelineNow(element: MotionElement): number {
+  return Number(
+    element.ownerDocument.timeline.currentTime ?? performance.now(),
+  );
+}
+
 /** The motion scheme of the document, as the player reads it. */
 function schemeOf(element: MotionElement): MotionScheme {
   return element.ownerDocument.documentElement.dataset.motionScheme ===
@@ -165,14 +175,14 @@ export const jsSpringTween: StateTween = (request) => {
     cancelAnimationFrame(frame);
     frame = undefined;
   };
-  const tick = (now: number): void => {
+  const tick = (): void => {
     frame = undefined;
-    stepTo(now - clockStart);
+    stepTo(timelineNow(element) - clockStart);
     if (simulated >= end) conclude('finished');
     else frame = requestAnimationFrame(tick);
   };
   const startFrames = (): void => {
-    clockStart = performance.now() - simulated;
+    clockStart = timelineNow(element) - simulated;
     frame = requestAnimationFrame(tick);
   };
   /** Ends the run: its handle reports the result, and its time and velocity are frozen. */

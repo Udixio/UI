@@ -12,6 +12,7 @@ import {
   MotionFixtureStep3Views,
 } from '@/examples/react/motion-fixture-step3-bar.tsx';
 import { MotionFixtureStep3Slice } from '@/examples/react/motion-fixture-step3.tsx';
+import { MotionFixtureStep3Spring } from '@/examples/react/motion-fixture-step3-spring.tsx';
 import htmlSource from '../../../examples/html/motion-fixture-step3.html?raw';
 import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
 ---
@@ -85,7 +86,7 @@ import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
         heading="Which spring should a held state use?"
         sentence="Three ways to play the same hover. Interrupt them and look at the corner."
       />
-      {/* The section's controls and cards are added in its own step. */}
+      <MotionFixtureStep3Spring client:load />
     </section>
 
     <Divider />
