@@ -393,7 +393,7 @@ describe('the manifest of the new model', () => {
     expect(json.triggers.map(({ name }: { name: string }) => name)).toEqual([
       ...BUILT_IN_TRIGGERS,
     ]);
-    for (const trigger of json.triggers) {
+    for (const trigger of json.triggers as { name: keyof typeof BUILT_IN_FACTS }[]) {
       expect(trigger).toEqual({
         name: trigger.name,
         contract: BUILT_IN_FACTS[trigger.name].contract,
