@@ -1,9 +1,9 @@
 /**
  * Measures the weight of @udixio/motion and of the motion part of each adapter, and writes size-report.json: the file
- * the documentation prints (apps/doc/src/lib/motion-facts.ts reads it). The budgets of .size-limit.mjs are not measures:
- * they are the ceilings that `size-limit` enforces, and this report is what the bundles weigh.
+ * the documentation prints (apps/doc/src/lib/motion-facts.ts reads it). The lines of .size-limit.mjs measure and limit nothing:
+ * this report is the alert, what the bundles weigh (spec §6.6).
  *
- * - Entries: `size-limit --json`, the tool and the bundle of the budget check, gzipped at level 9. Each figure is one
+ * - Entries: `size-limit --json`, the tool and the bundle of the lines of .size-limit.mjs, gzipped at level 9. Each figure is one
  *   entry alone: its own code and the shared code it imports, so the figures of entries that share code overlap. The
  *   `engine` figure is the one exception: the files it adds to the core, gzipped one by one (see .size-limit.mjs).
  * - Adapters: every module of the motion part of an adapter (lib/motion, and for React the useMotion* hooks of
@@ -29,7 +29,7 @@ const packageDir = fileURLToPath(new URL('..', import.meta.url));
 const repoDir = fileURLToPath(new URL('../../../', import.meta.url));
 export const reportPath = join(packageDir, 'size-report.json');
 
-// The esbuild that the budget check uses: the one @size-limit/esbuild depends on, so both measures agree.
+// The esbuild that size-limit uses: the one @size-limit/esbuild depends on, so both measures agree.
 const esbuild = createRequire(require.resolve('@size-limit/esbuild', { paths: [packageDir] }))('esbuild');
 const sizeLimitBin = join(dirname(require.resolve('size-limit')), 'bin.js');
 
@@ -47,13 +47,13 @@ export const ADAPTER_FILES = {
   svelte: motionModules('packages/ui-svelte/src/lib/motion'),
 };
 
-/** The gzipped size, in bytes, of each entry of the budgets, as size-limit measures it. */
+/** The gzipped size, in bytes, of each line of .size-limit.mjs, as size-limit measures it. */
 function measureEntries() {
   let stdout;
   try {
     stdout = execFileSync(process.execPath, [sizeLimitBin, '--json'], { cwd: packageDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (error) {
-    // size-limit exits non-zero when a budget is exceeded, after printing the same JSON.
+    // size-limit exits non-zero when it fails a check, after printing the same JSON.
     if (typeof error.stdout !== 'string' || !error.stdout.trim()) throw error;
     stdout = error.stdout;
   }

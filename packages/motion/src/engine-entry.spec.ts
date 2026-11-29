@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { MotionElement } from './contract.js';
 import {
   CLAIM_LEVELS,
   claimsOf,
@@ -26,6 +27,22 @@ describe('the engine entry', () => {
     expect(engine.handBackAim).toBe(handBackAim);
     expect(engine.defineTrigger).toBe(defineTrigger);
     expect(engine.readMotion).toBe(readMotion);
+  });
+
+  it('adopts the legacy claims made before it evaluated: a play that started before the engine is listed once the engine is there', async () => {
+    vi.resetModules();
+    const legacy = await import('./legacy-claims.js');
+    const claims = await import('./claims.js');
+    const element = {} as MotionElement;
+    legacy.claimLegacy(element, 'appear', ['opacity'], { name: 'fade' });
+    expect(claims.claimsOf(element).claims()).toEqual([]);
+    await import('./engine-entry.js');
+    expect(
+      claims
+        .claimsOf(element)
+        .claims()
+        .map(({ source, level }) => [source, level]),
+    ).toEqual([['legacy:appear', CLAIM_LEVELS.presence]]);
   });
 
   it('is not part of the main entry: the values it holds are not exported by ./index.js', () => {

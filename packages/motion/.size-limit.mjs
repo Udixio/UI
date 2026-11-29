@@ -1,5 +1,6 @@
-// The budgets of `size-limit`, checked in this folder after the build (`npx size-limit`). `size-report.json` records the
-// same lines, measured by `node scripts/size-report.mjs`.
+// The lines of `size-limit`, measured in this folder after the build (`npx size-limit`). No line has a limit: size-limit measures
+// every entry and fails none. `size-report.json` records the same lines, measured by `node scripts/size-report.mjs`, and is the alert
+// (spec §6.6): a change of weight shows in its diff, and the commit that writes it explains the change.
 //
 // - `core`: the main entry, bundled as a page loads it, with the lazy entries left out.
 // - `engine`: what the engine adds to a page that has the core. The files the engine loads that the core does not are
@@ -50,34 +51,29 @@ export default [
     import: '*',
     gzip: true,
     ignore: LAZY_ENTRIES,
-    limit: '27 kB',
   },
   {
     name: 'engine',
     path: addedTo('engine.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '16.4 kB',
   },
   {
     name: 'states',
     path: addedTo('states.js', [...coreFiles, ...engineFiles]),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '2.35 kB',
   },
   {
     name: 'drivers',
     path: addedTo('drivers.js', [...coreFiles, ...engineFiles]),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '3.0 kB',
   },
   {
     name: 'attributes',
     path: addedTo('attributes.js', [...coreFiles, ...engineFiles]),
     gzip: true,
-    limit: '1.45 kB',
   },
   {
     name: 'core-new',
@@ -88,133 +84,114 @@ export default [
     },
     gzip: true,
     ignore: LAZY_ENTRIES,
-    limit: '26.45 kB',
   },
   {
     name: 'inserted',
     path: 'dist/inserted.js',
     import: '*',
     gzip: true,
-    limit: '0.5 kB',
   },
   {
     name: 'layout',
     path: 'dist/layout.js',
     import: '*',
     gzip: true,
-    limit: '14.25 kB',
   },
   {
     name: 'value',
     path: 'dist/value.js',
     import: '*',
     gzip: true,
-    limit: '10.9 kB',
   },
   {
     name: 'sequence',
     path: 'dist/sequence.js',
     import: '*',
     gzip: true,
-    limit: '14.3 kB',
   },
   {
     name: 'gesture',
     path: 'dist/gesture.js',
     import: '*',
     gzip: true,
-    limit: '12.5 kB',
   },
   {
     name: 'text',
     path: 'dist/text.js',
     import: '*',
     gzip: true,
-    limit: '12.3 kB',
   },
   {
     name: 'svg',
     path: 'dist/svg.js',
     import: '*',
     gzip: true,
-    limit: '22.6 kB',
   },
   {
     name: 'animate',
     path: 'dist/animate.js',
     import: '*',
     gzip: true,
-    limit: '10.5 kB',
   },
   {
     name: 'continuous',
     path: 'dist/continuous.js',
     import: '*',
     gzip: true,
-    limit: '8.25 kB',
   },
   {
     name: 'presets',
     path: 'dist/presets.js',
     import: '*',
     gzip: true,
-    limit: '2.9 kB',
   },
   {
     name: 'policy',
     path: 'dist/policy.js',
     import: '*',
     gzip: true,
-    limit: '0.96 kB',
   },
   {
     name: 'active',
     path: 'dist/active.js',
     import: '*',
     gzip: true,
-    limit: '1.3 kB',
   },
   {
     name: 'manifest',
     path: 'dist/manifest.js',
     import: '*',
     gzip: true,
-    limit: '3.2 kB',
   },
-  { name: 'motion-css', path: 'dist/motion.css', gzip: true, limit: '2.6 kB' },
+  { name: 'motion-css', path: 'dist/motion.css', gzip: true },
   {
     name: 'css',
     path: 'dist/providers/css.js',
     import: '*',
     gzip: true,
-    limit: '4.3 kB',
   },
   {
     name: 'waapi',
     path: 'dist/providers/waapi.js',
     import: '*',
     gzip: true,
-    limit: '1.3 kB',
   },
   {
     name: 'animejs',
     path: 'dist/providers/animejs.js',
     import: '*',
     gzip: true,
-    limit: '15.0 kB',
   },
   {
     name: 'testing',
     path: 'dist/testing/index.js',
     import: '*',
     gzip: true,
-    limit: '1.7 kB',
   },
   {
     name: 'scope',
     path: 'dist/scope.js',
     import: '*',
     gzip: true,
-    limit: '3.2 kB',
   },
 ];

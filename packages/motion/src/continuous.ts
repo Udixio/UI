@@ -8,7 +8,7 @@ import { reportPlay, type BindOptions, type MotionBinding } from './bind.js';
 import { settledHandle } from './compose.js';
 import type { LegacySpec } from './define-motion.js';
 import { motionManifest } from './manifest.js';
-import { engineModule } from './feature-loader.js';
+import { claimLegacy } from './legacy-claims.js';
 import { inlinePropertiesOf, motionDisabled, motionScale } from './play.js';
 import { playedSpec } from './named-motion.js';
 import { waapiProvider } from './providers/waapi.js';
@@ -45,7 +45,7 @@ export function createScrubBinding(target: MotionElement, spec: Readonly<Extract
     forget?.();
     animation = runtime.policy.reduced ? null : startScrub(target, spec.keyframes, { axis, range, development });
     if (animation !== null)
-      forget = engineModule()?.claimLegacy(target, 'scrub', writtenBy(spec.keyframes), { animations: () => (animation === null ? [] : [animation]) });
+      forget = claimLegacy(target, 'scrub', writtenBy(spec.keyframes), { animations: () => (animation === null ? [] : [animation]) });
   }
 
   function stop() {
@@ -154,7 +154,7 @@ export function createLoopBinding(target: MotionElement, spec: Readonly<Extract<
     running = active;
     drawn ||= drawsShape(active);
     forget?.();
-    forget = engineModule()?.claimLegacy(target, 'loop', writtenBy(active.keyframes));
+    forget = claimLegacy(target, 'loop', writtenBy(active.keyframes));
     apply();
   }
 

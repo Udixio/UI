@@ -421,23 +421,37 @@ describe('presence: the entry and the exit', () => {
     expect(el.dataset.motionPresence).toBe('rise');
   });
 
-  it('P7 legacy: a legacy presence writes its old mark only, and presencePhaseOf reads enter, rest and exit at the three moments', async () => {
+  it('P7 legacy: a legacy presence writes its old mark and data-motion-phase at the three moments, and destroy removes both', async () => {
     const el = element();
     const legacy = motion(el, fade, { present: false });
     expect(el.dataset.motionPresence).toBe('exiting');
-    expect(el.dataset.motionPhase).toBeUndefined();
+    expect(el.dataset.motionPhase).toBe('exit');
     expect(presencePhaseOf(el)).toBe('exit');
     const entering = legacy.setPresent(true);
     expect(el.dataset.motionPresence).toBe('entering');
-    expect(el.dataset.motionPhase).toBeUndefined();
+    expect(el.dataset.motionPhase).toBe('enter');
     expect(presencePhaseOf(el)).toBe('enter');
     expect(await entering).toBe('finished');
     expect(el.dataset.motionPresence).toBe('present');
+    expect(el.dataset.motionPhase).toBe('rest');
     expect(presencePhaseOf(el)).toBe('rest');
     const exiting = legacy.setPresent(false);
+    expect(el.dataset.motionPhase).toBe('exit');
     expect(presencePhaseOf(el)).toBe('exit');
     expect(await exiting).toBe('finished');
     legacy.destroy();
+    expect(el.hasAttribute('data-motion-presence')).toBe(false);
+    expect(el.hasAttribute('data-motion-phase')).toBe(false);
+  });
+
+  it('P7 legacy: server content marked present gains data-motion-phase rest when its binding is made', () => {
+    const el = element();
+    el.dataset.motionPresence = 'present';
+    const legacy = motion(el, fade);
+    expect(el.dataset.motionPresence).toBe('present');
+    expect(el.dataset.motionPhase).toBe('rest');
+    legacy.destroy();
+    expect(el.hasAttribute('data-motion-phase')).toBe(false);
   });
 
   it('F2 a delay: every frame of the delay reads the first keyframe', async () => {

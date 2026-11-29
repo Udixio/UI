@@ -17,8 +17,8 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
   <h2 id="weight">What loads, and when</h2>
   <p>
     The core binds every motion, and it loads with the page. Each other import path loads the first time a page needs it, or when
-    you import it. The weights below are measured, gzipped, on the published build. The package's size check enforces a budget for
-    each import path.
+    you import it. The weights below are measured, gzipped, on the published build, and compared release by release. The package
+    sets no size budget: a change of weight is reported, not refused.
   </p>
   <WeightTable />
   <div class="not-prose mt-4 grid gap-3">
@@ -33,14 +33,6 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
       <code class={CODE}>@udixio/motion/inserted</code>, which tells an element that a script inserted from the page's own content, is a
       helper of the Svelte adapter. No page of the new model loads it, and it is not counted in the sum of the new model's chunks.
-    </p>
-    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
-      A legacy loop or scrub that started before the engine loaded is not arbitrated with the new triggers of its element until it starts
-      again; import <code class={CODE}>@udixio/motion/engine</code> with the page to have them arbitrated from the start.
-    </p>
-    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
-      While the old model is still in the core, the core weighs more than it will: its line is 27 kB until the end of step 5 of 8, and 25 kB
-      once the old model has left it.
     </p>
   </div>
   <h2 id="browsers">Browsers and fallbacks</h2>

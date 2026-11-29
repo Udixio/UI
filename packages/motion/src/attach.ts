@@ -29,6 +29,7 @@ import {
 } from './feature-loader.js';
 import { holdAbsent, type InertHold } from './presence-state.js';
 import type { ReducedCause } from './reduced-form.js';
+import { BUILT_IN_TRIGGERS } from './built-in-triggers.js';
 
 /** A trigger's value: a motion, or a motion with the options of its trigger. */
 export type Of<O> = MotionSource | ({ motion: MotionSource } & O);
@@ -229,6 +230,15 @@ interface PlayWaiting {
 /** The attachments of each element, in the order they were made. */
 const byElement = new WeakMap<Element, Attachment[]>();
 
+/** The record of each attachment made, by the attachment: `triggerNamesOf` reads what it was asked for from it. */
+const madeOf = new WeakMap<Attachment, Made>();
+
+/** The names the engine neither binds nor takes under `triggers`: the built-in triggers, which are keys of an attachment, and `manual`. */
+const RESERVED_UNDER_TRIGGERS: ReadonlySet<string> = new Set<string>([
+  ...BUILT_IN_TRIGGERS,
+  'manual',
+]);
+
 /** The attachments made before the engine landed, in order, with the handle each one returned. */
 const pending: Array<{ readonly made: Made; readonly owner: Attachment }> = [];
 
@@ -317,6 +327,7 @@ export function attach(
         play.waiting.handle.cancel();
     },
   };
+  madeOf.set(owner, made);
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
   syncKinds(element, owner, what, options.development ?? isMotionDevelopment());
   if (usesStates(what)) awaitEntry('states', statesModule, loadStates);
@@ -353,6 +364,27 @@ export function attach(
  */
 export function attachmentsOf(element: Element): readonly Attachment[] {
   return [...(byElement.get(element) ?? [])];
+}
+
+/**
+ * The names of the triggers an attachment was asked for, as its description stands after the last `update`: the built-in ones first, in
+ * the order of the core's list, then the defined ones in key order. Empty once it is detached. It answers before the engine has landed, and
+ * it names what was asked, where the engine's view names what it has bound (spec §3.3).
+ * @param attachment - The attachment that `attach` returned.
+ * @returns The names of its triggers.
+ */
+export function triggerNamesOf(attachment: Attachment): readonly string[] {
+  const made = madeOf.get(attachment);
+  if (made === undefined || made.detached) return [];
+  const what = made.description;
+  const builtIn = BUILT_IN_TRIGGERS.filter((name) => what[name] !== undefined);
+  const defined = Object.entries(what.triggers ?? {})
+    .filter(
+      ([name, value]) =>
+        value !== undefined && !RESERVED_UNDER_TRIGGERS.has(name),
+    )
+    .map(([name]) => name);
+  return [...builtIn, ...defined];
 }
 
 /**

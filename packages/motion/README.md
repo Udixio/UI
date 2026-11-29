@@ -1093,7 +1093,7 @@ A held state is played by a spring, and an interrupted hover or press keeps its 
 
 While an element is moved by a layout, a state that changes moves with it, on the layout's spring; its own timing applies again once the move has ended.
 
-The engine loads at the first `attach`, or when the scanner meets a `data-motion-<trigger>` attribute. A legacy loop or scrub that started before the engine loaded is not arbitrated with the new triggers of its element until it starts again; import `@udixio/motion/engine` with the page to have them arbitrated from the start.
+The engine loads at the first `attach`, or when the scanner meets a `data-motion-<trigger>` attribute.
 
 HTML and React for now: Angular and Svelte follow with step 5 of 8. The model is recorded in `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md` of the repository.
 
@@ -1310,13 +1310,11 @@ This detection concerns CSS only. Consumers must apply their own reduced-motion
 policy before using these values; the tokens do not disable animations.
 The stylesheet is static and works in server-rendered HTML without JavaScript.
 
-The `motion-css` size-limit check budgets the built stylesheet separately from
-the JavaScript CSS provider. The curve tokens increased the single-preset baseline to 2.276 kB minified
-and gzipped; the limit was revised from 2.2 to 2.6 kB (10% headroom, rounded
-up to 0.1 kB). The manifest grew to 2.031 kB and its limit was revised from
-1.9 to 2.3 kB on the same basis. The motion package selects its own size-limit
-preset so esbuild runs once; the former inherited root configuration loaded it twice. Run
-`npm run size --workspace @udixio/motion` after building to enforce it.
+The `motion-css` line of size-limit measures the built stylesheet separately from
+the JavaScript CSS provider, and no line has a limit: `size-report.json` records its figure. The curve tokens brought
+the single-preset baseline to 2.276 kB minified and gzipped, and the manifest is 2.031 kB. The motion package selects its
+own size-limit preset so esbuild runs once; the former inherited root configuration loaded it twice. Run
+`npm run size --workspace @udixio/motion` after building: it fails on a broken export map or a stale report, never on a figure.
 
 ### Experimental spring resolution
 

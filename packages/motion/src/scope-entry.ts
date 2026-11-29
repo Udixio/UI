@@ -2,7 +2,7 @@
 // entry holds neither; importing this entry is what loads them, and in development it exposes `inspect` on the page.
 import { getMotions, nameOf, type MotionBinding } from './bind.js';
 import { definedMotions, type MotionKind, type LegacySpec } from './define-motion.js';
-import { attachmentsOf } from './attach.js';
+import { attachmentsOf, triggerNamesOf } from './attach.js';
 import { stopScanning } from './connect.js';
 import { engineModule, gesturesModule, sequencesModule, valuesModule } from './feature-loader.js';
 import type { ClaimView } from './claims.js';
@@ -15,17 +15,19 @@ export interface MotionInspection {
   readonly bindings: readonly MotionInspectionBinding[];
   /** The names of the defined motions, in definition order. */
   readonly definitions: readonly string[];
-  /** Each attachment the engine has bound under the root: its triggers and its claims. Empty while the engine is not loaded. */
+  /** Each attachment under the root, bound or not: its triggers and, once the engine has bound it, its claims. */
   readonly attachments: readonly MotionInspectionAttachment[];
 }
 
-/** One attachment the engine has bound under the root: its triggers, and its claims per channel. */
+/** One attachment under the root: its triggers, whether the engine has bound it, and its claims per channel. */
 export interface MotionInspectionAttachment {
   /** The element it is on, as a short CSS path. */
   readonly element: string;
+  /** Whether the engine has bound it: false before the engine has landed, and while its box is marked none. */
+  readonly bound: boolean;
   /** The triggers it names, built in or defined, in the order it gives them. */
   readonly triggers: readonly string[];
-  /** Its claims, one per channel, with their level and whether each is the top: the claims whose owner is this attachment. */
+  /** Its claims, one per channel, with their level and whether each is the top: the claims whose owner is this attachment. None until it is bound. */
   readonly claims: readonly Omit<ClaimView, 'owner'>[];
 }
 
@@ -105,7 +107,7 @@ export function revert(root: Element = document.documentElement): void {
 
 /**
  * A plain, serialisable report of the motions under `root` (for development): the reduced-motion policy, each binding with
- * its element, kind, name, verb and state, the defined motions, and each attachment of the engine with its triggers and claims.
+ * its element, kind, name, verb and state, the defined motions, and each attachment with its triggers, whether the engine has bound it, and its claims.
  * It changes nothing on the page.
  * @param root - The subtree to report; the root is included.
  * @returns A plain report: the policy, each binding, the defined motions, each attachment.
@@ -131,10 +133,17 @@ export function inspect(root: Element = document.documentElement): MotionInspect
     if (gesture) bindings.push({ element, kind: 'gesture', name: gesture.name, verb: null, state: 'bound' });
     const sequence = sequencesModule()?.getSequence(el);
     if (sequence) bindings.push({ element, kind: 'sequence', name: null, verb: null, state: playing(sequence.handle) ? 'playing' : 'idle' });
-    for (const view of engine?.attachedViewsOf(el) ?? []) {
+    const views = engine?.attachedViewsOf(el) ?? [];
+    for (const attachment of attachmentsOf(el)) {
+      const view = views.find((candidate) => candidate.attachment === attachment);
+      if (view === undefined) {
+        attachments.push({ element, bound: false, triggers: [...triggerNamesOf(attachment)], claims: [] });
+        continue;
+      }
       const claims = engine?.claimsOf(view.box).claims() ?? [];
       attachments.push({
         element,
+        bound: true,
         triggers: [...view.triggers],
         claims: claims
           .filter((claim) => claim.owner === view.owner)

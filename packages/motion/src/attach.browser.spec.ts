@@ -11,6 +11,7 @@ import {
   attach,
   attachmentsOf,
   getBinding,
+  triggerNamesOf,
   type Attachment,
 } from './attach.js';
 import { claimsOf } from './claims.js';
@@ -920,5 +921,34 @@ describe('the reduced form of a state and a driver, and a state named hover', ()
       .claims()
       .map((view) => [view.source, view.level]);
     expect(claimed).toContainEqual(['hover', 5]);
+  });
+});
+
+describe('attach: the names of an attachment', () => {
+  it('triggerNamesOf gives the names of the description, built-in ones first, follows update, and is empty after detach', () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, {
+        presence: 'attach-pulse',
+        press: 'attach-lift',
+        triggers: {
+          'attach-ping': 'attach-pulse',
+          'attach-dip': 'attach-lift',
+        },
+      }),
+    );
+    expect(triggerNamesOf(attachment)).toEqual([
+      'presence',
+      'press',
+      'attach-ping',
+      'attach-dip',
+    ]);
+    attachment.update({
+      hover: 'attach-lift',
+      triggers: { 'attach-dip': 'attach-lift' },
+    });
+    expect(triggerNamesOf(attachment)).toEqual(['hover', 'attach-dip']);
+    attachment.detach();
+    expect(triggerNamesOf(attachment)).toEqual([]);
   });
 });

@@ -3,8 +3,8 @@
  * of each adapter, and the browsers it supports with what degrades on the oldest of them.
  *
  * The weights are measured by `packages/motion/scripts/size-report.mjs` and committed in `packages/motion/size-report.json`
- * (a node test fails when that file is stale). They are gzipped sizes of what the bundles weigh. The budgets of
- * `.size-limit.mjs` are ceilings, not measures, and are not printed.
+ * (a node test fails when that file is stale). They are gzipped sizes of what the bundles weigh. The lines of
+ * `.size-limit.mjs` measure and limit nothing, and are not printed.
  *
  * The browsers are the oldest releases of browserslist's `defaults` query, the support rule of the package, and the first
  * release of each engine that has a feature the package falls back from. Every version below is cited where it is written.

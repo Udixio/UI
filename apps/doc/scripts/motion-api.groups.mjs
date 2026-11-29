@@ -133,6 +133,7 @@ export const GROUPS = [
           Attachment: null,
           AttachedView: null,
           attachmentsOf: null,
+          triggerNamesOf: null,
           ManualPlayOptions: null,
           Binding: null,
           getBinding: null,
@@ -192,6 +193,16 @@ export const GROUPS = [
         },
       },
       {
+        title: 'Legacy claims (the old model, kept in the core)',
+        symbols: {
+          claimLegacy: null,
+          adoptLegacyClaims: null,
+          ClaimingVerb: null,
+          LegacyPlay: null,
+          LegacyClaimer: null,
+        },
+      },
+      {
         title: 'Scroll measure (@udixio/motion/drivers)',
         symbols: {
           ScrollAxis: null,
@@ -240,9 +251,7 @@ export const GROUPS = [
           HandBackAim: null,
           handBackAim: null,
           claimExternally: null,
-          LegacyPlay: null,
-          claimLegacy: null,
-          ClaimingVerb: null,
+          legacyClaimer: null,
           LEVEL_OF_VERB: null,
           settleClaims: null,
         },

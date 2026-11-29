@@ -225,6 +225,7 @@ describe('the attachments of the engine under the root', () => {
     expect(report.attachments).toEqual([
       {
         element: expect.stringContaining('div'),
+        bound: true,
         triggers: ['hover', 'press'],
         claims: [
           { channel: 'scaleX', level: 5, source: 'hover', top: true },

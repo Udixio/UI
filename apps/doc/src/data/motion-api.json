@@ -6,6 +6,7 @@
       "entry": "@udixio/motion",
       "source": "packages/motion/src/index.ts",
       "exports": [
+        "adoptLegacyClaims",
         "amplitudeOf",
         "applyFrame",
         "applyRestingFrame",
@@ -29,6 +30,7 @@
         "Channel",
         "ClaimEntry",
         "ClaimingVerb",
+        "claimLegacy",
         "ClaimListeners",
         "ClaimRegistry",
         "ClaimSource",
@@ -84,6 +86,7 @@
         "layoutScopeOf",
         "LayoutTracking",
         "LEGACY_ATTRIBUTES",
+        "LegacyClaimer",
         "LegacyPlay",
         "LegacySpec",
         "listedTarget",
@@ -214,6 +217,7 @@
         "Trigger",
         "TriggerBinding",
         "TriggerFacts",
+        "triggerNamesOf",
         "TriggerRuntime",
         "Triggers",
         "UnreadMotion",
@@ -559,7 +563,6 @@
         "channelsOf",
         "CLAIM_LEVELS",
         "claimExternally",
-        "claimLegacy",
         "claimsOf",
         "compareClaims",
         "DEFINED_TRIGGER_FACTS",
@@ -571,6 +574,7 @@
         "EXIT_SPRING",
         "handBackAim",
         "holdKeyframe",
+        "legacyClaimer",
         "LEVEL_OF_VERB",
         "NEUTRAL_AXIS_BASE",
         "onTriggerDefined",
@@ -817,6 +821,7 @@
             "api-Attachment",
             "api-AttachedView",
             "api-attachmentsOf",
+            "api-triggerNamesOf",
             "api-ManualPlayOptions",
             "api-Binding",
             "api-getBinding",
@@ -876,6 +881,16 @@
           ]
         },
         {
+          "title": "Legacy claims (the old model, kept in the core)",
+          "symbols": [
+            "api-claimLegacy",
+            "api-adoptLegacyClaims",
+            "api-ClaimingVerb",
+            "api-LegacyPlay",
+            "api-LegacyClaimer"
+          ]
+        },
+        {
           "title": "Scroll measure (@udixio/motion/drivers)",
           "symbols": [
             "api-ScrollAxis",
@@ -924,9 +939,7 @@
             "api-HandBackAim",
             "api-handBackAim",
             "api-claimExternally",
-            "api-LegacyPlay",
-            "api-claimLegacy",
-            "api-ClaimingVerb",
+            "api-legacyClaimer",
             "api-LEVEL_OF_VERB",
             "api-settleClaims"
           ]
@@ -2071,6 +2084,38 @@
       "examples": [],
       "group": "policy",
       "need": "/motion/loop",
+      "tier": "advanced"
+    },
+    "api-adoptLegacyClaims": {
+      "id": "api-adoptLegacyClaims",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "adoptLegacyClaims",
+      "source": "packages/motion/src/legacy-claims.ts",
+      "kind": "function",
+      "signatures": [
+        "adoptLegacyClaims(take: LegacyClaimer): void"
+      ],
+      "params": [
+        {
+          "name": "take",
+          "type": "LegacyClaimer",
+          "optional": false,
+          "default": null,
+          "description": "The engine's claimer."
+        }
+      ],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Hands the live claims to the engine, once. The engine calls it as it lands, before it provides its functions, so that the registry lists\nevery legacy claim before a claim of the new model can be made under one (spec §5.1). Each live claim is taken in the order it was made;\na claim made afterwards is taken at once. A second call replaces nothing, and development reports it.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
       "tier": "advanced"
     },
     "api-amplitudeOf": {
@@ -3429,13 +3474,13 @@
         "@udixio/motion"
       ],
       "name": "ClaimingVerb",
-      "source": "packages/motion/src/claim-bridge.ts",
+      "source": "packages/motion/src/legacy-claims.ts",
       "kind": "type",
       "signatures": [
         "type ClaimingVerb = 'appear' | 'disappear' | 'emphasize' | 'reveal' | 'scrub' | 'loop'"
       ],
       "type": "'appear' | 'disappear' | 'emphasize' | 'reveal' | 'scrub' | 'loop'",
-      "description": "The verbs that claim (spec §5.1). `layout` is not one of them: it claims nothing, so it has no level here.",
+      "description": "The verbs that claim. `layout` is not one of them.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -3446,10 +3491,10 @@
       "id": "api-claimLegacy",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "claimLegacy",
-      "source": "packages/motion/src/claim-bridge.ts",
+      "source": "packages/motion/src/legacy-claims.ts",
       "kind": "function",
       "signatures": [
         "claimLegacy(element: MotionElement, verb: ClaimingVerb, properties: readonly string[], play?: LegacyPlay): () => void"
@@ -3486,9 +3531,9 @@
       ],
       "returns": {
         "type": "() => void",
-        "description": "The release of the claim: the binding calls it when it plays again or is destroyed."
+        "description": "The release of the claim: the binding calls it when it plays again or is destroyed. It may be called twice."
       },
-      "description": "Claims the properties a legacy binding writes, at the level of its verb (spec §5.1), until its play ends. Nothing is kept when the\nplay ends: the value it leaves inline is the element's own style, which the registry reads when it needs a base (spec §5.2).",
+      "description": "Claims what a legacy binding writes, until the returned release is called or `play.handle` ends. Before the engine has landed the\nclaim waits in the core; afterwards it is made in the registry at once. Nothing is kept when the claim ends (spec §5.2).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -5329,14 +5374,6 @@
           "description": "Registers a built-in trigger: the states and drivers entries call it, so they import none of the engine's modules."
         },
         {
-          "name": "claimLegacy",
-          "type": "typeof claimLegacy",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Claims what a legacy binding writes while it plays (spec §5.1): nothing is claimed before the engine lands."
-        },
-        {
           "name": "settleClaims",
           "type": "typeof settleClaims",
           "optional": false,
@@ -6592,7 +6629,7 @@
         "type": "MotionInspection",
         "description": "A plain report: the policy, each binding, the defined motions, each attachment."
       },
-      "description": "A plain, serialisable report of the motions under `root` (for development): the reduced-motion policy, each binding with\nits element, kind, name, verb and state, the defined motions, and each attachment of the engine with its triggers and claims.\nIt changes nothing on the page.",
+      "description": "A plain, serialisable report of the motions under `root` (for development): the reduced-motion policy, each binding with\nits element, kind, name, verb and state, the defined motions, and each attachment with its triggers, whether the engine has bound it, and its claims.\nIt changes nothing on the page.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -6939,6 +6976,79 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-legacyClaimer": {
+      "id": "api-legacyClaimer",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "legacyClaimer",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "function",
+      "signatures": [
+        "legacyClaimer(element: MotionElement, verb: ClaimingVerb, properties: readonly string[], play: Pick<LegacyPlay, \"name\" | \"animations\">): () => void"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "MotionElement",
+          "optional": false,
+          "default": null,
+          "description": "The element the legacy binding plays on."
+        },
+        {
+          "name": "verb",
+          "type": "ClaimingVerb",
+          "optional": false,
+          "default": null,
+          "description": "The verb of the binding."
+        },
+        {
+          "name": "properties",
+          "type": "readonly string[]",
+          "optional": false,
+          "default": null,
+          "description": "The CSS properties it writes."
+        },
+        {
+          "name": "play",
+          "type": "Pick<LegacyPlay, \"name\" | \"animations\">",
+          "optional": false,
+          "default": null,
+          "description": "The name of its motion, and the animations it runs now."
+        }
+      ],
+      "returns": {
+        "type": "() => void",
+        "description": "The release of the claim."
+      },
+      "description": "The claimer that the engine hands to `adoptLegacyClaims`: a legacy claim is the external claim of its verb, at the level of the verb,\nnamed `legacy:<verb>` for the development reports (spec §5.1).",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-LegacyClaimer": {
+      "id": "api-LegacyClaimer",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "LegacyClaimer",
+      "source": "packages/motion/src/legacy-claims.ts",
+      "kind": "type",
+      "signatures": [
+        "type LegacyClaimer = (element: MotionElement, verb: ClaimingVerb, properties: readonly string[], play: Pick<LegacyPlay, 'name' | 'animations'>,) => () => void"
+      ],
+      "type": "(element: MotionElement, verb: ClaimingVerb, properties: readonly string[], play: Pick<LegacyPlay, 'name' | 'animations'>,) => () => void",
+      "description": "What the engine gives a legacy claim: the claim of a verb in the registry of an element, and its release. The engine's\n`legacyClaimer` is one, and `adoptLegacyClaims` hands it over.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-LegacyPlay": {
       "id": "api-LegacyPlay",
       "package": "@udixio/motion",
@@ -6946,7 +7056,7 @@
         "@udixio/motion"
       ],
       "name": "LegacyPlay",
-      "source": "packages/motion/src/claim-bridge.ts",
+      "source": "packages/motion/src/legacy-claims.ts",
       "kind": "interface",
       "signatures": [
         "interface LegacyPlay"
@@ -6977,7 +7087,7 @@
           "description": "The animations the binding runs now, when it gives them."
         }
       ],
-      "description": "What a legacy play gives its claim (spec §5.1): the name of its motion, the play, and the animations it runs.",
+      "description": "What a legacy play gives its claim (spec §5.1): the name of its motion, its handle, and the animations it runs now.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -8248,7 +8358,7 @@
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "Each attachment the engine has bound under the root: its triggers and its claims. Empty while the engine is not loaded."
+          "description": "Each attachment under the root, bound or not: its triggers and, once the engine has bound it, its claims."
         }
       ],
       "description": "A plain report of the motions under a root, for development.",
@@ -8280,6 +8390,14 @@
           "description": "The element it is on, as a short CSS path."
         },
         {
+          "name": "bound",
+          "type": "boolean",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Whether the engine has bound it: false before the engine has landed, and while its box is marked none."
+        },
+        {
           "name": "triggers",
           "type": "readonly string[]",
           "optional": false,
@@ -8293,10 +8411,10 @@
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "Its claims, one per channel, with their level and whether each is the top: the claims whose owner is this attachment."
+          "description": "Its claims, one per channel, with their level and whether each is the top: the claims whose owner is this attachment. None until it is bound."
         }
       ],
-      "description": "One attachment the engine has bound under the root: its triggers, and its claims per channel.",
+      "description": "One attachment under the root: its triggers, whether the engine has bound it, and its claims per channel.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -16115,6 +16233,38 @@
       ],
       "type": "(name: string,) => { readonly options?: readonly string[] } | undefined",
       "description": "Looks up a defined trigger by name: the options it declared, or undefined when no trigger is defined under the name.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-triggerNamesOf": {
+      "id": "api-triggerNamesOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "triggerNamesOf",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "function",
+      "signatures": [
+        "triggerNamesOf(attachment: Attachment): readonly string[]"
+      ],
+      "params": [
+        {
+          "name": "attachment",
+          "type": "Attachment",
+          "optional": false,
+          "default": null,
+          "description": "The attachment that `attach` returned."
+        }
+      ],
+      "returns": {
+        "type": "readonly string[]",
+        "description": "The names of its triggers."
+      },
+      "description": "The names of the triggers an attachment was asked for, as its description stands after the last `update`: the built-in ones first, in\nthe order of the core's list, then the defined ones in key order. Empty once it is detached. It answers before the engine has landed, and\nit names what was asked, where the engine's view names what it has bound (spec §3.3).",
       "tags": {},
       "examples": [],
       "group": "triggers",

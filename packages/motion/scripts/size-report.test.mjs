@@ -5,10 +5,10 @@ import { ADAPTER_FILES, isStale, measure, reportPath } from './size-report.mjs';
 
 const committedText = readFileSync(reportPath, 'utf8');
 const committed = JSON.parse(committedText);
-const budgets = (await import(new URL('../.size-limit.mjs', import.meta.url))).default;
+const lines = (await import(new URL('../.size-limit.mjs', import.meta.url))).default;
 
-test('size-report.json measures every entry of the budgets, and the motion part of each adapter', () => {
-  assert.deepEqual(Object.keys(committed.entries), budgets.map(({ name }) => name));
+test('size-report.json measures every line of .size-limit.mjs, and the motion part of each adapter', () => {
+  assert.deepEqual(Object.keys(committed.entries), lines.map(({ name }) => name));
   assert.deepEqual(Object.keys(committed.adapters), Object.keys(ADAPTER_FILES));
   for (const bytes of [...Object.values(committed.entries), ...Object.values(committed.adapters)]) {
     assert.ok(Number.isInteger(bytes) && bytes > 0, `${bytes} is not a size in bytes`);

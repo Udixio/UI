@@ -194,7 +194,7 @@ test('built CSS is the static document stylesheet and the package loads without 
   assert.equal(typeof globalThis.document, 'undefined');
 });
 
-test('motion CSS size budget accepts the artifact and rejects an oversized one', async () => {
+test('the motion-css line measures each fragment the stylesheet imports', async () => {
   const { mkdtemp, mkdir, writeFile, symlink, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -212,22 +212,29 @@ test('motion CSS size budget accepts the artifact and rejects an oversized one',
     const artifact = await readFile(new URL('dist/motion.css', root), 'utf8');
     const path = join(dir, 'dist/motion.css');
     const cli = fileURLToPath(new URL('../../node_modules/size-limit/bin.js', root));
-    const run = () => spawnSync(process.execPath, [cli], { cwd: dir, encoding: 'utf8' });
+    const measure = () => {
+      const result = spawnSync(process.execPath, [cli, '--json'], { cwd: dir, encoding: 'utf8' });
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      return JSON.parse(result.stdout)[0].size;
+    };
     for (const name of ['motion-curves.generated.css', 'motion-springs.generated.css']) await writeFile(join(dir, 'dist', name), await readFile(new URL(`dist/${name}`, root)));
     await writeFile(path, artifact);
-    let result = run();
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-    // Verify that the budget includes each imported fragment independently.
+    const whole = measure();
+    // Each imported fragment is in the figure of the stylesheet: a fragment that grows grows the line.
     for (const name of ['motion-curves.generated.css', 'motion-springs.generated.css']) {
       const file = join(dir, 'dist', name);
       const original = await readFile(file, 'utf8');
       await writeFile(file, `${original}\n:root { --oversized: ${randomBytes(4000).toString('hex')}; }\n`);
-      result = run();
-      assert.equal(result.status, 1, `${name}: ${result.stdout}${result.stderr}`);
-      assert.match(result.stdout + result.stderr, /exceeded/i);
+      assert.ok(measure() > whole, `${name} is not in the figure of motion-css`);
       await writeFile(file, original);
     }
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('no line of the size configuration has a limit: size-limit measures every entry and fails none', async () => {
+  const lines = (await import(new URL('.size-limit.mjs', root))).default;
+  assert.ok(lines.length > 0);
+  for (const line of lines) assert.equal('limit' in line, false, `${line.name} has a limit`);
 });
 
 test('policy entry is public in both export maps and internal-policy is gone', () => {
@@ -602,7 +609,7 @@ const ENGINE_VALUES = [
   'playPlan', 'propertyOf', 'readAxisBase', 'reducedPlan', 'setStateTween', 'stateTween', 'toWaapiKeyframes',
   'BUILT_IN_FACTS', 'DEFINED_TRIGGER_FACTS', 'RESERVED_TRIGGER_PREFIXES', 'RESERVED_TRIGGER_WORDS', 'defineTrigger',
   'definedTriggers', 'onTriggerDefined', 'readMotion', 'registerBuiltInTrigger', 'resolveTrigger',
-  'claimExternally', 'claimLegacy', 'LEVEL_OF_VERB', 'settleClaims',
+  'claimExternally', 'legacyClaimer', 'LEVEL_OF_VERB', 'settleClaims',
 ];
 
 test('engine entry point is public in both export maps', () => {
@@ -642,7 +649,7 @@ test('importing the engine entry hands its functions to the main entry, which ex
     assert.ok(name in engine, `the engine entry does not export ${name}`);
     assert.equal(name in main, false, `the main entry still exports ${name}`);
   }
-  for (const name of ['resolveWaapiTiming', 'waapiSupport', 'readKeyframes', 'isMotionFrames', 'readReducedWord']) {
+  for (const name of ['resolveWaapiTiming', 'waapiSupport', 'readKeyframes', 'isMotionFrames', 'readReducedWord', 'claimLegacy', 'adoptLegacyClaims', 'triggerNamesOf']) {
     assert.ok(name in main, `the main entry does not export ${name}`);
   }
 });

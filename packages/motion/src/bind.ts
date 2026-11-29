@@ -13,10 +13,11 @@ import {
   type MotionSource,
   type MotionSpec,
 } from './define-motion.js';
-import { continuousModule, engineModule, loadContinuous, loadText, textModule, type ContinuousApi } from './feature-loader.js';
+import { continuousModule, loadContinuous, loadText, textModule, type ContinuousApi } from './feature-loader.js';
 import type { LayoutTracking } from './layout.js';
 import { flushLayoutAround, layoutEngine, loadLayoutEngine } from './layout-loader.js';
-import { holdInert, OLD_PRESENCE_MARKS, type InertHold } from './presence-state.js';
+import { holdInert, OLD_PRESENCE_MARKS, writePhase, type InertHold } from './presence-state.js';
+import { claimLegacy } from './legacy-claims.js';
 import { reportTaken } from './ignored-report.js';
 import { takenKinds } from './kind-bindings.js';
 import { playedSpec } from './named-motion.js';
@@ -112,6 +113,19 @@ export type BindOptions = {
 /** A spec with keyframes: a layout is bound by `createLayoutBinding` instead. */
 type KeyframedSpec = Exclude<LegacySpec, { verb: 'layout' }>;
 
+/** The phase that each old presence mark stands for: a legacy presence writes both, so that one reader serves both models (spec §3.6). */
+const PHASE_OF_MARK = { entering: 'enter', present: 'rest', exiting: 'exit' } as const;
+
+/**
+ * Writes the old presence mark of a legacy presence, and the phase with it: the two are one state (spec §3.6).
+ * @param host - The element that carries the state of the presence.
+ * @param mark - The old mark: `entering`, `present` or `exiting`.
+ */
+function writeMark(host: Element, mark: keyof typeof PHASE_OF_MARK): void {
+  host.setAttribute('data-motion-presence', mark);
+  writePhase(host, PHASE_OF_MARK[mark]);
+}
+
 /**
  * The legacy claims of the plays of one binding (spec §5.1): a play claims what it writes while it runs, and the claim of the play it
  * replaces ends first, so that a binding holds one claim at a time.
@@ -124,7 +138,7 @@ function legacyClaimOf(target: MotionElement, name: string | undefined) {
   return {
     play(active: Readonly<KeyframedSpec>, next: MotionHandle): MotionHandle {
       current?.();
-      current = engineModule()?.claimLegacy(target, active.verb, inlinePropertiesOf(fieldsOf(active)), { name, handle: next });
+      current = claimLegacy(target, active.verb, inlinePropertiesOf(fieldsOf(active)), { name, handle: next });
       return next;
     },
     release(): void {
@@ -682,7 +696,7 @@ function createRevealBinding(target: MotionElement, spec: Readonly<Extract<Legac
   /** Claims the first frame of a reveal that waits out of view: the claim ends when the reveal plays (spec §5.1). */
   function wait(active: Readonly<KeyframedSpec>): void {
     waiting?.();
-    waiting = engineModule()?.claimLegacy(target, 'reveal', inlinePropertiesOf(fieldsOf(active)), { name });
+    waiting = claimLegacy(target, 'reveal', inlinePropertiesOf(fieldsOf(active)), { name });
   }
 
   function unwait(): void {
@@ -892,7 +906,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
   function track(next: MotionHandle, arriving: boolean): Promise<Outcome> {
     outcome = next.finished.then(result => {
       if (result !== 'finished' || handle !== next) return result;
-      if (arriving) host.setAttribute('data-motion-presence', 'present');
+      if (arriving) writeMark(host, 'present');
       else if (!present) exitHold?.settle();
       return result;
     });
@@ -916,7 +930,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
   function markExiting(restoreFocus?: BindOptions['restoreFocus']) {
     exitHold = holdInert(host, restoreFocus, development);
     present = false;
-    host.setAttribute('data-motion-presence', 'exiting');
+    writeMark(host, 'exiting');
   }
 
   /** Play the presence motion `active`: at once, or in the cascade of its definition when it staggers. */
@@ -936,7 +950,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     present = true;
     releaseInert();
     returnToFlow();
-    host.setAttribute('data-motion-presence', 'entering');
+    writeMark(host, 'entering');
     return track(replace(claim.play(active, playPresence(active, 'enter', 'forward', carry))), true);
   }
 
@@ -947,7 +961,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     returnToFlow();
     const done = track(replace(settledHandle()), false);
     writeFrame(target, active, runtime, enteredFrame(active), true);
-    host.setAttribute('data-motion-presence', 'present');
+    writeMark(host, 'present');
     return done;
   }
 
@@ -998,13 +1012,15 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     unpin?.();
     unpin = undefined;
     writes.release();
-    // An emphasis writes no presence: the mark of the element's presence motion stays. A presence removes its own old mark only: a
+    // An emphasis writes no presence: the mark of the element's presence motion stays. A presence removes its own old mark and phase only: a
     // presence trigger's name, which the author wrote over that mark, stays (spec §5.1).
     if (
       verb !== 'emphasize' &&
       OLD_PRESENCE_MARKS.has(host.getAttribute('data-motion-presence')!)
-    )
+    ) {
       host.removeAttribute('data-motion-presence');
+      writePhase(host, null);
+    }
     releaseInert();
     unregister(target, binding);
     // A pinned element that stays in the page is back in the flow: its neighbours make room again.
@@ -1024,7 +1040,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
       else writeFrame(target, active, runtime, exited);
       markExiting();
     } else if (options.settled ?? host.getAttribute('data-motion-presence') === 'present') {
-      host.setAttribute('data-motion-presence', 'present');
+      writeMark(host, 'present');
     } else if (active.verb === 'disappear') {
       enterAtOnce(active);
     } else {

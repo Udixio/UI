@@ -1,19 +1,22 @@
 // The public entry `@udixio/motion/engine`: the engine of the motion model, which the main entry does not hold. The main
 // entry loads it with `loadEngine`; evaluating it hands `claimsOf` to the main entry through `engineModule()`.
 import { attachedViewsOf, bindAttachment, registerBuiltInTrigger, registerPresenceTrigger } from './attachment.js';
-import { claimLegacy } from './claim-bridge.js';
+import { legacyClaimer } from './claim-bridge.js';
 import { claimsOf, settleClaims } from './claims.js';
 import { provideEngine } from './feature-loader.js';
+import { adoptLegacyClaims } from './legacy-claims.js';
 import { defaultStateTween, setStateTween, stateTween } from './player.js';
 import { presenceTrigger } from './triggers/presence.js';
 import { definedTriggers, onTriggerDefined, resolveTrigger } from './trigger.js';
 
+// The legacy claims made before the engine landed are the registry's from here on: they are taken before the engine's functions are
+// provided, so that the runs that waited for the engine see every one of them (spec §5.1).
+adoptLegacyClaims(legacyClaimer);
 provideEngine({
   claimsOf,
   bindAttachment,
   attachedViewsOf,
   registerBuiltInTrigger,
-  claimLegacy,
   settleClaims,
   definedTriggers,
   onTriggerDefined,
@@ -31,7 +34,7 @@ export {
   handBackAim,
   settleClaims,
 } from './claims.js';
-export { claimExternally, claimLegacy, LEVEL_OF_VERB } from './claim-bridge.js';
+export { claimExternally, legacyClaimer, LEVEL_OF_VERB } from './claim-bridge.js';
 export { holdKeyframe, playPlan, setStateTween, stateTween } from './player.js';
 export { NEUTRAL_AXIS_BASE, parseAxisBase, readAxisBase } from './axis-base.js';
 export { DRIVER_TIMING, EXIT_SPRING, planTiming } from './timing-plan.js';
