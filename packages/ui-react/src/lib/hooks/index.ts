@@ -1,5 +1,6 @@
 export { useMotion } from './useMotion';
-export type { MotionControls, UseMotionOptions, UseMotionReturn } from './useMotion';
+export type { MotionControls, UseMotionOptions, UseMotionReturn, UseMotionTriggers } from './useMotion';
+export type { ManualPlayOptions } from '@udixio/motion';
 export { useMotionValue, useMotionValueSnapshot } from './useMotionValue';
 export type { UseMotionValueReturn } from './useMotionValue';
 export { useMotionGesture } from './useMotionGesture';

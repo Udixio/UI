@@ -18,6 +18,7 @@ import {
   type Binding,
   type BindOptions,
   type DeferredMotion,
+  type ManualPlayOptions,
   type MotionBinding,
   type MotionElement,
   type MotionEndEvent,
@@ -69,12 +70,6 @@ export interface UseMotionTriggers extends Triggers, UseMotionOptions {
   onMotionEnd?: (event: MotionEndEvent) => void;
 }
 
-/** The options of a manual play of an attachment: what happens to its claims at the end. */
-export interface ManualPlayOptions {
-  /** How the play ends: `release` gives its claims back, `keep` holds the last frame. */
-  atEnd?: 'release' | 'keep';
-}
-
 /**
  * The controls of the motions of an element: what `useMotion` returns besides its ref, and what `Motion` gives to its
  * `motionRef`.
@@ -86,7 +81,8 @@ export interface MotionControls {
    * presence. An emphasis replays, a reveal replays from its first frame, a layout compares and moves now, a loop resumes.
    * A scrub follows the scroll and a presence is shown or hidden with `present`: their `play()` plays nothing and returns
    * undefined, reported in development. With a motion (a name, a definition or a spec), it is the manual play of the
-   * element's attachment, which exists when the element has a trigger; it is undefined otherwise.
+   * element's attachment: an element with no trigger is attached by this first call, with no entry, so the handle is returned
+   * (undefined only while the element is not rendered).
    */
   play: (what?: MotionKind | MotionSource, options?: ManualPlayOptions) => MotionHandle | undefined;
   /**
@@ -120,6 +116,15 @@ const sourceKey = (source: MotionSource): string =>
     : 'name' in source
       ? source.name
       : JSON.stringify(source);
+
+/**
+ * The key of the legacy motions of an element: their sources in order, and the shared identity. A change of it binds them again.
+ * @param sources - The motions of the element.
+ * @param shared - The shared identity of the element.
+ * @returns The key.
+ */
+const legacyKeyOf = (sources: readonly MotionSource[], shared: string | undefined): string =>
+  JSON.stringify([sources.map(sourceKey), shared ?? null]);
 
 const isList = (
   source: MotionSource | readonly MotionSource[],
@@ -225,7 +230,8 @@ function listenTo(
  * Render the element while `mounted` is true and put `ref` on it.
  *
  * Its object form takes the triggers instead of the first argument: `useMotion({ presence, hover, press, scroll, triggers,
- * present })`. A change of a trigger prop updates the element, which is not attached again.
+ * present })`. A change of a trigger prop updates the element, which is not attached again; a change of `name` or `shared`
+  * binds the legacy motions again and leaves the attachment as it is.
  *
  * @example
  * ```tsx
@@ -334,14 +340,16 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
   const hydratedAtFirstRender = useRef(hydrated).current;
   const pastFirstCommit = useRef(false);
   const sources = motionsOf(name);
-  // A change of the shared identity is a change of the binding, as a change of a source is.
-  const key = JSON.stringify([sources.map(sourceKey), shared ?? null]);
+  // A change of the shared identity is a change of the legacy motions, as a change of a source is.
+  const key = legacyKeyOf(sources, shared);
   const latest = useRef({ sources, present, settled, shared, paused, restoreFocus, options });
   latest.current = { sources, present, settled, shared, paused, restoreFocus, options };
+  // The legacy motions of the element, and the element and key they are bound with.
   const deferred = useRef<DeferredMotion[]>([]);
   const bound = useRef<{ element: MotionElement; key: string } | null>(null);
   // The element as the last ref callback left it, read by the layout effects; cleared when the element detaches.
   const live = useRef<MotionElement | null>(null);
+  // The attachment of the element: made when the ref receives the element, detached when it is released, and by nothing else.
   const attached = useRef<Attachment | undefined>(undefined);
   const enterOnAttach = useRef<boolean | undefined>(undefined);
 
@@ -354,49 +362,65 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
   }
   const mounted = present || leaving;
 
+  /** Binds the legacy motions on the element: one of each kind, and the loop paused while the author holds it. */
+  const bindLegacy = useCallback((element: MotionElement, settledNow: boolean) => {
+    const current = latest.current;
+    // One motion of each kind, the first listed: the core leaves the others unbound.
+    const motions = motionsWhenDefined(element, current.sources, {
+      present: current.present,
+      settled: settledNow,
+      shared: current.shared,
+      restoreFocus: current.restoreFocus,
+      ...(current.paused && { paused: true }),
+      // In development the core reports a misspelt name, an invalid spec, an exit that holds focus, two motions of one kind.
+      ...(isMotionDevelopment() && { development: true }),
+    });
+    deferred.current = motions;
+    bound.current = { element, key: legacyKeyOf(current.sources, current.shared) };
+    // A loop bound while the author holds it starts paused.
+    if (current.paused) bindingOf(motions, 'loop')?.pause();
+  }, []);
+
+  /** Destroys the legacy motions of the element. */
+  const unbindLegacy = useCallback(() => {
+    deferred.current.forEach((motion) => motion.destroy());
+    deferred.current = [];
+    bound.current = null;
+  }, []);
+
+  /** Attaches the element with the triggers the latest render gives it; `entering` says whether a present element enters. */
+  const attachTo = useCallback(
+    (element: MotionElement, entering: boolean | undefined): Attachment =>
+      attach(element, {
+        ...triggersOf(latest.current.options, entering),
+        present: latest.current.present,
+      }),
+    [],
+  );
+
   const ref = useCallback(
     (element: T | null) => {
       if (!element) return;
-      const sourceChanged =
-        bound.current?.element === element && bound.current.key !== key;
       const current = latest.current;
+      // Hydrated content is in place: it attaches without an entry, unless `settled` says otherwise.
       const settledNow =
-        current.settled ??
-        (sourceChanged || (hydratedAtFirstRender && !pastFirstCommit.current));
-      // One motion of each kind, the first listed: the core leaves the others unbound.
-      const motions = motionsWhenDefined(element, current.sources, {
-        present: current.present,
-        settled: settledNow,
-        shared: current.shared,
-        restoreFocus: current.restoreFocus,
-        ...(current.paused && { paused: true }),
-        // In development the core reports a misspelt name, an invalid spec, an exit that holds focus, two motions of one kind.
-        ...(isMotionDevelopment() && { development: true }),
-      });
-      deferred.current = motions;
-      bound.current = { element, key };
-      live.current = element;
-      // A loop bound while the author holds it starts paused.
-      if (current.paused) bindingOf(motions, 'loop')?.pause();
-      // The triggers are attached once here: a change of one of them is an update, read at each commit.
+        current.settled ?? (hydratedAtFirstRender && !pastFirstCommit.current);
       enterOnAttach.current = settledNow ? false : undefined;
+      bindLegacy(element, settledNow);
+      live.current = element;
       attached.current = hasTriggers(current.options)
-        ? attach(element, {
-            ...triggersOf(current.options, enterOnAttach.current),
-            present: current.present,
-          })
+        ? attachTo(element, enterOnAttach.current)
         : undefined;
       const stopListening = listenTo(element, () => latest.current.options);
       return () => {
-        motions.forEach((motion) => motion.destroy());
-        if (deferred.current === motions) deferred.current = [];
+        unbindLegacy();
         attached.current?.detach();
         attached.current = undefined;
         live.current = null;
         stopListening();
       };
     },
-    [key, hydratedAtFirstRender],
+    [attachTo, bindLegacy, unbindLegacy, hydratedAtFirstRender],
   );
 
   // A microtask, not a plain assignment: StrictMode's immediate detach and re-attach of the ref
@@ -407,18 +431,25 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
     });
   }, []);
 
-  // Each commit gives the attachment its triggers: a trigger whose value changed is attached again by `update`, the others are
-  // kept. A trigger added after the element is attached attaches it now.
+  // A change of the name or of the shared identity binds the legacy motions again, on the element the ref holds. It is an effect of
+  // its own: the attachment is not touched, so a hover or an exit in progress goes on. The new motions plays no entry, as a change of
+  // name never did.
+  useLayoutEffect(() => {
+    const element = live.current;
+    if (element === null || bound.current?.key === key) return;
+    unbindLegacy();
+    bindLegacy(element, latest.current.settled ?? true);
+  }, [key, bindLegacy, unbindLegacy]);
+
+  // Each commit gives the attachment its triggers: a trigger whose value changed is attached again by `update`, the others are kept.
+  // An element that has no trigger yet gets its first one here, with no entry: it was painted before.
   useLayoutEffect(() => {
     const element = live.current;
     if (element === null) return;
     if (attached.current !== undefined) {
       attached.current.update(triggersOf(latest.current.options, enterOnAttach.current));
     } else if (hasTriggers(latest.current.options)) {
-      attached.current = attach(element, {
-        ...triggersOf(latest.current.options, enterOnAttach.current),
-        present: latest.current.present,
-      });
+      attached.current = attachTo(element, false);
     }
   });
 
@@ -483,9 +514,12 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
   const play = useCallback(
     (what?: MotionKind | MotionSource, playOptions?: ManualPlayOptions): MotionHandle | undefined => {
       if (what === undefined || isKind(what)) return playListed(deferred.current, what);
+      // A manual play on an element with no trigger attaches it, with no entry, on this first call: its handle is the attachment's.
+      const element = live.current;
+      if (attached.current === undefined && element !== null) attached.current = attachTo(element, false);
       return attached.current?.play(what, playOptions);
     },
-    [],
+    [attachTo],
   );
 
   const getBinding = useCallback(
