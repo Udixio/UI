@@ -4,6 +4,8 @@ import dts from 'vite-plugin-dts';
 import * as path from 'path';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { playwright } from '@vitest/browser-playwright';
+import type { Page, Route } from 'playwright';
+import type { BrowserCommand } from 'vitest/node';
 
 const browsers = (process.env.MOTION_BROWSERS ?? 'chromium,firefox,webkit')
   .split(',')
@@ -12,7 +14,8 @@ const browsers = (process.env.MOTION_BROWSERS ?? 'chromium,firefox,webkit')
 // The development checks (`__MOTION_CHECKS__`, see src/build-flags.d.ts). The default build keeps them behind the test that
 // reads `process`, which a plain page does not have. The `development` build (`vite build --mode development`) sets them on and
 // goes to dist/development, which the `development` export condition of the publish map names.
-const CHECKS = "(typeof process === 'object' && process.env.NODE_ENV !== 'production')";
+const CHECKS =
+  "(typeof process === 'object' && process.env.NODE_ENV !== 'production')";
 
 /**
  * Empties what this build writes before it writes: the default build empties dist except dist/development, and the development
@@ -31,13 +34,68 @@ function keepOwnOutput(development: boolean) {
       const dist = path.join(import.meta.dirname, 'dist');
       if (!existsSync(dist)) return;
       if (development) {
-        rmSync(path.join(dist, 'development'), { recursive: true, force: true });
+        rmSync(path.join(dist, 'development'), {
+          recursive: true,
+          force: true,
+        });
         return;
       }
       for (const name of readdirSync(dist))
-        if (name !== 'development') rmSync(path.join(dist, name), { recursive: true, force: true });
+        if (name !== 'development')
+          rmSync(path.join(dist, name), { recursive: true, force: true });
     },
   };
+}
+
+/** The routes that fail the loads of a module in the browser specs, by pattern: see src/test-utils/module-loads.ts. */
+interface WatchedLoads {
+  readonly url: RegExp;
+  readonly handler: (route: Route) => Promise<void>;
+  requests: number;
+  failing: number;
+}
+
+/**
+ * The browser commands that fail the loads of a module: a dynamic import is a request to the dev server, and the route aborts the
+ * first requests that match a pattern (or all of them), as a lost network does, and lets the others through.
+ */
+function moduleLoadCommands() {
+  const watched = new Map<string, WatchedLoads>();
+  const stop = async (page: Page, pattern: string) => {
+    const watch = watched.get(pattern);
+    if (watch === undefined) return;
+    watched.delete(pattern);
+    await page.unroute(watch.url, watch.handler);
+  };
+  const watchModuleLoads: BrowserCommand<
+    [pattern: string, failFirst: number | 'all']
+  > = async ({ page }, pattern, failFirst) => {
+    await stop(page, pattern);
+    const url = new RegExp(pattern);
+    const watch: WatchedLoads = {
+      url,
+      requests: 0,
+      failing: failFirst === 'all' ? Infinity : failFirst,
+      handler: async (route) => {
+        watch.requests += 1;
+        if (watch.failing > 0) {
+          watch.failing -= 1;
+          await route.abort();
+        } else await route.fallback();
+      },
+    };
+    watched.set(pattern, watch);
+    await page.route(url, watch.handler);
+  };
+  const moduleLoadRequests: BrowserCommand<[pattern: string]> = (
+    _context,
+    pattern,
+  ) => watched.get(pattern)?.requests ?? 0;
+  const restoreModuleLoads: BrowserCommand<[pattern: string]> = (
+    { page },
+    pattern,
+  ) => stop(page, pattern);
+  return { watchModuleLoads, moduleLoadRequests, restoreModuleLoads };
 }
 
 export default defineConfig(({ mode }) => {
@@ -91,7 +149,8 @@ export default defineConfig(({ mode }) => {
           'testing/index': 'src/testing/index.ts',
         },
         name: '@udixio/motion',
-        fileName: (format, entryName) => `${entryName}.${format === 'cjs' ? 'cjs' : 'js'}`,
+        fileName: (format, entryName) =>
+          `${entryName}.${format === 'cjs' ? 'cjs' : 'js'}`,
         formats: ['es' as const, 'cjs' as const],
       },
       rollupOptions: {
@@ -117,12 +176,16 @@ export default defineConfig(({ mode }) => {
           test: {
             name: 'browser',
             include: ['src/**/*.browser.spec.ts'],
-            setupFiles: ['scripts/vitest-browser-setup.mjs', 'scripts/vitest-checks-setup.mjs'],
+            setupFiles: [
+              'scripts/vitest-browser-setup.mjs',
+              'scripts/vitest-checks-setup.mjs',
+            ],
             browser: {
               enabled: true,
               provider: playwright(),
               headless: true,
               instances: browsers.map((browser) => ({ browser })),
+              commands: moduleLoadCommands(),
             },
           },
         },

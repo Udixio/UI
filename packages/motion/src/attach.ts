@@ -7,10 +7,12 @@ import type { MotionElement, MotionHandle } from './contract.js';
 import type { MotionReading, MotionSource } from './define-motion.js';
 import { isMotionDevelopment } from './development.js';
 import {
+  driversModule,
   engineModule,
   loadDrivers,
   loadEngine,
   loadStates,
+  statesModule,
   type EngineApi,
 } from './feature-loader.js';
 import { holdAbsent, type InertHold } from './presence-state.js';
@@ -221,12 +223,6 @@ const pending: Array<{ readonly made: Made; readonly owner: Attachment }> = [];
 /** The load of the engine, started by the first attachment made before it landed. */
 let engineLoad: Promise<void> | undefined;
 
-/** The load of the states entry, started by the first attachment that holds a hover or a press. */
-let statesLoad: Promise<void> | undefined;
-
-/** The load of the drivers entry, started by the first attachment that holds a scroll. */
-let driversLoad: Promise<void> | undefined;
-
 /**
  * Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the
  * states entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands
@@ -260,9 +256,13 @@ export function attach(
       };
       // The engine checks the new values first: when it throws, the description is left as it was.
       made.bound?.update(description);
+      const before = made.description;
       made.description = description;
-      if (usesStates(description)) awaitStates();
-      if (usesDrivers(description)) awaitDrivers();
+      // An entry is asked for when an update adds a trigger that needs it: an update that keeps the trigger asks for nothing.
+      if (usesStates(description) && !usesStates(before))
+        awaitEntry('states', statesModule, loadStates);
+      if (usesDrivers(description) && !usesDrivers(before))
+        awaitEntry('drivers', driversModule, loadDrivers);
       releaseAbsentWhenShown(made);
     },
     setPresent(present) {
@@ -299,8 +299,8 @@ export function attach(
     },
   };
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
-  if (usesStates(what)) awaitStates();
-  if (usesDrivers(what)) awaitDrivers();
+  if (usesStates(what)) awaitEntry('states', statesModule, loadStates);
+  if (usesDrivers(what)) awaitEntry('drivers', driversModule, loadDrivers);
   const engine = engineModule();
   if (engine === undefined) {
     // Absent before the engine lands: its phase and `inert` are set now, and its exit's last keyframe when the engine binds (spec §3.7).
@@ -458,18 +458,6 @@ function usesStates(what: Attached): boolean {
   return what.hover !== undefined || what.press !== undefined;
 }
 
-/** Starts the load of the states entry, once: a failed load is reported in development, and the next attachment tries again. */
-function awaitStates(): void {
-  statesLoad ??= loadStates().then(undefined, (error: unknown) => {
-    statesLoad = undefined;
-    if (isMotionDevelopment())
-      console.warn(
-        '[@udixio/motion] The states entry did not load: the hovers and presses attached stay at rest, and the next attach tries again.',
-        error,
-      );
-  });
-}
-
 /**
  * Whether an attachment holds a trigger that the drivers entry binds: a scroll.
  * @param what - The triggers of the attachment.
@@ -479,13 +467,29 @@ function usesDrivers(what: Attached): boolean {
   return what.scroll !== undefined;
 }
 
-/** Starts the load of the drivers entry, once: a failed load is reported in development, and the next attachment tries again. */
-function awaitDrivers(): void {
-  driversLoad ??= loadDrivers().then(undefined, (error: unknown) => {
-    driversLoad = undefined;
-    if (isMotionDevelopment())
+/** The loads in flight of the entries that bind with the engine, by name: an entry loads once, and a failed load is forgotten. */
+const entryLoads: Partial<Record<'states' | 'drivers', Promise<void>>> = {};
+
+/**
+ * Starts the load of an entry that binds with the engine. The entry loads after the engine: when the engine is what failed,
+ * `awaitEngine` reports it and this says nothing; when the entry failed, the warning names it. A failed load is forgotten, so the
+ * next attachment that needs the entry tries again.
+ * @param name - The name of the entry, for the warning.
+ * @param defined - Whether the entry has evaluated.
+ * @param load - Loads the entry.
+ */
+function awaitEntry(
+  name: 'states' | 'drivers',
+  defined: () => unknown,
+  load: () => Promise<void>,
+): void {
+  if (defined() !== undefined || entryLoads[name] !== undefined) return;
+  if (engineModule() === undefined) awaitEngine();
+  entryLoads[name] = load().then(undefined, (error: unknown) => {
+    entryLoads[name] = undefined;
+    if (engineModule() !== undefined && isMotionDevelopment())
       console.warn(
-        '[@udixio/motion] The drivers entry did not load: the scrolls attached stay at rest, and the next attach tries again.',
+        `[@udixio/motion] The ${name} entry did not load: the triggers it binds stay at rest, and the next attach tries again.`,
         error,
       );
   });

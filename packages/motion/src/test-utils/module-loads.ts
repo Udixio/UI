@@ -1,0 +1,39 @@
+import { commands } from 'vitest/browser';
+
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    watchModuleLoads(pattern: string, failFirst: number | 'all'): Promise<void>;
+    moduleLoadRequests(pattern: string): Promise<number>;
+    restoreModuleLoads(pattern: string): Promise<void>;
+  }
+}
+
+/**
+ * Watches the requests of the page for a module whose URL matches `pattern` (a regular expression source): the first `failFirst` of
+ * them fail, as a lost network fails them ('all': each of them), and the others load. The watch stays on until it is restored.
+ * @param pattern - The regular expression source the URL of the module matches.
+ * @param failFirst - How many requests fail, or 'all'.
+ */
+export function watchLoads(
+  pattern: string,
+  failFirst: number | 'all',
+): Promise<void> {
+  return commands.watchModuleLoads(pattern, failFirst);
+}
+
+/**
+ * The requests the page has made for a watched module, failed or not.
+ * @param pattern - The pattern the module was watched with.
+ * @returns The number of requests.
+ */
+export function loadRequests(pattern: string): Promise<number> {
+  return commands.moduleLoadRequests(pattern);
+}
+
+/**
+ * Stops watching a module: its requests load again.
+ * @param pattern - The pattern the module was watched with.
+ */
+export function restoreLoads(pattern: string): Promise<void> {
+  return commands.restoreModuleLoads(pattern);
+}

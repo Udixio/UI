@@ -1,29 +1,19 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { attach, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
-import { statesModule } from './feature-loader.js';
+import { engineModule, statesModule } from './feature-loader.js';
+import {
+  loadRequests,
+  restoreLoads,
+  watchLoads,
+} from './test-utils/module-loads.js';
 
-// This file runs with the states entry cold: nothing here imports it, and its tests run in order. The load of the entry
-// is failed once, at the loader, as split-load-failure.browser.spec.ts fails the text module (the network is outside the
-// repository). The first test checks that an attachment with a hover starts that load at once, and that a failed load
-// leaves the element at rest and is reported once. The second checks that a later attachment tries again, and that the
-// entry is loaded when it lands.
-const loads = vi.hoisted(() => ({ started: 0, failNext: true }));
-
-vi.mock('./feature-loader.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./feature-loader.js')>();
-  return {
-    ...actual,
-    loadStates: () => {
-      loads.started += 1;
-      if (loads.failNext) {
-        loads.failNext = false;
-        return Promise.reject(new Error('the states entry failed to load'));
-      }
-      return actual.loadStates();
-    },
-  };
-});
+// The engine and the states entry are cold in this file: nothing here imports them, and the tests run in order, the last one
+// loading the entry. The loads are requests the page makes to the dev server, so the browser fails them, as a lost network
+// does (src/test-utils/module-loads.ts): each test sets the failures it needs, and restores the watch after it. A load starts
+// in the call that asks for it, and the requests show a few frames later.
+const STATES = 'state-entry';
+const ENGINE = 'engine-entry';
 
 defineMotion('cold-states-lift', { keyframes: { scale: 1.04 } });
 
@@ -33,10 +23,18 @@ let attachments: Attachment[];
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
+/** Frames, `count` of them. */
+async function frames(count: number): Promise<void> {
+  for (let i = 0; i < count; i++) await nextFrame();
+}
+
 /** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
+async function until(
+  done: () => boolean | Promise<boolean>,
+  cap = 240,
+): Promise<boolean> {
+  for (let i = 0; i < cap && !(await done()); i++) await nextFrame();
+  return await done();
 }
 
 /** A new element in the page. */
@@ -52,38 +50,96 @@ beforeEach(() => {
   attachments = [];
 });
 
-afterEach(() => {
+afterEach(async () => {
   for (const attachment of attachments) attachment.detach();
   root.remove();
+  await restoreLoads(STATES);
+  await restoreLoads(ENGINE);
   vi.restoreAllMocks();
 });
 
-it('[States 1] a hover starts the load of the states entry as it is attached; a failed load leaves the element at rest, reported once', async () => {
+it('[States 1] an engine that fails to load is the one reported: the states entry is not requested, and says nothing', async () => {
+  expect(engineModule()).toBeUndefined();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await watchLoads(ENGINE, 1);
+
+  attachments.push(attach(element(), { hover: 'cold-states-lift' }));
+
+  expect(await until(() => warn.mock.calls.length > 0, 20)).toBe(true);
+  await frames(5);
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(String(warn.mock.calls[0]?.[0])).toContain('engine');
+  expect(String(warn.mock.calls[0]?.[0])).not.toContain('states');
+  expect(await loadRequests(STATES)).toBe(0);
+  expect(statesModule()).toBeUndefined();
+});
+
+it('[States 2] a failed load of the states entry is reported once, naming it, and leaves the element at rest', async () => {
   expect(statesModule()).toBeUndefined();
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await watchLoads(STATES, 1);
   const el = element();
   const before = el.getAttributeNames();
 
   attachments.push(attach(el, { hover: 'cold-states-lift' }));
 
-  // The load is started by the call itself, not by a later frame.
-  expect(loads.started).toBe(1);
   expect(await until(() => warn.mock.calls.length > 0, 20)).toBe(true);
+  await frames(5);
+  expect(await loadRequests(STATES)).toBe(1);
   expect(warn).toHaveBeenCalledTimes(1);
+  expect(String(warn.mock.calls[0]?.[0])).toContain('states entry');
   expect(statesModule()).toBeUndefined();
   expect(el.getAttributeNames()).toEqual(before);
   expect(el.getAttribute('style')).toBeNull();
   expect(el.getAnimations()).toHaveLength(0);
 });
 
-it('[States 2] a later attachment tries the load again, and the entry is loaded when it lands', async () => {
+it('[States 3] a hover or a press that an update adds starts the load, a press attached alone too; an update that keeps the trigger asks for nothing', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const started = loads.started;
+  await watchLoads(STATES, 'all');
+  const attachment = attach(element(), {});
+  attachments.push(attachment);
+  attachment.update({});
+  await frames(10);
+  expect(await loadRequests(STATES)).toBe(0);
+
+  attachment.update({ hover: 'cold-states-lift' });
+  expect(await until(async () => (await loadRequests(STATES)) === 1, 20)).toBe(
+    true,
+  );
+  expect(await until(() => warn.mock.calls.length === 1, 20)).toBe(true);
+  attachment.update({ hover: 'cold-states-lift' });
+  await frames(10);
+  expect(await loadRequests(STATES)).toBe(1);
+
+  attachments.push(attach(element(), { press: 'cold-states-lift' }));
+  expect(await until(async () => (await loadRequests(STATES)) === 2, 20)).toBe(
+    true,
+  );
+  expect(await until(() => warn.mock.calls.length === 2, 20)).toBe(true);
+
+  const pressed = attach(element(), {});
+  attachments.push(pressed);
+  pressed.update({ press: 'cold-states-lift' });
+  expect(await until(async () => (await loadRequests(STATES)) === 3, 20)).toBe(
+    true,
+  );
+  expect(statesModule()).toBeUndefined();
+});
+
+it('[States 4] a later attach tries the load again, and once the entry is loaded the engine is too', async () => {
+  expect(statesModule()).toBeUndefined();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await watchLoads(STATES, 1);
 
   attachments.push(attach(element(), { hover: 'cold-states-lift' }));
+  expect(await until(() => warn.mock.calls.length === 1, 20)).toBe(true);
+  expect(statesModule()).toBeUndefined();
 
-  expect(loads.started).toBe(started + 1);
+  attachments.push(attach(element(), { hover: 'cold-states-lift' }));
   expect(await until(() => statesModule() !== undefined)).toBe(true);
-  expect(warn).not.toHaveBeenCalled();
+  expect(await loadRequests(STATES)).toBe(2);
+  expect(warn).toHaveBeenCalledTimes(1);
   expect(typeof statesModule()?.press).toBe('function');
+  expect(engineModule()).toBeDefined();
 });
