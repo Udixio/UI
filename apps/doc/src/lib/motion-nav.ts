@@ -181,6 +181,18 @@ export const MOTION_NEEDS: MotionNeed[] = [
     scene: 'emphasis',
   },
   {
+    slug: 'hover-press',
+    label: 'Hover and press',
+    need: 'Respond to hover and press',
+    section: 'Triggers',
+    href: '/motion/hover-press',
+    perFramework: true,
+    tabs: ['guide'],
+    hints: ['defineMotion'],
+    summary: 'A motion while the pointer is over an element, and another while it is pressed: each plays when its state starts, and gives back when it ends.',
+    related: ['emphasis', 'presence', 'accessibility'],
+  },
+  {
     slug: 'reveal',
     label: 'In view',
     need: 'Reveal on scroll',

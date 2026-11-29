@@ -53,6 +53,8 @@ test('featureTabs reads the data, and defaultTab is its first tab', () => {
   assert.deepEqual(featureTabs('presence'), ['guide', 'examples']);
   assert.deepEqual(featureTabs('layout'), ['guide', 'examples']);
   assert.deepEqual(featureTabs('emphasis'), ['guide']);
+  assert.deepEqual(featureTabs('hover-press'), ['guide']);
+  assert.equal(defaultTab('hover-press'), 'guide');
   assert.deepEqual(featureTabs('getting-started'), []);
   assert.equal(defaultTab('presence'), 'guide');
   assert.equal(defaultTab('getting-started'), undefined);
@@ -166,6 +168,7 @@ test('motionPagePaths lists every reading once', () => {
   for (const path of [
     '/motion/presence/guide',
     '/motion/presence/examples',
+    '/motion/hover-press/guide',
     '/motion/recipes/dialog',
     '/motion/getting-started',
   ]) {
@@ -258,6 +261,7 @@ test('the neutral motion pages are the six of the spec', () => {
 test('motionUrl gives the reading of a page, and the default tab of a feature', () => {
   assert.equal(motionUrl('glossary'), '/motion/glossary');
   assert.equal(motionUrl('presence'), '/react/motion/presence/guide');
+  assert.equal(motionUrl('hover-press'), '/react/motion/hover-press/guide');
   assert.equal(
     motionUrl('presence', 'svelte', 'examples'),
     '/svelte/motion/presence/examples',

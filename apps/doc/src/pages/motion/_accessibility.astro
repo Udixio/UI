@@ -133,6 +133,61 @@ import { glossaryHref } from '@/lib/motion-glossary';
     ]}
   />
 
+  <h2 id="the-reduced-form-of-each-trigger">The reduced form of each trigger</h2>
+  <p>
+    Each trigger has a default reduced form, which a motion can replace with its own <code>reduced</code>: the override applies
+    under any trigger.
+  </p>
+  <div class="not-prose my-6 overflow-x-auto rounded-2xl bg-surface-container-low">
+    <table class="w-full border-collapse text-left">
+      <caption class="sr-only">The reduced form of each trigger, and what the element shows under it</caption>
+      <thead>
+        <tr class="text-label-large text-on-surface-variant">
+          <th scope="col" class="px-4 py-3 font-normal">Trigger</th>
+          <th scope="col" class="px-4 py-3 font-normal">Under reduced motion</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="border-t border-outline-variant align-top">
+          <th scope="row" class="px-4 py-3 text-left font-normal">
+            <code class="font-mono text-body-medium text-on-surface">presence</code>
+          </th>
+          <td class="px-4 py-3 text-body-medium text-on-surface-variant">
+            A fade of its opacity, on the default effects spring. Nothing else moves.
+          </td>
+        </tr>
+        <tr class="border-t border-outline-variant align-top">
+          <th scope="row" class="px-4 py-3 text-left font-normal">
+            <code class="font-mono text-body-medium text-on-surface">hover</code>
+          </th>
+          <td class="px-4 py-3 text-body-medium text-on-surface-variant">
+            The end frame at once, held while the pointer is over the element, and given back at once when it leaves.
+          </td>
+        </tr>
+        <tr class="border-t border-outline-variant align-top">
+          <th scope="row" class="px-4 py-3 text-left font-normal">
+            <code class="font-mono text-body-medium text-on-surface">press</code>
+          </th>
+          <td class="px-4 py-3 text-body-medium text-on-surface-variant">
+            The end frame at once, held while the element is pressed, and given back at once when it is released.
+          </td>
+        </tr>
+        <tr class="border-t border-outline-variant align-top">
+          <th scope="row" class="px-4 py-3 text-left font-normal">
+            <code class="font-mono text-body-medium text-on-surface">scroll</code>
+          </th>
+          <td class="px-4 py-3 text-body-medium text-on-surface-variant">Nothing: the element stays where it is.</td>
+        </tr>
+        <tr class="border-t border-outline-variant align-top">
+          <th scope="row" class="px-4 py-3 text-left font-normal">A trigger of your own</th>
+          <td class="px-4 py-3 text-body-medium text-on-surface-variant">
+            Its kind decides: an event does not move, a state shows its end frame, a driver does not move.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
   <h2 id="good-to-know">Good to know</h2>
   <GoodToKnow>
     <Fact label="Timing">

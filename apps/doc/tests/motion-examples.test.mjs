@@ -67,6 +67,20 @@ test('Loop: the equalizer beats every 800, 1100 and 1400 ms, from one definition
   }
 });
 
+test('Hover and press: one attribute per trigger in HTML, the hover and press props in React, and no verb', () => {
+  const html = 'examples/html/motion-hover-press.html';
+  const react = 'examples/react/motion-hover-press.tsx';
+  assert.match(read(html), /data-motion-hover="lift"/);
+  assert.match(read(html), /data-motion-press="dip"/);
+  assert.match(read(react), /\bhover="lift"/);
+  assert.match(read(react), /\bpress="dip"/);
+  assert.doesNotMatch(read(html) + read(react), /verb:|data-motion="/);
+  const page = read('pages/motion/_hover-press.astro');
+  assert.match(page, /MotionUsage name="motion-hover-press"/);
+  assert.equal(page.match(/Arrives with step 5\/8\./g)?.length, 2, 'Angular and Svelte read the same sentence');
+  assert.doesNotMatch(read('components/motion/root/define-sample.ts'), /verb/, 'the home sample has no verb');
+});
+
 test('Values and Sequences: every live example sits beside its code (split), and its code fits the column', () => {
   for (const page of ['values', 'sequences']) {
     const source = read(`pages/motion/_${page}.astro`);

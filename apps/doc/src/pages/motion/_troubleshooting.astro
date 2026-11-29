@@ -248,6 +248,21 @@ import MotionUsage from '@/components/motion/MotionUsage.astro';
     For content that stays in the DOM, such as an accordion's answers, see the <DocLink href="/motion/recipes/accordion">accordion recipe</DocLink>.
   </p>
 
+  <h2 id="entry-jumps-back">My entry jumps back when it ends</h2>
+  <p>
+    <strong>Cause.</strong> An entry ends on its last keyframe, and then the element shows what its stylesheet says. If the two
+    differ, the element jumps to the stylesheet's value. The two writings end differently. A presence written with
+    <code>data-motion-presence</code> releases its entry: the animation is removed and nothing is left of it. A legacy motion
+    written with <code>data-motion</code> gives back only the neutral values (opacity 1, no translation, scale 1, no rotation),
+    and keeps any other value inline.
+  </p>
+  <p><strong>Fix.</strong></p>
+  <ul>
+    <li>Make the last keyframe the value the element rests at: the same <code>opacity</code>, <code>y</code> or <code>scale</code> as its class.</li>
+    <li>Or write the value of the last keyframe in the stylesheet, so that the two agree.</li>
+    <li>Check which writing the element has: a name in <code>data-motion-presence</code>, or <code>data-motion</code>.</li>
+  </ul>
+
   <h2 id="focus-lost">Focus is lost when an element leaves</h2>
   <p>
     <strong>Cause.</strong> An exit makes the element <code>inert</code>, and the browser then drops the focus that was inside

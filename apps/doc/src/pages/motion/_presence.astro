@@ -30,6 +30,18 @@ defineMotion('toast', {
     { opacity: 1, y: 0, scale: 1 },
   ],
 });`;
+const exitHtml = `<!-- The card rises in, and fades out when it leaves. -->
+<li data-motion-presence="rise" data-motion-presence-exit="fade">
+  …
+</li>`;
+
+const exitReact = `<Motion
+  as="li"
+  presence={{ enter: 'rise', exit: 'fade' }}
+  present={open}
+>
+  …
+</Motion>`;
 ---
 <MotionPage
   slug="presence"
@@ -178,6 +190,24 @@ defineMotion('toast', {
   <p>
     To make the elements that enter together follow one another, or to close the gap when one leaves, see
     <DocLink href="/motion/lists">Lists</DocLink>. To show a text word by word, see <DocLink href="/motion/text">Text</DocLink>.
+  </p>
+
+  <h2 id="an-exit-written-apart">An exit written apart (HTML and React for now)</h2>
+  <p>
+    An exit is the entry backward by default. Written apart, it names its own motion, and plays that motion forward, from the
+    element's current values when the motion has one keyframe. It keeps its own delay. An exit that is the entry backward takes
+    no delay: the element is <code>inert</code> from the start of its exit.
+  </p>
+  <ForFramework>
+    <Fragment slot="html"><Code data-code={exitHtml} data-language="html" /></Fragment>
+    <Fragment slot="react"><Code data-code={exitReact} data-language="tsx" /></Fragment>
+    <p slot="angular">Arrives with step 5/8.</p>
+    <p slot="svelte">Arrives with step 5/8.</p>
+  </ForFramework>
+  <p>
+    While it is in a presence, the element writes its phase to <code>data-motion-phase</code>: <code>enter</code>,
+    <code>rest</code> or <code>exit</code>. A legacy presence keeps its own marks in <code>data-motion-presence</code>
+    (<code>entering</code>, <code>present</code>, <code>exiting</code>): each writing has its own mark.
   </p>
 
   <h2 id="options">Options</h2>

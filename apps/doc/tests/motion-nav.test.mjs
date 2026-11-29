@@ -16,7 +16,17 @@ test('the side panel has ten sections in the order of the menu', () => {
         ['Overview', 'Getting started', 'How it works', 'Choosing an API'],
       ],
       ['Motions', ['Presets']],
-      ['Triggers', ['Presence', 'On change', 'In view', 'Scroll', 'Loop']],
+      [
+        'Triggers',
+        [
+          'Presence',
+          'On change',
+          'Hover and press',
+          'In view',
+          'Scroll',
+          'Loop',
+        ],
+      ],
       ['Targets', ['Lists', 'Text', 'SVG', 'Shared elements', 'Layout']],
       ['Control', ['Sequences']],
       ['Tools', ['Animate now', 'Values']],
@@ -42,7 +52,6 @@ test('no page of the menu is a page that does not exist yet', () => {
   for (const absent of [
     'Write your own',
     'The handle',
-    'Hover and press',
     'scrollTo',
     'Page transitions',
   ]) {

@@ -1,0 +1,112 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import ForFramework from '@/components/ForFramework.astro';
+import Code from '@/components/Code.astro';
+import Choices from '@/components/motion/Choices.astro';
+import Choice from '@/components/motion/Choice.astro';
+import GoodToKnow from '@/components/motion/GoodToKnow.astro';
+import Fact from '@/components/motion/Fact.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
+import MotionTokens from '@/components/motion/MotionTokens.astro';
+import { ElementTrace } from '@/components/motion/ElementTrace';
+import { MotionHoverPressReact } from '@/examples/react/motion-hover-press.tsx';
+import { glossaryHref } from '@/lib/motion-glossary';
+---
+<MotionPage
+  slug="hover-press"
+  title="Motion: hover and press"
+  description="Give an element a motion while the pointer is over it, and another while it is pressed, in HTML and React."
+>
+  <Fragment slot="summary">
+    A card lifts while the pointer is over it, and dips while it is pressed. Each state is a motion, and it gives back when the
+    state ends.
+  </Fragment>
+
+  <h2 id="when-to-use-it">When to use it</h2>
+  <Choices size="compact">
+    <Choice lead code={false} title="A state of the element" when="Prefer it when" href="#what-a-state-is" link="What a state is">
+      <Fragment slot="when">the element moves while the pointer is over it, or while it is pressed: a card that lifts, a button that dips.</Fragment>
+      <Fragment slot="because">each state plays when it starts and gives back when it ends, so the reader sees what the pointer does.</Fragment>
+    </Choice>
+    <Choice code={false} title="Transitions in CSS" when="Prefer it when" href="/motion/tokens" link="Tokens">
+      <Fragment slot="when">a colour, a shadow or a border changes on hover, and no other property moves.</Fragment>
+      <Fragment slot="because">a stylesheet transition on a token's curve holds the state with no script.</Fragment>
+    </Choice>
+    <Choice code={false} title="Presence" when="Prefer it when" href="/motion/presence" link="Presence">
+      <Fragment slot="when">the element enters the page or leaves it, rather than changing while it stays.</Fragment>
+      <Fragment slot="because">its entry and its exit play, so nothing pops in or vanishes.</Fragment>
+    </Choice>
+  </Choices>
+
+  <h2 id="what-a-state-is">What a state is</h2>
+  <p>
+    A state is true of an element while something holds: the pointer is over it,
+    or it is pressed. The element has one motion for each state, and the motion plays while the state holds and gives back when
+    it ends. Each state is named on the element, so nothing is written in script.
+  </p>
+  <ForFramework>
+    <p slot="html">
+      Put <code>data-motion-hover</code> and <code>data-motion-press</code> on the element, each with the name of a motion.
+    </p>
+    <p slot="react">
+      Pass <code>hover</code> and <code>press</code> to a <code>&lt;Motion&gt;</code>, each with the name of a motion.
+    </p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <div data-trace-scope class="flex flex-col gap-4">
+      <MotionUsage name="motion-hover-press" layout="split" previewHeight={176}>
+        <HtmlExample slot="html" name="motion-hover-press" />
+        <MotionHoverPressReact slot="react" client:visible />
+      </MotionUsage>
+      <ElementTrace
+        client:visible
+        target="article"
+        property="scale"
+        from={1}
+        to={1.04}
+        fromLabel="Rest"
+        toLabel="Hover"
+        label="The card's scale, frame by frame"
+        invitation="Hover the card, then leave before it settles: the curve turns without a corner."
+      />
+    </div>
+  </ForFramework>
+
+  <h2 id="hover-then-press">Hover, then press</h2>
+  <p>
+    The two states are separate motions on the same element. A press while the pointer is over the element plays over the hover.
+    When the press ends and the pointer stays, the element goes back to the hover, not to rest: the hover still holds.
+  </p>
+
+  <h2 id="reduced-motion">Reduced motion</h2>
+  <p>
+    Under <DocLink href={glossaryHref('policy')}>reduced motion</DocLink>, a state is applied and given back at once: the element
+    shows its end frame while the state holds, with no curve. The four triggers and their reduced forms are in
+    <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+  </p>
+
+  <h2 id="good-to-know">Good to know</h2>
+  <GoodToKnow>
+    <Fact label="Timing">
+      <p>A state plays on the fast spatial spring, the default of a state. A motion can name another timing.</p>
+      <MotionTokens tokens={['spring.fast.spatial']} />
+    </Fact>
+    <Fact label="Touch">
+      <p>A hover ignores a touch pointer: a finger on a touch screen does not hover.</p>
+    </Fact>
+    <Fact label="Limits">
+      <ul>
+        <li>While a property is held, an inline style the page writes on it is not seen: change it with a motion, or let the state stop first.</li>
+        <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
+      </ul>
+    </Fact>
+  </GoodToKnow>
+</MotionPage>
