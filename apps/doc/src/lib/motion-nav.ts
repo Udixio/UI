@@ -109,7 +109,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion',
     perFramework: false,
     hints: [],
-    summary: 'What @udixio/motion does, need by need, with a live example of each.',
+    summary: 'What @udixio/motion does, question by question: what moves, when, on what and how to steer it, then the tools and the system.',
     related: [],
   },
   {

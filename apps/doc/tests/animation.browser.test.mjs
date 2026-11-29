@@ -39,7 +39,7 @@ for (const name of browsers) {
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await page.goto(base + '/motion/', { waitUntil: 'load' });
-      await page.getByRole('heading', { level: 1, name: 'Material 3 motion, the same in every framework.' }).waitFor();
+      await page.getByRole('heading', { level: 1, name: 'Motion on Material 3 tokens, the same in every framework.' }).waitFor();
       const sections = await page.locator('.motion-page h2').allTextContents();
       assert.deepEqual(sections.map(text => text.trim()), ['One example, four frameworks', 'What it does', 'Browsers and weight']);
       const needs = MOTION_NEEDS.filter(need => need.scene);
@@ -87,7 +87,9 @@ for (const name of browsers) {
       assert.equal(await page.getByRole('button', { name: 'Open the player', exact: true }).count(), 1);
       // The hero's stage is captioned with the parts of the library it plays, each linked to its page.
       const caption = page.locator('figure:has([data-motion-scene="player"]) figcaption');
-      assert.deepEqual(await caption.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href'))), [motionUrl('shared-elements'), motionUrl('presence'), motionUrl('emphasis')]);
+      assert.deepEqual(await caption.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href'))), [motionUrl('shared-elements'), motionUrl('presence')]);
+      assert.doesNotMatch(await caption.innerText(), /\b(press|emphasis|hover|focus|pop)\b/i);
+      assert.equal(await page.getByText('The motion has the same name in every tab; only the lines that attach it speak your framework.', { exact: true }).count(), 1);
       // Under the install command, one line says that no Udixio component is needed, for the chosen framework (React here).
       const noComponents = page.locator('[data-no-components]:not([hidden])');
       assert.equal(await noComponents.count(), 1);
@@ -97,7 +99,7 @@ for (const name of browsers) {
       assert.deepEqual(await page.locator('[data-home-link]').evaluateAll(links => links.map(link => [link.textContent.trim(), link.getAttribute('href')])), [['Browse the presets', motionUrl('presets')]]);
       await page.evaluate(() => localStorage.setItem('udixio:docs:preferred-example-framework', 'svelte'));
       await page.reload({ waitUntil: 'load' });
-      await page.getByRole('heading', { level: 1, name: 'Material 3 motion, the same in every framework.' }).waitFor();
+      await page.getByRole('heading', { level: 1, name: 'Motion on Material 3 tokens, the same in every framework.' }).waitFor();
       assert.deepEqual(await page.locator('[data-need-card]').evaluateAll(links => links.map(link => link.getAttribute('href'))), needs.map(need => motionUrl(need.slug, 'svelte')));
       assert.equal(await page.locator('[data-home-link]').getAttribute('href'), motionUrl('presets', 'svelte'));
     } finally { await browser.close(); }
@@ -299,7 +301,7 @@ for (const name of browsers) {
       await principle.getByRole('tab', { name: 'Angular', exact: true }).click();
       assert.equal(await install(), 'npm i @udixio/motion @udixio/core @udixio/ui-angular');
       assert.deepEqual(await result(), ['angular']);
-      assert.match(await principle.locator('[role="tabpanel"]:not([hidden])').textContent(), /udxMotion="pop"/);
+      assert.match(await principle.locator('[role="tabpanel"]:not([hidden])').textContent(), /udxMotion="fade"/);
       await principle.getByRole('tab', { name: 'HTML', exact: true }).click();
       assert.equal(await install(), 'npm i @udixio/motion');
       await page.reload({ waitUntil: 'load' });
@@ -333,7 +335,11 @@ for (const name of browsers) {
         const principle = page.locator('[data-code-tabs]');
         await principle.getByRole('tab', { name: { html: 'HTML', react: 'React', angular: 'Angular', svelte: 'Svelte' }[framework], exact: true }).click();
         assert.equal((await principle.locator('[role="tabpanel"]:not([hidden]) pre').textContent()).trim(), source);
-        // Sixteen lines at most, for every framework: React keeps a blank line between the definition and the component.
+        // The principle defines no motion: it imports the presets and attaches `fade` by name.
+        assert.doesNotMatch(source, /defineMotion|verb:|pop/);
+        assert.match(source, /import '@udixio\/motion\/presets';/);
+        assert.match(source, /\bfade\b/);
+        // Sixteen lines at most, for every framework.
         assert.ok(source.split('\n').length <= 16, `the ${framework} example has ${source.split('\n').length} lines`);
         const variant = page.locator(`.result-variant[data-framework-variant="${framework}"]`);
         await variant.scrollIntoViewIfNeeded();
