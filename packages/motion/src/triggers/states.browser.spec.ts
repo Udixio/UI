@@ -1,0 +1,569 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { attach, getBinding, type Attachment } from '../attach.js';
+import { claimsOf } from '../claims.js';
+import { defineMotion } from '../define-motion.js';
+import '../engine-entry.js';
+import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
+import { expectNoJump, sampleFrames } from '../test-utils/no-jump.js';
+import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
+
+// The first import of this file loads the engine. The states entry loads with the first hover or press, so the first case of
+// this file meets a cold states entry.
+
+defineMotion('st-lift', { keyframes: { scale: 1.04 } });
+defineMotion('st-dip', { keyframes: { scale: 0.96 } });
+defineMotion('st-slide', {
+  keyframes: [
+    { opacity: 0, y: 24 },
+    { opacity: 1, y: 0 },
+  ],
+});
+
+let root: HTMLElement;
+let styles: HTMLStyleElement[] = [];
+const made: Attachment[] = [];
+
+/** Keeps an attachment the test made, so that it is detached after the test. */
+function attached<T extends Attachment>(attachment: T): T {
+  made.push(attachment);
+  return attachment;
+}
+
+/** An element under the root of the test, focusable so that the keyboard reaches it. */
+function element(tag = 'article'): HTMLElement {
+  const el = document.createElement(tag);
+  el.tabIndex = 0;
+  el.style.display = 'block';
+  el.style.width = '200px';
+  el.style.height = '120px';
+  root.append(el);
+  return el;
+}
+
+/** The next animation frame. */
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+/** Waits `count` frames. */
+async function frames(count: number): Promise<void> {
+  for (let frame = 0; frame < count; frame++) await nextFrame();
+}
+
+/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
+async function until(done: () => boolean, cap = 300): Promise<boolean> {
+  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
+  return done();
+}
+
+/** The scale an element shows now: 1 where the stylesheet sets none. */
+function scaleOf(el: Element): number {
+  const value = getComputedStyle(el).scale;
+  return value === 'none' ? 1 : Number.parseFloat(value);
+}
+
+/** Whether two scales are the same to the thousandth. */
+const near = (value: number, target: number): boolean =>
+  Math.abs(value - target) < 1e-3;
+
+/** Frames until the trigger of `name` on the element is bound, which waits for the states entry to land. */
+const bound = (el: Element, name: string): Promise<boolean> =>
+  until(() => getBinding(el, name) !== undefined);
+
+/** The events an element receives from now on, as [type, trigger, phase, outcome]. */
+function eventsOf(el: Element): unknown[][] {
+  const log: unknown[][] = [];
+  for (const type of ['motion-start', 'motion-end'] as const)
+    el.addEventListener(type, (event) => {
+      const { trigger, phase, outcome } = (event as CustomEvent).detail;
+      log.push([type, trigger, phase, outcome]);
+    });
+  return log;
+}
+
+/**
+ * The timing a state's transition plays with on `target`: the plan the registry makes for the keyframe, and the WAAPI route of its
+ * group. A twin animated with it, in the same task, is the reference of `expectNoJump`.
+ */
+function stateTimingOf(
+  target: HTMLElement,
+  keyframe: StyleKeyframe,
+): { duration: number; easing: string } {
+  const plan = planTiming(readKeyframes(keyframe).slice(), {
+    contract: 'state',
+    scale: 1,
+  });
+  const [group] = plan.groups;
+  const route = resolveWaapiTiming(target, group.timing, 'expressive');
+  if (route === null)
+    throw new Error('the state timing has no WAAPI route in this browser');
+  return { duration: route.duration, easing: route.easing };
+}
+
+/** Whether every animation of the element has finished: the value is then settled, a hold of a state included. */
+const idle = (el: Element): boolean =>
+  el.getAnimations().every((animation) => animation.playState === 'finished');
+
+/** Every animation the element has is a finished hold, and none is a CSS transition. */
+function onlyFinishedHolds(el: HTMLElement): boolean {
+  return el
+    .getAnimations()
+    .every(
+      (animation) =>
+        animation.playState === 'finished' &&
+        !(animation instanceof CSSTransition),
+    );
+}
+
+let parking: HTMLElement;
+
+beforeEach(async () => {
+  root = document.createElement('div');
+  document.body.append(root);
+  // The pointer rests on a corner of the page that no element of a test covers, so that no test starts over a stale hover.
+  parking = document.createElement('div');
+  parking.style.cssText =
+    'position: fixed; right: 40px; bottom: 40px; width: 40px; height: 40px;';
+  document.body.append(parking);
+  await userEvent.hover(parking);
+});
+
+afterEach(async () => {
+  await userEvent.hover(parking);
+  parking.remove();
+  for (const attachment of made.splice(0)) attachment.detach();
+  for (const style of styles.splice(0)) style.remove();
+  root.remove();
+  document.documentElement.removeAttribute('data-motion-policy');
+  document.documentElement.style.removeProperty('--udx-motion');
+});
+
+describe('the states entry is loaded by the first hover, and waits for its motion', () => {
+  it('a hover on an element whose motion is defined before the states entry lands binds at once, and holds only after it lands', async () => {
+    const el = element();
+    // The pointer is over the element before any attachment: the first set of the trigger reads it.
+    await userEvent.hover(el);
+    attached(attach(el, { hover: 'st-lift' }));
+    expect(el.style.scale).toBe('');
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
+  });
+
+  it('a hover whose motion is defined after the states entry has landed holds when the motion is defined', async () => {
+    const warm = element();
+    attached(attach(warm, { hover: 'st-lift' }));
+    expect(await bound(warm, 'hover')).toBe(true);
+    const el = element();
+    await userEvent.hover(el);
+    attached(attach(el, { hover: 'st-later' }));
+    await frames(5);
+    expect(el.style.scale).toBe('');
+    expect(el.getAnimations()).toHaveLength(0);
+    defineMotion('st-later', { keyframes: { scale: 1.04 } });
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
+  });
+});
+
+describe('arbitration of hover and press (spec §7.2, A1 to A6)', () => {
+  it('A1: hover, press, release and leave settle at their values, with nothing left inline', async () => {
+    const el = element();
+    attached(attach(el, { hover: 'st-lift', press: 'st-dip' }));
+    expect(await bound(el, 'hover')).toBe(true);
+
+    await userEvent.hover(el);
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
+    await frames(20);
+    expect(scaleOf(el)).toBeCloseTo(1.04, 3);
+    expect(el.style.scale).toBe('');
+    expect(onlyFinishedHolds(el)).toBe(true);
+    expect(
+      claimsOf(el)
+        .claims()
+        .map((view) => [view.source, view.level]),
+    ).toContainEqual(['hover', 5]);
+
+    // The press is held for as long as the click lasts: the delay keeps the button down while the frames are read.
+    const pressing = userEvent.click(el, { delay: 1200 }).then(() => undefined);
+    expect(await until(() => near(scaleOf(el), 0.96))).toBe(true);
+    await frames(20);
+    expect(scaleOf(el)).toBeCloseTo(0.96, 3);
+    expect(
+      claimsOf(el)
+        .claims()
+        .map((view) => [view.source, view.level]),
+    ).toContainEqual(['press', 7]);
+    await pressing;
+    expect(await until(() => idle(el) && near(scaleOf(el), 1.04))).toBe(true);
+
+    await userEvent.unhover(el);
+    expect(await until(() => el.getAnimations().length === 0)).toBe(true);
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+    expect(el.style.scale).toBe('');
+  });
+
+  it('A1: with a class that sets scale 1.1 at rest, the value read after the leave is 1.1', async () => {
+    const style = document.createElement('style');
+    style.textContent = '.st-rest { scale: 1.1; }';
+    document.head.append(style);
+    styles.push(style);
+    const el = element();
+    el.classList.add('st-rest');
+    attached(attach(el, { hover: 'st-lift' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    await userEvent.hover(el);
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
+    await userEvent.unhover(el);
+    expect(await until(() => el.getAnimations().length === 0)).toBe(true);
+    expect(scaleOf(el)).toBeCloseTo(1.1, 3);
+    expect(el.style.scale).toBe('');
+  });
+
+  it('A1: the hover from rest is the same transition as a twin started in the same task', async () => {
+    const el = element();
+    const twin = element();
+    attached(attach(el, { hover: 'st-lift' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    const timing = stateTimingOf(twin, { scale: 1.04 });
+    let twinStarted = false;
+    el.addEventListener('motion-start', (event) => {
+      if (twinStarted || event.detail.trigger !== 'hover') return;
+      twinStarted = true;
+      twin.animate([{ scale: 1.04 }], { ...timing, fill: 'both' });
+    });
+    await userEvent.hover(el);
+    const count = Math.ceil(timing.duration / 16) + 8;
+    const [samples, reference] = await Promise.all([
+      sampleFrames(() => scaleOf(el), count),
+      sampleFrames(() => scaleOf(twin), count),
+    ]);
+    expect(twinStarted).toBe(true);
+    expectNoJump(samples, 'scale', reference);
+  });
+
+  it('A1: the press over the hold is the same transition as a twin started in the same task', async () => {
+    const el = element();
+    const twin = element();
+    attached(attach(el, { hover: 'st-lift', press: 'st-dip' }));
+    expect(await bound(el, 'press')).toBe(true);
+    const hoverTiming = stateTimingOf(twin, { scale: 1.04 });
+    const pressTiming = stateTimingOf(twin, { scale: 0.96 });
+    el.addEventListener('motion-start', (event) => {
+      const { trigger, phase } = event.detail;
+      if (trigger === 'hover' && phase === 'enter')
+        twin.animate([{ scale: 1.04 }], { ...hoverTiming, fill: 'both' });
+      if (trigger === 'press' && phase === 'enter')
+        twin.animate(
+          [
+            { offset: 0, scale: scaleOf(twin) },
+            { offset: 1, scale: 0.96 },
+          ],
+          { ...pressTiming, fill: 'both' },
+        );
+    });
+    await userEvent.hover(el);
+    expect(await until(() => near(scaleOf(twin), 1.04))).toBe(true);
+    const pressing = userEvent.click(el, { delay: 1200 }).then(() => undefined);
+    expect(await until(() => getBinding(el, 'press')?.active === true)).toBe(
+      true,
+    );
+    const count = Math.ceil(pressTiming.duration / 16) + 8;
+    const [samples, reference] = await Promise.all([
+      sampleFrames(() => scaleOf(el), count),
+      sampleFrames(() => scaleOf(twin), count),
+    ]);
+    expectNoJump(samples, 'scale', reference);
+    await pressing;
+  });
+
+  it('A2: a press started first covers a hover that comes after it', async () => {
+    const el = element();
+    attached(attach(el, { hover: 'st-lift', press: 'st-dip' }));
+    expect(await bound(el, 'press')).toBe(true);
+    el.focus();
+    await userEvent.keyboard('{Space>}');
+    expect(await until(() => near(scaleOf(el), 0.96))).toBe(true);
+    const before = el.getAnimations().length;
+    await userEvent.hover(el);
+    await frames(10);
+    expect(scaleOf(el)).toBeCloseTo(0.96, 3);
+    expect(el.getAnimations()).toHaveLength(before);
+    await userEvent.keyboard('{/Space}');
+    expect(await until(() => idle(el) && near(scaleOf(el), 1.04))).toBe(true);
+    expect(scaleOf(el)).toBeCloseTo(1.04, 3);
+    expect(el.style.scale).toBe('');
+  });
+
+  it('A4: the events of A1 come in the order of the spec, and a listener on the parent receives none', async () => {
+    const wrap = document.createElement('section');
+    root.append(wrap);
+    const el = document.createElement('article');
+    el.tabIndex = 0;
+    el.style.width = '200px';
+    el.style.height = '120px';
+    wrap.append(el);
+    const onParent: unknown[] = [];
+    wrap.addEventListener('motion-start', (event) => onParent.push(event));
+    wrap.addEventListener('motion-end', (event) => onParent.push(event));
+    attached(attach(el, { hover: 'st-lift', press: 'st-dip' }));
+    expect(await bound(el, 'press')).toBe(true);
+    const log = eventsOf(el);
+
+    await userEvent.hover(el);
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
+    const pressing = userEvent.click(el, { delay: 1200 }).then(() => undefined);
+    expect(await until(() => near(scaleOf(el), 0.96))).toBe(true);
+    await pressing;
+    expect(await until(() => idle(el) && near(scaleOf(el), 1.04))).toBe(true);
+    await userEvent.unhover(el);
+    expect(await until(() => el.getAnimations().length === 0)).toBe(true);
+    await frames(2);
+
+    expect(log).toEqual([
+      ['motion-start', 'hover', 'enter', undefined],
+      ['motion-end', 'hover', 'enter', 'finished'],
+      ['motion-start', 'press', 'enter', undefined],
+      ['motion-end', 'press', 'enter', 'finished'],
+      ['motion-start', 'press', 'exit', undefined],
+      ['motion-end', 'press', 'exit', 'finished'],
+      ['motion-start', 'hover', 'exit', undefined],
+      ['motion-end', 'hover', 'exit', 'finished'],
+    ]);
+    expect(onParent).toEqual([]);
+  });
+
+  it('A4: a press that starts during the hover transition ends that transition first', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '4');
+    attached(attach(el, { hover: 'st-lift', press: 'st-dip' }));
+    expect(await bound(el, 'press')).toBe(true);
+    const log = eventsOf(el);
+    await userEvent.hover(el);
+    // Forty per cent of the way: the value crosses 1.016 on the way to 1.04.
+    expect(await until(() => scaleOf(el) >= 1.016)).toBe(true);
+    el.focus();
+    await userEvent.keyboard('{Space>}');
+    expect(log.slice(0, 3)).toEqual([
+      ['motion-start', 'hover', 'enter', undefined],
+      ['motion-end', 'hover', 'enter', 'cancelled'],
+      ['motion-start', 'press', 'enter', undefined],
+    ]);
+    await userEvent.keyboard('{/Space}');
+    expect(await until(() => near(scaleOf(el), 1.04), 600)).toBe(true);
+  });
+
+  it('A5: a touch pointer never makes hover active, and it does start a press', async () => {
+    const el = element();
+    attached(attach(el, { hover: 'st-lift', press: 'st-dip' }));
+    expect(await bound(el, 'press')).toBe(true);
+    // The browser provider has no touch input: a touch pointer event is made by hand, which is what the trigger reads.
+    el.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'touch',
+        bubbles: false,
+      }),
+    );
+    await frames(5);
+    expect(getBinding(el, 'hover')?.active).toBe(false);
+    expect(el.getAnimations()).toHaveLength(0);
+    el.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        pointerType: 'touch',
+        isPrimary: true,
+        button: 0,
+        pointerId: 9,
+        bubbles: true,
+      }),
+    );
+    expect(getBinding(el, 'press')?.active).toBe(true);
+    window.dispatchEvent(
+      new PointerEvent('pointerup', {
+        pointerType: 'touch',
+        isPrimary: true,
+        button: 0,
+        pointerId: 9,
+        bubbles: true,
+      }),
+    );
+    expect(getBinding(el, 'press')?.active).toBe(false);
+  });
+
+  it('A6: Enter and Space start the press, key up and blur end it, and a repeated keydown does not restart it', async () => {
+    const el = element();
+    attached(attach(el, { press: 'st-dip' }));
+    expect(await bound(el, 'press')).toBe(true);
+    const log = eventsOf(el);
+    const starts = () =>
+      log.filter((entry) => entry[0] === 'motion-start' && entry[2] === 'enter')
+        .length;
+    el.focus();
+    // One keydown and two repeats, the key held: the press starts once, and the repeats do not restart it.
+    await userEvent.keyboard('{Enter>3}');
+    expect(starts()).toBe(1);
+    expect(getBinding(el, 'press')?.active).toBe(true);
+    await userEvent.keyboard('{/Enter}');
+    expect(getBinding(el, 'press')?.active).toBe(false);
+    await userEvent.keyboard('{Space>}');
+    expect(getBinding(el, 'press')?.active).toBe(true);
+    expect(starts()).toBe(2);
+    await userEvent.keyboard('{/Space}');
+    expect(getBinding(el, 'press')?.active).toBe(false);
+    await userEvent.keyboard('{Enter>}');
+    expect(getBinding(el, 'press')?.active).toBe(true);
+    expect(starts()).toBe(3);
+    el.blur();
+    expect(getBinding(el, 'press')?.active).toBe(false);
+    await userEvent.keyboard('{/Enter}');
+  });
+});
+
+describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', () => {
+  it('R1: under the reduced policy each hold is read in the task of its event, and both events arrive before the handler returns', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    attached(attach(el, { hover: 'st-lift', press: 'st-dip' }));
+    expect(await bound(el, 'press')).toBe(true);
+    const log = eventsOf(el);
+    const read: Array<{ events: number; scale: number }> = [];
+    el.addEventListener('pointerenter', () =>
+      read.push({ events: log.length, scale: scaleOf(el) }),
+    );
+    await userEvent.hover(el);
+    expect(read).toHaveLength(1);
+    expect(read[0].events).toBe(2);
+    expect(read[0].scale).toBeCloseTo(1.04, 3);
+    expect(onlyFinishedHolds(el)).toBe(true);
+    await userEvent.click(el);
+    expect(scaleOf(el)).toBeCloseTo(1.04, 3);
+    expect(onlyFinishedHolds(el)).toBe(true);
+    await userEvent.unhover(el);
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(log.map((entry) => [entry[0], entry[1], entry[2]])).toEqual([
+      ['motion-start', 'hover', 'enter'],
+      ['motion-end', 'hover', 'enter'],
+      ['motion-start', 'press', 'enter'],
+      ['motion-end', 'press', 'enter'],
+      ['motion-start', 'press', 'exit'],
+      ['motion-end', 'press', 'exit'],
+      ['motion-start', 'hover', 'exit'],
+      ['motion-end', 'hover', 'exit'],
+    ]);
+  });
+
+  it('R4: --udx-motion none, and a scale of 0, read as the end form', async () => {
+    const motion = element();
+    attached(attach(motion, { hover: 'st-lift' }));
+    expect(await bound(motion, 'hover')).toBe(true);
+    document.documentElement.style.setProperty('--udx-motion', 'none');
+    await userEvent.hover(motion);
+    expect(scaleOf(motion)).toBeCloseTo(1.04, 3);
+    expect(onlyFinishedHolds(motion)).toBe(true);
+    await userEvent.unhover(motion);
+    expect(scaleOf(motion)).toBeCloseTo(1, 3);
+    document.documentElement.style.removeProperty('--udx-motion');
+
+    const scaled = element();
+    scaled.style.setProperty('--udx-motion-scale', '0');
+    attached(attach(scaled, { hover: 'st-lift' }));
+    expect(await bound(scaled, 'hover')).toBe(true);
+    await userEvent.hover(scaled);
+    expect(scaleOf(scaled)).toBeCloseTo(1.04, 3);
+    expect(onlyFinishedHolds(scaled)).toBe(true);
+    await userEvent.unhover(scaled);
+    expect(scaleOf(scaled)).toBeCloseTo(1, 3);
+  });
+
+  it('R5: the policy turning reduced during a hover transition ends it at the next read', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '4');
+    attached(attach(el, { hover: 'st-lift' }));
+    expect(await bound(el, 'hover')).toBe(true);
+    await userEvent.hover(el);
+    expect(scaleOf(el)).toBeLessThan(1.04);
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await nextFrame();
+    expect(scaleOf(el)).toBeCloseTo(1.04, 3);
+    expect(onlyFinishedHolds(el)).toBe(true);
+  });
+
+  it('P8: a hover on an element that is leaving creates nothing', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '4');
+    const presence = attached(
+      attach(el, { presence: 'st-slide', hover: 'st-lift' }),
+    );
+    expect(await bound(el, 'hover')).toBe(true);
+    await frames(3);
+    const leaving = presence.setPresent(false);
+    await frames(3);
+    expect(el.dataset.motionPhase).toBe('exit');
+    const before = el.getAnimations().length;
+    // The pointer cannot reach an element that is leaving (it is inert), so the enter is made by hand.
+    el.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    await frames(3);
+    expect(el.getAnimations()).toHaveLength(before);
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+    expect(await leaving).toBe('finished');
+  });
+
+  it('O1: detach during a hold and during a return leaves nothing inline, no animation, and no listener', async () => {
+    const held = element();
+    const first = attached(attach(held, { hover: 'st-lift' }));
+    expect(await bound(held, 'hover')).toBe(true);
+    await userEvent.hover(held);
+    expect(await until(() => near(scaleOf(held), 1.04))).toBe(true);
+    first.detach();
+    expect(held.style.scale).toBe('');
+    expect(held.getAnimations()).toHaveLength(0);
+    await userEvent.unhover(held);
+    await userEvent.hover(held);
+    expect(held.style.scale).toBe('');
+    expect(held.getAnimations()).toHaveLength(0);
+
+    const returning = element();
+    returning.style.setProperty('--udx-motion-scale', '4');
+    const second = attached(attach(returning, { hover: 'st-lift' }));
+    expect(await bound(returning, 'hover')).toBe(true);
+    await userEvent.hover(returning);
+    expect(await until(() => near(scaleOf(returning), 1.04))).toBe(true);
+    await userEvent.unhover(returning);
+    expect(await until(() => scaleOf(returning) < 1.03)).toBe(true);
+    second.detach();
+    expect(returning.style.scale).toBe('');
+    expect(returning.getAnimations()).toHaveLength(0);
+    await userEvent.hover(returning);
+    expect(returning.style.scale).toBe('');
+    expect(returning.getAnimations()).toHaveLength(0);
+  });
+
+  it('an SVG element takes the pointer for a press and not the keyboard', async () => {
+    const namespace = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(namespace, 'svg');
+    svg.setAttribute('width', '200');
+    svg.setAttribute('height', '120');
+    const shape = document.createElementNS(namespace, 'rect');
+    shape.setAttribute('width', '200');
+    shape.setAttribute('height', '120');
+    shape.setAttribute('tabindex', '0');
+    svg.append(shape);
+    root.append(svg);
+    attached(attach(shape, { press: 'st-dip' }));
+    expect(await bound(shape, 'press')).toBe(true);
+    shape.focus();
+    await userEvent.keyboard('{Enter>}');
+    expect(getBinding(shape, 'press')?.active).toBe(false);
+    await userEvent.keyboard('{/Enter}');
+    const pressing = userEvent
+      .click(shape, { delay: 600 })
+      .then(() => undefined);
+    expect(await until(() => getBinding(shape, 'press')?.active === true)).toBe(
+      true,
+    );
+    await pressing;
+  });
+});

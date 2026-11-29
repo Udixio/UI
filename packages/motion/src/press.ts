@@ -1,15 +1,34 @@
+import type { MotionElement } from './contract.js';
+
 /** Calls back when an element is pressed by a primary pointer or by the keyboard, and when that press ends. */
 export type PressStart = (
   event: PointerEvent | KeyboardEvent,
 ) => (() => void) | void;
 
+/** The options of `press`: whether the keyboard starts a press. */
+export interface PressOptions {
+  /** Whether Enter and Space start a press on a focused element, as a primary pointer does; true by default. */
+  readonly keyboard?: boolean;
+}
+
 /**
- * Starts a press on an element: a primary pointer down on it, or Enter or Space pressed while it has focus. `onStart`
- * receives the starting event and may return a callback that runs when the press ends (the pointer is released or
- * cancelled, or the key is released or the element loses focus). A press does not start while one is active on the
- * element. Returns the function that detaches the element: a press in progress is then dropped without its callback.
+ * Starts a press on an element: a primary pointer down on it, or, unless `keyboard` is false, Enter or Space pressed while it has
+ * focus. `onStart` receives the starting event and may return a callback that runs when the press ends (the pointer is released or
+ * cancelled, or the key is released or the element loses focus). A press does not start while one is active on the element. Returns
+ * the function that detaches the element: a press in progress is then dropped without its callback.
+ * @param element - The element that is pressed.
+ * @param onStart - Called at the start of each press.
+ * @param options - Whether the keyboard starts a press.
+ * @returns The function that detaches the element.
  */
-export function press(element: HTMLElement, onStart: PressStart): () => void {
+export function press(
+  element: MotionElement,
+  onStart: PressStart,
+  options: PressOptions = {},
+): () => void {
+  const keyboard = options.keyboard ?? true;
+  // An SVG element has the same pointer and key events: the listeners are typed as an HTML element's, whose overloads name them.
+  const target = element as HTMLElement;
   const view = element.ownerDocument.defaultView ?? window;
   let end: (() => void) | undefined;
   let active = false;
@@ -61,21 +80,21 @@ export function press(element: HTMLElement, onStart: PressStart): () => void {
       const onKeyUp = (release: KeyboardEvent): void => {
         if (release.key === key) finish();
       };
-      element.addEventListener('keyup', onKeyUp);
-      element.addEventListener('blur', finish);
+      target.addEventListener('keyup', onKeyUp);
+      target.addEventListener('blur', finish);
       return () => {
-        element.removeEventListener('keyup', onKeyUp);
-        element.removeEventListener('blur', finish);
+        target.removeEventListener('keyup', onKeyUp);
+        target.removeEventListener('blur', finish);
       };
     });
   };
 
-  element.addEventListener('pointerdown', onPointerDown);
-  element.addEventListener('keydown', onKeyDown);
+  target.addEventListener('pointerdown', onPointerDown);
+  if (keyboard) target.addEventListener('keydown', onKeyDown);
 
   return () => {
-    element.removeEventListener('pointerdown', onPointerDown);
-    element.removeEventListener('keydown', onKeyDown);
+    target.removeEventListener('pointerdown', onPointerDown);
+    target.removeEventListener('keydown', onKeyDown);
     active = false;
     end = undefined;
     detachPress?.();
