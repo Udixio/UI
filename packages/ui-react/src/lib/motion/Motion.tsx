@@ -17,8 +17,11 @@ import {
   type GestureRef,
   type MotionBoxDeclaration,
   type MotionElement,
+  type MotionEndEvent,
   type MotionSource,
+  type MotionStartEvent,
   type SequenceStepName,
+  type Triggers,
 } from '@udixio/motion';
 import {
   useMotion,
@@ -70,8 +73,8 @@ export interface MotionOwnProps {
    */
   state?: unknown;
   /**
-   * The controls of the element's motions: `play(kind?)` and `getBinding(kind?)`, as `useMotion` returns them. `ref` stays
-   * the element.
+   * The controls of the element's motions: `play(what?)`, `getBinding(kind?)` and `binding(trigger)`, as `useMotion` returns
+   * them. `ref` stays the element.
    */
   motionRef?: Ref<MotionControls>;
   /**
@@ -79,6 +82,24 @@ export interface MotionOwnProps {
    * `data-motion-step`. The step names that an app registers in `SequenceStepRegistry` autocomplete.
    */
   step?: SequenceStepName;
+  /**
+   * The presence of the element, by its own triggers: `presence="rise"`, or `{ enter, exit }` with the options of the
+   * presence. It enters when `present` turns true and exits when it turns false, through the same `present` as the
+   * element's own motions: without `present`, the element is always present.
+   */
+  presence?: Triggers['presence'];
+  /** The motion of the pointer over the element: a motion, or `{ motion, ...options }`. */
+  hover?: Triggers['hover'];
+  /** The motion of a press on the element: a motion, or `{ motion, ...options }`. */
+  press?: Triggers['press'];
+  /** The progress of a scroll over the element, or over its `container`, as the motion's keyframes: `{ motion, range }`. */
+  scroll?: Triggers['scroll'];
+  /** The triggers defined with `defineTrigger`, by name: `triggers={{ 'my-state': 'lift' }}`. */
+  triggers?: Triggers['triggers'];
+  /** Called when a transition of the element begins, with the `motion-start` event dispatched on the rendered element. */
+  onMotionStart?: (event: MotionStartEvent) => void;
+  /** Called when a transition of the element ends, with the `motion-end` event dispatched on the rendered element. */
+  onMotionEnd?: (event: MotionEndEvent) => void;
   /** Treats the element as already in place: no entry. Default: true when hydrating server content. */
   settled?: boolean;
   /** The shared identity of the element: a layout motion morphs from the place of another element that held the same key. */
@@ -230,6 +251,13 @@ export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): Reac
     shared,
     paused,
     restoreFocus,
+    presence,
+    hover,
+    press,
+    scroll,
+    triggers,
+    onMotionStart,
+    onMotionEnd,
     gesture,
     onMotionDragEnd,
     onMotionSwipe,
@@ -241,15 +269,27 @@ export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): Reac
   const registry = useContext(PresenceRegistryContext);
   const inChild = child?.present ?? true;
 
-  const motion = useMotion<MotionElement>(name, {
+  const motion = useMotion<MotionElement>({
+    name,
     present: present && inChild,
     state,
     settled,
     shared,
     paused,
     restoreFocus: restoreFocus === false ? undefined : restoreFocus,
+    presence,
+    hover,
+    press,
+    scroll,
+    triggers,
+    onMotionStart,
+    onMotionEnd,
   });
-  useImperativeHandle(motionRef, () => ({ play: motion.play, getBinding: motion.getBinding }), [motion.play, motion.getBinding]);
+  useImperativeHandle(
+    motionRef,
+    () => ({ play: motion.play, getBinding: motion.getBinding, binding: motion.binding }),
+    [motion.play, motion.getBinding, motion.binding],
+  );
   const gestured = gesture !== undefined;
   const drag = useMotionGesture<HTMLElement>(gesture ?? NO_GESTURE, {
     onDragEnd: onMotionDragEnd,
