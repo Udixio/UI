@@ -166,7 +166,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
       `the side panel has ten sections in the spec's order` — `MOTION_SECTIONS.map(s => [s.category, s.pages.map(p => p.label)])`
       deep-equals the menu of Global Constraints;
       `no page of the menu is a page that does not exist` — no label among `Write your own`, `The handle`, `Hover and
-    press`, `scrollTo`, `Page transitions`;
+press`, `scrollTo`, `Page transitions`;
       `no section of the old menu remains` — no category `Values, gestures, sequences` or `Functions`;
       `a glossary see-link names its page by the page's label` — for each term with `see.href` equal to a need's bare
       `href`, `see.label === need.label`;
@@ -270,7 +270,7 @@ with `title`; no other card has one.
       `no block promises an uncoded trigger` — no title or sentence matches `/\b(hover|focus|press)\b/i`.
       In `animation.browser.test.mjs`, the first test: the gallery checks become, per block in order, the `h3` (or D1's
       heading) text equals `title`, the card slugs equal `cards`, each card's `.card-name` equals `title ?? need.need ??
-    need.label`, `.card-api` is present exactly when `chip`, each `href` is `motionUrl(slug)`; the text of
+need.label`, `.card-api` is present exactly when `chip`, each `href` is `motionUrl(slug)`; the text of
       `[data-gallery]` does not match `/\b(hover|focus|press)\b/i`; then `localStorage` set to `svelte`, reload: every
       card `href` starts with `/svelte/motion/`. Rename the test "the root page: a hero, the principle, six blocks of
       cards, and the facts". Add `/motion/` to the 375 px "no horizontal scroll" and "no code block … is cut" path lists
@@ -341,30 +341,169 @@ Implementer: Haiku, effort `high`. Review: Sonnet. Brief carries the designer's 
 
 ---
 
-## Questions for the designer (Fable, before Tasks 3/5 and 4/5)
+## Designer's answers (D1–D7)
 
-Context to send: spec §6.1 and §6.2, the amendment §4, this plan's Global Constraints, `root/Gallery.astro`,
-`root/NeedCard.astro`, `root/Hero.astro`, `root/Principle.astro`, the page's container breakpoints
-(`@container/motion-root`, 560, 600, 680, 800, 820 px), and the rule that nothing uncoded is shown.
+Answered on 2026-11-29, from the spec §2.1, §2.5, §6.1 and §6.2, the amendment §4, the root components and the code as
+it is today. The controller pastes D1 to D3 into the brief of Task 3/5 and D4 to D6 into the brief of Task 4/5, verbatim.
+Where an answer differs from a task's text above, the answer wins; the differences are listed at the end.
 
-- **D1. Block layout.** Heading level and style of a block title (an `h3` under "What it does"?), whether the position
-  (1/6…) shows, the card grid per block (today one grid: 2, 3, 4 columns at 0, 600, 800 px), how a one-card block (4/6)
-  and the no-card block (1/6) sit, where block links go and how they look, and whether blocks pair in two columns.
-- **D2. Block 1/6's sample.** Its code (a `defineMotion` that compiles today, so it carries `verb`; or does the block
-  avoid a `verb` on screen, and how), its presentation (the site's static code block, no framework tabs: it is the same
-  in every framework), and the Presets link's wording.
-- **D3. Chips in block 6/6.** `tokens` carries `defineMotion · timing` today; the spec removes `defineMotion · <word>`
-  chips from blocks 2/6 and 3/6 only. Keep it, or drop it as well?
-- **D4. Hero wording.** The H1 with "Material 3 tokens" instead of "Material 3 motion", the line under it ("Define a
-  motion once and attach it by name…": keep?), and the caption's sentence (shared element, presence, enters, leaves; no
-  press).
-- **D5. The principle's preset.** Recommended: `fade` (an entry preset today that keeps its name in the ten, spec §2.5;
-  `scale` and `slide` are renamed or merged at step 3/8).
-- **D6. Copy of the home's metadata:** `index.astro`'s `description` and the Overview need's `summary` ("What
-  @udixio/motion does, need by need…"), both now organised by the six questions.
-- **D7. The side panel with ten sections**, three of them holding one page (Motions, Control, Interactions) until steps
-  3/8 to 7/8 fill them: acceptable as rendered by today's `Sidebar.tsx`, or a change (its own task, after early-track
-  Task 7/9)?
+### D1. Block layout: the question is a tile of its own grid
+
+**Decision.** Each block is one grid in which the title and its sentence take a cell beside the cards, sized so that the
+head and the cards always fill whole rows. No position shown, no pairing of blocks, no separate layout for the small
+blocks: one rule gives all six.
+
+- **Section.** `<section class="grid gap-10" aria-labelledby="gallery-title" data-gallery>`. Its header is today's:
+  `<div class="grid max-w-[62ch] gap-2" data-motion="rise">`, the `h2` "What it does"
+  (`m-0 text-headline-medium text-on-surface`), then `MOTION_HOME_LEAD` in
+  `<p class="m-0 text-body-large text-on-surface-variant">`. The blocks follow in
+  `<div class="grid gap-14 @max-[560px]/motion-root:gap-10">`.
+- **Block.** `<div class="grid grid-cols-2 gap-3 @min-[800px]/motion-root:grid-cols-3" data-home-block={block.id}>`:
+  two columns up to 800 px of page, three from there. A `div`, not a `section`: six more named regions would crowd
+  the landmarks, and the `h3` already gives the outline.
+- **Head** (first child of the block, `data-motion="rise"`):
+  `grid min-w-0 content-start justify-items-start gap-2 pr-2 pb-3 col-span-2` plus its span classes below. In it:
+  `<h3 id="home-block-<id>" class="m-0 text-title-large text-balance text-on-surface">` (`<id>` is `block.id`; the title, one
+  style, no number), `<p class="m-0 max-w-[62ch] text-body-medium text-pretty text-on-surface-variant">` (the
+  sentence), then the block's links, one per line.
+- **Head span.** Let `cells` be the number of cards, or 2 for the block with the sample. From 600 px the head spans
+  `2 - (cells % 2)` columns; from 800 px it spans `3 - (cells % 3)`. Below 600 px it always spans both columns.
+  Written as two static maps (Tailwind needs whole class names): at 600 px `{ 1: '@min-[600px]/motion-root:col-span-1', 2: '' }`;
+  at 800 px `{ 1: '@min-[800px]/motion-root:col-span-1', 2: '@min-[800px]/motion-root:col-span-2', 3: '@min-[800px]/motion-root:col-span-3' }`.
+
+  | Block | Cells      | 600 to 800 px (2 columns)        | From 800 px (3 columns)                |
+  | ----- | ---------- | -------------------------------- | -------------------------------------- |
+  | 1/6   | sample (2) | head on a row, sample on a row   | head, then the sample over two columns |
+  | 2/6   | 5          | head and 5 cards, three rows     | head and 5 cards, two rows             |
+  | 3/6   | 5          | head and 5 cards, three rows     | head and 5 cards, two rows             |
+  | 4/6   | 1          | head and its card, one row       | head over two columns, then its card   |
+  | 5/6   | 4          | head on a row, 4 cards, two rows | head over two columns and 4 cards      |
+  | 6/6   | 3          | head and 3 cards, two rows       | head on a row, then 3 cards            |
+
+- **Cards.** `<ul role="list" class="contents m-0 list-none p-0" aria-labelledby="home-block-<id>">`, so
+  that the cards are cells of the block's grid; each
+  `<li class="grid min-w-0 [&:last-child:nth-child(odd)]:col-span-2 @min-[600px]/motion-root:[&:last-child:nth-child(odd)]:col-span-1" data-motion="rise">`
+  holds its `NeedCard`. Below 600 px the head is not a cell, so the last card of an odd count takes the full row
+  instead of leaving a hole (blocks 2/6, 3/6, 4/6 and 6/6); its preview is centred in a wider box, nothing else changes.
+- **The no-card block (1/6).** The default slot sits in
+  `<div class="col-span-2 min-w-0 [&>.card-code]:mt-0" data-motion="rise">` (the code card carries a top margin for
+  prose; the grid spaces it here). Rendered only when the slot is filled.
+- **The one-card block (4/6).** Nothing special: the rule puts its card beside its head.
+- **Block links.** In the head, under the sentence: a `DocLink` with the class of the facts' closing link,
+  `text-label-large text-primary no-underline hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-on-surface`,
+  and `data-home-link={link.slug}`. Its text comes from the data: `HomeLink` becomes `{ slug: string; label: string }`.
+  A link, not a Udixio Button: it is a link of the text, like the hero caption's and the facts', and a `DocLink`
+  follows the stored framework with no island.
+- **Position.** Not shown, and not passed: `HomeBlock.astro` takes `{ block: HomeBlock }` and the default slot.
+- **No pairing.** Blocks stay one under the other at every width.
+
+**Why.** With the question as a tile, every block fills whole rows from 600 px whatever its number of cards, so the
+one-card block and the no-card block need no rule of their own, and a card has the same width in all six blocks. A
+number in front of a title that is already a question adds nothing a reader uses.
+
+### D2. Block 1/6's sample: the Presets page's `card-enter`, with its `verb`
+
+**Decision.** `define-sample.ts` is, exactly:
+
+```ts
+import { defineMotion } from '@udixio/motion';
+
+defineMotion('card-enter', {
+  verb: 'appear',
+  keyframes: [
+    { opacity: 0, y: 24 },
+    { opacity: 1, y: 0 },
+  ],
+  timing: 'spring.default.spatial',
+});
+```
+
+No comment in it. `Gallery.astro` reads it with `?raw`, trims it, and passes it in block 1/6's slot as
+`<Code data-code={sample} data-language="ts" />` (`@/components/Code.astro`, the site's static code block with its copy
+button; no framework tabs, no live result). The link: `{ slug: 'presets', label: 'Browse the presets' }`.
+
+**Why.** A motion without a `verb` compiles today (`VerblessSpec`), but the only attach the docs teach,
+`data-motion`, ignores it with a console error (`connect.ts`, `bindRef`): a reader who copied a verbless sample and
+followed any page of today's docs would see nothing play. The sample is the one the Presets page shows one click away,
+so the home and that page agree; the spec forbids a `verb` on screen in the hero's code, not here. Step 3/8's doc task
+removes the `verb` line and nothing else: `y`, the keyframes and the timing are valid without it.
+
+**Found while answering, for the controller.** `packages/motion/src/presets.ts` exports fifteen presets today, not
+thirteen: step 3/8 added `grow` and `dip` (`VerblessSpec`) beside the old names. The sentence of block 1/6 keeps
+"thirteen", which is what the Presets page documents ("The thirteen presets"); the unit test of Task 3/5 counts the
+documented ones, `/^export const \w+: MotionRef<'\w+', LegacySpec>/gm` (13), instead of every `MotionRef`. The step
+that documents the new names changes the sentence and the test together.
+
+### D3. Chips in block 6/6: none
+
+**Decision.** `chip: false` on `tokens`, `accessibility` and `per-breakpoint`. Chips remain in blocks 4/6 and 5/6
+only: `defineSequence`, `animateStyle`, `defineValue`, `defineValue · format`, `defineGesture`.
+
+**Why.** `defineMotion · timing` is the pattern the spec retires (a word of the spec, not a function), and it would be
+the only chip of its row, beside two cards that have none.
+
+### D4. Hero wording
+
+**Decision.**
+
+- H1: `Motion on Material&nbsp;3 tokens, the same in every framework.` (the test's string:
+  `Motion on Material 3 tokens, the same in every framework.`). Classes unchanged.
+- The line under it stays, word for word: "Define a motion once and attach it by name. The runtime takes care of reduced
+  motion, and of focus during&nbsp;exits."
+- Caption: "The bar grows into the player as a [shared element](/motion/shared-elements). Its cover, title and controls
+  come with [presence](/motion/presence): each enters as the player opens and leaves as it closes." Two `DocLink`s,
+  the caption's class and the `link` class unchanged.
+
+**Why.** "Material 3 tokens" alone would promise tokens, not motion: the H1 keeps the subject and names what is
+Material's (the springs, durations and easings). The line under it already uses the model's words (a motion, attach, by
+name) and is true today. The caption says "presence" once for the when and "enters" and "leaves" for what happens; the
+Play button still dips on the stage, unnamed, until step 3/8 documents press.
+
+### D5. The principle's preset: `fade`
+
+**Decision.** `fade`, as recommended. In the four `motion-principle.*` files the `defineMotion` import and call are
+replaced by `import '@udixio/motion/presets';` (placed as in `motion-presets.*` of the same framework), and `pop`
+becomes `fade` in the attach line (`name="fade"`, `udxMotion="fade"`, `motion('fade')`, `data-motion="fade"`);
+nothing else changes. The section's lead in `Principle.astro` changes with it, since no tab holds a definition any
+more: "The motion has the same name in every tab; only the lines that attach it speak your framework." The `h2` stays
+"One example, four frameworks".
+
+**Why.** `fade` is the one entry preset whose name and keyframes survive into the ten (spec §2.5), so the first code of
+the page is not rewritten at step 3/8; a pill that fades out and in on Toggle reads at a glance.
+
+### D6. The home's metadata
+
+**Decision.**
+
+- `index.astro`, `description`: "@udixio/motion: motion on Material 3 tokens, the same in HTML, React, Angular and
+  Svelte. What moves, when, on what, and how to steer it: each answer with a live example and its page."
+- The Overview need's `summary`: "What @udixio/motion does, question by question: what moves, when, on what and how to
+  steer it, then the tools and the system."
+
+**Why.** Both follow the order of the six blocks in the words of their titles; the description stays near the length a
+search result shows, and neither promises a live example for block 1/6, which has none.
+
+### D7. The side panel with ten sections: as rendered today
+
+**Decision.** No change to `Sidebar.tsx`, and no task for it. Motions, Control and Interactions each show their heading,
+one page and the divider.
+
+**Why.** The panel is the model's map: a section with one page says where the next pages will arrive (steps 3/8 to
+7/8), and a compact form for short sections would be designed now and removed then. Task 5/5 looks at it at 1280 px and
+in the phone drawer; if the ten headings push Reference out of reach without scrolling on a short screen, that is
+reported, not fixed here.
+
+### What these answers change in the tasks above
+
+- **Task 3/5.** `HomeLink` is `{ slug: string; label: string }`; `HomeBlock.astro` takes `{ block }` (no
+  `position`, no `total`); block 6/6 has `chip: false` on its three cards; the presets count test uses the regex of
+  D2; the browser test also checks `[data-home-link]` (text "Browse the presets", `href` `motionUrl('presets')`, and
+  the `/svelte/motion/` prefix after the reload); Step 5 looks at 700 px too (the two-column tiling), with 375 and
+  1280 px.
+- **Task 4/5.** `apps/doc/src/components/motion/root/Principle.astro` joins its files (the lead of D5); the implementer
+  greps `apps/doc/tests` for the old lead.
+- **Step 3/8's doc task** removes the `verb` line of `define-sample.ts` (already in its list through "Where this plan
+  sits").
 
 ## Questions for Joël
 
