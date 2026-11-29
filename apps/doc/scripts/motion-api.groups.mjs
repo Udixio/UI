@@ -287,6 +287,8 @@ export const GROUPS = [
           layoutEngine: 'layout',
           flushLayoutAround: 'layout',
           layoutScopeOf: 'layout',
+          retarget: 'layout',
+          isFlying: 'layout',
           pinOutOfFlow: 'lists',
           LayoutTracking: 'layout',
           trackLayout: 'layout',

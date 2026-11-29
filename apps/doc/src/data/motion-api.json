@@ -338,6 +338,7 @@
         "easingOf",
         "flipFrames",
         "flushLayoutAround",
+        "isFlying",
         "isStretched",
         "layoutScopeOf",
         "LayoutTracking",
@@ -349,6 +350,7 @@
         "projectBox",
         "projectText",
         "Radii",
+        "retarget",
         "sameBox",
         "sampleContent",
         "sharedOf",
@@ -940,6 +942,8 @@
             "api-layoutEngine",
             "api-flushLayoutAround",
             "api-layoutScopeOf",
+            "api-retarget",
+            "api-isFlying",
             "api-pinOutOfFlow",
             "api-LayoutTracking",
             "api-trackLayout",
@@ -6215,6 +6219,38 @@
       "need": "/motion/inspect",
       "tier": "essential"
     },
+    "api-isFlying": {
+      "id": "api-isFlying",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/layout"
+      ],
+      "name": "isFlying",
+      "source": "packages/motion/src/layout.ts",
+      "kind": "function",
+      "signatures": [
+        "isFlying(element: HTMLElement): boolean"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "HTMLElement",
+          "optional": false,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": ""
+      },
+      "description": "Whether an element is in flight: its move is planned and running, and the layout keeps its place.",
+      "tags": {},
+      "examples": [],
+      "group": "layout",
+      "need": "/motion/layout",
+      "tier": "advanced"
+    },
     "api-isMotionDevelopment": {
       "id": "api-isMotionDevelopment",
       "package": "@udixio/motion",
@@ -8379,6 +8415,14 @@
           "readonly": false,
           "default": null,
           "description": "Extra CSS declarations per keyframe, camelCase, one entry per keyframe: corrections of the layout engine, which only\nthe WAAPI provider supports. They are for corrections that end at rest: a commit does not persist them."
+        },
+        {
+          "name": "startTime",
+          "type": "CSSNumberish | null",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The time on the document timeline at which the animation starts, instead of the next frame. Only the WAAPI provider takes it: the\nlayout gives the time of a flight it plans again, which then starts where its position was read."
         }
       ],
       "description": "",
@@ -11728,6 +11772,45 @@
       "examples": [],
       "group": "play",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-retarget": {
+      "id": "api-retarget",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/layout"
+      ],
+      "name": "retarget",
+      "source": "packages/motion/src/layout.ts",
+      "kind": "function",
+      "signatures": [
+        "retarget(element: HTMLElement, change?: () => void): void"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "HTMLElement",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        },
+        {
+          "name": "change",
+          "type": "() => void",
+          "optional": true,
+          "default": null,
+          "description": "What changes the rest of the element."
+        }
+      ],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Plans again the flight of an element in flight, from where it is now and with the velocity it has, towards the rest it measures now:\na state changed the rest of the element while it flies. `change` runs once the flight is stopped and before the rest is measured, so\nthat a state which changes the rest writes from what is under the flight. For an element that is not in flight, `change` runs alone.",
+      "tags": {},
+      "examples": [],
+      "group": "layout",
+      "need": "/motion/layout",
       "tier": "advanced"
     },
     "api-revert": {

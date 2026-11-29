@@ -56,7 +56,7 @@ export default [
     path: addedTo('engine.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '15.8 kB',
+    limit: '16.05 kB',
   },
   {
     name: 'states',
@@ -81,14 +81,21 @@ export default [
     },
     gzip: true,
     ignore: LAZY_ENTRIES,
-    limit: '25.9 kB',
+    limit: '26.2 kB',
+  },
+  {
+    name: 'inserted',
+    path: 'dist/inserted.js',
+    import: '*',
+    gzip: true,
+    limit: '0.45 kB',
   },
   {
     name: 'layout',
     path: 'dist/layout.js',
     import: '*',
     gzip: true,
-    limit: '14.1 kB',
+    limit: '14.2 kB',
   },
   {
     name: 'value',

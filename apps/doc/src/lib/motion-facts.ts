@@ -100,6 +100,7 @@ export const MOTION_ENTRIES: MotionEntry[] = [
   entry('engine', '@udixio/motion/engine', 'auto'),
   entry('states', '@udixio/motion/states', 'auto'),
   entry('drivers', '@udixio/motion/drivers', 'auto'),
+  entry('inserted', '@udixio/motion/inserted', 'import'),
   entry('layout', '@udixio/motion/layout', 'auto', ['layout', 'lists', 'shared-elements']),
   entry('value', '@udixio/motion/value', 'auto', ['values', 'counters']),
   entry('sequence', '@udixio/motion/sequence', 'auto', ['sequences']),
