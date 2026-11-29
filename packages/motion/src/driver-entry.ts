@@ -1,5 +1,37 @@
-// The public entry `@udixio/motion/drivers`. The main entry loads it with `loadDrivers` the first time it meets a `scroll`, after
-// the engine; evaluating it makes `driversModule()` answer in the main entry.
-import { provideDrivers } from './feature-loader.js';
+// The public entry `@udixio/motion/drivers`. The main entry loads it with `loadDrivers` the first time it meets a `scroll`, after the
+// engine. Evaluating it registers the `scroll` trigger with the engine, and makes `driversModule()` answer in the main entry.
+import { engineModule, loadEngine, provideDrivers } from './feature-loader.js';
+import { scrollTrigger } from './triggers/scroll.js';
 
+/** Registers the `scroll` trigger with the engine, which binds the attachments that name it. */
+function register(): void {
+  engineModule()?.registerBuiltInTrigger('scroll', scrollTrigger);
+}
+
+// Through the engine's API, never by an import of its modules: a static import would cut them out of the engine's chunk (spec §6.5).
+if (engineModule() === undefined) void loadEngine().then(register);
+else register();
 provideDrivers({});
+
+export { scrollTrigger } from './triggers/scroll.js';
+export { documentScrollProgress } from './scroll-progress.js';
+export type { ScrollAxis } from './scroll-progress.js';
+export {
+  containerProgress,
+  scrollPositionOf,
+  scrollerOf,
+  viewGeometry,
+} from './scroll-geometry.js';
+export {
+  parseScrollRange,
+  parseViewRange,
+  scrollRangeProgress,
+  scrollRangeText,
+  viewProgress,
+  viewRangeText,
+} from './scroll-ranges.js';
+export type {
+  ScrollOffset,
+  ViewGeometry,
+  ViewOffset,
+} from './scroll-ranges.js';

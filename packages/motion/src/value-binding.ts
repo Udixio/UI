@@ -1,6 +1,7 @@
 import { provideValues } from './feature-loader.js';
 import { motionDisabled } from './play.js';
 import { getMotionRuntime, retainMotionRuntime, type MotionRuntime } from './runtime.js';
+import { clamp01, documentScrollProgress } from './scroll-progress.js';
 import { stepSpring, type SpringState } from './spring-step.js';
 import { springParams, type MotionScheme } from './tokens.js';
 import { resolveValue, UNIT_SUFFIX, type ValueRef, type ValueSpec, type ValueSource } from './value.js';
@@ -224,7 +225,6 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
   let stopWatch: (() => void) | undefined;
 
   const clamp = (amount: number) => Math.min(high, Math.max(low, amount));
-  const clamp01 = (progress: number) => Math.min(1, Math.max(0, progress));
   const toValue = (progress: number) => first + progress * (last - first);
 
   /** Tell the settled listeners that the value rests on `value`, once for each stop. */
@@ -366,17 +366,8 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
       return toValue(0.5);
     }
     if (source === 'scroll') {
-      const block = (spec.axis ?? 'block') === 'block';
-      const progress = (): number => {
-        const root = target.ownerDocument.documentElement;
-        if (block) {
-          const room = root.scrollHeight - view.innerHeight;
-          return room > 0 ? clamp01(view.scrollY / room) : 0;
-        }
-        const room = root.scrollWidth - view.innerWidth;
-        // In a right-to-left page the horizontal scroll position is negative: its magnitude is the progress.
-        return room > 0 ? clamp01(Math.abs(view.scrollX) / room) : 0;
-      };
+      const axis = (spec.axis ?? 'block') === 'block' ? 'block' : 'inline';
+      const progress = (): number => documentScrollProgress(view, axis);
       const onScroll = () => aim(toValue(progress()));
       view.addEventListener('scroll', onScroll, { passive: true });
       detachInputs = () => view.removeEventListener('scroll', onScroll);

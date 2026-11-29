@@ -1,0 +1,526 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { attach, type Attachment, type ScrollOptions } from '../attach.js';
+import { defineMotion } from '../define-motion.js';
+import { driversModule } from '../feature-loader.js';
+import { reserveMotion } from '../slots.js';
+import { scrollTrigger } from './scroll.js';
+
+// The scroll trigger (spec §3.2): the native scroll-driven timelines where the browser has them, the measure where it does not. The
+// cases that need a native timeline run where the browser has it: Firefox has neither in this build, and runs the measure. The hover
+// cases (S4, the hover part of O1) need the hover trigger, and are skipped here until it is part of the engine's triggers.
+const HAS_VIEW_TIMELINE = 'ViewTimeline' in window;
+const HAS_SCROLL_TIMELINE = 'ScrollTimeline' in window;
+
+/** The view range names of spec §3.2, each checked against the native view timeline. */
+const VIEW_NAMES = [
+  'cover',
+  'contain',
+  'entry',
+  'exit',
+  'entry-crossing',
+  'exit-crossing',
+] as const;
+
+/** The parallax of spec §7: from 48 px to -48 px. */
+defineMotion('scroll-parallax', { keyframes: [{ y: 48 }, { y: -48 }] });
+
+let page: HTMLElement;
+let attachments: Attachment[];
+
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+/** Frames, `count` of them. */
+async function frames(count: number): Promise<void> {
+  for (let i = 0; i < count; i++) await nextFrame();
+}
+
+/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
+async function until(done: () => boolean, cap = 240): Promise<boolean> {
+  for (let i = 0; i < cap && !done(); i++) await nextFrame();
+  return done();
+}
+
+beforeEach(() => {
+  page = document.createElement('div');
+  document.body.append(page);
+  attachments = [];
+  window.scrollTo(0, 0);
+});
+
+afterEach(() => {
+  for (const attachment of attachments) attachment.detach();
+  page.remove();
+  vi.unstubAllGlobals();
+  document.documentElement.style.removeProperty('--udx-motion-scale');
+  delete document.documentElement.dataset.motionPolicy;
+  window.scrollTo(0, 0);
+});
+
+/** A stage of `height` px in the page: the space the document scrolls through. */
+function stage(height: number): HTMLElement {
+  const el = document.createElement('div');
+  el.style.position = 'relative';
+  el.style.height = `${height}px`;
+  page.append(el);
+  return el;
+}
+
+/** A subject of `height` px, `top` px down its stage, 100 px wide. */
+function subject(
+  parent: HTMLElement,
+  top: number,
+  height: number,
+): HTMLElement {
+  const el = document.createElement('article');
+  Object.assign(el.style, {
+    position: 'absolute',
+    top: `${top}px`,
+    left: '0',
+    width: '100px',
+    height: `${height}px`,
+  });
+  parent.append(el);
+  return el;
+}
+
+/** The scroll container of `height` px that scrolls its content of `content` px down (or along, when `inline`). */
+function feed(content: number, inline = false): HTMLElement {
+  const container = document.createElement('div');
+  Object.assign(container.style, {
+    overflow: 'auto',
+    width: '300px',
+    height: '300px',
+  });
+  if (inline)
+    Object.assign(container.style, { width: '300px', height: '100px' });
+  const inner = document.createElement('div');
+  Object.assign(
+    inner.style,
+    inline
+      ? { width: `${content}px`, height: '50px' }
+      : { height: `${content}px` },
+  );
+  container.append(inner);
+  page.append(container);
+  return container;
+}
+
+/** The translate of an element along an axis, in px: `none` is 0. */
+function translateOf(el: Element, axis: 'x' | 'y'): number {
+  const text = getComputedStyle(el).translate.trim();
+  if (text === 'none') return 0;
+  const [x = '0', y = '0'] = text.split(/\s+/);
+  return Number.parseFloat(axis === 'x' ? x : y);
+}
+
+/** The document's y of an element before any scroll: the layout position the progress is measured from. */
+function documentTop(el: Element): number {
+  return el.getBoundingClientRect().top + window.scrollY;
+}
+
+/** `count` scroll positions from `from` to `to`, both included. */
+function positions(from: number, to: number, count = 7): number[] {
+  return Array.from({ length: count }, (_, k) =>
+    Math.round(from + ((to - from) * k) / (count - 1)),
+  );
+}
+
+/** Clamps a number to 0 to 1. */
+const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+
+/**
+ * The native animation the trigger gives on an element for these options: its own timeline and range, over a translate of 100 px along
+ * the axis given. It is created while the native timelines are there, so before a test hides them from the trigger.
+ */
+function nativeOf(
+  el: HTMLElement,
+  options: ScrollOptions,
+  axis: 'x' | 'y' = 'y',
+): Animation {
+  const timeline = scrollTrigger.timeline?.(el, options);
+  const range = scrollTrigger.range?.(el, options);
+  if (!timeline || !range)
+    throw new Error('the trigger gives no native timeline for these options');
+  const to = axis === 'x' ? '100px 0px' : '0px 100px';
+  return el.animate([{ translate: '0px 0px' }, { translate: to }], {
+    timeline,
+    rangeStart: range[0],
+    rangeEnd: range[1],
+    fill: 'both',
+    easing: 'linear',
+  } as KeyframeAnimationOptions);
+}
+
+it('with no native timeline, the trigger gives the measure, and the measure of cover is within 1 px of the travel', async () => {
+  vi.stubGlobal('ViewTimeline', undefined);
+  const view = document.documentElement.clientHeight;
+  const el = subject(stage(4000), 1000, 200);
+  const top = documentTop(el);
+  expect(scrollTrigger.timeline?.(el, { range: 'cover' })).toBeNull();
+  expect(scrollTrigger.range?.(el, { range: 'cover' })).toBeUndefined();
+  const seen: number[] = [];
+  const stop = scrollTrigger.watch(el, (progress) => seen.push(progress), {
+    range: 'cover',
+  });
+  try {
+    // Between the two ends of cover, where the progress is neither 0 nor 1.
+    for (const y of positions(top - view + 20, top + 190)) {
+      window.scrollTo(0, y);
+      await frames(2);
+      const travel = seen[seen.length - 1] * (view + 200);
+      expect(Math.abs(travel - (view - (top - y)))).toBeLessThanOrEqual(1);
+    }
+  } finally {
+    stop();
+  }
+});
+
+it.runIf(HAS_VIEW_TIMELINE)(
+  'the trigger gives a native view timeline for every range, and none for an element given a container',
+  () => {
+    const el = subject(stage(400), 0, 100);
+    expect(scrollTrigger.timeline?.(el, { range: 'cover' })).toBeTruthy();
+    expect(
+      scrollTrigger.timeline?.(el, { range: ['entry 0%', 'cover 50%'] }),
+    ).toBeTruthy();
+    expect(
+      scrollTrigger.timeline?.(el, {
+        range: 'cover',
+        container: el.parentElement ?? undefined,
+      }),
+    ).toBeNull();
+  },
+);
+
+it.runIf(HAS_VIEW_TIMELINE)(
+  'the native range of a view is its name at each end, and of a pair its two offsets',
+  () => {
+    const el = subject(stage(400), 0, 100);
+    expect(scrollTrigger.range?.(el, { range: 'entry' })).toEqual([
+      'entry 0%',
+      'entry 100%',
+    ]);
+    expect(
+      scrollTrigger.range?.(el, { range: ['entry 0%', 'cover 50%'] }),
+    ).toEqual(['entry 0%', 'cover 50%']);
+  },
+);
+
+it.runIf(HAS_SCROLL_TIMELINE)(
+  'the native range of a container is a percentage or a length, bare',
+  () => {
+    const container = feed(2000);
+    const item = document.createElement('p');
+    container.firstElementChild?.append(item);
+    expect(
+      scrollTrigger.range?.(item, { track: 'container', container }),
+    ).toEqual(['0%', '100%']);
+    expect(
+      scrollTrigger.range?.(item, {
+        track: 'container',
+        container,
+        range: ['scroll 10%', '400px'],
+      }),
+    ).toEqual(['10%', '400px']);
+  },
+);
+
+for (const name of VIEW_NAMES) {
+  for (const height of [200, 1200]) {
+    it.runIf(HAS_VIEW_TIMELINE)(
+      `${name}, a subject ${height} px tall: the measure agrees with the native view timeline at seven positions, within 1 px`,
+      async () => {
+        const el = subject(stage(4000), 1000, height);
+        const native = nativeOf(el, { range: name });
+        // The native animation moves the subject itself: the measure reads the layout, which does not follow it.
+        vi.stubGlobal('ViewTimeline', undefined);
+        const measured: number[] = [];
+        const stop = scrollTrigger.watch(
+          el,
+          (progress) => measured.push(progress),
+          { range: name },
+        );
+        try {
+          const room =
+            document.documentElement.scrollHeight - window.innerHeight;
+          for (const y of positions(0, room)) {
+            window.scrollTo(0, y);
+            await frames(2);
+            expect(
+              Math.abs(
+                translateOf(el, 'y') - 100 * measured[measured.length - 1],
+              ),
+            ).toBeLessThanOrEqual(1);
+          }
+        } finally {
+          stop();
+          native.cancel();
+        }
+      },
+    );
+  }
+}
+
+it('a container reads its own scroll: the nearest one by default, and each range it is given', async () => {
+  // With no native scroll timeline, the measure runs: a native timeline sets no progress, it lets the browser run it.
+  vi.stubGlobal('ScrollTimeline', undefined);
+  const container = feed(2000);
+  const item = document.createElement('p');
+  container.firstElementChild?.append(item);
+  const room = container.scrollHeight - container.clientHeight;
+  // Each case: its options, the progress expected at a scroll position, and the length of its range in px (the tolerance is 1 px of it).
+  const cases: [
+    options: ScrollOptions,
+    expected: (y: number) => number,
+    length: number,
+  ][] = [
+    [{ track: 'container' }, (y) => y / room, room],
+    [
+      { track: 'container', container, range: ['0%', '50%'] },
+      (y) => clamp01(y / (room / 2)),
+      room / 2,
+    ],
+    [
+      { track: 'container', container, range: ['scroll 10%', '400px'] },
+      (y) => clamp01((y - room * 0.1) / (400 - room * 0.1)),
+      400 - room * 0.1,
+    ],
+  ];
+  for (const [options, expected, length] of cases) {
+    const seen: number[] = [];
+    const stop = scrollTrigger.watch(
+      item,
+      (progress) => seen.push(progress),
+      options,
+    );
+    try {
+      for (const y of positions(0, room, 5)) {
+        container.scrollTop = y;
+        await frames(2);
+        expect(
+          Math.abs(seen[seen.length - 1] - expected(y)),
+        ).toBeLessThanOrEqual(1 / length);
+      }
+    } finally {
+      stop();
+    }
+  }
+});
+
+it.runIf(HAS_SCROLL_TIMELINE)(
+  'a container: the native scroll timeline agrees with the measure at seven positions, for the nearest container, a pair of percentages and a pair of offsets',
+  async () => {
+    const container = feed(2000);
+    const item = document.createElement('p');
+    container.firstElementChild?.append(item);
+    const room = container.scrollHeight - container.clientHeight;
+    const cases: ScrollOptions[] = [
+      { track: 'container' },
+      { track: 'container', container, range: ['0%', '50%'] },
+      { track: 'container', container, range: ['scroll 10%', '400px'] },
+    ];
+    for (const options of cases) {
+      const native = nativeOf(item, options);
+      vi.stubGlobal('ScrollTimeline', undefined);
+      const measured: number[] = [];
+      const stop = scrollTrigger.watch(
+        item,
+        (progress) => measured.push(progress),
+        options,
+      );
+      try {
+        for (const y of positions(0, room, 6)) {
+          container.scrollTop = y;
+          await frames(2);
+          expect(
+            Math.abs(
+              translateOf(item, 'y') - 100 * measured[measured.length - 1],
+            ),
+          ).toBeLessThanOrEqual(1);
+        }
+      } finally {
+        stop();
+        native.cancel();
+        vi.unstubAllGlobals();
+      }
+    }
+  },
+);
+
+it('an inline container reads its horizontal scroll, from the start to the end of its room', async () => {
+  vi.stubGlobal('ScrollTimeline', undefined);
+  const container = feed(2000, true);
+  const item = document.createElement('p');
+  container.firstElementChild?.append(item);
+  const room = container.scrollWidth - container.clientWidth;
+  const seen: number[] = [];
+  const stop = scrollTrigger.watch(item, (progress) => seen.push(progress), {
+    track: 'container',
+    container,
+    axis: 'inline',
+  });
+  try {
+    for (const x of positions(0, room, 5)) {
+      container.scrollLeft = x;
+      await frames(2);
+      expect(Math.abs(seen[seen.length - 1] - x / room)).toBeLessThanOrEqual(
+        1 / room,
+      );
+    }
+  } finally {
+    stop();
+  }
+});
+
+it.runIf(HAS_SCROLL_TIMELINE)(
+  'an inline container: the native scroll timeline agrees with the measure at seven positions, within 1 px of the travel',
+  async () => {
+    const container = feed(2000, true);
+    const item = document.createElement('p');
+    container.firstElementChild?.append(item);
+    const room = container.scrollWidth - container.clientWidth;
+    const options: ScrollOptions = {
+      track: 'container',
+      container,
+      axis: 'inline',
+    };
+    const native = nativeOf(item, options, 'x');
+    vi.stubGlobal('ScrollTimeline', undefined);
+    const measured: number[] = [];
+    const stop = scrollTrigger.watch(
+      item,
+      (progress) => measured.push(progress),
+      options,
+    );
+    try {
+      for (const x of positions(0, room)) {
+        container.scrollLeft = x;
+        await frames(2);
+        expect(
+          Math.abs(
+            translateOf(item, 'x') - 100 * measured[measured.length - 1],
+          ),
+        ).toBeLessThanOrEqual(1);
+      }
+    } finally {
+      stop();
+      native.cancel();
+    }
+  },
+);
+
+it('parallax over cover, through attach: the translate follows the scroll forwards and backwards, its distances keep the scale, and no motion-start is dispatched', async () => {
+  const view = document.documentElement.clientHeight;
+  const el = subject(stage(4000), 1000, 200);
+  const top = documentTop(el);
+  let starts = 0;
+  el.addEventListener('motion-start', () => {
+    starts += 1;
+  });
+  const expectedAt = (y: number) =>
+    48 - 96 * clamp01((view - (top - y)) / (view + 200));
+  attachments.push(
+    attach(el, { scroll: { motion: 'scroll-parallax', range: 'cover' } }),
+  );
+  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  const along = positions(top - view + 20, top + 190, 5);
+  for (const y of [...along, ...[...along].reverse()]) {
+    window.scrollTo(0, y);
+    await frames(2);
+    expect(Math.abs(translateOf(el, 'y') - expectedAt(y))).toBeLessThanOrEqual(
+      1,
+    );
+  }
+  document.documentElement.style.setProperty('--udx-motion-scale', '0.5');
+  for (const y of along) {
+    window.scrollTo(0, y);
+    await frames(2);
+    expect(Math.abs(translateOf(el, 'y') - expectedAt(y))).toBeLessThanOrEqual(
+      1,
+    );
+  }
+  expect(starts).toBe(0);
+});
+
+it('under the reduced policy a scroll motion creates no animation and rests; it starts at the current position when the policy turns back, and stops when it turns reduced again', async () => {
+  document.documentElement.dataset.motionPolicy = 'reduce';
+  const view = document.documentElement.clientHeight;
+  const el = subject(stage(4000), 1000, 200);
+  const top = documentTop(el);
+  const middle = Math.round(top + 100 - view / 2);
+  const expectedAt = (y: number) =>
+    48 - 96 * clamp01((view - (top - y)) / (view + 200));
+  attachments.push(
+    attach(el, { scroll: { motion: 'scroll-parallax', range: 'cover' } }),
+  );
+  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  window.scrollTo(0, middle);
+  await frames(3);
+  expect(el.getAnimations()).toHaveLength(0);
+  expect(translateOf(el, 'y')).toBe(0);
+  delete document.documentElement.dataset.motionPolicy;
+  await frames(3);
+  expect(el.getAnimations().length).toBeGreaterThan(0);
+  expect(
+    Math.abs(translateOf(el, 'y') - expectedAt(middle)),
+  ).toBeLessThanOrEqual(1);
+  document.documentElement.dataset.motionPolicy = 'reduce';
+  await frames(3);
+  expect(el.getAnimations()).toHaveLength(0);
+  expect(translateOf(el, 'y')).toBe(0);
+});
+
+it('detach leaves nothing on the element at any position, and an element removed before its detach is detached without an error', async () => {
+  const view = document.documentElement.clientHeight;
+  const el = subject(stage(4000), 1000, 200);
+  const top = documentTop(el);
+  const attachment = attach(el, {
+    scroll: { motion: 'scroll-parallax', range: 'cover' },
+  });
+  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  window.scrollTo(0, Math.round(top + 100 - view / 2));
+  await frames(3);
+  expect(el.getAnimations().length).toBeGreaterThan(0);
+  attachment.detach();
+  window.scrollTo(0, Math.round(top + 150 - view / 2));
+  await frames(2);
+  expect(el.getAnimations()).toHaveLength(0);
+  expect(el.style.translate).toBe('');
+
+  const removed = subject(stage(4000), 1000, 200);
+  const second = attach(removed, {
+    scroll: { motion: 'scroll-parallax', range: 'cover' },
+  });
+  await frames(3);
+  removed.remove();
+  expect(() => second.detach()).not.toThrow();
+  expect(removed.getAnimations()).toHaveLength(0);
+});
+
+it('a reserved view kind refuses scroll: nothing is animated, and development names the component that holds the kind', async () => {
+  const el = subject(stage(4000), 1000, 200);
+  const release = reserveMotion(el, 'view', 'Reveal');
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  attachments.push(
+    attach(el, { scroll: { motion: 'scroll-parallax', range: 'cover' } }),
+  );
+  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  await frames(3);
+  expect(error).toHaveBeenCalledWith(
+    expect.stringContaining(
+      '"scroll" ignored: Reveal already holds a view on this element',
+    ),
+  );
+  expect(el.getAnimations()).toHaveLength(0);
+  expect(el.style.translate).toBe('');
+  release();
+  error.mockRestore();
+});
+
+// S4 (a hover on y over the driver, released while the page scrolls by script) and the hover part of O1 (detach while a hover is held
+// above the driver) need the hover trigger: they are added with it.
+it.skip('S4: a hover over a scroll motion hands back to the driver without a jump (needs the hover trigger)', () =>
+  undefined);
+it.skip('O1: detach while a hover is held above the driver leaves nothing inline (needs the hover trigger)', () =>
+  undefined);
