@@ -1,13 +1,20 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { attach, type Attachment, type ScrollOptions } from '../attach.js';
+import { userEvent } from 'vitest/browser';
+import {
+  attach,
+  getBinding,
+  type Attachment,
+  type ScrollOptions,
+} from '../attach.js';
 import { defineMotion } from '../define-motion.js';
 import { driversModule } from '../feature-loader.js';
+import { expectNoJump, sampleFrames } from '../test-utils/no-jump.js';
 import { reserveMotion } from '../slots.js';
 import { scrollTrigger } from './scroll.js';
 
 // The scroll trigger (spec §3.2): the native scroll-driven timelines where the browser has them, the measure where it does not. The
 // cases that need a native timeline run where the browser has it: Firefox has neither in this build, and runs the measure. The hover
-// cases (S4, the hover part of O1) need the hover trigger, and are skipped here until it is part of the engine's triggers.
+// cases (S4, the hover part of O1) bind the hover trigger beside the driver, on the same element.
 const HAS_VIEW_TIMELINE = 'ViewTimeline' in window;
 const HAS_SCROLL_TIMELINE = 'ScrollTimeline' in window;
 
@@ -518,9 +525,85 @@ it('a reserved view kind refuses scroll: nothing is animated, and development na
   error.mockRestore();
 });
 
-// S4 (a hover on y over the driver, released while the page scrolls by script) and the hover part of O1 (detach while a hover is held
-// above the driver) need the hover trigger: they are added with it.
-it.skip('S4: a hover over a scroll motion hands back to the driver without a jump (needs the hover trigger)', () =>
-  undefined);
-it.skip('O1: detach while a hover is held above the driver leaves nothing inline (needs the hover trigger)', () =>
-  undefined);
+/** A lift of 10 px on y, held by a hover over a scroll motion (S4, O1). */
+defineMotion('scroll-hover-lift', { keyframes: { y: -10 } });
+
+it('S4: a hover over a scroll motion hands back to the driver without a jump', async () => {
+  const view = document.documentElement.clientHeight;
+  const el = subject(stage(4000), 1000, 200);
+  // The twin is the driver alone, at the same top, so that both read the same progress at every scroll position.
+  const twin = subject(el.parentElement as HTMLElement, 1000, 200);
+  twin.style.left = '200px';
+  const top = documentTop(el);
+  const middle = Math.round(top + 100 - view / 2);
+  const scroll = { motion: 'scroll-parallax', range: 'cover' } as const;
+  attachments.push(
+    attach(el, { hover: 'scroll-hover-lift', scroll }),
+    attach(twin, { scroll }),
+  );
+  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  expect(await until(() => getBinding(el, 'hover') !== undefined)).toBe(true);
+
+  window.scrollTo(0, middle);
+  await frames(3);
+  await userEvent.hover(el);
+  expect(await until(() => Math.abs(translateOf(el, 'y') + 10) <= 1)).toBe(
+    true,
+  );
+
+  // The pointer leaves while the page scrolls by script: the hover's release hands y back to the driver. The exit is a spring that may
+  // cross the driver's value on its way, so the hand-back is over when the element has no animation but the driver's, as the twin does,
+  // and the two agree.
+  const leave = middle + 160;
+  await userEvent.unhover(el);
+  window.scrollTo(0, leave);
+  expect(
+    await until(
+      () =>
+        el.getAnimations().length === twin.getAnimations().length &&
+        Math.abs(translateOf(el, 'y') - translateOf(twin, 'y')) <= 1,
+      300,
+    ),
+  ).toBe(true);
+
+  // From then on, the element moves as the driver alone moves its twin, frame by frame, at every position of the room.
+  const room = document.documentElement.scrollHeight - window.innerHeight;
+  for (const y of positions(0, room, 5)) {
+    window.scrollTo(0, y);
+    const [mine, reference] = await Promise.all([
+      sampleFrames(() => translateOf(el, 'y'), 3),
+      sampleFrames(() => translateOf(twin, 'y'), 3),
+    ]);
+    expectNoJump(mine, 'px', reference);
+  }
+  expect(el.getAnimations()).toHaveLength(twin.getAnimations().length);
+});
+
+it('O1: detach while a hover is held above the driver leaves nothing inline', async () => {
+  const view = document.documentElement.clientHeight;
+  const el = subject(stage(4000), 1000, 200);
+  const top = documentTop(el);
+  const middle = Math.round(top + 100 - view / 2);
+  const before = el.getAttribute('style');
+  const attachment = attach(el, {
+    hover: 'scroll-hover-lift',
+    scroll: { motion: 'scroll-parallax', range: 'cover' },
+  });
+  attachments.push(attachment);
+  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  expect(await until(() => getBinding(el, 'hover') !== undefined)).toBe(true);
+
+  window.scrollTo(0, middle);
+  await frames(3);
+  await userEvent.hover(el);
+  expect(await until(() => Math.abs(translateOf(el, 'y') + 10) <= 1)).toBe(
+    true,
+  );
+
+  attachment.detach();
+  await frames(3);
+  expect(el.getAnimations()).toHaveLength(0);
+  expect(el.style.translate).toBe('');
+  expect(el.getAttribute('style')).toBe(before);
+  await userEvent.unhover(el);
+});

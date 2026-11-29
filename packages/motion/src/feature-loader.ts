@@ -47,6 +47,7 @@ let continuous: ContinuousApi | undefined;
 let engine: EngineApi | undefined;
 let states: StatesApi | undefined;
 let drivers: DriversApi | undefined;
+const engineWaiters: Array<() => void> = [];
 
 /**
  * Called by the values module when it evaluates: a page that binds values from then on does it at once, with no wait
@@ -80,10 +81,21 @@ export function provideContinuous(api: ContinuousApi): void {
 }
 
 /**
- * Called by the engine entry when it evaluates: the main entry has the engine's functions at once, with no wait for a load.
+ * Called by the engine entry when it evaluates: the main entry has the engine's functions at once, with no wait for a load. The
+ * runs that waited for the engine (see `whenEngine`) are made now.
  */
 export function provideEngine(api: EngineApi): void {
   engine = api;
+  for (const run of engineWaiters.splice(0)) run();
+}
+
+/**
+ * Calls `run` once the engine is there: at once when it is, else when the engine entry evaluates, whichever load brings it in. A
+ * failed load of the engine calls nothing, and a later one that succeeds does.
+ */
+export function whenEngine(run: () => void): void {
+  if (engine === undefined) engineWaiters.push(run);
+  else run();
 }
 
 /**
