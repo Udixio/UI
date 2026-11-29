@@ -1,6 +1,7 @@
 // The motion of each kind on each element, the old bindings' and the reservations' alike, and the kinds the triggers of the attachments
 // take. A module of its own, so that the engine reads a reservation without importing the old model (`slots.ts`), which the new model
-// does not depend on (spec §2). The facade of `attach` writes the kinds synchronously, before the engine lands (spec §5.1).
+// does not depend on (spec §2). The facade of `attach` writes the kinds synchronously, before the engine lands (spec §5.1), and the
+// scanner writes those it reads from the markup, at sight (spec §3.10).
 import type { MotionBinding } from './bind.js';
 import type { MotionKind } from './define-motion.js';
 
@@ -18,8 +19,11 @@ export const names = new WeakMap<MotionBinding, string>();
  * scrub of the kind is refused while it is taken, or destroyed when it was bound first (spec §5.1).
  */
 export interface TakenKind {
-  /** The attachment that takes the kind: the first one that asks for it keeps it. */
-  readonly owner: object;
+  /**
+   * The attachment that takes the kind: the first one that asks for it keeps it. Absent for a kind the scanner read from the markup and
+   * that no attachment has taken yet: the attachment of the element takes it over.
+   */
+  readonly owner?: object;
   /** The trigger that takes it. */
   readonly trigger: 'presence' | 'scroll';
   /** The name of the motion the trigger plays, when it has one: the development reports name it. */

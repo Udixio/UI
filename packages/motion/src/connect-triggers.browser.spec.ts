@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { getBinding } from './attach.js';
+import { attachmentsOf, getBinding } from './attach.js';
 import { getMotion } from './bind.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
+import './attributes-entry.js';
 import './engine-entry.js';
 import { defineTrigger } from './trigger.js';
 
-// The engine is loaded by the import above, as a page that defines a trigger has it. The attributes entry loads on the first
-// trigger attribute the scanner meets; each test waits for what the scanner does on the frames that follow.
+// The engine and the attributes entry are loaded by the imports above, as a page that reads its markup has them once it is hydrated: the
+// scanner is then ready in the task of an insertion. A page that inserts before they land is in connect-triggers.cold.browser.spec.ts.
+// Each test waits for what the scanner does on the frames that follow.
 
 defineMotion('trig-rise', {
   keyframes: [
@@ -21,6 +23,46 @@ defineMotion('trig-parallax', { keyframes: { y: -20 } });
 defineMotion('trig-appear', {
   verb: 'appear',
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+defineMotion('trig-up', { keyframes: { scale: 1.04 } });
+defineMotion('trig-down', { keyframes: { scale: 0.96 } });
+defineMotion('trig-out', { keyframes: [{ opacity: 1 }, { opacity: 0 }] });
+defineMotion('trig-scrub', {
+  verb: 'scrub',
+  keyframes: [{ y: 100 }, { y: -100 }],
+  range: 'cross',
+});
+
+// One defined trigger of each contract, for the case O3.
+defineTrigger('trig-active', {
+  contract: 'state',
+  watch: (element, set) => {
+    const report = () => set(element.hasAttribute('data-active'));
+    const observer = new MutationObserver(report);
+    observer.observe(element, {
+      attributes: true,
+      attributeFilter: ['data-active'],
+    });
+    report();
+    return () => observer.disconnect();
+  },
+});
+defineTrigger('trig-event', {
+  contract: 'event',
+  watch: (element, fire) => {
+    element.addEventListener('trig-ping-event', fire);
+    return () => element.removeEventListener('trig-ping-event', fire);
+  },
+});
+defineTrigger('trig-progress', {
+  contract: 'driver',
+  watch: (_element, set) => {
+    const onProgress = (event: Event) =>
+      set(Number((event as CustomEvent<number>).detail));
+    document.addEventListener('trig-progress-event', onProgress);
+    return () =>
+      document.removeEventListener('trig-progress-event', onProgress);
+  },
 });
 
 let root: HTMLElement;
@@ -45,6 +87,22 @@ const nextFrame = () =>
 async function until(condition: () => boolean): Promise<void> {
   for (let frame = 0; frame < 90 && !condition(); frame++) await nextFrame();
   expect(condition()).toBe(true);
+}
+
+/** The scale an element shows now: 1 where the stylesheet sets none. */
+function scaleOf(el: Element): number {
+  const value = getComputedStyle(el).scale;
+  return value === 'none' ? 1 : Number.parseFloat(value);
+}
+
+/** Whether two scales are the same to the thousandth. */
+const near = (value: number, target: number): boolean =>
+  Math.abs(value - target) < 1e-3;
+
+/** The vertical translation an element shows now, in pixels: 0 where the stylesheet sets none. */
+function translateYOf(el: Element): number {
+  const value = getComputedStyle(el).translate;
+  return value === 'none' ? 0 : Number.parseFloat(value.split(' ')[1] ?? '0');
 }
 
 beforeEach(() => {
@@ -161,12 +219,14 @@ describe('the scanner of the trigger attributes', () => {
     const el = markup('<p data-motion-hover="trig-lift">x</p>');
     root.append(el);
     await until(() => getBinding(el, 'hover') !== undefined);
-    const before = getBinding(el, 'hover');
+    // The attachment is updated at each change the observer hands over: a count of its updates shows a reaction.
+    const [attachment] = attachmentsOf(el);
+    const update = vi.spyOn(attachment, 'update');
     el.setAttribute('data-motion-phase', 'rest');
     el.setAttribute('data-motion-dragging', '');
     await nextFrame();
     await nextFrame();
-    expect(getBinding(el, 'hover')).toBe(before);
+    expect(update).not.toHaveBeenCalled();
   });
 
   it('lets a legacy presence exit: the old mark it writes in data-motion-presence does not show it again', async () => {
@@ -203,5 +263,210 @@ describe('the scanner of the trigger attributes', () => {
     await until(() => getBinding(el, 'hover') !== undefined);
     el.removeAttribute('data-motion-hover');
     await until(() => getBinding(el, 'hover') === undefined);
+  });
+
+  it.each([
+    [
+      'data-motion first',
+      '<p data-motion="trig-appear" data-motion-presence="trig-rise">x</p>',
+    ],
+    [
+      'data-motion-presence first',
+      '<p data-motion-presence="trig-rise" data-motion="trig-appear">x</p>',
+    ],
+  ])(
+    'a presence attribute takes the place of a legacy presence whatever the order (%s): the value is kept, and one report',
+    async (_order, html) => {
+      const error = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      connect({ development: true });
+      const el = markup(html);
+      root.append(el);
+      await until(() => getBinding(el, 'presence') !== undefined);
+      expect(getMotion(el, 'presence')).toBeUndefined();
+      await nextFrame();
+      expect(el.getAttribute('data-motion-presence')).toBe('trig-rise');
+      const reports = error.mock.calls.filter(([message]) =>
+        String(message).includes('"trig-appear" ignored'),
+      );
+      expect(reports).toHaveLength(1);
+      expect(String(reports[0][0])).toContain('("trig-rise")');
+    },
+  );
+
+  it.each([
+    [
+      'data-motion first',
+      '<img data-motion="trig-scrub" data-motion-scroll="trig-parallax" alt="">',
+    ],
+    [
+      'data-motion-scroll first',
+      '<img data-motion-scroll="trig-parallax" data-motion="trig-scrub" alt="">',
+    ],
+  ])(
+    'a scroll attribute takes the place of a legacy scrub whatever the order (%s)',
+    async (_order, html) => {
+      const error = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      connect({ development: true });
+      const el = markup(html);
+      root.append(el);
+      await until(() => getBinding(el, 'scroll') !== undefined);
+      expect(getMotion(el, 'view')).toBeUndefined();
+      expect(
+        error.mock.calls.filter(([message]) =>
+          String(message).includes('"trig-scrub" ignored'),
+        ),
+      ).toHaveLength(1);
+    },
+  );
+
+  it('destroys a legacy presence bound before a presence attribute is added to its element, and reports it', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    connect({ development: true });
+    const el = markup('<p data-motion="trig-appear">x</p>');
+    root.append(el);
+    await until(() => getMotion(el, 'presence') !== undefined);
+    el.setAttribute('data-motion-presence', 'trig-rise');
+    await until(() => getBinding(el, 'presence') !== undefined);
+    expect(getMotion(el, 'presence')).toBeUndefined();
+    expect(el.getAttribute('data-motion-presence')).toBe('trig-rise');
+    expect(
+      error.mock.calls.filter(([message]) =>
+        String(message).includes('"trig-appear" ignored'),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('X1: data-motion beside a hover attribute on one element: both are bound, and the hover holds', async () => {
+    connect();
+    const el = markup(
+      '<p data-motion="trig-appear" data-motion-hover="trig-up">x</p>',
+    );
+    root.append(el);
+    await until(() => getBinding(el, 'hover') !== undefined);
+    expect(getMotion(el, 'presence')).toBeDefined();
+    await userEvent.hover(el);
+    await until(() => near(scaleOf(el), 1.04));
+  });
+
+  it('X4: data-motion and a presence attribute on one element: the presence plays its entry once, and the legacy one is refused', async () => {
+    connect();
+    const el = markup(
+      '<p data-motion="trig-appear" data-motion-presence="trig-rise">x</p>',
+    );
+    root.append(el);
+    await until(() => el.getAnimations().length > 0);
+    // One animation per timing group of the entry: rise moves and fades, so two.
+    expect(el.getAnimations()).toHaveLength(2);
+    expect(getMotion(el, 'presence')).toBeUndefined();
+  });
+
+  it('A3: a hover and a press given as attributes hold the scale at 1.04, 0.96 pressed, 1.04 released, and rest after the leave', async () => {
+    connect();
+    const el = markup(
+      '<article data-motion-hover="trig-up" data-motion-press="trig-down">x</article>',
+    );
+    root.append(el);
+    await until(
+      () =>
+        getBinding(el, 'hover') !== undefined &&
+        getBinding(el, 'press') !== undefined,
+    );
+    await userEvent.hover(el);
+    await until(() => near(scaleOf(el), 1.04));
+    // The press is held for as long as the click lasts: the delay keeps the button down while the frames are read.
+    const pressing = userEvent.click(el, { delay: 1200 }).then(() => undefined);
+    await until(() => near(scaleOf(el), 0.96));
+    await pressing;
+    await until(() => near(scaleOf(el), 1.04));
+    await userEvent.unhover(el);
+    await until(() => el.getAnimations().length === 0);
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+    expect(el.style.scale).toBe('');
+  });
+
+  it('O3: a defined trigger of each contract plays from its attribute', async () => {
+    connect();
+    const state = markup('<p data-motion-trig-active="trig-up">s</p>');
+    const event = markup('<p data-motion-trig-event="trig-up">e</p>');
+    const driver = markup('<p data-motion-trig-progress="trig-parallax">d</p>');
+    root.append(state, event, driver);
+    await until(
+      () =>
+        getBinding(state, 'trig-active') !== undefined &&
+        getBinding(event, 'trig-event') !== undefined &&
+        getBinding(driver, 'trig-progress') !== undefined,
+    );
+    state.setAttribute('data-active', '');
+    await until(() => near(scaleOf(state), 1.04));
+    event.dispatchEvent(new Event('trig-ping-event'));
+    await until(() => getBinding(event, 'trig-event')?.handle != null);
+    document.dispatchEvent(
+      new CustomEvent('trig-progress-event', { detail: 0.5 }),
+    );
+    await until(() => Math.abs(translateYOf(driver) + 10) < 0.5);
+  });
+
+  it('O9: removing data-motion-hover from a hovered element hands the scale back with its return, and removing the last attribute detaches', async () => {
+    connect();
+    const el = markup('<p data-motion-hover="trig-up">x</p>');
+    root.append(el);
+    await until(() => getBinding(el, 'hover') !== undefined);
+    await userEvent.hover(el);
+    await until(() => near(scaleOf(el), 1.04));
+    el.removeAttribute('data-motion-hover');
+    await until(() => getBinding(el, 'hover') === undefined);
+    await until(() => el.getAnimations().length === 0);
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+    expect(el.style.scale).toBe('');
+    expect(attachmentsOf(el)).toHaveLength(0);
+  });
+
+  it('presence-exit alone: no entry at attach, the exit plays when the element is hidden, and nothing is left once it has', async () => {
+    connect();
+    const el = markup('<p data-motion-presence-exit="trig-out">x</p>');
+    root.append(el);
+    await until(() => getBinding(el, 'presence') !== undefined);
+    expect(el.getAnimations()).toHaveLength(0);
+    el.setAttribute('hidden', '');
+    await until(() => el.getAnimations().length > 0);
+    await until(() => getBinding(el, 'presence')?.active === false);
+    await until(() => el.getAnimations().length === 0);
+  });
+
+  it('hidden toggles a presence given by its attribute: its exit plays, and its entry plays again', async () => {
+    connect();
+    const el = markup('<p data-motion-presence="trig-rise">x</p>');
+    root.append(el);
+    await until(() => getBinding(el, 'presence')?.active === true);
+    el.setAttribute('hidden', '');
+    await until(() => getBinding(el, 'presence')?.active === false);
+    el.removeAttribute('hidden');
+    await until(() => getBinding(el, 'presence')?.active === true);
+  });
+
+  it("an element inserted into a scanner that started empty is at its entry's first keyframe one microtask later", async () => {
+    connect();
+    const item = markup('<li data-motion-presence="trig-rise">item</li>');
+    root.append(item);
+    await Promise.resolve();
+    expect(getComputedStyle(item).opacity).toBe('0');
+    expect(getComputedStyle(item).translate).toBe('0px 24px');
+  });
+
+  it('detaches an element whose trigger attribute and whose removal come in one batch', async () => {
+    connect();
+    const el = markup('<p data-motion-hover="trig-up">x</p>');
+    root.append(el);
+    await until(() => getBinding(el, 'hover') !== undefined);
+    el.removeAttribute('data-motion-hover');
+    el.remove();
+    await nextFrame();
+    expect(attachmentsOf(el)).toHaveLength(0);
   });
 });

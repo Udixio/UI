@@ -36,7 +36,7 @@ describe('the engine entry', () => {
       'dispatchMotionStart',
       'defineTrigger',
       'readMotion',
-      'BUILT_IN_TRIGGERS',
+      'BUILT_IN_FACTS',
     ]) {
       expect(name in main).toBe(false);
     }

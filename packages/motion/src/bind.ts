@@ -16,7 +16,7 @@ import {
 import { continuousModule, engineModule, loadContinuous, loadText, textModule, type ContinuousApi } from './feature-loader.js';
 import type { LayoutTracking } from './layout.js';
 import { flushLayoutAround, layoutEngine, loadLayoutEngine } from './layout-loader.js';
-import { holdInert, type InertHold } from './presence-state.js';
+import { holdInert, OLD_PRESENCE_MARKS, type InertHold } from './presence-state.js';
 import { reportTaken } from './ignored-report.js';
 import { takenKinds } from './kind-bindings.js';
 import { playedSpec } from './named-motion.js';
@@ -1001,8 +1001,13 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     unpin?.();
     unpin = undefined;
     writes.release();
-    // An emphasis writes no presence: the mark of the element's presence motion stays.
-    if (verb !== 'emphasize') host.removeAttribute('data-motion-presence');
+    // An emphasis writes no presence: the mark of the element's presence motion stays. A presence removes its own old mark only: a
+    // presence trigger's name, which the author wrote over that mark, stays (spec §5.1).
+    if (
+      verb !== 'emphasize' &&
+      OLD_PRESENCE_MARKS.has(host.getAttribute('data-motion-presence')!)
+    )
+      host.removeAttribute('data-motion-presence');
     releaseInert();
     unregister(target, binding);
     // A pinned element that stays in the page is back in the flow: its neighbours make room again.

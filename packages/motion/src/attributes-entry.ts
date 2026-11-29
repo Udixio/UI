@@ -5,5 +5,9 @@ import { attributeNames, readTriggerAttributes } from './html-attributes.js';
 
 provideAttributes({ attributeNames, readTriggerAttributes });
 
-export { attributeNames, readTriggerAttributes } from './html-attributes.js';
+export {
+  attributeNames,
+  BUILT_IN_OPTIONS,
+  readTriggerAttributes,
+} from './html-attributes.js';
 export type { ReadOptions, TriggerLookup } from './html-attributes.js';

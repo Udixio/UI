@@ -1,4 +1,5 @@
 import type { MotionElement } from './contract.js';
+import { BUILT_IN_TRIGGERS, type BuiltInTrigger } from './built-in-triggers.js';
 import { NAME_PATTERN } from './manifest.js';
 import type { ReducedForm } from './reduced-form.js';
 
@@ -77,8 +78,10 @@ export interface TriggerFacts {
   readonly module: 'core' | 'states' | 'drivers';
 }
 
-/** The built-in triggers with their contract, level, options and default reduced form. */
-export const BUILT_IN_TRIGGERS: Readonly<Record<string, TriggerFacts>> = {
+/** The built-in triggers, `manual` included, with their contract, level, options and default reduced form. */
+export const BUILT_IN_FACTS: Readonly<
+  Record<BuiltInTrigger | 'manual', TriggerFacts>
+> = {
   presence: {
     contract: 'event',
     level: 9,
@@ -125,15 +128,12 @@ export const DEFINED_TRIGGER_FACTS: Readonly<
   driver: { level: 3, reduced: 'none' },
 };
 
-/** The built-in trigger names of the model. They are reserved even where `BUILT_IN_TRIGGERS` lists no facts for them yet. */
+/** The built-in trigger names of the model: those of the markup, which `BUILT_IN_TRIGGERS` lists, then the others the model reserves, `manual` among them. All are reserved. */
 const BUILT_IN_NAMES = [
-  'presence',
+  ...BUILT_IN_TRIGGERS,
   'change',
   'in-view',
-  'hover',
   'focus',
-  'press',
-  'scroll',
   'pointer',
   'loop',
   'layout',

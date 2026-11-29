@@ -45,7 +45,7 @@ export {
   registerPresenceTrigger,
 } from './attachment.js';
 export {
-  BUILT_IN_TRIGGERS,
+  BUILT_IN_FACTS,
   DEFINED_TRIGGER_FACTS,
   RESERVED_TRIGGER_PREFIXES,
   RESERVED_TRIGGER_WORDS,

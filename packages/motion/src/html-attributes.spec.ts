@@ -29,7 +29,7 @@ const defined: TriggerLookup = (name) => {
 
 describe('attributeNames', () => {
   it('names the built-in triggers, then their options', () => {
-    expect(attributeNames()).toEqual([
+    expect(attributeNames(new Map())).toEqual([
       'data-motion-presence',
       'data-motion-presence-exit',
       'data-motion-presence-enter-on-attach',
@@ -40,6 +40,21 @@ describe('attributeNames', () => {
       'data-motion-scroll-axis',
       'data-motion-scroll-track',
       'data-motion-scroll-container',
+    ]);
+  });
+
+  it('names each defined trigger and the options it declares, after the built-in ones', () => {
+    expect(
+      attributeNames(
+        new Map([
+          ['card', ['lift-speed']],
+          ['bare', []],
+        ]),
+      ).slice(10),
+    ).toEqual([
+      'data-motion-card',
+      'data-motion-card-lift-speed',
+      'data-motion-bare',
     ]);
   });
 });

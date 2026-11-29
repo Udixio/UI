@@ -592,7 +592,7 @@ const ENGINE_VALUES = [
   'CLAIM_LEVELS', 'DRIVER_TIMING', 'EXIT_SPRING', 'NEUTRAL_AXIS_BASE', 'SPATIAL_PROPERTIES', 'attachedViewsOf', 'channelsOf', 'claimsOf',
   'compareClaims', 'dispatchMotionEnd', 'dispatchMotionStart', 'handBackAim', 'holdKeyframe', 'parseAxisBase', 'planTiming',
   'playPlan', 'propertyOf', 'readAxisBase', 'reducedPlan', 'setStateTween', 'stateTween', 'toWaapiKeyframes',
-  'BUILT_IN_TRIGGERS', 'DEFINED_TRIGGER_FACTS', 'RESERVED_TRIGGER_PREFIXES', 'RESERVED_TRIGGER_WORDS', 'defineTrigger',
+  'BUILT_IN_FACTS', 'DEFINED_TRIGGER_FACTS', 'RESERVED_TRIGGER_PREFIXES', 'RESERVED_TRIGGER_WORDS', 'defineTrigger',
   'definedTriggers', 'onTriggerDefined', 'readMotion', 'registerBuiltInTrigger', 'resolveTrigger',
   'claimExternally', 'claimLegacy', 'LEVEL_OF_VERB', 'settleClaims',
 ];

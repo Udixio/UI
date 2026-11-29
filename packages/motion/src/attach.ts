@@ -420,15 +420,15 @@ function removeAttachment(element: Element, owner: Attachment): void {
 /**
  * Records the kinds that the presence and the scroll of an attachment take on its element (spec §5.1), as its description gives them now:
  * the first attachment that takes a kind keeps it, and a legacy binding of that kind that is already bound is destroyed. An empty
- * description gives back what the attachment took.
+ * description gives back what the attachment took. With no owner, the kinds the scanner read from the markup are replaced.
  * @param element - The element.
- * @param owner - The attachment.
+ * @param owner - The attachment, or undefined for the scanner's reading.
  * @param what - Its description.
  * @param development - Whether to report the legacy binding destroyed.
  */
 function syncKinds(
   element: Element,
-  owner: Attachment,
+  owner: Attachment | undefined,
   what: Attached,
   development: boolean,
 ): void {
@@ -452,10 +452,29 @@ function syncKinds(
       { owner, trigger: 'scroll', motion: motionNameOf(motionOf(what.scroll)) },
     ]);
   for (const [kind, taken] of wanted) {
-    if (kinds.has(kind)) continue;
+    // A kind an attachment holds is kept; one the scanner read from the markup is taken over.
+    if (kinds.get(kind)?.owner !== undefined) continue;
     kinds.set(kind, taken);
     destroyLegacy(element, kind, taken, development);
   }
+}
+
+/**
+ * Records, at sight, the kinds that the starting attributes of an element take (spec §3.10). The scanner calls it before it binds the
+ * element's `data-motion` list, so that a legacy presence or scrub of the same kind is refused by the record, whatever the order of the
+ * attributes; a legacy one already bound is destroyed. The attachment takes these kinds over when it is made. With an empty description,
+ * it removes the kinds the scanner read.
+ * @param element - The element.
+ * @param starting - The presence and the scroll that the starting attributes give, as `attach` takes them.
+ * @param development - Whether to report the legacy binding destroyed.
+ */
+export function markupKinds(
+  element: Element,
+  starting: Attached,
+  development: boolean,
+): void {
+  if (takenKinds.has(element) || Object.keys(starting).length > 0)
+    syncKinds(element, undefined, starting, development);
 }
 
 /** The source of a presence's entry: the presence itself, or its `enter` in the object form. */

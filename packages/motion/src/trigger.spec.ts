@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { BUILT_IN_TRIGGERS } from './built-in-triggers.js';
 import { CLAIM_LEVELS } from './claims.js';
 import {
-  BUILT_IN_TRIGGERS,
+  BUILT_IN_FACTS,
   DEFINED_TRIGGER_FACTS,
   RESERVED_TRIGGER_PREFIXES,
   RESERVED_TRIGGER_WORDS,
@@ -38,6 +39,14 @@ describe('defineTrigger', () => {
   it.each(RESERVED_TRIGGER_WORDS)('throws on the reserved word %s', (word) => {
     expect(() => defineTrigger(word, state())).toThrow(TypeError);
   });
+
+  it.each(BUILT_IN_TRIGGERS)(
+    'reserves the built-in trigger %s of the markup',
+    (name) => {
+      expect(RESERVED_TRIGGER_WORDS).toContain(name);
+      expect(() => defineTrigger(name, state())).toThrow(TypeError);
+    },
+  );
 
   it('reserves paused, the word of data-motion-paused', () => {
     expect(RESERVED_TRIGGER_WORDS).toContain('paused');
@@ -96,8 +105,8 @@ describe('defineTrigger', () => {
 });
 
 describe('the built-in triggers', () => {
-  it('BUILT_IN_TRIGGERS has the facts of the spec table', () => {
-    expect(BUILT_IN_TRIGGERS).toEqual({
+  it('BUILT_IN_FACTS has the facts of the spec table', () => {
+    expect(BUILT_IN_FACTS).toEqual({
       presence: {
         contract: 'event',
         level: 9,
@@ -137,11 +146,11 @@ describe('the built-in triggers', () => {
   });
 
   it('takes the levels of the claims, built-in and defined alike', () => {
-    expect(BUILT_IN_TRIGGERS.presence.level).toBe(CLAIM_LEVELS.presence);
-    expect(BUILT_IN_TRIGGERS.hover.level).toBe(CLAIM_LEVELS.hover);
-    expect(BUILT_IN_TRIGGERS.press.level).toBe(CLAIM_LEVELS.press);
-    expect(BUILT_IN_TRIGGERS.scroll.level).toBe(CLAIM_LEVELS.driver);
-    expect(BUILT_IN_TRIGGERS.manual.level).toBe(CLAIM_LEVELS.event);
+    expect(BUILT_IN_FACTS.presence.level).toBe(CLAIM_LEVELS.presence);
+    expect(BUILT_IN_FACTS.hover.level).toBe(CLAIM_LEVELS.hover);
+    expect(BUILT_IN_FACTS.press.level).toBe(CLAIM_LEVELS.press);
+    expect(BUILT_IN_FACTS.scroll.level).toBe(CLAIM_LEVELS.driver);
+    expect(BUILT_IN_FACTS.manual.level).toBe(CLAIM_LEVELS.event);
     expect(DEFINED_TRIGGER_FACTS).toEqual({
       event: { level: CLAIM_LEVELS.event, reduced: 'none' },
       state: { level: CLAIM_LEVELS.state, reduced: 'end' },

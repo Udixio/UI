@@ -23,6 +23,8 @@
         "Binding",
         "BindOptions",
         "Box",
+        "BUILT_IN_TRIGGERS",
+        "BuiltInTrigger",
         "Capability",
         "Channel",
         "ClaimEntry",
@@ -81,6 +83,7 @@
         "layoutEngine",
         "layoutScopeOf",
         "LayoutTracking",
+        "LEGACY_ATTRIBUTES",
         "LegacyPlay",
         "LegacySpec",
         "listedTarget",
@@ -127,6 +130,7 @@
         "motionWhenDefined",
         "moveFocusTo",
         "Of",
+        "OLD_PRESENCE_MARKS",
         "onGestureDefined",
         "onMotionDefined",
         "onSequenceDefined",
@@ -169,6 +173,7 @@
         "resolveWaapiTiming",
         "restingFields",
         "restoreDraw",
+        "restoreTargetOf",
         "retainMotionRuntime",
         "RUNTIME_KEY",
         "ScrollCommon",
@@ -192,6 +197,7 @@
         "staggerDelay",
         "staggered",
         "StaggerOptions",
+        "STARTING_TRIGGERS",
         "StatesApi",
         "statesModule",
         "StateTrigger",
@@ -526,7 +532,7 @@
       "source": "packages/motion/src/engine-entry.ts",
       "exports": [
         "attachedViewsOf",
-        "BUILT_IN_TRIGGERS",
+        "BUILT_IN_FACTS",
         "channelsOf",
         "CLAIM_LEVELS",
         "claimExternally",
@@ -570,6 +576,7 @@
       "source": "packages/motion/src/attributes-entry.ts",
       "exports": [
         "attributeNames",
+        "BUILT_IN_OPTIONS",
         "ReadOptions",
         "readTriggerAttributes",
         "TriggerLookup"
@@ -1209,7 +1216,12 @@
             "api-ReadOptions",
             "api-TriggerLookup",
             "api-BUILT_IN_TRIGGERS",
+            "api-BuiltInTrigger",
+            "api-BUILT_IN_FACTS",
+            "api-BUILT_IN_OPTIONS",
             "api-DEFINED_TRIGGER_FACTS",
+            "api-STARTING_TRIGGERS",
+            "api-LEGACY_ATTRIBUTES",
             "api-RESERVED_TRIGGER_WORDS",
             "api-RESERVED_TRIGGER_PREFIXES",
             "api-ScrollCommon",
@@ -1232,7 +1244,9 @@
             "api-presencePhaseOf",
             "api-writePhase",
             "api-holdInert",
-            "api-InertHold"
+            "api-InertHold",
+            "api-OLD_PRESENCE_MARKS",
+            "api-restoreTargetOf"
           ]
         },
         {
@@ -2629,14 +2643,22 @@
       "source": "packages/motion/src/html-attributes.ts",
       "kind": "function",
       "signatures": [
-        "attributeNames(): string[]"
+        "attributeNames(defined: ReadonlyMap<string, readonly string[]>): string[]"
       ],
-      "params": [],
+      "params": [
+        {
+          "name": "defined",
+          "type": "ReadonlyMap<string, readonly string[]>",
+          "optional": false,
+          "default": null,
+          "description": "The defined triggers, by name, with the options each declares."
+        }
+      ],
       "returns": {
         "type": "string[]",
         "description": "The names, each trigger before its options."
       },
-      "description": "The exact names of the attributes of the built-in triggers and of their options: the scanner observes them once this entry has landed.",
+      "description": "The exact names of the attributes the markup gives the triggers: those of the built-in triggers and of their options, then, for each\ndefined trigger, its attribute and those of the options it declares. The scanner observes them once this entry has landed.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -3045,20 +3067,81 @@
       "need": "/motion/loop",
       "tier": "essential"
     },
-    "api-BUILT_IN_TRIGGERS": {
-      "id": "api-BUILT_IN_TRIGGERS",
+    "api-BUILT_IN_FACTS": {
+      "id": "api-BUILT_IN_FACTS",
       "package": "@udixio/motion",
       "entries": [
         "@udixio/motion/engine"
       ],
-      "name": "BUILT_IN_TRIGGERS",
+      "name": "BUILT_IN_FACTS",
       "source": "packages/motion/src/trigger.ts",
       "kind": "constant",
       "signatures": [
-        "const BUILT_IN_TRIGGERS: Readonly<Record<string, TriggerFacts>>"
+        "const BUILT_IN_FACTS: Readonly<Record<BuiltInTrigger | 'manual', TriggerFacts>>"
       ],
-      "type": "Readonly<Record<string, TriggerFacts>>",
-      "description": "The built-in triggers with their contract, level, options and default reduced form.",
+      "type": "Readonly<Record<BuiltInTrigger | 'manual', TriggerFacts>>",
+      "description": "The built-in triggers, `manual` included, with their contract, level, options and default reduced form.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-BUILT_IN_OPTIONS": {
+      "id": "api-BUILT_IN_OPTIONS",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/attributes"
+      ],
+      "name": "BUILT_IN_OPTIONS",
+      "source": "packages/motion/src/html-attributes.ts",
+      "kind": "constant",
+      "signatures": [
+        "const BUILT_IN_OPTIONS: Readonly<Record<BuiltInTrigger, readonly string[]>>"
+      ],
+      "type": "Readonly<Record<BuiltInTrigger, readonly string[]>>",
+      "description": "The built-in triggers and the options each takes in HTML: the suffixes after `data-motion-<trigger>-`.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-BUILT_IN_TRIGGERS": {
+      "id": "api-BUILT_IN_TRIGGERS",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "BUILT_IN_TRIGGERS",
+      "source": "packages/motion/src/built-in-triggers.ts",
+      "kind": "constant",
+      "signatures": [
+        "const BUILT_IN_TRIGGERS: readonly [\"presence\", \"hover\", \"press\", \"scroll\"]"
+      ],
+      "type": "readonly [\"presence\", \"hover\", \"press\", \"scroll\"]",
+      "description": "The built-in triggers that `data-motion-<name>` starts in the markup.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-BuiltInTrigger": {
+      "id": "api-BuiltInTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "BuiltInTrigger",
+      "source": "packages/motion/src/built-in-triggers.ts",
+      "kind": "type",
+      "signatures": [
+        "type BuiltInTrigger = (typeof BUILT_IN_TRIGGERS)[number]"
+      ],
+      "type": "(typeof BUILT_IN_TRIGGERS)[number]",
+      "resolved": "\"presence\" | \"hover\" | \"press\" | \"scroll\"",
+      "description": "One of the built-in triggers of the markup.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -6711,6 +6794,26 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
+    "api-LEGACY_ATTRIBUTES": {
+      "id": "api-LEGACY_ATTRIBUTES",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "LEGACY_ATTRIBUTES",
+      "source": "packages/motion/src/connect.ts",
+      "kind": "constant",
+      "signatures": [
+        "const LEGACY_ATTRIBUTES: readonly [\"data-motion\", \"data-motion-shared\", \"data-motion-paused\", \"data-motion-value\", \"data-motion-gesture\", \"data-motion-state\", \"hidden\"]"
+      ],
+      "type": "readonly [\"data-motion\", \"data-motion-shared\", \"data-motion-paused\", \"data-motion-value\", \"data-motion-gesture\", \"data-motion-state\", \"hidden\"]",
+      "description": "The attributes the observer watches for the legacy bindings: `data-motion` and its lists, and `hidden`.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-LegacyPlay": {
       "id": "api-LegacyPlay",
       "package": "@udixio/motion",
@@ -9226,6 +9329,26 @@
       ],
       "type": "MotionSource | ({ motion: MotionSource } & O)",
       "description": "A trigger's value: a motion, or a motion with the options of its trigger.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-OLD_PRESENCE_MARKS": {
+      "id": "api-OLD_PRESENCE_MARKS",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "OLD_PRESENCE_MARKS",
+      "source": "packages/motion/src/presence-state.ts",
+      "kind": "constant",
+      "signatures": [
+        "const OLD_PRESENCE_MARKS: ReadonlySet<string>"
+      ],
+      "type": "ReadonlySet<string>",
+      "description": "The values of the old presence mark in `data-motion-presence`: a legacy presence writes them, and none of them names a trigger.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -12021,6 +12144,45 @@
       "need": "/motion/svg",
       "tier": "advanced"
     },
+    "api-restoreTargetOf": {
+      "id": "api-restoreTargetOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "restoreTargetOf",
+      "source": "packages/motion/src/focus.ts",
+      "kind": "function",
+      "signatures": [
+        "restoreTargetOf(element: Element, report: (message: string) => void): () => Element | null"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element whose exit moves focus."
+        },
+        {
+          "name": "report",
+          "type": "(message: string) => void",
+          "optional": false,
+          "default": null,
+          "description": "Receives the message of an invalid selector."
+        }
+      ],
+      "returns": {
+        "type": "() => Element | null",
+        "description": "A function that gives the target, read each time it is called."
+      },
+      "description": "The focus target of an exit: the element `data-motion-restore-focus` selects, looked up in the document when the exit starts. A\nselector that matches nothing, or an element inside `element`, gives no target; an invalid selector is reported.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-retainMotionRuntime": {
       "id": "api-retainMotionRuntime",
       "package": "@udixio/motion",
@@ -14158,6 +14320,26 @@
       "examples": [],
       "group": "play",
       "need": "/motion/lists",
+      "tier": "advanced"
+    },
+    "api-STARTING_TRIGGERS": {
+      "id": "api-STARTING_TRIGGERS",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "STARTING_TRIGGERS",
+      "source": "packages/motion/src/connect.ts",
+      "kind": "constant",
+      "signatures": [
+        "const STARTING_TRIGGERS: readonly [\"presence\", \"hover\", \"press\", \"scroll\", \"presence-exit\"]"
+      ],
+      "type": "readonly [\"presence\", \"hover\", \"press\", \"scroll\", \"presence-exit\"]",
+      "description": "The triggers whose attribute starts one on a scan: the built-in ones, then `presence-exit`, which alone is a presence (spec §3.10).",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-startScrub": {

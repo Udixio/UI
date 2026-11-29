@@ -48,7 +48,7 @@ import {
 } from './reduced-form.js';
 import { planTiming, type Contract, type TimingPlan } from './timing-plan.js';
 import {
-  BUILT_IN_TRIGGERS,
+  BUILT_IN_FACTS,
   DEFINED_TRIGGER_FACTS,
   isReservedTriggerName,
   onTriggerDefined,
@@ -278,7 +278,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (definition === undefined) {
       // A reserved name is reported and not waited for: no trigger can be defined under it.
       if (
-        !Object.hasOwn(BUILT_IN_TRIGGERS, slot.name) &&
+        !Object.hasOwn(BUILT_IN_FACTS, slot.name) &&
         isReservedTriggerName(slot.name)
       )
         reportOnce(
@@ -876,7 +876,7 @@ function definitionOf(name: string): Definition | undefined {
   const builtIn = builtIns.get(name);
   if (builtIn !== undefined) return { builtIn };
   // A built-in trigger that its module has not registered yet is waited for, not looked up as a defined one.
-  if (Object.hasOwn(BUILT_IN_TRIGGERS, name)) return undefined;
+  if (Object.hasOwn(BUILT_IN_FACTS, name)) return undefined;
   const defined = resolveTrigger(name);
   return defined === undefined ? undefined : { defined };
 }
@@ -1016,7 +1016,7 @@ function entriesOf(
     if (what[key] !== undefined) entries.push([key, what[key]]);
   for (const [name, value] of Object.entries(what.triggers ?? {})) {
     if (value === undefined) continue;
-    if (Object.hasOwn(BUILT_IN_TRIGGERS, name))
+    if (Object.hasOwn(BUILT_IN_FACTS, name))
       reportOnce(
         element,
         development,

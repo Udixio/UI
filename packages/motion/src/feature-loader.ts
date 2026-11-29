@@ -114,10 +114,19 @@ export function provideEngine(api: EngineApi): void {
 /**
  * Calls `run` once the engine is there: at once when it is, else when the engine entry evaluates, whichever load brings it in. A
  * failed load of the engine calls nothing, and a later one that succeeds does.
+ * @param run - The call to make.
+ * @returns The function that drops the call, when it has not been made yet.
  */
-export function whenEngine(run: () => void): void {
-  if (engine === undefined) engineWaiters.push(run);
-  else run();
+export function whenEngine(run: () => void): () => void {
+  if (engine !== undefined) {
+    run();
+    return () => undefined;
+  }
+  engineWaiters.push(run);
+  return () => {
+    const at = engineWaiters.indexOf(run);
+    if (at !== -1) engineWaiters.splice(at, 1);
+  };
 }
 
 /**
