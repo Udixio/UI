@@ -83,7 +83,8 @@ it('[Drivers 2] a failed load of the drivers entry is reported once, naming it, 
 
   attachments.push(attach(el, { scroll: 'cold-drivers-drift' }));
 
-  expect(await until(() => warn.mock.calls.length > 0, 20)).toBe(true);
+  // The engine loads first, its whole module graph from the dev server, which takes more than twenty frames in Firefox in a full run.
+  expect(await until(() => warn.mock.calls.length > 0)).toBe(true);
   await frames(5);
   expect(await loadRequests(DRIVERS)).toBe(1);
   expect(warn).toHaveBeenCalledTimes(1);

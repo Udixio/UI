@@ -83,7 +83,8 @@ it('[States 2] a failed load of the states entry is reported once, naming it, an
 
   attachments.push(attach(el, { hover: 'cold-states-lift' }));
 
-  expect(await until(() => warn.mock.calls.length > 0, 20)).toBe(true);
+  // The engine loads first, its whole module graph from the dev server, which takes more than twenty frames in Firefox in a full run.
+  expect(await until(() => warn.mock.calls.length > 0)).toBe(true);
   await frames(5);
   expect(await loadRequests(STATES)).toBe(1);
   expect(warn).toHaveBeenCalledTimes(1);
