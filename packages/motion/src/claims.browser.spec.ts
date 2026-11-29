@@ -1307,7 +1307,13 @@ describe('the registry of claims, in the browser', () => {
     expect(translateXOf(element)).toBeCloseTo(0, 3);
     expect(translateYOf(element)).toBeCloseTo(20, 3);
     expect(claims.claims()).toEqual([
-      { channel: 'y', level: CLAIM_LEVELS.kept, source: 'event', top: true },
+      {
+        channel: 'y',
+        level: CLAIM_LEVELS.kept,
+        source: 'event',
+        top: true,
+        owner: ownerY,
+      },
     ]);
   });
 
