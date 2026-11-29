@@ -78,6 +78,45 @@ const builtIns = new Map<string, StateTrigger | DriverTrigger>();
 /** The binder of the presence trigger, once its module has registered it. */
 let presenceBinder: PresenceBinder | undefined;
 
+/** An attachment the engine has bound, as `attachmentsOf` reports it: its triggers, the element that holds its claims, and how to detach it. */
+export interface AttachedView {
+  /** The triggers the attachment names, built in or defined, in the order of its description. */
+  readonly triggers: readonly string[];
+  /** The element that holds its claims: the element, or its box when it is boxless. */
+  readonly box: MotionElement;
+  /** The identity its claims carry (`ClaimView.owner`). */
+  readonly owner: object;
+  /** Detaches the attachment, as `Attachment.detach` does. */
+  detach(): void;
+}
+
+/** The views of the attachments the engine has bound, by element, in the order they were bound. */
+const boundViews = new WeakMap<Element, AttachedView[]>();
+
+/**
+ * The attachments the engine has bound on an element, in the order they were bound. Nothing is listed while the engine is not loaded,
+ * and nothing for an attachment whose box is marked none.
+ * @param element - The element the attachments were made on.
+ * @returns The views: a copy, which the caller may keep.
+ */
+export function attachmentsOf(element: Element): readonly AttachedView[] {
+  return [...(boundViews.get(element) ?? [])];
+}
+
+/** Lists a bound attachment on its element. */
+function listView(element: Element, view: AttachedView): void {
+  boundViews.set(element, [...(boundViews.get(element) ?? []), view]);
+}
+
+/** Removes a detached attachment from the list of its element. */
+function unlistView(element: Element, view: AttachedView): void {
+  const rest = (boundViews.get(element) ?? []).filter(
+    (other) => other !== view,
+  );
+  if (rest.length === 0) boundViews.delete(element);
+  else boundViews.set(element, rest);
+}
+
 /** The owner of each trigger name an element holds: a name is held once per element. */
 const holders = new WeakMap<Element, Map<string, object>>();
 
@@ -563,6 +602,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     for (const handle of returning) handle.cancel();
     returning.clear();
     claims.forget(owner);
+    unlistView(element, view);
   }
 
   /** Plays a motion now, as an event of level 8 on the claims of the box: the manual play. A name not defined yet waits for it. */
@@ -643,12 +683,23 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     play,
     detach,
   };
+  const view: AttachedView = {
+    get triggers() {
+      return [...slots.keys()].sort(
+        (a, b) => (ranks.get(a) ?? 0) - (ranks.get(b) ?? 0),
+      );
+    },
+    box,
+    owner,
+    detach: () => record.owner.detach(),
+  };
   try {
     update(record.description);
   } catch (error) {
     detach();
     throw error;
   }
+  listView(element, view);
   return bound;
 }
 

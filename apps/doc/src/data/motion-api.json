@@ -12,8 +12,8 @@
         "assertMotionName",
         "attach",
         "Attached",
+        "AttachedView",
         "Attachment",
-        "attachmentsOf",
         "AttachOptions",
         "AxisBase",
         "AxisProgress",
@@ -475,6 +475,7 @@
       "exports": [
         "inspect",
         "MotionInspection",
+        "MotionInspectionAttachment",
         "MotionInspectionBinding",
         "revert"
       ]
@@ -516,6 +517,7 @@
       "entry": "@udixio/motion/engine",
       "source": "packages/motion/src/engine-entry.ts",
       "exports": [
+        "attachmentsOf",
         "BUILT_IN_TRIGGERS",
         "channelsOf",
         "CLAIM_LEVELS",
@@ -1059,7 +1061,8 @@
             "api-inspect",
             "api-revert",
             "api-MotionInspection",
-            "api-MotionInspectionBinding"
+            "api-MotionInspectionBinding",
+            "api-MotionInspectionAttachment"
           ]
         },
         {
@@ -1143,6 +1146,7 @@
             "api-Attached",
             "api-Attachment",
             "api-attachmentsOf",
+            "api-AttachedView",
             "api-AttachOptions",
             "api-Binding",
             "api-getBinding",
@@ -2349,6 +2353,59 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-AttachedView": {
+      "id": "api-AttachedView",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "AttachedView",
+      "source": "packages/motion/src/attachment.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface AttachedView"
+      ],
+      "members": [
+        {
+          "name": "triggers",
+          "type": "readonly string[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The triggers the attachment names, built in or defined, in the order of its description."
+        },
+        {
+          "name": "box",
+          "type": "MotionElement",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The element that holds its claims: the element, or its box when it is boxless."
+        },
+        {
+          "name": "owner",
+          "type": "object",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The identity its claims carry (`ClaimView.owner`)."
+        },
+        {
+          "name": "detach",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Detaches the attachment, as `Attachment.detach` does."
+        }
+      ],
+      "description": "An attachment the engine has bound, as `attachmentsOf` reports it: its triggers, the element that holds its claims, and how to detach it.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-Attachment": {
       "id": "api-Attachment",
       "package": "@udixio/motion",
@@ -2414,13 +2471,13 @@
       "id": "api-attachmentsOf",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "attachmentsOf",
-      "source": "packages/motion/src/attach.ts",
+      "source": "packages/motion/src/attachment.ts",
       "kind": "function",
       "signatures": [
-        "attachmentsOf(element: Element): readonly Attachment[]"
+        "attachmentsOf(element: Element): readonly AttachedView[]"
       ],
       "params": [
         {
@@ -2428,14 +2485,14 @@
           "type": "Element",
           "optional": false,
           "default": null,
-          "description": "The element."
+          "description": "The element the attachments were made on."
         }
       ],
       "returns": {
-        "type": "readonly Attachment[]",
-        "description": "The attachments."
+        "type": "readonly AttachedView[]",
+        "description": "The views: a copy, which the caller may keep."
       },
-      "description": "The attachments of an element that are made and not detached, in the order they were made.",
+      "description": "The attachments the engine has bound on an element, in the order they were bound. Nothing is listed while the engine is not loaded,\nand nothing for an attachment whose box is marked none.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -3353,6 +3410,14 @@
           "readonly": true,
           "default": null,
           "description": "Whether it is the one seen on its channel."
+        },
+        {
+          "name": "owner",
+          "type": "object",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Whose claim it is (`ClaimSource.owner`): an attachment or a legacy binding; absent for a claim with no owner."
         }
       ],
       "description": "A claim as the registry lists it: once for each channel it writes.",
@@ -4843,6 +4908,14 @@
           "description": ""
         },
         {
+          "name": "attachmentsOf",
+          "type": "typeof attachmentsOf",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The attachments the engine has bound on an element: what `inspect` and `revert` read."
+        },
+        {
           "name": "registerBuiltInTrigger",
           "type": "typeof registerBuiltInTrigger",
           "optional": false,
@@ -6024,9 +6097,9 @@
       ],
       "returns": {
         "type": "MotionInspection",
-        "description": "A plain report: the policy, each binding, the defined motions."
+        "description": "A plain report: the policy, each binding, the defined motions, each attachment."
       },
-      "description": "A plain, serialisable report of the motions under `root` (for development): the reduced-motion policy, each binding with\nits element, kind, name, verb and state, and the defined motions. It changes nothing on the page.",
+      "description": "A plain, serialisable report of the motions under `root` (for development): the reduced-motion policy, each binding with\nits element, kind, name, verb and state, the defined motions, and each attachment of the engine with its triggers and claims.\nIt changes nothing on the page.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -7510,9 +7583,62 @@
           "readonly": true,
           "default": null,
           "description": "The names of the defined motions, in definition order."
+        },
+        {
+          "name": "attachments",
+          "type": "readonly MotionInspectionAttachment[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Each attachment the engine has bound under the root: its triggers and its claims. Empty while the engine is not loaded."
         }
       ],
       "description": "A plain report of the motions under a root, for development.",
+      "tags": {},
+      "examples": [],
+      "group": "tooling",
+      "need": "/motion/inspect",
+      "tier": "advanced"
+    },
+    "api-MotionInspectionAttachment": {
+      "id": "api-MotionInspectionAttachment",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/scope"
+      ],
+      "name": "MotionInspectionAttachment",
+      "source": "packages/motion/src/scope-entry.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface MotionInspectionAttachment"
+      ],
+      "members": [
+        {
+          "name": "element",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The element it is on, as a short CSS path."
+        },
+        {
+          "name": "triggers",
+          "type": "readonly string[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The triggers it names, built in or defined, in the order it gives them."
+        },
+        {
+          "name": "claims",
+          "type": "readonly Omit<ClaimView, 'owner'>[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Its claims, one per channel, with their level and whether each is the top: the claims whose owner is this attachment."
+        }
+      ],
+      "description": "One attachment the engine has bound under the root: its triggers, and its claims per channel.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -11471,7 +11597,7 @@
         "type": "void",
         "description": ""
       },
-      "description": "Destroy every motion binding under `root` and its descendants (presence, emphasis, layout, reveal, scrub, loop, values,\ngestures and sequences). Each element is left in its stylesheet state: inline values, the presence marks (`data-motion-phase` and `data-motion-presence`) and `inert` are\nreleased. A kind a component reserves (`reserveMotion`) stays held: only the component releases it. The connections of the page that cover `root` stop observing it; a connection made afterwards binds it again.",
+      "description": "Destroy every motion binding under `root` and its descendants (presence, emphasis, layout, reveal, scrub, loop, values,\ngestures, sequences and the attachments of the engine). Each element is left in its stylesheet state: inline values, the presence marks (`data-motion-phase` and `data-motion-presence`) and `inert` are\nreleased. A kind a component reserves (`reserveMotion`) stays held: only the component releases it. The connections of the page that cover `root` stop observing it; a connection made afterwards binds it again.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -16170,11 +16296,11 @@
       "members": [
         {
           "name": "play",
-          "type": "(kind?: MotionKind) => MotionHandle | undefined",
+          "type": "(what?: MotionKind | MotionSource, options?: ManualPlayOptions) => MotionHandle | undefined",
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Plays a motion of the element and returns its handle. With a kind, the binding of that kind; without one, the first\nlisted motion that is not a presence. An emphasis replays, a reveal replays from its first frame, a layout compares and\nmoves now, a loop resumes. A scrub follows the scroll and a presence is shown or hidden with `present`: their `play()`\nplays nothing and returns undefined, reported in development. When nothing bound matches while a listed name is not\ndefined yet, it returns undefined and plays once that motion is defined."
+          "description": "Plays a motion of the element and returns its handle. Without an argument, or with a kind (`presence`, `emphasis`,\n`layout`, `view`, `loop`), the legacy binding of that kind: without an argument, the first listed motion that is not a\npresence. An emphasis replays, a reveal replays from its first frame, a layout compares and moves now, a loop resumes.\nA scrub follows the scroll and a presence is shown or hidden with `present`: their `play()` plays nothing and returns\nundefined, reported in development. With a motion (a name, a definition or a spec), it is the manual play of the\nelement's attachment, which exists when the element has a trigger; it is undefined otherwise."
         },
         {
           "name": "getBinding",
@@ -16183,6 +16309,14 @@
           "readonly": false,
           "default": null,
           "description": "The core binding of a kind (handle: pause, reverse, seek), once bound. Without a kind, the one `play()` without a kind\nplays: the first listed motion that is not a presence, else the presence."
+        },
+        {
+          "name": "binding",
+          "type": "(trigger: string) => Binding | undefined",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "The binding of a trigger of the element (`presence`, `hover`, `press`, `scroll` or a defined one), once it is attached."
         }
       ],
       "description": "The controls of the motions of an element: what `useMotion` returns besides its ref, and what `Motion` gives to its\n`motionRef`.",
@@ -16236,7 +16370,7 @@
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "The controls of the element's motions: `play(kind?)` and `getBinding(kind?)`, as `useMotion` returns them. `ref` stays\nthe element."
+          "description": "The controls of the element's motions: `play(what?)`, `getBinding(kind?)` and `binding(trigger)`, as `useMotion` returns\nthem. `ref` stays the element."
         },
         {
           "name": "step",
@@ -16245,6 +16379,62 @@
           "readonly": false,
           "default": null,
           "description": "The step of a sequence this element is, in the sequence bound on an ancestor (`useMotionSequence`): written as its\n`data-motion-step`. The step names that an app registers in `SequenceStepRegistry` autocomplete."
+        },
+        {
+          "name": "presence",
+          "type": "Triggers['presence']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The presence of the element, by its own triggers: `presence=\"rise\"`, or `{ enter, exit }` with the options of the\npresence. It enters when `present` turns true and exits when it turns false, through the same `present` as the\nelement's own motions: without `present`, the element is always present."
+        },
+        {
+          "name": "hover",
+          "type": "Triggers['hover']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The motion of the pointer over the element: a motion, or `{ motion, ...options }`."
+        },
+        {
+          "name": "press",
+          "type": "Triggers['press']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The motion of a press on the element: a motion, or `{ motion, ...options }`."
+        },
+        {
+          "name": "scroll",
+          "type": "Triggers['scroll']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The progress of a scroll over the element, or over its `container`, as the motion's keyframes: `{ motion, range }`."
+        },
+        {
+          "name": "triggers",
+          "type": "Triggers['triggers']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The triggers defined with `defineTrigger`, by name: `triggers={{ 'my-state': 'lift' }}`."
+        },
+        {
+          "name": "onMotionStart",
+          "type": "(event: MotionStartEvent) => void",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Called when a transition of the element begins, with the `motion-start` event dispatched on the rendered element."
+        },
+        {
+          "name": "onMotionEnd",
+          "type": "(event: MotionEndEvent) => void",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Called when a transition of the element ends, with the `motion-end` event dispatched on the rendered element."
         },
         {
           "name": "settled",
@@ -16458,21 +16648,15 @@
       "source": "packages/ui-react/src/lib/hooks/useMotion.ts",
       "kind": "function",
       "signatures": [
-        "useMotion<T extends MotionElement = HTMLElement>(source: MotionSource | readonly MotionSource[], options?: UseMotionOptions): UseMotionReturn<T>"
+        "useMotion<T extends MotionElement = HTMLElement>(source: MotionSource | readonly MotionSource[], options?: UseMotionOptions): UseMotionReturn<T>",
+        "useMotion<T extends MotionElement = HTMLElement>(options: UseMotionTriggers): UseMotionReturn<T>"
       ],
       "params": [
         {
-          "name": "source",
-          "type": "MotionSource | readonly MotionSource[]",
+          "name": "options",
+          "type": "UseMotionTriggers",
           "optional": false,
           "default": null,
-          "description": ""
-        },
-        {
-          "name": "options",
-          "type": "UseMotionOptions",
-          "optional": true,
-          "default": "{}",
           "description": ""
         }
       ],
@@ -16480,7 +16664,7 @@
         "type": "UseMotionReturn<T>",
         "description": ""
       },
-      "description": "Connects a React element to one or more named motions of `@udixio/motion`.\n\nThe hook holds no animation logic: it binds the element through the core\n(`motionsWhenDefined`), tells the binding when `present` changes, keeps the\nelement rendered until its exit has finished, and calls `play()` when `state`\nchanges. Several sources, a list or names separated by spaces, bind\neach of them to the element, one per kind, so one element can hold a presence and a layout.\nRender the element while `mounted` is true and put `ref` on it.",
+      "description": "Connects a React element to one or more named motions of `@udixio/motion`, and to its triggers.\n\nThe hook holds no animation logic: it binds the element through the core\n(`motionsWhenDefined` for the named motions, `attach` for the triggers), tells both when `present` changes, keeps the\nelement rendered until its exits have finished, and calls `play()` when `state` changes. Several sources, a list or names\nseparated by spaces, bind each of them to the element, one per kind, so one element can hold a presence and a layout.\nRender the element while `mounted` is true and put `ref` on it.\n\nIts object form takes the triggers instead of the first argument: `useMotion({ presence, hover, press, scroll, triggers,\npresent })`. A change of a trigger prop updates the element, which is not attached again.",
       "tags": {
         "devx": "- `mounted` stays true while an exit plays, so the element is removed only\n  once the exit has finished. Do not unmount it yourself on `present`.\n- An element rendered with `hidden={!present}` stays in the DOM, as in HTML:\n  when `present` turns false it stays displayed while its exit plays, then\n  `hidden` hides it and its neighbours make room; when it turns true, the\n  entry plays. Use it for navigation and content, whose links and text must\n  be in the server HTML; render transient UI with `mounted`.\n- Each change of `state` calls `play()` without a kind: the first listed\n  motion that is not a presence plays, a layout included. Only `appear`\n  and `disappear` have a presence: when `present` turns false, any other\n  motion is removed at once, without an exit.\n- Hydrated server content is treated as already in place, so the first\n  attach plays no entry; a later remount plays it.\n- An element carries one motion of each kind: of two sources of one kind,\n  such as `['fade', 'slide']`, the first listed is bound and the other is\n  ignored, reported in development. Define one motion whose keyframes do both.",
         "limitations": "- The element must accept a `ref` that is a DOM element. A component that\n  does not forward its ref cannot be animated.\n- The motion is bound to the element itself, not to its children."
@@ -16488,6 +16672,7 @@
       "examples": [
         "function Sheet({ open }: { open: boolean }) {\n  const panel = useMotion('slide', { present: open });\n  return panel.mounted && <div ref={panel.ref}>…</div>;\n}",
         "// A submenu that stays in the DOM, hidden while closed: its links are in the server HTML.\nfunction Submenu({ open }: { open: boolean }) {\n  const menu = useMotion('fade', { present: open });\n  return <ul ref={menu.ref} hidden={!open}>…</ul>;\n}",
+        "// A card that enters with a presence, and lifts on hover.\nconst card = useMotion({ presence: 'rise', hover: 'lift', present });",
         "// A list item that enters and leaves, and moves when its neighbours change.\nconst item = useMotion(['fade', 'reflow'], { present });",
         "// A thumbnail and its detail share a key: the detail morphs out of the thumbnail.\nconst detail = useMotion('reflow', { shared: `pic-${id}` });",
         "// A spinner that turns while loading and holds still otherwise: a loop pauses by itself out of view.\nconst spinner = useMotion('rotate', { paused: !loading });"
@@ -16759,7 +16944,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "True while the element must be rendered: present, or still leaving. A conditional render (`mounted && …`) removes the\nelement once its exit has played; an element that stays in the DOM is rendered always, with `hidden={!present}`."
+          "description": "True while the element must be rendered: present, or still leaving. A conditional render (`mounted &&` ...) removes the\nelement once its exit has played; an element that stays in the DOM is rendered always, with `hidden={!present}`."
         }
       ],
       "description": "What `useMotion` returns: the ref of the animated element, whether to render it, and the controls of its motions.",

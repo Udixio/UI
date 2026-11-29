@@ -422,6 +422,7 @@ export const GROUPS = [
           revert: 'inspect',
           MotionInspection: 'inspect',
           MotionInspectionBinding: 'inspect',
+          MotionInspectionAttachment: 'inspect',
         },
       },
       {
@@ -505,6 +506,7 @@ export const GROUPS = [
           Attached: null,
           Attachment: null,
           attachmentsOf: null,
+          AttachedView: null,
           AttachOptions: null,
           Binding: null,
           getBinding: null,

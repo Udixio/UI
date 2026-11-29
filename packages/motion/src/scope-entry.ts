@@ -3,7 +3,8 @@
 import { getMotions, nameOf, type MotionBinding } from './bind.js';
 import { definedMotions, type MotionKind, type LegacySpec } from './define-motion.js';
 import { stopScanning } from './connect.js';
-import { gesturesModule, sequencesModule, valuesModule } from './feature-loader.js';
+import { engineModule, gesturesModule, sequencesModule, valuesModule } from './feature-loader.js';
+import type { ClaimView } from './claims.js';
 
 /** A plain report of the motions under a root, for development. */
 export interface MotionInspection {
@@ -13,6 +14,18 @@ export interface MotionInspection {
   readonly bindings: readonly MotionInspectionBinding[];
   /** The names of the defined motions, in definition order. */
   readonly definitions: readonly string[];
+  /** Each attachment the engine has bound under the root: its triggers and its claims. Empty while the engine is not loaded. */
+  readonly attachments: readonly MotionInspectionAttachment[];
+}
+
+/** One attachment the engine has bound under the root: its triggers, and its claims per channel. */
+export interface MotionInspectionAttachment {
+  /** The element it is on, as a short CSS path. */
+  readonly element: string;
+  /** The triggers it names, built in or defined, in the order it gives them. */
+  readonly triggers: readonly string[];
+  /** Its claims, one per channel, with their level and whether each is the top: the claims whose owner is this attachment. */
+  readonly claims: readonly Omit<ClaimView, 'owner'>[];
 }
 
 /** One binding under the root: the element it is on, as a short CSS path, and its state. */
@@ -74,13 +87,14 @@ function policyOf(): MotionInspection['policy'] {
 
 /**
  * Destroy every motion binding under `root` and its descendants (presence, emphasis, layout, reveal, scrub, loop, values,
- * gestures and sequences). Each element is left in its stylesheet state: inline values, the presence marks (`data-motion-phase` and `data-motion-presence`) and `inert` are
+ * gestures, sequences and the attachments of the engine). Each element is left in its stylesheet state: inline values, the presence marks (`data-motion-phase` and `data-motion-presence`) and `inert` are
  * released. A kind a component reserves (`reserveMotion`) stays held: only the component releases it. The connections of the page that cover `root` stop observing it; a connection made afterwards binds it again.
  * @param root - The subtree whose motions are destroyed, the root included.
  */
 export function revert(root: Element = document.documentElement): void {
   stopScanning(root);
   for (const el of elementsUnder(root)) {
+    for (const attachment of engineModule()?.attachmentsOf(el) ?? []) attachment.detach();
     for (const binding of getMotions(el)) binding.destroy();
     for (const binding of valuesModule()?.valuesOf(el) ?? []) binding.destroy();
     gesturesModule()?.getGesture(el)?.destroy();
@@ -90,12 +104,15 @@ export function revert(root: Element = document.documentElement): void {
 
 /**
  * A plain, serialisable report of the motions under `root` (for development): the reduced-motion policy, each binding with
- * its element, kind, name, verb and state, and the defined motions. It changes nothing on the page.
+ * its element, kind, name, verb and state, the defined motions, and each attachment of the engine with its triggers and claims.
+ * It changes nothing on the page.
  * @param root - The subtree to report; the root is included.
- * @returns A plain report: the policy, each binding, the defined motions.
+ * @returns A plain report: the policy, each binding, the defined motions, each attachment.
  */
 export function inspect(root: Element = document.documentElement): MotionInspection {
   const bindings: MotionInspectionBinding[] = [];
+  const attachments: MotionInspectionAttachment[] = [];
+  const engine = engineModule();
   for (const el of elementsUnder(root)) {
     const element = pathOf(el);
     for (const binding of getMotions(el)) {
@@ -113,8 +130,18 @@ export function inspect(root: Element = document.documentElement): MotionInspect
     if (gesture) bindings.push({ element, kind: 'gesture', name: gesture.name, verb: null, state: 'bound' });
     const sequence = sequencesModule()?.getSequence(el);
     if (sequence) bindings.push({ element, kind: 'sequence', name: null, verb: null, state: playing(sequence.handle) ? 'playing' : 'idle' });
+    for (const view of engine?.attachmentsOf(el) ?? []) {
+      const claims = engine?.claimsOf(view.box).claims() ?? [];
+      attachments.push({
+        element,
+        triggers: [...view.triggers],
+        claims: claims
+          .filter((claim) => claim.owner === view.owner)
+          .map(({ channel, level, source, top }) => ({ channel, level, source, top })),
+      });
+    }
   }
-  return { policy: policyOf(), bindings, definitions: [...definedMotions()] };
+  return { policy: policyOf(), bindings, definitions: [...definedMotions()], attachments };
 }
 
 // In development, `inspect` is also on the page, as `udixio.motion.inspect()`.

@@ -1,10 +1,11 @@
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMotion, getMotions, motion, type BindOptions, type MotionBinding, type MotionSource } from './bind.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import { defineGesture } from './gesture.js';
 import { gesture, getGesture } from './gesture-binding.js';
-import { loadContinuous, loadGestures, loadValues } from './feature-loader.js';
+import { loadContinuous, loadEngine, loadGestures, loadStates, loadValues } from './feature-loader.js';
+import { attach, getBinding, type Attachment } from './attach.js';
 import { fade, press } from './presets.js';
 import { getValue, value } from './value-binding.js';
 import { defineValue } from './value.js';
@@ -166,4 +167,66 @@ it('importing the scope entry exposes inspect on globalThis.udixio.motion in dev
   await import('./scope-entry.js');
   const host = globalThis as unknown as { udixio?: { motion?: { inspect?: unknown } } };
   expect(host.udixio?.motion?.inspect).toBe(inspect);
+});
+
+defineMotion('scope-enter', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
+defineMotion('scope-lift', { keyframes: { scale: 1.04 } });
+defineMotion('scope-dip', { keyframes: { scale: 0.96 } });
+
+describe('the attachments of the engine under the root', () => {
+  const attachments: Attachment[] = [];
+
+  beforeAll(async () => {
+    await loadEngine();
+    await loadStates();
+  });
+
+  afterEach(() => {
+    for (const attachment of attachments.splice(0)) attachment.detach();
+  });
+
+  /** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
+  async function until(done: () => boolean, cap = 120): Promise<boolean> {
+    for (let frame = 0; frame < cap && !done(); frame++) await twoFrames();
+    return done();
+  }
+
+  it('O2: inspect lists the triggers of an attached element and its claims per channel, by owner', async () => {
+    const card = element();
+    attachments.push(attach(card, { hover: 'scope-lift', press: 'scope-dip' }));
+    card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse', bubbles: false }));
+    expect(await until(() => getBinding(card, 'hover')?.active === true)).toBe(true);
+    expect(await until(() => inspect(section).attachments[0]?.claims.length === 2)).toBe(true);
+    const report = inspect(section);
+    expect(report.attachments).toEqual([
+      {
+        element: expect.stringContaining('div'),
+        triggers: ['hover', 'press'],
+        claims: [
+          { channel: 'scaleX', level: 5, source: 'hover', top: true },
+          { channel: 'scaleY', level: 5, source: 'hover', top: true },
+        ],
+      },
+    ]);
+    expect(JSON.parse(JSON.stringify(report))).toEqual(report);
+  });
+
+  it('O2: revert detaches the triggers: nothing inline, no animation, no mark, and no listener', async () => {
+    const card = element();
+    attachments.push(attach(card, { presence: 'scope-enter', hover: 'scope-lift' }));
+    expect(await until(() => getBinding(card, 'hover') !== undefined && card.hasAttribute('data-motion-phase'))).toBe(true);
+    card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse', bubbles: false }));
+    expect(await until(() => getBinding(card, 'hover')?.active === true)).toBe(true);
+    revert(section);
+    expect(card.style.scale).toBe('');
+    expect(card.style.opacity).toBe('');
+    expect(card.getAnimations()).toHaveLength(0);
+    expect(card.hasAttribute('data-motion-phase')).toBe(false);
+    expect(inspect(section).attachments).toEqual([]);
+    card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse', bubbles: false }));
+    await twoFrames();
+    await twoFrames();
+    expect(card.getAnimations()).toHaveLength(0);
+    expect(card.style.scale).toBe('');
+  });
 });

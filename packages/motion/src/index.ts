@@ -17,7 +17,7 @@ export { defineMotion, defineShared, assertMotionName, resolveMotion, onMotionDe
 export type { MotionSpec, LegacySpec, VerblessSpec, MotionSource, MotionReading, MotionRef, MotionKind, MotionName, MotionRegistry } from './define-motion.js';
 export type { UnreadMotion } from './read-motion.js';
 export type { EventTrigger, StateTrigger, DriverTrigger, Trigger, TriggerFacts } from './trigger.js';
-export { attach, attachmentsOf, getBinding } from './attach.js';
+export { attach, getBinding } from './attach.js';
 export type { Of, Triggers, PresenceOptions, ScrollOptions, ScrollCommon, ViewRangeName, Live, Attached, AttachOptions, Attachment, Binding, TriggerRuntime, PresenceRuntime, TriggerBinding } from './attach.js';
 export { resolveValue, onValueDefined } from './registries.js';
 export type { ValueSpec, ValueRef, ValueSource, ValueAxis, ValueFormat, ValueUnit } from './value.js';
@@ -38,6 +38,7 @@ export type { AxisBase } from './axis-base.js';
 export type { PlayedAnimations, StateTween } from './player.js';
 export type { MotionPhase, MotionStartDetail, MotionEndDetail, MotionStartEvent, MotionEndEvent } from './events.js';
 export type { ClaimEntry, ClaimListeners, ClaimRegistry, ClaimSource, ClaimView, DrivenClaim, HandBackAim, HeldClaim, PlayedClaim } from './claims.js';
+export type { AttachedView } from './attachment.js';
 export type { LegacyPlay } from './claim-bridge.js';
 export { prepareDraw, restoreDraw } from './svg-fields.js';
 export { motion, motionWhenDefined, motionsWhenDefined, getMotion, getMotions, playListed, listedTarget, orderMotions, motionBox, hasNoBox, reserveMotion } from './bind.js';

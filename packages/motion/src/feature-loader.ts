@@ -1,4 +1,4 @@
-import type { bindAttachment, registerBuiltInTrigger } from './attachment.js';
+import type { attachmentsOf, bindAttachment, registerBuiltInTrigger } from './attachment.js';
 import type { claimLegacy } from './claim-bridge.js';
 import type { claimsOf, settleClaims } from './claims.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
@@ -30,6 +30,8 @@ export type ContinuousApi = { readonly createScrubBinding: typeof createScrubBin
 export type EngineApi = {
   readonly claimsOf: typeof claimsOf;
   readonly bindAttachment: typeof bindAttachment;
+  /** The attachments the engine has bound on an element: what `inspect` and `revert` read. */
+  readonly attachmentsOf: typeof attachmentsOf;
   /** Registers a built-in trigger: the states and drivers entries call it, so they import none of the engine's modules. */
   readonly registerBuiltInTrigger: typeof registerBuiltInTrigger;
   /** Claims what a legacy binding writes while it plays (spec §5.1): nothing is claimed before the engine lands. */

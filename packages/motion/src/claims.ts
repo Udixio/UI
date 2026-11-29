@@ -77,6 +77,8 @@ export interface ClaimView {
   readonly source: string;
   /** Whether it is the one seen on its channel. */
   readonly top: boolean;
+  /** Whose claim it is (`ClaimSource.owner`): an attachment or a legacy binding; absent for a claim with no owner. */
+  readonly owner?: object;
 }
 
 /** How a claim settled: \`finished\` when it played to its end, \`cancelled\` when something stopped it first. */
@@ -1931,6 +1933,7 @@ function viewsOf(state: RegistryState): ClaimView[] {
       level: claim.level,
       source: claim.source.name,
       top: topOn(state, propertyOf(channel)) === claim,
+      owner: claim.source.owner,
     })),
   );
 }
