@@ -157,3 +157,14 @@ it('ends every entry of a ten-entry cascade in its end frame', async () => {
     expect(['none', '0px', '0px 0px']).toContain(getComputedStyle(item).translate);
   }
 });
+
+it.each<[number, number[]]>([
+  [0.5, [0, 25, 50, 75, 100, 125, 150, 175, 200, 200]],
+  [1, [0, 50, 100, 150, 200, 250, 300, 350, 400, 400]],
+  [2, [0, 100, 200, 300, 400, 500, 600, 700, 800, 800]],
+])('scales the step and the cap of a cascade by the motion scale %s', async (scale, expected) => {
+  root.style.setProperty('--udx-motion-scale', String(scale));
+  const handles = list(10).map(item => bindTo(item, cascade).handle as MotionHandle);
+  await Promise.resolve();
+  expect(handles.map(handle => handle.delay)).toEqual(expected);
+});

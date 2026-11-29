@@ -17,7 +17,7 @@ export interface AnimateStyleOptions {
    * end frame at once.
    */
   timing?: Timing;
-  /** Milliseconds before the motion starts; 0 by default. */
+  /** Milliseconds before the motion starts, multiplied by the motion scale as the duration is; 0 by default. */
   delay?: number;
   /** How many times the motion plays, `Infinity` for a loop; 1 by default. */
   iterations?: number;
@@ -55,17 +55,18 @@ export function animateStyle(element: MotionElement, keyframes: StyleKeyframe | 
   if (frames.length === 0) throw new RangeError('animateStyle needs at least one keyframe');
   const iterations = options.iterations ?? 1;
   if (!(iterations > 0)) throw new RangeError('Invalid iterations');
-  const delay = options.delay ?? 0;
-  if (!Number.isFinite(delay) || delay < 0) throw new RangeError('Invalid delay');
+  const requested = options.delay ?? 0;
+  if (!Number.isFinite(requested) || requested < 0) throw new RangeError('Invalid delay');
   const properties = propertiesOf(frames);
   const runtime = getMotionRuntime();
-  // The motion scale shortens the duration of the motion; at 0 there is no motion, as under reduced motion.
+  // The motion scale multiplies the duration and the delay of the motion; at 0 there is no motion, as under reduced motion.
   const scale = motionScaleIn(styleOf(element));
   if (runtime.policy.reduced || motionDisabledIn(styleOf(element)) || scale === 0) {
     interrupt(element, properties);
     writeFrame(element, reducedFrame(frames, options.reduced ?? (iterations === Infinity ? 'start' : 'end')));
     return settledHandle();
   }
+  const delay = requested * scale;
   let route = resolveWaapiTiming(element, options.timing ?? 'spring.default.spatial', schemeOf(element));
   if (route) route = { duration: route.duration * scale, easing: route.easing };
   // The computed values are read before the running motions are cancelled: a carried motion starts from them.

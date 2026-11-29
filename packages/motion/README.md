@@ -176,7 +176,8 @@ presence motion with `stagger: 'normal'`:
 - `stagger` makes the elements that enter in the same task (several items added at once)
   start one step after the previous one, in visual order. The steps are `tight` (20 ms),
   `normal` (50 ms) and `loose` (100 ms), and the delay is capped at 400 ms. These are the `--udx-motion-stagger-*` tokens
-  of `motion.css`. Entries and exits cascade separately, and reduced motion drops the delays.
+  of `motion.css`. Entries and exits cascade separately, and reduced motion drops the delays. `--udx-motion-scale`
+  multiplies the step and the cap, as it multiplies a duration.
 - `origin` chooses where the cascade starts: `first` (the default), `last`, or `center`,
   which starts in the middle and spreads both ways.
 - `exit` chooses how a leaving element moves its neighbours. The default, `in-place`, keeps
@@ -529,7 +530,8 @@ defineSequence('intro', {
   - without `at`, the step starts when everything before it has ended;
   - `at: '<step>'` starts it with an earlier step;
   - `at: '+=tight'`, `'+=normal'` or `'+=loose'` starts it that long after the previous step
-    starts: the `--udx-motion-stagger-*` tokens, 20, 50 and 100 ms by default.
+    starts: the `--udx-motion-stagger-*` tokens, 20, 50 and 100 ms by default, multiplied by `--udx-motion-scale` as the
+    durations are.
 
 In HTML, the root names the sequence in `data-motion`, as it names a motion:
 
@@ -1217,7 +1219,8 @@ The package is under construction, so:
 - A counter's number is the only text of its element: once the counter moves, the content of the
   element is replaced by it.
 - A sequence is validated in development only, as a motion is. Within a step, the delays of a
-  cascade are capped at `--udx-motion-stagger-max`, as for lists; the delays of `at` are not.
+  cascade are capped at `--udx-motion-stagger-max`, as for lists; the delays of `at` are not. The scale multiplies the
+  steps, the cap and the offsets of `at` alike, as it multiplies durations.
 - A child that belongs to a nested sequence is not a step of the outer one.
 - A gesture writes the `translate` of its element, and its `opacity` while a swipe flies out. An author's
   `translate` on that element is overwritten while it is bound, and `destroy()` gives back what the gesture wrote.
@@ -1383,12 +1386,7 @@ attribute, and unrecognized values follow the system preference; `auto` does not
 override a reduced system preference. A plain
 `:root` declaration supplies the same values in browsers without `@property`.
 The CSS is static and can be included in server-rendered HTML without JavaScript.
-This entry supplies token values and the scale. A motion multiplies its durations by the scale, and never a distance: at 0.5 a
-presence, an emphasis, a reveal, a loop or a layout flight travels its whole distance in half the time, and a scrub keeps the
-distances of its keyframes. A gesture keeps its own release. `animateStyle` multiplies its duration only, and a scale of 0 shows
-its end frame at once.
-its end frame at once. The entry does not apply the scale to animations or
-implement a motion provider or integrate the policy reader (`@udixio/motion/policy`) into a runtime.
+This entry supplies token values and the scale. A motion multiplies its durations and its delays by the scale, and never a distance: at 0.5 a presence, an emphasis, a reveal, a loop or a layout flight travels its whole distance in half the time, and a scrub keeps the distances of its keyframes. A gesture keeps its own release. The delays are those of a cascade and its cap, the start of a sequence step placed by an `at` token, and the `delay` of `animateStyle`; `animateStyle` multiplies its duration too, and a scale of 0 shows its end frame at once. The entry does not apply the scale to animations or implement a motion provider or integrate the policy reader (`@udixio/motion/policy`) into a runtime.
 
 The public motion vocabulary includes `Verb`, `SpringRef`, and `ReducedRender`.
 The complete declarative `MotionSpec` is not exported yet: the domains of scroll ranges and shared keys remain unspecified, and the

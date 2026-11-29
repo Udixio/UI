@@ -4,6 +4,7 @@ import { assertName, kindOf, validateMotionSpec, type LegacySpec } from './defin
 import { provideSequences } from './feature-loader.js';
 import { motionManifest, NAME_PATTERN, validateMotionDocument, type MotionValidationCode } from './manifest.js';
 import type { ReducedRender } from './motion-spec.js';
+import { timeScaleIn } from './motion-style.js';
 import { paintFrame, playMotion, releaseOwned } from './play.js';
 import { resolveSequence, sequenceDefinitions, sequenceListeners } from './registries.js';
 import { getMotionRuntime, retainMotionRuntime, type MotionRuntime } from './runtime.js';
@@ -214,23 +215,25 @@ function membersOf(root: HTMLElement, names: readonly string[]): Map<string, HTM
 
 /**
  * When a step starts: with the step it names; after the previous step starts for a token; else when everything
- * before it has ended, which is the latest end of the steps before.
+ * before it has ended, which is the latest end of the steps before. The step of a token is multiplied by the motion scale,
+ * as the durations are.
  */
 function startOf(step: Readonly<SequenceStep>, index: number, names: readonly string[], starts: readonly number[], ends: readonly number[], style: CSSStyleDeclaration): number {
   const previous = index - 1;
   const at = step.at;
   if (at === undefined) return Math.max(0, ...ends);
   const token = tokenOf(at);
-  if (token !== undefined) return (previous >= 0 ? starts[previous] : 0) + staggerStep(style, token);
+  if (token !== undefined) return (previous >= 0 ? starts[previous] : 0) + staggerStep(style, token) * timeScaleIn(style);
   const earlier = names.indexOf(at);
   return earlier >= 0 && earlier < index ? starts[earlier] : Math.max(0, ...ends);
 }
 
-/** The delay of each element of a cascade within its step: its visual rank times the step of the token, capped. */
+/** The delay of each element of a cascade within its step: its visual rank times the step of the token, capped, both multiplied by the motion scale. */
 function cascadeOf(elements: HTMLElement[], stagger: Token, origin: NonNullable<SequenceStep['origin']>, style: CSSStyleDeclaration): number[] {
   const ranks = visualRanks(elements.map(element => element.getBoundingClientRect()), origin);
-  const interval = staggerStep(style, stagger);
-  const cap = staggerCap(style);
+  const scale = timeScaleIn(style);
+  const interval = staggerStep(style, stagger) * scale;
+  const cap = staggerCap(style) * scale;
   return ranks.map(rank => staggerDelay(rank, interval, cap));
 }
 

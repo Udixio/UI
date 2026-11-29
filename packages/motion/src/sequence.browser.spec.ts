@@ -317,3 +317,50 @@ it('a data-motion name not yet defined waits for its sequence, then binds it set
   getSequence(root)?.play();
   expect(title.getAnimations().length).toBeGreaterThan(0);
 });
+
+const cascadeOnly = defineSequence('seq-scale-cascade', {
+  steps: { actions: { keyframes: [{ opacity: 0 }, { opacity: 1 }], stagger: 'tight' } },
+});
+
+/** A root with three `actions` in a row, appended to the page: a sequence whose only step is a cascade. */
+function cascadeRoot(): { root: HTMLElement; actions: HTMLElement[] } {
+  const root = document.createElement('section');
+  root.dataset.motion = 'seq-scale-cascade';
+  const actions = [0, 1, 2].map(() => step('actions', 40));
+  const row = document.createElement('div');
+  row.style.display = 'flex';
+  row.append(...actions);
+  root.append(row);
+  page.append(root);
+  return { root, actions };
+}
+
+it.each<[number, number[]]>([
+  [0.5, [0, 10, 20]],
+  [1, [0, 20, 40]],
+  [2, [0, 40, 80]],
+])('scales the cascade of a step by the motion scale %s', (scale, expected) => {
+  const { root, actions } = cascadeRoot();
+  root.style.setProperty('--udx-motion-scale', String(scale));
+  bindTo(root, cascadeOnly);
+  expect(actions.map(delayOf)).toEqual(expected);
+});
+
+it('caps the cascade of a step at the cap times the motion scale', () => {
+  const { root, actions } = cascadeRoot();
+  root.style.setProperty('--udx-motion-scale', '2');
+  root.style.setProperty('--udx-motion-stagger-max', '30ms');
+  bindTo(root, cascadeOnly);
+  expect(actions.map(delayOf)).toEqual([0, 40, 60]);
+});
+
+it.each<[number, number]>([
+  [0.5, 25],
+  [1, 50],
+  [2, 100],
+])('scales the start of a step placed by an at token by the motion scale %s', (scale, expected) => {
+  const { root, subtitle } = heroPage();
+  root.style.setProperty('--udx-motion-scale', String(scale));
+  bindTo(root, hero);
+  expect(delayOf(subtitle)).toBeCloseTo(expected, 0);
+});

@@ -1,4 +1,5 @@
 import { deferredHandle } from './compose.js';
+import { timeScaleIn } from './motion-style.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import { layoutScopeOf } from './scope-of.js';
 
@@ -110,14 +111,16 @@ function partition(entries: Entry[]): Entry[][] {
   return [...byGroup.values()].flatMap(byScope => [...byScope.values()].flatMap(byPhase => [...byPhase.values()]));
 }
 
-/** The delay of each member: none when it is alone or motion is reduced, else its visual rank times the step. */
+/** The delay of each member: none when it is alone or motion is reduced, else its visual rank times the step, both multiplied by the motion scale. */
 function delaysOf(members: Entry[]): Array<[Entry, number]> {
   const { options } = members[0];
   if (members.length === 1 || options.reduced) return members.map(entry => [entry, 0]);
   const first = members[0].target;
   const style = (first.ownerDocument.defaultView ?? window).getComputedStyle(first);
-  const step = staggerStep(style, options.stagger);
-  const max = staggerCap(style);
+  // The motion scale multiplies the delays as it multiplies the durations: the step and the cap, from the same style.
+  const scale = timeScaleIn(style);
+  const step = staggerStep(style, options.stagger) * scale;
+  const max = staggerCap(style) * scale;
   const ranks = visualRanks(members.map(entry => entry.target.getBoundingClientRect()), options.origin ?? 'first');
   return members.map((entry, index) => [entry, staggerDelay(ranks[index], step, max)]);
 }

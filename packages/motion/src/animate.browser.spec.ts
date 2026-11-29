@@ -290,3 +290,16 @@ describe('createSpring', () => {
     expect(onRest).toHaveBeenCalledWith(40);
   });
 });
+
+it.each<[number, number]>([
+  [0.5, 50],
+  [1, 100],
+  [2, 200],
+])('multiplies the delay of animateStyle by the motion scale %s, as its duration', (scale, expected) => {
+  target.style.setProperty('--udx-motion-scale', String(scale));
+  const handle = animateStyle(target, { opacity: 0.5 }, { delay: 100, timing: { duration: 1000, easing: 'linear' } });
+  expect(handle.delay).toBe(expected);
+  expect(handle.duration).toBe(1000 * scale);
+  expect(target.getAnimations()[0].effect?.getTiming().delay).toBe(expected);
+  handle.cancel();
+});
