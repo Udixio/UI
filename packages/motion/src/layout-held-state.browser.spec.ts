@@ -161,54 +161,83 @@ afterEach(() => {
   style.remove();
 });
 
-// The three cases below are the defects of spec §3.9, written before their fix: each is expected to fail for now (it.fails), and
-// turns red, reported by the controller, if one passes as it is. Each judges the card against a reference played alone, in a
-// scene of its own: the flight with no hover, or the lift with no flight, from the same frame.
+// The defects of spec §3.9, written before their fix. Each case is a plain `it` that checks its preconditions and must pass, and an
+// `it.fails` that checks only the defect: it fails for the reason in its name while the defect stands, and turns red if it passes as it
+// is (reported by the controller). Each judges the card against a reference played alone, in a scene of its own: the flight with no
+// hover, or the lift with no flight, from the same frame.
+
+/** The removal of the sibling at frame `at`, with no hover, for `count` frames: the flight alone. */
+const removalAlone = (count: number, at = 0) =>
+  scene((s) => frames(s, count, new Map([[at, () => s.gone.remove()]])));
+
+/** The hover of the card from frame 0, with no removal, for `count` frames: the lift alone. */
+const liftAlone = (count: number) =>
+  scene((s) => frames(s, count, new Map([[0, () => userEvent.hover(s.card)]])));
+
+/** The hover from frame 0 and the pointer's leave at frame 40, with no removal, for 80 frames: the lift and its return alone. */
+const liftThenLeaveAlone = () =>
+  scene((s) =>
+    frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [0, () => userEvent.hover(s.card)],
+        [40, () => userEvent.hover(s.parking)],
+      ]),
+    ),
+  );
+
+/** A lift settled at -4, then the pointer leaves at frame 0, with no removal, for 60 frames: the leave alone. */
+const leaveAlone = () =>
+  scene(async (s) => {
+    await liftCard(s);
+    return frames(s, 60, new Map([[0, () => userEvent.hover(s.parking)]]));
+  });
+
+it('L1 precondition: a hover at rest starts no flight of the layout, and the lift settles at -4', async () => {
+  await scene(async (s) => {
+    await liftCard(s);
+    expect(s.binding.handle).toBeNull();
+    expect(translateY(s)).toBeCloseTo(-4, 1);
+  });
+});
 
 it.fails(
-  'L1 a hover at rest starts no flight; a removal then keeps the hover: no jump, and y -4 at its end',
+  'L1 a hover at rest starts no flight; a removal then keeps the hover: no jump, and y -4 at its end (observed: y jumps from -4 toward 0 at the flight start)',
   async () => {
-    // The reference of the flight: the removal alone, with no lift.
-    const alone = await scene((s) =>
-      frames(s, 60, new Map([[0, () => s.gone.remove()]])),
-    );
+    const alone = await removalAlone(60);
     const run = await scene(async (s) => {
       await liftCard(s);
-      expect(s.binding.handle).toBeNull();
       const restY = translateY(s);
-      const frames60 = await frames(
-        s,
-        60,
-        new Map([[0, () => s.gone.remove()]]),
-      );
-      return { restY, frames60 };
+      const samples = await frames(s, 60, new Map([[0, () => s.gone.remove()]]));
+      return { restY, samples };
     });
-    // The reference of the lift is flat: the removal must not move it.
     expectNoJump(
-      samplesOf(run.frames60.map((frame) => frame.y)),
+      samplesOf(run.samples.map((frame) => frame.y)),
       'px',
-      samplesOf(run.frames60.map(() => run.restY)),
+      samplesOf(run.samples.map(() => run.restY)),
     );
     expectNoJump(
-      samplesOf(run.frames60.map((frame) => frame.left)),
+      samplesOf(run.samples.map((frame) => frame.left)),
       'px',
       samplesOf(alone.map((frame) => frame.left)),
     );
-    expect(run.frames60.at(-1)?.y).toBeCloseTo(-4, 1);
+    expect(run.samples.at(-1)?.y).toBeCloseTo(-4, 1);
   },
 );
 
+it('L2 precondition: the hover alone lifts the card to -4, and the flight alone ends in place', async () => {
+  const lift = await liftAlone(60);
+  const alone = await removalAlone(80);
+  expect(lift.at(-1)?.y).toBeCloseTo(-4, 1);
+  expect(alone.at(-1)?.left).toBeCloseTo(0, 0);
+});
+
 it.fails(
-  'L2 the pointer enters during a flight: no jump, and at its end the card is in its new place with y -4',
+  'L2 the pointer enters during a flight: no jump, and at its end the card is in its new place with y -4 (observed: the hover entry cuts the flight, left 35.96 to 0 in one frame)',
   async () => {
-    // The reference of the lift: the hover alone, from its entry at frame 4.
-    const lift = await scene((s) =>
-      frames(s, 60, new Map([[0, () => userEvent.hover(s.card)]])),
-    );
-    // The reference of the flight: the removal alone.
-    const alone = await scene((s) =>
-      frames(s, 80, new Map([[0, () => s.gone.remove()]])),
-    );
+    const lift = await liftAlone(60);
+    const alone = await removalAlone(80);
     const run = await scene((s) =>
       frames(
         s,
@@ -234,18 +263,18 @@ it.fails(
   },
 );
 
+it('L3a precondition: the lift settles at -4, and a pointer leaving it at rest returns the card to 0', async () => {
+  const leave = await leaveAlone();
+  const alone = await removalAlone(80);
+  expect(leave.at(-1)?.y).toBeCloseTo(0, 1);
+  expect(alone.at(-1)?.left).toBeCloseTo(0, 0);
+});
+
 it.fails(
-  'L3 the pointer leaves during a flight: no jump, the card ends in place at rest, and the hover events are complete',
+  'L3a the pointer leaves during a flight: no jump, the card ends in place at rest, and the hover events are complete (observed: y restarts from 0)',
   async () => {
-    // The reference of the leave: the leave alone, from the frame it starts, with the lift settled first.
-    const leave = await scene(async (s) => {
-      await liftCard(s);
-      return frames(s, 60, new Map([[0, () => userEvent.hover(s.parking)]]));
-    });
-    // The reference of the flight: the removal alone.
-    const alone = await scene((s) =>
-      frames(s, 80, new Map([[0, () => s.gone.remove()]])),
-    );
+    const leave = await leaveAlone();
+    const alone = await removalAlone(80);
     const run = await scene(async (s) => {
       await liftCard(s);
       s.events.splice(0);
@@ -275,24 +304,19 @@ it.fails(
   },
 );
 
+it('L3b precondition: the lift alone reaches -4 and returns to rest at the leave, and the flight alone ends in place', async () => {
+  const lift = await liftThenLeaveAlone();
+  const alone = await removalAlone(80, 2);
+  expect(Math.min(...lift.map((frame) => frame.y))).toBeCloseTo(-4, 0);
+  expect(lift.at(-1)?.y).toBeCloseTo(0, 1);
+  expect(alone.at(-1)?.left).toBeCloseTo(0, 0);
+});
+
 it.fails(
-  'L3 a flight that starts during the hover transition: no jump, the card ends in place at rest, and the hover events are complete',
+  'L3b a flight that starts during the hover transition: no jump, the card ends in place at rest, and the hover events are complete (observed: y shows -4 only at the end of the flight)',
   async () => {
-    // The reference of the lift: the hover from frame 0 to its leave at frame 40, with no flight.
-    const lift = await scene((s) =>
-      frames(
-        s,
-        80,
-        new Map<number, () => unknown>([
-          [0, () => userEvent.hover(s.card)],
-          [40, () => userEvent.hover(s.parking)],
-        ]),
-      ),
-    );
-    // The reference of the flight: the removal alone, at frame 2.
-    const alone = await scene((s) =>
-      frames(s, 80, new Map([[2, () => s.gone.remove()]])),
-    );
+    const lift = await liftThenLeaveAlone();
+    const alone = await removalAlone(80, 2);
     const run = await scene(async (s) => {
       const samples = await frames(
         s,
