@@ -12,6 +12,7 @@ import {
 } from '@udixio/motion';
 import {
   Motion,
+  Presence,
   useMotion,
   type MotionControls,
   type UseMotionReturn,
@@ -174,6 +175,55 @@ describe('Motion with triggers', () => {
     expect(card.getAttribute('data-motion-phase')).toBe('rest');
     act(() => root?.unmount());
     container.remove();
+  });
+
+  it('a Presence of children with a presence, hover, press and scroll hydrates its server markup without a mismatch', async () => {
+    const tree = (
+      <div>
+        <Presence>
+          {['a', 'b'].map((id) => (
+            <Motion
+              key={id}
+              as="article"
+              data-testid={id}
+              presence={{ enter: 'triggers-rise', exit: 'triggers-rise' }}
+              hover="triggers-lift"
+              press="triggers-dip"
+              tabIndex={0}
+            >
+              <Motion as="div" scroll={{ motion: 'triggers-lift' }} />
+              <p>Card {id}</p>
+            </Motion>
+          ))}
+        </Presence>
+      </div>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    const servedCards = [byId(container, 'a'), byId(container, 'b')];
+    const onRecoverableError = vi.fn();
+    const consoleError = vi.spyOn(console, 'error');
+    let root: Root | undefined;
+    try {
+      await act(async () => {
+        root = hydrateRoot(container, <StrictMode>{tree}</StrictMode>, {
+          onRecoverableError,
+        });
+      });
+      // React reports a mismatch (#418 in production) through onRecoverableError, and in development through console.error.
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(consoleError).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(getBinding(servedCards[0], 'hover')).toBeDefined(),
+      );
+      // The server elements are kept: a mismatch would render the tree again on the client.
+      expect([byId(container, 'a'), byId(container, 'b')]).toEqual(servedCards);
+    } finally {
+      consoleError.mockRestore();
+      await act(async () => root?.unmount());
+      container.remove();
+    }
   });
 
   it('a presence added by a later render plays no entry, on an element the client mounted', async () => {
