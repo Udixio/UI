@@ -137,6 +137,7 @@
         "PresenceOptions",
         "PresencePhase",
         "presencePhaseOf",
+        "PresenceRuntime",
         "PresenceTaker",
         "readKeyframes",
         "readReducedWord",
@@ -501,6 +502,7 @@
         "readMotion",
         "reducedPlan",
         "registerBuiltInTrigger",
+        "registerPresenceTrigger",
         "RESERVED_TRIGGER_PREFIXES",
         "RESERVED_TRIGGER_WORDS",
         "resolveTrigger",
@@ -1130,6 +1132,8 @@
           "title": "Presence state",
           "symbols": [
             "api-presenceTrigger",
+            "api-registerPresenceTrigger",
+            "api-PresenceRuntime",
             "api-PresenceOptions",
             "api-PresencePhase",
             "api-presencePhaseOf",
@@ -9551,6 +9555,43 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-PresenceRuntime": {
+      "id": "api-PresenceRuntime",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "PresenceRuntime",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface PresenceRuntime extends TriggerRuntime"
+      ],
+      "members": [
+        {
+          "name": "present",
+          "type": "() => boolean",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Whether the attachment is present, read as it is when it is used: true unless it was given `present: false`."
+        },
+        {
+          "name": "enterOnAttach",
+          "type": "boolean",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Whether an element attached present plays its entry: its `enterOnAttach` option, and false when it is content painted before it was attached."
+        }
+      ],
+      "description": "What the presence trigger reads of its attachment, beyond what every trigger reads: whether it is present, and whether it enters on attach.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-PresenceTaker": {
       "id": "api-PresenceTaker",
       "package": "@udixio/motion",
@@ -9590,12 +9631,12 @@
       "source": "packages/motion/src/triggers/presence.ts",
       "kind": "function",
       "signatures": [
-        "presenceTrigger(first: TriggerRuntime): TriggerBinding"
+        "presenceTrigger(first: PresenceRuntime): TriggerBinding"
       ],
       "params": [
         {
           "name": "first",
-          "type": "TriggerRuntime",
+          "type": "PresenceRuntime",
           "optional": false,
           "default": null,
           "description": "The runtime the trigger is bound with."
@@ -10206,12 +10247,12 @@
       "source": "packages/motion/src/attachment.ts",
       "kind": "function",
       "signatures": [
-        "registerBuiltInTrigger(name: 'presence' | 'hover' | 'press' | 'scroll', bind: Binder): void"
+        "registerBuiltInTrigger(name: 'hover' | 'press' | 'scroll', bind: Binder): void"
       ],
       "params": [
         {
           "name": "name",
-          "type": "'presence' | 'hover' | 'press' | 'scroll'",
+          "type": "'hover' | 'press' | 'scroll'",
           "optional": false,
           "default": null,
           "description": "The built-in trigger."
@@ -10229,6 +10270,38 @@
         "description": ""
       },
       "description": "Registers the binder of a built-in trigger. An attachment that names the trigger binds once it is registered, and the attachments\nwaiting for it bind now.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-registerPresenceTrigger": {
+      "id": "api-registerPresenceTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "registerPresenceTrigger",
+      "source": "packages/motion/src/attachment.ts",
+      "kind": "function",
+      "signatures": [
+        "registerPresenceTrigger(bind: PresenceBinder): void"
+      ],
+      "params": [
+        {
+          "name": "bind",
+          "type": "PresenceBinder",
+          "optional": false,
+          "default": null,
+          "description": "The binder of the presence trigger."
+        }
+      ],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Registers the binder of the presence trigger, which reads the presence runtime: `present` and `enterOnAttach`. An attachment that\nnames the presence binds once it is registered, and the attachments waiting for it bind now.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -13766,22 +13839,6 @@
           "readonly": true,
           "default": null,
           "description": "The exit of a presence: its motion, or 'none'; absent when it names none (the entry plays backwards), and for the other triggers."
-        },
-        {
-          "name": "present",
-          "type": "boolean",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Whether the attachment is present: true unless it was given `present: false`."
-        },
-        {
-          "name": "enterOnAttach",
-          "type": "boolean",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Whether an element attached present plays its entry: its `enterOnAttach` option, and false when it is content painted before it was attached."
         },
         {
           "name": "owner",
