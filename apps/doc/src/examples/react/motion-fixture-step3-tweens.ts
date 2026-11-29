@@ -25,7 +25,7 @@ const MIN_SAMPLES = 8;
 const MAX_SAMPLES = SAMPLES_PER_REAL_SECOND * 20;
 
 /** A spring that moves a scale from `from` to `to`, starting with `velocity`, in scale units per second of its own time. */
-interface ScaleSpring {
+export interface ScaleSpring {
   readonly params: SpringParams;
   readonly from: number;
   readonly to: number;
@@ -46,7 +46,7 @@ function scaleAt(spring: ScaleSpring, seconds: number): number {
 }
 
 /** The velocity of a spring `seconds` after it starts, in scale units per second of its own time. */
-function springVelocityAt(spring: ScaleSpring, seconds: number): number {
+export function springVelocityAt(spring: ScaleSpring, seconds: number): number {
   return springVelocity(
     spring.params,
     spring.from - spring.to,
@@ -220,6 +220,9 @@ export const jsSpringTween: StateTween = (request) => {
       element.style.removeProperty(SCALE);
     },
   };
+  // The first value is written in the task that replaced the transition: the registry has just removed the scale it showed,
+  // and no frame may paint the rest in between. The frame loop starts from the next frame.
+  stepTo(0);
   startFrames();
   return handle;
 };
