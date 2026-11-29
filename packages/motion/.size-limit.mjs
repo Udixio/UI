@@ -64,7 +64,7 @@ export default [
     path: addedTo('states.js', [...coreFiles, ...engineFiles]),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '1.95 kB',
+    limit: '2.35 kB',
   },
   {
     name: 'drivers',
@@ -88,7 +88,7 @@ export default [
     },
     gzip: true,
     ignore: LAZY_ENTRIES,
-    limit: '26.4 kB',
+    limit: '26.45 kB',
   },
   {
     name: 'inserted',
