@@ -206,6 +206,17 @@
         "require": "./dist/scope.cjs",
         "default": "./dist/scope.js"
       },
+      "./states": {
+        "types": "./dist/state-entry.d.ts",
+        "development": {
+          "import": "./dist/development/states.js",
+          "require": "./dist/development/states.cjs",
+          "default": "./dist/development/states.js"
+        },
+        "import": "./dist/states.js",
+        "require": "./dist/states.cjs",
+        "default": "./dist/states.js"
+      },
       "./engine": {
         "types": "./dist/engine-entry.d.ts",
         "development": {
@@ -373,6 +384,13 @@
       "import": "./dist/scope.js",
       "require": "./dist/scope.cjs",
       "default": "./dist/scope.js"
+    },
+    "./states": {
+      "development": "./src/state-entry.ts",
+      "types": "./dist/state-entry.d.ts",
+      "import": "./dist/states.js",
+      "require": "./dist/states.cjs",
+      "default": "./dist/states.js"
     },
     "./engine": {
       "development": "./src/engine-entry.ts",

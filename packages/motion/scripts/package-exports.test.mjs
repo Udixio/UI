@@ -655,3 +655,52 @@ test('the engine line counts the files the engine adds to the core, and no file 
   assert.ok(!core.includes('engine.js'), 'the core loads the engine statically');
   for (const file of files) assert.ok(!core.includes(file.slice('dist/'.length)), `${file} is loaded by the core`);
 });
+
+test('states entry point is public in both export maps', () => {
+  assert.deepEqual(pkg.exports['./states'], {
+    development: './src/state-entry.ts', types: './dist/state-entry.d.ts',
+    import: './dist/states.js', require: './dist/states.cjs', default: './dist/states.js',
+  });
+  assert.deepEqual(defaultConditions('./states'), {
+    types: './dist/state-entry.d.ts', import: './dist/states.js',
+    require: './dist/states.cjs', default: './dist/states.js',
+  });
+});
+
+test('the main entry reaches the states entry only through a dynamic import, and holds none of its code', async () => {
+  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+    const sources = await staticClosure(entry);
+    const dynamicImport = extension === 'js'
+      ? /import\(["']\.\/states\.js["']\)/
+      : /=>\s*require\(["']\.\/states\.cjs["']\)/;
+    const staticImport = extension === 'js'
+      ? /^import\s[^;]*["']\.\/states\.js["']/m
+      : /(?:^|[=,;])\s*require\(["']\.\/states\.cjs["']\)/m;
+    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./states dynamically`);
+    for (const code of sources) assert.doesNotMatch(code, staticImport);
+  }
+});
+
+test('the states entry imports only shared chunks, never the main entry, and press reaches the main entry through statesModule', async () => {
+  const states = await readFile(new URL('dist/states.js', root), 'utf8');
+  const imports = [...states.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm)].map(match => match[1]);
+  assert.ok(imports.length > 0);
+  for (const file of imports) {
+    assert.notEqual(file, './index.js', 'the states entry imports the main entry');
+    await readFile(new URL(file, new URL('dist/', root)), 'utf8');
+  }
+  const entry = await import('@udixio/motion/states');
+  const main = await import('@udixio/motion');
+  assert.equal(typeof entry.press, 'function');
+  assert.equal(main.statesModule().press, entry.press);
+  assert.equal('press' in main, false);
+});
+
+test('the states line counts the files the states entry adds to the core and the engine, and no file they load', async () => {
+  const limits = (await import(new URL('.size-limit.mjs', root))).default;
+  const { path: files } = limits.find(({ name }) => name === 'states');
+  const dist = fileURLToPath(new URL('dist/', root));
+  const loaded = [...closureOf(dist, 'index.js'), ...closureOf(dist, 'engine.js')];
+  assert.ok(files.includes('dist/states.js'));
+  for (const file of files) assert.ok(!loaded.includes(file.slice('dist/'.length)), `${file} is loaded by the core or the engine`);
+});

@@ -5,6 +5,8 @@
 // - `engine`: what the engine adds to a page that has the core. The files the engine loads that the core does not are
 //   gzipped one by one and summed (spec §6.5). The chunk names carry a hash, so those files are read from `dist/` when the
 //   check runs.
+// - `states` and `drivers`: what each adds to a page that has the core and the engine: the files of the engine are left out
+//   too, as the engine is loaded before them.
 // - `core-new`: the main entry as `attach`, `defineMotion` and `getBinding`, with the whole engine: what the new model
 //   weighs, bundled as a page loads it.
 import { fileURLToPath } from 'node:url';
@@ -12,6 +14,7 @@ import { staticClosure } from './scripts/dist-closure.mjs';
 
 const dist = fileURLToPath(new URL('./dist/', import.meta.url));
 const coreFiles = staticClosure(dist, 'index.js');
+const engineFiles = staticClosure(dist, 'engine.js');
 
 /** The lazy entries: a page loads each on first use, so the core's line leaves them out. */
 const LAZY_ENTRIES = [
@@ -26,10 +29,10 @@ const LAZY_ENTRIES = [
   './drivers.js',
 ];
 
-/** The files of `dist/` that `entry` loads and the core does not, as the paths of a check: the entry, and the chunks only it imports. */
-const addedToCore = (entry) =>
+/** The files of `dist/` that `entry` loads and that `loaded` does not hold, as the paths of a check: the entry, and the chunks only it imports. */
+const addedTo = (entry, loaded) =>
   staticClosure(dist, entry)
-    .filter((file) => !coreFiles.includes(file))
+    .filter((file) => !loaded.includes(file))
     .map((file) => `dist/${file}`);
 
 /** esbuild copies each entry as it is, so the check gzips the file itself, not a bundle that holds it. */
@@ -50,10 +53,17 @@ export default [
   },
   {
     name: 'engine',
-    path: addedToCore('engine.js'),
+    path: addedTo('engine.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
     limit: '14.1 kB',
+  },
+  {
+    name: 'states',
+    path: addedTo('states.js', [...coreFiles, ...engineFiles]),
+    gzip: true,
+    modifyEsbuildConfig: copiedAsIs,
+    limit: '2.5 kB',
   },
   {
     name: 'core-new',

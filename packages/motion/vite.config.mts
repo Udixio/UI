@@ -70,6 +70,7 @@ export default defineConfig(({ mode }) => {
         entry: {
           index: 'src/index.ts',
           engine: 'src/engine-entry.ts',
+          states: 'src/state-entry.ts',
           policy: 'src/policy.ts',
           active: 'src/active.ts',
           presets: 'src/presets.ts',

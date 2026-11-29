@@ -6,7 +6,12 @@ import { deferredHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import type { MotionReading, MotionSource } from './define-motion.js';
 import { isMotionDevelopment } from './development.js';
-import { engineModule, loadEngine, type EngineApi } from './feature-loader.js';
+import {
+  engineModule,
+  loadEngine,
+  loadStates,
+  type EngineApi,
+} from './feature-loader.js';
 import { holdAbsent, type InertHold } from './presence-state.js';
 import type { ReducedCause } from './reduced-form.js';
 
@@ -215,9 +220,13 @@ const pending: Array<{ readonly made: Made; readonly owner: Attachment }> = [];
 /** The load of the engine, started by the first attachment made before it landed. */
 let engineLoad: Promise<void> | undefined;
 
+/** The load of the states entry, started by the first attachment that holds a hover or a press. */
+let statesLoad: Promise<void> | undefined;
+
 /**
- * Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call; an
- * attachment made before it lands binds then, and until then the element is what the stylesheet makes it.
+ * Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, and the
+ * states entry at the first hover or press; an attachment made before the engine lands binds then, and until then the element is
+ * what the stylesheet makes it.
  * @param element - The element the triggers watch and animate.
  * @param what - The triggers, and whether the element is present.
  * @param options - Whether to report in development, and whether the element has no box.
@@ -248,6 +257,7 @@ export function attach(
       // The engine checks the new values first: when it throws, the description is left as it was.
       made.bound?.update(description);
       made.description = description;
+      if (usesStates(description)) awaitStates();
       releaseAbsentWhenShown(made);
     },
     setPresent(present) {
@@ -284,6 +294,7 @@ export function attach(
     },
   };
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
+  if (usesStates(what)) awaitStates();
   const engine = engineModule();
   if (engine === undefined) {
     // Absent before the engine lands: its phase and `inert` are set now, and its exit's last keyframe when the engine binds (spec §3.7).
@@ -430,6 +441,27 @@ function bindPending(): void {
         play.waiting.handle.cancel();
     }
   }
+}
+
+/**
+ * Whether an attachment holds a trigger that the states entry binds: a hover or a press.
+ * @param what - The triggers of the attachment.
+ * @returns Whether the states entry must load for them.
+ */
+function usesStates(what: Attached): boolean {
+  return what.hover !== undefined || what.press !== undefined;
+}
+
+/** Starts the load of the states entry, once: a failed load is reported in development, and the next attachment tries again. */
+function awaitStates(): void {
+  statesLoad ??= loadStates().then(undefined, (error: unknown) => {
+    statesLoad = undefined;
+    if (isMotionDevelopment())
+      console.warn(
+        '[@udixio/motion] The states entry did not load: the hovers and presses attached stay at rest, and the next attach tries again.',
+        error,
+      );
+  });
 }
 
 /** Starts the load of the engine, once: a failed load is reported in development, and the next attachment tries again. */

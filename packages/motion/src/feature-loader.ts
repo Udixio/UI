@@ -2,6 +2,7 @@ import type { bindAttachment } from './attachment.js';
 import type { claimsOf } from './claims.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
 import type { getGesture, gesture } from './gesture-binding.js';
+import type { press } from './press.js';
 import type { getSequence, sequence } from './sequence.js';
 import type { applySplitFrame, playSplit, revertSplit } from './split-play.js';
 import type { getValue, value, valuesOf } from './value-binding.js';
@@ -27,12 +28,16 @@ export type ContinuousApi = { readonly createScrubBinding: typeof createScrubBin
 /** The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package. */
 export type EngineApi = { readonly claimsOf: typeof claimsOf; readonly bindAttachment: typeof bindAttachment };
 
+/** The functions of the states entry, as the entry provides them once it has evaluated in this copy of the package. */
+export type StatesApi = { readonly press: typeof press };
+
 let values: ValueApi | undefined;
 let sequences: SequenceApi | undefined;
 let gestures: GestureApi | undefined;
 let texts: TextApi | undefined;
 let continuous: ContinuousApi | undefined;
 let engine: EngineApi | undefined;
+let states: StatesApi | undefined;
 
 /**
  * Called by the values module when it evaluates: a page that binds values from then on does it at once, with no wait
@@ -73,6 +78,13 @@ export function provideEngine(api: EngineApi): void {
 }
 
 /**
+ * Called by the states entry when it evaluates: the main entry has `press()` at once, with no wait for a load.
+ */
+export function provideStates(api: StatesApi): void {
+  states = api;
+}
+
+/**
  * Called by the text module when it evaluates: a binding that splits a text from then on does it at once, with no wait
  * for a load.
  */
@@ -108,6 +120,11 @@ export function continuousModule(): ContinuousApi | undefined {
 /** The functions of the engine, once the engine entry has evaluated in this copy of the package. */
 export function engineModule(): EngineApi | undefined {
   return engine;
+}
+
+/** The functions of the states entry, once the states entry has evaluated in this copy of the package. */
+export function statesModule(): StatesApi | undefined {
+  return states;
 }
 
 /** A loader of a module: the module loads once, and a failed load rejects, so that a later call tries again. */
@@ -156,3 +173,12 @@ export const loadSequences = /* @__PURE__ */ loader(() => import('./sequence-ent
  * main entry through `engineModule()`. A failed load rejects, and a later call tries again.
  */
 export const loadEngine = /* @__PURE__ */ loader(() => import('./engine-entry.js'));
+
+/**
+ * Load the states entry, once: `press()`, and the triggers `hover` and `press` that bind with the engine, so it loads after
+ * the engine. A failed load rejects, and a later call tries again.
+ */
+export const loadStates = /* @__PURE__ */ loader(async () => {
+  await loadEngine();
+  await import('./state-entry.js');
+});
