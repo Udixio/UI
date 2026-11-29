@@ -167,7 +167,7 @@ Each is resolved here only where the code leaves one reasonable choice; the othe
       writing) is not started before question 1 is answered; Task 35/35 · parts 1/4 and 3/4 wait for theirs. Tasks 2/35 to
       21/35 start at once.
 - [ ] **Step 2:** Paste his answers here, verbatim, with the date:
-      **Question 1 (HTML writing):** _pending_. **Question 2 (scale between 0 and 1):** _pending_. **Question 3 (spring and
+      **Question 1 (HTML writing):** "continue" (2026-11-29), in answer to the recommendation (one attribute per trigger) — taken as approval. **Question 2 (scale between 0 and 1):** "continue" (2026-11-29), in answer to the recommendation (durations, not amplitude) — taken as approval. **Core weight:** "continue" (2026-11-29), in answer to the recommendation (a core up to 27 kB while both models coexist, back to 25 kB at the end of step 5/8) — taken as approval. **Question 3 (spring and
       engine):** _pending (asked at gate 2/3)_.
 - [ ] **Step 3:** `git status --short packages/motion packages/ui-react packages/ui-svelte apps/doc`: list the files modified by
       someone else; a task that must edit one of them waits for its commit.

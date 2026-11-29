@@ -1793,6 +1793,8 @@ at this step.
 
 ### 6.3 Where the ceiling is judged, and what happens above it
 
+- **Since the maintainer's answer of 2026-11-29 the `core` line is judged against 27 kB until the end of step 5/8**
+  (§6.5), and against 25 kB from the removal task on. What follows is how it was judged until then.
 - **The `core` line is judged against 25 kB now**, at the end of the task that makes the engine an entry (§6.4), and
   again at the end of the step. It no longer waits for step 5/8.
 - **If the core is above 25 kB once the engine is out**: the task stops and the figures go to the designer, with the
@@ -1933,10 +1935,10 @@ it), then `attachment.ts` (the review's list: the options view, the comparison h
     (§3.3), and **no lever is left**. The manifest's lists were tried in the fix round of Task 20/35 (`abf092f1`)
     and gave 0 B (24 998 B before and after): the core reads `motionManifest` whole, so a smaller module beside it
     removes nothing; the experiment was undone. Task 22/35 still adds the scanner's detection.
-  - **The core's figure is therefore the maintainer's** (§6.3). He has been asked, with questions 1 and 2 of §11,
-    to accept a core of up to 27 kB while both models coexist, back to 25 kB at the removal that ends step 5/8.
-    Until he answers, the `core` line is not raised by the planner or an implementer, the tasks that write in the
-    core record their bytes in the ledger, and nothing is cut from the spec's behaviour to hide them.
+  - **The core's figure is the maintainer's, and he has given it**: the maintainer answered "continue" to the message that gave the three recommendations (2026-11-29; recorded verbatim in the plan, Task 1/35 Step 2). It is taken as his approval of the three, and he can still overturn any of them at gate 2/3. **The `core` line is 27 kB while both
+    models coexist, and goes back to 25 kB in the removal task that ends step 5/8.** It is a ceiling, not a target:
+    each task that writes in the core still records its bytes in the ledger, the core stays what a page needs
+    before anything moves (§6.2), and above 27 kB a task stops and the figure goes back to him.
   - **An entry reaches the engine through `engineModule()`, never by importing one of its modules** [Design]. A
     static import of `attachment.js` from `driver-entry.ts` makes the build cut that module out of `dist/engine.js`
     into a chunk of its own, and the engine's line pays 0.72 kB for the same code in two files [Test: Task 18/35].
@@ -2176,7 +2178,7 @@ writing before it spreads). Resolved by two moments [Design]:
 | The manifest and the MCP's bundled copy                           | Fields added only: `triggers` (name, contract, level, options, default reduced form), `claimLevels`, `spatialProperties`, the new reserved names. Version 1 stays. Both regenerated.                                                                                                                                                                                                                                                                                                                                                    |
 | Roadmap page                                                      | Step 3/8 done, and what it covers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
-**After gate 2/3, once the maintainer has answered questions 1 and 2, still inside step 3/8:**
+**Once the maintainer has answered questions 1 and 2 (he has, on 2026-11-29: §11), still inside step 3/8:**
 
 | Page                                                                                                                                                                                                                      | What                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2305,7 +2307,7 @@ The planner sizes the tasks; this is the order the decisions impose.
 | 8/12  | The scanner's attributes; `inspect` and `revert`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 6, 7                                  |
 | 9/12  | React: the props and the hook. The Svelte hydration default (independent).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | 6, 7                                  |
 | 10/12 | Layout with a held state (§3.9): the engine's change that turns L1 to L4 green.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 7                                     |
-| 11/12 | The weight (the lines of §6.2, `core` kept at 25 kB) and the measures (§7.4, §7.5); the docs of §8's first table; the demo page. **Gate 2/3**: the maintainer's answers that are still missing.                                                                                                                                                                                                                                                                                                                                                                                     | 8, 9, 10                              |
+| 11/12 | The weight (the lines of §6.2 and §6.5, `core` at 27 kB until the end of step 5/8) and the measures (§7.4, §7.5); the docs of §8's first table; the demo page. **Gate 2/3**: the maintainer's answers that are still missing.                                                                                                                                                                                                                                                                                                                                                       | 8, 9, 10                              |
 | 12/12 | **The tasks that follow his answers** (called gate 3/3 elsewhere in this spec: it is a batch of tasks, each waiting for one answer). Question 2: the amplitude leaves the old path, or the inverse task (§5.3). Question 3: the state tween he chose becomes the shipped one, in `state-tween.ts` of the `states` entry, with its bytes against that entry's ceiling. Question 1: the docs of §8's second table. Then the step's report.                                                                                                                                            | 11, or the answer if it comes earlier |
 
 - 3/12 can start while the spike runs: the reader does not depend on the mechanism, and the rule for the axis a motion
@@ -2317,6 +2319,8 @@ The planner sizes the tasks; this is the order the decisions impose.
 ---
 
 ## 11. Questions only the maintainer can settle
+
+**Answered on 2026-11-29 for questions 1 and 2, and for the core's ceiling**: the maintainer answered "continue" to the message that gave the three recommendations (2026-11-29; recorded verbatim in the plan, Task 1/35 Step 2). It is taken as his approval of the three, and he can still overturn any of them at gate 2/3. So: question 1, the HTML writing is one attribute per trigger (§9.3); question 2, a scale between 0 and 1 changes durations, not amplitude (§9.4), which chooses the first of the two tasks of §5.3; the core may weigh up to 27 kB during the coexistence (§6.5). Question 3, the spring of held states, is still open and is what gate 2/3 shows him.
 
 All three come from the model's §8; this step gives him something to look at for each. Nothing else is left open: the
 rest is decided in §12.
@@ -2525,3 +2529,6 @@ carrying that velocity is decided with question 3; L3b and L4d are compared by w
 After the review of tasks 26/35 and 27/35 (2026-11-29): every at-once change on a flying element goes through
 `retarget`; a child carried by a flying parent is out of the step; records pending when the document stops loading
 are page content; an element in a shadow tree counts as inserted (§3.7, §3.9).
+
+After the maintainer's answer (2026-11-29): questions 1 and 2 are answered as recommended; the `core` line is 27 kB
+until the end of step 5/8, then 25 kB (§6.3, §6.5, §11).

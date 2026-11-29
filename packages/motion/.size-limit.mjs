@@ -49,7 +49,7 @@ export default [
     import: '*',
     gzip: true,
     ignore: LAZY_ENTRIES,
-    limit: '25 kB',
+    limit: '27 kB',
   },
   {
     name: 'engine',
