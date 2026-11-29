@@ -31,7 +31,8 @@ export interface MotionAttachmentOptions {
   state?: unknown;
   /**
    * Skips the entry of an element that is already present. Unset, the attachment settles the content the page had before it
-   * (server markup that Svelte hydrates) and plays the entry of an element that a script inserts. `false` plays the entry anyway.
+   * (server markup that Svelte hydrates) and plays the entry of an element that a script inserts. Server markup in a declarative
+   * shadow root counts as inserted, so its entry replays: pass `settled: true` there. `false` plays the entry anyway.
    */
   settled?: boolean;
   /**

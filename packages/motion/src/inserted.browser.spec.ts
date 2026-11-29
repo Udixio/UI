@@ -35,6 +35,50 @@ describe('insertedByScript', () => {
     );
   });
 
+  it('a parser mutation still pending when the document stops loading is page content', () => {
+    const doc = frameDocument();
+    doc.open();
+    watchInsertions(doc);
+    doc.write('<p id="pending">Written by the parser</p>');
+    doc.close();
+    const node = doc.createElement('p');
+    doc.body.append(node);
+    expect(insertedByScript(doc.getElementById('pending') as HTMLElement)).toBe(
+      false,
+    );
+    expect(insertedByScript(node)).toBe(true);
+  });
+
+  it('a server element after a blocking script that watches is page content', async () => {
+    // A classic script cannot import the module: the page reaches the function through its parent window, for this load only.
+    const hook = 'udixioWatchInsertions';
+    Reflect.set(window, hook, watchInsertions);
+    const frame = document.createElement('iframe');
+    frames.push(frame);
+    const loaded = new Promise<void>((resolve) =>
+      frame.addEventListener('load', () => resolve(), { once: true }),
+    );
+    frame.srcdoc = `<p id="before">Before the script</p><script>parent.${hook}(document)</script><p id="server">Server content</p>`;
+    document.body.append(frame);
+    await loaded;
+    Reflect.deleteProperty(window, hook);
+    const server = frame.contentDocument?.getElementById('server');
+    if (server === null || server === undefined)
+      throw new Error('the server element is missing');
+    expect(insertedByScript(server)).toBe(false);
+  });
+
+  it('an element in a shadow tree is inserted by script, whatever its host', () => {
+    const doc = frameDocument();
+    const host = doc.createElement('div');
+    doc.body.append(host);
+    const root = host.attachShadow({ mode: 'open' });
+    watchInsertions(doc);
+    const node = doc.createElement('p');
+    root.append(node);
+    expect(insertedByScript(node)).toBe(true);
+  });
+
   it('a node a script adds after loading is inserted by script', async () => {
     watchInsertions();
     const node = document.createElement('p');

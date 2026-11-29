@@ -72,8 +72,9 @@ const lastKey = new WeakMap<MotionElement, string>();
  * `state` that finds nothing to play but a presence meanwhile plays it once it is
  * defined. Content the page had before the attachment, such as server-rendered content that
  * Svelte hydrates, plays no entry. An element that a script inserts plays its entry, and so does
- * markup a script injected before it hydrated, unless `settled: true` is passed. An element
- * already marked `data-motion-presence="present"` is settled by the core binding.
+ * markup a script injected before it hydrated, unless `settled: true` is passed. Server markup in a declarative shadow
+ * root counts as inserted too, so its entry replays: pass `settled: true` there. An element already marked
+ * `data-motion-presence="present"` is settled by the core binding.
  *
  * ```svelte
  * {#if open}<div {@attach motion('slide')} transition:presence>…</div>{/if}
