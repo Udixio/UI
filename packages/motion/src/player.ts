@@ -10,7 +10,7 @@ import {
 } from './keyframes.js';
 import type { SpringRef } from './motion-spec.js';
 import { resolveWaapiTiming, type TimingPlan } from './timing-plan.js';
-import type { CurveTiming, MotionScheme } from './tokens.js';
+import { schemeOf, type CurveTiming, type MotionScheme } from './tokens.js';
 
 /** The animations a play created, and the handle that drives them. */
 export interface PlayedAnimations {
@@ -58,25 +58,49 @@ export interface StateTweenUse {
   readonly replace?: () => void;
 }
 
-/** The slot of the state tween: on globalThis, as the registries are, so that every copy of the package shares one tween. */
-const STATE_TWEEN = Symbol.for('udixio.motion.state-tween.preview.1');
-const shared = globalThis as unknown as Record<symbol, StateTween | undefined>;
+/** The page's choice of state tween, and the tween the states entry installs while the page chooses nothing. */
+interface StateTweenSlot {
+  /** The tween the page set, or null for the registry's own path; undefined until the page sets one. */
+  page?: StateTween | null;
+  /** The tween of the states entry, used while the page has chosen nothing. */
+  fallback?: StateTween;
+}
 
-/**
- * Replaces the state tween: the function every state's transition goes through. `undefined` restores the registry's own path, which
- * plays a state with WAAPI.
- * @param tween - The tween that plays a state, or undefined.
- */
-export function setStateTween(tween: StateTween | undefined): void {
-  shared[STATE_TWEEN] = tween;
+/** The slot of the state tween: on globalThis, as the registries are, so that every copy of the package shares one slot. */
+const STATE_TWEEN = Symbol.for('udixio.motion.state-tween.2');
+
+/** The slot, created on first use. */
+function slotOf(): StateTweenSlot {
+  const shared = globalThis as unknown as Record<symbol, StateTweenSlot | undefined>;
+  return (shared[STATE_TWEEN] ??= {});
 }
 
 /**
- * The state tween in place, or undefined until the `states` entry installs one.
- * @returns The tween, if one is set.
+ * Sets the page's state tween: the function every state's transition goes through. `null` restores the registry's own path (candidate A),
+ * which plays a state with WAAPI and keeps no velocity. A choice made before the states entry loads is kept.
+ * @param tween - The tween that plays a state, or null.
+ */
+export function setStateTween(tween: StateTween | null): void {
+  if (tween === undefined)
+    throw new TypeError("setStateTween takes a tween, or null for the registry's own path");
+  slotOf().page = tween;
+}
+
+/**
+ * Sets the tween a page gets while it has chosen nothing: the states entry gives the spring of held states with it.
+ * @param tween - The default tween.
+ */
+export function defaultStateTween(tween: StateTween): void {
+  slotOf().fallback = tween;
+}
+
+/**
+ * The state tween in place: the page's choice, else the default. Undefined when the page chose null, or nothing is installed.
+ * @returns The tween, if one is in place.
  */
 export function stateTween(): StateTween | undefined {
-  return shared[STATE_TWEEN];
+  const slot = slotOf();
+  return slot.page !== undefined ? (slot.page ?? undefined) : slot.fallback;
 }
 
 /** The WAAPI keys of a keyframe: every key but its offset. */
@@ -424,10 +448,7 @@ export function playPlan(
     });
     if (tweened !== undefined) return tweened;
   }
-  const scheme: MotionScheme =
-    element.ownerDocument.documentElement.dataset.motionScheme === 'standard'
-      ? 'standard'
-      : 'expressive';
+  const scheme: MotionScheme = schemeOf(element);
   const timings = canAnimate(element)
     ? resolveAll(
         element,

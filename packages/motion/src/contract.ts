@@ -48,6 +48,8 @@ export interface MotionHandle {
   readonly velocity: {
     value: number;
     source: 'exact' | 'estimated' | 'unavailable';
+    /** Per WAAPI property, the velocity of each of its components, in the unit of the component per second of real time (spec §9.2, point 1). */
+    components?: Readonly<Record<string, readonly number[]>>;
   };
   /** Resume a paused motion. */
   play(): void;

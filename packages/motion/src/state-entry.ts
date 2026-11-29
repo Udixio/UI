@@ -1,7 +1,7 @@
 // The public entry `@udixio/motion/states`: `press()`, the two state triggers `hover` and `press`, and the spring of held states. The main
 // entry loads it with `loadStates` the first time it meets a `hover` or a `press`, after the engine. Evaluating it hands `press` to the main
-// entry through `statesModule()`, and registers the two triggers and the spring with the engine: at once when the engine has evaluated, else
-// when it does. It imports no module of the engine, so that the engine stays in `dist/engine.js`.
+// entry through `statesModule()`, and registers the two triggers with the engine, and the spring as the default state tween: at once when the
+// engine has evaluated, else when it does. It imports no module of the engine, so that the engine stays in `dist/engine.js`.
 import {
   engineModule,
   loadEngine,
@@ -20,11 +20,9 @@ function registerTriggers(): void {
   engine?.registerBuiltInTrigger('press', pressTrigger);
 }
 
-/** Installs the spring of held states, unless the page has installed a tween of its own: a tween set before the entry loads is kept. */
+/** Gives the spring to the engine as the default state tween: a tween the page set, or null, is kept whichever comes first. */
 function installSpring(): void {
-  const engine = engineModule();
-  if (engine !== undefined && engine.stateTween() === undefined)
-    engine.setStateTween(springStateTween);
+  engineModule()?.defaultStateTween(springStateTween);
 }
 
 provideStates({ press });
@@ -38,4 +36,31 @@ export { press } from './press.js';
 export type { PressOptions, PressStart } from './press.js';
 export { hoverTrigger } from './triggers/hover.js';
 export { pressTrigger } from './triggers/press.js';
-export { springStateTween } from './state-tween.js';
+export {
+  SPRING_PROPERTIES,
+  SPRING_TOLERANCES,
+  readSpringValue,
+  springEndsOf,
+  springStateTween,
+  startVelocities,
+} from './state-tween.js';
+export type {
+  ComponentSpring,
+  SpringEnd,
+  SpringEnds,
+  SpringProperty,
+  SpringValue,
+} from './state-tween.js';
+export {
+  MAX_SAMPLED_SCALE,
+  MIN_SAMPLES,
+  SAMPLES_PER_SECOND,
+  sampleSpring,
+  springSampleCount,
+} from './spring-samples.js';
+export {
+  springOffset,
+  springSettleTime,
+  springVelocity,
+} from './spring.js';
+export type { SpringParams } from './spring.js';

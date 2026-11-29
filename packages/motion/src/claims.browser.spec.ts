@@ -2506,7 +2506,7 @@ describe('the state tween, in the browser', () => {
   let mounted: HTMLElement[] = [];
 
   afterEach(() => {
-    setStateTween(undefined);
+    setStateTween(null);
     for (const element of mounted) {
       for (const animation of element.getAnimations()) animation.cancel();
       element.remove();
@@ -2542,7 +2542,7 @@ describe('the state tween, in the browser', () => {
   });
 
   it('with no tween installed, a hold is played by the registry itself', () => {
-    setStateTween(undefined);
+    setStateTween(null);
     const element = mount();
     claimsOf(element).hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]));
     const animations = element.getAnimations();

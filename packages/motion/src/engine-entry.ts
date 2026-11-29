@@ -4,7 +4,7 @@ import { attachedViewsOf, bindAttachment, registerBuiltInTrigger, registerPresen
 import { claimLegacy } from './claim-bridge.js';
 import { claimsOf, settleClaims } from './claims.js';
 import { provideEngine } from './feature-loader.js';
-import { setStateTween, stateTween } from './player.js';
+import { defaultStateTween, setStateTween, stateTween } from './player.js';
 import { presenceTrigger } from './triggers/presence.js';
 import { definedTriggers, onTriggerDefined, resolveTrigger } from './trigger.js';
 
@@ -20,6 +20,7 @@ provideEngine({
   resolveTrigger,
   setStateTween,
   stateTween,
+  defaultStateTween,
 });
 registerPresenceTrigger(presenceTrigger);
 export { presenceTrigger } from './triggers/presence.js';

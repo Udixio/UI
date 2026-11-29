@@ -73,3 +73,4 @@ export { moveFocusTo, restoreTargetOf } from './focus.js';
 export type { PresenceTaker } from './hidden-presence.js';
 export type { ConnectOptions } from './connect.js';
 export type { MotionRuntime } from './runtime.js';
+export { schemeOf } from './tokens.js';

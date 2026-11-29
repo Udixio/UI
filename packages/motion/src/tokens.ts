@@ -1,3 +1,4 @@
+import type { MotionElement } from './contract.js';
 import type { SpringRef } from './motion-spec.js';
 import type { SpringParams } from './spring.js';
 import { curveData } from './curve-data.generated.js';
@@ -5,6 +6,11 @@ import { springData } from './spring-data.generated.js';
 
 /** Material 3 motion scheme selected for a product. */
 export type MotionScheme = 'expressive' | 'standard';
+
+/** The motion scheme of the document, as the player reads it: `standard` when the root element says so, else `expressive`. */
+export function schemeOf(element: MotionElement): MotionScheme {
+  return element.ownerDocument.documentElement.dataset.motionScheme === 'standard' ? 'standard' : 'expressive';
+}
 /** Physical spring parameters and the official last-resort web approximation. */
 export type SpringToken = {
   dampingRatio: number;
