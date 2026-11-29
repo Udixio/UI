@@ -855,6 +855,7 @@
         "Capability",
         "Channel",
         "ClaimEntry",
+        "ClaimListeners",
         "ClaimRegistry",
         "ClaimSource",
         "ClaimView",
@@ -914,7 +915,9 @@
         "PlayedClaim",
         "PresenceOptions",
         "PresencePhase",
+        "PresenceRuntime",
         "PresenceTaker",
+        "PressStart",
         "RUNTIME_KEY",
         "ReducedCause",
         "ReducedForm",
@@ -938,6 +941,7 @@
         "StaggerOptions",
         "StateTrigger",
         "StateTween",
+        "StatesApi",
         "Stretch",
         "StyleKeyframe",
         "TextApi",
@@ -1003,6 +1007,7 @@
         "loadGestures",
         "loadLayoutEngine",
         "loadSequences",
+        "loadStates",
         "loadText",
         "loadValues",
         "motion",
@@ -1046,6 +1051,7 @@
         "springParams",
         "staggerDelay",
         "staggered",
+        "statesModule",
         "textModule",
         "timeScaleIn",
         "validateMotionSpec",
@@ -1126,11 +1132,13 @@
         "parseAxisBase",
         "planTiming",
         "playPlan",
+        "presenceTrigger",
         "propertyOf",
         "readAxisBase",
         "readMotion",
         "reducedPlan",
         "registerBuiltInTrigger",
+        "registerPresenceTrigger",
         "resolveTrigger",
         "setStateTween",
         "stateTween",
@@ -1289,6 +1297,14 @@
         "onSequenceDefined",
         "resolveSequence",
         "sequence"
+      ]
+    },
+    {
+      "name": "@udixio/motion/states",
+      "source": "src/state-entry.ts",
+      "exports": [
+        "PressStart",
+        "press"
       ]
     },
     {

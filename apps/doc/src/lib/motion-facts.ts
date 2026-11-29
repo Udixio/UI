@@ -98,6 +98,7 @@ const entry = (name: string, path: string, load: EntryLoad, needs: string[] = []
 export const MOTION_ENTRIES: MotionEntry[] = [
   entry('core', '@udixio/motion', 'core', ['presence', 'emphasis', 'reveal', 'accessibility']),
   entry('engine', '@udixio/motion/engine', 'auto'),
+  entry('states', '@udixio/motion/states', 'auto'),
   entry('layout', '@udixio/motion/layout', 'auto', ['layout', 'lists', 'shared-elements']),
   entry('value', '@udixio/motion/value', 'auto', ['values', 'counters']),
   entry('sequence', '@udixio/motion/sequence', 'auto', ['sequences']),

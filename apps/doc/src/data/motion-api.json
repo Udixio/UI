@@ -86,6 +86,7 @@
         "loadGestures",
         "loadLayoutEngine",
         "loadSequences",
+        "loadStates",
         "loadText",
         "loadValues",
         "motion",
@@ -139,6 +140,7 @@
         "presencePhaseOf",
         "PresenceRuntime",
         "PresenceTaker",
+        "PressStart",
         "readKeyframes",
         "readReducedWord",
         "ReducedCause",
@@ -183,6 +185,8 @@
         "staggerDelay",
         "staggered",
         "StaggerOptions",
+        "StatesApi",
+        "statesModule",
         "StateTrigger",
         "StateTween",
         "Stretch",
@@ -472,6 +476,14 @@
         "MotionInspection",
         "MotionInspectionBinding",
         "revert"
+      ]
+    },
+    {
+      "entry": "@udixio/motion/states",
+      "source": "packages/motion/src/state-entry.ts",
+      "exports": [
+        "press",
+        "PressStart"
       ]
     },
     {
@@ -1169,7 +1181,11 @@
           "symbols": [
             "api-EngineApi",
             "api-engineModule",
-            "api-loadEngine"
+            "api-loadEngine",
+            "api-StatesApi",
+            "api-statesModule",
+            "api-loadStates",
+            "api-PressStart"
           ]
         },
         {
@@ -2250,7 +2266,7 @@
         "type": "Attachment",
         "description": "The attachment, to update and detach."
       },
-      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call; an\nattachment made before it lands binds then, and until then the element is what the stylesheet makes it.",
+      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, and the\nstates entry at the first hover or press; an attachment made before the engine lands binds then, and until then the element is\nwhat the stylesheet makes it.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -6399,6 +6415,30 @@
       "need": "/motion/sequences",
       "tier": "advanced"
     },
+    "api-loadStates": {
+      "id": "api-loadStates",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "loadStates",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "loadStates() => Promise<void>"
+      ],
+      "params": [],
+      "returns": {
+        "type": "Promise<void>",
+        "description": ""
+      },
+      "description": "Load the states entry, once: `press()`, and the triggers `hover` and `press` that bind with the engine, so it loads after\nthe engine. A failed load rejects, and a later call tries again.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-loadText": {
       "id": "api-loadText",
       "package": "@udixio/motion",
@@ -9657,7 +9697,8 @@
       "id": "api-press",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/presets"
+        "@udixio/motion/presets",
+        "@udixio/motion/states"
       ],
       "name": "press",
       "source": "packages/motion/src/presets.ts",
@@ -9669,9 +9710,37 @@
       "description": "Pressed feedback: dips to 96% and returns.",
       "tags": {},
       "examples": [],
+      "variants": [
+        {
+          "entry": "@udixio/motion/states",
+          "source": "packages/motion/src/press.ts",
+          "description": "Starts a press on an element: a primary pointer down on it, or Enter or Space pressed while it has focus. `onStart`\nreceives the starting event and may return a callback that runs when the press ends (the pointer is released or\ncancelled, or the key is released or the element loses focus). A press does not start while one is active on the\nelement. Returns the function that detaches the element: a press in progress is then dropped without its callback."
+        }
+      ],
       "group": "define",
       "need": "/motion/emphasis",
       "tier": "essential"
+    },
+    "api-PressStart": {
+      "id": "api-PressStart",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion",
+        "@udixio/motion/states"
+      ],
+      "name": "PressStart",
+      "source": "packages/motion/src/press.ts",
+      "kind": "type",
+      "signatures": [
+        "type PressStart = (event: PointerEvent | KeyboardEvent,) => (() => void) | void"
+      ],
+      "type": "(event: PointerEvent | KeyboardEvent,) => (() => void) | void",
+      "description": "Calls back when an element is pressed by a primary pointer or by the keyboard, and when that press ends.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
     },
     "api-projectBox": {
       "id": "api-projectBox",
@@ -12863,6 +12932,60 @@
       "examples": [],
       "group": "scroll-pages",
       "need": "/motion/scrub",
+      "tier": "advanced"
+    },
+    "api-StatesApi": {
+      "id": "api-StatesApi",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "StatesApi",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "type",
+      "signatures": [
+        "type StatesApi = { … }"
+      ],
+      "type": "{ … }",
+      "members": [
+        {
+          "name": "press",
+          "type": "typeof press",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "The functions of the states entry, as the entry provides them once it has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-statesModule": {
+      "id": "api-statesModule",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "statesModule",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "statesModule(): StatesApi | undefined"
+      ],
+      "params": [],
+      "returns": {
+        "type": "StatesApi | undefined",
+        "description": ""
+      },
+      "description": "The functions of the states entry, once the states entry has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-StateTrigger": {
