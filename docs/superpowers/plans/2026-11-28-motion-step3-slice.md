@@ -40,10 +40,16 @@ event: 8, presence: 9 }`; default timings `spring.default.*` for an event, `spri
   for every property of an exit, none for `scroll`; reduced defaults `presence` `fade`, `hover` and `press` `end`, `scroll`
   `none`, manual `end`, a defined event `none`, state `end`, driver `none`; spike tolerances 0.5 px and 0.005 of a scale;
   "no jump" candidate 1.5 times the largest move of the two frames before, or 0.004 of a scale (1 px), whichever is larger.
-- The `core` size line: 25 kB today. **At the first measure above 25 kB** (any group's measure), the controller raises its
-  limit to 27 kB (spec §6.2's coexistence figure) and writes the figure and the task in `progress.md` (review 13, I6): no
-  size-limit line is ever left red. Task 28/35 measures again and puts the figure in the step's report. Above 27 kB: spec §6.3
-  (one lever, then the designer). No planner or implementer raises 27 kB.
+- **The weight is an alert, never a constraint** (the maintainer, 2026-11-29; spec §6.6). `size-limit` measures every entry
+  and fails nothing: no line of `.size-limit.mjs` has a `limit`. The alert is `size-report.json`, committed: its test fails
+  when it is stale, and the repair is `node scripts/size-report.mjs`, never a change of code. The commit that regenerates it
+  names the entries that moved and what moved them; the controller writes them in `progress.md` and gives them to the
+  maintainer at each hand-back (before, after, cause). **Nobody changes a design, moves code to another entry, shortens a
+  message, drops or postpones a behaviour, or stops a task for a figure**, and no brief asks for it. Every ceiling, cap and sum
+  this plan names elsewhere (25 and 27 kB for `core`, 2.5 and 4 kB for `states` and `drivers`, "+0.5 kB" for `layout` and
+  `continuous`, 12 kB for `core-new`) is retired: read it as "measure and report".
+- **A lazy entry is a feature that loads when it is used**, and nothing else is one (spec §6.6 (b)). The engine stays lazy
+  until the removal task that ends step 5/8.
 - **Facts ship with the code** (spec §8, first table): a task that adds an export adds its TSDoc in the same commit; its README
   line, manifest field and API group are written in Task 31/35 from the TSDoc, before gate 2/3. Pages that teach the writing
   (spec §8, second table) wait for Joël's answers (Task 35/35 · part 3/4).
@@ -533,10 +539,10 @@ Implementer: Haiku, effort `max`. Review: Sonnet. The brief carries gate 1/3's `
 - [ ] **Step 1: Write the failing tests** (appended to `claims.browser.spec.ts`): `release writes nothing at the end`;
       `keep leaves the last keyframe as a kept frame` (C3: `play({ x: 100 }, 'keep')`, then a hold on `x` and its release: ends at
       `100px 0px`; a `null` value keeps nothing); `a kept frame survives a release and is replaced by a new keep`; `hold keeps the
-    exit's last keyframe at level 9`; `an exit cancels a manual play under it and keeps its frame as data` (I5 at registry
+  exit's last keyframe at level 9`; `an exit cancels a manual play under it and keeps its frame as data` (I5 at registry
       level: `play(…, 'keep')` at level 8 then `play(…, 'hold')` at level 9: the first handle `cancelled`, its kept frame recorded,
       the exit's last keyframe read for twenty frames); `the later started event wins at level 8`; `a play from its first
-    keyframe, or from the current values when it interrupts at the same channel`.
+  keyframe, or from the current values when it interrupts at the same channel`.
 - [ ] **Step 2: Run** in Chromium: FAIL. **Step 3: Implement.** **Step 4:** export `PlayedClaim`. **Step 5: Run:** PASS, `tsc`.
 - [ ] **Step 6: Commit** `feat(motion): the registry plays events and ends them as atEnd says`.
 
@@ -562,11 +568,11 @@ Implementer: Haiku, effort `max`. Review: Sonnet. The brief carries gate 1/3's `
     is created for an element).
 
 - [ ] **Step 1: Write the failing tests** (appended): `a driver is sought by progress, or runs on its timeline`; `a hold above a
-    running animation is a filling animation` (an external claim whose `animations` returns a running `scale` animation; a
+  running animation is a filling animation` (an external claim whose `animations` returns a running `scale` animation; a
       hold above it: `replaceState` `active`, value held 20 frames; the external animation created again: the hold is created
       again in the same task) — with `HOLD_ABOVE_DRIVER` `'stop-driver'`, the variant of spec §4.3 instead; `a hand-back to a
-    driver ends on its live value` (`LIVE_END`); `settle finishes the transitions of the given channels`; `a legacy claim
-    covers both axes of its property` (`claimExternally(el, …, ['translate'])`, then a hold on `x`: covered).
+  driver ends on its live value` (`LIVE_END`); `settle finishes the transitions of the given channels`; `a legacy claim
+  covers both axes of its property` (`claimExternally(el, …, ['translate'])`, then a hold on `x`: covered).
 - [ ] **Step 2: Run** in Chromium: FAIL. **Step 3: Implement.** **Step 4:** exports. **Step 5: Run:** PASS, `tsc`.
 - [ ] **Step 6: Commit** `feat(motion): drivers and external claims in the registry, with a bridge for legacy bindings`.
 - [ ] **Step 7 (controller):** `claims.browser.spec.ts` in the three engines; build; `node scripts/size-report.mjs`;
@@ -692,13 +698,13 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 
 - [ ] **Step 1: Write the failing tests:** `a manual play keeps its last keyframe` (C3: `play({ keyframes: { x: 100 } })` leaves
       `translate: 100px 0px` inline; `detach()` removes it); `a manual play with atEnd release leaves nothing`; `a manual play
-    dispatches start and end with trigger 'manual' and phase 'enter'`; `a listener on the parent receives none`; `a manual play
-    under reduced motion ends at once` (the `end` form, events `reduced: true` in the same task); `an entry that ends away from
-    rest jumps and is reported once` (C4 with a defined event trigger; the presence case is Task 14/35; a `console` spy, the
+  dispatches start and end with trigger 'manual' and phase 'enter'`; `a listener on the parent receives none`; `a manual play
+  under reduced motion ends at once` (the `end` form, events `reduced: true` in the same task); `an entry that ends away from
+  rest jumps and is reported once` (C4 with a defined event trigger; the presence case is Task 14/35; a `console` spy, the
       console being outside the repository, called once with `ends away from rest: end at rest, hold it with a state, or set
-    atEnd: 'keep'`); `a scale of 4 lasts four times longer` (O4: `handle.duration` ratio within one frame); `a name defined
-    later attaches then` (nothing written before `defineMotion` runs); `boxless sends claims to the box`; `a box marked none
-    attaches nothing, with today's report`.
+  atEnd: 'keep'`); `a scale of 4 lasts four times longer` (O4: `handle.duration` ratio within one frame); `a name defined
+  later attaches then` (nothing written before `defineMotion` runs); `boxless sends claims to the box`; `a box marked none
+  attaches nothing, with today's report`.
 - [ ] **Step 2: Run** in Chromium: FAIL. **Step 3: Implement** spec §3.3, §3.8 (manual row). **Step 4: Run:** PASS, `tsc`.
 - [ ] **Step 5: Commit** `feat(motion): the manual play, reduced forms and late names in attach`.
 
@@ -848,7 +854,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet. Runs alone, after Task 15/35'
   `loadDrivers(): Promise<void>`.
 
 - [ ] **Step 1: Write the failing tests** (`feature-loader.cold-drivers.browser.spec.ts`, as the states one): `attach with
-    scroll starts the load of drivers`; `a failed load leaves the element at rest, reports once, and a later attach tries again`.
+  scroll starts the load of drivers`; `a failed load leaves the element at rest, reports once, and a later attach tries again`.
 - [ ] **Step 2: Run** in Chromium: FAIL. **Step 3: Implement.** **Step 4: Run:** PASS; `tsc`.
 - [ ] **Step 5: Commit** `feat(motion): a lazy drivers entry`.
 - [ ] **Step 6 (controller):** build; `node --test scripts/package-exports.test.mjs`; both cold files in three engines.
@@ -1251,6 +1257,68 @@ leaves an L case failing, the controller sends the failing tests, the diff and t
 - [ ] **Step 4: Commit** `fix(motion): a layout flight and a held state neither jump nor lose each other`.
 - [ ] **Step 5 (controller):** the four files in three engines; `layout`'s size line green (at most +0.5 kB, with the measure).
 
+### Task 28b/35: the weight is an alert; the legacy claims, `inspect` and the phase mark come back (spec §6.6) — before 28/35
+
+Implementer: Haiku, effort `max`. Review: Sonnet, effort `high`. One implementer, in this order; every design choice is in
+spec §3.3, §3.6, §5.1 and §6.6.
+
+**Files:**
+
+- Create: `packages/motion/src/legacy-claims.ts`, `src/legacy-claims.spec.ts`.
+- Modify: `src/claim-bridge.ts` and `src/claim-bridge.spec.ts` (`claimLegacy` leaves; `legacyClaimer`),
+  `src/engine-entry.ts` (`adoptLegacyClaims(legacyClaimer)` before `provideEngine`; its exports),
+  `src/feature-loader.ts` **[shared]** (`EngineApi` loses `claimLegacy`), `src/bind.ts` **[shared]** (two call sites; the
+  phase beside each write and removal of the old mark), `src/continuous.ts` (two call sites), `src/index.ts` **[shared]**
+  (`claimLegacy`, `adoptLegacyClaims`, `triggerNamesOf`, the types), `src/attach.ts` (`triggerNamesOf`),
+  `src/scope-entry.ts` (`inspect`, `bound`), `src/coexistence.cold.browser.spec.ts` (rewritten),
+  `src/scope.browser.spec.ts`, the spec that holds case P7, `src/engine-entry.spec.ts`,
+  `scripts/package-exports.test.mjs` (the export lists; the motion-css test), `.size-limit.mjs` (no `limit`; its header),
+  `scripts/size-report.mjs` and `scripts/size-report.test.mjs` (wording only), `size-report.json`, `README.md` **[shared]**,
+  `motion-manifest.json` and the MCP's copy (regenerated), `apps/doc/scripts/motion-api.groups.mjs` **[shared]** and
+  `apps/doc/src/data/motion-api.json`, `apps/doc/src/lib/motion-facts.ts` (comment),
+  `apps/doc/src/pages/motion/loading-and-weight.astro`, `apps/doc/src/pages/motion/_inspect.astro` and
+  `components/motion/scenes/inspect.ts` if they print an attachment.
+
+- [ ] **Step 1: Write the failing tests.**
+  - `legacy-claims.spec.ts` (node; the claimer is a function the test passes to `adoptLegacyClaims`, and each case imports
+    the module fresh): `a claim made before the engine calls no claimer and returns a release`; `adoption claims every live
+claim once, in the order they were made, with its verb, properties, name and animations`; `a claim released before the
+adoption is not claimed`; `a claim whose handle finished before the adoption is not claimed`; `a claim made after the
+adoption is claimed at once`; `the release of an adopted claim calls the registry's release once, also when it is called
+twice or the handle finishes after it`; `claimLegacy never starts the load of the engine`.
+  - `coexistence.cold.browser.spec.ts`, case X7 (the engine's load held with `watchLoads`, as today): `a legacy play
+started before the engine lands is claimed when it lands` (the paused `cold-slide`: no legacy claim before; after the
+    landing its channels at `CLAIM_LEVELS.presence`; none once it has finished); `a manual play made when the engine lands
+is covered by a legacy entry that started before it` (a motion on `opacity` played through an attachment of the same
+    element: listed, not the top, the legacy claim the top); `a legacy loop that started before the engine is claimed at the
+driver's level, and a manual play is the top above it`; `a legacy play that ended, and a binding destroyed, before the
+engine leave no claim`. The old test (`… is not claimed, and the next one is`) is deleted.
+  - `scope.browser.spec.ts`: `inspect lists an attachment the engine has not bound, with its names and no claim` (the load
+    held: `bound: false`, `triggers` equal to `triggerNamesOf`, `claims` empty; after the landing `bound: true` and its
+    claims); O2 gains `bound: true`; the report still survives `JSON.parse(JSON.stringify(…))`.
+  - `attach`'s unit or browser spec: `triggerNamesOf gives the names of the description, built-in ones first, follows
+update, and is empty after detach`.
+  - Case P7, legacy half: both marks at the three moments (`entering` and `enter`, `present` and `rest`, `exiting` and
+    `exit`), both removed by `destroy()`; server content marked `present` gains `rest` when its binding is made.
+  - `package-exports.test.mjs`: `claimLegacy` in the main entry's list and out of the engine's, `legacyClaimer` in the
+    engine's; `no line of the size configuration has a limit`; `the motion-css line measures each fragment the stylesheet
+imports` in place of the test that asserted a limit.
+- [ ] **Step 2: Run** them: FAIL, each for its reason.
+- [ ] **Step 3: Write** the code of spec §5.1 (the ledger, the adoption before `provideEngine`), §3.3 (`triggerNamesOf`,
+      `inspect`), §3.6 (the phase written by the legacy presence), and remove every `limit`. Then the docs: the two
+      sentences removed from the "Loading and weight" page and the one from the README (spec §6.6 (a), §5.1);
+      `claimLegacy` moved to the main entry's group of the API page; `bound` where `inspect`'s report is shown.
+- [ ] **Step 4: Run:** the unit files, `npx tsc --noEmit -p tsconfig.spec.json`,
+      `MOTION_BROWSERS=chromium npx vitest run src/coexistence.cold.browser.spec.ts`; grep `apps/doc` for `claimLegacy` and
+      for `budget`. **If an unmodified suite of case X6 fails on `data-motion-phase`, stop and report the assertion**: it is
+      not edited to pass.
+- [ ] **Step 5 (controller):** build; `node scripts/size-report.mjs`; `npm run size`: PASS; the four touched browser files in
+      the three engines, one at a time; the React, Angular and Svelte motion suites (X6); the doc suites that read the weight
+      page. Expected [Hyp]: `core` about +0.4 kB (the ledger, the phase writes, `triggerNamesOf`), `engine` within 0.1 kB,
+      `scope` about +0.1 kB, `core-new` about +0.2 kB, `continuous` unchanged. They are reported, not judged.
+- [ ] **Step 6: Commit** `feat(motion)!: legacy claims are kept from the start of a play, inspect lists unbound attachments, and the weight is measured, not limited`,
+      its body naming the entries that moved.
+
 ### Task 28/35: the weight (block 11/12) — controller, with a Haiku for the edits
 
 Implementer: Haiku, effort `high`, for Steps 2 and 4 only.
@@ -1261,19 +1329,14 @@ Implementer: Haiku, effort `high`, for Steps 2 and 4 only.
 - [ ] **Step 1 (controller): Build and measure** (load below 4): `npx nx build @udixio/motion --skip-sync`, `@udixio/core`,
       `@udixio/ui-react`, `ui-svelte` (each `--skip-sync`), `npx nx build ui-angular --skip-sync --exclude-task-dependencies`,
       `npx nx build @udixio/mcp --skip-sync`; in `packages/motion`: `node scripts/size-report.mjs`, `npx size-limit --json`.
-- [ ] **Step 2:** `.size-limit.json`: the `core` limit is `"27 kB"` (raised at the first measure above 25 kB, Global Constraints); a line
-      `{ "name": "core-new", "path": "dist/index.js", "import": "{ attach, defineMotion, defineTrigger, getBinding }", "gzip": true, "limit": "<measure × 1.05, up to 0.1 kB>" }`;
-      `states` and `drivers` limits set to their measure rounded up to the next 0.1 kB plus 5 %, never above 2.5 and 4 kB
-      without a line in the report.
-- [ ] **Step 3 (controller): judge** (spec §6.3). `core` at most 27 kB: go on. `core-new` above 12 kB: write it in the report;
-      step 4/8 starts by moving something out. `core` above 27 kB: Step 4, then measure again; still above: stop, the figures go
-      to the designer.
-- [ ] **Step 4 (only if above 27 kB): the lever.** `html-triggers.ts` becomes a lazy module the scanner loads when its first scan
-      meets one of the attributes (a sixth loader in `feature-loader.ts`, written as the others, and its line in `ignore`); an
-      element inserted before it lands attaches without an entry. Its test: F1 still passes once the module is warm; a cold
-      insertion attaches without an entry.
-- [ ] **Step 5:** `node scripts/size-report.mjs`; `npm run size` in `packages/motion`: PASS. Report: each entry before and after,
-      and `core-new`. Commit `build(motion): the coexistence ceiling of the core and two new entries, measured`.
+- [ ] **Steps 2 to 4 are replaced by spec §6.6** (the weight is an alert): no limit is set, nothing is judged, and no lever is
+      applied. Task 28b/35 removes the limits and brings back what the budget had taken; this task then measures.
+- [ ] **Step 5:** `node scripts/size-report.mjs`; `npm run size` in `packages/motion`: PASS. Report, section "Weight", as
+      spec §6.6 (f): every entry and adapter at the start and the end of the step with the cause of each difference; what a
+      page of each kind downloads; the same four uses in Motion and anime.js, bundled and gzipped with the report's tool
+      (`motion` and `animejs` are in the workspace; nothing is installed for it; a library that is not installed is quoted
+      from its own documentation, with the page and the date); the behaviours of §6.6 (b) and (c). No figure is called a pass
+      or a failure. Commit `build(motion): the weights of step 3/8, measured and compared`.
 
 ### Task 29/35: the candidate tweens B and C (spec §9.2) — group 8, after 28/35
 
@@ -1333,8 +1396,7 @@ model: HTML and React)' }` after `attach`, listing every export added by Tasks 3
   `apps/doc/src/lib/motion-glossary.ts` (attach, binding, trigger, event contract, state contract, driver contract, channel,
   frame, rest, kept frame, phase: one to three sentences each, "HTML and React for now" where a writing is named; nothing
   removed), `apps/doc/src/lib/motion-facts.ts` and the Loading and weight page (`apps/doc/src/pages/motion/loading-and-weight.astro`,
-  `components/motion/WeightTable.astro`: the two new chunks, `core-new` filtered out, one sentence on why the core is above its
-  25 kB until the end of step 5/8), `apps/doc/src/pages/motion/roadmap.astro` (step 3/8 done and what it covers),
+  `components/motion/WeightTable.astro`: the two new chunks, `core-new` filtered out; no sentence gives a budget, spec §6.6), `apps/doc/src/pages/motion/roadmap.astro` (step 3/8 done and what it covers),
   `packages/motion/README.md` **[shared]** (a section "The new model (preview: HTML and React)": `attach`, the four triggers, the
   order of the registry, one screen, a link to the model spec), `docs/motion/reduced-render.md` (the four forms and the four
   triggers' defaults beside the old table), `packages/motion/src/manifest.ts` **[shared]** and
@@ -1406,7 +1468,7 @@ test file.
 
 - [ ] **Step 1: Write the failing test:** `Interrupt at 40 % draws three traces` (three `polyline`s with points; six velocity
       figures). **Step 2: Build.** **Step 3: Check** (Chromium) and **Step 4: Commit** `docs(motion): the demo compares three
-    springs for a held state`.
+  springs for a held state`.
 
 ### Task 34/35: the demo page (c): the HTML writing and the scale (spec §9.3, §9.4), and the look — group 8, after 33/35
 
@@ -1462,7 +1524,7 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 - **A:** nothing to change; the report says so. **C (recommended)** or **B:** `src/state-tween.ts` ships the chosen one as
   `springStateTween`, written from Task 29/35's fixture into the package (the sampler of C from `spring.ts`, not from the
   layout chunk); the fixture file then imports it. Test: Task 29/35's velocity assertion for the shipped tween, moved into
-  `src/triggers/states.browser.spec.ts`. Weight: the `states` line within 2.5 kB, else the figure goes to the designer. The
+  `src/triggers/states.browser.spec.ts`. Weight: the `states` line is measured and reported (spec §6.6). The
   `CLAUDE.md` sentence on the engine and the fate of the `css` and `animejs` providers are **not** edited by the implementer:
   the controller proposes the sentence to Joël (CLAUDE.md is his). Commit `feat(motion): held states keep their velocity when
 interrupted` (or the B wording).
