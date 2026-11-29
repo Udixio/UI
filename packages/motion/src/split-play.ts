@@ -1,6 +1,7 @@
 import { composeHandles } from './compose.js';
 import type { MotionElement, MotionHandle, VisualFrame } from './contract.js';
 import { kindOf, type LegacySpec } from './define-motion.js';
+import { timeScaleIn } from './motion-style.js';
 import { applyRestingFrame, motionDisabled, paintFrame, playMotion, releaseOwned } from './play.js';
 import type { MotionRuntime } from './runtime.js';
 import { staggerCap, staggerDelay, staggerStep } from './stagger.js';
@@ -69,8 +70,10 @@ export function playSplit(target: MotionElement, spec: Splitting, options: PlayO
   // A frame the element holds, written before its text was split, would hide the pieces: they take the frame instead.
   releaseOwned(target, writtenFields(spec), kindOf(spec.verb));
   const style = (target.ownerDocument.defaultView ?? window).getComputedStyle(target);
-  const step = staggerStep(style, spec.stagger ?? 'tight');
-  const cap = staggerCap(style);
+  // The motion scale multiplies the delays as it multiplies the durations: the step and the cap, from the same style.
+  const scale = timeScaleIn(style);
+  const step = staggerStep(style, spec.stagger ?? 'tight') * scale;
+  const cap = staggerCap(style) * scale;
   const ranks = textRanks(pieces.length, spec.origin ?? 'first');
   return composeHandles(
     pieces.map((piece, index) =>

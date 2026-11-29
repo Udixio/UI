@@ -140,6 +140,23 @@ it('moves each word on the spatial spring and fades it on the effects spring, as
   await finishAll(piecesOf(p));
 });
 
+it.each<[number, number[]]>([
+  [0.5, [0, 10, 15]],
+  [1, [0, 20, 30]],
+  [2, [0, 40, 60]],
+])('scales the step and the cap of the cascade by the motion scale %s', async (scale, expected) => {
+  const p = outOfView('Alpha beta gamma');
+  p.style.setProperty('--udx-motion-stagger-tight', '20ms');
+  p.style.setProperty('--udx-motion-stagger-max', '30ms');
+  p.style.setProperty('--udx-motion-scale', String(scale));
+  bindTo(p, words);
+  expect(await until(() => piecesOf(p).length > 0)).toBe(true);
+  scrollToTop(p);
+  expect(await until(() => piecesOf(p).every(piece => piece.getAnimations().length > 0))).toBe(true);
+  expect(delaysOf(piecesOf(p))).toEqual(expected);
+  await finishAll(piecesOf(p));
+});
+
 it('counts the cascade from the last word with origin last', async () => {
   const p = outOfView('Alpha beta gamma');
   p.style.setProperty('--udx-motion-stagger-tight', '20ms');

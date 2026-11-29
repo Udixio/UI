@@ -663,7 +663,8 @@ import { stepSpring, type SpringState } from '@udixio/motion/gesture';
 
 A definition with `split` cuts the text of its element into pieces, and plays its keyframes on the pieces in a
 cascade, in the order of the text. `split` is `words`, `chars` (the letters, as graphemes) or `lines`, and it applies
-to `appear`, `disappear` and `reveal`. Without a `stagger` the pieces cascade `tight`, and `origin` applies to them:
+to `appear`, `disappear` and `reveal`. Without a `stagger` the pieces cascade `tight`, and `origin` applies to them. The
+step and the cap of that cascade are multiplied by `--udx-motion-scale`, as the durations are:
 
 ```ts
 import { defineMotion } from '@udixio/motion';
