@@ -4,11 +4,29 @@ import { moveFocusTo } from './focus.js';
 export type PresencePhase = 'enter' | 'rest' | 'exit';
 
 /** The values of the old presence mark in `data-motion-presence`: a legacy presence writes them, and none of them names a trigger. */
-export const OLD_PRESENCE_MARKS: ReadonlySet<string> = new Set([
-  'entering',
-  'present',
-  'exiting',
-]);
+export type OldPresenceMark = 'entering' | 'present' | 'exiting';
+
+/**
+ * The phase that each old presence mark stands for: the one table of both reads and writes. A legacy presence writes the mark and the
+ * phase together, so that one reader serves both models (spec §3.6).
+ */
+export const PHASE_OF_OLD_MARK: Readonly<
+  Record<OldPresenceMark, PresencePhase>
+> = {
+  entering: 'enter',
+  present: 'rest',
+  exiting: 'exit',
+};
+
+/** The values of the old presence mark, as keys of `PHASE_OF_OLD_MARK`. */
+export const OLD_PRESENCE_MARKS: ReadonlySet<string> = new Set(
+  Object.keys(PHASE_OF_OLD_MARK),
+);
+
+/** Whether a value of `data-motion-presence` is one of the old marks. */
+function isOldMark(value: string | null): value is OldPresenceMark {
+  return value !== null && OLD_PRESENCE_MARKS.has(value);
+}
 
 /**
  * The phase of an element in a presence: `data-motion-phase` when it holds a phase, else the old mark
@@ -18,16 +36,8 @@ export const OLD_PRESENCE_MARKS: ReadonlySet<string> = new Set([
 export function presencePhaseOf(element: Element): PresencePhase | undefined {
   const phase = element.getAttribute('data-motion-phase');
   if (phase === 'enter' || phase === 'rest' || phase === 'exit') return phase;
-  switch (element.getAttribute('data-motion-presence')) {
-    case 'entering':
-      return 'enter';
-    case 'present':
-      return 'rest';
-    case 'exiting':
-      return 'exit';
-    default:
-      return undefined;
-  }
+  const mark = element.getAttribute('data-motion-presence');
+  return isOldMark(mark) ? PHASE_OF_OLD_MARK[mark] : undefined;
 }
 
 /**

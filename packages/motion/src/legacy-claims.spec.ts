@@ -108,6 +108,46 @@ describe('legacy claims', () => {
     expect(releases()).toBe(1);
   });
 
+  it('a take that throws is reported in development, and the others are still taken', async () => {
+    const { claimLegacy, adoptLegacyClaims } = await load();
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const { claimer, taken } = recordingClaimer();
+    claimLegacy({} as MotionElement, 'appear', ['opacity'], { name: 'first' });
+    claimLegacy({} as MotionElement, 'loop', ['scale'], { name: 'broken' });
+    claimLegacy({} as MotionElement, 'emphasize', ['scale'], { name: 'last' });
+    const failing: LegacyClaimer = (element, verb, properties, play) => {
+      if (play.name === 'broken') throw new Error('the take failed');
+      return claimer(element, verb, properties, play);
+    };
+    expect(() => adoptLegacyClaims(failing)).not.toThrow();
+    expect(taken.map(({ name }) => name)).toEqual(['first', 'last']);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(String(error.mock.calls[0][0])).toContain('legacy claim');
+    error.mockRestore();
+  });
+
+  it('a claim made while the takes run is taken by the same adoption, and a claim after it at once', async () => {
+    const { claimLegacy, adoptLegacyClaims } = await load();
+    const { claimer, taken } = recordingClaimer();
+    claimLegacy({} as MotionElement, 'appear', ['opacity'], { name: 'outer' });
+    let nested = false;
+    const reentrant: LegacyClaimer = (element, verb, properties, play) => {
+      if (!nested) {
+        nested = true;
+        claimLegacy({} as MotionElement, 'disappear', ['opacity'], {
+          name: 'inner',
+        });
+      }
+      return claimer(element, verb, properties, play);
+    };
+    adoptLegacyClaims(reentrant);
+    expect(taken.map(({ name }) => name)).toEqual(['outer', 'inner']);
+    claimLegacy({} as MotionElement, 'emphasize', ['scale'], { name: 'late' });
+    expect(taken.map(({ name }) => name)).toEqual(['outer', 'inner', 'late']);
+  });
+
   it('a second adoption replaces nothing: the claims that follow keep the first claimer', async () => {
     const { claimLegacy, adoptLegacyClaims } = await load();
     const first = recordingClaimer();

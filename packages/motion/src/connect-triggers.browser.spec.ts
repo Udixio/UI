@@ -342,6 +342,35 @@ describe('the scanner of the trigger attributes', () => {
     ).toHaveLength(1);
   });
 
+  it('a presence attribute written over a legacy presence: the legacy phase is removed, and the presence takes its own at rest, with no entry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    connect({ development: true });
+    const el = markup('<p data-motion="trig-appear">x</p>');
+    root.append(el);
+    await until(() => getMotion(el, 'presence') !== undefined);
+    expect(el.hasAttribute('data-motion-phase')).toBe(true);
+    // The old value of each write: once the legacy phase is removed, the write of the presence has null as its old value.
+    const previous: Array<string | null> = [];
+    const watch = new MutationObserver((records) => {
+      for (const record of records) previous.push(record.oldValue);
+    });
+    watch.observe(el, {
+      attributes: true,
+      attributeFilter: ['data-motion-phase'],
+      attributeOldValue: true,
+    });
+    el.setAttribute('data-motion-presence', 'trig-rise');
+    await until(() => getBinding(el, 'presence') !== undefined);
+    await nextFrame();
+    await nextFrame();
+    watch.disconnect();
+    expect(getMotion(el, 'presence')).toBeUndefined();
+    expect(previous).toContain(null);
+    expect(el.getAttribute('data-motion-phase')).toBe('rest');
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.getAttribute('data-motion-presence')).toBe('trig-rise');
+  });
+
   it('X1: data-motion beside a hover attribute on one element: both are bound, and the hover holds', async () => {
     connect();
     const el = markup(

@@ -16,7 +16,14 @@ import {
 import { continuousModule, loadContinuous, loadText, textModule, type ContinuousApi } from './feature-loader.js';
 import type { LayoutTracking } from './layout.js';
 import { flushLayoutAround, layoutEngine, loadLayoutEngine } from './layout-loader.js';
-import { holdInert, OLD_PRESENCE_MARKS, writePhase, type InertHold } from './presence-state.js';
+import {
+  holdInert,
+  OLD_PRESENCE_MARKS,
+  PHASE_OF_OLD_MARK,
+  writePhase,
+  type InertHold,
+  type OldPresenceMark,
+} from './presence-state.js';
 import { claimLegacy } from './legacy-claims.js';
 import { reportTaken } from './ignored-report.js';
 import { takenKinds } from './kind-bindings.js';
@@ -112,19 +119,6 @@ export type BindOptions = {
 };
 /** A spec with keyframes: a layout is bound by `createLayoutBinding` instead. */
 type KeyframedSpec = Exclude<LegacySpec, { verb: 'layout' }>;
-
-/** The phase that each old presence mark stands for: a legacy presence writes both, so that one reader serves both models (spec §3.6). */
-const PHASE_OF_MARK = { entering: 'enter', present: 'rest', exiting: 'exit' } as const;
-
-/**
- * Writes the old presence mark of a legacy presence, and the phase with it: the two are one state (spec §3.6).
- * @param host - The element that carries the state of the presence.
- * @param mark - The old mark: `entering`, `present` or `exiting`.
- */
-function writeMark(host: Element, mark: keyof typeof PHASE_OF_MARK): void {
-  host.setAttribute('data-motion-presence', mark);
-  writePhase(host, PHASE_OF_MARK[mark]);
-}
 
 /**
  * The legacy claims of the plays of one binding (spec §5.1): a play claims what it writes while it runs, and the claim of the play it
@@ -892,6 +886,15 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
   // Set while an out-of-flow exit takes the element out of the flow: calling it puts the element back.
   let unpin: (() => void) | undefined;
   let destroyed = false;
+  // Set once the presence has written its phase: destroy removes that phase whatever the mark holds then (spec §5.1).
+  let phaseWritten = false;
+
+  /** Writes the old mark of the presence and the phase with it: the two are one state (spec §3.6). */
+  function writeMark(mark: OldPresenceMark): void {
+    host.setAttribute('data-motion-presence', mark);
+    writePhase(host, PHASE_OF_OLD_MARK[mark]);
+    phaseWritten = true;
+  }
 
   /** Make `next` the current motion. Call it after `playMotion`, so the old handle stops once the new one runs. */
   function replace(next: MotionHandle): MotionHandle {
@@ -906,7 +909,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
   function track(next: MotionHandle, arriving: boolean): Promise<Outcome> {
     outcome = next.finished.then(result => {
       if (result !== 'finished' || handle !== next) return result;
-      if (arriving) writeMark(host, 'present');
+      if (arriving) writeMark('present');
       else if (!present) exitHold?.settle();
       return result;
     });
@@ -930,7 +933,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
   function markExiting(restoreFocus?: BindOptions['restoreFocus']) {
     exitHold = holdInert(host, restoreFocus, development);
     present = false;
-    writeMark(host, 'exiting');
+    writeMark('exiting');
   }
 
   /** Play the presence motion `active`: at once, or in the cascade of its definition when it staggers. */
@@ -950,7 +953,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     present = true;
     releaseInert();
     returnToFlow();
-    writeMark(host, 'entering');
+    writeMark('entering');
     return track(replace(claim.play(active, playPresence(active, 'enter', 'forward', carry))), true);
   }
 
@@ -961,7 +964,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     returnToFlow();
     const done = track(replace(settledHandle()), false);
     writeFrame(target, active, runtime, enteredFrame(active), true);
-    writeMark(host, 'present');
+    writeMark('present');
     return done;
   }
 
@@ -1012,14 +1015,14 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
     unpin?.();
     unpin = undefined;
     writes.release();
-    // An emphasis writes no presence: the mark of the element's presence motion stays. A presence removes its own old mark and phase only: a
-    // presence trigger's name, which the author wrote over that mark, stays (spec §5.1).
-    if (
-      verb !== 'emphasize' &&
-      OLD_PRESENCE_MARKS.has(host.getAttribute('data-motion-presence')!)
-    ) {
-      host.removeAttribute('data-motion-presence');
-      writePhase(host, null);
+    // An emphasis writes no presence: the mark of the element's presence motion stays. A presence removes the phase it wrote, whatever the
+    // mark holds now: an author may have written a presence trigger's name over the mark (spec §5.1). The old mark goes only while it holds one.
+    if (verb !== 'emphasize') {
+      if (phaseWritten) writePhase(host, null);
+      if (
+        OLD_PRESENCE_MARKS.has(host.getAttribute('data-motion-presence') ?? '')
+      )
+        host.removeAttribute('data-motion-presence');
     }
     releaseInert();
     unregister(target, binding);
@@ -1040,7 +1043,7 @@ function createBinding(host: MotionElement, target: MotionElement, spec: Readonl
       else writeFrame(target, active, runtime, exited);
       markExiting();
     } else if (options.settled ?? host.getAttribute('data-motion-presence') === 'present') {
-      writeMark(host, 'present');
+      writeMark('present');
     } else if (active.verb === 'disappear') {
       enterAtOnce(active);
     } else {

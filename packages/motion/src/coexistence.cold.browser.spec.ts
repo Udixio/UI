@@ -139,6 +139,10 @@ it('a legacy play started before the engine lands is claimed when it lands', asy
 });
 
 it('a manual play made when the engine lands is covered by a legacy entry that started before it', () => {
+  expect(
+    engineModule(),
+    'case 1 lands the engine: run the file whole',
+  ).toBeDefined();
   const attachment = attach(covered, {});
   attachments.push(attachment);
   attachment.play('cold-dim');
@@ -154,6 +158,10 @@ it('a manual play made when the engine lands is covered by a legacy entry that s
 });
 
 it("a legacy loop that started before the engine is claimed at the driver's level, and a manual play is the top above it", () => {
+  expect(
+    engineModule(),
+    'case 1 lands the engine: run the file whole',
+  ).toBeDefined();
   const loop = legacyClaimsOf(breathing);
   expect(loop.length).toBeGreaterThan(0);
   expect(loop.every((view) => view.level === CLAIM_LEVELS.driver)).toBe(true);

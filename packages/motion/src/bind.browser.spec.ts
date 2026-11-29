@@ -390,6 +390,15 @@ it('finds the binding of an element, and forgets it after destroy', () => {
   expect(target.hasAttribute('inert')).toBe(false);
 });
 
+it('destroy removes the phase it wrote, whatever the author wrote over the mark, and keeps the author value', () => {
+  const binding = bindTo(target, fade, { present: false });
+  expect(target.getAttribute('data-motion-phase')).toBe('exit');
+  target.setAttribute('data-motion-presence', 'rise');
+  binding.destroy();
+  expect(target.hasAttribute('data-motion-phase')).toBe(false);
+  expect(target.getAttribute('data-motion-presence')).toBe('rise');
+});
+
 it('removes an inert it set on destroy but keeps one the author set', () => {
   target.setAttribute('inert', '');
   const binding = bindTo(target, fade, { present: false });

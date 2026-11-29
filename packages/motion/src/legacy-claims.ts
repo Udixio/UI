@@ -80,8 +80,10 @@ export function claimLegacy(
 
 /**
  * Hands the live claims to the engine, once. The engine calls it as it lands, before it provides its functions, so that the registry lists
- * every legacy claim before a claim of the new model can be made under one (spec §5.1). Each live claim is taken in the order it was made;
- * a claim made afterwards is taken at once. A second call replaces nothing, and development reports it.
+ * every legacy claim before a claim of the new model can be made under one (spec §5.1). Each live claim is taken in the order it was made.
+ * A take that throws is reported in development, and the others are still taken: the claim that failed is not kept live. A claim made
+ * while the takes run is taken by the same loop, and the claimer is kept last, once the loop is over. A second call replaces nothing, and
+ * development reports it.
  * @param take - The engine's claimer.
  */
 export function adoptLegacyClaims(take: LegacyClaimer): void {
@@ -92,13 +94,23 @@ export function adoptLegacyClaims(take: LegacyClaimer): void {
       );
     return;
   }
+  while (live.size > 0) {
+    const [claim] = live;
+    live.delete(claim);
+    try {
+      claim.release = take(
+        claim.element,
+        claim.verb,
+        claim.properties,
+        claim.play,
+      );
+    } catch (error) {
+      if (isMotionDevelopment())
+        console.error(
+          '[@udixio/motion] A legacy claim could not be taken by the engine:',
+          error,
+        );
+    }
+  }
   claimer = take;
-  for (const claim of live)
-    claim.release = take(
-      claim.element,
-      claim.verb,
-      claim.properties,
-      claim.play,
-    );
-  live.clear();
 }
