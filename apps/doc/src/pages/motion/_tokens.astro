@@ -10,6 +10,8 @@ import GoodToKnow from '@/components/motion/GoodToKnow.astro';
 import Fact from '@/components/motion/Fact.astro';
 import Springs from '@/components/motion/scenes/Springs.astro';
 import { SpringsControls } from '@/components/motion/scenes/SpringsControls';
+import { SpringTrace } from '@/components/motion/SpringTrace';
+import { overshoot } from '@/components/motion/traceGeometry';
 import manifest from '@udixio/motion/motion-manifest.json';
 import { glossaryHref } from '@/lib/motion-glossary';
 
@@ -66,12 +68,6 @@ const timingRows = [
   ...Object.entries(values.easing).map(([key, easing]) => row(`easing.${key}`, easing, cssOf('easing', key))),
 ];
 
-/** How far a spring passes its target before it settles, in percent: none for a damping ratio of 1 or more. */
-function overshoot(dampingRatio: number): string {
-  if (dampingRatio >= 1) return 'none';
-  const percent = 100 * Math.exp((-dampingRatio * Math.PI) / Math.sqrt(1 - dampingRatio * dampingRatio));
-  return `about ${percent < 1 ? percent.toFixed(2) : percent.toFixed(1)}\u{a0}%`;
-}
 const overshootOf = (key: string, scheme: 'expressive' | 'standard') => overshoot(values.springs[`spring.${key}`]![scheme].dampingRatio);
 /** Which spring to use: what each one does past its target, in each scheme, and what it suits. */
 const springChoices = [
@@ -132,6 +128,7 @@ const TABLES = [
     A spatial spring moves a place, a size or a turn, and passes its target a little before it settles. An effects spring fades, and never
     passes its target. The <DocLink href={glossaryHref('scheme')}>expressive scheme</DocLink>, the default, overshoots more than the standard one.
   </p>
+  <SpringTrace client:visible />
   {/* A table where the three columns have the room; on a phone, one card per spring (as the verbs of How it works). */}
   <div class="not-prose my-6 hidden overflow-x-auto rounded-2xl bg-surface-container-low md:block">
     <table class="w-full border-collapse text-left">
