@@ -8,6 +8,7 @@ import { defineMotion } from './define-motion.js';
 import { springOffset, springVelocity } from './spring.js';
 import { springParams } from './tokens.js';
 import { loadLayoutEngine } from './layout-loader.js';
+import { isFlying, retarget } from './layout.js';
 
 // Every test here binds a layout motion and expects it to follow at once: the engine is loaded before the first test.
 await loadLayoutEngine();
@@ -1317,4 +1318,35 @@ it('a hidden change on an element in a presence is announced by the presence: th
   byId('a').hidden = true;
   await Promise.resolve();
   expect(layoutC.handle).not.toBeNull();
+});
+
+it('retarget and isFlying on an element at rest: nothing is in flight, and the change runs alone and plans nothing', () => {
+  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  const box = byId('box');
+  bindTo(box);
+  expect(isFlying(box)).toBe(false);
+  let ran = 0;
+  retarget(box, () => {
+    ran += 1;
+  });
+  expect(ran).toBe(1);
+  expect(box.getAnimations()).toHaveLength(0);
+});
+
+it('retarget on an element removed while it is in flight: the change runs alone, and the flight is left to the next flush', async () => {
+  page(css(), '<div class="row" id="row"><div class="box" id="gone"></div><div class="box" id="box"></div></div>');
+  const box = byId('box');
+  const binding = bindTo(box);
+  byId('gone').remove();
+  await Promise.resolve();
+  const handle = moving(binding);
+  expect(isFlying(box)).toBe(true);
+  box.remove();
+  expect(isFlying(box)).toBe(false);
+  let ran = 0;
+  retarget(box, () => {
+    ran += 1;
+  });
+  expect(ran).toBe(1);
+  expect(binding.handle).toBe(handle);
 });

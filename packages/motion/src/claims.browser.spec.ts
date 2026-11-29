@@ -2226,6 +2226,23 @@ describe('the registry of claims, in the browser', () => {
     expect(await scale.handle.finished).toBe('finished');
   });
 
+  it('settle swaps the transition of a state for its hold before it returns, and its motion-end has fired', () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const outcomes: string[] = [];
+    claims.hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]), {
+      onSettle: (outcome) => outcomes.push(outcome),
+    });
+    expect(outcomes).toEqual([]);
+    claims.settle(['scaleX', 'scaleY']);
+    expect(outcomes).toEqual(['finished']);
+    const holds = element
+      .getAnimations()
+      .filter((animation) => animation.replaceState === 'persisted');
+    expect(holds).toHaveLength(1);
+    expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+  });
+
   it('settle leaves an entry running, and applies its atEnd only when it ends', async () => {
     const element = mount();
     const claims = claimsOf(element);

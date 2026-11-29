@@ -379,3 +379,18 @@ describe('waapi provider end frame', () => {
     target.remove();
   });
 });
+
+describe('waapi provider start time', () => {
+  it('starts at the given time of the document timeline, and a null start time is no start time', () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const at = Number(document.timeline.currentTime) + 500;
+    const timed = waapiProvider.animate({ target, keyframes: [{ scaleX: 0 }, { scaleX: 1 }], timing: { duration: 1000, easing: 'linear' }, startTime: at });
+    expect(target.getAnimations()[0].startTime).toBeCloseTo(at, 3);
+    timed.cancel();
+    const untimed = waapiProvider.animate({ target, keyframes: [{ scaleX: 0 }, { scaleX: 1 }], timing: { duration: 1000, easing: 'linear' }, startTime: null });
+    expect(target.getAnimations()[0].startTime).not.toBe(at);
+    untimed.cancel();
+    target.remove();
+  });
+});
