@@ -1,12 +1,13 @@
 import type { MotionElement } from './contract.js';
 
 /**
- * Whether an element is declared with no box, so that its motion goes to its box. Three signals, all read
- * without the computed style: its own style says `display: contents` (`style="display: contents"`); the binding says so
+ * Whether an element is declared with no box, so that its motion goes to its box. Three signals, all read without the
+ * computed style: its own style says `display: contents` (`style="display: contents"`); the binding says so
  * (`boxless: true`, what an adapter passes for a host it knows); or it carries `data-motion-box="child"` (React's
  * `<Motion as={Component}>` wrapper, a Udixio Angular host, HTML, a third-party wrapper). An element that is
- * `display: contents` by a stylesheet only is not declared: it is its own box, and development says to declare it. A declared
- * element carries the state (`hidden`, the presence phase in `data-motion-phase` or the legacy `data-motion-presence`, `inert`); its box carries the pixels.
+ * `display: contents` by a stylesheet only is not declared: it is its own box, and development says to declare it. A
+ * declared element carries the state (`hidden`, the presence phase in `data-motion-phase` or the legacy
+ * `data-motion-presence`, `inert`); its box carries the pixels.
  * @param element - The element a motion is bound to.
  * @param boxless - The `boxless` option of the binding.
  * @returns True when the element is declared with no box.
