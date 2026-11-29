@@ -45,6 +45,8 @@
         "defineTokens",
         "distanceScaleOf",
         "DrivenClaim",
+        "DriversApi",
+        "driversModule",
         "DriverTrigger",
         "DurationToken",
         "EasingToken",
@@ -82,6 +84,7 @@
         "listedTarget",
         "Live",
         "loadContinuous",
+        "loadDrivers",
         "loadEngine",
         "loadGestures",
         "loadLayoutEngine",
@@ -485,6 +488,11 @@
         "press",
         "PressStart"
       ]
+    },
+    {
+      "entry": "@udixio/motion/drivers",
+      "source": "packages/motion/src/driver-entry.ts",
+      "exports": []
     },
     {
       "entry": "@udixio/motion/engine",
@@ -1185,6 +1193,9 @@
             "api-StatesApi",
             "api-statesModule",
             "api-loadStates",
+            "api-DriversApi",
+            "api-driversModule",
+            "api-loadDrivers",
             "api-PressStart"
           ]
         },
@@ -2266,7 +2277,7 @@
         "type": "Attachment",
         "description": "The attachment, to update and detach."
       },
-      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, and the\nstates entry at the first hover or press; an attachment made before the engine lands binds then, and until then the element is\nwhat the stylesheet makes it.",
+      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the\nstates entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands\nbinds then, and until then the element is what the stylesheet makes it.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -4455,6 +4466,50 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-DriversApi": {
+      "id": "api-DriversApi",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "DriversApi",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "type",
+      "signatures": [
+        "type DriversApi = Record<never, never>"
+      ],
+      "type": "Record<never, never>",
+      "description": "The functions of the drivers entry, as the entry provides them once it has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-driversModule": {
+      "id": "api-driversModule",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "driversModule",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "driversModule(): DriversApi | undefined"
+      ],
+      "params": [],
+      "returns": {
+        "type": "DriversApi | undefined",
+        "description": ""
+      },
+      "description": "The functions of the drivers entry, once the drivers entry has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-DriverTrigger": {
       "id": "api-DriverTrigger",
       "package": "@udixio/motion",
@@ -6317,6 +6372,30 @@
       "examples": [],
       "group": "scroll-pages",
       "need": "/motion/scrub",
+      "tier": "advanced"
+    },
+    "api-loadDrivers": {
+      "id": "api-loadDrivers",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "loadDrivers",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "loadDrivers() => Promise<void>"
+      ],
+      "params": [],
+      "returns": {
+        "type": "Promise<void>",
+        "description": ""
+      },
+      "description": "Load the drivers entry, once: its triggers bind with the engine, so it loads after the engine. A failed load rejects, and a\nlater call tries again.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-loadEngine": {

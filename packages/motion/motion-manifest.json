@@ -867,6 +867,7 @@
         "DeferredMotion",
         "DrivenClaim",
         "DriverTrigger",
+        "DriversApi",
         "DurationToken",
         "EasingToken",
         "EngineApi",
@@ -984,6 +985,7 @@
         "defineTokens",
         "definedMotions",
         "distanceScaleOf",
+        "driversModule",
         "engineModule",
         "externalClaimsOf",
         "flushLayoutAround",
@@ -1003,6 +1005,7 @@
         "layoutScopeOf",
         "listedTarget",
         "loadContinuous",
+        "loadDrivers",
         "loadEngine",
         "loadGestures",
         "loadLayoutEngine",
@@ -1106,6 +1109,11 @@
         "startScrub",
         "supportsViewTimeline"
       ]
+    },
+    {
+      "name": "@udixio/motion/drivers",
+      "source": "src/driver-entry.ts",
+      "exports": []
     },
     {
       "name": "@udixio/motion/engine",
