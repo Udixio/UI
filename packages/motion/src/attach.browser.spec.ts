@@ -23,6 +23,7 @@ import {
   sampleFrames,
   type Sample,
 } from './test-utils/no-jump.js';
+import { restoreLoads, watchLoads } from './test-utils/module-loads.js';
 
 // This file runs with the engine cold: nothing here imports the engine entry at its top level. The first test checks that an
 // attachment made before the engine lands binds when it lands; the test after it imports the entry first.
@@ -228,12 +229,20 @@ describe('attach: the first contact with the engine', () => {
   });
 
   it('a built-in trigger that is not registered yet writes nothing', async () => {
-    const el = element();
-    attached(attach(el, { hover: 'attach-lift' }));
-    await nextFrame();
-    expect(getBinding(el, 'hover')).toBeUndefined();
-    expect(el.getAnimations()).toHaveLength(0);
-    expect(el.style.scale).toBe('');
+    // The states entry, which registers hover, does not load: its requests fail, as a lost network fails them.
+    await watchLoads('state-entry', 'all');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const el = element();
+      attached(attach(el, { hover: 'attach-lift' }));
+      await nextFrame();
+      expect(getBinding(el, 'hover')).toBeUndefined();
+      expect(el.getAnimations()).toHaveLength(0);
+      expect(el.style.scale).toBe('');
+    } finally {
+      await restoreLoads('state-entry');
+      warn.mockRestore();
+    }
   });
 });
 
