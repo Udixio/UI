@@ -1,90 +1,59 @@
 # The /motion home and the Animation menu, regrouped: design decisions
 
-Answers to D1 to D7 and J1, J2 of `docs/superpowers/plans/2026-11-28-motion-home-menu-regroup.md`. Decisions only; the
+Answers to D1 to D7 and J1, J2 of `docs/superpowers/plans/2026-11-28-motion-home-menu-regroup.md`. Revised on 2026-11-29:
+D1, D2 and D6 are now those of the plan's "Designer's answers (D1–D7)", which holds every class and the reasons; this
+file states each decision once and the plan gives its exact values. Decisions only; the
 model spec (`2026-11-28-motion-model-design.md` §6) keeps the blocks' titles, sentences and cards. Copy between quotes is
 exact. Everything is Tailwind classes and theme tokens, breakpoints are container queries on `@container/motion-root`,
 and nothing here adds an animation: the marks are the existing `data-motion="rise"`.
 
 ## D1. Block layout
 
-**The idea:** six rows, the question on the left, its answer on the right. A left column that holds the title anchors
-the row, so a row of cards that does not fill its grid reads as the end of a list, not as a hole: the one-card block
-(4/6) and the block with a code sample instead of cards (1/6) sit like the others.
+**The idea:** the question is a tile of its block's grid. A block is one grid, two columns up to 800 px of page and
+three from there, in which the head (title, sentence, links) takes a cell beside the cards. No hairline, no left column
+of a fixed width, no pairing of blocks, no position shown.
 
-**Section head** (unchanged place and style): `h2` "What it does" (`text-headline-medium text-on-surface`), then the lead
-"A motion, a trigger, a target; then how to steer it, the tools beside it, and the system." (`text-body-large
-text-on-surface-variant`, `max-w-[62ch]`). The sentence that counted the needs is gone. The head keeps
-`data-motion="rise"`.
+- **Section head:** `h2` "What it does", then the lead "A motion, a trigger, a target; then how to steer it, the tools
+  beside it, and the system."; the section is `grid gap-10`, the blocks `grid gap-14` (`gap-10` at `@max-[560px]`).
+- **A block** is a `div data-home-block="<id>"` (not a `section`): `grid grid-cols-2 gap-3
+@min-[800px]/motion-root:grid-cols-3`. Its title is an `h3 id="home-block-<id>"` in `text-title-large`, its sentence
+  `text-body-medium text-on-surface-variant`, `max-w-[62ch]`.
+- **Head span:** below 600 px, the full row. From 600 to 799 px, one column when the number of cells (the cards, or 2
+  for the sample) is odd, the full row when it is even. From 800 px, one column, or the full row when the cards fill
+  whole rows by themselves (`cells % 3 === 0`, block 6/6); never two columns.
+- **Cards:** a `ul role="list"` with `contents`, so the cards are cells of the block's grid. Below 600 px the last
+  card of an odd count takes the full row.
+- **Block 1/6:** from 800 px its head and its sample share one row, the sample on two columns; below, the head then
+  the sample.
+- **Links:** a `DocLink` under the sentence, with the class of the facts' closing link; its text comes from the data,
+  `HomeLink` is `{ slug, label }`.
 
-**A block** (`HomeBlock.astro`) is a `<section aria-labelledby="home-block-<id>" data-home-block="<id>">`:
-
-- A hairline above each block, the first included: `border-t border-outline-variant pt-8` (`pt-6` at
-  `@max-[560px]`). It is the hairline of the hero's facts.
-- Blocks are spaced `gap-10` (`gap-8` at `@max-[560px]`); the section head sits `gap-8` above the first block. The
-  `<section data-gallery>` becomes `grid gap-8` holding the head and a `<div class="grid gap-10 …">` of blocks.
-- **Head of the block** (`data-motion="rise"`, `grid content-start gap-2`):
-  - the title, an `h3 id="home-block-<id>"`: `m-0 text-title-large text-on-surface text-balance`. Its text is exactly
-    `block.title`, in one style (no split of the question and its word).
-  - the sentence, a `p`: `m-0 max-w-[44ch] text-body-medium text-pretty text-on-surface-variant`.
-  - the links, when the block has some: a `<p class="m-0 mt-1 flex flex-wrap gap-x-4 gap-y-1">` of `DocLink`s
-    (`data-framework-link` as the cards), each with the class of `Choice.astro`'s link: `text-label-large text-primary
-underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2
-focus-visible:outline-on-surface`. **The link text is the page's label** in `MOTION_NEEDS` ("Presets"), so
-    `HomeLink` stays `{ slug }` and a link added later ("Write your own", "The handle") needs no copy.
-- **The position is not shown** (no "1/6", no number): the questions are the order.
-- **Body of the block:** the cards, a `<ul class="m-0 grid list-none gap-3 p-0 …">` whose `li` are
-  `grid min-w-0` with `data-motion="rise"` as today; or the default slot (block 1/6's sample) in a `<div class="min-w-0"
-data-motion="rise">`. A block renders the `ul` only when it has cards.
-
-**Grid, by container width:**
-
-| Container        | Block                                                 | Cards grid |
-| ---------------- | ----------------------------------------------------- | ---------- |
-| below 600 px     | one column: head, then body (`gap-5`)                 | 2 columns  |
-| 600 to 819 px    | one column: head, then body (`gap-5`)                 | 3 columns  |
-| 820 to 899 px    | `grid-cols-[15rem_minmax(0,1fr)] items-start gap-x-8` | 2 columns  |
-| 900 px and wider | the same two columns                                  | 3 columns  |
-
-So: `grid-cols-2 @min-[600px]/motion-root:grid-cols-3 @min-[820px]/motion-root:grid-cols-2
-@min-[900px]/motion-root:grid-cols-3` on the `ul`. Every block uses the same grid; no block pairs with another and no
-block has its own column count. The old four-column grid is gone: beside the head column a card would fall under
-160 px, where it hides its chip and shrinks its preview.
-
-**What to see at 1280 px** (container about 927 px): six rows; left a 240 px column with title, sentence and link; right
-three cards a row. Rows of cards: 1/6 the code sample across the right column; 2/6 and 3/6 three then two; 4/6 one
-card in the first cell; 5/6 three then one; 6/6 three. **At 375 px:** each block is its head, then cards two a row
-(2/6 and 3/6: two, two, one; 4/6: one card, half the width, at the left); the sample takes the full width and wraps
-its long lines as every code block of the site does. No horizontal scroll.
-
-**Light and dark:** only tokens (`outline-variant`, `on-surface`, `on-surface-variant`, `primary`, the cards' own
-`surface-container-low`); nothing is set per mode. `NeedCard` keeps its look; only `title` and `chip` are new.
+**What to see at 1280 px:** 1/6 the head and the code beside it; 2/6 and 3/6 the head and two cards, then three; 4/6
+the head, its card and a free cell; 5/6 the head and two cards, then two cards and a free cell; 6/6 the head on a row,
+then three cards. **At 375 px:** each head on a row, cards two a row, the last of an odd count on the full width.
 
 ## D2. Block 1/6's sample
 
-`root/define-sample.ts`, verbatim (it compiles today, so it carries `verb`; step 3/8 removes that line with the other
-pages that teach the writing):
+`root/define-sample.ts`, verbatim, the sample of the Presets page (it carries `verb`: a motion without one compiles
+today but `data-motion`, the only attach the docs teach, ignores it; step 3/8 removes that line):
 
 ```ts
 import { defineMotion } from '@udixio/motion';
 
-defineMotion('toast-enter', {
+defineMotion('card-enter', {
   verb: 'appear',
   keyframes: [
     { opacity: 0, y: 24 },
     { opacity: 1, y: 0 },
   ],
-  timing: 'spring.fast.spatial',
+  timing: 'spring.default.spatial',
 });
 ```
 
-- It shows the three things the block's sentence names: keyframes, a timing, a name. No comment in the code, no
-  caption, no sentence about `verb`.
-- **Presentation:** the site's static code block, `<Code data-code={sample} data-language="ts" />` from
-  `@/components/Code.astro` (as `_choosing-an-api.astro` does), with its copy button, no framework tabs, no result. Its
-  wrapper removes the block's own top margin so the code's top edge aligns with the title's (`[&>*]:mt-0` on the slot's
-  `div`; if the margin sits elsewhere, report it instead of adding CSS).
-- **The link:** in the block's head, under the sentence, the text "Presets", to `/motion/presets` (D1's link style).
-  Nothing else: the sentence already says "thirteen come ready-made".
+- **Presentation:** the site's static code block, `<Code data-code={sample} data-language="ts" />`, with its copy
+  button, no framework tabs, no result, **at the size of the page's other code, 16 px on a 28 px line**
+  (`rootCodeSizeClass` of `root/codeStyle.ts`, shared with the principle).
+- **The link:** "Browse the presets", to `/motion/presets`.
 
 ## D3. Chips in block 6/6
 
@@ -118,9 +87,9 @@ tab; only the lines that attach it speak your framework." Grep the tests for the
 ## D6. The home's metadata
 
 - **`index.astro` `description`:** "@udixio/motion: motion on Material 3 tokens, the same in HTML, React, Angular and
-  Svelte. What moves, when, on what and how to steer it, each with a live example."
-- **Overview `summary`** (`motion-nav.ts`): "What @udixio/motion does, question by question: what moves, when, on
-  what, how to steer it, the tools beside it and the system."
+  Svelte. What moves, when, on what, and how to steer it: each answer with a live example and its page."
+- **Overview `summary`** (`motion-nav.ts`): "What @udixio/motion does, question by question: what moves, when, on what
+  and how to steer it, then the tools and the system."
 
 ## D7. The side panel
 
@@ -136,7 +105,7 @@ page is inside the panel's visible part on load. If it is not, that is a `Sideba
 
 - **J1.** No "Write your own" and no "The handle" page, menu entry or home link now. "Write your own" ships with step
   3/8 and joins block 1/6's links after "Presets"; "The handle" ships with step 6/8 and becomes block 4/6's link. Both
-  only add a `{ slug }` to `links`.
+  only add a `{ slug, label }` to `links`.
 - **J2.** The menu labels "On change", "In view", "Scroll" and "Animate now" are those pages' H1 and the head of their
   title; the slugs stay; the `need` stays the subtitle. On the home, block 2/6's cards use the block's own titles
   ("With the scroll" for the Scroll page); the cards of the other blocks keep their `need`.

@@ -366,19 +366,24 @@ blocks: one rule gives all six.
   `<h3 id="home-block-<id>" class="m-0 text-title-large text-balance text-on-surface">` (`<id>` is `block.id`; the title, one
   style, no number), `<p class="m-0 max-w-[62ch] text-body-medium text-pretty text-on-surface-variant">` (the
   sentence), then the block's links, one per line.
-- **Head span.** Let `cells` be the number of cards, or 2 for the block with the sample. From 600 px the head spans
-  `2 - (cells % 2)` columns; from 800 px it spans `3 - (cells % 3)`. Below 600 px it always spans both columns.
-  Written as two static maps (Tailwind needs whole class names): at 600 px `{ 1: '@min-[600px]/motion-root:col-span-1', 2: '' }`;
-  at 800 px `{ 1: '@min-[800px]/motion-root:col-span-1', 2: '@min-[800px]/motion-root:col-span-2', 3: '@min-[800px]/motion-root:col-span-3' }`.
+- **Head span** (revised on 2026-11-29, after the screenshots of af31cdb1). Let `cells` be the number of cards, or 2
+  for the block with the sample. Below 600 px the head spans both columns. From 600 to 799 px (two columns) it spans one
+  column when `cells` is odd, both when it is even:
+  `cells % 2 === 1 ? 'col-span-2 @min-[600px]/motion-root:@max-[799px]/motion-root:col-span-1' : 'col-span-2'`, as
+  implemented. From 800 px (three columns) it spans **one column, or the full row when the cards fill whole rows by
+  themselves**: `cells % 3 === 0 ? '@min-[800px]/motion-root:col-span-3' : '@min-[800px]/motion-root:col-span-1'`. It
+  never spans two: a two-column head beside one card leaves a blank of about 570 by 190 px under one line of text
+  (blocks 4/6 and 5/6 at 1280 px). A free cell is left at the end of the last row instead, where it reads as the end of
+  a list.
 
-  | Block | Cells      | 600 to 800 px (2 columns)        | From 800 px (3 columns)                |
-  | ----- | ---------- | -------------------------------- | -------------------------------------- |
-  | 1/6   | sample (2) | head on a row, sample on a row   | head, then the sample over two columns |
-  | 2/6   | 5          | head and 5 cards, three rows     | head and 5 cards, two rows             |
-  | 3/6   | 5          | head and 5 cards, three rows     | head and 5 cards, two rows             |
-  | 4/6   | 1          | head and its card, one row       | head over two columns, then its card   |
-  | 5/6   | 4          | head on a row, 4 cards, two rows | head over two columns and 4 cards      |
-  | 6/6   | 3          | head and 3 cards, two rows       | head on a row, then 3 cards            |
+  | Block | Cells      | 600 to 799 px (2 columns)        | From 800 px (3 columns)                                |
+  | ----- | ---------- | -------------------------------- | ------------------------------------------------------ |
+  | 1/6   | sample (2) | head on a row, sample on a row   | one row: head, and the sample beside it on two columns |
+  | 2/6   | 5          | head and 5 cards, three rows     | head and 5 cards, two rows                             |
+  | 3/6   | 5          | head and 5 cards, three rows     | head and 5 cards, two rows                             |
+  | 4/6   | 1          | head and its card, one row       | head, its card, one free cell                          |
+  | 5/6   | 4          | head on a row, 4 cards, two rows | head and 2 cards, then 2 cards and one free cell       |
+  | 6/6   | 3          | head and 3 cards, two rows       | head on a row, then 3 cards                            |
 
 - **Cards.** `<ul role="list" class="contents m-0 list-none p-0" aria-labelledby="home-block-<id>">`, so
   that the cards are cells of the block's grid; each
@@ -397,8 +402,7 @@ blocks: one rule gives all six.
 - **Position.** Not shown, and not passed: `HomeBlock.astro` takes `{ block: HomeBlock }` and the default slot.
 - **No pairing.** Blocks stay one under the other at every width.
 
-**Why.** With the question as a tile, every block fills whole rows from 600 px whatever its number of cards, so the
-one-card block and the no-card block need no rule of their own, and a card has the same width in all six blocks. A
+**Why.** With the question as a tile, the one-card block and the no-card block need no rule of their own, and a card has the same width in all six blocks. A
 number in front of a title that is already a question adds nothing a reader uses.
 
 ### D2. Block 1/6's sample: the Presets page's `card-enter`, with its `verb`
@@ -421,6 +425,14 @@ defineMotion('card-enter', {
 No comment in it. `Gallery.astro` reads it with `?raw`, trims it, and passes it in block 1/6's slot as
 `<Code data-code={sample} data-language="ts" />` (`@/components/Code.astro`, the site's static code block with its copy
 button; no framework tabs, no live result). The link: `{ slug: 'presets', label: 'Browse the presets' }`.
+
+**Size of the code** (added on 2026-11-29). The sample is set as the page's other code, 16 px on a 28 px line, not at
+the 14 on 20 px the static block has by itself: two code sizes 300 px apart on one page read as a mistake, and the
+sample is one of the page's two pieces of code. No prop on `Code.astro`: the size classes the principle already sets
+(`[&_pre.astro-code]:font-mono [&_pre.astro-code]:text-base [&_pre.astro-code]:leading-7 [&_pre.astro-code]:tracking-normal`)
+move to one exported constant, `rootCodeSizeClass` in a new `root/codeStyle.ts`, which `Principle.astro` uses in its
+`code` list and `Gallery.astro` puts on a `<div>` around the sample's `<Code>`. The exemption of the sample in "at
+375 px no code block of /motion/ is cut on the right" goes: the sample is 16 px on 28 px like the others.
 
 **Why.** A motion without a `verb` compiles today (`VerblessSpec`), but the only attach the docs teach,
 `data-motion`, ignores it with a console error (`connect.ts`, `bindRef`): a reader who copied a verbless sample and
@@ -448,16 +460,18 @@ the only chip of its row, beside two cards that have none.
 
 - H1: `Motion on Material&nbsp;3 tokens, the same in every framework.` (the test's string:
   `Motion on Material 3 tokens, the same in every framework.`). Classes unchanged.
-- The line under it stays, word for word: "Define a motion once and attach it by name. The runtime takes care of reduced
-  motion, and of focus during&nbsp;exits."
+- The line under it: "Define a motion once and attach it by name, to any element. The runtime takes care of
+  reduced&nbsp;motion." The clause on focus during exits leaves the hero (the Presence and Accessibility pages keep
+  the fact): Review Focus 4 allows no "focus" in the hero, and the clause read as a focus trigger.
 - Caption: "The bar grows into the player as a [shared element](/motion/shared-elements). Its cover, title and controls
-  come with [presence](/motion/presence): each enters as the player opens and leaves as it closes." Two `DocLink`s,
-  the caption's class and the `link` class unchanged.
+  enter and leave with [presence](/motion/presence)." Two `DocLink`s, the caption's class and the `link` class
+  unchanged.
 
 **Why.** "Material 3 tokens" alone would promise tokens, not motion: the H1 keeps the subject and names what is
-Material's (the springs, durations and easings). The line under it already uses the model's words (a motion, attach, by
-name) and is true today. The caption says "presence" once for the when and "enters" and "leaves" for what happens; the
-Play button still dips on the stage, unnamed, until step 3/8 documents press.
+Material's (the springs, durations and easings). The line under it uses the model's words (a motion, attach, by name).
+The caption says "presence" once for the when and "enter" and "leave" for what happens; the Play button still dips on
+the stage, unnamed, until step 3/8 documents press. (Revised on 2026-11-29: the line and the caption are those of
+`docs/superpowers/specs/2026-11-28-motion-home-regroup-design.md`, which this section now agrees with.)
 
 ### D5. The principle's preset: `fade`
 
@@ -500,6 +514,9 @@ reported, not fixed here.
   D2; the browser test also checks `[data-home-link]` (text "Browse the presets", `href` `motionUrl('presets')`, and
   the `/svelte/motion/` prefix after the reload); Step 5 looks at 700 px too (the two-column tiling), with 375 and
   1280 px.
+- **A fix task after Task 3/5** (Haiku, effort `high`; `HomeBlock.astro`, `Gallery.astro`, `Principle.astro`, a new
+  `root/codeStyle.ts`, `animation.browser.test.mjs`): the head span from 800 px (D1, revised) and the size of the
+  sample's code (D2). It looks again at 1280 px: blocks 4/6 and 5/6 have no blank under their head.
 - **Task 4/5.** `apps/doc/src/components/motion/root/Principle.astro` joins its files (the lead of D5); the implementer
   greps `apps/doc/tests` for the old lead.
 - **Step 3/8's doc task** removes the `verb` line of `define-sample.ts` (already in its list through "Where this plan
