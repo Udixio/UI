@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import {
   attach,
   attachmentsOf,
@@ -824,5 +832,84 @@ describe('attach: update, names and the reserved words', () => {
     expect(el.getAnimations()).toHaveLength(0);
     expect(el.style.scale).toBe('');
     expect(claimsOf(el).claims()).toEqual([]);
+  });
+});
+
+describe('the reduced form of a state and a driver, and a state named hover', () => {
+  beforeAll(async () => {
+    // The engine lands before these cases, so that every attachment binds in the call that makes it.
+    await import('./engine-entry.js');
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-motion-policy');
+  });
+
+  /** The motion events an element receives from now on, as [type, trigger, phase, outcome, reduced]. */
+  function motionEventsOf(target: Element): unknown[][] {
+    const events: unknown[][] = [];
+    for (const type of ['motion-start', 'motion-end'] as const)
+      target.addEventListener(type, (event) => {
+        const { trigger, phase, outcome, reduced } = (event as CustomEvent)
+          .detail;
+        events.push([type, trigger, phase, outcome, reduced]);
+      });
+    return events;
+  }
+
+  it('a defined state under the reduced policy holds at once, gives back at once, and sends its events reduced in the task', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    const events = motionEventsOf(el);
+    attached(attach(el, { triggers: { 'attach-toggle': 'attach-lift' } }));
+    el.dispatchEvent(new Event('toggle-on'));
+    expect(scaleOf(el)).toBeCloseTo(1.1, 5);
+    expect(el.getAnimations()).toHaveLength(1);
+    expect(el.getAnimations()[0].playState).toBe('finished');
+    expect(events).toEqual([
+      ['motion-start', 'attach-toggle', 'enter', undefined, true],
+      ['motion-end', 'attach-toggle', 'enter', 'finished', true],
+    ]);
+    el.dispatchEvent(new Event('toggle-off'));
+    expect(scaleOf(el)).toBe(1);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(events.slice(2)).toEqual([
+      ['motion-start', 'attach-toggle', 'exit', undefined, true],
+      ['motion-end', 'attach-toggle', 'exit', 'finished', true],
+    ]);
+  });
+
+  it('a defined driver under the reduced policy animates nothing, and starts at its progress when the policy turns back', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const range = element('input') as HTMLInputElement;
+    range.type = 'range';
+    range.min = '0';
+    range.max = '1';
+    range.step = 'any';
+    range.value = '0.5';
+    attached(attach(range, { triggers: { 'attach-range': 'attach-slide' } }));
+    expect(range.getAnimations()).toHaveLength(0);
+    expect(scaleOf(range)).toBe(1);
+    document.documentElement.removeAttribute('data-motion-policy');
+    await nextFrame();
+    expect(range.getAnimations()).toHaveLength(1);
+    expect(scaleOf(range)).toBeCloseTo(1.5, 2);
+  });
+
+  it('a state registered under the name hover claims at level 5', async () => {
+    const { registerBuiltInTrigger } = await import('./attachment.js');
+    registerBuiltInTrigger('hover', {
+      contract: 'state',
+      watch(_element, set) {
+        set(true);
+        return () => undefined;
+      },
+    });
+    const el = element();
+    attached(attach(el, { hover: 'attach-lift' }));
+    const claimed = claimsOf(el)
+      .claims()
+      .map((view) => [view.source, view.level]);
+    expect(claimed).toContainEqual(['hover', 5]);
   });
 });

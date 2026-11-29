@@ -8,6 +8,7 @@ import {
   type ClaimOutcome,
   type ClaimRegistry,
   type ClaimSource,
+  type DrivenClaim,
   type HeldClaim,
   type SettleListener,
 } from './claims.js';
@@ -27,7 +28,12 @@ import { composeHandles, deferredHandle } from './compose.js';
 import { bindings } from './kind-bindings.js';
 import type { InertHold } from './presence-state.js';
 import { reportNoBox, reportReserved } from './ignored-report.js';
-import { readKeyframes, type StyleKeyframe } from './keyframes.js';
+import {
+  channelsOf,
+  readKeyframes,
+  type Channel,
+  type StyleKeyframe,
+} from './keyframes.js';
 import type { SpringRef } from './motion-spec.js';
 import {
   motionDisabledIn,
@@ -43,6 +49,7 @@ import {
 import { planTiming, type Contract, type TimingPlan } from './timing-plan.js';
 import {
   BUILT_IN_TRIGGERS,
+  DEFINED_TRIGGER_FACTS,
   isReservedTriggerName,
   onTriggerDefined,
   resolveTrigger,
@@ -62,14 +69,11 @@ import type {
 } from './attach.js';
 import { cancelledHandle } from './attach.js';
 
-/** The binder of a built-in trigger: it takes the runtime of an attachment and gives the trigger's binding. */
-type Binder = (runtime: TriggerRuntime) => TriggerBinding;
-
 /** The binder of the presence trigger: the one built-in trigger that reads the presence runtime. */
 type PresenceBinder = (first: PresenceRuntime) => TriggerBinding;
 
-/** The binders of the built-in triggers other than the presence, by name, as the modules that hold them register them. */
-const builtIns = new Map<string, Binder>();
+/** The built-in states and drivers other than the presence, by name, as the modules that hold them register them. */
+const builtIns = new Map<string, StateTrigger | DriverTrigger>();
 
 /** The binder of the presence trigger, once its module has registered it. */
 let presenceBinder: PresenceBinder | undefined;
@@ -117,7 +121,7 @@ interface Slot {
 
 /** What a trigger name resolves to: a built-in binder, the presence binder, or a trigger the app defined. */
 type Definition =
-  | { readonly builtIn: Binder }
+  | { readonly builtIn: StateTrigger | DriverTrigger }
   | { readonly presence: PresenceBinder }
   | { readonly defined: Trigger };
 
@@ -142,19 +146,23 @@ interface Sources {
 }
 
 /** The kinds a component may reserve on an element, and the trigger each one refuses (spec §3.3). */
-const RESERVED_KINDS = new Map<string, MotionKind>([['presence', 'presence']]);
+const RESERVED_KINDS = new Map<string, MotionKind>([
+  ['presence', 'presence'],
+  ['scroll', 'view'],
+]);
 
 /**
- * Registers the binder of a built-in trigger. An attachment that names the trigger binds once it is registered, and the attachments
- * waiting for it bind now.
+ * Registers a built-in trigger of the `states` or `drivers` entry: a state or a driver, bound by the binder of its contract as a defined
+ * trigger is, at the level its name gives. An attachment that names the trigger binds once it is registered, and the attachments waiting
+ * for it bind now.
  * @param name - The built-in trigger.
- * @param bind - Its binder.
+ * @param trigger - Its trigger: a state or a driver.
  */
 export function registerBuiltInTrigger(
   name: 'hover' | 'press' | 'scroll',
-  bind: Binder,
+  trigger: StateTrigger | DriverTrigger,
 ): void {
-  builtIns.set(name, bind);
+  builtIns.set(name, trigger);
   retryWaiting();
 }
 
@@ -261,12 +269,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       absent?.release();
       absent = undefined;
       trigger = definition.presence(presenceRuntimeOf(slot));
-    } else if ('builtIn' in definition)
-      trigger = definition.builtIn(runtimeOf(slot));
-    else
+    } else
       trigger = bindDefined(
         slot.name,
-        definition.defined,
+        'builtIn' in definition ? definition.builtIn : definition.defined,
         runtimeOf(slot),
         optionsOf(slot),
         owner,
@@ -1172,9 +1178,77 @@ function bindEvent(
   };
 }
 
+/** The level of a state trigger by its name: `hover` and `press` keep their own levels; every other state has the level of the states. */
+function stateLevelOf(name: string): number {
+  return name === 'hover' || name === 'press'
+    ? CLAIM_LEVELS[name]
+    : CLAIM_LEVELS.state;
+}
+
+/** What a state or a driver shows from its reading: the frames of its claim, the plan of its transition, and the channels that change at once. */
+interface Shown {
+  readonly frames: readonly StyleKeyframe[];
+  readonly plan: TimingPlan;
+  readonly atOnce: ReadonlySet<Channel>;
+}
+
 /**
- * A state trigger: while it is active the motion holds its last keyframe, at level 4 ordered by the rank of the trigger. Released
- * while active, it returns to what is under it.
+ * What a state or a driver shows from its reading under a cause (spec §3.8). Without a cause, its motion as it is. Under one, its reduced
+ * form: `fade` animates the opacity on the effects spring and sets the rest at once; `end` and a keyframe set the frame at once; `none`
+ * and `start` show nothing under a state, and nothing under a driver.
+ * @param element - The element the motion is on.
+ * @param reading - The motion the trigger plays.
+ * @param cause - Why the motion is reduced now, or null.
+ * @param contract - The contract of the trigger: `state` or `driver`.
+ * @returns What it shows, or undefined when its reduced form shows nothing.
+ */
+function showOf(
+  element: MotionElement,
+  reading: MotionReading,
+  cause: ReducedCause | null,
+  contract: 'state' | 'driver',
+): Shown | undefined {
+  if (cause === null)
+    return {
+      frames: reading.frames,
+      plan: planOf(element, reading, contract),
+      atOnce: new Set(),
+    };
+  const form = reading.reduced ?? DEFINED_TRIGGER_FACTS[contract].reduced;
+  const { fade, set } = reducedPlan(reading.frames, form, {
+    contract,
+    phase: 'enter',
+    cause,
+  });
+  if (fade === null && set === null) return undefined;
+  return {
+    frames: typeof form === 'string' ? reading.frames : [form],
+    plan:
+      fade === null
+        ? planOf(element, reading, contract)
+        : planTiming(reading.frames, {
+            contract,
+            timing: FADE_TIMING,
+            delay: reading.delay,
+            scale: timeScaleIn(styleOf(element)),
+          }),
+    atOnce: new Set(set === null ? [] : channelsOf([set])),
+  };
+}
+
+/** Makes a stop function run once: a subscription to the reduced policy gives its lease back on each call, so a second call does nothing. */
+function once(stop: () => void): () => void {
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    stop();
+  };
+}
+
+/**
+ * A state trigger: while it is active the motion holds its last keyframe, at its level (spec §3.2). Under a reduced cause it shows its
+ * reduced form at once (spec §3.8), and its events are sent in the call all the same. Released while active, it returns to what is under it.
  */
 function bindState(
   name: string,
@@ -1184,18 +1258,68 @@ function bindState(
   owner: object,
   rank: number,
 ): TriggerBinding {
+  const level = stateLevelOf(name);
   let current = first;
   let active = false;
-  let hold: HeldClaim | undefined;
+  /** What the state shows while it is active: its reading, and its hold, which is none when its reduced form shows nothing. */
+  let shown:
+    | { readonly reading: MotionReading; readonly hold: HeldClaim | undefined }
+    | undefined;
   let handle: MotionHandle | null = null;
-  /** The state stops: its entry has settled already, and its return starts from the value shown, reported as the exit. */
-  const leave = (): void => {
-    const returned = hold?.release(
-      eventsOf(current.element, name, 'exit', false),
+  const claimOf = (reading: MotionReading): ClaimSource =>
+    sourceOf(
+      name,
+      level,
+      owner,
+      reading,
+      level === CLAIM_LEVELS.state ? rank : undefined,
     );
-    hold = undefined;
-    if (returned === undefined) return;
-    handle = returned;
+
+  /** The state starts: it holds its frame, or, when its reduced form shows nothing, it sends its events in an empty play. */
+  const start = (reading: MotionReading): void => {
+    const cause = current.reducedCause();
+    const events = eventsOf(current.element, name, 'enter', cause !== null);
+    const show = showOf(current.element, reading, cause, 'state');
+    if (show === undefined) {
+      shown = { reading, hold: undefined };
+      handle = current.claims.play(
+        claimOf(reading),
+        [],
+        AT_ONCE_PLAN,
+        'release',
+        events,
+      ).handle;
+      return;
+    }
+    const hold = current.claims.hold(claimOf(reading), show.frames, show.plan, {
+      ...events,
+      atOnce: show.atOnce,
+    });
+    shown = { reading, hold };
+    handle = hold.handle;
+  };
+  /** The state stops: its hold gives back under the cause now; after an empty start, its events are sent in an empty play. */
+  const leave = (): void => {
+    if (shown === undefined) return;
+    const { reading, hold } = shown;
+    shown = undefined;
+    const cause = current.reducedCause();
+    const events = eventsOf(current.element, name, 'exit', cause !== null);
+    if (hold === undefined) {
+      handle = current.claims.play(
+        claimOf(reading),
+        [],
+        AT_ONCE_PLAN,
+        'release',
+        events,
+      ).handle;
+      return;
+    }
+    const atOnce =
+      cause === null
+        ? []
+        : (showOf(current.element, reading, cause, 'state')?.atOnce ?? []);
+    handle = hold.release({ ...events, atOnce });
   };
   const stop = trigger.watch(
     first.element,
@@ -1204,22 +1328,23 @@ function bindState(
       active = next;
       if (!next) return leave();
       const reading = current.motion;
-      if (reading === undefined) return;
-      hold = current.claims.hold(
-        sourceOf(name, CLAIM_LEVELS.state, owner, reading, rank),
-        reading.frames,
-        planOf(current.element, reading, 'state'),
-        eventsOf(current.element, name, 'enter', false),
-      );
-      handle = hold.handle;
+      if (reading !== undefined) start(reading);
     },
     options,
   );
-  const dispose = () => {
+  // The policy turning reduced finishes the transitions of the state at once; its hold stays (spec §3.8).
+  const stopWatchingPolicy = once(
+    first.onReducedChange(() => {
+      if (shown !== undefined && current.reducedCause() !== null)
+        current.claims.settle(channelsOf(shown.reading.frames));
+    }),
+  );
+  const dispose = (): void => {
     stop();
+    stopWatchingPolicy();
     active = false;
     handle?.cancel();
-    hold = undefined;
+    shown = undefined;
   };
   return {
     binding: {
@@ -1238,6 +1363,7 @@ function bindState(
     },
     release() {
       stop();
+      stopWatchingPolicy();
       if (!active) return;
       active = false;
       leave();
@@ -1246,7 +1372,10 @@ function bindState(
   };
 }
 
-/** A driver trigger: its progress seeks the motion, on the timeline the trigger gives or on a paused animation. */
+/**
+ * A driver trigger: its progress seeks the motion, on the timeline the trigger gives or on a paused animation. Under a reduced cause it
+ * animates nothing: its reduced form shows at once, and the driver starts again at the progress it has when the policy turns back (spec §3.8).
+ */
 function bindDriver(
   name: string,
   trigger: DriverTrigger,
@@ -1256,22 +1385,60 @@ function bindDriver(
 ): TriggerBinding {
   const reading = first.motion;
   const timeline = trigger.timeline?.(first.element, options) ?? null;
-  const driven =
-    reading === undefined
-      ? undefined
-      : first.claims.drive(
+  const range =
+    timeline === null ? undefined : trigger.range?.(first.element, options);
+  let progress = 0;
+  let driven: DrivenClaim | undefined;
+  let reduced: HeldClaim | undefined;
+  /** Shows the motion as the cause now says: driven at the progress it has, or its reduced form, held at once. */
+  const sync = (): void => {
+    if (reading === undefined) return;
+    const cause = first.reducedCause();
+    if (cause === null) {
+      reduced?.handle.cancel();
+      reduced = undefined;
+      if (driven === undefined) {
+        driven = first.claims.drive(
           sourceOf(name, CLAIM_LEVELS.driver, owner, reading),
           reading.frames,
           timeline,
+          range,
         );
+        driven.seek(progress);
+      }
+      return;
+    }
+    driven?.stop();
+    driven = undefined;
+    const shown =
+      reduced === undefined
+        ? showOf(first.element, reading, cause, 'driver')
+        : undefined;
+    if (shown !== undefined)
+      reduced = first.claims.hold(
+        sourceOf(name, CLAIM_LEVELS.driver, owner, reading),
+        shown.frames,
+        shown.plan,
+        { atOnce: shown.atOnce },
+      );
+  };
   const stop = trigger.watch(
     first.element,
-    (progress) => driven?.seek(progress),
+    (next) => {
+      progress = next;
+      driven?.seek(next);
+    },
     options,
   );
-  const dispose = () => {
+  const stopWatchingPolicy = once(first.onReducedChange(sync));
+  sync();
+  const dispose = (): void => {
     stop();
+    stopWatchingPolicy();
     driven?.stop();
+    driven = undefined;
+    reduced?.handle.cancel();
+    reduced = undefined;
   };
   return {
     binding: {

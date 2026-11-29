@@ -23,8 +23,10 @@ import {
   canAnimate,
   holdKeyframe,
   playPlan,
+  stateTween,
   valuesNow,
   type PlayedAnimations,
+  type StateTweenUse,
 } from './player.js';
 import {
   checkSources,
@@ -156,11 +158,15 @@ export interface ClaimRegistry {
     atEnd: 'release' | 'keep' | 'hold',
     options?: ClaimListeners,
   ): PlayedClaim;
-  /** Driver contract: an animation on a timeline, or paused and sought. */
+  /**
+   * Driver contract: an animation on a timeline, or paused and sought. On a timeline, `range` is the start and the end of the animation
+   * range it plays over (`rangeStart` and `rangeEnd`); without one it is not read.
+   */
   drive(
     source: ClaimSource,
     frames: readonly StyleKeyframe[],
     timeline: AnimationTimeline | null,
+    range?: readonly [start: string, end: string],
   ): DrivenClaim;
   /** A claim that something else animates, such as a legacy binding. Returns its release. */
   external(source: ClaimSource, channels: Iterable<Channel>): () => void;
@@ -397,8 +403,8 @@ function registryOf(element: MotionElement): ClaimRegistry {
       ),
     play: (source, frames, plan, atEnd, options = {}) =>
       working(state, () => playOn(state, source, frames, plan, atEnd, options)),
-    drive: (source, frames, timeline) =>
-      working(state, () => driveOn(state, source, frames, timeline)),
+    drive: (source, frames, timeline, range) =>
+      working(state, () => driveOn(state, source, frames, timeline, range)),
     external: (source, channels) =>
       working(state, () => externalOn(state, source, channels)),
     settle: (channels) => working(state, () => settleOn(state, channels)),
@@ -662,7 +668,7 @@ function transitionVisible(
   played: PlayedAnimations,
   start: boolean,
 ): Visible {
-  const animated = played.animations.length > 0;
+  const animated = runsOf(played);
   const visible: Visible = {
     owner,
     start: start && animated,
@@ -1001,11 +1007,73 @@ function cancelVisible(state: RegistryState, visible: Visible): void {
 
 /** Whether the transition of a visible has played to its end, as its animations say. */
 function endedOn(visible: Visible): boolean {
-  return (
-    visible.transition?.animations.every(
+  return visible.transition !== undefined && endedPlay(visible.transition);
+}
+
+/** Whether a play runs a transition: it created animations, or a state tween played its timing groups. */
+function runsOf(played: PlayedAnimations): boolean {
+  return played.animations.length > 0 || played.tweened !== undefined;
+}
+
+/**
+ * Whether a transition has played to its end. A state tween's is seen through its handle, which says how far its animations have
+ * gone; the registry's own are seen through theirs.
+ */
+function endedPlay(played: PlayedAnimations): boolean {
+  if (played.tweened === undefined)
+    return played.animations.every(
       (animation) => animation.playState === 'finished',
-    ) ?? false
+    );
+  return (
+    played.handle.currentTime >= played.handle.delay + played.handle.duration
   );
+}
+
+/** Whether a transition runs or is paused: the commands of a claim reach it while it does. */
+function runningPlay(played: PlayedAnimations): boolean {
+  if (played.tweened === undefined) return played.animations.every(isRunning);
+  return !endedPlay(played);
+}
+
+/** Finishes a transition at once: its animations are finished, or, for a state tween, its handle is sought to its end. */
+function finishPlay(played: PlayedAnimations): void {
+  if (played.tweened === undefined) {
+    for (const animation of played.animations) animation.finish();
+    return;
+  }
+  played.handle.seek(played.handle.delay + played.handle.duration);
+}
+
+/**
+ * Whether a claim is a state's: a state, a hover, a focus or a press. Its transitions go through the state tween, when one is
+ * installed; an event's, a driver's and a legacy claim's do not.
+ */
+function isStateClaim(claim: ClaimRecord): boolean {
+  return (
+    claim.bridged === undefined &&
+    claim.atEnd === undefined &&
+    claim.level >= CLAIM_LEVELS.state &&
+    claim.level < CLAIM_LEVELS.event
+  );
+}
+
+/**
+ * The state tween a transition of a property goes through, when `plays` says it is a state's and a tween is installed, with the
+ * transition it replaces when that one came from a tween (`interrupted`).
+ * @param state - The registry of the element.
+ * @param property - The property the transition animates.
+ * @param plays - Whether the transition is a state's.
+ * @returns The tween to play it with, or undefined for the registry's own path.
+ */
+function tweenUse(
+  state: RegistryState,
+  property: string,
+  plays: boolean,
+): StateTweenUse | undefined {
+  const tween = plays ? stateTween() : undefined;
+  if (tween === undefined) return undefined;
+  const interrupted = state.visible.get(property)?.transition?.tweened;
+  return interrupted === undefined ? { tween } : { tween, interrupted };
 }
 
 /** Whether the transition a claim shows on a property has played to its end, and its end is not counted yet. */
@@ -1160,6 +1228,7 @@ function startOn(
   const played = playPlan(state.element, frames, channels, claim.plan, {
     base: claim.base,
     from,
+    use: tweenUse(state, property, isStateClaim(claim)),
   });
   persistTransition(claim, played);
   const visible = transitionVisible(state, claim, property, played, true);
@@ -1429,7 +1498,15 @@ function returnOn(
       readKeyframes([shownFrameOn(state, target, property, target.base)]),
       channels,
       returnPlan(channels, plans),
-      { base: target.base, from: 'current' },
+      {
+        base: target.base,
+        from: 'current',
+        use: tweenUse(
+          state,
+          property,
+          stop === 'release' ? isStateClaim(stopping) : isStateClaim(target),
+        ),
+      },
     );
     persistTransition(target, played);
     return returnedVisible(state, target, property, played, returns);
@@ -1442,7 +1519,12 @@ function returnOn(
     stopping.frames,
     channels,
     returnPlan(channels, [stopping.plan]),
-    { base: stopping.base, from: 'current', liveEnd: true },
+    {
+      base: stopping.base,
+      from: 'current',
+      liveEnd: true,
+      use: tweenUse(state, property, isStateClaim(stopping)),
+    },
   );
   return returnedVisible(state, undefined, property, played, returns);
 }
@@ -1709,7 +1791,7 @@ function runningOf(state: RegistryState, claim: ClaimRecord): MotionHandle {
     visible.owner === claim &&
     visible.start &&
     visible.transition !== undefined &&
-    visible.transition.animations.every(isRunning)
+    runningPlay(visible.transition)
       ? [visible.transition.handle]
       : [],
   );
@@ -1847,6 +1929,7 @@ function startRunOn(
   claim: ClaimRecord,
   frames: MotionFrames,
   timeline: AnimationTimeline | null,
+  range?: readonly [start: string, end: string],
 ): DriverRun {
   const { element } = state;
   const listed = [...claim.properties.keys()]
@@ -1861,6 +1944,7 @@ function startRunOn(
       easing: 'linear',
       fill: 'both',
       timeline,
+      ...(range !== undefined && { rangeStart: range[0], rangeEnd: range[1] }),
     });
     run = { animations: [animation], listed };
   } else {
@@ -1931,6 +2015,7 @@ function driveOn(
   source: ClaimSource,
   frames: readonly StyleKeyframe[],
   timeline: AnimationTimeline | null,
+  range?: readonly [start: string, end: string],
 ): DrivenClaim {
   const read = readKeyframes(frames);
   const lifted = liftAboveDriver(state, read);
@@ -1942,7 +2027,7 @@ function driveOn(
   );
   claim.runs = true;
   state.claims.push(claim);
-  claim.run = startRunOn(state, claim, read, timeline);
+  claim.run = startRunOn(state, claim, read, timeline, range);
   for (const property of claim.properties.keys())
     holdAgainAbove(state, property, claim);
   for (const { owner, property } of lifted)
@@ -1980,7 +2065,7 @@ function holdAgainAbove(
     return;
   if (visible.transition !== undefined) {
     if (owner.atEnd !== undefined) return;
-    for (const animation of visible.transition.animations) animation.finish();
+    finishPlay(visible.transition);
   }
   replaceVisible(
     state,
@@ -2055,18 +2140,14 @@ function swapFinishedOn(state: RegistryState, property: string): void {
   const { owner, transition } = visible;
   if (owner === undefined || owner.atEnd !== undefined) return;
   if (
+    transition.tweened === undefined &&
     transition.animations.some((animation) => animation.playState === 'idle')
   ) {
     lostOn(state, property, visible);
     return;
   }
   if (topOn(state, property) !== owner) return;
-  if (
-    !transition.animations.every(
-      (animation) => animation.playState === 'finished',
-    )
-  )
-    return;
+  if (!endedPlay(transition)) return;
   replaceVisible(
     state,
     property,
@@ -2158,6 +2239,6 @@ function settleOn(state: RegistryState, channels: Iterable<Channel>): void {
       ![...channelsOfProperty(property)].some((channel) => wanted.has(channel))
     )
       continue;
-    for (const animation of visible.transition.animations) animation.finish();
+    finishPlay(visible.transition);
   }
 }

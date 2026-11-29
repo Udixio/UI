@@ -16,8 +16,16 @@ import type { CurveTiming, MotionScheme } from './tokens.js';
 export interface PlayedAnimations {
   /** Drives every animation of the play; `cancel` removes them, finished or not. */
   readonly handle: MotionHandle;
-  /** One per timing group with a channel to play; none when the play ended at once. */
+  /** One per timing group with a channel to play, when the player plays them; none when the play ended at once or a state tween played it. */
   readonly animations: readonly Animation[];
+  /**
+   * Set when a state tween played the timing groups: the registry sees the transition through `handle` alone. It holds the first group's
+   * own handle and timing, which a tween that replaces this transition reads as `interrupted`.
+   */
+  readonly tweened?: {
+    readonly handle: MotionHandle;
+    readonly timing: SpringRef | CurveTiming;
+  };
 }
 
 /** How a state goes from where a property is to where it must be (the model, §3.9). */
@@ -26,20 +34,32 @@ export type StateTween = (request: {
   /** WAAPI keyframes: the current values, then the target; or the current values alone, for a live end. */
   keyframes: Keyframe[];
   timing: SpringRef | CurveTiming;
+  /** Milliseconds before it starts, as the motion writes them; the tween multiplies them by the scale, as its duration. */
+  delay: number;
   scale: number;
   /** What the transition being replaced was doing, when it was a state tween: for a tween that carries velocity. */
   interrupted?: { handle: MotionHandle; timing: SpringRef | CurveTiming };
 }) => MotionHandle;
+
+/** The state tween a play goes through, and the transition it replaces when that transition came from a tween. */
+export interface StateTweenUse {
+  readonly tween: StateTween;
+  readonly interrupted?: {
+    readonly handle: MotionHandle;
+    readonly timing: SpringRef | CurveTiming;
+  };
+}
 
 /** The slot of the state tween: on globalThis, as the registries are, so that every copy of the package shares one tween. */
 const STATE_TWEEN = Symbol.for('udixio.motion.state-tween.preview.1');
 const shared = globalThis as unknown as Record<symbol, StateTween | undefined>;
 
 /**
- * Replaces the state tween: the function every state's transition goes through.
- * @param tween - The tween that plays a state.
+ * Replaces the state tween: the function every state's transition goes through. `undefined` restores the registry's own path, which
+ * plays a state with WAAPI.
+ * @param tween - The tween that plays a state, or undefined.
  */
-export function setStateTween(tween: StateTween): void {
+export function setStateTween(tween: StateTween | undefined): void {
   shared[STATE_TWEEN] = tween;
 }
 
@@ -225,16 +245,88 @@ function keyframesToPlay(
   return [{ ...first, ...pick(keysOf(first)) }, ...rest];
 }
 
+/** One timing group of a play, with the WAAPI keyframes that write its channels. */
+interface PlayGroup {
+  readonly timing: SpringRef | CurveTiming;
+  readonly keyframes: Keyframe[];
+}
+
+/**
+ * The values the element shows now for the keys of the groups, read before anything of the play is created: when the play starts from
+ * them, or ends live. Nothing otherwise.
+ * @param element - The element the play is on.
+ * @param groups - The timing groups of the play.
+ * @param from - Where the play starts.
+ * @param liveEnd - Whether the play ends on the underlying value.
+ * @returns The values shown now, by key.
+ */
+function valuesOfGroups(
+  element: MotionElement,
+  groups: readonly PlayGroup[],
+  from: 'first' | 'current',
+  liveEnd: boolean,
+): Record<string, string> {
+  if (!liveEnd && from !== 'current') return {};
+  const keys = [
+    ...new Set(groups.flatMap((group) => group.keyframes.flatMap(keysOf))),
+  ];
+  return valuesNow(element, keys);
+}
+
+/**
+ * Hands the timing groups of a play to a state tween, one request each, with the keyframes the WAAPI path would animate. The play's
+ * handle composes the tween's handles; `tweened` names the first, for the transition that replaces this one. The tween scales the delay
+ * and the duration of its request by the scale, so the request carries the motion's own delay: the plan's is already multiplied.
+ * @param element - The element the play is on.
+ * @param groups - The timing groups of the play.
+ * @param plan - The timing plan of the play.
+ * @param options - Where the play starts, whether it ends live, and the tween that plays it.
+ * @returns The play, which animates nothing itself.
+ */
+function tweenedPlay(
+  element: MotionElement,
+  groups: readonly PlayGroup[],
+  plan: TimingPlan,
+  options: { from: 'first' | 'current'; liveEnd: boolean; use: StateTweenUse },
+): PlayedAnimations {
+  const now = valuesOfGroups(element, groups, options.from, options.liveEnd);
+  const delay = plan.scale > 0 ? plan.delay / plan.scale : 0;
+  const handles = groups.map((group) =>
+    options.use.tween({
+      element,
+      keyframes: keyframesToPlay(group.keyframes, now, {
+        from: options.from,
+        liveEnd: options.liveEnd,
+      }),
+      timing: group.timing,
+      delay,
+      scale: plan.scale,
+      ...(options.use.interrupted !== undefined && {
+        interrupted: options.use.interrupted,
+      }),
+    }),
+  );
+  return {
+    handle: composeHandles(handles),
+    animations: [],
+    ...(handles.length > 0 && {
+      tweened: { handle: handles[0], timing: groups[0].timing },
+    }),
+  };
+}
+
 /**
  * Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling
  * task with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is
  * multiplied by the plan's scale; the plan has already multiplied its delay. Without WAAPI, or when a timing cannot be played, the end
- * is written at once. Nothing is cancelled here: the caller decides what the play replaces.
+ * is written at once. Nothing is cancelled here: the caller decides what the play replaces. With a state tween, each group goes to it
+ * instead, and no animation is created here.
  * @param element - The element to play on.
  * @param frames - The keyframes of the motion, as `readKeyframes` reads them.
  * @param channels - The channels to play; a timing group animates only the channels it shares with them.
  * @param plan - The timing plan, as `planTiming` gives it.
- * @param options - The axis base of the element, where the first keyframe starts, and whether the end is live.
+ * @param options - The axis base of the element, where the first keyframe starts, whether the end is live, and the state tween, if the
+ * play is a state's.
  * @returns The handle of the play, and the animations it created.
  */
 export function playPlan(
@@ -242,7 +334,12 @@ export function playPlan(
   frames: MotionFrames,
   channels: ReadonlySet<Channel>,
   plan: TimingPlan,
-  options: { base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean },
+  options: {
+    base: AxisBase;
+    from: 'first' | 'current';
+    liveEnd?: boolean;
+    use?: StateTweenUse;
+  },
 ): PlayedAnimations {
   if (__MOTION_CHECKS__ && !isMotionFrames(frames))
     throw new TypeError(
@@ -254,7 +351,7 @@ export function playPlan(
       plan.groups.some((group) => group.channels.has(channel)),
     ),
   );
-  const groups = plan.groups.flatMap((group) => {
+  const groups: PlayGroup[] = plan.groups.flatMap((group) => {
     const groupChannels = new Set(
       [...group.channels].filter((channel) => playable.has(channel)),
     );
@@ -267,6 +364,12 @@ export function playPlan(
         ]
       : [];
   });
+  if (options.use !== undefined)
+    return tweenedPlay(element, groups, plan, {
+      from: options.from,
+      liveEnd,
+      use: options.use,
+    });
   const scheme: MotionScheme =
     element.ownerDocument.documentElement.dataset.motionScheme === 'standard'
       ? 'standard'
@@ -281,11 +384,7 @@ export function playPlan(
   if (timings === null)
     return settleAtOnce(element, frames, playable, options.base, liveEnd);
 
-  const keys = [
-    ...new Set(groups.flatMap((group) => group.keyframes.flatMap(keysOf))),
-  ];
-  const now =
-    liveEnd || options.from === 'current' ? valuesNow(element, keys) : {};
+  const now = valuesOfGroups(element, groups, options.from, liveEnd);
   const legs = groups.map((group, index) => {
     const { duration, easing } = timings[index];
     const scaled = duration * plan.scale;

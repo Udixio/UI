@@ -35,6 +35,15 @@ export interface DriverTrigger<O = unknown> {
    */
   timeline?(element: MotionElement, options: O): AnimationTimeline | null;
   /**
+   * The range of the timeline the progress runs over, as the start and the end of an animation range (`0%`, `cover 0%`). Read with
+   * `timeline`, and not read without one. Undefined for the timeline's default range.
+   * @returns The start and the end of the range, or undefined.
+   */
+  range?(
+    element: MotionElement,
+    options: O,
+  ): readonly [start: string, end: string] | undefined;
+  /**
    * Call `set` with the progress, from 0 to 1, as it changes.
    * @returns The function that stops watching.
    */

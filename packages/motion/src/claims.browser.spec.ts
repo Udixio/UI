@@ -18,6 +18,8 @@ import {
   type Sample,
 } from './test-utils/no-jump.js';
 import { claimExternally } from './claim-bridge.js';
+import type { MotionHandle } from './contract.js';
+import { setStateTween, type StateTween } from './player.js';
 
 /** The length of a frame, which sizes the sampling of a test; the reads themselves follow requestAnimationFrame. */
 const FRAME_MS = 16;
@@ -1572,6 +1574,44 @@ describe('the registry of claims, in the browser', () => {
     },
   );
 
+  it.runIf(HAS_SCROLL_TIMELINE)(
+    'a driver on a timeline plays over the range it is given, as its animation range',
+    async () => {
+      const scroller = document.createElement('div');
+      scroller.setAttribute(
+        'style',
+        'position: fixed; top: 0; left: 0; width: 300px; height: 100px; overflow: auto;',
+      );
+      const element = document.createElement('div');
+      element.setAttribute('style', 'width: 200px; height: 120px;');
+      const spacer = document.createElement('div');
+      spacer.setAttribute('style', 'height: 1000px;');
+      scroller.append(element, spacer);
+      document.body.append(scroller);
+      mounted.push(scroller, element);
+
+      const timeline = new ScrollTimelineOf.ScrollTimeline({
+        source: scroller,
+        axis: 'block',
+      });
+      const driver = claimsOf(element).drive(
+        SCROLL,
+        [{ y: 0 }, { y: 100 }],
+        timeline,
+        ['0%', '50%'],
+      );
+
+      // Half the scroll is the end of the range: the driver is at its last keyframe there, not at its middle.
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      scroller.scrollTop = max / 2;
+      await sampleFrames(() => 0, 2);
+      expect(translateYOf(element)).toBeCloseTo(100, 0);
+
+      driver.stop();
+      expect(element.getAnimations()).toHaveLength(0);
+    },
+  );
+
   it('a hold above a driver is created again, in the same task, when a driver animation is created under it', async () => {
     const element = mount();
     const claims = claimsOf(element);
@@ -2340,5 +2380,155 @@ describe('the registry of claims, in the browser', () => {
     releaseCover();
     loop.cancel();
     releaseLoop();
+  });
+});
+
+/** A request of the state tween, as the registry makes it. */
+type TweenRequest = Parameters<StateTween>[0];
+
+/**
+ * A state tween that plays each request with WAAPI, and records the requests and the handles it gave: the registry's contract for a
+ * tween, in the browser.
+ */
+function recordingTween(): {
+  tween: StateTween;
+  requests: TweenRequest[];
+  handles: MotionHandle[];
+} {
+  const requests: TweenRequest[] = [];
+  const handles: MotionHandle[] = [];
+  const tween: StateTween = (request) => {
+    requests.push(request);
+    const route = resolveWaapiTiming(
+      request.element,
+      request.timing,
+      'expressive',
+    );
+    if (route === null) throw new Error('the timing has no route here');
+    const delay = request.delay * request.scale;
+    const duration = route.duration * request.scale;
+    const animation = request.element.animate(request.keyframes, {
+      duration,
+      easing: route.easing,
+      delay,
+      fill: 'both',
+    });
+    animation.persist();
+    const handle: MotionHandle = {
+      backend: 'waapi',
+      delay,
+      duration,
+      get currentTime() {
+        return Number(animation.currentTime);
+      },
+      finished: animation.finished.then(
+        () => 'finished' as const,
+        () => 'cancelled' as const,
+      ),
+      velocity: { value: 0, source: 'unavailable' },
+      play: () => animation.play(),
+      pause: () => animation.pause(),
+      reverse: () => animation.reverse(),
+      seek: (timeMs) => {
+        animation.currentTime = Math.min(timeMs, delay + duration);
+      },
+      cancel: () => animation.cancel(),
+    };
+    handles.push(handle);
+    return handle;
+  };
+  return { tween, requests, handles };
+}
+
+describe('the state tween, in the browser', () => {
+  let mounted: HTMLElement[] = [];
+
+  afterEach(() => {
+    setStateTween(undefined);
+    for (const element of mounted) {
+      for (const animation of element.getAnimations()) animation.cancel();
+      element.remove();
+    }
+    mounted = [];
+  });
+
+  /** A 200 by 120 px element in the document. */
+  function mount(): HTMLElement {
+    const element = document.createElement('div');
+    element.setAttribute('style', 'width: 200px; height: 120px;');
+    document.body.append(element);
+    mounted.push(element);
+    return element;
+  }
+
+  it('a hold and its release go through an installed tween, once per timing group: the start with [current, target], the release with [current]', async () => {
+    const { tween, requests } = recordingTween();
+    setStateTween(tween);
+    const element = mount();
+    const held = claimsOf(element).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(requests).toHaveLength(1);
+    expect(requests[0].keyframes).toHaveLength(2);
+    expect(Number(requests[0].keyframes[1].scale)).toBe(1.04);
+    expect(await held.handle.finished).toBe('finished');
+    held.release();
+    expect(requests).toHaveLength(2);
+    expect(requests[1].keyframes).toHaveLength(1);
+  });
+
+  it('with no tween installed, a hold is played by the registry itself', () => {
+    setStateTween(undefined);
+    const element = mount();
+    claimsOf(element).hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]));
+    const animations = element.getAnimations();
+    expect(animations).toHaveLength(1);
+    expect((animations[0].effect as KeyframeEffect).getTiming().duration).toBe(
+      timingOf(element, 1).duration,
+    );
+  });
+
+  it('an event never goes through the tween', () => {
+    const { tween, requests } = recordingTween();
+    setStateTween(tween);
+    const element = mount();
+    claimsOf(element).play(
+      EVENT,
+      [{ scale: 1.2 }],
+      eventPlanOf([{ scale: 1.2 }]),
+      'release',
+    );
+    expect(requests).toHaveLength(0);
+    expect(element.getAnimations().length).toBeGreaterThan(0);
+  });
+
+  it('the request carries the delay of the motion, unscaled, with the scale', () => {
+    const { tween, requests } = recordingTween();
+    setStateTween(tween);
+    const element = mount();
+    const plan = planTiming(readKeyframes([{ scale: 1.04 }]), {
+      contract: 'state',
+      delay: 200,
+      scale: 2,
+    });
+    claimsOf(element).hold(HOVER, [{ scale: 1.04 }], plan);
+    expect(requests[0]).toMatchObject({ delay: 200, scale: 2 });
+  });
+
+  it('a return during a tween transition carries the transition it replaces as interrupted', () => {
+    const { tween, requests, handles } = recordingTween();
+    setStateTween(tween);
+    const element = mount();
+    const held = claimsOf(element).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    held.release();
+    expect(requests).toHaveLength(2);
+    expect(requests[1].interrupted?.handle).toBe(handles[0]);
+    expect(requests[1].interrupted?.timing).toEqual(requests[0].timing);
   });
 });

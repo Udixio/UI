@@ -56,21 +56,21 @@ export default [
     path: addedTo('engine.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '14.1 kB',
+    limit: '15 kB',
   },
   {
     name: 'states',
     path: addedTo('states.js', [...coreFiles, ...engineFiles]),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '2.5 kB',
+    limit: '2 kB',
   },
   {
     name: 'drivers',
     path: addedTo('drivers.js', [...coreFiles, ...engineFiles]),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
-    limit: '4 kB',
+    limit: '3.5 kB',
   },
   {
     name: 'core-new',
@@ -81,7 +81,7 @@ export default [
     },
     gzip: true,
     ignore: LAZY_ENTRIES,
-    limit: '24.9 kB',
+    limit: '26.2 kB',
   },
   {
     name: 'layout',
