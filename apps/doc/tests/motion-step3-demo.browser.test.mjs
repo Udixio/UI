@@ -1160,12 +1160,14 @@ for (const name of browsers) {
       );
       assert.ok(
         await page
-          .getByRole('heading', { name: 'Durations (the new rule)' })
+          .getByRole('heading', { name: 'Durations (the new writing)' })
           .isVisible(),
       );
       assert.ok(
         await page
-          .getByRole('heading', { name: 'Amplitude (today)' })
+          .getByRole('heading', {
+            name: 'Durations (the old writing, amplitude gone)',
+          })
           .isVisible(),
       );
     });
@@ -1185,7 +1187,7 @@ for (const name of browsers) {
       timeAtOne = time;
     });
 
-    it('at scale 0.5, the new writing travels 120 px in about half the time, the old one 60 px in about half the time', async () => {
+    it('at scale 0.5, both writings keep their 120 px and take about half the time', async () => {
       await chooseScale('0.5', '0.5');
       const { distance, time } = await replay();
       assert.ok(
@@ -1193,8 +1195,8 @@ for (const name of browsers) {
         'the new writing keeps its 120 px: ' + distance[0],
       );
       assert.ok(
-        Math.abs(distance[1] - 60) <= 3,
-        'the old writing travels 60 px: ' + distance[1],
+        Math.abs(distance[1] - 120) <= 3,
+        'the old writing keeps its 120 px: ' + distance[1],
       );
       for (const index of [0, 1]) {
         const ratio = time[index] / timeAtOne[index];
@@ -1211,7 +1213,7 @@ for (const name of browsers) {
       }
     });
 
-    it('at scale 0.25, the new writing still travels 120 px and the old one 30 px, each in about a quarter of the time', async () => {
+    it('at scale 0.25, both writings keep their 120 px and take about a quarter of the time', async () => {
       await chooseScale('0.25', '0.25');
       const { distance, time } = await replay();
       assert.ok(
@@ -1219,8 +1221,8 @@ for (const name of browsers) {
         'the new writing keeps its 120 px: ' + distance[0],
       );
       assert.ok(
-        Math.abs(distance[1] - 30) <= 3,
-        'the old writing travels 30 px: ' + distance[1],
+        Math.abs(distance[1] - 120) <= 3,
+        'the old writing keeps its 120 px: ' + distance[1],
       );
       for (const index of [0, 1]) {
         const ratio = time[index] / timeAtOne[index];

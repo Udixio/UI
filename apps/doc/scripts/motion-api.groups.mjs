@@ -928,8 +928,8 @@ export const HTML_GROUP = {
       value: 'a number',
       default: '1',
       description:
-        'Scales the durations and the distances of the keyframes; 0 stops the motion. motion.css registers it and sets it to 0 under the reduced-motion policy.',
-      equivalent: ['api-distanceScaleOf'],
+        'Scales the durations, never the distances of the keyframes; 0 stops the motion. motion.css registers it and sets it to 0 under the reduced-motion policy.',
+      equivalent: ['api-timeScaleIn'],
       need: 'tokens',
     },
     {

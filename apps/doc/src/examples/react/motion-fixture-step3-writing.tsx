@@ -64,9 +64,6 @@ export function MotionFixtureStep3Writing() {
             >
               Today
             </h3>
-            <span className="text-label-medium text-on-surface-variant">
-              old writing: not slowed above 1×
-            </span>
           </div>
           <p className={MARKUP_BLOCK + ' text-on-surface'}>{TODAY_MARKUP}</p>
           <ul className="m-0 grid list-none gap-2 p-0">

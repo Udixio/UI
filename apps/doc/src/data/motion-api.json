@@ -1628,9 +1628,9 @@
         "on": "any element (inherited)",
         "value": "a number",
         "default": "1",
-        "description": "Scales the durations and the distances of the keyframes; 0 stops the motion. motion.css registers it and sets it to 0 under the reduced-motion policy.",
+        "description": "Scales the durations, never the distances of the keyframes; 0 stops the motion. motion.css registers it and sets it to 0 under the reduced-motion policy.",
         "equivalent": [
-          "api-distanceScaleOf"
+          "api-timeScaleIn"
         ],
         "need": "/motion/tokens",
         "tier": "advanced"
@@ -2067,7 +2067,7 @@
         "type": "VisualFrame",
         "description": ""
       },
-      "description": "The keyframe at `amplitude` of its distance: `x`, `y` and `rotate` are multiplied by it, and a scale keeps its distance\nfrom 1 (a scale of 2 at an amplitude of 0.5 is 1.5). The other fields are not distances and are kept: an opacity, a\ndrawn shape, a position along a path.",
+      "description": "The keyframe at `amplitude` of its distance: `x`, `y` and `rotate` are multiplied by it, and a scale keeps its distance\nfrom 1 (a scale of 2 at an amplitude of 0.5 is 1.5). The other fields are not distances and are kept: an opacity, a\ndrawn shape, a position along a path.\n\nNo longer called; removed at the end of step 5/8.",
       "tags": {},
       "examples": [],
       "group": "play",
@@ -4867,7 +4867,7 @@
         "type": "number",
         "description": ""
       },
-      "description": "The amplitude of the distances a motion plays on `target`: its motion scale, or 1 where no distance moves, which is under\nreduced motion (`reduced`) and under `--udx-motion: none`.",
+      "description": "The amplitude of the distances a motion plays on `target`: its motion scale, or 1 where no distance moves, which is under\nreduced motion (`reduced`) and under `--udx-motion: none`.\n\nNo longer called; removed at the end of step 5/8.",
       "tags": {},
       "examples": [],
       "group": "play",
@@ -14444,7 +14444,7 @@
         "type": "Animation | null",
         "description": ""
       },
-      "description": "Start a scroll-linked animation of `target` through its keyframes: the first keyframe at the start of the range,\nthe last at its end, interpolated in between, in either direction as the user scrolls. The distances of the keyframes\nfollow `--udx-motion-scale`, read when the animation starts. Returns null when the browser has no view timeline, when\n`--udx-motion: none` applies, or when the engine refuses the animation: the element is then left as it is, in its\nstylesheet state.",
+      "description": "Start a scroll-linked animation of `target` through its keyframes: the first keyframe at the start of the range,\nthe last at its end, interpolated in between, in either direction as the user scrolls. A scrub has no duration, so the\nmotion scale never changes its distances, and a scale of 0 starts nothing. Returns null when the browser has no view\ntimeline, when `--udx-motion: none` applies, when the motion scale is 0, or when the engine refuses the animation: the\nelement is then left as it is, in its stylesheet state.",
       "tags": {},
       "examples": [],
       "group": "scroll-pages",

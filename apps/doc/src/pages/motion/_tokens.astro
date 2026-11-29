@@ -271,7 +271,7 @@ const TABLES = [
     and an unknown value follow the system preference.
   </p>
   <p>
-    A motion multiplies the distances of its <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>, and its durations, by the scale. A layout
+    A motion multiplies its durations by the scale, and never the distances of its <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>. A layout
     flight keeps its real geometry, and a gesture keeps its own release. A scale of 0 is not a reduced render by itself: each verb applies its
     own, see <DocLink href="/motion/accessibility">Accessibility</DocLink>.
   </p>

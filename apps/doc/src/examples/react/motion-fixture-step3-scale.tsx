@@ -1,8 +1,8 @@
-// The scale of the step 3/8 demo (spec §9.4): one rise of 120 px under each rule, at the same setting. The new writing,
-// `data-motion-presence`, runs through `attach`: at 0.5 it keeps its distance and halves its time. The old writing, `data-motion`,
-// halves both. Replay mounts both cards afresh and reads each one from the animation that moves it: the distance it travels and the
-// time it takes, as its run plays them. The section sets its own scale on its grid, so Speed in the bar does not reach it. Not a
-// documentation example.
+// The scale of the step 3/8 demo (spec §9.4): one rise of 120 px under each writing, at the same setting. The new writing,
+// `data-motion-presence`, runs through `attach`; the old one, `data-motion`, through `motion()`. Both keep their distance and
+// halve their time at 0.5: the scale is a speed, and no writing has an amplitude. Replay mounts both cards afresh and reads each
+// one from the animation that moves it: the distance it travels and the time it takes, as its run plays them. The section sets its
+// own scale on its grid, so Speed in the bar does not reach it. Not a documentation example.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { defineMotion } from '@udixio/motion';
 import { Button, Tab, Tabs } from '@udixio/ui-react';
@@ -28,12 +28,12 @@ const SCALES = [1, 0.5, 0.25] as const;
 const CARDS = [
   {
     id: 'new',
-    name: 'Durations (the new rule)',
+    name: 'Durations (the new writing)',
     writing: { 'data-motion-presence': RISE },
   },
   {
     id: 'legacy',
-    name: 'Amplitude (today)',
+    name: 'Durations (the old writing, amplitude gone)',
     writing: { 'data-motion': RISE },
   },
 ] as const;
@@ -235,8 +235,8 @@ export function MotionFixtureStep3Scale() {
             one.
           </p>
           <p className="text-body-small text-on-surface-variant">
-            Answered on 29 November: durations. The amplitude leaves the old
-            writing at the end of this step.
+            Answered on 29 November: durations. The amplitude rule is gone, in
+            both writings.
           </p>
         </div>
       )}

@@ -156,8 +156,8 @@ defineMotion('drift-in', {
     </Fact>
     <Fact label="Timing">
       <p>
-        A scrub has no timing and no spring to choose. Its distances follow <code>--udx-motion-scale</code>, which is read when
-        the scrub starts.
+        A scrub has no timing and no spring to choose. <code>--udx-motion-scale</code> never changes its distances, and a scale of
+        <code>0</code> stops it: the scale is read when the scrub starts.
       </p>
     </Fact>
     <Fact label="Limits">
