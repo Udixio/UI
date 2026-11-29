@@ -1,7 +1,9 @@
 // The demo page of the motion slice at step 3/8 (spec §9, §9.1, §9.2, §9.5, §9.6 with its corrections after the first build): the
 // sections and the bar (two rows from md up), the bar's policy and scale, the list of section 1/4 and its source, the live line of the
 // slice in both readings, the section tabs, the narrow layout, and the spring of section 2/4: the three candidates' "Kept" at speeds 1
-// and 4, their rest after a run, the first frames of B after its interruption, Repeat and Reduced motion. Each browser of
+// and 4, their rest after a run, the first frames of B after its interruption, Repeat, Reduced motion and the approximate Kept; the
+// HTML writing of section 3/4 (the two lists, the third block's hover, press and exit); and the scale of section 4/4 (the distance and
+// the time of a rise at 1, 0.5 and 0.25). Each browser of
 // MOTION_BROWSERS runs the whole file. Run against the site:
 // MOTION_BROWSERS=chromium MOTION_DOC_URL=http://localhost:4330 node --test --test-concurrency=1 tests/motion-step3-demo.browser.test.mjs
 import { after, before, describe, it } from 'node:test';
@@ -130,7 +132,7 @@ function readingsOfSpring(page) {
 
 /** "Kept" as a share of the continuation: 98 % is 0.98. */
 function share(text) {
-  return Number.parseFloat(text) / 100;
+  return Number.parseFloat(text.replace('≈', '')) / 100;
 }
 
 /** Asserts the arbitration of section 2/4 at a speed: C keeps at least 0.9, B at least 0.7, A less than 0.2. */
@@ -715,7 +717,45 @@ for (const name of browsers) {
       );
     });
 
-    it('under Reduced motion the button is disabled, and each readout is one line of the same height', async () => {
+    it('when the frames of a run come slower than 50 per second, Kept is approximate and the page says why', async () => {
+      await setSpeed(page, 1);
+      const before = await runsOf(page);
+      await page.getByRole('button', { name: 'Interrupt at 40 %' }).click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector('#spring [data-run-state]').dataset
+            .runState === 'running',
+        null,
+        { timeout: 5000 },
+      );
+      // The main thread stops for 600 ms in the middle of the run, so its frames are lost, as on a slow machine.
+      await page.evaluate(() => {
+        const end = performance.now() + 600;
+        while (performance.now() < end) {
+          // busy: no frame is drawn until it ends
+        }
+      });
+      await page.waitForFunction(
+        (count) =>
+          Number(document.querySelector('#spring [data-runs]').dataset.runs) >
+          count,
+        before,
+        { timeout: 15000 },
+      );
+      const kept = await page
+        .locator('#spring [data-figure="kept"] dd')
+        .allTextContents();
+      assert.ok(
+        kept.every((text) => text.startsWith('≈')),
+        'the three Kept figures are approximate: ' + kept,
+      );
+      assert.ok(
+        await page.getByText('Frames were irregular in this run').isVisible(),
+        'the line says why',
+      );
+    });
+
+    it('under Reduced motion the button is disabled, and one line spans the three columns at the height of the readout', async () => {
       const heightBefore = await page
         .locator('[data-candidate="A"] [data-figure="kept"]')
         .evaluate((el) => el.closest('.h-48').getBoundingClientRect().height);
@@ -734,13 +774,18 @@ for (const name of browsers) {
         0,
         'no trace is drawn',
       );
-      const lines = page.locator('#spring [data-candidate] p.h-48');
-      assert.equal(await lines.count(), 3, 'one line per card');
-      const heightAfter = await lines
-        .first()
-        .evaluate((el) => el.getBoundingClientRect().height);
+      const line = page.locator('#spring p.h-48');
+      assert.equal(await line.count(), 1, 'one line under the three cards');
+      const columns = await page
+        .locator('[data-candidate="A"]')
+        .evaluate((el) => el.parentElement.getBoundingClientRect().width);
+      const box = await line.boundingBox();
+      assert.ok(
+        Math.abs(box.width - columns) < 2,
+        'the line spans the three columns: ' + box.width + ' of ' + columns,
+      );
       assert.equal(
-        heightAfter,
+        box.height,
         heightBefore,
         'the line keeps the height of the readout',
       );
@@ -799,4 +844,429 @@ for (const name of browsers) {
       });
     },
   );
+
+  describe('the HTML writing (section 3/4), in ' + name, () => {
+    let browser;
+    let page;
+    const errors = [];
+
+    before(async () => {
+      browser = await browserTypes[name].launch();
+      page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.goto(base + PAGE, { waitUntil: 'load' });
+      await settle(page);
+    });
+
+    after(async () => {
+      await browser?.close();
+    });
+
+    it('the two writings show the same list with their markup, and the greyed step 5/8 line', async () => {
+      const section = page.locator('#html-writing');
+      assert.equal(
+        await section.locator('h3').count(),
+        3,
+        'Today, New and the third block',
+      );
+      const lists = section.locator('ul');
+      assert.equal(
+        await lists.nth(0).locator('li').count(),
+        3,
+        'Today starts with three items',
+      );
+      assert.equal(
+        await lists.nth(1).locator('li:not([hidden])').count(),
+        3,
+        'New starts with three items',
+      );
+      assert.equal(
+        await section
+          .getByText('<li data-motion="slide reflow">', { exact: true })
+          .count(),
+        1,
+        'the markup of Today',
+      );
+      assert.equal(
+        await section
+          .getByText('<li data-motion-presence="rise" data-motion="reflow">', {
+            exact: true,
+          })
+          .count(),
+        1,
+        'the markup of New',
+      );
+      assert.equal(
+        await section.getByText('at step 5/8', { exact: true }).count(),
+        1,
+        'the label of the step 5/8 line',
+      );
+      assert.equal(
+        await section
+          .locator('p.text-on-surface-variant', {
+            hasText: '<li data-motion-presence="rise" data-motion-layout>',
+          })
+          .count(),
+        1,
+        'the step 5/8 line is greyed',
+      );
+      assert.equal(
+        await section
+          .getByText(
+            '<article data-motion-hover="lift" data-motion-press="dip" data-motion-presence-exit="fade">',
+            { exact: true },
+          )
+          .count(),
+        1,
+        'the markup of the third block',
+      );
+      assert.equal(
+        await section
+          .getByRole('heading', { name: 'What the old writing cannot say' })
+          .count(),
+        1,
+        'the third block',
+      );
+    });
+
+    it('Add to both plays the entry of each writing; Remove from both takes Today down at once and plays the exit of New', async () => {
+      const lists = page.locator('#html-writing ul');
+      await page.getByRole('button', { name: 'Add to both' }).click();
+      const entering = await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                const [today, next] = [
+                  ...document.querySelectorAll('#html-writing ul'),
+                ].map((list) => list.children[3]);
+                resolve([
+                  today.getAnimations().length,
+                  next.getAnimations().length,
+                ]);
+              }),
+            ),
+          ),
+      );
+      assert.ok(entering[0] > 0, 'Today: its new item plays its entry');
+      assert.ok(entering[1] > 0, 'New: its new item plays its entry');
+      assert.equal(
+        await lists.nth(0).locator('li').count(),
+        4,
+        'Today has four items',
+      );
+      assert.equal(
+        await lists.nth(1).locator('li:not([hidden])').count(),
+        4,
+        'New has four items',
+      );
+      await page.getByRole('button', { name: 'Remove from both' }).click();
+      assert.equal(
+        await lists.nth(0).locator('li').count(),
+        3,
+        'Today loses its last item at once',
+      );
+      const exiting = await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() =>
+              resolve(
+                document
+                  .querySelectorAll('#html-writing ul')[1]
+                  .children[3].getAnimations().length,
+              ),
+            ),
+          ),
+      );
+      assert.ok(exiting > 0, 'New: its last shown item plays its exit');
+      await page.waitForFunction(
+        () =>
+          document.querySelectorAll('#html-writing ul')[1].children[3]
+            .hidden === true,
+        null,
+        { timeout: 5000 },
+      );
+      assert.equal(
+        await lists.nth(1).locator('li:not([hidden])').count(),
+        3,
+        'New shows three items again',
+      );
+    });
+
+    it('the cards of the third block lift on hover, dip on press, and Remove one plays their exit', async () => {
+      const scaleOf = (index) =>
+        page.evaluate(
+          (i) =>
+            Number.parseFloat(
+              getComputedStyle(
+                document.querySelectorAll('#html-writing article')[i],
+              ).scale,
+            ),
+          index,
+        );
+      await page.locator('#html-writing article').nth(0).hover();
+      await page.waitForFunction(
+        () =>
+          Math.abs(
+            Number.parseFloat(
+              getComputedStyle(
+                document.querySelectorAll('#html-writing article')[0],
+              ).scale,
+            ) - 1.04,
+          ) < 0.005,
+        null,
+        { timeout: 5000 },
+      );
+      await page.mouse.down();
+      await page.waitForFunction(
+        () =>
+          Math.abs(
+            Number.parseFloat(
+              getComputedStyle(
+                document.querySelectorAll('#html-writing article')[0],
+              ).scale,
+            ) - 0.96,
+          ) < 0.005,
+        null,
+        { timeout: 5000 },
+      );
+      await page.mouse.up();
+      await page.mouse.move(0, 0);
+      assert.ok((await scaleOf(0)) > 0, 'the card has a scale');
+      await page.getByRole('button', { name: 'Remove one' }).click();
+      const exiting = await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() =>
+              resolve(
+                document
+                  .querySelectorAll('#html-writing article')[1]
+                  .getAnimations().length,
+              ),
+            ),
+          ),
+      );
+      assert.ok(exiting > 0, 'the second card plays its exit');
+      await page.waitForFunction(
+        () =>
+          document.querySelectorAll('#html-writing article')[1].hidden === true,
+        null,
+        { timeout: 5000 },
+      );
+      await page.getByRole('button', { name: 'Remove one' }).click();
+      await page.waitForFunction(
+        () =>
+          document.querySelectorAll('#html-writing article')[0].hidden === true,
+        null,
+        { timeout: 5000 },
+      );
+      await page.getByRole('button', { name: 'Show both' }).click();
+      assert.equal(
+        await page.locator('#html-writing article:not([hidden])').count(),
+        2,
+        'both cards are shown again',
+      );
+    });
+
+    it('the page raises no error', () => {
+      assert.deepEqual(errors, []);
+    });
+  });
+
+  describe('the scale of a rise (section 4/4), in ' + name, () => {
+    let browser;
+    let page;
+    const errors = [];
+    let timeAtOne = [];
+
+    before(async () => {
+      browser = await browserTypes[name].launch();
+      page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.goto(base + PAGE, { waitUntil: 'load' });
+      await settle(page);
+    });
+
+    after(async () => {
+      await browser?.close();
+    });
+
+    /** Chooses a tab of the section, and waits until its grid carries the setting. */
+    async function chooseScale(label, value) {
+      await page.getByRole('tab', { name: label, exact: true }).click();
+      await page.waitForFunction(
+        (expected) =>
+          document
+            .querySelector('#scale div[style*="udx-motion-scale"]')
+            ?.style.getPropertyValue('--udx-motion-scale') === expected,
+        value,
+        { timeout: 3000 },
+      );
+    }
+
+    /** Clicks Replay, waits for the figures of both cards, and reads them: [new, old] for each figure. */
+    async function replay() {
+      await page.getByRole('button', { name: 'Replay' }).click();
+      await page.waitForFunction(
+        () =>
+          [...document.querySelectorAll('#scale [data-figure] dd')].every(
+            (dd) => dd.textContent !== '—',
+          ),
+        null,
+        { timeout: 15000 },
+      );
+      return page.evaluate(() => {
+        const read = (figure) =>
+          [
+            ...document.querySelectorAll(
+              '#scale [data-figure="' + figure + '"] dd',
+            ),
+          ].map((dd) => Number.parseFloat(dd.textContent));
+        return { distance: read('distance'), time: read('time') };
+      });
+    }
+
+    it('the section has its tabs, Replay, the two writings, and under each card a distance and a time', async () => {
+      for (const label of ['1', '0.5', '0.25']) {
+        assert.ok(
+          await page.getByRole('tab', { name: label, exact: true }).isVisible(),
+          'the tab ' + label,
+        );
+      }
+      assert.equal(
+        await page.getByRole('button', { name: 'Replay' }).isEnabled(),
+        true,
+        'Replay is enabled',
+      );
+      assert.equal(
+        await page.locator('#scale [data-motion-presence="rise-120"]').count(),
+        1,
+        'the new writing',
+      );
+      assert.equal(
+        await page.locator('#scale [data-motion="rise-120"]').count(),
+        1,
+        'the old writing',
+      );
+      assert.equal(
+        await page.locator('#scale [data-figure="distance"] dt').count(),
+        2,
+        'a distance under each card',
+      );
+      assert.equal(
+        await page.locator('#scale [data-figure="time"] dt').count(),
+        2,
+        'a time under each card',
+      );
+      assert.ok(
+        await page
+          .getByRole('heading', { name: 'Durations (the new rule)' })
+          .isVisible(),
+      );
+      assert.ok(
+        await page
+          .getByRole('heading', { name: 'Amplitude (today)' })
+          .isVisible(),
+      );
+    });
+
+    it('at scale 1, a Replay reads a rise of 120 px under each writing', async () => {
+      await chooseScale('1', '1');
+      const { distance, time } = await replay();
+      assert.ok(
+        Math.abs(distance[0] - 120) <= 3,
+        'the new writing travels 120 px: ' + distance[0],
+      );
+      assert.ok(
+        Math.abs(distance[1] - 120) <= 3,
+        'the old writing travels 120 px at scale 1: ' + distance[1],
+      );
+      assert.ok(time[0] > 0 && time[1] > 0, 'both take time: ' + time);
+      timeAtOne = time;
+    });
+
+    it('at scale 0.5, the new writing travels 120 px in about half the time, the old one 60 px in about half the time', async () => {
+      await chooseScale('0.5', '0.5');
+      const { distance, time } = await replay();
+      assert.ok(
+        Math.abs(distance[0] - 120) <= 3,
+        'the new writing keeps its 120 px: ' + distance[0],
+      );
+      assert.ok(
+        Math.abs(distance[1] - 60) <= 3,
+        'the old writing travels 60 px: ' + distance[1],
+      );
+      for (const index of [0, 1]) {
+        const ratio = time[index] / timeAtOne[index];
+        assert.ok(
+          ratio > 0.35 && ratio < 0.65,
+          'card ' +
+            index +
+            ' takes about half the time: ' +
+            time[index] +
+            ' of ' +
+            timeAtOne[index] +
+            ' ms',
+        );
+      }
+    });
+
+    it('at scale 0.25, the new writing still travels 120 px and the old one 30 px, each in about a quarter of the time', async () => {
+      await chooseScale('0.25', '0.25');
+      const { distance, time } = await replay();
+      assert.ok(
+        Math.abs(distance[0] - 120) <= 3,
+        'the new writing keeps its 120 px: ' + distance[0],
+      );
+      assert.ok(
+        Math.abs(distance[1] - 30) <= 3,
+        'the old writing travels 30 px: ' + distance[1],
+      );
+      for (const index of [0, 1]) {
+        const ratio = time[index] / timeAtOne[index];
+        assert.ok(
+          ratio > 0.15 && ratio < 0.4,
+          'card ' +
+            index +
+            ' takes about a quarter of the time: ' +
+            time[index] +
+            ' of ' +
+            timeAtOne[index] +
+            ' ms',
+        );
+      }
+    });
+
+    it('under Reduced motion, Replay is disabled and one line replaces the figures', async () => {
+      const reduced = page.getByRole('switch', { name: 'Reduced motion' });
+      await reduced.click();
+      assert.equal(
+        await page.getByRole('button', { name: 'Replay' }).isDisabled(),
+        true,
+        'Replay is disabled',
+      );
+      assert.equal(
+        await page.locator('#scale [data-figure]').count(),
+        0,
+        'no figure is shown',
+      );
+      assert.ok(
+        await page
+          .getByText(
+            'Reduced motion is on: both cards appear without travelling.',
+          )
+          .isVisible(),
+      );
+      await reduced.click();
+      assert.equal(
+        await page.getByRole('button', { name: 'Replay' }).isDisabled(),
+        false,
+        'Replay is enabled again',
+      );
+    });
+
+    it('the page raises no error', () => {
+      assert.deepEqual(errors, []);
+    });
+  });
 }

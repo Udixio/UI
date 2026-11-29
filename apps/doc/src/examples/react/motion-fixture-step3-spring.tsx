@@ -24,6 +24,7 @@ import {
   springVelocityAt,
   type ScaleSpring,
 } from './motion-fixture-step3-tweens';
+import { Figure } from './motion-fixture-step3-figure';
 
 /** The scale of a card at rest. */
 const REST = 1;
@@ -48,6 +49,8 @@ const TRACE_SECONDS = 1;
 const REPEAT_PAUSE_MS = 600;
 /** A run whose card has not left rest on its first frame starts again, at most this many times. */
 const MAX_RESTARTS = 2;
+/** A run whose frames came slower than this many a second reads its "Kept" as approximate. */
+const SMOOTH_FPS = 50;
 
 defineMotion('spring-fast', { keyframes: { scale: HOVER } });
 defineMotion('spring-default', {
@@ -180,17 +183,16 @@ function timelineNow(): number {
 }
 
 /**
- * Whether the frame at `ms` is the one a run interrupts on: the first frame at or past the interruption, or the frame before it when
- * that one is nearer to it. A state changes only at a frame, so the frame nearest to 40 % of the way is the one that holds; the frame
- * after is predicted from the interval of the last one.
+ * Whether the frame at `ms` is the one a run interrupts on: the frame nearest to 40 % of the way from rest to the hover. A state
+ * changes only at a frame, so the frame that holds is the one whose scale is nearest to that target; the frame after it is predicted
+ * from the interval of the last one, and the frames before it were judged already.
  */
 function isInterruptionFrame(run: Run, ms: number, interval: number): boolean {
   if (run.speed === 0) return true;
   const target = REST + (HOVER - REST) * INTERRUPT_SHARE;
   const at = (time: number) =>
     scaleAt(run.hover, (time - run.origin) / 1000 / run.speed);
-  const now = at(ms);
-  return now >= target || target - now <= at(ms + interval) - target;
+  return Math.abs(at(ms) - target) <= Math.abs(at(ms + interval) - target);
 }
 
 /** The first moment, in the spring's own seconds, at which its scale is `level` or beyond; undefined if it never is. */
@@ -238,6 +240,14 @@ function interruptionOf(run: Run, index: number, ms: number): Interruption {
       velocity: springVelocityAt(run.hover, seconds),
     },
   };
+}
+
+/** The frames a second of a run, from its first frame to its last one: under SMOOTH_FPS, its readings are approximate. */
+function framesPerSecond(run: Run): number | undefined {
+  const frames = run.samples[0];
+  const last = frames[frames.length - 1];
+  if (frames.length < 2 || last.ms <= run.origin) return undefined;
+  return (frames.length - 1) / ((last.ms - run.origin) / 1000);
 }
 
 /**
@@ -350,41 +360,13 @@ function Trace({
   );
 }
 
-/** One figure: a label and its number, in a box of the same size whatever it shows. */
-function Figure({
-  name,
-  label,
-  value,
-  unit,
-}: {
-  name: 'before' | 'after' | 'kept';
-  label: string;
-  value: string;
-  unit?: string;
-}) {
-  return (
-    <div
-      data-figure={name}
-      className="rounded-xl bg-surface-container-highest p-3"
-    >
-      <dt className="text-label-medium text-on-surface-variant">{label}</dt>
-      <dd className="text-title-medium tabular-nums text-on-surface">
-        {value}
-        {unit !== undefined && value !== '—' && (
-          <span className="text-label-medium text-on-surface-variant">
-            {unit}
-          </span>
-        )}
-      </dd>
-    </div>
-  );
-}
-
 const formatVelocity = (value: number | undefined) =>
   value === undefined ? '—' : value.toFixed(2);
 
-const formatKept = (kept: number | undefined) =>
-  kept === undefined ? '—' : `${Math.round(kept * 100)} %`;
+const formatKept = (kept: number | undefined, approximate: boolean) =>
+  kept === undefined
+    ? '—'
+    : `${approximate ? '≈ ' : ''}${Math.round(kept * 100)} %`;
 
 /** The spring of a held state: three cards, the controls of a run, and the readings of its interruption. */
 export function MotionFixtureStep3Spring() {
@@ -563,6 +545,8 @@ export function MotionFixtureStep3Spring() {
     run?.interruption !== undefined && run.speed > 0
       ? traceX(run.interruption.seconds, start, run.span)
       : undefined;
+  const rate = run === undefined ? undefined : framesPerSecond(run);
+  const approximate = rate !== undefined && rate < SMOOTH_FPS;
 
   return (
     <div
@@ -570,7 +554,7 @@ export function MotionFixtureStep3Spring() {
       data-run-state={state}
       data-runs={runs.current}
     >
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-surface px-2">
         <Tabs
           variant="secondary"
           selectedTab={tab}
@@ -637,12 +621,7 @@ export function MotionFixtureStep3Spring() {
                   Hover me
                 </Motion>
               </div>
-              {reduced ? (
-                <p className="flex h-48 items-start text-body-medium text-on-surface-variant">
-                  Nothing springs under reduced motion: a state is held and
-                  given back at once. Turn it off to compare.
-                </p>
-              ) : (
+              {!reduced && (
                 <div className="flex h-48 flex-col gap-3">
                   <Trace
                     name={candidate.name}
@@ -669,7 +648,7 @@ export function MotionFixtureStep3Spring() {
                     <Figure
                       name="kept"
                       label="Kept"
-                      value={formatKept(readings?.kept)}
+                      value={formatKept(readings?.kept, approximate)}
                     />
                   </dl>
                 </div>
@@ -677,12 +656,26 @@ export function MotionFixtureStep3Spring() {
             </div>
           );
         })}
+        {reduced && (
+          <p className="flex h-48 items-start text-body-medium text-on-surface-variant md:col-span-3">
+            Nothing springs under reduced motion: a state is held and given back
+            at once. Turn it off to compare.
+          </p>
+        )}
       </div>
       {!reduced && (
-        <p className="text-body-small text-on-surface-variant">
-          Kept compares each card with the same spring left to itself: 100 % is
-          a spring that never lost its velocity.
-        </p>
+        <div className="flex flex-col gap-1 text-body-small text-on-surface-variant">
+          {rate !== undefined && rate < SMOOTH_FPS && (
+            <p>
+              Frames were irregular in this run ({Math.round(rate)} per second):
+              read these as approximate.
+            </p>
+          )}
+          <p>
+            Kept compares each card with the same spring left to itself: 100 %
+            is a spring that never lost its velocity.
+          </p>
+        </div>
       )}
       <div className="flex flex-col gap-2 text-body-medium text-on-surface">
         <p>

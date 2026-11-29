@@ -89,7 +89,7 @@ export function MotionFixtureStep3Bar() {
   };
 
   return (
-    <div className="sticky top-0 z-10 border-b border-outline-variant bg-surface">
+    <div className="sticky top-16 z-10 border-b border-outline-variant bg-surface min-[600px]:top-0">
       <div className="flex flex-col px-4 md:px-6">
         <div className="flex items-center gap-4 py-3 md:justify-end md:gap-6">
           <div className="flex shrink-0 items-center gap-3">

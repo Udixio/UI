@@ -13,6 +13,8 @@ import {
 } from '@/examples/react/motion-fixture-step3-bar.tsx';
 import { MotionFixtureStep3Slice } from '@/examples/react/motion-fixture-step3.tsx';
 import { MotionFixtureStep3Spring } from '@/examples/react/motion-fixture-step3-spring.tsx';
+import { MotionFixtureStep3Writing } from '@/examples/react/motion-fixture-step3-writing.tsx';
+import { MotionFixtureStep3Scale } from '@/examples/react/motion-fixture-step3-scale.tsx';
 import htmlSource from '../../../examples/html/motion-fixture-step3.html?raw';
 import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
 ---
@@ -64,7 +66,7 @@ import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
           class="flex min-w-0 flex-col gap-6 max-md:p-4 max-md:group-data-[view=html]/slice:hidden"
         >
           <h3 class="text-title-medium text-on-surface max-md:hidden">React</h3>
-          <MotionFixtureStep3Slice client:only="react" />
+          <MotionFixtureStep3Slice client:load />
           <SliceSource client:load controls="step3-react-source" />
           <div id="step3-react-source" hidden class="[&_pre.astro-code]:whitespace-pre!">
             <Code data-code={reactSource} data-language="tsx" />
@@ -101,7 +103,7 @@ import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
         heading="Is one attribute per trigger the writing?"
         sentence="A name no longer says when it plays, so the attribute says it."
       />
-      {/* The section's two writings are added in its own step. */}
+      <MotionFixtureStep3Writing client:load />
     </section>
 
     <Divider />
@@ -116,7 +118,7 @@ import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
         heading="Between 0 and 1, faster or smaller?"
         sentence="The same rise, at the same setting, under each rule."
       />
-      {/* The section's two rises are added in its own step. */}
+      <MotionFixtureStep3Scale client:load />
     </section>
   </div>
 </MotionPage>
