@@ -589,6 +589,10 @@ export const GROUPS = [
           claimExternally: null,
           externalClaimsOf: null,
           onExternalClaims: null,
+          LegacyPlay: null,
+          claimLegacy: null,
+          registerSettler: null,
+          settleClaims: null,
         },
       },
       {

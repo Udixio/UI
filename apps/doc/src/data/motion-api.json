@@ -23,7 +23,6 @@
         "Capability",
         "Channel",
         "ClaimEntry",
-        "claimExternally",
         "ClaimListeners",
         "ClaimRegistry",
         "ClaimSource",
@@ -54,7 +53,6 @@
         "engineModule",
         "EventTrigger",
         "ExternalClaim",
-        "externalClaimsOf",
         "flushLayoutAround",
         "GestureApi",
         "GestureBinding",
@@ -80,6 +78,7 @@
         "layoutEngine",
         "layoutScopeOf",
         "LayoutTracking",
+        "LegacyPlay",
         "LegacySpec",
         "listedTarget",
         "Live",
@@ -123,7 +122,6 @@
         "motionWhenDefined",
         "moveFocusTo",
         "Of",
-        "onExternalClaims",
         "onGestureDefined",
         "onMotionDefined",
         "onSequenceDefined",
@@ -522,6 +520,8 @@
         "BUILT_IN_TRIGGERS",
         "channelsOf",
         "CLAIM_LEVELS",
+        "claimExternally",
+        "claimLegacy",
         "claimsOf",
         "compareClaims",
         "DEFINED_TRIGGER_FACTS",
@@ -530,9 +530,11 @@
         "dispatchMotionStart",
         "DRIVER_TIMING",
         "EXIT_SPRING",
+        "externalClaimsOf",
         "handBackAim",
         "holdKeyframe",
         "NEUTRAL_AXIS_BASE",
+        "onExternalClaims",
         "onTriggerDefined",
         "parseAxisBase",
         "planTiming",
@@ -544,10 +546,12 @@
         "reducedPlan",
         "registerBuiltInTrigger",
         "registerPresenceTrigger",
+        "registerSettler",
         "RESERVED_TRIGGER_PREFIXES",
         "RESERVED_TRIGGER_WORDS",
         "resolveTrigger",
         "setStateTween",
+        "settleClaims",
         "SPATIAL_PROPERTIES",
         "stateTween",
         "toWaapiKeyframes"
@@ -1226,7 +1230,11 @@
             "api-ExternalClaim",
             "api-claimExternally",
             "api-externalClaimsOf",
-            "api-onExternalClaims"
+            "api-onExternalClaims",
+            "api-LegacyPlay",
+            "api-claimLegacy",
+            "api-registerSettler",
+            "api-settleClaims"
           ]
         },
         {
@@ -3000,13 +3008,13 @@
       "id": "api-claimExternally",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "claimExternally",
       "source": "packages/motion/src/claim-bridge.ts",
       "kind": "function",
       "signatures": [
-        "claimExternally(element: Element, source: ClaimSource, properties: Iterable<string>, animations?: () => readonly Animation[]): () => void"
+        "claimExternally(element: Element, source: ClaimSource, properties: Iterable<string>, animations?: () => readonly Animation[], frame?: Readonly<Record<string, number>>): () => void"
       ],
       "params": [
         {
@@ -3036,6 +3044,13 @@
           "optional": true,
           "default": null,
           "description": "The animations the binding runs now, when it gives them."
+        },
+        {
+          "name": "frame",
+          "type": "Readonly<Record<string, number>>",
+          "optional": true,
+          "default": null,
+          "description": "The value a finished play left inline: a kept frame, which is data, so that nothing runs under it."
         }
       ],
       "returns": {
@@ -3043,6 +3058,59 @@
         "description": "The release of the claim, which the binding calls when it stops."
       },
       "description": "Claims properties of an element for a legacy binding, which animates them itself. The registry of the element sees the claim:\nit covers the claims below it, and it creates again the holds above an animation it sees for the first time.\n\nOne external claim per life of an animation: the binding claims in the task where it creates the animation, after creating it, and\nreleases in the task where it cancels it. An animation created again is a release, then a claim. The registry learns of the claims\nthrough the listeners of the bridge, which need nothing else.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-claimLegacy": {
+      "id": "api-claimLegacy",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "claimLegacy",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "function",
+      "signatures": [
+        "claimLegacy(element: Element, verb: LegacySpec['verb'], properties: readonly string[], play?: LegacyPlay): () => void"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        },
+        {
+          "name": "verb",
+          "type": "LegacySpec['verb']",
+          "optional": false,
+          "default": null,
+          "description": "The verb of the binding."
+        },
+        {
+          "name": "properties",
+          "type": "readonly string[]",
+          "optional": false,
+          "default": null,
+          "description": "The CSS properties it writes."
+        },
+        {
+          "name": "play",
+          "type": "LegacyPlay",
+          "optional": true,
+          "default": "{}",
+          "description": "The play it claims for, and what the claim gives of it."
+        }
+      ],
+      "returns": {
+        "type": "() => void",
+        "description": "The function that ends the claim and its kept frame."
+      },
+      "description": "Claims the properties a legacy binding writes, at the level of its verb (spec §5.1), until the returned function is called. When its\nplay finishes, the claim ends and the value the play left inline is held as a kept frame of level 2 (spec §5.2): the returned function\nends that frame too, which the binding does when it plays again or is destroyed.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -4796,6 +4864,22 @@
           "readonly": true,
           "default": null,
           "description": "Registers a built-in trigger: the states and drivers entries call it, so they import none of the engine's modules."
+        },
+        {
+          "name": "claimLegacy",
+          "type": "typeof claimLegacy",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Claims what a legacy binding writes while it plays (spec §5.1): nothing is claimed before the engine lands."
+        },
+        {
+          "name": "settleClaims",
+          "type": "typeof settleClaims",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Finishes at once the transitions of an element's registry on some channels, for a layout that plans a flight (spec §3.9)."
         }
       ],
       "description": "The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package.",
@@ -4922,9 +5006,17 @@
           "readonly": true,
           "default": null,
           "description": ""
+        },
+        {
+          "name": "frame",
+          "type": "Readonly<Record<string, number>>",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The fields of the value a finished play left inline: the channels of its kept frame."
         }
       ],
-      "description": "A claim that something other than the registry animates on an element: a legacy binding, which keeps writing its own\nanimations. `animations`, when given, returns the ones it runs now.",
+      "description": "A claim that something other than the registry animates on an element: a legacy binding, which keeps writing its own\nanimations. `animations`, when given, returns the ones it runs now. `frame`, when given, is the value its play left inline when it\nended: a kept frame of level 2, held as data (spec §5.2).",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -4935,7 +5027,7 @@
       "id": "api-externalClaimsOf",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "externalClaimsOf",
       "source": "packages/motion/src/claim-bridge.ts",
@@ -6327,6 +6419,59 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/layout",
+      "tier": "advanced"
+    },
+    "api-LegacyPlay": {
+      "id": "api-LegacyPlay",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "LegacyPlay",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface LegacyPlay"
+      ],
+      "members": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The name of the motion, which the development reports give; undefined for an inline spec."
+        },
+        {
+          "name": "handle",
+          "type": "MotionHandle",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The play: its claim ends when it does, and a play that finishes leaves `end` as a kept frame, until the claim is ended."
+        },
+        {
+          "name": "end",
+          "type": "VisualFrame",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The frame the play ends on: the fields of it that are not at rest stay inline, as the kept frame of its claim (spec §5.2)."
+        },
+        {
+          "name": "animations",
+          "type": "() => readonly Animation[]",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The animations the binding runs now, when it gives them."
+        }
+      ],
+      "description": "What a legacy play gives its claim (spec §5.1, §5.2): the name of its motion, the play, the value it ends on, and the animations it runs.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-LegacySpec": {
@@ -8675,7 +8820,7 @@
       "id": "api-onExternalClaims",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/engine"
       ],
       "name": "onExternalClaims",
       "source": "packages/motion/src/claim-bridge.ts",
@@ -10757,6 +10902,45 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-registerSettler": {
+      "id": "api-registerSettler",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "registerSettler",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "function",
+      "signatures": [
+        "registerSettler(element: Element, settle: (channels: Iterable<Channel>) => void): () => void"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        },
+        {
+          "name": "settle",
+          "type": "(channels: Iterable<Channel>) => void",
+          "optional": false,
+          "default": null,
+          "description": "Finishes at once the transitions of the registry on the channels."
+        }
+      ],
+      "returns": {
+        "type": "() => void",
+        "description": "The function that unregisters it."
+      },
+      "description": "Registers how the registry of an element finishes its transitions on some channels (spec §3.9): the layout reaches the registry\nthrough `settleClaims`, and imports none of it.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-releaseFrame": {
       "id": "api-releaseFrame",
       "package": "@udixio/motion",
@@ -12508,6 +12692,45 @@
         "description": ""
       },
       "description": "Replaces the state tween: the function every state's transition goes through. `undefined` restores the registry's own path, which\nplays a state with WAAPI.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-settleClaims": {
+      "id": "api-settleClaims",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "settleClaims",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "function",
+      "signatures": [
+        "settleClaims(element: Element, channels: Iterable<Channel>): void"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        },
+        {
+          "name": "channels",
+          "type": "Iterable<Channel>",
+          "optional": false,
+          "default": null,
+          "description": "The channels to settle."
+        }
+      ],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Finishes at once the transitions that the registry of an element holds on the channels, so that the rest a layout measures next is\nwhere the state is going (spec §3.9). Does nothing for an element that has no registry.",
       "tags": {},
       "examples": [],
       "group": "model",
