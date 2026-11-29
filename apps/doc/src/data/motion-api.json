@@ -24,6 +24,7 @@
         "Channel",
         "ClaimEntry",
         "claimExternally",
+        "ClaimListeners",
         "ClaimRegistry",
         "ClaimSource",
         "ClaimView",
@@ -1140,6 +1141,7 @@
           "symbols": [
             "api-CLAIM_LEVELS",
             "api-ClaimSource",
+            "api-ClaimListeners",
             "api-ClaimView",
             "api-ClaimEntry",
             "api-ClaimRegistry",
@@ -2304,7 +2306,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Plays a motion now, as an event of level 8. Not implemented yet: it throws until the manual play of step 3/8 implements it."
+          "description": "Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does."
         },
         {
           "name": "binding",
@@ -2969,6 +2971,43 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-ClaimListeners": {
+      "id": "api-ClaimListeners",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ClaimListeners",
+      "source": "packages/motion/src/claims.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ClaimListeners"
+      ],
+      "members": [
+        {
+          "name": "onStart",
+          "type": "() => void",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Called when the claim starts: after what it replaces has settled, and before its own outcome is told."
+        },
+        {
+          "name": "onSettle",
+          "type": "SettleListener",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Called with how the claim settled."
+        }
+      ],
+      "description": "What the caller of a claim is told about it: `onStart` when the claim starts, and `onSettle` with how it settled. The registry never\ncalls them while it works: it queues them, and calls them, in order, before the call that queued them returns.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-ClaimRegistry": {
       "id": "api-ClaimRegistry",
       "package": "@udixio/motion",
@@ -2984,7 +3023,7 @@
       "members": [
         {
           "name": "hold",
-          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], plan: TimingPlan, options?: { atOnce?: Iterable<Channel> }) => HeldClaim",
+          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], plan: TimingPlan, options?: ClaimListeners & { readonly atOnce?: Iterable<Channel> }) => HeldClaim",
           "optional": false,
           "readonly": false,
           "default": null,
@@ -2992,11 +3031,11 @@
         },
         {
           "name": "play",
-          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], plan: TimingPlan, atEnd: 'release' | 'keep' | 'hold') => PlayedClaim",
+          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], plan: TimingPlan, atEnd: 'release' | 'keep' | 'hold', options?: ClaimListeners) => PlayedClaim",
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Event contract: play the frames, then end as `atEnd` says (`'hold'` is the exit of a presence)."
+          "description": "Event contract: play the frames, then end as `atEnd` says (`'hold'` is the exit of a presence). No frame plays nothing: the play\nstarts and finishes in the call that makes it."
         },
         {
           "name": "drive",
@@ -3782,14 +3821,22 @@
       "source": "packages/motion/src/compose.ts",
       "kind": "function",
       "signatures": [
-        "deferredHandle(): { handle: MotionHandle; readonly cancelled: boolean; resolve(real: MotionHandle): void }"
+        "deferredHandle(onCancel?: () => void): { handle: MotionHandle; readonly cancelled: boolean; resolve(real: MotionHandle): void }"
       ],
-      "params": [],
+      "params": [
+        {
+          "name": "onCancel",
+          "type": "() => void",
+          "optional": true,
+          "default": null,
+          "description": "Called when the handle is cancelled before its real handle arrives."
+        }
+      ],
       "returns": {
         "type": "{ handle: MotionHandle; readonly cancelled: boolean; resolve(real: MotionHandle): void }",
-        "description": ""
+        "description": "The handle, whether it was cancelled, and the function that gives it its real handle."
       },
-      "description": "A handle that exists before its animation: commands wait for the real handle, except cancel.\n`cancelled` tells whether the handle was cancelled before its real handle arrived.",
+      "description": "A handle that exists before its animation: commands wait for the real handle, except cancel.\n`cancelled` tells whether the handle was cancelled before its real handle arrived, and `onCancel` is called at that moment.",
       "tags": {},
       "examples": [],
       "group": "play",
@@ -5583,11 +5630,11 @@
         },
         {
           "name": "release",
-          "type": "(options?: { atOnce?: Iterable<Channel> }) => MotionHandle",
+          "type": "(options?: ClaimListeners & { readonly atOnce?: Iterable<Channel> }) => MotionHandle",
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Stops holding: hands the channels back, and returns the handle of the return. `atOnce` names the channels that change with no\ntransition; until step 4/8 it is all or nothing per property."
+          "description": "Stops holding: hands the channels back, and returns the handle of the return. `atOnce` names the channels that change with no\ntransition; until step 4/8 it is all or nothing per property. The return's `onStart` is queued now, and its `onSettle` tells how it\nended: `'cancelled'` when something replaces it first."
         }
       ],
       "description": "A state held on an element.",
@@ -10030,7 +10077,7 @@
         "type": "ReducedPlan",
         "description": ""
       },
-      "description": "What a motion shows under a reduced cause, for one phase and one contract. `fade` is `end` under `disabled` and\n`zero-scale`, and `none` under a driver; `start` is `none` under a state. Under a state, `fade` animates the opacity\nof the held frame and sets the rest, in both phases; under an event, only opacity animates, and an exit keeps the rest.\nOn a state's exit the frames returned are read for their keys only, not their values: the registry hands back what it holds.",
+      "description": "What a motion shows under a reduced cause, for one phase and one contract. `fade` is `end` under `disabled` and\n`zero-scale`, and `none` under a driver; `start` is `none` under a state. Under a state, `fade` animates the opacity\nof the held frame and sets the rest, in both phases; under an event, only opacity animates, and an exit keeps the rest.\nAn event's fade is the opacity the motion names, or, when it names none, the fade the form adds: on an enter, one keyframe at\n`offset: 0` (from 0 to the element's own opacity, its end left out); on an exit, one keyframe at `offset: 1` (from the element's\nopacity to 0). On a state's exit the frames returned are read for their keys only, not their values: the registry hands back what it holds.",
       "tags": {},
       "examples": [],
       "group": "policy",

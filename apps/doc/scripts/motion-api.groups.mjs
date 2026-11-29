@@ -547,6 +547,7 @@ export const GROUPS = [
         symbols: {
           CLAIM_LEVELS: null,
           ClaimSource: null,
+          ClaimListeners: null,
           ClaimView: null,
           ClaimEntry: null,
           ClaimRegistry: null,
