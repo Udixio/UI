@@ -4,6 +4,7 @@ import dts from 'vite-plugin-dts';
 import * as path from 'path';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { playwright } from '@vitest/browser-playwright';
+import { configDefaults } from 'vitest/config';
 import type { Page, Route } from 'playwright';
 import type { BrowserCommand } from 'vitest/node';
 
@@ -46,6 +47,13 @@ function keepOwnOutput(development: boolean) {
     },
   };
 }
+
+/**
+ * The browser specs whose tests hold a pointer capture with the real mouse. Firefox keeps the capture of a pointer for the whole
+ * browser, so while one page holds it, the mouse events Playwright sends to the other pages of the run reach none of them: those specs
+ * run in their own group, after the others, each engine with no other page moving the mouse.
+ */
+const POINTER_CAPTURE_SPECS = ['src/gesture-binding.browser.spec.ts'];
 
 /** The routes that fail the loads of a module in the browser specs, by pattern: see src/test-utils/module-loads.ts. */
 interface WatchedLoads {
@@ -188,7 +196,21 @@ export default defineConfig(({ mode }) => {
               enabled: true,
               provider: playwright(),
               headless: true,
-              instances: browsers.map((browser) => ({ browser })),
+              instances: browsers.flatMap((browser) => [
+                {
+                  browser,
+                  exclude: [
+                    ...configDefaults.exclude,
+                    ...POINTER_CAPTURE_SPECS,
+                  ],
+                },
+                {
+                  browser,
+                  name: `browser (${browser}, pointer capture)`,
+                  include: POINTER_CAPTURE_SPECS,
+                  sequence: { groupOrder: 1 },
+                },
+              ]),
               commands: moduleLoadCommands(),
             },
           },
