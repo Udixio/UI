@@ -71,6 +71,10 @@ defineMotion('co-reveal', {
   ],
 });
 defineMotion('co-fade', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
+// An entry that ends on an opacity it leaves inline under reduced motion: the value a later hover reads.
+defineMotion('co-dim', { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 0.5 }] });
+// A legacy emphasis that, under reduced motion, shows its last keyframe at once: the value it leaves inline is not neutral.
+defineMotion('co-pop', { verb: 'emphasize', keyframes: [{ scale: 1 }, { scale: 1.1 }] });
 
 let root: HTMLElement;
 let reports: string[];
@@ -334,6 +338,25 @@ describe('a legacy binding and a new trigger on one element (spec §5)', () => {
     expect(await until(() => Math.abs(xOf(el) - 8) < 0.01)).toBe(true);
     // The hover moves x and leaves the scale where the entry left it.
     expect(Math.abs(scaleOf(el) - 1.1)).toBeLessThan(0.005);
+  });
+
+  it('X5 under reduced motion: a legacy entry ends on the value it leaves inline; the registry lists nothing, and a later hover reads it', async () => {
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    try {
+      const el = element();
+      const entry = legacy(motion(el, 'co-dim'));
+      await entry.handle!.finished;
+      // The fade of the reduced form ends on the opacity the motion names: not neutral, so it stays inline.
+      expect(el.style.opacity).toBe('0.5');
+      expect(claimsOf(el).claims()).toEqual([]);
+      attached(attach(el, { hover: 'co-right' }));
+      await userEvent.hover(el);
+      expect(await until(() => Math.abs(xOf(el) - 8) < 0.01)).toBe(true);
+      expect(Math.abs(opacityOf(el) - 0.5)).toBeLessThan(0.005);
+      expect(el.style.opacity).toBe('0.5');
+    } finally {
+      delete document.documentElement.dataset.motionPolicy;
+    }
   });
 
   it('a legacy disappear shown again leaves no stale value: a hover on { x: 8 } keeps y at rest', async () => {
