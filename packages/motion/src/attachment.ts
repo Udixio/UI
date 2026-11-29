@@ -26,7 +26,7 @@ import { dispatchMotionEnd, dispatchMotionStart } from './events.js';
 import { elementLabel, motionBox } from './box.js';
 import { composeHandles, deferredHandle } from './compose.js';
 import { bindings } from './kind-bindings.js';
-import type { InertHold } from './presence-state.js';
+import { presencePhaseOf, type InertHold } from './presence-state.js';
 import { reportNoBox, reportReserved } from './ignored-report.js';
 import {
   channelsOf,
@@ -83,6 +83,9 @@ const holders = new WeakMap<Element, Map<string, object>>();
 
 /** The reports already made, by element, so that each is made once per element. */
 const reports = new WeakMap<Element, Set<string>>();
+
+/** The rechecks of the state bindings on each element: each claims its state again when the presence of the element enters. */
+const stateRechecks = new WeakMap<Element, Set<() => void>>();
 
 /** The readings of the motions defined by name, by mode: one reading, so one frames array, per motion and mode. */
 const namedReadings = new Map<string, MotionReading | UnreadMotion>();
@@ -1178,6 +1181,35 @@ function bindEvent(
   };
 }
 
+/**
+ * Keeps a state's recheck on its element, until the function it returns is called.
+ * @param element - The element the state is on.
+ * @param recheck - What the state does when the presence of the element enters.
+ * @returns The function that stops keeping the recheck.
+ */
+function keepRecheck(element: Element, recheck: () => void): () => void {
+  let rechecks = stateRechecks.get(element);
+  if (rechecks === undefined) {
+    rechecks = new Set();
+    stateRechecks.set(element, rechecks);
+  }
+  const kept = rechecks;
+  kept.add(recheck);
+  return () => {
+    kept.delete(recheck);
+  };
+}
+
+/**
+ * Evaluates again the states of an element whose presence enters: a state set while the element was leaving, and still set, claims
+ * now, under the entry (spec §3.5). The presence trigger calls it once the element is no longer leaving.
+ * @param element - The element whose presence enters.
+ */
+export function recheckStates(element: Element): void {
+  const rechecks = stateRechecks.get(element);
+  if (rechecks !== undefined) for (const recheck of [...rechecks]) recheck();
+}
+
 /** The level of a state trigger by its name: `hover` and `press` keep their own levels; every other state has the level of the states. */
 function stateLevelOf(name: string): number {
   return name === 'hover' || name === 'press'
@@ -1249,6 +1281,7 @@ function once(stop: () => void): () => void {
 /**
  * A state trigger: while it is active the motion holds its last keyframe, at its level (spec §3.2). Under a reduced cause it shows its
  * reduced form at once (spec §3.8), and its events are sent in the call all the same. Released while active, it returns to what is under it.
+ * While the element is leaving (spec §3.5) it is remembered and claims nothing: it claims when the presence enters.
  */
 function bindState(
   name: string,
@@ -1321,17 +1354,28 @@ function bindState(
         : (showOf(current.element, reading, cause, 'state')?.atOnce ?? []);
     handle = hold.release({ ...events, atOnce });
   };
+  /** Whether the element is leaving: a state set now is remembered and claims nothing, until the presence enters (spec §3.5). */
+  const leaving = (): boolean => presencePhaseOf(current.element) === 'exit';
+  /** Claims a state that is still set when the presence of its element enters: the entry covers it, and it arrives once the entry ends. */
+  const recheck = (): void => {
+    if (!active || shown !== undefined || leaving()) return;
+    const reading = current.motion;
+    if (reading !== undefined) start(reading);
+  };
   const stop = trigger.watch(
     first.element,
     (next) => {
       if (next === active) return;
       active = next;
       if (!next) return leave();
+      // Set during an exit, the state is remembered: `recheck` claims it when the presence enters.
+      if (leaving()) return;
       const reading = current.motion;
       if (reading !== undefined) start(reading);
     },
     options,
   );
+  const unkeep = keepRecheck(first.element, recheck);
   // The policy turning reduced finishes the transitions of the state at once; its hold stays (spec §3.8).
   const stopWatchingPolicy = once(
     first.onReducedChange(() => {
@@ -1341,6 +1385,7 @@ function bindState(
   );
   const dispose = (): void => {
     stop();
+    unkeep();
     stopWatchingPolicy();
     active = false;
     handle?.cancel();
@@ -1363,6 +1408,7 @@ function bindState(
     },
     release() {
       stop();
+      unkeep();
       stopWatchingPolicy();
       if (!active) return;
       active = false;

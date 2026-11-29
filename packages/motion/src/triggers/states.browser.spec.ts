@@ -13,6 +13,7 @@ import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
 
 defineMotion('st-lift', { keyframes: { scale: 1.04 } });
 defineMotion('st-dip', { keyframes: { scale: 0.96 } });
+defineMotion('st-grow', { keyframes: [{ scale: 0.5 }, { scale: 1 }] });
 defineMotion('st-slide', {
   keyframes: [
     { opacity: 0, y: 24 },
@@ -509,6 +510,40 @@ describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', (
     expect(el.getAnimations()).toHaveLength(before);
     expect(scaleOf(el)).toBeCloseTo(1, 3);
     expect(await leaving).toBe('finished');
+  });
+
+  it('P8: a pointer that stayed over the card lifts it at the next entry, with no second pointerenter', async () => {
+    const el = element();
+    const presence = attached(
+      attach(el, { presence: 'st-grow', hover: 'st-lift' }),
+    );
+    expect(await bound(el, 'hover')).toBe(true);
+    await presence.setPresent(true);
+    const leaving = presence.setPresent(false);
+    let enters = 0;
+    el.addEventListener('pointerenter', () => {
+      enters += 1;
+    });
+    // The pointer reaches the card while it leaves: it is inert, so the enter is made by hand, as above.
+    el.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    expect(await leaving).toBe('finished');
+    expect(scaleOf(el)).toBeCloseTo(0.5, 2);
+    const log = eventsOf(el);
+    expect(await presence.setPresent(true)).toBe('finished');
+    expect(await until(() => idle(el) && near(scaleOf(el), 1.04))).toBe(true);
+    expect(enters).toBe(1);
+    // Covered by the entry, the lift dispatches its events at once (spec §3.4), and reaches its frame once the entry has ended.
+    expect(log).toEqual([
+      ['motion-start', 'presence', 'enter', undefined],
+      ['motion-start', 'hover', 'enter', undefined],
+      ['motion-end', 'hover', 'enter', 'cancelled'],
+      ['motion-end', 'presence', 'enter', 'finished'],
+    ]);
   });
 
   it('O1: detach during a hold and during a return leaves nothing inline, no animation, and no listener', async () => {
