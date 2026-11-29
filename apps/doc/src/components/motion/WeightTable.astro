@@ -15,6 +15,12 @@ const LOADS: Record<EntryLoad, string> = {
   import: 'When imported',
 };
 const labelOf = (slug: string) => MOTION_NEEDS.find((need) => need.slug === slug);
+/** The pages an entry links to: its needs that name a page of the navigation. A need without one is left out, separator and all. */
+const pagesOf = (slugs: readonly string[]) =>
+  slugs.flatMap((slug) => {
+    const need = labelOf(slug);
+    return need ? [need] : [];
+  });
 const pathOf = (path: string) => path.replace('@udixio/motion', '') || '@udixio/motion';
 const share = (bytes: number) => `${((bytes / heaviest) * 100).toFixed(2)}%`;
 /** The parts of a name, cut at its slashes: a line may break after a slash or a hyphen, never inside a part. */
@@ -42,15 +48,12 @@ const LIST = 'm-0 list-none p-0';
         <span class={KB}>{formatKb(entry.bytes)}<span class="sr-only"> gzipped, measured</span></span>
         <span class={META}>
           <span class="weight-load">{LOADS[entry.load]}</span>
-          {entry.needs.length > 0 && (
+          {pagesOf(entry.needs).length > 0 && (
             <>
               <span aria-hidden="true"> · </span>
-              {entry.needs.map((slug, index) => {
-                const need = labelOf(slug);
-                return need ? (
-                  <>{index > 0 && ', '}<DocLink class={LINK} href={need.href}>{need.label}</DocLink></>
-                ) : null;
-              })}
+              {pagesOf(entry.needs).map((need, index) => (
+                <>{index > 0 && ', '}<DocLink class={LINK} href={need.href}>{need.label}</DocLink></>
+              ))}
             </>
           )}
         </span>

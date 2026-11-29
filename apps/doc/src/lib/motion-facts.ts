@@ -115,7 +115,7 @@ export const MOTION_ENTRIES: MotionEntry[] = [
   entry('motion-css', '@udixio/motion/motion.css', 'import', ['tokens', 'per-breakpoint']),
   entry('policy', '@udixio/motion/policy', 'import', ['accessibility']),
   entry('active', '@udixio/motion/active', 'import'),
-  entry('manifest', '@udixio/motion/manifest', 'import', ['manifest']),
+  entry('manifest', '@udixio/motion/manifest', 'import', ['api']),
   entry('testing', '@udixio/motion/testing', 'import'),
   entry('css', '@udixio/motion/providers/css', 'import'),
   entry('waapi', '@udixio/motion/providers/waapi', 'import'),
