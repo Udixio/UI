@@ -90,7 +90,7 @@ export interface MotionControls {
    * plays: the first listed motion that is not a presence, else the presence.
    */
   getBinding: (kind?: MotionKind) => MotionBinding | undefined;
-  /** The binding of a trigger of the element (`presence`, `hover`, `press`, `scroll` or a defined one), once it is attached. */
+  /** The binding of a trigger of the element (`presence`, `hover`, `press`, `scroll` or a defined one), once its trigger is bound, which may be after its entry has loaded; undefined until then. */
   binding: (trigger: string) => Binding | undefined;
 }
 

@@ -651,6 +651,12 @@ binding.destroy();                         // gives back what the gesture set on
 In the frameworks: `useMotionGesture` (React), `[udxMotionGesture]` (Angular), with its `udxDragEnd`,
 `udxSwipe` and `udxReorder` outputs, and the `motionGesture` attachment (Svelte).
 
+The spring that steps a gesture is public: `stepSpring(state, target, dt, params)` advances a `SpringState` (`{ x, v }`, a position and a velocity) towards `target` by `dt` seconds, in place, with the damping and stiffness of a `SpringParams`. A spring keeps its velocity when its target moves. Both come from the gesture entry:
+
+```ts
+import { stepSpring, type SpringState } from '@udixio/motion/gesture';
+```
+
 ### Text
 
 A definition with `split` cuts the text of its element into pieces, and plays its keyframes on the pieces in a
@@ -1064,6 +1070,27 @@ the exit ends, and development logs a warning once per element. The adapters tak
 In HTML, `data-motion-restore-focus="<selector>"` is the same option: the selector is looked up in the document when the
 exit starts, and an invalid selector or a match inside the element gives no target.
 Focus outside the element is not moved, and the exit sets `inert` at once.
+
+### The new model (preview: HTML and React)
+
+`attach(element, triggers)` binds the triggers of one element and returns an `Attachment`, with `update()`, `setPresent()`, `play()`, `binding(trigger)` and `detach()`. `getBinding(element, trigger)` reads a binding back. The built-in triggers are `presence`, `hover`, `press` and `scroll`; `defineTrigger` adds others:
+
+| Trigger    | Contract | Level | Default reduced form |
+| ---------- | -------- | ----- | -------------------- |
+| `presence` | event    | 9     | `fade`               |
+| `hover`    | state    | 5     | `end`                |
+| `press`    | state    | 7     | `end`                |
+| `scroll`   | driver   | 3     | `none`               |
+
+A defined event is at level 8, a defined state at level 4 and a defined driver at level 3, with the default reduced forms `none`, `end` and `none`. A play that you start with `Attachment.play()` is an event of level 8. On each channel, the claim of the highest level is the one shown; at one level, the one that started later.
+
+A held state and a kept frame are animations that stay on the element: one per property, until the state stops, the frame is replaced or the element is detached. While a property is held, an inline style the page writes on it is not seen: change it with a motion, or let the state stop first. In Firefox, a rest that the stylesheet changes while a motion returns to it (a class, a breakpoint, a `:hover` rule) is followed two frames later than in the other browsers.
+
+While an element is moved by a layout, a state that changes moves with it, on the layout's spring; its own timing applies again once the move has ended.
+
+The engine loads at the first `attach`, or when the scanner meets a `data-motion-<trigger>` attribute. A legacy loop or scrub that started before the engine loaded is not arbitrated with the new triggers of its element until it starts again; import `@udixio/motion/engine` with the page to have them arbitrated from the start.
+
+HTML and React for now: Angular and Svelte follow with step 5 of 8. The model is recorded in `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md` of the repository.
 
 ### Turning motion off, or reducing it
 

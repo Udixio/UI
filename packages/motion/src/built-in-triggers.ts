@@ -11,3 +11,18 @@ export const BUILT_IN_TRIGGERS = [
 
 /** One of the built-in triggers of the markup. */
 export type BuiltInTrigger = (typeof BUILT_IN_TRIGGERS)[number];
+
+/**
+ * The level of each kind of claim on a channel (spec §3.4). On one channel the higher level is the one seen; at one level, the
+ * claim that started, or was attached, later.
+ */
+export const CLAIM_LEVELS = {
+  kept: 2,
+  driver: 3,
+  state: 4,
+  hover: 5,
+  focus: 6,
+  press: 7,
+  event: 8,
+  presence: 9,
+} as const;

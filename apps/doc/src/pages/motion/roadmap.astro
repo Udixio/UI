@@ -4,6 +4,7 @@ import MotionPage from '@/components/MotionPage.astro';
 import { MINIMUM_BROWSERS, VERIFIED_ENGINES, verifiedWith } from '@/lib/motion-facts';
 
 const families = [
+  ['Triggers (new model)', 'Preview', 'attach, with the presence, hover, press and scroll triggers and the triggers you define with defineTrigger. HTML and React for now.', '/motion/api'],
   ['Presence', 'Delivered', 'appear and disappear, the hidden attribute, data-motion-presence, focus restoration, and the adapters.', '/motion/presence'],
   ['Emphasis', 'Delivered', 'emphasize, replayed on each change of data-motion-state or by play().', '/motion/emphasis'],
   ['Layout, lists and shared elements', 'Delivered', 'The layout verb, the reflow preset, cascades with stagger and exit, and shared keys.', '/motion/layout'],
@@ -26,7 +27,7 @@ const engines = VERIFIED_ENGINES.map(({ name, version }) => `${name} ${version}`
 ---
 {/* Out of the side panel (motion-nav.ts), the search index and the sitemap: reached by its URL only. */}
 <MotionPage slug="roadmap" title="Motion roadmap" description="Current status of the motion families and of the browsers they run on." noindex>
-  <p>This page gives the status of each motion family. Each family has its own page, where you read what it covers. The limits of a family are on its page, and the limits of the whole package are on the <DocLink href="/motion/limits">Limits</DocLink> page. "Delivered" means that the family's API is in the package, and that its limits are stated.</p>
+  <p>This page gives the status of each motion family. Each family has its own page, where you read what it covers. The limits of a family are on its page, and the limits of the whole package are on the <DocLink href="/motion/limits">Limits</DocLink> page. "Delivered" means that the family's API is in the package, and that its limits are stated. "Preview" means that the API is in the package for HTML and React only: Angular and Svelte follow with step 5 of 8.</p>
   <div class="overflow-x-auto">
     <table>
       <thead><tr><th>Family</th><th>Status</th><th>What it covers</th><th>Page</th></tr></thead>

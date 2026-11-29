@@ -1,5 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import {
+  BUILT_IN_TRIGGERS,
+  CLAIM_LEVELS,
+} from './built-in-triggers.js';
+import { BUILT_IN_FACTS } from './trigger.js';
+import { SPATIAL_PROPERTIES } from './keyframes.js';
 import { motionManifest, timingIssues, validateMotionDocument } from './manifest.js';
 
 const valid = (verb = 'appear') => ({
@@ -374,5 +380,35 @@ describe('timingIssues', () => {
     expect(timingIssues(3, ['spring', 'curve'])).toEqual([{ path: '', code: 'type' }]);
     expect(timingIssues({ duration: 300 }, ['curve'])).toEqual([{ path: '/easing', code: 'required' }]);
     expect(timingIssues({ ...curve, delay: 2 }, ['curve'])).toEqual([{ path: '/delay', code: 'unknown_field' }]);
+  });
+});
+
+describe('the manifest of the new model', () => {
+  const json = JSON.parse(
+    readFileSync(new URL('../motion-manifest.json', import.meta.url), 'utf8'),
+  );
+
+  it('keeps version 1 and lists the built-in triggers with their facts', () => {
+    expect(json.version).toBe(1);
+    expect(json.triggers.map(({ name }: { name: string }) => name)).toEqual([
+      ...BUILT_IN_TRIGGERS,
+    ]);
+    for (const trigger of json.triggers) {
+      expect(trigger).toEqual({
+        name: trigger.name,
+        contract: BUILT_IN_FACTS[trigger.name].contract,
+        level: BUILT_IN_FACTS[trigger.name].level,
+        options: [...BUILT_IN_FACTS[trigger.name].options],
+        reduced: BUILT_IN_FACTS[trigger.name].reduced,
+      });
+    }
+  });
+
+  it('lists the claim levels', () => {
+    expect(json.claimLevels).toEqual({ ...CLAIM_LEVELS });
+  });
+
+  it('lists the spatial properties', () => {
+    expect(json.spatialProperties).toEqual([...SPATIAL_PROPERTIES]);
   });
 });

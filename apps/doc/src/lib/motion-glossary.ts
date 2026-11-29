@@ -36,7 +36,14 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'at-rest',
     aliases: ['rest', 'resting'],
     definition:
-      'The state of an element once its motion has ended. Each field that ends at its neutral value (`opacity` 1, `x` and `y` 0, `scale` 1, `rotate` 0) leaves the inline style, so your stylesheet and classes such as `hover:scale-105` apply again.',
+      'The state of an element once its motion has ended. Each field that ends at its neutral value (`opacity` 1, `x` and `y` 0, `scale` 1, `rotate` 0) leaves the inline style, so your stylesheet and classes such as `hover:scale-105` apply again. In the new model, the rest of a field is the value the stylesheet gives it when no claim holds it, and a kept frame takes its place while it is kept.',
+  },
+  {
+    term: 'attach',
+    slug: 'attach',
+    aliases: ['attaches', 'attached', 'attaching'],
+    definition:
+      'The call that binds the triggers of an element: `attach(element, triggers)` returns an `Attachment`, whose `update()`, `setPresent()`, `play()` and `detach()` act on them. Before the engine has loaded, the attachment waits for it and binds then. HTML and React for now.',
   },
   {
     term: 'backend',
@@ -51,7 +58,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'binding',
     aliases: ['bindings', 'bound', 'bind'],
     definition:
-      'The link between one element and one motion, made when you attach the motion. It knows the kind, the verb and the presence of the element, and the handle of its last play. It replays, pauses, shows or hides the element, and `destroy()` removes the motion and the inline styles it wrote. `motion()` returns it, and `getMotion(element, kind)` finds it.',
+      'The link between one element and one motion, made when you attach the motion. It knows the kind, the verb and the presence of the element, and the handle of its last play. It replays, pauses, shows or hides the element, and `destroy()` removes the motion and the inline styles it wrote. `motion()` returns it, and `getMotion(element, kind)` finds it. In the new model, `attachment.binding(trigger)` is `undefined` until that trigger is bound, which may be after its entry has loaded.',
     see: { label: 'API', href: '/motion/api' },
   },
   {
@@ -67,7 +74,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'channel',
     aliases: ['channels'],
     definition:
-      'One of the two numbers of a pointer value defined with `axis: \'both\'`. The value writes one channel per axis, `--udx-motion-value-<name>-x` and `--udx-motion-value-<name>-y`, each on its own spring.',
+      'One of the two numbers of a pointer value defined with `axis: \'both\'`. The value writes one channel per axis, `--udx-motion-value-<name>-x` and `--udx-motion-value-<name>-y`, each on its own spring. In the registry, a channel is a property that a claim writes (`opacity`, `x`, `scale`): on one channel the claim of the higher level is the one shown.',
     see: { label: 'Values', href: '/motion/values' },
   },
   {
@@ -87,6 +94,13 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     see: { label: 'Troubleshooting', href: '/motion/troubleshooting#development-checks' },
   },
   {
+    term: 'driver contract',
+    slug: 'driver-contract',
+    aliases: ['driver contracts', 'driver trigger', 'driver triggers'],
+    definition:
+      'The contract of a trigger that drives a motion with a progress from 0 to 1: its watcher calls `set(progress)` as its source moves, and the motion follows it. A driver may give a native timeline, which the browser runs where it has one: `scroll`, the built-in driver, level 3, uses it there and measures the scroll in JavaScript elsewhere.',
+  },
+  {
     term: 'emphasis',
     slug: 'emphasis',
     aliases: ['emphases', 'emphasize'],
@@ -101,6 +115,20 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     definition:
       'The two halves of a presence. The entry plays when the element is shown or inserted. The exit plays when it is hidden or removed: the element stays on the page, `inert`, until the exit has ended. In this documentation, an entry is always the entry of a presence: the path you import a part of the package from is its import path.',
     see: { label: 'Presence', href: '/motion/presence' },
+  },
+  {
+    term: 'event contract',
+    slug: 'event-contract',
+    aliases: ['event contracts', 'event trigger', 'event triggers'],
+    definition:
+      'The contract of a trigger that plays a motion once per occurrence: its watcher calls `fire()`, and the motion plays from its first keyframe. The presence is one, with two slots, `enter` and `exit`, and so is a play that you start with `Attachment.play()`. A defined event is at level 8 of the claims, the presence at level 9.',
+  },
+  {
+    term: 'frame',
+    slug: 'frame',
+    aliases: ['frames'],
+    definition:
+      'The visual state that the registry paints on an element at one moment: the fields of one keyframe, the last keyframe of a held state, or a kept frame. A motion goes through its frames in the order of its keyframes. A held state and a kept frame are animations that stay on the element: one per property, until the state stops, the frame is replaced or the element is detached. While a property is held, an inline style the page writes on it is not seen: change it with a motion, or let the state stop first. In Firefox, a rest that the stylesheet changes while a motion returns to it (a class, a breakpoint, a `:hover` rule) is followed two frames later than in the other browsers.',
   },
   {
     term: 'gesture',
@@ -134,9 +162,16 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
       'What a motion does when it is triggered again while it still plays. With `restart`, it plays again from its first keyframe. With `carry`, it goes on from where the element is. Emphasis and layout motions take the option.',
   },
   {
+    term: 'kept frame',
+    slug: 'kept-frame',
+    aliases: ['kept frames', 'kept'],
+    definition:
+      'The frame that a state or a driver leaves on an element when it stops: the value the element shows is kept as an animation of its own, instead of going back to rest at once. A held state and a kept frame are animations that stay on the element: one per property, until the state stops, the frame is replaced or the element is detached. A kept frame survives a release, is replaced by a new keep on the same channel, and is removed by `detach()`.',
+  },
+  {
     term: 'keyframes',
     slug: 'keyframes',
-    aliases: ['keyframe', 'field', 'fields', 'frame', 'frames'],
+    aliases: ['keyframe', 'field', 'fields'],
     definition:
       'The visual states a motion goes through, from the first to the last. Each keyframe sets fields: `opacity`, `x`, `y`, `scale`, `scaleX`, `scaleY` and `rotate`, plus `draw` and `along` for SVG. A layout motion has none. For any other CSS property, use `animateStyle`.',
     see: { label: 'Presets', href: '/motion/presets' },
@@ -162,6 +197,13 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     aliases: ['motions'],
     definition:
       'A named description of how an element moves: a verb, keyframes and options such as a timing. You define it once and attach it to as many elements as you need.',
+  },
+  {
+    term: 'phase',
+    slug: 'phase',
+    aliases: ['phases'],
+    definition:
+      'The state of an element in a presence, written as `data-motion-phase`: `enter` while its entry plays, `rest` once the entry has ended, and `exit` from the start of its exit. The old mark, `data-motion-presence`, is left as it is, and a presence bound by a legacy binding keeps writing it with its old values.',
   },
   {
     term: 'policy',
@@ -280,6 +322,13 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     see: { label: 'Lists', href: '/motion/lists' },
   },
   {
+    term: 'state contract',
+    slug: 'state-contract',
+    aliases: ['state contracts', 'state trigger', 'state triggers'],
+    definition:
+      'The contract of a trigger that holds a motion for as long as a state is active: its watcher calls `set(true)` when the state begins and `set(false)` when it ends, and the motion end is held on the element until then. `hover` is one, at level 5, and `press` another, at level 7; a defined state is at level 4.',
+  },
+  {
     term: 'target',
     slug: 'target',
     aliases: ['targets'],
@@ -300,7 +349,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'trigger',
     aliases: ['triggers', 'triggered'],
     definition:
-      'What makes a bound motion play. A presence plays when the element is shown or hidden; an emphasis, when its state changes or you call `play()`; a reveal, when the element enters the view; a scrub, as the page scrolls; a layout, when the layout around the element changes. A loop starts as soon as it is bound. A new state value, or `play()`, plays the first listed motion that is not a presence: it replays an emphasis or a reveal, moves a layout, resumes a loop.',
+      'What makes a bound motion play. A presence plays when the element is shown or hidden; an emphasis, when its state changes or you call `play()`; a reveal, when the element enters the view; a scrub, as the page scrolls; a layout, when the layout around the element changes. A loop starts as soon as it is bound. A new state value, or `play()`, plays the first listed motion that is not a presence: it replays an emphasis or a reveal, moves a layout, resumes a loop. The built-in triggers of the markup are `presence`, `hover`, `press` and `scroll`; each has a contract (an event, a state or a driver), and so does a trigger you define with `defineTrigger`.',
   },
   {
     term: 'value',

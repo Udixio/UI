@@ -31,3 +31,20 @@ test('the main entry lists what src/index.ts exports', async () => {
     assert.ok(main.exports.includes(name), `the main entry does not list ${name}`);
   }
 });
+
+test('the triggers group lists attach, defineTrigger, getBinding, claimsOf, presenceTrigger', async () => {
+  const document = JSON.parse((await generateMotionApi()).json);
+  for (const name of [
+    'attach',
+    'defineTrigger',
+    'getBinding',
+    'claimsOf',
+    'presenceTrigger',
+  ]) {
+    assert.equal(
+      document.symbols[`api-${name}`]?.group,
+      'triggers',
+      `${name} is in the triggers group`,
+    );
+  }
+});

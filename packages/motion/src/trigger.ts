@@ -1,5 +1,9 @@
 import type { MotionElement } from './contract.js';
-import { BUILT_IN_TRIGGERS, type BuiltInTrigger } from './built-in-triggers.js';
+import {
+  BUILT_IN_TRIGGERS,
+  CLAIM_LEVELS,
+  type BuiltInTrigger,
+} from './built-in-triggers.js';
 import { NAME_PATTERN } from './manifest.js';
 import type { ReducedForm } from './reduced-form.js';
 
@@ -84,35 +88,35 @@ export const BUILT_IN_FACTS: Readonly<
 > = {
   presence: {
     contract: 'event',
-    level: 9,
+    level: CLAIM_LEVELS.presence,
     options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus'],
     reduced: 'fade',
     module: 'core',
   },
   hover: {
     contract: 'state',
-    level: 5,
+    level: CLAIM_LEVELS.hover,
     options: [],
     reduced: 'end',
     module: 'states',
   },
   press: {
     contract: 'state',
-    level: 7,
+    level: CLAIM_LEVELS.press,
     options: [],
     reduced: 'end',
     module: 'states',
   },
   scroll: {
     contract: 'driver',
-    level: 3,
+    level: CLAIM_LEVELS.driver,
     options: ['track', 'container', 'range', 'axis'],
     reduced: 'none',
     module: 'drivers',
   },
   manual: {
     contract: 'event',
-    level: 8,
+    level: CLAIM_LEVELS.event,
     options: ['atEnd'],
     reduced: 'end',
     module: 'core',
@@ -123,9 +127,9 @@ export const BUILT_IN_FACTS: Readonly<
 export const DEFINED_TRIGGER_FACTS: Readonly<
   Record<Trigger['contract'], { level: number; reduced: ReducedForm }>
 > = {
-  event: { level: 8, reduced: 'none' },
-  state: { level: 4, reduced: 'end' },
-  driver: { level: 3, reduced: 'none' },
+  event: { level: CLAIM_LEVELS.event, reduced: 'none' },
+  state: { level: CLAIM_LEVELS.state, reduced: 'end' },
+  driver: { level: CLAIM_LEVELS.driver, reduced: 'none' },
 };
 
 /** The built-in trigger names of the model: those of the markup, which `BUILT_IN_TRIGGERS` lists, then the others the model reserves, `manual` among them. All are reserved. */

@@ -782,6 +782,151 @@
       ]
     },
     {
+      "id": "triggers",
+      "title": "Triggers and attach (new model: HTML and React)",
+      "intro": "Bind triggers to an element with attach(): a presence, a hover, a press, a scroll, or a trigger you define with defineTrigger. HTML and React for now.",
+      "sections": [
+        {
+          "title": null,
+          "symbols": [
+            "api-attach",
+            "api-Attached",
+            "api-AttachOptions",
+            "api-Attachment",
+            "api-AttachedView",
+            "api-attachmentsOf",
+            "api-ManualPlayOptions",
+            "api-Binding",
+            "api-getBinding",
+            "api-Live",
+            "api-Of",
+            "api-Triggers",
+            "api-TriggerBinding"
+          ]
+        },
+        {
+          "title": "Define a trigger",
+          "symbols": [
+            "api-defineTrigger",
+            "api-resolveTrigger",
+            "api-onTriggerDefined",
+            "api-definedTriggers",
+            "api-registerBuiltInTrigger",
+            "api-Trigger",
+            "api-EventTrigger",
+            "api-StateTrigger",
+            "api-DriverTrigger",
+            "api-TriggerRuntime",
+            "api-TriggerFacts",
+            "api-BUILT_IN_TRIGGERS",
+            "api-BuiltInTrigger",
+            "api-BUILT_IN_FACTS",
+            "api-BUILT_IN_OPTIONS",
+            "api-DEFINED_TRIGGER_FACTS",
+            "api-STARTING_TRIGGERS",
+            "api-LEGACY_ATTRIBUTES",
+            "api-RESERVED_TRIGGER_WORDS",
+            "api-RESERVED_TRIGGER_PREFIXES"
+          ]
+        },
+        {
+          "title": "Built-in triggers",
+          "symbols": [
+            "api-presenceTrigger",
+            "api-hoverTrigger",
+            "api-pressTrigger",
+            "api-PressOptions",
+            "api-PressStart",
+            "api-scrollTrigger",
+            "api-ScrollCommon",
+            "api-ScrollOptions",
+            "api-ViewRangeName",
+            "api-registerPresenceTrigger",
+            "api-PresenceRuntime",
+            "api-PresenceOptions",
+            "api-PresencePhase",
+            "api-presencePhaseOf",
+            "api-writePhase",
+            "api-holdInert",
+            "api-InertHold",
+            "api-OLD_PRESENCE_MARKS",
+            "api-restoreTargetOf"
+          ]
+        },
+        {
+          "title": "Scroll measure (@udixio/motion/drivers)",
+          "symbols": [
+            "api-ScrollAxis",
+            "api-ScrollOffset",
+            "api-ViewOffset",
+            "api-ViewGeometry",
+            "api-documentScrollPosition",
+            "api-documentScrollProgress",
+            "api-scrollerOf",
+            "api-scrollPositionOf",
+            "api-viewGeometry",
+            "api-viewProgress",
+            "api-parseScrollRange",
+            "api-parseViewRange",
+            "api-scrollRangeProgress",
+            "api-scrollRangeText",
+            "api-viewRangeText"
+          ]
+        },
+        {
+          "title": "HTML attributes (@udixio/motion/attributes)",
+          "symbols": [
+            "api-attributesModule",
+            "api-loadAttributes",
+            "api-AttributesApi",
+            "api-attributeNames",
+            "api-readTriggerAttributes",
+            "api-ReadOptions",
+            "api-TriggerLookup"
+          ]
+        },
+        {
+          "title": "Claims registry",
+          "symbols": [
+            "api-CLAIM_LEVELS",
+            "api-ClaimSource",
+            "api-ClaimListeners",
+            "api-ClaimView",
+            "api-ClaimEntry",
+            "api-ClaimRegistry",
+            "api-HeldClaim",
+            "api-PlayedClaim",
+            "api-DrivenClaim",
+            "api-claimsOf",
+            "api-compareClaims",
+            "api-HandBackAim",
+            "api-handBackAim",
+            "api-claimExternally",
+            "api-LegacyPlay",
+            "api-claimLegacy",
+            "api-ClaimingVerb",
+            "api-LEVEL_OF_VERB",
+            "api-settleClaims"
+          ]
+        },
+        {
+          "title": "Engine, states and drivers (entries)",
+          "symbols": [
+            "api-EngineApi",
+            "api-engineModule",
+            "api-attachedViewsOf",
+            "api-loadEngine",
+            "api-StatesApi",
+            "api-statesModule",
+            "api-loadStates",
+            "api-DriversApi",
+            "api-driversModule",
+            "api-loadDrivers"
+          ]
+        }
+      ]
+    },
+    {
       "id": "play",
       "title": "Play",
       "intro": "Animate any CSS property over a token, cascade a group, and the handles, runtime and providers that play the frames.",
@@ -1191,134 +1336,6 @@
             "api-waapiSupport",
             "api-DRIVER_TIMING",
             "api-EXIT_SPRING"
-          ]
-        },
-        {
-          "title": "Attach and triggers",
-          "symbols": [
-            "api-attach",
-            "api-Attached",
-            "api-Attachment",
-            "api-attachmentsOf",
-            "api-AttachedView",
-            "api-AttachOptions",
-            "api-ManualPlayOptions",
-            "api-Binding",
-            "api-getBinding",
-            "api-Trigger",
-            "api-Triggers",
-            "api-EventTrigger",
-            "api-StateTrigger",
-            "api-DriverTrigger",
-            "api-TriggerBinding",
-            "api-TriggerFacts",
-            "api-TriggerRuntime",
-            "api-Live",
-            "api-Of",
-            "api-defineTrigger",
-            "api-resolveTrigger",
-            "api-onTriggerDefined",
-            "api-definedTriggers",
-            "api-registerBuiltInTrigger",
-            "api-attributeNames",
-            "api-readTriggerAttributes",
-            "api-ReadOptions",
-            "api-TriggerLookup",
-            "api-BUILT_IN_TRIGGERS",
-            "api-BuiltInTrigger",
-            "api-BUILT_IN_FACTS",
-            "api-BUILT_IN_OPTIONS",
-            "api-DEFINED_TRIGGER_FACTS",
-            "api-STARTING_TRIGGERS",
-            "api-LEGACY_ATTRIBUTES",
-            "api-RESERVED_TRIGGER_WORDS",
-            "api-RESERVED_TRIGGER_PREFIXES",
-            "api-ScrollCommon",
-            "api-ScrollOptions",
-            "api-ViewRangeName"
-          ]
-        },
-        {
-          "title": "Presence state",
-          "symbols": [
-            "api-presenceTrigger",
-            "api-hoverTrigger",
-            "api-pressTrigger",
-            "api-PressOptions",
-            "api-scrollTrigger",
-            "api-registerPresenceTrigger",
-            "api-PresenceRuntime",
-            "api-PresenceOptions",
-            "api-PresencePhase",
-            "api-presencePhaseOf",
-            "api-writePhase",
-            "api-holdInert",
-            "api-InertHold",
-            "api-OLD_PRESENCE_MARKS",
-            "api-restoreTargetOf"
-          ]
-        },
-        {
-          "title": "Scroll measure",
-          "symbols": [
-            "api-ScrollAxis",
-            "api-ScrollOffset",
-            "api-ViewOffset",
-            "api-ViewGeometry",
-            "api-documentScrollPosition",
-            "api-documentScrollProgress",
-            "api-scrollerOf",
-            "api-scrollPositionOf",
-            "api-viewGeometry",
-            "api-viewProgress",
-            "api-parseScrollRange",
-            "api-parseViewRange",
-            "api-scrollRangeProgress",
-            "api-scrollRangeText",
-            "api-viewRangeText"
-          ]
-        },
-        {
-          "title": "Claims registry",
-          "symbols": [
-            "api-CLAIM_LEVELS",
-            "api-ClaimSource",
-            "api-ClaimListeners",
-            "api-ClaimView",
-            "api-ClaimEntry",
-            "api-ClaimRegistry",
-            "api-HeldClaim",
-            "api-PlayedClaim",
-            "api-DrivenClaim",
-            "api-claimsOf",
-            "api-compareClaims",
-            "api-HandBackAim",
-            "api-handBackAim",
-            "api-claimExternally",
-            "api-LegacyPlay",
-            "api-claimLegacy",
-            "api-ClaimingVerb",
-            "api-LEVEL_OF_VERB",
-            "api-settleClaims"
-          ]
-        },
-        {
-          "title": "Engine entry",
-          "symbols": [
-            "api-EngineApi",
-            "api-engineModule",
-            "api-attachedViewsOf",
-            "api-loadEngine",
-            "api-StatesApi",
-            "api-statesModule",
-            "api-loadStates",
-            "api-DriversApi",
-            "api-driversModule",
-            "api-loadDrivers",
-            "api-AttributesApi",
-            "api-attributesModule",
-            "api-loadAttributes",
-            "api-PressStart"
           ]
         },
         {
@@ -2403,7 +2420,7 @@
       "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the\nstates entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands\nbinds then, and until then the element is what the stylesheet makes it.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -2423,7 +2440,7 @@
       "description": "What an attachment is given: its triggers, and whether the element is present.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -2476,7 +2493,7 @@
       "description": "An attachment the engine has bound, as `attachedViewsOf` reports it: the attachment, its triggers, and the element that holds its claims.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -2508,7 +2525,7 @@
       "description": "The attachments the engine has bound on an element, in the order they were bound. Nothing is listed while the engine is not loaded,\nand nothing for an attachment whose box is marked none.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -2555,7 +2572,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "The binding of a trigger of this attachment, or undefined when it is not attached."
+          "description": "The binding of a trigger of this attachment, once its trigger is bound, which may be after its entry has loaded; undefined until then."
         },
         {
           "name": "detach",
@@ -2569,7 +2586,7 @@
       "description": "What `attach` returns: the handle of one element's triggers, which the caller updates and detaches.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -2601,7 +2618,7 @@
       "description": "The attachments of an element that are made and not detached, in the order they were made.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -2638,7 +2655,7 @@
       "description": "The options of an attachment.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -2670,7 +2687,7 @@
       "description": "The exact names of the attributes the markup gives the triggers: those of the built-in triggers and of their options, then, for each\ndefined trigger, its attribute and those of the options it declares. The scanner observes them once this entry has landed.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -2708,7 +2725,7 @@
       "description": "The functions of the attributes entry, as the entry provides them once it has evaluated in this copy of the package.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -2732,7 +2749,7 @@
       "description": "The functions that read the trigger attributes, once the attributes entry has evaluated in this copy of the package.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -2900,7 +2917,7 @@
       "description": "A binding of one trigger of an attachment: its contract, what played last, and whether it is active.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3092,7 +3109,7 @@
       "description": "The built-in triggers, `manual` included, with their contract, level, options and default reduced form.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3112,7 +3129,7 @@
       "description": "The built-in triggers and the options each takes in HTML: the suffixes after `data-motion-<trigger>-`.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3132,7 +3149,7 @@
       "description": "The built-in triggers that `data-motion-<name>` starts in the markup.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3153,7 +3170,7 @@
       "description": "One of the built-in triggers of the markup.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3256,7 +3273,7 @@
         "@udixio/motion/engine"
       ],
       "name": "CLAIM_LEVELS",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/built-in-triggers.ts",
       "kind": "constant",
       "signatures": [
         "const CLAIM_LEVELS: { readonly kept: 2; readonly driver: 3; readonly state: 4; readonly hover: 5; readonly focus: 6; readonly press: 7; readonly event: 8; readonly presence: 9; }"
@@ -3265,7 +3282,7 @@
       "description": "The level of each kind of claim on a channel (spec §3.4). On one channel the higher level is the one seen; at one level, the\nclaim that started, or was attached, later.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3310,7 +3327,7 @@
       "description": "What orders two claims on a channel: their level, their rank at that level (`ClaimSource.order`, or else the order they started\nin), and the sequence in which they started.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3363,7 +3380,7 @@
       "description": "Claims properties of an element for something that animates them outside the registry, until the returned release is called: the\nregistry of the element lists the claim and covers what is under it. The properties are CSS names, and each claims the whole property.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3383,7 +3400,7 @@
       "description": "The verbs that claim (spec §5.1). `layout` is not one of them: it claims nothing, so it has no level here.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3436,7 +3453,7 @@
       "description": "Claims the properties a legacy binding writes, at the level of its verb (spec §5.1), until its play ends. Nothing is kept when the\nplay ends: the value it leaves inline is the element's own style, which the registry reads when it needs a base (spec §5.2).",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3473,7 +3490,7 @@
       "description": "What the caller of a claim is told about it: `onStart` when the claim starts, and `onSettle` with how it settled. The registry never\ncalls them while it works: it queues them, and calls them, in order, before the call that queued them returns.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3550,7 +3567,7 @@
       "description": "The claims of one element, channel by channel.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3582,7 +3599,7 @@
       "description": "The claims of an element, made on first use. Every claim on its channels goes through this registry, so that a channel shows\none animation at a time.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3643,7 +3660,7 @@
       "description": "Who makes a claim: its level, its name (the trigger's, or `legacy:<kind>`), and its rank at that level when the caller owns it.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3704,7 +3721,7 @@
       "description": "A claim as the registry lists it: once for each channel it writes.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3743,7 +3760,7 @@
       "description": "Compares two claims: positive when `a` is above `b`. The level decides, then the rank, then the later start.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -4397,7 +4414,7 @@
       "description": "The level and the default reduced form of a defined trigger, by its contract.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -4445,7 +4462,7 @@
       "description": "The names of the triggers defined so far, in the order they were defined. `onTriggerDefined` does not repeat them to a listener.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -4677,7 +4694,7 @@
       "description": "Define a trigger under a name. The name becomes an attribute (`data-motion-<name>`) and a CSS variable (`--udx-motion-<name>`),\nwhich is why it is checked. Each listener of `onTriggerDefined` then hears the name.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -4892,7 +4909,7 @@
       "description": "Where the document is scrolled along an axis, and the room it can scroll, read on the window: the scroll position of the window, and the\nscroll size of the document less the window's own size. In a right-to-left page the horizontal scroll position is negative: its magnitude\nis the position.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -4931,7 +4948,7 @@
       "description": "How far the document is scrolled along an axis, from 0 to 1, read on the window: its position over its room, and 0 when it cannot scroll.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -4988,7 +5005,7 @@
       "description": "A driver's animation, sought by its progress.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -5028,7 +5045,7 @@
       "description": "The functions of the drivers entry, as the entry provides them once it has evaluated in this copy of the package.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -5052,7 +5069,7 @@
       "description": "The functions of the drivers entry, once the drivers entry has evaluated in this copy of the package.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -5113,7 +5130,7 @@
       "description": "A trigger on the driver contract: the motion is held at the progress it gives, from 0 to 1.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -5280,7 +5297,7 @@
       "description": "The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -5304,7 +5321,7 @@
       "description": "The functions of the engine, once the engine entry has evaluated in this copy of the package.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -5349,7 +5366,7 @@
       "description": "A trigger on the event contract: each occurrence plays its motion once.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -5870,7 +5887,7 @@
       "description": "The binding of a trigger on an element, looked through every attachment of the element.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -6170,7 +6187,7 @@
       "description": "The aim of a hand-back: what the highest claim under the stopping one is. `runs` marks an animation the registry does not own\n(a driver, a legacy loop), which keeps running under the return. At one level, what runs is the higher: the aim does not depend\non the order of the claims.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -6190,7 +6207,7 @@
       "description": "Where a channel goes when its top claim stops: to a state's frame, to a kept frame, to something that runs, or to rest.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -6266,7 +6283,7 @@
       "description": "A state held on an element.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -6312,7 +6329,7 @@
       "description": "Hold an exiting element. Focus inside it moves to `restoreFocus` first, before `inert` is set (a function is read then);\nthen `inert` is set at once, or, while focus stays inside, once focus leaves the element. An element that already has\n`inert` keeps it. A target that cannot take focus gets `tabindex=\"-1\"` for the move only (`moveFocusTo`).",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -6378,7 +6395,7 @@
       "description": "The `hover` state trigger (spec §3.2): the state is active while a mouse or a pen is over the element, and a touch pointer never\nmakes it active. Its first `set` tells whether the element is hovered already. It says what is true and nothing more: a hover on a\nleaving element is remembered by the engine's state binder, which claims it when the presence enters (spec §3.5).",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -6415,7 +6432,7 @@
       "description": "The hold an exit places on its element: `inert`, set now or once focus leaves it.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -6819,7 +6836,7 @@
       "description": "The attributes the observer watches for the legacy bindings: `data-motion` and its lists, and `hidden`.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -6864,7 +6881,7 @@
       "description": "What a legacy play gives its claim (spec §5.1): the name of its motion, the play, and the animations it runs.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -6950,7 +6967,7 @@
       "description": "The level of the claim of each verb that claims (spec §5.1), typed on the six verbs so that no other verb falls through to a level.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -7018,7 +7035,7 @@
       "description": "The values that change a presence, apart from its triggers.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -7088,7 +7105,7 @@
       "description": "Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the first time it\nmeets one. A failed load rejects, and a later call tries again.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -7136,7 +7153,7 @@
       "description": "Load the drivers entry, once: its triggers bind with the engine, so it loads after the engine. A failed load rejects, and a\nlater call tries again.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -7160,7 +7177,7 @@
       "description": "Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then reach the\nmain entry through `engineModule()`. A failed load rejects, and a later call tries again.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -7256,7 +7273,7 @@
       "description": "Load the states entry, once: `press()`, and the triggers `hover` and `press` that bind with the engine, so it loads after\nthe engine. A failed load rejects, and a later call tries again.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -7478,7 +7495,7 @@
       "description": "The options of a manual play: what happens to its claims when it ends.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -9340,7 +9357,7 @@
       "description": "A trigger's value: a motion, or a motion with the options of its trigger.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -9360,7 +9377,7 @@
       "description": "The values of the old presence mark in `data-motion-presence`: a legacy presence writes them, and none of them names a trigger.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -9490,7 +9507,7 @@
       "description": "Call `listener` with the name of each trigger defined from now on.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -9847,7 +9864,7 @@
         "throws": "A `TypeError` for a view name, or for a word that is no offset."
       },
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -9881,7 +9898,7 @@
         "throws": "A `TypeError` for a word that is no view range name (`cross`, `enter` and `scroll` among them), or an offset without a percentage."
       },
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -10068,7 +10085,7 @@
       "description": "An event's play, as the registry plays it.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -10523,7 +10540,7 @@
       "description": "The options of the presence trigger.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -10543,7 +10560,7 @@
       "description": "The phase of a presence: `data-motion-phase` holds one of these on an element while it is in a presence.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -10575,7 +10592,7 @@
       "description": "The phase of an element in a presence: `data-motion-phase` when it holds a phase, else the old mark\n`data-motion-presence` (`entering`, `present`, `exiting`). Undefined for an element in no presence.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -10612,7 +10629,7 @@
       "description": "What the presence trigger reads of its attachment, beyond what every trigger reads: whether it is present, and whether it enters on attach.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -10673,7 +10690,7 @@
       "description": "The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An\nexit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`\nattribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -10731,7 +10748,7 @@
       "description": "The options of `press`: whether the keyboard starts a press.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -10752,7 +10769,7 @@
       "description": "Calls back when an element is pressed by a primary pointer or by the keyboard, and when that press ends.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -10772,7 +10789,7 @@
       "description": "The `press` state trigger (spec §3.2): the state is active from the start of a press on the element until the press ends. The press\nstarts with a primary pointer down, and on an HTML element also with Enter or Space while it has focus. It says what is true and\nnothing more: a press on a leaving element is remembered by the engine's state binder (spec §3.5).",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -11119,7 +11136,7 @@
       "description": "What a reading takes: where its messages go, and the default of `presence-enter-on-attach`.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -11197,7 +11214,7 @@
       "description": "Reads the trigger attributes of an element (spec §3.10): the built-in triggers and the defined ones, with their options. An old\npresence mark (`data-motion-presence` holding `entering`, `present` or `exiting`) is not a trigger. A `restoreFocus` reads its\nselector when the exit starts, so that a change of the attribute needs no new reading.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -11458,7 +11475,7 @@
       "description": "Registers a built-in trigger of the `states` or `drivers` entry: a state or a driver, bound by the binder of its contract as a defined\ntrigger is, at the level its name gives. The name must be one the model reserves for a built-in trigger, and no trigger of the app may be\ndefined under it. An attachment that names the trigger binds once it is registered, and the attachments waiting for it bind now.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -11490,7 +11507,7 @@
       "description": "Registers the binder of the presence trigger, which reads the presence runtime: `present` and `enterOnAttach`. An attachment that\nnames the presence binds once it is registered, and the attachments waiting for it bind now.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -11627,7 +11644,7 @@
       "description": "The prefixes a trigger name may not start with: each built-in name and `-` (the space of its options), the state names, and the prefixes of the CSS variables.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -11647,7 +11664,7 @@
       "description": "The words a trigger name may not be: the built-in names, the words the package writes after `data-motion-`, and the words of its CSS variables.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -11999,7 +12016,7 @@
       "description": "The trigger defined under a name. Built-in triggers are not in the registry: `attach` resolves them itself.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -12188,7 +12205,7 @@
       "description": "The focus target of an exit: the element `data-motion-restore-focus` selects, looked up in the document when the exit starts. A\nselector that matches nothing, or an element inside `element`, gives no target; an invalid selector is reported.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -12623,7 +12640,7 @@
       "description": "The axis a scroll runs along: `block` (vertical) by default, or `inline` (horizontal).",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -12660,7 +12677,7 @@
       "description": "The options of the scroll trigger that every track takes.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -12692,7 +12709,7 @@
       "description": "The nearest scroll container of an element: the nearest ancestor whose overflow is not `visible` or `clip` on either axis. The page's\nown scroller is the document, so the search stops at `body`.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -12712,7 +12729,7 @@
       "description": "One end of a scroll range: a percentage of the scroll, or a length in px from its start.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -12732,7 +12749,7 @@
       "description": "The options of the scroll trigger: over the element's view, by default; over a container's scroll with `track: 'container'`.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -12771,7 +12788,7 @@
       "description": "The scroll position of a container along an axis, and the room it can scroll. A right-to-left inline scroll is negative: its position\nis its magnitude.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -12817,7 +12834,7 @@
       "description": "The progress of a scroll position through a scroll range, from 0 to 1 and clamped. A percentage is of the room.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -12849,7 +12866,7 @@
       "description": "The two ends of a scroll range as the animation range of a native scroll timeline takes them: a percentage of the scroll, or a length.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -12889,7 +12906,7 @@
       "description": "The scroll trigger: the progress of a scroll over an element's view (`track: 'element'`, the default), or over a container's scroll\n(`track: 'container'`). The progress runs from 0 to 1 over the range, in the direction of the scroll.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -13364,7 +13381,7 @@
       "description": "Finishes at once the transitions of the states, and their returns, that the registry of an element holds on the given channels, so\nthat the rest a layout measures next is where the state is going (spec §3.9). Does nothing for an element that has no registry.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -14384,7 +14401,7 @@
       "description": "The triggers whose attribute starts one on a scan: the built-in ones, then `presence-exit`, which alone is a presence (spec §3.10).",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -14460,7 +14477,7 @@
       "description": "The functions of the states entry, as the entry provides them once it has evaluated in this copy of the package.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -14484,7 +14501,7 @@
       "description": "The functions of the states entry, once the states entry has evaluated in this copy of the package.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -14529,7 +14546,7 @@
       "description": "A trigger on the state contract: while its state is active, the motion holds.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -15345,7 +15362,7 @@
       "description": "A trigger of any of the three contracts.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -15406,7 +15423,7 @@
       "description": "A trigger once it is attached: the binding it exposes, and what it does when its attachment changes or ends.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -15467,7 +15484,7 @@
       "description": "What the registry knows of a built-in trigger: its contract, its level in the claims, its options and its reduced form.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -15487,7 +15504,7 @@
       "description": "Looks up a defined trigger by name: the options it declared, or undefined when no trigger is defined under the name.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -15596,7 +15613,7 @@
       "description": "What a trigger reads of its attachment: the element, its box, its motion, its options, and the claims it makes.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -15657,7 +15674,7 @@
       "description": "The triggers of an attachment, each by name: the built-in ones, and the defined ones under `triggers`.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -16527,7 +16544,7 @@
       "description": "Where an element is in the view of its scroller, along an axis: its start edge against the scrollport's start edge, its size, and the\nscrollport's size. On a right-to-left inline axis the start edge is the right one.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -16572,7 +16589,7 @@
       "description": "Where a subject is in its scrollport, along the axis, in px.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -16609,7 +16626,7 @@
       "description": "One end of a view range: a range name, at a percentage of that range.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -16648,7 +16665,7 @@
       "description": "The progress of a subject through a view range, from 0 to 1 and clamped: 0 where the range starts and 1 where it ends. The progress\nrises as the scroll goes on, when the subject's start edge moves from the scrollport's end towards its start.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -16668,7 +16685,7 @@
       "description": "A view range: where the element is in the view, by name.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -16700,7 +16717,7 @@
       "description": "The two ends of a view range as the animation range of a native view timeline takes them: a name with its percentage (`cover 0%`).",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -17093,7 +17110,7 @@
       "description": "Write the phase of a presence element to `data-motion-phase`, or remove the attribute with `null`. The old mark is left as it is.",
       "tags": {},
       "examples": [],
-      "group": "model",
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -17177,7 +17194,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "The binding of a trigger of the element (`presence`, `hover`, `press`, `scroll` or a defined one), once it is attached."
+          "description": "The binding of a trigger of the element (`presence`, `hover`, `press`, `scroll` or a defined one), once its trigger is bound, which may be after its entry has loaded; undefined until then."
         }
       ],
       "description": "The controls of the motions of an element: what `useMotion` returns besides its ref, and what `Motion` gives to its\n`motionRef`.",

@@ -1,4 +1,5 @@
 import { NEUTRAL_AXIS_BASE, readAxisBase, type AxisBase } from './axis-base.js';
+import { CLAIM_LEVELS } from './built-in-triggers.js';
 import { composeHandles, settledHandle } from './compose.js';
 import { AXIS_CHANNELS } from './axes.js';
 import { layoutEngine } from './layout-loader.js';
@@ -37,20 +38,7 @@ import {
   type TimingPlan,
 } from './timing-plan.js';
 
-/**
- * The level of each kind of claim on a channel (spec §3.4). On one channel the higher level is the one seen; at one level, the
- * claim that started, or was attached, later.
- */
-export const CLAIM_LEVELS = {
-  kept: 2,
-  driver: 3,
-  state: 4,
-  hover: 5,
-  focus: 6,
-  press: 7,
-  event: 8,
-  presence: 9,
-} as const;
+export { CLAIM_LEVELS };
 
 /**
  * Who makes a claim: its level, its name (the trigger's, or `legacy:<kind>`), and its rank at that level when the caller owns it.

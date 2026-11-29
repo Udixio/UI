@@ -124,7 +124,7 @@ export interface Attachment {
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
   /** Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. */
   play(what: MotionSource, options?: ManualPlayOptions): MotionHandle;
-  /** The binding of a trigger of this attachment, or undefined when it is not attached. */
+  /** The binding of a trigger of this attachment, once its trigger is bound, which may be after its entry has loaded; undefined until then. */
   binding(trigger: string): Binding | undefined;
   /** Detaches every trigger of this attachment: its claims end, and nothing is left on the element. */
   detach(): void;

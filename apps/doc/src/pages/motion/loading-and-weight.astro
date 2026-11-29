@@ -6,6 +6,7 @@ import WeightTable from '@/components/motion/WeightTable.astro';
 import { FEATURES, MINIMUM_BROWSERS } from '@/lib/motion-facts';
 
 const CELL = 'py-1.5 pr-3 align-top';
+const CODE = 'font-mono text-[0.92em]';
 const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.version}${browser.note ? ` (${browser.note})` : ''}`).join(', ');
 ---
 <MotionPage
@@ -20,7 +21,28 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
     each import path.
   </p>
   <WeightTable />
-
+  <div class="not-prose mt-4 grid gap-3">
+    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
+      The new model (HTML and React for now) adds three chunks to the core. <code class={CODE}>engine</code> binds the triggers, and loads at
+      the first <code class={CODE}>attach</code> or when the scanner meets a <code class={CODE}>data-motion-&lt;trigger&gt;</code> attribute;
+      <code class={CODE}>states</code> holds <code class={CODE}>hover</code> and <code class={CODE}>press</code>, and
+      <code class={CODE}>drivers</code> holds <code class={CODE}>scroll</code>. <code class={CODE}>attributes</code> reads the trigger
+      attributes of the markup, and loads with the engine. A static import of <code class={CODE}>@udixio/motion/engine</code> removes the
+      wait: the engine is then evaluated with the page's own bundle, and <code class={CODE}>attach</code> binds in the calling task.
+    </p>
+    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
+      <code class={CODE}>@udixio/motion/inserted</code>, which tells an element that a script inserted from the page's own content, is a
+      helper of the Svelte adapter. No page of the new model loads it, and it is not counted in the sum of the new model's chunks.
+    </p>
+    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
+      A legacy loop or scrub that started before the engine loaded is not arbitrated with the new triggers of its element until it starts
+      again; import <code class={CODE}>@udixio/motion/engine</code> with the page to have them arbitrated from the start.
+    </p>
+    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
+      While the old model is still in the core, the core weighs more than it will: its line is 27 kB until the end of step 5 of 8, and 25 kB
+      once the old model has left it.
+    </p>
+  </div>
   <h2 id="browsers">Browsers and fallbacks</h2>
   <div class="not-prose grid gap-3">
     <p class="m-0 max-w-[62ch] text-body-medium text-on-surface-variant">
