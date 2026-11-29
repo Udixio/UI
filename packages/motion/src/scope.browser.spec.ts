@@ -5,11 +5,12 @@ import { defineMotion } from './define-motion.js';
 import { defineGesture } from './gesture.js';
 import { gesture, getGesture } from './gesture-binding.js';
 import { loadContinuous, loadEngine, loadGestures, loadStates, loadValues } from './feature-loader.js';
-import { attach, getBinding, type Attachment } from './attach.js';
+import { attach, attachmentsOf, getBinding, type Attachment } from './attach.js';
 import { fade, press } from './presets.js';
 import { getValue, value } from './value-binding.js';
 import { defineValue } from './value.js';
 import { inspect, revert, type MotionInspection } from './scope-entry.js';
+import { restoreLoads, watchLoads } from './test-utils/module-loads.js';
 
 defineMotion('scope-breathe', { verb: 'loop', keyframes: [{ scale: 1 }, { scale: 1.1 }, { scale: 1 }], pause: 'control' });
 defineMotion('scope-press', { verb: 'emphasize', keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }] });
@@ -172,6 +173,29 @@ it('importing the scope entry exposes inspect on globalThis.udixio.motion in dev
 defineMotion('scope-enter', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 defineMotion('scope-lift', { keyframes: { scale: 1.04 } });
 defineMotion('scope-dip', { keyframes: { scale: 0.96 } });
+
+it('revert detaches an attachment the engine has not bound yet, and nothing binds when the engine lands', async () => {
+  const card = element();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await watchLoads('engine-entry', 'all');
+  try {
+    attach(card, { presence: 'scope-enter', hover: 'scope-lift' });
+    expect(attachmentsOf(card)).toHaveLength(1);
+    revert(section);
+    expect(attachmentsOf(card)).toHaveLength(0);
+  } finally {
+    await restoreLoads('engine-entry');
+    warn.mockRestore();
+  }
+  await loadEngine();
+  await twoFrames();
+  await twoFrames();
+  expect(getBinding(card, 'hover')).toBeUndefined();
+  expect(card.hasAttribute('data-motion-phase')).toBe(false);
+  expect(card.getAnimations()).toHaveLength(0);
+  expect(card.style.scale).toBe('');
+  expect(card.style.opacity).toBe('');
+});
 
 describe('the attachments of the engine under the root', () => {
   const attachments: Attachment[] = [];

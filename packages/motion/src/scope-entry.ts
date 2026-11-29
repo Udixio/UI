@@ -2,6 +2,7 @@
 // entry holds neither; importing this entry is what loads them, and in development it exposes `inspect` on the page.
 import { getMotions, nameOf, type MotionBinding } from './bind.js';
 import { definedMotions, type MotionKind, type LegacySpec } from './define-motion.js';
+import { attachmentsOf } from './attach.js';
 import { stopScanning } from './connect.js';
 import { engineModule, gesturesModule, sequencesModule, valuesModule } from './feature-loader.js';
 import type { ClaimView } from './claims.js';
@@ -94,7 +95,7 @@ function policyOf(): MotionInspection['policy'] {
 export function revert(root: Element = document.documentElement): void {
   stopScanning(root);
   for (const el of elementsUnder(root)) {
-    for (const attachment of engineModule()?.attachmentsOf(el) ?? []) attachment.detach();
+    for (const attachment of attachmentsOf(el)) attachment.detach();
     for (const binding of getMotions(el)) binding.destroy();
     for (const binding of valuesModule()?.valuesOf(el) ?? []) binding.destroy();
     gesturesModule()?.getGesture(el)?.destroy();
@@ -130,7 +131,7 @@ export function inspect(root: Element = document.documentElement): MotionInspect
     if (gesture) bindings.push({ element, kind: 'gesture', name: gesture.name, verb: null, state: 'bound' });
     const sequence = sequencesModule()?.getSequence(el);
     if (sequence) bindings.push({ element, kind: 'sequence', name: null, verb: null, state: playing(sequence.handle) ? 'playing' : 'idle' });
-    for (const view of engine?.attachmentsOf(el) ?? []) {
+    for (const view of engine?.attachedViewsOf(el) ?? []) {
       const claims = engine?.claimsOf(view.box).claims() ?? [];
       attachments.push({
         element,

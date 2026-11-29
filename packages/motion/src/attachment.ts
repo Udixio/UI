@@ -60,6 +60,7 @@ import {
 } from './trigger.js';
 import type {
   Attached,
+  Attachment,
   AttachmentRecord,
   Binding,
   BoundAttachment,
@@ -78,16 +79,16 @@ const builtIns = new Map<string, StateTrigger | DriverTrigger>();
 /** The binder of the presence trigger, once its module has registered it. */
 let presenceBinder: PresenceBinder | undefined;
 
-/** An attachment the engine has bound, as `attachmentsOf` reports it: its triggers, the element that holds its claims, and how to detach it. */
+/** An attachment the engine has bound, as `attachedViewsOf` reports it: the attachment, its triggers, and the element that holds its claims. */
 export interface AttachedView {
+  /** The attachment this is the view of, as `attachmentsOf` gives it. */
+  readonly attachment: Attachment;
   /** The triggers the attachment names, built in or defined, in the order of its description. */
   readonly triggers: readonly string[];
   /** The element that holds its claims: the element, or its box when it is boxless. */
   readonly box: MotionElement;
   /** The identity its claims carry (`ClaimView.owner`). */
   readonly owner: object;
-  /** Detaches the attachment, as `Attachment.detach` does. */
-  detach(): void;
 }
 
 /** The views of the attachments the engine has bound, by element, in the order they were bound. */
@@ -99,7 +100,7 @@ const boundViews = new WeakMap<Element, AttachedView[]>();
  * @param element - The element the attachments were made on.
  * @returns The views: a copy, which the caller may keep.
  */
-export function attachmentsOf(element: Element): readonly AttachedView[] {
+export function attachedViewsOf(element: Element): readonly AttachedView[] {
   return [...(boundViews.get(element) ?? [])];
 }
 
@@ -689,9 +690,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         (a, b) => (ranks.get(a) ?? 0) - (ranks.get(b) ?? 0),
       );
     },
+    attachment: record.owner,
     box,
     owner,
-    detach: () => record.owner.detach(),
   };
   try {
     update(record.description);

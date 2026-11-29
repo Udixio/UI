@@ -14,6 +14,7 @@
         "Attached",
         "AttachedView",
         "Attachment",
+        "attachmentsOf",
         "AttachOptions",
         "AxisBase",
         "AxisProgress",
@@ -517,7 +518,7 @@
       "entry": "@udixio/motion/engine",
       "source": "packages/motion/src/engine-entry.ts",
       "exports": [
-        "attachmentsOf",
+        "attachedViewsOf",
         "BUILT_IN_TRIGGERS",
         "channelsOf",
         "CLAIM_LEVELS",
@@ -1238,6 +1239,7 @@
           "symbols": [
             "api-EngineApi",
             "api-engineModule",
+            "api-attachedViewsOf",
             "api-loadEngine",
             "api-StatesApi",
             "api-statesModule",
@@ -2367,6 +2369,14 @@
       ],
       "members": [
         {
+          "name": "attachment",
+          "type": "Attachment",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The attachment this is the view of, as `attachmentsOf` gives it."
+        },
+        {
           "name": "triggers",
           "type": "readonly string[]",
           "optional": false,
@@ -2389,17 +2399,41 @@
           "readonly": true,
           "default": null,
           "description": "The identity its claims carry (`ClaimView.owner`)."
-        },
-        {
-          "name": "detach",
-          "type": "() => void",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": "Detaches the attachment, as `Attachment.detach` does."
         }
       ],
-      "description": "An attachment the engine has bound, as `attachmentsOf` reports it: its triggers, the element that holds its claims, and how to detach it.",
+      "description": "An attachment the engine has bound, as `attachedViewsOf` reports it: the attachment, its triggers, and the element that holds its claims.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-attachedViewsOf": {
+      "id": "api-attachedViewsOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "attachedViewsOf",
+      "source": "packages/motion/src/attachment.ts",
+      "kind": "function",
+      "signatures": [
+        "attachedViewsOf(element: Element): readonly AttachedView[]"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "Element",
+          "optional": false,
+          "default": null,
+          "description": "The element the attachments were made on."
+        }
+      ],
+      "returns": {
+        "type": "readonly AttachedView[]",
+        "description": "The views: a copy, which the caller may keep."
+      },
+      "description": "The attachments the engine has bound on an element, in the order they were bound. Nothing is listed while the engine is not loaded,\nand nothing for an attachment whose box is marked none.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -2471,13 +2505,13 @@
       "id": "api-attachmentsOf",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "attachmentsOf",
-      "source": "packages/motion/src/attachment.ts",
+      "source": "packages/motion/src/attach.ts",
       "kind": "function",
       "signatures": [
-        "attachmentsOf(element: Element): readonly AttachedView[]"
+        "attachmentsOf(element: Element): readonly Attachment[]"
       ],
       "params": [
         {
@@ -2485,14 +2519,14 @@
           "type": "Element",
           "optional": false,
           "default": null,
-          "description": "The element the attachments were made on."
+          "description": "The element."
         }
       ],
       "returns": {
-        "type": "readonly AttachedView[]",
-        "description": "The views: a copy, which the caller may keep."
+        "type": "readonly Attachment[]",
+        "description": "The attachments."
       },
-      "description": "The attachments the engine has bound on an element, in the order they were bound. Nothing is listed while the engine is not loaded,\nand nothing for an attachment whose box is marked none.",
+      "description": "The attachments of an element that are made and not detached, in the order they were made.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -4908,12 +4942,12 @@
           "description": ""
         },
         {
-          "name": "attachmentsOf",
-          "type": "typeof attachmentsOf",
+          "name": "attachedViewsOf",
+          "type": "typeof attachedViewsOf",
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "The attachments the engine has bound on an element: what `inspect` and `revert` read."
+          "description": "The views of the attachments the engine has bound on an element: what `inspect` reads."
         },
         {
           "name": "registerBuiltInTrigger",

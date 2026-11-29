@@ -598,6 +598,7 @@ export const GROUPS = [
         symbols: {
           EngineApi: null,
           engineModule: null,
+          attachedViewsOf: null,
           loadEngine: null,
           StatesApi: null,
           statesModule: null,

@@ -589,7 +589,7 @@ test('the development build reads no process: a bundler development build has th
 
 /** The values the engine entry exports: the main entry exports none of them. */
 const ENGINE_VALUES = [
-  'CLAIM_LEVELS', 'DRIVER_TIMING', 'EXIT_SPRING', 'NEUTRAL_AXIS_BASE', 'SPATIAL_PROPERTIES', 'attachmentsOf', 'channelsOf', 'claimsOf',
+  'CLAIM_LEVELS', 'DRIVER_TIMING', 'EXIT_SPRING', 'NEUTRAL_AXIS_BASE', 'SPATIAL_PROPERTIES', 'attachedViewsOf', 'channelsOf', 'claimsOf',
   'compareClaims', 'dispatchMotionEnd', 'dispatchMotionStart', 'handBackAim', 'holdKeyframe', 'parseAxisBase', 'planTiming',
   'playPlan', 'propertyOf', 'readAxisBase', 'reducedPlan', 'setStateTween', 'stateTween', 'toWaapiKeyframes',
   'BUILT_IN_TRIGGERS', 'DEFINED_TRIGGER_FACTS', 'RESERVED_TRIGGER_PREFIXES', 'RESERVED_TRIGGER_WORDS', 'defineTrigger',
