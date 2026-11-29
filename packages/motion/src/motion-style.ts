@@ -6,10 +6,9 @@ export function motionDisabledIn(style: CSSStyleDeclaration): boolean {
   return style.getPropertyValue('--udx-motion').trim() === 'none';
 }
 
-/** `--udx-motion-scale` clamped to [0, 1]; absent or non-numeric means 1. */
+/** `--udx-motion-scale` as the existing motions read it: the time factor of `timeScaleIn`, with no upper bound. */
 export function motionScaleIn(style: CSSStyleDeclaration): number {
-  const value = Number.parseFloat(style.getPropertyValue('--udx-motion-scale'));
-  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1;
+  return timeScaleIn(style);
 }
 
 /** `--udx-motion-scale` as a time factor: 0 and above, no upper bound; a negative value is 0, absent or non-numeric is 1. */

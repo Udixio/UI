@@ -23,6 +23,13 @@ describe('startRoutedMotion', () => {
     expect(request.keyframes[0]).not.toBe(input.keyframes[0]);
     expect(request.timing).toEqual({ duration: result.route.duration * 0.5, easing: result.route.easing, delay: 20 });
   });
+  it('accepts a scale above 1, which multiplies the duration', () => {
+    const { input, provider } = setup();
+    const result = startRoutedMotion({ ...input, scale: 2 }, provider, () => 'supported');
+    expect(result.status).toBe('started');
+    if (result.status !== 'started') return;
+    expect(vi.mocked(provider.animate).mock.calls[0][0].timing).toEqual({ duration: result.route.duration * 2, easing: result.route.easing, delay: 20 });
+  });
   it('validates even when policy prevents animation', () => {
     const { input, provider } = setup();
     const evaluate = vi.fn(() => 'supported' as const);
@@ -75,7 +82,7 @@ it('returns early for unknown policy, missing target, and zero scale', () => {
 it('validates frame fields and timing before all early returns', () => {
   const { input, provider } = setup();
   const evaluate = vi.fn(() => 'supported' as const);
-  for (const patch of [{ timing: 'bad' }, { scheme: 'bad' }, { verb: 'bad' }, { reduced: 'bad' }, { policy: 'bad' }, { backend: 'css' }, { keyframes: [{ opacity: Infinity }] }, { keyframes: [{ unknown: 1 }] }, { scale: -1 }, { scale: 2 }, { delay: -1 }]) {
+  for (const patch of [{ timing: 'bad' }, { scheme: 'bad' }, { verb: 'bad' }, { reduced: 'bad' }, { policy: 'bad' }, { backend: 'css' }, { keyframes: [{ opacity: Infinity }] }, { keyframes: [{ unknown: 1 }] }, { scale: -1 }, { delay: -1 }]) {
     expect(() => startRoutedMotion({ ...input, policy: 'unknown', ...patch } as typeof input, provider, evaluate)).toThrow();
   }
   expect(evaluate).not.toHaveBeenCalled();
@@ -152,7 +159,7 @@ it('captures timing and calls the original method with the provider receiver', (
 it('rejects invalid data before every early return', () => {
   const { input, provider } = setup();
   const evaluate = vi.fn(() => 'supported' as const);
-  const invalid = [{ timing: 'bad' }, { scheme: 'bad' }, { verb: 'bad' }, { reduced: 'bad' }, { policy: 'bad' }, { backend: 'bad' }, { keyframes: [{ opacity: NaN }] }, { scale: Infinity }, { scale: -1 }, { scale: 2 }, { delay: NaN }, { delay: Infinity }, { delay: -1 }];
+  const invalid = [{ timing: 'bad' }, { scheme: 'bad' }, { verb: 'bad' }, { reduced: 'bad' }, { policy: 'bad' }, { backend: 'bad' }, { keyframes: [{ opacity: NaN }] }, { scale: Infinity }, { scale: -1 }, { delay: NaN }, { delay: Infinity }, { delay: -1 }];
   for (const early of [{ policy: 'reduced' }, { policy: 'unknown' }, { target: null }, { scale: 0 }]) {
     for (const patch of invalid) expect(() => startRoutedMotion({ ...input, ...early, ...patch } as typeof input, provider, evaluate)).toThrow();
   }

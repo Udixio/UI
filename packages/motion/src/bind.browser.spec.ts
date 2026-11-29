@@ -54,11 +54,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('writes its first frame at the motion scale, where a hidden appear begins: at 0.5 it is 12px lower', () => {
+it('writes its first frame at its full distance, where a hidden appear begins: under a motion scale of 0.5 it is still 24px lower', () => {
   target.style.setProperty('--udx-motion-scale', '0.5');
   bindTo(target, slide, { present: false });
   const [x = '0', y = '0'] = getComputedStyle(target).translate.split(' ');
-  expect([parseFloat(x), parseFloat(y)]).toEqual([0, 12]);
+  expect([parseFloat(x), parseFloat(y)]).toEqual([0, 24]);
 });
 
 it('binds an element the server marked present settled: no entry replays, and nothing is written inline', () => {

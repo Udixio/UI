@@ -340,10 +340,10 @@ defineMotion('drift-in', {
 });
 ```
 
-`--udx-motion-scale` scales the distances of the keyframes: `x`, `y`, `rotate`, and a scale's distance from 1.
-At 0.5 the element travels half as far, so its `x` at the end of the range is half the keyframe value. A scrub has no
-duration, so the scale does not shorten it. It is read when the scrub starts (at bind, or when reduced motion is turned
-off), not while it runs.
+`--udx-motion-scale` never changes the distances of the keyframes: `x`, `y`, `rotate`, and a scale's distance from 1 are
+the keyframes' own, at any scale, so `x` at the end of the range is the keyframe value. A scrub has no duration, so the
+scale does not shorten it either, and a scale of 0 stops it. It is read when the scrub starts (at bind, or when reduced
+motion is turned off), not while it runs.
 
 The scroll link is made by the browser, on a view timeline. `supportsViewTimeline()` (from
 `@udixio/motion/continuous`) tells whether the browser has one: Chrome 115, Safari 26 and Firefox 159 do, and older
@@ -386,7 +386,7 @@ The page pauses a loop on demand:
   `{@attach motion('rotate', () => ({ paused }))}`.
 
 Under reduced motion, or with `--udx-motion: none`, a loop does not play: the element keeps its
-stylesheet state. `--udx-motion-scale` scales its duration and the distances of its keyframes, and 0 stops it. Its `timing` is a
+stylesheet state. `--udx-motion-scale` scales its duration, never the distances of its keyframes, and 0 stops it. Its `timing` is a
 curve only, `{ duration, easing }`, not a spring: its duration is a token or milliseconds, as `{ duration: 3000, easing:
 'easing.linear' }`. Without `timing` it runs for one second, linearly. In development, a loop that varies its opacity more
 than three times a second (its duration, after the motion scale, under 333 ms) is reported once in the console: WCAG 2.3.1
@@ -1383,9 +1383,10 @@ attribute, and unrecognized values follow the system preference; `auto` does not
 override a reduced system preference. A plain
 `:root` declaration supplies the same values in browsers without `@property`.
 The CSS is static and can be included in server-rendered HTML without JavaScript.
-This entry supplies token values and the scale. A motion multiplies the distances of its keyframes and its durations by the
-scale, as a presence, an emphasis, a reveal, a scrub or a loop does; a layout flight keeps its real geometry, and a gesture its
-own release. `animateStyle` multiplies its duration only, since the distances of arbitrary CSS are not scaled, and a scale of 0 shows
+This entry supplies token values and the scale. A motion multiplies its durations by the scale, and never a distance: at 0.5 a
+presence, an emphasis, a reveal, a loop or a layout flight travels its whole distance in half the time, and a scrub keeps the
+distances of its keyframes. A gesture keeps its own release. `animateStyle` multiplies its duration only, and a scale of 0 shows
+its end frame at once.
 its end frame at once. The entry does not apply the scale to animations or
 implement a motion provider or integrate the policy reader (`@udixio/motion/policy`) into a runtime.
 

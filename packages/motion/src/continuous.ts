@@ -8,7 +8,6 @@ import { reportPlay, type BindOptions, type MotionBinding } from './bind.js';
 import { settledHandle } from './compose.js';
 import type { LegacySpec } from './define-motion.js';
 import { motionManifest } from './manifest.js';
-import { amplitudeOf } from './amplitude.js';
 import { engineModule } from './feature-loader.js';
 import { inlinePropertiesOf, motionDisabled, motionScale } from './play.js';
 import { playedSpec } from './named-motion.js';
@@ -106,7 +105,7 @@ function opacityCycles(target: MotionElement, frames: readonly VisualFrame[], cy
  * A loop: the element plays its keyframes forever from the moment it is bound. It pauses while it is out of view, while its
  * tab is hidden and while the author pauses it (WCAG 2.2.2), and plays again when none of them holds. Under reduced
  * motion, or with no motion (`--udx-motion: none`, a motion scale of 0), it does not play: the element stays in its
- * stylesheet state.
+ * stylesheet state. The motion scale multiplies its duration, and never its distances.
  */
 export function createLoopBinding(target: MotionElement, spec: Readonly<Extract<LegacySpec, { verb: 'loop' }>>, options: BindOptions): MotionBinding {
   const development = options.development ?? false;
@@ -146,7 +145,7 @@ export function createLoopBinding(target: MotionElement, spec: Readonly<Extract<
       }
     }
     try {
-      animation = waapiProvider.animate({ target, keyframes: shapeFrames(active.keyframes, target, 'loop').map(frame => amplitudeOf(frame, scale)), timing: { duration: duration * scale, easing, iterations: Infinity } });
+      animation = waapiProvider.animate({ target, keyframes: shapeFrames(active.keyframes, target, 'loop'), timing: { duration: duration * scale, easing, iterations: Infinity } });
     } catch (error) {
       // A loop that cannot animate leaves the element as it is: a scan never throws because of a motion.
       if (development) console.error('[@udixio/motion] a loop could not animate:', error);

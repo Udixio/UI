@@ -372,14 +372,14 @@ describe('a legacy binding and a new trigger on one element (spec §5)', () => {
     expect(Math.abs(yOf(el))).toBeLessThan(0.01);
   });
 
-  it('under a motion scale of 0.5, a legacy entry leaves the value it shows inline, and a hover reads that value', async () => {
+  it('under a motion scale of 0.5, a legacy entry keeps its distance and leaves the value it shows inline, and a hover reads that value', async () => {
     root.style.setProperty('--udx-motion-scale', '0.5');
     const el = element();
     const entry = legacy(motion(el, 'co-grow'));
     await entry.handle!.finished;
     const inline = scaleOf(el);
-    // Half the distance of the keyframe 1.1: the value the old path wrote, not the last keyframe of the motion.
-    expect(Math.abs(inline - 1.05)).toBeLessThan(0.005);
+    // The keyframe 1.1 at its full distance: the motion scale does not change a distance.
+    expect(Math.abs(inline - 1.1)).toBeLessThan(0.005);
     attached(attach(el, { hover: 'co-right' }));
     await userEvent.hover(el);
     expect(await until(() => Math.abs(xOf(el) - 8) < 0.01)).toBe(true);

@@ -1,5 +1,4 @@
 import type { MotionElement, VisualFrame } from './contract.js';
-import { amplitudeOf } from './amplitude.js';
 import { motionDisabledIn, motionScaleIn } from './play.js';
 import { frameToKeyframe } from './providers/waapi.js';
 import { shapeFrames } from './svg-fields.js';
@@ -56,16 +55,15 @@ interface ScrubOptions {
 
 /**
  * Start a scroll-linked animation of `target` through its keyframes: the first keyframe at the start of the range,
- * the last at its end, interpolated in between, in either direction as the user scrolls. The distances of the keyframes
- * follow `--udx-motion-scale`, read when the animation starts. Returns null when the browser has no view timeline, when
- * `--udx-motion: none` applies, or when the engine refuses the animation: the element is then left as it is, in its
- * stylesheet state.
+ * the last at its end, interpolated in between, in either direction as the user scrolls. A scrub has no duration, so the
+ * motion scale never changes its distances, and a scale of 0 starts nothing. Returns null when the browser has no view
+ * timeline, when `--udx-motion: none` applies, when the motion scale is 0, or when the engine refuses the animation: the
+ * element is then left as it is, in its stylesheet state.
  */
 export function startScrub(target: MotionElement, keyframes: readonly VisualFrame[], options: ScrubOptions): Animation | null {
   const View = viewTimelineConstructor();
   const style = (target.ownerDocument.defaultView ?? window).getComputedStyle(target);
-  if (!View || motionDisabledIn(style)) return null;
-  const amplitude = motionScaleIn(style);
+  if (!View || motionDisabledIn(style) || motionScaleIn(style) === 0) return null;
   try {
     const [rangeStart, rangeEnd] = rangeOf(options.range);
     const animationOptions: ScrollAnimationOptions = {
@@ -75,7 +73,7 @@ export function startScrub(target: MotionElement, keyframes: readonly VisualFram
       fill: 'both',
       easing: 'linear',
     };
-    return target.animate(shapeFrames(keyframes, target, 'view').map(frame => frameToKeyframe(amplitudeOf(frame, amplitude))), animationOptions);
+    return target.animate(shapeFrames(keyframes, target, 'view').map(frame => frameToKeyframe(frame)), animationOptions);
   } catch (error) {
     if (options.development && !reported) {
       reported = true;

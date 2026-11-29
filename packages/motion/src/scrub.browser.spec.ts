@@ -181,17 +181,27 @@ it.runIf(nativeViewTimeline)('under reduced motion turned on after bind, plays n
   expectNothingInline();
 });
 
-// Amplitude (step 8a-7): --udx-motion-scale scales the distance of the keyframes, not their duration (a scrub has none).
-it.runIf(nativeViewTimeline)('scales the distance of its keyframes by --udx-motion-scale: at the end of the range, x is half the keyframe value', async () => {
+// The motion scale never changes a distance (spec §5.3): a scrub has no duration for it to change, so its keyframes keep theirs.
+it.runIf(nativeViewTimeline)('keeps the distance of its keyframes under --udx-motion-scale: at the end of the range, x is the keyframe value', async () => {
   const [start, , end] = coverPositions();
   el.style.setProperty('--udx-motion-scale', '0.5');
   bindTo({ verb: 'scrub', keyframes: [{ x: 0, scale: 1 }, { x: 100, scale: 2 }], range: 'cross' });
   await scrollTo(start);
   expect(Math.abs(computedX())).toBeLessThanOrEqual(2);
   await scrollTo(end);
-  expect(Math.abs(computedX() - 50)).toBeLessThanOrEqual(2);
+  expect(Math.abs(computedX() - 100)).toBeLessThanOrEqual(2);
   const scale = getComputedStyle(el).scale;
-  expect(Math.abs(Number.parseFloat(scale === 'none' ? '1' : scale) - 1.5)).toBeLessThanOrEqual(0.02);
+  expect(Math.abs(Number.parseFloat(scale === 'none' ? '1' : scale) - 2)).toBeLessThanOrEqual(0.02);
+});
+
+it.runIf(nativeViewTimeline)('with a motion scale of 0, a scrub is not linked to the scroll: nothing animates and nothing is written inline', async () => {
+  const [start] = coverPositions();
+  el.style.setProperty('--udx-motion-scale', '0');
+  bindTo(scrub);
+  await scrollTo(start);
+  expect(el.getAnimations()).toHaveLength(0);
+  expectNoTranslation();
+  expectNothingInline();
 });
 
 it.runIf(nativeViewTimeline)('under --udx-motion: none, plays nothing', async () => {

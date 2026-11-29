@@ -1,4 +1,3 @@
-import { amplitudeOf } from './amplitude.js';
 import { composeHandles, settledHandle, splitFrames } from './compose.js';
 import type { MotionElement, MotionHandle, VisualFrame } from './contract.js';
 import { kindOf, type LegacySpec } from './define-motion.js';
@@ -132,6 +131,8 @@ export function motionScale(target: MotionElement): number {
 /**
  * The amplitude of the distances a motion plays on `target`: its motion scale, or 1 where no distance moves, which is under
  * reduced motion (`reduced`) and under `--udx-motion: none`.
+ *
+ * No longer called; removed at the end of step 5/8.
  */
 export function distanceScaleOf(target: MotionElement, reduced: boolean): number {
   return reduced || motionDisabled(target) ? 1 : motionScale(target);
@@ -198,9 +199,7 @@ export function playMotion(
   const verb = directedVerb(spec.verb, direction);
   const owner = kindOf(spec.verb);
   const reducedPolicy = runtime.policy.reduced;
-  // The distances of the keyframes follow the motion scale, where a distance moves at all.
-  const amplitude = distanceScaleOf(target, reducedPolicy);
-  const frames: VisualFrame[] = shapeFrames(direction === 'backward' ? [...spec.keyframes].reverse() : spec.keyframes, target, owner).map(frame => amplitudeOf(frame, amplitude));
+  const frames: VisualFrame[] = shapeFrames(direction === 'backward' ? [...spec.keyframes].reverse() : spec.keyframes, target, owner);
   const destination = frames[frames.length - 1];
   if (motionDisabled(target)) return settle(target, destination, development, owner);
   if (reducedPolicy && resolveReducedRender(verb, spec.reduced).render !== 'fade') return settle(target, destination, development, owner);

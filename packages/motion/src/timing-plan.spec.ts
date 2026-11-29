@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StyleKeyframe } from './keyframes.js';
-import { timeScaleIn } from './motion-style.js';
+import { motionScaleIn, timeScaleIn } from './motion-style.js';
 import { planTiming } from './timing-plan.js';
 
 const rise: StyleKeyframe[] = [
@@ -121,5 +121,11 @@ describe('timeScaleIn', () => {
     expect(timeScaleIn(style('0'))).toBe(0);
     expect(timeScaleIn(style(''))).toBe(1);
     expect(timeScaleIn(style('fast'))).toBe(1);
+  });
+
+  it('motionScaleIn reads the same time factor, with no upper bound either', () => {
+    expect(motionScaleIn(style('4'))).toBe(4);
+    expect(motionScaleIn(style('-1'))).toBe(0);
+    expect(motionScaleIn(style('fast'))).toBe(1);
   });
 });

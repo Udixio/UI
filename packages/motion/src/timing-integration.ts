@@ -75,7 +75,7 @@ export function startRoutedMotion(input: Input, provider: MotionProvider, evalua
     if (typeof animate !== 'function') throw new TypeError('Invalid provider');
     const keyframes = framesCopy(own(input, 'keyframes'));
     const scale = own(input, 'scale');
-    if (typeof scale !== 'number' || !Number.isFinite(scale) || scale < 0 || scale > 1) throw new RangeError('Invalid scale');
+    if (typeof scale !== 'number' || !Number.isFinite(scale) || scale < 0) throw new RangeError('Invalid scale');
     const delay = own(input, 'delay', true);
     if (delay !== undefined && (typeof delay !== 'number' || !Number.isFinite(delay) || delay < 0)) throw new RangeError('Invalid delay');
     const commit = own(input, 'commit', true);
