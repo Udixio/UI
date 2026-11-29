@@ -434,8 +434,10 @@ describe('A8: a hold against a CSS transition (spec §7.2, review 12 B2)', () =>
           await userEvent.hover(el);
           await until(() => idle(el) && near(scaleOf(el), 1.04));
           holds.push(await readFrames(() => scaleOf(el), 20));
+          // The button is held for four seconds, as in I4: the press and its twenty frames of hold fit in it at WebKit's headless
+          // frame rate (about 30 per second), then the button is released by the end of the click.
           const pressing = userEvent
-            .click(el, { delay: 1000 })
+            .click(el, { delay: 4000 })
             .then(() => undefined);
           await until(() => idle(el) && near(scaleOf(el), 0.96));
           holds.push(await readFrames(() => scaleOf(el), 20));
