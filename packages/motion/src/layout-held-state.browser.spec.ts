@@ -715,3 +715,169 @@ it('L4d a flight that starts during the press transition: no jump, the card ends
   expect(run.samples.at(-1)?.centre).toBeCloseTo(60, 0);
   expectEventsBalanced(run.events);
 });
+
+/** The attachment of a scene that has one: the cases of a hover, a press, or a manual play. */
+function attachmentOf(s: Scene): Attachment {
+  if (s.attachment === undefined) throw new Error('the scene has no attachment');
+  return s.attachment;
+}
+
+/** Cancels the claim of the hover of the card, as its binding's handle does: the change is made in the task of the call. */
+function cancelHover(s: Scene): void {
+  const handle = attachmentOf(s).binding('hover')?.handle;
+  if (!handle) throw new Error('the hover has no claim to cancel');
+  mark(s, 'cancel');
+  handle.cancel();
+}
+
+// The changes at once of a state or of a kept frame, during a flight: each one is the change of a retarget, so the flight is planned
+// again from where the card is (spec §3.9). Each case compares the card with the retargeted twin, as L3a does.
+
+it('L5 a hover cancelled during a flight: no jump, the card ends in place at rest, and the hover events are complete', async () => {
+  const alone = await removalAlone(80);
+  const twin = await retargetedTwin(
+    80,
+    4,
+    (card) => {
+      card.style.translate = '';
+    },
+    (s) => {
+      s.card.style.translate = '0px -4px';
+    },
+  );
+  const run = await scene(async (s) => {
+    await liftCard(s);
+    return frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [0, () => removal(s)],
+        [4, () => cancelHover(s)],
+      ]),
+    );
+  });
+  const y = againstReference(run, 'y', 'cancel', twin, 'retarget');
+  expectNoJump(y.samples, 'px', y.expected);
+  const left = againstReference(run, 'left', 'removal', alone, 'removal');
+  expectNoJump(left.samples, 'px', left.expected);
+  expect(run.samples.at(-1)?.y).toBeCloseTo(0, 1);
+  expect(run.samples.at(-1)?.left).toBeCloseTo(0, 0);
+  expectEventsBalanced(run.events);
+});
+
+it('L6 a detach during a flight: no jump, the card ends in place at rest, and the hover events are complete', async () => {
+  const alone = await removalAlone(80);
+  const twin = await retargetedTwin(
+    80,
+    4,
+    (card) => {
+      card.style.translate = '';
+    },
+    (s) => {
+      s.card.style.translate = '0px -4px';
+    },
+  );
+  const run = await scene(async (s) => {
+    await liftCard(s);
+    return frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [0, () => removal(s)],
+        [
+          4,
+          () => {
+            mark(s, 'detach');
+            attachmentOf(s).detach();
+          },
+        ],
+      ]),
+    );
+  });
+  const y = againstReference(run, 'y', 'detach', twin, 'retarget');
+  expectNoJump(y.samples, 'px', y.expected);
+  const left = againstReference(run, 'left', 'removal', alone, 'removal');
+  expectNoJump(left.samples, 'px', left.expected);
+  expect(run.samples.at(-1)?.y).toBeCloseTo(0, 1);
+  expect(run.samples.at(-1)?.left).toBeCloseTo(0, 0);
+  expectEventsBalanced(run.events);
+});
+
+it('L7 an update that replaces the hover during a flight: no jump, and the card ends in place at rest', async () => {
+  const alone = await removalAlone(80);
+  const twin = await retargetedTwin(
+    80,
+    4,
+    (card) => {
+      card.style.translate = '';
+    },
+    (s) => {
+      s.card.style.translate = '0px -4px';
+    },
+  );
+  const run = await scene(async (s) => {
+    await liftCard(s);
+    return frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [0, () => removal(s)],
+        [
+          4,
+          () => {
+            // The hover is dropped and a press, which nothing presses, takes its place.
+            mark(s, 'update');
+            attachmentOf(s).update({ press: 'l-dip' });
+          },
+        ],
+      ]),
+    );
+  });
+  const y = againstReference(run, 'y', 'update', twin, 'retarget');
+  expectNoJump(y.samples, 'px', y.expected);
+  const left = againstReference(run, 'left', 'removal', alone, 'removal');
+  expectNoJump(left.samples, 'px', left.expected);
+  expect(run.samples.at(-1)?.y).toBeCloseTo(0, 1);
+  expect(run.samples.at(-1)?.left).toBeCloseTo(0, 0);
+  expectEventsBalanced(run.events);
+});
+
+it('L8 a kept frame removed during a flight: no jump, the card ends in place at rest, and the play events are complete', async () => {
+  const alone = await removalAlone(80);
+  const twin = await retargetedTwin(
+    80,
+    4,
+    (card) => {
+      card.style.translate = '';
+    },
+    (s) => {
+      s.card.style.translate = '0px -4px';
+    },
+  );
+  const run = await scene(async (s) => {
+    // A manual play that ends with a kept frame: the card rests at -4, held by the registry.
+    await attachmentOf(s).play({ keyframes: { y: -4 } }).finished;
+    return frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [0, () => removal(s)],
+        [
+          4,
+          () => {
+            // A play whose only mention of y is null removes the kept frame of y at once.
+            mark(s, 'clear');
+            attachmentOf(s).play({ keyframes: { y: null } });
+          },
+        ],
+      ]),
+    );
+  });
+  const y = againstReference(run, 'y', 'clear', twin, 'retarget');
+  expectNoJump(y.samples, 'px', y.expected);
+  const left = againstReference(run, 'left', 'removal', alone, 'removal');
+  expectNoJump(left.samples, 'px', left.expected);
+  expect(run.samples.at(-1)?.y).toBeCloseTo(0, 1);
+  expect(run.samples.at(-1)?.left).toBeCloseTo(0, 0);
+  expectEventsBalanced(run.events);
+});

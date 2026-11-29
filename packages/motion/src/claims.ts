@@ -1,5 +1,6 @@
 import { NEUTRAL_AXIS_BASE, readAxisBase, type AxisBase } from './axis-base.js';
 import { composeHandles, settledHandle } from './compose.js';
+import { AXIS_CHANNELS } from './axes.js';
 import { layoutEngine } from './layout-loader.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
@@ -556,13 +557,8 @@ function endChannelsOn(claim: ClaimRecord, property: string): Set<Channel> {
   );
 }
 
-/** The channels that move an axis: their keyframes are written from the axis base of the element. */
-const AXIS_CHANNELS: ReadonlySet<Channel> = new Set([
-  'x',
-  'y',
-  'scaleX',
-  'scaleY',
-]);
+/** The channels that move an axis of a layout flight: their keyframes are written from the axis base of the element. */
+const AXIS: ReadonlySet<Channel> = new Set<Channel>(AXIS_CHANNELS);
 
 /**
  * A claim as the registry keeps it: its channels grouped by property, and its outcome pending. An event (a claim with an `atEnd`)
@@ -833,8 +829,7 @@ function completedFrames(
   const last = claim.frames[claim.frames.length - 1];
   const lateKeys: string[] = [];
   for (const channel of channels) {
-    if (AXIS_CHANNELS.has(channel) || channelsOf([first]).has(channel))
-      continue;
+    if (AXIS.has(channel) || channelsOf([first]).has(channel)) continue;
     const frame = claim.frames.find((other) =>
       channelsOf([other]).has(channel),
     );
@@ -867,7 +862,7 @@ function staleOn(state: RegistryState, property: string): boolean {
 /** Marks the axes among some channels stale, when their kept frames went while a transition of the registry ran on them. */
 function markStale(state: RegistryState, channels: readonly Channel[]): void {
   for (const channel of channels)
-    if (AXIS_CHANNELS.has(channel)) state.stale.add(channel);
+    if (AXIS.has(channel)) state.stale.add(channel);
 }
 
 /** The base with the axis of one channel taken from the element as it shows it: `x`, `y`, `scaleX` or `scaleY`. */
@@ -901,7 +896,7 @@ function baseAt(
   property: string,
 ): AxisBase {
   const axes = [...channelsOfProperty(property)].filter((channel) =>
-    AXIS_CHANNELS.has(channel),
+    AXIS.has(channel),
   );
   if (axes.length === 0) return claim.base ?? NEUTRAL_AXIS_BASE;
   if (claim.base === undefined || !claim.based.has(property)) {
@@ -931,7 +926,7 @@ function driverBase(state: RegistryState, claim: ClaimRecord): AxisBase {
  * right where nothing of the registry animates those properties: what is shown is then what is under them.
  */
 function rebaseOn(state: RegistryState, channels: readonly Channel[]): void {
-  const axes = channels.filter((channel) => AXIS_CHANNELS.has(channel));
+  const axes = channels.filter((channel) => AXIS.has(channel));
   if (axes.length === 0) return;
   const shown = readAxisBase(state.element);
   for (const claim of state.claims)
@@ -1163,7 +1158,7 @@ function underValueOf(
   element: MotionElement,
   channel: Channel,
 ): number | undefined {
-  if (AXIS_CHANNELS.has(channel)) {
+  if (AXIS.has(channel)) {
     const base = readAxisBase(element);
     if (channel === 'scaleX') return base.scaleX;
     if (channel === 'scaleY') return base.scaleY;
@@ -1431,6 +1426,13 @@ function giveBack(
  * claim stays until it is cancelled. A stale axis of its properties is read again first, with nothing of the event shown.
  */
 function endEvent(state: RegistryState, claim: ClaimRecord): void {
+  changeAtOnce(state, propertyChannelsOf(claim), () =>
+    endEventOn(state, claim),
+  );
+}
+
+/** The end of an event, made by `endEvent` through `changeAtOnce`. */
+function endEventOn(state: RegistryState, claim: ClaimRecord): void {
   if (claim.released) return;
   for (const property of claim.properties.keys()) {
     if (topOn(state, property) !== claim || !staleOn(state, property)) continue;
@@ -1656,6 +1658,19 @@ function releaseOn(
   atOnce: ReadonlySet<Channel> = new Set(),
   exit?: ClaimListeners,
 ): MotionHandle {
+  return changeAtOnce(state, propertyChannelsOf(claim), () =>
+    releaseClaimOn(state, claim, stop, atOnce, exit),
+  );
+}
+
+/** The release of a claim, made by `releaseOn` through `changeAtOnce`: the claim leaves, and what is under it shows, at once or with a return. */
+function releaseClaimOn(
+  state: RegistryState,
+  claim: ClaimRecord,
+  stop: Stop,
+  atOnce: ReadonlySet<Channel> = new Set(),
+  exit?: ClaimListeners,
+): MotionHandle {
   if (claim.released) {
     // Nothing is left to return: the exit starts and ends in this call.
     if (exit !== undefined) {
@@ -1737,10 +1752,12 @@ function releaseKeptOn(state: RegistryState, kept: ClaimRecord): void {
 
 /** Cancels every claim of an owner, and with them the kept frames it left: each one ends as its `handle.cancel()` ends it. */
 function forgetOn(state: RegistryState, owner: object): void {
-  for (const claim of state.claims.filter(
+  const claims = state.claims.filter(
     (other) => other.source.owner === owner && !other.external,
-  ))
-    releaseOn(state, claim, 'cancel');
+  );
+  changeAtOnce(state, claims.flatMap(propertyChannelsOf), () => {
+    for (const claim of claims) releaseOn(state, claim, 'cancel');
+  });
 }
 
 /** The motions a development report has named, by their keyframes, with the triggers they were reported under. */
@@ -1795,10 +1812,10 @@ function holdOn(
     listeners.onSettle,
   );
   state.claims.push(claim);
-  // In flight, the axes of the hold change at once: the flight is planned again with the hold in place (spec §3.9).
-  const flying = flyingAxes(state.element, claim);
-  const at =
-    flying === undefined ? atOnce : new Set([...atOnce, ...AXIS_CHANNELS]);
+  // In flight, the axes of the hold change at once: the change is then the change of a retarget (spec §3.9).
+  const at = flyingOn(state.element)
+    ? new Set([...atOnce, ...AXIS_CHANNELS])
+    : atOnce;
   let top = false;
   const show = (): void => {
     for (const [property] of claim.properties) {
@@ -1813,10 +1830,7 @@ function holdOn(
       );
     }
   };
-  // In flight, the hold is made with the flight stopped, so that its base is the element's own (spec §3.9).
-  if (flying !== undefined && movesShown(state, claim))
-    layoutEngine()?.retarget(flying, show);
-  else show();
+  changeAtOnce(state, propertyChannelsOf(claim), show);
   // What it replaced is queued by now, so the start of this claim follows it, and its own outcome follows the start.
   if (listeners.onStart !== undefined) state.queue.push(listeners.onStart);
   // A hold covered on every property from its start settles 'cancelled'; one shown at once, or with nothing to show, has reached its frame.
@@ -1831,43 +1845,67 @@ function holdOn(
   };
 }
 
-/** Whether a property writes an axis of a layout move: the x or y channel of `translate`, or the scale channels. */
-function writesAxis(property: string): boolean {
-  return channelsOfProperty(property).some((channel) =>
-    AXIS_CHANNELS.has(channel),
-  );
-}
-
-/** Whether a claim is the top of a property it writes an axis of: what it shows or releases there moves the layout's rest. */
-function movesShown(state: RegistryState, claim: ClaimRecord): boolean {
-  return [...claim.properties.keys()].some(
-    (property) => topOn(state, property) === claim && writesAxis(property),
-  );
-}
-
-/** Whether a claim writes an axis of a layout move. */
-function movesAxes(claim: ClaimRecord): boolean {
-  return [...claim.properties.keys()].some(writesAxis);
-}
-
 /**
- * The element, when a claim that writes an axis of a layout move is made on an element in flight: the layout keeps its place, so the
- * change applies at once and the flight is planned again from where it is (spec §3.9). Undefined otherwise.
- * @param element - The element of the registry.
- * @param claim - The claim that changes.
- * @returns The element in flight, or undefined.
+ * Whether an element is in flight, as the layout says: an axis that changes at once on it is then the change of a retarget (spec §3.9).
+ * @param element - The element of a registry.
+ * @returns Whether the layout has it in flight.
  */
-function flyingAxes(
-  element: MotionElement,
-  claim: ClaimRecord,
-): HTMLElement | undefined {
-  if (!(element instanceof HTMLElement) || !movesAxes(claim)) return undefined;
-  return layoutEngine()?.isFlying(element) === true ? element : undefined;
+function flyingOn(element: MotionElement): boolean {
+  return isHtmlElement(element) && layoutEngine()?.isFlying(element) === true;
 }
 
 /**
- * Releases a hold. In flight, the axes of the release change at once, and the flight is planned again with the release in place when
- * the hold shows an axis (spec §3.9).
+ * Whether an element is an HTML element, by its shape: `instanceof HTMLElement` is false for an element of another realm, such as one of a
+ * frame. Only an HTML element can be followed by the layout.
+ * @param element - The element.
+ * @returns Whether it is an HTML element.
+ */
+function isHtmlElement(element: MotionElement): element is HTMLElement {
+  return 'offsetParent' in element;
+}
+
+/**
+ * Makes a change that the registry shows at once on some channels of its element (spec §3.9). When one of the channels is an axis of a
+ * layout move, the change is the change of a retarget: the layout stops the flight of the element, the change runs, and the flight is
+ * planned again from where the element is. Otherwise the change runs alone, and so does one on an element that is not in flight. Every
+ * change of a claim that shows at once goes through this function, so that no way to change a claim can forget the flight.
+ * @param state - The registry of the element.
+ * @param channels - The channels the change writes.
+ * @param change - The change.
+ * @returns What the change returns.
+ */
+function changeAtOnce<T>(
+  state: RegistryState,
+  channels: Iterable<Channel>,
+  change: () => T,
+): T {
+  const engine = layoutEngine();
+  if (
+    engine === undefined ||
+    !isHtmlElement(state.element) ||
+    ![...channels].some((channel) => AXIS.has(channel))
+  )
+    return change();
+  let result: T | undefined;
+  engine.retarget(state.element, () => {
+    result = change();
+  });
+  return result as T;
+}
+
+/**
+ * Every channel a claim may move: the channels of each property it is on, since a return of a property moves all of its channels.
+ * @param claim - The claim.
+ * @returns The channels of its properties.
+ */
+function propertyChannelsOf(claim: ClaimRecord): Channel[] {
+  return [...claim.properties.keys()].flatMap((property) => [
+    ...channelsOfProperty(property),
+  ]);
+}
+
+/**
+ * Releases a hold. In flight, the axes of the release change at once, so the release is the change of a retarget (spec §3.9).
  * @param state - The registry of the element.
  * @param claim - The hold.
  * @param options - The release's listeners, and the channels that change at once.
@@ -1878,20 +1916,10 @@ function releaseHeldOn(
   claim: ClaimRecord,
   options: ClaimListeners & { readonly atOnce?: Iterable<Channel> },
 ): MotionHandle {
-  const flying = flyingAxes(state.element, claim);
   const atOnce = new Set(options.atOnce);
-  if (flying !== undefined)
+  if (flyingOn(state.element))
     for (const channel of AXIS_CHANNELS) atOnce.add(channel);
-  let handle: MotionHandle | undefined;
-  const release = (): void => {
-    handle = releaseOn(state, claim, 'release', atOnce, options);
-  };
-  if (flying !== undefined && movesShown(state, claim))
-    layoutEngine()?.retarget(flying, release);
-  else release();
-  if (handle === undefined)
-    throw new Error('the release of a hold did not run');
-  return handle;
+  return releaseOn(state, claim, 'release', atOnce, options);
 }
 
 /**
@@ -2042,6 +2070,17 @@ function lostOn(
   visible: Visible,
 ): void {
   if (state.visible.get(property) !== visible) return;
+  changeAtOnce(state, channelsOfProperty(property), () =>
+    lostVisibleOn(state, property, visible),
+  );
+}
+
+/** The cancel of a visible from outside, made by `lostOn` through `changeAtOnce`. */
+function lostVisibleOn(
+  state: RegistryState,
+  property: string,
+  visible: Visible,
+): void {
   state.visible.delete(property);
   visible.cancel();
   unlistOn(state.element, visible.listed);
@@ -2181,6 +2220,19 @@ function driveOn(
   timeline: AnimationTimeline | null,
   range?: readonly [start: string, end: string],
 ): DrivenClaim {
+  return changeAtOnce(state, channelsOf(frames), () =>
+    driveClaimOn(state, source, frames, timeline, range),
+  );
+}
+
+/** The start of a driver, made by `driveOn` through `changeAtOnce`: its holds are lifted, and made again above it. */
+function driveClaimOn(
+  state: RegistryState,
+  source: ClaimSource,
+  frames: readonly StyleKeyframe[],
+  timeline: AnimationTimeline | null,
+  range?: readonly [start: string, end: string],
+): DrivenClaim {
   const read = readKeyframes(frames);
   const lifted = liftAboveDriver(state, read);
   const claim = recordOf(
@@ -2218,6 +2270,17 @@ function driveOn(
  * created above it, at its frame. An event's transition keeps playing.
  */
 function holdAgainAbove(
+  state: RegistryState,
+  property: string,
+  under: ClaimRecord,
+): void {
+  changeAtOnce(state, channelsOfProperty(property), () =>
+    holdAgainAboveOn(state, property, under),
+  );
+}
+
+/** The hold above an animation the registry does not own, made by `holdAgainAbove` through `changeAtOnce`. */
+function holdAgainAboveOn(
   state: RegistryState,
   property: string,
   under: ClaimRecord,
@@ -2323,6 +2386,16 @@ function swapFinishedOn(state: RegistryState, property: string): void {
  * is under it, as an end does.
  */
 function releaseExternalOn(state: RegistryState, claim: ClaimRecord): void {
+  changeAtOnce(state, propertyChannelsOf(claim), () =>
+    releaseExternalClaimOn(state, claim),
+  );
+}
+
+/** The release of an external claim, made by `releaseExternalOn` through `changeAtOnce`. */
+function releaseExternalClaimOn(
+  state: RegistryState,
+  claim: ClaimRecord,
+): void {
   const seen = [...claim.properties.keys()].filter(
     (property) => topOn(state, property) === claim,
   );

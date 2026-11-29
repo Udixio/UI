@@ -7,7 +7,7 @@ import type { LegacySpec } from './define-motion.js';
 import type { MotionRuntime } from './runtime.js';
 import { holdInFlight, measure, ownOf } from './layout/measure.js';
 import { sharedOf } from './shared-registry.js';
-import { flush, replanFlight, scopeFor } from './layout/flush.js';
+import { flush, isFollowed, replanFlight, scopeFor } from './layout/flush.js';
 import { flightOwnOf, stopFlight } from './layout/flight.js';
 import { dispose, layoutScopeOf, scopeOf, scopes } from './layout/scope.js';
 import type { Item } from './layout/types.js';
@@ -86,15 +86,20 @@ export function flushLayoutAround(element: HTMLElement): void {
 export { sharedOf } from './shared-registry.js';
 export type { SharedRegistry } from './shared-registry.js';
 
-/** Whether an element is in flight: its move is planned and running, and the layout keeps its place. */
+/**
+ * Whether an element is in flight: its move is planned and running, and the layout keeps its place. An element the layout does not follow
+ * (removed, entering, leaving or held by a gesture) is not in flight.
+ */
 export function isFlying(element: HTMLElement): boolean {
-  return scopeOf.get(element)?.items.get(element)?.handle != null;
+  const item = scopeOf.get(element)?.items.get(element);
+  return item?.handle != null && isFollowed(element);
 }
 
 /**
  * Plans again the flight of an element in flight, from where it is now and with the velocity it has, towards the rest it measures now:
  * a state changed the rest of the element while it flies. `change` runs once the flight is stopped and before the rest is measured, so
- * that a state which changes the rest writes from what is under the flight. For an element that is not in flight, `change` runs alone.
+ * that a state which changes the rest writes from what is under the flight. For an element that is not in flight, or that the layout
+ * does not follow (see `isFlying`), `change` runs alone.
  * @param element - The element.
  * @param change - What changes the rest of the element.
  */

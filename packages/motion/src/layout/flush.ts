@@ -12,9 +12,7 @@ import { SHARED_WINDOW, sharedOf } from '../shared-registry.js';
 import type { Change, Item, PlannedMove, ReferenceRects, Scope } from './types.js';
 import { presencePhaseOf } from '../presence-state.js';
 import { engineModule } from '../feature-loader.js';
-
-/** The channels a layout move animates; the states on them are settled before a flight is planned (spec §3.9). */
-const FLIGHT_CHANNELS = ['x', 'y', 'scaleX', 'scaleY'] as const;
+import { AXIS_CHANNELS } from '../axes.js';
 
 /** A changed element whose content is planned in this flush: its content nodes go to `list`; `from` and `visual` are its visual boxes before and after. */
 interface Host {
@@ -83,6 +81,15 @@ function isPresenceBusy(element: HTMLElement): boolean {
  */
 function isHeld(element: HTMLElement): boolean {
   return element.hasAttribute('data-motion-dragging');
+}
+
+/**
+ * Whether the layout follows the move of an element: it is connected, it is neither entering nor leaving (its presence owns its transform),
+ * and no gesture holds it. These are the guards of the flush. `isFlying` and `retarget` apply them too, so that a change of an element the
+ * flush does not follow does nothing to the layout.
+ */
+export function isFollowed(element: HTMLElement): boolean {
+  return element.isConnected && !isPresenceBusy(element) && !isHeld(element);
 }
 
 /** Whether a box has no size: an element that is hidden, or not displayed. */
@@ -239,7 +246,7 @@ function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HT
   // 2. Writes: stop only the moves whose destination changed, and the content that they carry. The states of these elements finish their
   // transitions on the axes first: the rest measured below is where the states are going (spec §3.9).
   for (const [, item] of changed) stopFlight(item);
-  for (const [element] of changed) engineModule()?.settleClaims(element, FLIGHT_CHANNELS);
+  for (const [element] of changed) engineModule()?.settleClaims(element, AXIS_CHANNELS);
   // 3. Reads, after the writes above: measure the new rest state of the changed elements, one computed style
   // per element, from which the move's rest transform, disabled flag and scale are all taken. The content is
   // planned against the cache as it was before this measure. A reference is planned before the elements it
@@ -304,7 +311,7 @@ function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HT
     try {
       const playback = playbackOf(move, scheme);
       if (!playback || !Number.isFinite(playback.duration) || playback.duration <= 0) continue;
-      const handle = waapiProvider.animate({ target: element, keyframes: playback.keyframes, timing: { duration: playback.duration, easing: playback.easing }, commit: false, styles: playback.styles ?? undefined, startTime: replanned.has(element) ? element.ownerDocument.timeline.currentTime : undefined });
+      const handle = waapiProvider.animate({ target: element, keyframes: playback.keyframes, timing: { duration: playback.duration, easing: playback.easing }, commit: false, styles: playback.styles ?? undefined, startTime: replanned.has(element) ? (element.ownerDocument.timeline.currentTime ?? undefined) : undefined });
       holdAnchor(scroller);
       item.handle = handle;
       item.flight = playback.flight;
@@ -332,7 +339,7 @@ function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HT
  * @param change - What changes the rest of the element.
  */
 export function replanFlight(scope: Scope, element: HTMLElement, item: Item, own: OwnTransform, change?: () => void): void {
-  if (!item.layout || !item.visual) return change?.();
+  if (!isFollowed(element) || !item.layout || !item.visual) return change?.();
   // Where it is, and the velocity it has, are read before the flight stops.
   const moving = flyingChange(element, item, item.layout, item.visual, own);
   stopFlight(item);

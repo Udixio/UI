@@ -57,7 +57,7 @@ export const waapiProvider: MotionProvider = {
   animate({ target, keyframes, timing, commit = true, styles, startTime }) {
     if (styles && styles.length !== keyframes.length) throw new RangeError('styles must match keyframes');
     const animation = target.animate(keyframes.map((frame, index) => ({ ...frameToKeyframe(frame), ...styles?.[index] })), { ...timing, fill: 'both' });
-    if (startTime !== undefined) animation.startTime = startTime;
+    if (startTime !== undefined && startTime !== null) animation.startTime = startTime;
     const extra = [...new Set(styles?.flatMap(frame => Object.keys(frame)))].map(cssName);
     active++;
     let settled = false;
