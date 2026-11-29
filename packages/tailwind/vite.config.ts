@@ -120,6 +120,7 @@ export default defineConfig(() => ({
       '**/switch-hydration.browser.spec.tsx',
       '**/switch-svelte-hydration.browser.spec.ts',
       '**/switch-angular-hydration.browser.spec.ts',
+      '**/motion-svelte-hydration.browser.spec.ts',
       '**/node_modules/**',
     ],
     reporters: ['default'],

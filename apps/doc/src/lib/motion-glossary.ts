@@ -246,7 +246,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'settled',
     aliases: ['settle'],
     definition:
-      'A present element that is bound as already in place: no entry plays. `connectMotion()` settles the elements that are on the page when it connects. React settles server-rendered content when it hydrates, and Angular marks its server render so that it is settled; in Svelte, pass `settled: true`.',
+      'A present element that is bound as already in place: no entry plays. `connectMotion()` settles the elements that are on the page when it connects. React settles server-rendered content when it hydrates, Angular marks its server render so that it is settled, and Svelte settles the content the page had before it attached: in Svelte, pass `settled: true` for markup that a script injected and then hydrates.',
   },
   {
     term: 'shared identity',

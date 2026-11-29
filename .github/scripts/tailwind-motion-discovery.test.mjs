@@ -23,6 +23,7 @@ const motionFiles = [
   'switch-hydration.browser.spec.tsx',
   'switch-angular-hydration.browser.spec.ts',
   'switch-svelte-hydration.browser.spec.ts',
+  'motion-svelte-hydration.browser.spec.ts',
   ...['angular', 'react', 'svelte'].map((name) => `search-${name}.browser.spec.ts`),
 ];
 

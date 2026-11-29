@@ -458,6 +458,13 @@ export const GROUPS = [
           f2FadeSlide: null,
         },
       },
+      {
+        title: 'Inserted (@udixio/motion/inserted)',
+        symbols: {
+          watchInsertions: null,
+          insertedByScript: null,
+        },
+      },
     ],
   },
   {

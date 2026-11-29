@@ -1,0 +1,15 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { motion } from '../../src/lib/motion/motion.attachment.svelte';
+
+  let shown = $state(false);
+  onMount(() => {
+    shown = true;
+  });
+</script>
+
+<div data-testid="server" {@attach motion('fade')}>Server content</div>
+<div data-testid="replayed" {@attach motion('fade', () => ({ settled: false }))}>Replayed content</div>
+{#if shown}
+  <p data-testid="later" {@attach motion('fade')}>Shown after hydration</p>
+{/if}

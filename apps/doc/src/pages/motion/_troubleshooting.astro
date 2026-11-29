@@ -26,7 +26,7 @@ import MotionUsage from '@/components/motion/MotionUsage.astro';
     <p slot="html">An element that is on the page when <code>connectMotion()</code> runs is already in place, and a reveal that is in view when it is bound stays as it is.</p>
     <p slot="react">React treats hydrated server content as already in place.</p>
     <p slot="angular">Angular marks the elements it renders on the server <code>data-motion-presence="present"</code>, which binds them without an entry.</p>
-    <p slot="svelte">Svelte plays the entry of server content again when it hydrates: see the hydration symptom below.</p>
+    <p slot="svelte">Svelte settles the server content it hydrates, so no entry plays: see the hydration symptom below for markup that a script injects.</p>
   </ForFramework>
   <p>
     <strong>Fix.</strong> Make the change after binding: insert the element, or make its state change, such as its
@@ -372,14 +372,14 @@ import MotionUsage from '@/components/motion/MotionUsage.astro';
     <p slot="html">An element that is on the page when <code>connectMotion()</code> runs is already in place, so it plays no entry.</p>
     <p slot="react">React treats hydrated content as already in place: no entry. The exits of <code>&lt;Presence&gt;</code> exist in the browser only, since the server renders the current children.</p>
     <p slot="angular">Angular marks the present elements it renders on the server <code>data-motion-presence="present"</code>, and the browser binds them without an entry.</p>
-    <p slot="svelte">Svelte cannot run an attachment on the server, so the element is not marked, and its entry replays on hydration.</p>
+    <p slot="svelte">Svelte cannot run an attachment on the server, so the element is not marked. The attachment settles the content the page had before it, so no entry plays on hydration. Markup that a script injected and then hydrates replays its entry.</p>
   </ForFramework>
   <p>
     <strong>Fix.</strong> For content that starts closed, send it closed: give it the <code>hidden</code> attribute in the
     server HTML, so that it never shows before the browser binds it.
   </p>
   <ForFramework>
-    <p slot="svelte">Pass <code>settled: true</code> in the options of <code>motion()</code> for content the server renders: <code>&#123;&#64;attach motion('slide', () =&gt; (&#123; settled: true &#125;))&#125;</code>. An element with <code>present</code> needs <code>hidden=&#123;!open&#125;</code> in its markup too, since the server runs no attachment.</p>
+    <p slot="svelte">Pass <code>settled: true</code> in the options of <code>motion()</code> for markup that a script injects and then hydrates: <code>&#123;&#64;attach motion('slide', () =&gt; (&#123; settled: true &#125;))&#125;</code> An element with <code>present</code> needs <code>hidden=&#123;!open&#125;</code> in its markup too, since the server runs no attachment.</p>
   </ForFramework>
 
   <h2 id="react-hydration-warning">React warns that the server HTML did not match</h2>

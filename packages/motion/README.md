@@ -952,7 +952,7 @@ Hydrated server content: React treats it as already in place, so it plays no ent
 `data-motion-presence="present"` (the Angular server render marks its present elements) is bound settled by the core binding,
 whatever the framework, so no entry replays on hydration; a `motion()` call on it does the same. `settled: false` asks for
 the entry anyway; `udxMotionSettled` in Angular and `settled: true` in the options of the Svelte `motion` attachment
-settle an element that is not marked.
+settle an element that is not marked. The Svelte attachment settles the content the page had before it, so server content plays no entry; an element that a script inserts plays its entry.
 
 An element declared with no box gives its motion to its box, `motionBox(element)`: its direct child marked
 `data-motion-box`, else its first element child, by the same rule again. That is how a component takes a motion with no

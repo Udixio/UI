@@ -11,10 +11,14 @@ import {
   type MotionKind,
   type MotionSource,
 } from '@udixio/motion';
+import { insertedByScript, watchInsertions } from '@udixio/motion/inserted';
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import type { TransitionConfig } from 'svelte/transition';
 import type { MotionAttachmentOptions } from './motion.types';
+
+// Records the nodes that scripts insert, so that an attachment can tell them from the content the page already had.
+watchInsertions();
 
 const sourceKey = (source: MotionSource): string =>
   typeof source === 'string' ? source : 'name' in source ? source.name : JSON.stringify(source);
@@ -66,9 +70,9 @@ const lastKey = new WeakMap<MotionElement, string>();
  *
  * A motion named before it is defined waits for its definition, and a change of
  * `state` that finds nothing to play but a presence meanwhile plays it once it is
- * defined. Server-rendered
- * content replays its entry on hydration unless `settled: true` is passed: the
- * server cannot run an attachment, so it does not mark the element. An element
+ * defined. Content the page had before the attachment, such as server-rendered content that
+ * Svelte hydrates, plays no entry. An element that a script inserts plays its entry, and so does
+ * markup a script injected before it hydrated, unless `settled: true` is passed. An element
  * already marked `data-motion-presence="present"` is settled by the core binding.
  *
  * ```svelte
@@ -88,11 +92,13 @@ export function motion(
     const previousKey = lastKey.get(target);
     lastKey.set(target, key);
     const initial = untrack(options);
-    // A change of source binds settled; an element the server marked present is settled by the core binding.
+    // Settled when the element was in the page before this attachment (server content that Svelte hydrates) or when its source
+    // changed. Otherwise undefined, so that the core settles an element the server marked present and plays the entry of the rest.
     // One motion of each kind, the first listed: the core leaves the others unbound.
+    const sourceChanged = previousKey !== undefined && previousKey !== key;
     const deferred = motionsWhenDefined(target, sources, {
       present: initial.present ?? true,
-      settled: initial.settled ?? ((previousKey !== undefined && previousKey !== key) ? true : undefined),
+      settled: initial.settled ?? (sourceChanged || !insertedByScript(target) ? true : undefined),
       shared: initial.shared,
       restoreFocus: initial.restoreFocus,
       ...(initial.paused && { paused: true }),

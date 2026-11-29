@@ -28,6 +28,7 @@ export default defineConfig({
       'tests/switch-hydration.browser.spec.tsx',
       'tests/switch-svelte-hydration.browser.spec.ts',
       'tests/switch-angular-hydration.browser.spec.ts',
+      'tests/motion-svelte-hydration.browser.spec.ts',
     ],
     environment: 'node',
     testTimeout: 30000,

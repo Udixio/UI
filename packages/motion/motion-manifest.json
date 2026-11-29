@@ -1194,6 +1194,14 @@
       ]
     },
     {
+      "name": "@udixio/motion/inserted",
+      "source": "src/inserted.ts",
+      "exports": [
+        "insertedByScript",
+        "watchInsertions"
+      ]
+    },
+    {
       "name": "@udixio/motion/layout",
       "source": "src/layout.ts",
       "exports": [

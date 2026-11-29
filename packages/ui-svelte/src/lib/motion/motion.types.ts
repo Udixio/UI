@@ -29,7 +29,10 @@ export interface MotionAttachmentOptions {
    * ```
    */
   state?: unknown;
-  /** Skips the entry of an element that is already present, such as server-rendered content. */
+  /**
+   * Skips the entry of an element that is already present. Unset, the attachment settles the content the page had before it
+   * (server markup that Svelte hydrates) and plays the entry of an element that a script inserts. `false` plays the entry anyway.
+   */
   settled?: boolean;
   /**
    * The shared identity of the element: a layout motion morphs from the place of another element that held the same key.

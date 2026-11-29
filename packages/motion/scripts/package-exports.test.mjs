@@ -752,3 +752,37 @@ test('the drivers line counts the files the drivers entry adds to the core and t
   assert.ok(files.includes('dist/drivers.js'));
   for (const file of files) assert.ok(!loaded.includes(file.slice('dist/'.length)), `${file} is loaded by the core or the engine`);
 });
+
+test('inserted entry point is public in both export maps', () => {
+  assert.deepEqual(pkg.exports['./inserted'], {
+    development: './src/inserted.ts',
+    types: './dist/inserted.d.ts',
+    import: './dist/inserted.js',
+    require: './dist/inserted.cjs',
+    default: './dist/inserted.js',
+  });
+  assert.deepEqual(defaultConditions('./inserted'), {
+    types: './dist/inserted.d.ts',
+    import: './dist/inserted.js',
+    require: './dist/inserted.cjs',
+    default: './dist/inserted.js',
+  });
+});
+
+test('the inserted entry loads from built ESM and CommonJS, and imports no other file of the build', async () => {
+  const esm = await import('@udixio/motion/inserted');
+  const cjs = createRequire(import.meta.url)('@udixio/motion/inserted');
+  for (const entry of [esm, cjs]) {
+    assert.equal(typeof entry.watchInsertions, 'function');
+    assert.equal(typeof entry.insertedByScript, 'function');
+  }
+  assert.equal((await staticClosure('dist/inserted.js')).length, 1);
+});
+
+test('the main entry exports neither function of the inserted entry, and holds none of their code', async () => {
+  const main = await import('@udixio/motion');
+  assert.equal(main.watchInsertions, undefined);
+  assert.equal(main.insertedByScript, undefined);
+  for (const code of await staticClosure('dist/index.js'))
+    assert.doesNotMatch(code, /insertedByScript|watchInsertions/);
+});

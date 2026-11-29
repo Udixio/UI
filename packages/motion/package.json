@@ -238,6 +238,17 @@
         "import": "./dist/engine.js",
         "require": "./dist/engine.cjs",
         "default": "./dist/engine.js"
+      },
+      "./inserted": {
+        "types": "./dist/inserted.d.ts",
+        "development": {
+          "import": "./dist/development/inserted.js",
+          "require": "./dist/development/inserted.cjs",
+          "default": "./dist/development/inserted.js"
+        },
+        "import": "./dist/inserted.js",
+        "require": "./dist/inserted.cjs",
+        "default": "./dist/inserted.js"
       }
     }
   },
@@ -416,6 +427,13 @@
       "import": "./dist/engine.js",
       "require": "./dist/engine.cjs",
       "default": "./dist/engine.js"
+    },
+    "./inserted": {
+      "development": "./src/inserted.ts",
+      "types": "./dist/inserted.d.ts",
+      "import": "./dist/inserted.js",
+      "require": "./dist/inserted.cjs",
+      "default": "./dist/inserted.js"
     }
   },
   "dependencies": {
