@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Step 3 measures</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        font:
+          12px/1 system-ui,
+          sans-serif;
+      }
+      #stage {
+        position: relative;
+        width: 1200px;
+        height: 4000px;
+      }
+      .card {
+        position: absolute;
+        left: 400px;
+        top: 200px;
+        width: 120px;
+        height: 80px;
+        background: #888;
+      }
+      .scroll {
+        position: absolute;
+        left: 0;
+        top: 1000px;
+        width: 100px;
+        height: 200px;
+        background: #888;
+      }
+      .column {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        width: 240px;
+      }
+      .item {
+        width: 120px;
+        height: 20px;
+        background: #888;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      .action {
+        width: 60px;
+        height: 30px;
+        background: #888;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage"></main>
+    <script type="module">
+      // The measures of spec §7.5, one per page: the runner (step3-run.mjs) loads a fresh page for each measure, so that no measure sees
+      // another's elements, holds or drivers. The candidates of spec §9.2: A has no tween (the page's tween declines its card, and the
+      // registry plays the state itself); B and C are the two fixture tweens of the demo.
+      import {
+        attach,
+        defineMotion,
+        driversModule,
+        getBinding,
+        loadDrivers,
+        motion,
+        springParams,
+      } from '/src/index.ts';
+      import { setStateTween } from '/src/engine-entry.ts';
+      import { defineSequence, sequence } from '/src/sequence-entry.ts';
+      import {
+        springOffset,
+        springSettleTime,
+        springVelocity,
+      } from '/src/layout.ts';
+      import {
+        cardTween,
+        giveCardTween,
+        jsSpringTween,
+        sampledSpringTween,
+      } from '../../../apps/doc/src/examples/react/motion-fixture-step3-tweens.ts';
+
+      /** The rest and the target of the hover: a scale of 1, and of 1.12 (spec §7.5). */
+      const REST = 1;
+      const TARGET = 1.12;
+      /** The hover is left this share of the way through its first leg. */
+      const INTERRUPT_SHARE = 0.4;
+      /** A window runs from this many milliseconds before the interruption to this many after it. */
+      const BEFORE_MS = 100;
+      const AFTER_MS = 400;
+      /** A measure stops after this many animation frames, however long its motion lasts. */
+      const FRAME_CAP = 600;
+      /** The tolerance of a settle time, in scale units: the one the fixture tweens use. */
+      const SETTLE_TOLERANCE = 0.001;
+      /** The scheme the springs are read in: the page sets none, so the package's default applies. */
+      const SCHEME = 'expressive';
+      /** The candidates by name: A has no tween, so the registry plays it. */
+      const CANDIDATES = {
+        A: undefined,
+        B: jsSpringTween,
+        C: sampledSpringTween,
+      };
+      /** The two springs of a state, each with the motion of a hover that names it. */
+      const SPRINGS = {
+        default: {
+          motion: 'step3-hover-default',
+          timing: 'spring.default.spatial',
+        },
+        fast: { motion: 'step3-hover-fast', timing: 'spring.fast.spatial' },
+      };
+      /** The parallax of the scroll measure: 48 px below its place to 48 px above it, as the cold test of the package has it. */
+      const PARALLAX = 48;
+      /** The element of the scroll measure: 200 px high, 1000 px down the page, its top set at half the view by the scroll. */
+      const SCROLL_HEIGHT = 200;
+      const SCROLL_TOP = 1000;
+      const SCROLL_VIEW_SHARE = 0.5;
+      /** A scroll measure goes on for this many frames after its first driven frame, and stops after SCROLL_CAP frames. */
+      const DRIVEN_FRAMES = 10;
+      const SCROLL_CAP = 300;
+      /** A translate this close to zero is the rest. */
+      const REST_EPSILON = 1e-6;
+      /** The items of a cascade, and the actions of a sequence's step. */
+      const CASCADE_ITEMS = 5;
+      const SEQUENCE_ACTIONS = 3;
+
+      defineMotion(SPRINGS.default.motion, {
+        keyframes: { scale: TARGET },
+        timing: SPRINGS.default.timing,
+      });
+      defineMotion(SPRINGS.fast.motion, {
+        keyframes: { scale: TARGET },
+        timing: SPRINGS.fast.timing,
+      });
+      defineMotion('step3-parallax', {
+        keyframes: [{ y: PARALLAX }, { y: -PARALLAX }],
+      });
+      defineMotion('step3-cascade', {
+        verb: 'appear',
+        keyframes: [
+          { opacity: 0, y: 16 },
+          { opacity: 1, y: 0 },
+        ],
+        stagger: 'normal',
+      });
+      defineSequence('step3-hero', {
+        steps: {
+          title: {
+            keyframes: [
+              { opacity: 0, y: 24 },
+              { opacity: 1, y: 0 },
+            ],
+          },
+          subtitle: {
+            keyframes: [{ opacity: 0 }, { opacity: 1 }],
+            at: '+=normal',
+          },
+          actions: {
+            keyframes: [
+              { opacity: 0, scale: 0.9 },
+              { opacity: 1, scale: 1 },
+            ],
+            stagger: 'tight',
+          },
+        },
+      });
+      setStateTween(cardTween);
+
+      const stage = document.querySelector('#stage');
+
+      /** Calls onFrame with the time of each animation frame, until it returns false or the cap is reached; resolves the frames run. */
+      function eachFrame(onFrame, cap = FRAME_CAP) {
+        return new Promise((resolve) => {
+          let count = 0;
+          const tick = (time) => {
+            count += 1;
+            if (onFrame(time) === false || count >= cap) resolve(count);
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+      }
+
+      const round = (value, digits) =>
+        Number.isFinite(value) ? Number(value.toFixed(digits)) : null;
+
+      /** The scale an element shows: `none` is the rest. */
+      function scaleOf(element) {
+        const value = getComputedStyle(element).scale;
+        return value === 'none' ? REST : Number.parseFloat(value.split(' ')[0]);
+      }
+
+      /** The vertical translate an element shows, in px: `none` is zero. */
+      function translateYOf(element) {
+        const value = getComputedStyle(element).translate;
+        return value === 'none'
+          ? 0
+          : Number.parseFloat(value.split(' ')[1] ?? '0');
+      }
+
+      /** The delay and the duration of an element's first animation, in ms. */
+      function timingOf(element) {
+        const timing = element.getAnimations()[0]?.effect?.getComputedTiming();
+        return {
+          delayMs: round(timing?.delay ?? NaN, 2),
+          durationMs: round(timing?.duration ?? NaN, 2),
+        };
+      }
+
+      /** A column of the page at a motion scale: the cascade and the sequence are written in it. */
+      function columnAt(scale) {
+        const column = document.createElement('div');
+        column.className = 'column';
+        column.style.setProperty('--udx-motion-scale', String(scale));
+        stage.append(column);
+        return column;
+      }
+
+      /**
+       * The analytic continuation (spec §7.5): the first leg from the rest towards the target, from `legStart`; then, from its state at the
+       * interruption, the same spring towards the rest. Returns the scale at a time of the page's clock, in ms.
+       */
+      function referenceOf(timing, legStart, interrupted) {
+        const params = springParams(timing, SCHEME);
+        const offset = REST - TARGET;
+        const seconds = (interrupted - legStart) / 1000;
+        const position = TARGET + springOffset(params, offset, 0, seconds);
+        const velocity = springVelocity(params, offset, 0, seconds);
+        return (time) =>
+          time < interrupted
+            ? TARGET + springOffset(params, offset, 0, (time - legStart) / 1000)
+            : REST +
+              springOffset(
+                params,
+                position - REST,
+                velocity,
+                (time - interrupted) / 1000,
+              );
+      }
+
+      /** The velocity of each point, in scale units per second, from the point before it; null for the first. */
+      function velocitiesOf(points) {
+        return points.map((point, index) =>
+          index === 0
+            ? null
+            : (point.scale - points[index - 1].scale) /
+              ((point.time - points[index - 1].time) / 1000),
+        );
+      }
+
+      /** The figures of a series around its interruption: the frames of the window, the velocities either side, the largest change. */
+      function figuresOf(points, interrupted) {
+        const velocity = velocitiesOf(points);
+        const first = points.findIndex((point) => point.time >= interrupted);
+        const frames = [];
+        let largest = { perSecond: null, atMs: null };
+        points.forEach((point, index) => {
+          const ms = point.time - interrupted;
+          if (ms < -BEFORE_MS || ms > AFTER_MS) return;
+          frames.push({
+            ms: round(ms, 2),
+            scale: round(point.scale, 5),
+            perSecond: round(velocity[index], 3),
+          });
+          if (index < 2) return;
+          const change = velocity[index] - velocity[index - 1];
+          if (
+            largest.perSecond === null ||
+            Math.abs(change) > Math.abs(largest.perSecond)
+          ) {
+            largest = { perSecond: round(change, 3), atMs: round(ms, 2) };
+          }
+        });
+        return {
+          frames,
+          velocityBefore: round(velocity[first - 1] ?? NaN, 3),
+          velocityFirstAfter: round(velocity[first] ?? NaN, 3),
+          velocityNextAfter: round(velocity[first + 1] ?? NaN, 3),
+          largestChange: largest,
+        };
+      }
+
+      /** The ratio of a figure to its reference, or null when the reference is zero or missing. */
+      const ratioOf = (value, base) =>
+        Number.isFinite(value) && Number.isFinite(base) && base !== 0
+          ? round(value / base, 4)
+          : null;
+
+      /** The largest distance between the candidate's scale and the reference's, in the window after the interruption. */
+      function gapAfter(points, reference, interrupted) {
+        let gap = 0;
+        points.forEach((point, index) => {
+          const ms = point.time - interrupted;
+          if (ms >= 0 && ms <= AFTER_MS)
+            gap = Math.max(gap, Math.abs(point.scale - reference[index].scale));
+        });
+        return round(gap, 5);
+      }
+
+      /** The median interval between two frames of a series, in ms. */
+      function medianIntervalOf(points) {
+        const intervals = points
+          .slice(1)
+          .map((point, index) => point.time - points[index].time)
+          .sort((a, b) => a - b);
+        return round(intervals[Math.floor(intervals.length / 2)] ?? NaN, 3);
+      }
+
+      /**
+       * S-hover (spec §7.5): a hover on the card, left at INTERRUPT_SHARE of its first leg, for one candidate and one spring. The scale is read
+       * at each frame; the frames of the window are returned with the velocities either side of the interruption, the largest change of
+       * velocity between two frames, and the same figures for the analytic continuation of the spring from the same state.
+       */
+      async function runHover({ candidate, spring }) {
+        const { motion: name, timing } = SPRINGS[spring];
+        const card = document.createElement('article');
+        card.className = 'card';
+        stage.append(card);
+        giveCardTween(card, CANDIDATES[candidate]);
+        const attachment = attach(card, { hover: { motion: name } });
+        try {
+          // The states entry loads with the first hover: the trigger binds once it has.
+          await eachFrame(() => getBinding(card, 'hover') === undefined);
+          const dispatched = performance.now();
+          card.dispatchEvent(
+            new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+          );
+          const handle = getBinding(card, 'hover')?.handle ?? null;
+          const legMs =
+            handle?.duration ??
+            springSettleTime(
+              springParams(timing, SCHEME),
+              REST - TARGET,
+              0,
+              SETTLE_TOLERANCE,
+            ) * 1000;
+          const interruptAt = dispatched + INTERRUPT_SHARE * legMs;
+          const points = [];
+          let interrupted;
+          await eachFrame((time) => {
+            // The leg's own clock, read before the leave: the leg started this long before the frame.
+            const elapsed =
+              getBinding(card, 'hover')?.handle?.currentTime ?? NaN;
+            if (interrupted === undefined && time >= interruptAt) {
+              card.dispatchEvent(
+                new PointerEvent('pointerleave', { pointerType: 'mouse' }),
+              );
+              interrupted = time;
+            }
+            points.push({ time, scale: scaleOf(card), elapsed });
+            return interrupted === undefined || time < interrupted + AFTER_MS;
+          });
+          if (interrupted === undefined)
+            throw new Error(
+              'The interruption did not land in ' + FRAME_CAP + ' frames.',
+            );
+          // The leg started where its own clock says: the median over the frames before the leave, which a tween's clock may place a frame off.
+          const starts = points
+            .filter(
+              (point) =>
+                point.time < interrupted && Number.isFinite(point.elapsed),
+            )
+            .map((point) => point.time - point.elapsed)
+            .sort((a, b) => a - b);
+          const legStart = starts[Math.floor(starts.length / 2)];
+          const expected = referenceOf(timing, legStart, interrupted);
+          const reference = points.map((point) => ({
+            time: point.time,
+            scale: expected(point.time),
+          }));
+          const measured = figuresOf(points, interrupted);
+          const analytic = figuresOf(reference, interrupted);
+          return {
+            candidate,
+            timing,
+            legMs: round(legMs, 2),
+            legSource: handle === null ? 'spring' : 'handle',
+            frameIntervalMs: medianIntervalOf(points),
+            legStartOffsetMs: round(legStart - points[0].time, 2),
+            interruptAfterLegStartMs: round(interrupted - legStart, 2),
+            measured,
+            reference: analytic,
+            ratio: {
+              velocityBefore: ratioOf(
+                measured.velocityBefore,
+                analytic.velocityBefore,
+              ),
+              velocityFirstAfter: ratioOf(
+                measured.velocityFirstAfter,
+                analytic.velocityFirstAfter,
+              ),
+              velocityNextAfter: ratioOf(
+                measured.velocityNextAfter,
+                analytic.velocityNextAfter,
+              ),
+              largestChange: ratioOf(
+                measured.largestChange.perSecond,
+                analytic.largestChange.perSecond,
+              ),
+              maxScaleGapAfter: gapAfter(points, reference, interrupted),
+            },
+          };
+        } finally {
+          attachment.detach();
+          card.remove();
+        }
+      }
+
+      /**
+       * S5 (spec §7.5): the first frames of a parallax on an element in view, while the drivers entry loads (cold) or has loaded (warm). Each
+       * frame reads the translate; the rest frames before the first driven one, and the size of the jump, are returned.
+       */
+      async function runScroll({ warm }) {
+        if (warm) await loadDrivers();
+        const element = document.createElement('article');
+        element.className = 'scroll';
+        stage.append(element);
+        const view = document.documentElement.clientHeight;
+        const top = element.getBoundingClientRect().top + window.scrollY;
+        const scrollY = top - view * SCROLL_VIEW_SHARE;
+        window.scrollTo(0, scrollY);
+        // The parallax at this scroll, by the cover formula of the package's cold test.
+        const progress = Math.min(
+          1,
+          Math.max(0, (view - (top - scrollY)) / (view + SCROLL_HEIGHT)),
+        );
+        const expectedY = PARALLAX - 2 * PARALLAX * progress;
+        const loadedAtStart = driversModule() !== undefined;
+        const attachedAt = performance.now();
+        const attachment = attach(element, {
+          scroll: { motion: 'step3-parallax', range: 'cover' },
+        });
+        const samples = [];
+        try {
+          await eachFrame((time) => {
+            samples.push({
+              ms: time - attachedAt,
+              y: translateYOf(element),
+              drivers: driversModule() !== undefined,
+            });
+            const driven = samples.findIndex(
+              (sample) => Math.abs(sample.y) > REST_EPSILON,
+            );
+            return driven < 0 || samples.length < driven + DRIVEN_FRAMES;
+          }, SCROLL_CAP);
+        } finally {
+          attachment.detach();
+          element.remove();
+        }
+        const driven = samples.findIndex(
+          (sample) => Math.abs(sample.y) > REST_EPSILON,
+        );
+        return {
+          warm,
+          driversLoadedAtStart: loadedAtStart,
+          viewTimeline: typeof ViewTimeline !== 'undefined',
+          framesWithoutDrivers: samples.filter((sample) => !sample.drivers)
+            .length,
+          framesAtRestBeforeDriven: driven < 0 ? null : driven,
+          firstDriven:
+            driven < 0
+              ? null
+              : {
+                  ms: round(samples[driven].ms, 2),
+                  y: round(samples[driven].y, 3),
+                },
+          jumpPx: driven < 0 ? null : round(Math.abs(samples[driven].y), 3),
+          expectedPx: round(expectedY, 3),
+          samples: samples.map((sample) => ({
+            ms: round(sample.ms, 2),
+            y: round(sample.y, 3),
+            drivers: sample.drivers,
+          })),
+        };
+      }
+
+      /** The scale in a cascade (spec §7.8): the delays and durations of five entries of one cascade, under a motion scale. */
+      async function runCascade({ scale }) {
+        const column = columnAt(scale);
+        const items = Array.from({ length: CASCADE_ITEMS }, () => {
+          const item = document.createElement('div');
+          item.className = 'item';
+          column.append(item);
+          return item;
+        });
+        for (const item of items) motion(item, 'step3-cascade');
+        await Promise.resolve();
+        const result = { scale, items: items.map(timingOf) };
+        column.remove();
+        return result;
+      }
+
+      /** The scale in a sequence (spec §7.8): the timing of each step's elements, and of the sequence's handle, under a motion scale. */
+      async function runSequence({ scale }) {
+        const root = columnAt(scale);
+        const step = (name, className) => {
+          const element = document.createElement('div');
+          element.className = className;
+          element.dataset.motionStep = name;
+          return element;
+        };
+        const row = document.createElement('div');
+        row.className = 'row';
+        root.append(step('title', 'item'), step('subtitle', 'item'), row);
+        for (let index = 0; index < SEQUENCE_ACTIONS; index++)
+          row.append(step('actions', 'action'));
+        const binding = sequence(root, 'step3-hero');
+        await Promise.resolve();
+        const steps = [...root.querySelectorAll('[data-motion-step]')].map(
+          (element) => ({
+            step: element.dataset.motionStep,
+            ...timingOf(element),
+          }),
+        );
+        const handle = binding.handle;
+        const result = {
+          scale,
+          steps,
+          handle: {
+            delayMs: round(handle?.delay ?? NaN, 2),
+            durationMs: round(handle?.duration ?? NaN, 2),
+          },
+        };
+        root.remove();
+        return result;
+      }
+
+      Object.assign(window, { runHover, runScroll, runCascade, runSequence });
+    </script>
+  </body>
+</html>
