@@ -1,7 +1,8 @@
-// The islands of the step 3/8 demo page (spec §9.6), on /motion/fixtures/step3-slice. The bar is sticky: the section navigation (from md
-// up), the Reduced motion switch, and the Speed slider, which sets the time factor of the page's main element. The views choose the
-// HTML or the React column of section 1/4 on a narrow screen. Not documentation examples.
-import { useEffect, useState } from 'react';
+// The islands of the step 3/8 demo page (spec §9.6), on /motion/fixtures/step3-slice. The bar is sticky, on one surface: a first row
+// with the Reduced motion switch and the Speed slider, and from md up a second row with the section navigation, at full width. Speed
+// sets the time factor of the page's main element. The views choose the HTML or the React column of section 1/4 on a narrow screen.
+// Not documentation examples.
+import { useEffect, useRef, useState } from 'react';
 import { Slider, Switch, Tab, Tabs } from '@udixio/ui-react';
 import {
   setMotionPolicy,
@@ -22,8 +23,8 @@ const SPEED_STOPS = [0, 0.25, 0.5, 1, 2, 4] as const;
 const START_STOP = 3;
 /** The variable of the time factor of the motions under the page's main element. */
 const SCALE_VARIABLE = '--udx-motion-scale';
-/** The distance from the top of the viewport at which a section becomes the current one: the bar's height and a margin. */
-const SECTION_TOP_PX = 120;
+/** The slack, in px, of a section's landing on its scroll margin: a smooth scroll ends within a pixel of it. */
+const LANDING_SLACK_PX = 1;
 /** The columns of section 1/4 on a narrow screen, in the order of their tabs. */
 const SLICE_VIEWS = ['html', 'react'] as const;
 
@@ -37,17 +38,24 @@ function formatSpeed(index: number): string {
   return `${SPEED_STOPS[index]}×`;
 }
 
-/** The index of the section the reader is in: the last one whose top has passed the bar, or the first. */
+/**
+ * The index of the section the reader is in: the last one whose top has reached its scroll margin, the line the sticky bar
+ * leaves below it (scroll-mt-36), or the first.
+ */
 function currentSection(): number {
   let current = 0;
   STEP3_SECTIONS.forEach(({ id }, index) => {
-    const top = document.getElementById(id)?.getBoundingClientRect().top;
-    if (top !== undefined && top <= SECTION_TOP_PX) current = index;
+    const section = document.getElementById(id);
+    if (!section) return;
+    const line = Number.parseFloat(getComputedStyle(section).scrollMarginTop);
+    if (section.getBoundingClientRect().top <= line + LANDING_SLACK_PX) {
+      current = index;
+    }
   });
   return current;
 }
 
-/** The sticky bar: the section navigation, Reduced motion and Speed. */
+/** The sticky bar: Reduced motion and Speed in a first row, the section navigation in a second one from md up. */
 export function MotionFixtureStep3Bar() {
   const [reduced, setReduced] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -81,12 +89,45 @@ export function MotionFixtureStep3Bar() {
   };
 
   return (
-    <div className="sticky top-0 z-10 border-b border-outline-variant bg-surface-container">
-      <div className="flex items-center gap-4 px-4 py-3 md:gap-6 md:px-6">
-        <div className="hidden min-w-0 flex-1 md:block">
+    <div className="sticky top-0 z-10 border-b border-outline-variant bg-surface">
+      <div className="flex flex-col px-4 md:px-6">
+        <div className="flex items-center gap-4 py-3 md:justify-end md:gap-6">
+          <div className="flex shrink-0 items-center gap-3">
+            <span
+              id="step3-reduced-label"
+              className="text-label-large text-on-surface"
+            >
+              Reduced<span className="max-md:sr-only"> motion</span>
+            </span>
+            <Switch
+              checked={reduced}
+              onCheckedChange={setMotionPolicy}
+              aria-labelledby="step3-reduced-label"
+            />
+          </div>
+          <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-none">
+            <span
+              id="step3-speed-label"
+              className="shrink-0 text-label-large text-on-surface"
+            >
+              Speed <span className="tabular-nums">{formatSpeed(speed)}</span>
+            </span>
+            <Slider
+              className="min-w-0 flex-1 md:w-44 md:flex-none"
+              aria-labelledby="step3-speed-label"
+              min={0}
+              max={SPEED_STOPS.length - 1}
+              marks={SPEED_MARKS}
+              value={speed}
+              valueFormatter={formatSpeed}
+              onChange={setSpeed}
+            />
+          </div>
+        </div>
+        <div className="hidden md:block">
           <Tabs
             variant="secondary"
-            scrollable
+            className="w-full"
             selectedTab={current}
             onSelectedTabChange={goTo}
           >
@@ -94,38 +135,6 @@ export function MotionFixtureStep3Bar() {
               <Tab key={id} label={label} />
             ))}
           </Tabs>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <span
-            id="step3-reduced-label"
-            className="text-label-large text-on-surface"
-          >
-            <span className="md:hidden">Reduced</span>
-            <span className="max-md:hidden">Reduced motion</span>
-          </span>
-          <Switch
-            checked={reduced}
-            onCheckedChange={setMotionPolicy}
-            aria-labelledby="step3-reduced-label"
-          />
-        </div>
-        <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-none">
-          <span
-            id="step3-speed-label"
-            className="shrink-0 text-label-large text-on-surface"
-          >
-            Speed <span className="tabular-nums">{formatSpeed(speed)}</span>
-          </span>
-          <Slider
-            className="min-w-0 flex-1 md:w-44 md:flex-none"
-            aria-labelledby="step3-speed-label"
-            min={0}
-            max={SPEED_STOPS.length - 1}
-            marks={SPEED_MARKS}
-            value={speed}
-            valueFormatter={formatSpeed}
-            onChange={setSpeed}
-          />
         </div>
       </div>
     </div>

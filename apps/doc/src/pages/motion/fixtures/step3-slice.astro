@@ -6,6 +6,7 @@ import MotionPage from '@/components/MotionPage.astro';
 import Code from '@/components/Code.astro';
 import HtmlExample from '@/components/motion/HtmlExample.astro';
 import SliceSectionHead from '@/components/motion/SliceSectionHead.astro';
+import { SliceSource } from '@/components/motion/SliceSource.tsx';
 import {
   MotionFixtureStep3Bar,
   MotionFixtureStep3Views,
@@ -30,7 +31,7 @@ import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
 
     <MotionFixtureStep3Bar client:load />
 
-    <section id="slice" aria-labelledby="slice-title" class="scroll-mt-24 py-12 md:py-16">
+    <section id="slice" aria-labelledby="slice-title" class="scroll-mt-36 py-12 md:py-16">
       <SliceSectionHead
         id="slice-title"
         position={1}
@@ -40,28 +41,32 @@ import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
         heading="Does it feel right, in HTML and in React?"
         sentence="Hover, hold the press, release while still over, leave. Then the same with the keyboard. Then with Reduced motion on."
       />
-      <div class="mt-8">
+      <div
+        data-slice-columns
+        data-view="html"
+        class="group/slice mt-8 grid gap-8 max-md:gap-0 max-md:overflow-hidden max-md:rounded-3xl max-md:bg-surface md:grid-cols-2"
+      >
         <MotionFixtureStep3Views client:load />
-      </div>
-      <div data-slice-columns data-view="html" class="group/slice mt-8 grid gap-8 md:grid-cols-2">
-        <div class="flex min-w-0 flex-col gap-6 max-md:group-data-[view=react]/slice:hidden">
-          <h3 class="text-title-medium text-on-surface">HTML</h3>
+        <div
+          data-column="html"
+          class="flex min-w-0 flex-col gap-6 max-md:p-4 max-md:group-data-[view=react]/slice:hidden"
+        >
+          <h3 class="text-title-medium text-on-surface max-md:hidden">HTML</h3>
           <HtmlExample name="motion-fixture-step3" />
-          <div class="flex flex-col gap-2">
-            <p class="text-label-large text-on-surface-variant">Source</p>
-            <div class="max-h-80 overflow-auto rounded-xl">
-              <Code data-code={htmlSource} data-language="html" />
-            </div>
+          <SliceSource client:load controls="step3-html-source" />
+          <div id="step3-html-source" hidden class="[&_pre.astro-code]:whitespace-pre!">
+            <Code data-code={htmlSource} data-language="html" />
           </div>
         </div>
-        <div class="flex min-w-0 flex-col gap-6 max-md:group-data-[view=html]/slice:hidden">
-          <h3 class="text-title-medium text-on-surface">React</h3>
+        <div
+          data-column="react"
+          class="flex min-w-0 flex-col gap-6 max-md:p-4 max-md:group-data-[view=html]/slice:hidden"
+        >
+          <h3 class="text-title-medium text-on-surface max-md:hidden">React</h3>
           <MotionFixtureStep3Slice client:only="react" />
-          <div class="flex flex-col gap-2">
-            <p class="text-label-large text-on-surface-variant">Source</p>
-            <div class="max-h-80 overflow-auto rounded-xl">
-              <Code data-code={reactSource} data-language="tsx" />
-            </div>
+          <SliceSource client:load controls="step3-react-source" />
+          <div id="step3-react-source" hidden class="[&_pre.astro-code]:whitespace-pre!">
+            <Code data-code={reactSource} data-language="tsx" />
           </div>
         </div>
       </div>
@@ -69,7 +74,7 @@ import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
 
     <Divider />
 
-    <section id="spring" aria-labelledby="spring-title" class="scroll-mt-24 py-12 md:py-16">
+    <section id="spring" aria-labelledby="spring-title" class="scroll-mt-36 py-12 md:py-16">
       <SliceSectionHead
         id="spring-title"
         position={2}
@@ -85,7 +90,7 @@ import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
 
     <Divider />
 
-    <section id="html-writing" aria-labelledby="html-writing-title" class="scroll-mt-24 py-12 md:py-16">
+    <section id="html-writing" aria-labelledby="html-writing-title" class="scroll-mt-36 py-12 md:py-16">
       <SliceSectionHead
         id="html-writing-title"
         position={3}
@@ -100,7 +105,7 @@ import reactSource from '../../../examples/react/motion-fixture-step3.tsx?raw';
 
     <Divider />
 
-    <section id="scale" aria-labelledby="scale-title" class="scroll-mt-24 py-12 md:py-16">
+    <section id="scale" aria-labelledby="scale-title" class="scroll-mt-36 py-12 md:py-16">
       <SliceSectionHead
         id="scale-title"
         position={4}

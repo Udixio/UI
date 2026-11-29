@@ -10,8 +10,8 @@ import { Button, Motion, Presence } from '@udixio/ui-react';
 // The hover of a card: a verbless motion of the page. The HTML reading defines the same spec under the same name.
 defineMotion('lift', { keyframes: { scale: 1.04 } });
 
-/** The cards at the start: the same three as the HTML reading. */
-const START_CARDS = 3;
+/** The cards at the start: the same five as the HTML reading. */
+const START_CARDS = 5;
 /** The line of a card that no claim moves. */
 const SCALE_AT_REST = 'scale: at rest';
 
@@ -26,7 +26,7 @@ function scaleLine(card: Element | null): string {
   return `scale: ${claims.map((claim) => `${claim.source} (${claim.level})`).join(' over ')}`;
 }
 
-/** The slice: Add and Remove, the panel of cards, and the live line under it. */
+/** The slice: Add and Remove, the hint, the scrolling pane of cards, and the live line under it. */
 export function MotionFixtureStep3Slice() {
   const [ids, setIds] = useState(() =>
     Array.from({ length: START_CARDS }, (_, index) => index + 1),
@@ -69,19 +69,24 @@ export function MotionFixtureStep3Slice() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
-        <Button size="small" label="Add" onClick={add} />
-        <Button
-          size="small"
-          variant="outlined"
-          label="Remove"
-          onClick={remove}
-        />
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex gap-2">
+          <Button size="small" label="Add" onClick={add} />
+          <Button
+            size="small"
+            variant="outlined"
+            label="Remove"
+            onClick={remove}
+          />
+        </div>
+        <p className="text-body-small text-on-surface-variant">
+          Scroll the list: each image drifts.
+        </p>
       </div>
       <div
         ref={setPanel}
         id="step3-react-panel"
-        className="h-96 w-full overflow-y-auto rounded-3xl bg-surface-container-low p-4"
+        className="h-80 w-full overflow-y-auto rounded-3xl bg-surface-container-low p-4"
       >
         <div className="grid gap-3">
           <Presence>
@@ -99,7 +104,7 @@ export function MotionFixtureStep3Slice() {
                   <Motion
                     as="div"
                     scroll={scroll}
-                    className="h-40 w-full bg-tertiary-container"
+                    className="h-40 w-full bg-linear-to-b from-tertiary-container via-primary-container to-secondary-container"
                   />
                 </div>
                 <div className="min-w-0">
@@ -112,13 +117,22 @@ export function MotionFixtureStep3Slice() {
             ))}
           </Presence>
         </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none sticky bottom-0 h-10 bg-linear-to-t from-surface-container-low to-transparent"
+        />
       </div>
-      <p
-        id="step3-react-live"
-        className="min-h-6 font-mono text-body-small text-on-surface-variant"
-      >
-        {line}
-      </p>
+      <div className="flex min-h-6 items-center gap-2">
+        <span className="text-label-medium text-on-surface-variant">
+          Registry
+        </span>
+        <p
+          id="step3-react-live"
+          className={`font-mono text-body-medium ${line === SCALE_AT_REST ? 'text-on-surface-variant' : 'text-on-surface'}`}
+        >
+          {line}
+        </p>
+      </div>
     </div>
   );
 }
