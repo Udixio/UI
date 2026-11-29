@@ -23,7 +23,7 @@ export {
   handBackAim,
   settleClaims,
 } from './claims.js';
-export { claimExternally, claimLegacy } from './claim-bridge.js';
+export { claimExternally, claimLegacy, LEVEL_OF_VERB } from './claim-bridge.js';
 export { holdKeyframe, playPlan, setStateTween, stateTween } from './player.js';
 export { NEUTRAL_AXIS_BASE, parseAxisBase, readAxisBase } from './axis-base.js';
 export { DRIVER_TIMING, EXIT_SPRING, planTiming } from './timing-plan.js';

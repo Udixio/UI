@@ -39,7 +39,7 @@ export type { PlayedAnimations, StateTween } from './player.js';
 export type { MotionPhase, MotionStartDetail, MotionEndDetail, MotionStartEvent, MotionEndEvent } from './events.js';
 export type { ClaimEntry, ClaimListeners, ClaimRegistry, ClaimSource, ClaimView, DrivenClaim, HandBackAim, HeldClaim, PlayedClaim } from './claims.js';
 export type { AttachedView } from './attachment.js';
-export type { LegacyPlay } from './claim-bridge.js';
+export type { ClaimingVerb, LegacyPlay } from './claim-bridge.js';
 export { prepareDraw, restoreDraw } from './svg-fields.js';
 export { motion, motionWhenDefined, motionsWhenDefined, getMotion, getMotions, playListed, listedTarget, orderMotions, motionBox, hasNoBox, reserveMotion } from './bind.js';
 export { MOTION_BOX } from './box.js';

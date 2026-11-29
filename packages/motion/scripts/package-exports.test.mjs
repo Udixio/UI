@@ -594,7 +594,7 @@ const ENGINE_VALUES = [
   'playPlan', 'propertyOf', 'readAxisBase', 'reducedPlan', 'setStateTween', 'stateTween', 'toWaapiKeyframes',
   'BUILT_IN_TRIGGERS', 'DEFINED_TRIGGER_FACTS', 'RESERVED_TRIGGER_PREFIXES', 'RESERVED_TRIGGER_WORDS', 'defineTrigger',
   'onTriggerDefined', 'readMotion', 'registerBuiltInTrigger', 'resolveTrigger',
-  'claimExternally', 'claimLegacy', 'settleClaims',
+  'claimExternally', 'claimLegacy', 'LEVEL_OF_VERB', 'settleClaims',
 ];
 
 test('engine entry point is public in both export maps', () => {

@@ -14,7 +14,7 @@ export type ClaimingVerb =
   'appear' | 'disappear' | 'emphasize' | 'reveal' | 'scrub' | 'loop';
 
 /** The level of the claim of each verb that claims (spec §5.1), typed on the six verbs so that no other verb falls through to a level. */
-const LEVEL_OF_VERB: Readonly<Record<ClaimingVerb, number>> = {
+export const LEVEL_OF_VERB: Readonly<Record<ClaimingVerb, number>> = {
   appear: CLAIM_LEVELS.presence,
   disappear: CLAIM_LEVELS.presence,
   emphasize: CLAIM_LEVELS.event,

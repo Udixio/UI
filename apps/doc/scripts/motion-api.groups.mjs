@@ -590,6 +590,8 @@ export const GROUPS = [
           claimExternally: null,
           LegacyPlay: null,
           claimLegacy: null,
+          ClaimingVerb: null,
+          LEVEL_OF_VERB: null,
           settleClaims: null,
         },
       },

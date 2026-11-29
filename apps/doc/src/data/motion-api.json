@@ -24,6 +24,7 @@
         "Capability",
         "Channel",
         "ClaimEntry",
+        "ClaimingVerb",
         "ClaimListeners",
         "ClaimRegistry",
         "ClaimSource",
@@ -534,6 +535,7 @@
         "EXIT_SPRING",
         "handBackAim",
         "holdKeyframe",
+        "LEVEL_OF_VERB",
         "NEUTRAL_AXIS_BASE",
         "onTriggerDefined",
         "parseAxisBase",
@@ -1231,6 +1233,8 @@
             "api-claimExternally",
             "api-LegacyPlay",
             "api-claimLegacy",
+            "api-ClaimingVerb",
+            "api-LEVEL_OF_VERB",
             "api-settleClaims"
           ]
         },
@@ -3134,6 +3138,26 @@
         "description": "The release of the claim."
       },
       "description": "Claims properties of an element for something that animates them outside the registry, until the returned release is called: the\nregistry of the element lists the claim and covers what is under it. The properties are CSS names, and each claims the whole property.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ClaimingVerb": {
+      "id": "api-ClaimingVerb",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ClaimingVerb",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "type",
+      "signatures": [
+        "type ClaimingVerb = 'appear' | 'disappear' | 'emphasize' | 'reveal' | 'scrub' | 'loop'"
+      ],
+      "type": "'appear' | 'disappear' | 'emphasize' | 'reveal' | 'scrub' | 'loop'",
+      "description": "The verbs that claim (spec §5.1). `layout` is not one of them: it claims nothing, so it has no level here.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -5915,7 +5939,7 @@
         "type": "boolean",
         "description": "True when the element is declared with no box."
       },
-      "description": "Whether an element is declared with no box, so that its motion goes to its box. Three signals, all read\nwithout the computed style: its own style says `display: contents` (`style=\"display: contents\"`); the binding says so\n(`boxless: true`, what an adapter passes for a host it knows); or it carries `data-motion-box=\"child\"` (React's\n`<Motion as={Component}>` wrapper, a Udixio Angular host, HTML, a third-party wrapper). An element that is\n`display: contents` by a stylesheet only is not declared: it is its own box, and development says to declare it. A declared\nelement carries the state (`hidden`, the presence phase in `data-motion-phase` or the legacy `data-motion-presence`, `inert`); its box carries the pixels.",
+      "description": "Whether an element is declared with no box, so that its motion goes to its box. Three signals, all read without the\ncomputed style: its own style says `display: contents` (`style=\"display: contents\"`); the binding says so\n(`boxless: true`, what an adapter passes for a host it knows); or it carries `data-motion-box=\"child\"` (React's\n`<Motion as={Component}>` wrapper, a Udixio Angular host, HTML, a third-party wrapper). An element that is\n`display: contents` by a stylesheet only is not declared: it is its own box, and development says to declare it. A\ndeclared element carries the state (`hidden`, the presence phase in `data-motion-phase` or the legacy\n`data-motion-presence`, `inert`); its box carries the pixels.",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -6537,6 +6561,26 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/layout",
+      "tier": "advanced"
+    },
+    "api-LEVEL_OF_VERB": {
+      "id": "api-LEVEL_OF_VERB",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "LEVEL_OF_VERB",
+      "source": "packages/motion/src/claim-bridge.ts",
+      "kind": "constant",
+      "signatures": [
+        "const LEVEL_OF_VERB: Readonly<Record<ClaimingVerb, number>>"
+      ],
+      "type": "Readonly<Record<ClaimingVerb, number>>",
+      "description": "The level of the claim of each verb that claims (spec §5.1), typed on the six verbs so that no other verb falls through to a level.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-listedTarget": {
