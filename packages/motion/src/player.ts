@@ -71,7 +71,10 @@ const STATE_TWEEN = Symbol.for('udixio.motion.state-tween.2');
 
 /** The slot, created on first use. */
 function slotOf(): StateTweenSlot {
-  const shared = globalThis as unknown as Record<symbol, StateTweenSlot | undefined>;
+  const shared = globalThis as unknown as Record<
+    symbol,
+    StateTweenSlot | undefined
+  >;
   return (shared[STATE_TWEEN] ??= {});
 }
 
@@ -82,7 +85,9 @@ function slotOf(): StateTweenSlot {
  */
 export function setStateTween(tween: StateTween | null): void {
   if (tween === undefined)
-    throw new TypeError("setStateTween takes a tween, or null for the registry's own path");
+    throw new TypeError(
+      "setStateTween takes a tween, or null for the registry's own path",
+    );
   slotOf().page = tween;
 }
 

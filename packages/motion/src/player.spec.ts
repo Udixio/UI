@@ -20,7 +20,9 @@ describe('the state tween slot', () => {
 
     player.setStateTween(tween);
 
-    expect((globalThis as unknown as Record<symbol, { page?: unknown }>)[SLOT]?.page).toBe(tween);
+    expect(
+      (globalThis as unknown as Record<symbol, { page?: unknown }>)[SLOT]?.page,
+    ).toBe(tween);
     expect(player.stateTween()).toBe(tween);
   });
 
@@ -44,7 +46,9 @@ describe('the state tween slot', () => {
   });
 
   it('setStateTween no longer accepts undefined', () => {
-    expect(() => player.setStateTween(undefined as unknown as null)).toThrow(TypeError);
+    expect(() => player.setStateTween(undefined as unknown as null)).toThrow(
+      TypeError,
+    );
   });
 
   it('a second copy of the module sees the page choice that the first one sets', async () => {

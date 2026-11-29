@@ -58,9 +58,5 @@ export {
   sampleSpring,
   springSampleCount,
 } from './spring-samples.js';
-export {
-  springOffset,
-  springSettleTime,
-  springVelocity,
-} from './spring.js';
+export { springOffset, springSettleTime, springVelocity } from './spring.js';
 export type { SpringParams } from './spring.js';
