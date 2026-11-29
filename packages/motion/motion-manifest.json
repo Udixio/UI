@@ -1206,11 +1206,13 @@
         "GestureRef",
         "GestureSpec",
         "GestureType",
+        "SpringState",
         "defineGesture",
         "gesture",
         "getGesture",
         "onGestureDefined",
         "resolveGesture",
+        "stepSpring",
         "validateGestureSpec"
       ]
     },

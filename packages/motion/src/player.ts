@@ -147,12 +147,14 @@ function handleOf(
   delay: number,
   duration: number,
 ): MotionHandle {
+  // The time the handle had when it was cancelled: a cancelled animation has no current time.
+  let frozen: number | undefined;
   return {
     backend: 'waapi',
     delay,
     duration,
     get currentTime() {
-      return Number(animation.currentTime);
+      return frozen ?? Number(animation.currentTime);
     },
     finished: animation.finished.then(
       () => 'finished' as const,
@@ -165,7 +167,10 @@ function handleOf(
     seek: (timeMs) => {
       animation.currentTime = Math.min(timeMs, delay + duration);
     },
-    cancel: () => animation.cancel(),
+    cancel: () => {
+      frozen ??= Number(animation.currentTime);
+      animation.cancel();
+    },
   };
 }
 

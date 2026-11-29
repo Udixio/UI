@@ -423,6 +423,8 @@
         "getGesture",
         "onGestureDefined",
         "resolveGesture",
+        "SpringState",
+        "stepSpring",
         "validateGestureSpec"
       ]
     },
@@ -911,6 +913,13 @@
             "api-loadGestures",
             "api-gesturesModule",
             "api-GestureApi"
+          ]
+        },
+        {
+          "title": "Springs (@udixio/motion/gesture)",
+          "symbols": [
+            "api-stepSpring",
+            "api-SpringState"
           ]
         }
       ],
@@ -13953,6 +13962,43 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
+    "api-SpringState": {
+      "id": "api-SpringState",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/gesture"
+      ],
+      "name": "SpringState",
+      "source": "packages/motion/src/spring-step.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface SpringState"
+      ],
+      "members": [
+        {
+          "name": "x",
+          "type": "number",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "v",
+          "type": "number",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "A spring along one axis: where it is, and how fast it moves.",
+      "tags": {},
+      "examples": [],
+      "group": "gestures",
+      "need": "/motion/gestures",
+      "tier": "advanced"
+    },
     "api-SpringSupport": {
       "id": "api-SpringSupport",
       "package": "@udixio/motion",
@@ -14529,6 +14575,59 @@
       "examples": [],
       "group": "model",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-stepSpring": {
+      "id": "api-stepSpring",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/gesture"
+      ],
+      "name": "stepSpring",
+      "source": "packages/motion/src/spring-step.ts",
+      "kind": "function",
+      "signatures": [
+        "stepSpring(state: SpringState, target: number, dt: number, params: SpringParams): void"
+      ],
+      "params": [
+        {
+          "name": "state",
+          "type": "SpringState",
+          "optional": false,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "target",
+          "type": "number",
+          "optional": false,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "dt",
+          "type": "number",
+          "optional": false,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "params",
+          "type": "SpringParams",
+          "optional": false,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Advance a damped spring towards `target` by `dt` seconds: semi-implicit Euler, in sub-steps of at most 1/240 s. The\nstate is updated in place, so that a spring keeps its velocity when its target moves.",
+      "tags": {},
+      "examples": [],
+      "group": "gestures",
+      "need": "/motion/gestures",
       "tier": "advanced"
     },
     "api-Stretch": {

@@ -311,6 +311,14 @@ test('gesture entry point is public in both export maps', () => {
   });
 });
 
+test('gesture entry exports the spring that steps its gestures, from built ESM and CommonJS', async () => {
+  const esm = await import('@udixio/motion/gesture');
+  const cjs = createRequire(import.meta.url)('@udixio/motion/gesture');
+  for (const entry of [esm, cjs]) {
+    assert.equal(typeof entry.stepSpring, 'function');
+  }
+});
+
 test('text entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./text'], {
     development: './src/text-entry.ts', types: './dist/text-entry.d.ts',

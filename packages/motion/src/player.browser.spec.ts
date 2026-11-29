@@ -169,6 +169,19 @@ describe('playPlan in the browser', () => {
     expect(getComputedStyle(element).opacity).toBe('1');
   });
 
+  it('a cancelled play keeps the time it had when it was cancelled', async () => {
+    const element = mount();
+    const played = play(element, readKeyframes({ opacity: 0 }));
+    expect(played.handle.duration).toBeGreaterThan(120);
+
+    played.handle.seek(120);
+    played.handle.cancel();
+    await nextFrame();
+    await nextFrame();
+
+    expect(played.handle.currentTime).toBe(120);
+  });
+
   it('the scale multiplies each duration, and the delay once', () => {
     const frames = readKeyframes([
       { opacity: 0, y: 24 },

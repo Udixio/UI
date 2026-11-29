@@ -246,6 +246,13 @@ export const GROUPS = [
           GestureApi: 'gestures',
         },
       },
+      {
+        title: 'Springs (@udixio/motion/gesture)',
+        symbols: {
+          stepSpring: 'gestures',
+          SpringState: 'gestures',
+        },
+      },
     ],
   },
   {
