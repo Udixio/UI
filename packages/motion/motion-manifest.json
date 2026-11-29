@@ -888,6 +888,7 @@
         "LegacySpec",
         "Live",
         "MOTION_BOX",
+        "ManualPlayOptions",
         "MotionBackend",
         "MotionBinding",
         "MotionBoxDeclaration",

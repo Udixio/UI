@@ -3,10 +3,10 @@
   "node": "v24.21.0",
   "entries": {
     "core": 25002,
-    "engine": 15779,
+    "engine": 15793,
     "states": 826,
     "drivers": 2623,
-    "core-new": 25878,
+    "core-new": 25884,
     "layout": 13699,
     "value": 9812,
     "sequence": 13918,
@@ -27,7 +27,7 @@
     "scope": 3013
   },
   "adapters": {
-    "react": 4204,
+    "react": 4277,
     "angular": 2395,
     "svelte": 1375
   }
