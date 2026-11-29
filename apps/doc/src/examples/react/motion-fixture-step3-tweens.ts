@@ -1,41 +1,24 @@
 // Candidate state tweens of the motion demo (spec §9.2): fixture code, not a documentation example. B is written here; C is the package's springStateTween.
 import {
+  schemeOf,
   springParams,
   type MotionElement,
   type MotionHandle,
-  type MotionScheme,
   type StateTween,
 } from '@udixio/motion';
 import { stepSpring, type SpringState } from '@udixio/motion/gesture';
-import { springStateTween } from '@udixio/motion/states';
 import {
+  springEndsOf,
   springSettleTime,
-  springVelocity,
-  type SpringParams,
-} from '@udixio/motion/layout';
+  springStateTween,
+  startVelocities,
+  type SpringEnds,
+} from '@udixio/motion/states';
 
 /** The property the candidates spring: the scale of a card. */
 const SCALE = 'scale';
 /** A spring's settle time is read where it stays within this distance of its target, in scale units. */
 const SCALE_TOLERANCE = 0.001;
-/** A spring that moves a scale from `from` to `to`, starting with `velocity`, in scale units per second of its own time. */
-export interface ScaleSpring {
-  readonly params: SpringParams;
-  readonly from: number;
-  readonly to: number;
-  readonly velocity: number;
-}
-
-/** The velocity of a spring `seconds` after it starts, in scale units per second of its own time. */
-export function springVelocityAt(spring: ScaleSpring, seconds: number): number {
-  return springVelocity(
-    spring.params,
-    spring.from - spring.to,
-    spring.velocity,
-    seconds,
-  );
-}
-
 /**
  * The time of the document's timeline: the clock a WAAPI animation starts on and runs on. A run started in a frame has that frame's
  * time as its origin, as the animations of the frame do, and each step reads the same clock, so that the candidates share one clock.
@@ -46,61 +29,24 @@ function timelineNow(element: MotionElement): number {
   );
 }
 
-/** The motion scheme of the document, as the player reads it. */
-function schemeOf(element: MotionElement): MotionScheme {
-  return element.ownerDocument.documentElement.dataset.motionScheme ===
-    'standard'
-    ? 'standard'
-    : 'expressive';
+/**
+ * The one number a scale's two axes are written as, when they are equal; undefined for two different axes.
+ */
+function uniformAxis(components: readonly number[]): number | undefined {
+  return components[0] === components[1] ? components[0] : undefined;
 }
 
 /**
- * A keyframe value or a computed value as a scale, as one number: `none` is the neutral 1, and a uniform scale is written once or twice (`1.04`,
- * or `1.04 1.04` for its two axes). Undefined for any other value, such as two different axes.
+ * The scales a request goes from and to, as one number each. Undefined when a key is not `scale`, or when an axis differs from the other.
  */
-function scaleValue(value: unknown): number | undefined {
-  if (value === 'none') return 1;
-  if (typeof value === 'number')
-    return Number.isFinite(value) ? value : undefined;
-  if (typeof value !== 'string' || value.trim() === '') return undefined;
-  const parts = value.trim().split(/\s+/).map(Number);
-  if (parts.length > 2 || parts.some((part) => !Number.isFinite(part)))
-    return undefined;
-  if (parts.length === 2 && parts[0] !== parts[1]) return undefined;
-  return parts[0];
-}
-
-/**
- * The scales a request goes from and to. A request with one keyframe is a live end: its target is the rest of the element, as the
- * computed style shows it once the registry has cancelled what showed it. Undefined when a key is not `scale`.
- */
-function scalesOf(
-  request: Parameters<StateTween>[0],
+function uniformScaleOf(
+  ends: SpringEnds,
 ): { from: number; to: number } | undefined {
-  const { element, keyframes } = request;
-  const keys = keyframes
-    .flatMap((frame) => Object.keys(frame))
-    .filter((key) => key !== 'offset');
-  if (keys.some((key) => key !== SCALE)) return undefined;
-  const from = scaleValue(keyframes[0]?.[SCALE]);
-  const to =
-    keyframes.length > 1
-      ? scaleValue(keyframes[keyframes.length - 1][SCALE])
-      : scaleValue(getComputedStyle(element).getPropertyValue(SCALE));
+  const end = ends.scale;
+  if (end === undefined || Object.keys(ends).length !== 1) return undefined;
+  const from = uniformAxis(end.from.components);
+  const to = uniformAxis(end.to.components);
   return from === undefined || to === undefined ? undefined : { from, to };
-}
-
-/**
- * The velocity a spring starts with, in scale units per second of its own time: the velocity of the transition it replaces. A handle
- * reports its velocity per second of the page's clock, and a second of the page is `scale` seconds of the spring's own time.
- */
-function startVelocity(
-  interrupted: { handle: MotionHandle } | undefined,
-  scale: number,
-): number {
-  return interrupted === undefined
-    ? 0
-    : interrupted.handle.velocity.value * scale;
 }
 
 /**
@@ -109,13 +55,16 @@ function startVelocity(
  * or whose timing is not a spring.
  */
 export const jsSpringTween: StateTween = (request) => {
-  const { element, timing, scale, interrupted } = request;
+  const { element, keyframes, timing, scale, interrupted } = request;
   if (typeof timing !== 'string') return undefined;
-  const scales = scalesOf(request);
-  if (scales === undefined) return undefined;
+  const ends = springEndsOf(element, keyframes);
+  const scales = ends === undefined ? undefined : uniformScaleOf(ends);
+  if (ends === undefined || scales === undefined) return undefined;
   const { from, to } = scales;
+  const velocities = startVelocities(interrupted, ends, scale);
+  if (velocities === undefined) return undefined;
   const params = springParams(timing, schemeOf(element));
-  const start: SpringState = { x: from, v: startVelocity(interrupted, scale) };
+  const start: SpringState = { x: from, v: velocities.scale?.[0] ?? 0 };
   const state: SpringState = { ...start };
   const delay = request.delay * scale;
   const end =

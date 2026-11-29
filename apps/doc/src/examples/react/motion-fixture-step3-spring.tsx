@@ -9,11 +9,16 @@ import {
   defineMotion,
   springParams,
   type MotionScheme,
+  type SpringParams,
   type SpringRef,
   type StateTween,
 } from '@udixio/motion';
 import { setStateTween, stateTween } from '@udixio/motion/engine';
-import { springOffset, springSettleTime } from '@udixio/motion/layout';
+import {
+  springOffset,
+  springSettleTime,
+  springVelocity,
+} from '@udixio/motion/layout';
 import { Button, Motion, Switch, Tab, Tabs } from '@udixio/ui-react';
 import { watchMotionPolicy } from '@/components/motion/motionPolicy';
 import {
@@ -21,8 +26,6 @@ import {
   giveCardTween,
   jsSpringTween,
   sampledSpringTween,
-  springVelocityAt,
-  type ScaleSpring,
 } from './motion-fixture-step3-tweens';
 import { Figure } from './motion-fixture-step3-figure';
 
@@ -118,6 +121,24 @@ interface Readings {
   readonly before: number;
   readonly after: number;
   readonly kept: number | undefined;
+}
+
+/** A spring that moves a scale from `from` to `to`, starting with `velocity`, in scale units per second of its own time. */
+interface ScaleSpring {
+  readonly params: SpringParams;
+  readonly from: number;
+  readonly to: number;
+  readonly velocity: number;
+}
+
+/** The velocity of a spring `seconds` after it starts, in scale units per second of its own time. */
+function velocityAt(spring: ScaleSpring, seconds: number): number {
+  return springVelocity(
+    spring.params,
+    spring.from - spring.to,
+    spring.velocity,
+    seconds,
+  );
 }
 
 /** The interruption of a run: the frame it falls on, and the spring continued from the state it is in there. */
@@ -221,7 +242,7 @@ function planOf(timing: SpringRef): Pick<Run, 'hover' | 'span'> | undefined {
   const settle = springSettleTime(
     hover.params,
     scaleAt(hover, seconds) - REST,
-    springVelocityAt(hover, seconds),
+    velocityAt(hover, seconds),
     SETTLE_EPSILON,
   );
   return { hover, span: seconds + settle };
@@ -237,7 +258,7 @@ function interruptionOf(run: Run, index: number, ms: number): Interruption {
       params: run.hover.params,
       from: scaleAt(run.hover, seconds),
       to: REST,
-      velocity: springVelocityAt(run.hover, seconds),
+      velocity: velocityAt(run.hover, seconds),
     },
   };
 }
@@ -534,7 +555,8 @@ export function MotionFixtureStep3Spring() {
     setStateTween(cardTween);
     return () => {
       stop();
-      setStateTween(previous);
+      // The page's tween, or null when the page chose none: stateTween() is undefined for null.
+      setStateTween(previous ?? null);
     };
   }, []);
 
