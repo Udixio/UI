@@ -79,9 +79,10 @@ export interface MotionOwnProps {
   motionRef?: Ref<MotionControls>;
   /**
    * The step of a sequence this element is, in the sequence bound on an ancestor (`useMotionSequence`): written as its
-   * `data-motion-step`. The step names that an app registers in `SequenceStepRegistry` autocomplete.
+   * `data-motion-step`. The step names that an app registers in `SequenceStepRegistry` autocomplete. It is `sequenceStep`,
+   * not `step`, because `step` is a native attribute of some elements and components, and reaches them as any prop.
    */
-  step?: SequenceStepName;
+  sequenceStep?: SequenceStepName;
   /**
    * The presence of the element, by its own triggers: `presence="rise"`, or `{ enter, exit }` with the options of the
    * presence. It enters when `present` turns true and exits when it turns false, through the same `present` as the
@@ -222,8 +223,8 @@ function attachRef<T>(ref: Ref<T> | undefined, element: T): (() => void) | undef
  * ```tsx
  * // The steps of a sequence bound on the section by `useMotionSequence('intro')`.
  * <section ref={intro.ref}>
- *   <Motion as="h2" step="title">{title}</Motion>
- *   <Motion as="p" step="body">{body}</Motion>
+ *   <Motion as="h2" sequenceStep="title">{title}</Motion>
+ *   <Motion as="p" sequenceStep="body">{body}</Motion>
  * </section>
  * ```
  *
@@ -246,7 +247,7 @@ export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): Reac
     present = true,
     state,
     motionRef,
-    step,
+    sequenceStep,
     settled,
     shared,
     paused,
@@ -338,7 +339,7 @@ export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): Reac
   if (!motion.mounted && !(kept && inChild)) return null;
   const Element = tag as ElementType;
   const absent = kept && !present;
-  const own = { ...rest, ...(step !== undefined && { 'data-motion-step': step }) };
+  const own = { ...rest, ...(sequenceStep !== undefined && { 'data-motion-step': sequenceStep }) };
   if (typeof tag === 'string') return <Element {...own} hidden={absent ? true : (rest as { hidden?: boolean }).hidden} ref={attach} />;
   // A component renders in a wrapper declared with no box: the core moves the wrapper's first element child, the component's
   // root, and the wrapper carries the state. Absent, it is `hidden` with no display of its own, so `hidden` hides it from the

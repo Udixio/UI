@@ -24,7 +24,7 @@ export interface UseMotionSequenceOptions {
 /** What `useMotionSequence` returns: the ref of the root, a replay, and the handle of the latest play. */
 export interface UseMotionSequenceReturn<T extends HTMLElement> {
   /**
-   * Put it on the root of the sequence: its steps are the children that carry a step, `<Motion step="title">` (written as
+   * Put it on the root of the sequence: its steps are the children that carry a step, `<Motion sequenceStep="title">` (written as
    * `data-motion-step`).
    */
   ref: RefCallback<T>;
@@ -96,8 +96,8 @@ function bindSequenceWhenDefined(
  * const hero = useMotionSequence<HTMLElement>('hero');
  * return (
  *   <section ref={hero.ref}>
- *     <Motion as="h1" step="title">{title}</Motion>
- *     <Motion as="p" step="subtitle">{subtitle}</Motion>
+ *     <Motion as="h1" sequenceStep="title">{title}</Motion>
+ *     <Motion as="p" sequenceStep="subtitle">{subtitle}</Motion>
  *   </section>
  * );
  * ```

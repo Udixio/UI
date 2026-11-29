@@ -72,7 +72,7 @@ function typeChecks() {
 
   // T6: a native attribute of each component still passes through `as`, with a trigger present. A component that requires props
   // is given them as a typed object of the props it requires (`Pick` of its `ComponentProps`): a spread of all its props would
-  // bring its own `step`, which `Motion` owns, and the case would not compile for another reason.
+  // bring its own `step`, which `Motion` passes on as any prop, and the case would not compile for another reason.
   const anchorPositionerProps: Pick<
     ComponentProps<typeof AnchorPositioner>,
     'anchorRef' | 'children'

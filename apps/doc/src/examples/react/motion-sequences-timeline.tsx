@@ -106,21 +106,21 @@ export function MotionSequencesTimelineReact() {
       >
         <Motion
           as="p"
-          step="kicker"
+          sequenceStep="kicker"
           className="text-label-large"
         >
           Now playing
         </Motion>
         <Motion
           as="h3"
-          step="title"
+          sequenceStep="title"
           className="text-title-large"
         >
           Night Drive
         </Motion>
         <Motion
           as="p"
-          step="body"
+          sequenceStep="body"
           className="text-body-medium"
         >
           Lumen · Side B

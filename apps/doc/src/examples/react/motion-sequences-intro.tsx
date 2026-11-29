@@ -16,7 +16,7 @@ defineSequence('intro-steps', {
 });
 
 export function MotionSequencesIntroReact() {
-  // The ref binds the card; each <Motion step> is a step. play() replays the sequence from its start.
+  // The ref binds the card; each <Motion sequenceStep> is a step. play() replays the sequence from its start.
   const intro = useMotionSequence<HTMLDivElement>('intro-steps');
 
   return (
@@ -25,13 +25,13 @@ export function MotionSequencesIntroReact() {
         ref={intro.ref}
         className="flex w-full flex-col gap-2 rounded-3xl bg-primary-container p-5 text-on-primary-container"
       >
-        <Motion as="p" step="kicker" className="text-label-large">
+        <Motion as="p" sequenceStep="kicker" className="text-label-large">
           Now playing
         </Motion>
-        <Motion as="h3" step="title" className="text-title-large">
+        <Motion as="h3" sequenceStep="title" className="text-title-large">
           Night Drive
         </Motion>
-        <Motion as="p" step="body" className="text-body-medium">
+        <Motion as="p" sequenceStep="body" className="text-body-medium">
           Lumen · Side B
         </Motion>
       </div>

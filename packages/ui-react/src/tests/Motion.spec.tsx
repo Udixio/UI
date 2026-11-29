@@ -12,7 +12,7 @@ import {
   type MotionBinding,
 } from '@udixio/motion';
 import { defineGesture } from '@udixio/motion/gesture';
-import { Motion, Presence, type MotionControls } from '../lib/index.js';
+import { Motion, Presence, TextField, type MotionControls } from '../lib/index.js';
 
 vi.mock('@udixio/motion', async (importOriginal) => {
   const motionWhenDefined = vi.fn();
@@ -278,15 +278,21 @@ describe('Motion', () => {
     expect(fakeOf('box').binding.play).toHaveBeenCalledTimes(1);
   });
 
-  it('writes step as the data-motion-step of the element, a step of the sequence of its root', () => {
+  it('writes sequenceStep as the data-motion-step of the element, a step of the sequence of its root', () => {
     const { getByTestId } = render(
-      <Motion as="h3" step="title" data-testid="title">
+      <Motion as="h3" sequenceStep="title" data-testid="title">
         Title
       </Motion>,
     );
     expect(getByTestId('title').tagName).toBe('H3');
     expect(getByTestId('title').getAttribute('data-motion-step')).toBe('title');
     expect(bindMotion).not.toHaveBeenCalled();
+  });
+
+  it('passes step to the wrapped component, and sequenceStep names the sequence step of its element', () => {
+    const { container } = render(<Motion as={TextField} label="Code" step={5} sequenceStep="title" />);
+    expect(container.querySelector('input')?.getAttribute('step')).toBe('5');
+    expect(container.querySelector('[data-motion-step]')?.getAttribute('data-motion-step')).toBe('title');
   });
 
   it('keeps the element in the DOM when present turns false: displayed while its exit plays, then hidden', async () => {

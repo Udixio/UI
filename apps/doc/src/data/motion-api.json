@@ -16385,7 +16385,7 @@
         "// A row that follows its neighbours, and is reordered by a drag or by the keyboard.\n<Motion\n  as=\"li\"\n  name=\"reflow\"\n  gesture=\"reorder-row\"\n  onMotionReorder={(event) => {\n    event.preventDefault();\n    move(event.detail.from, event.detail.to);\n  }}\n>\n  {label}\n</Motion>",
         "// A panel whose width changes: the change of `state` moves it once the new width is applied.\n<Motion name=\"reflow\" state={wide} style={{ width: wide ? 480 : 240 }} />",
         "// A replay from a control: `motionRef` gives the controls, `ref` the element.\nconst controls = useRef<MotionControls>(null);\n<Motion name=\"press\" motionRef={controls}>…</Motion>\n<Button label=\"Replay\" onClick={() => controls.current?.play()} />",
-        "// The steps of a sequence bound on the section by `useMotionSequence('intro')`.\n<section ref={intro.ref}>\n  <Motion as=\"h2\" step=\"title\">{title}</Motion>\n  <Motion as=\"p\" step=\"body\">{body}</Motion>\n</section>"
+        "// The steps of a sequence bound on the section by `useMotionSequence('intro')`.\n<section ref={intro.ref}>\n  <Motion as=\"h2\" sequenceStep=\"title\">{title}</Motion>\n  <Motion as=\"p\" sequenceStep=\"body\">{body}</Motion>\n</section>"
       ],
       "group": "react",
       "need": "/motion/presence",
@@ -16484,12 +16484,12 @@
           "description": "The controls of the element's motions: `play(what?)`, `getBinding(kind?)` and `binding(trigger)`, as `useMotion` returns\nthem. `ref` stays the element."
         },
         {
-          "name": "step",
+          "name": "sequenceStep",
           "type": "SequenceStepName",
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "The step of a sequence this element is, in the sequence bound on an ancestor (`useMotionSequence`): written as its\n`data-motion-step`. The step names that an app registers in `SequenceStepRegistry` autocomplete."
+          "description": "The step of a sequence this element is, in the sequence bound on an ancestor (`useMotionSequence`): written as its\n`data-motion-step`. The step names that an app registers in `SequenceStepRegistry` autocomplete. It is `sequenceStep`,\nnot `step`, because `step` is a native attribute of some elements and components, and reaches them as any prop."
         },
         {
           "name": "presence",
@@ -17103,7 +17103,7 @@
         "devx": "- A sequence bound on a client mount plays its entry at once. Hydrated server content is treated as in place, so\n  the first attach plays nothing; a later remount plays it.\n- A change of `source` binds the new sequence settled, as `useMotion` does: call `play` to replay it.\n- `play()` returns the handle of the whole choreography: `hero.play()?.pause()`, `seek()` and `reverse()` act on every\n  step at once."
       },
       "examples": [
-        "// A hero whose title, subtitle and actions enter one after the other.\nconst hero = useMotionSequence<HTMLElement>('hero');\nreturn (\n  <section ref={hero.ref}>\n    <Motion as=\"h1\" step=\"title\">{title}</Motion>\n    <Motion as=\"p\" step=\"subtitle\">{subtitle}</Motion>\n  </section>\n);"
+        "// A hero whose title, subtitle and actions enter one after the other.\nconst hero = useMotionSequence<HTMLElement>('hero');\nreturn (\n  <section ref={hero.ref}>\n    <Motion as=\"h1\" sequenceStep=\"title\">{title}</Motion>\n    <Motion as=\"p\" sequenceStep=\"subtitle\">{subtitle}</Motion>\n  </section>\n);"
       ],
       "group": "react",
       "need": "/motion/sequences",
@@ -17159,7 +17159,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Put it on the root of the sequence: its steps are the children that carry a step, `<Motion step=\"title\">` (written as\n`data-motion-step`)."
+          "description": "Put it on the root of the sequence: its steps are the children that carry a step, `<Motion sequenceStep=\"title\">` (written as\n`data-motion-step`)."
         },
         {
           "name": "play",
