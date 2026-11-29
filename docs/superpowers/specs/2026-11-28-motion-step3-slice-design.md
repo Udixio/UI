@@ -1712,6 +1712,9 @@ it), then `attachment.ts` (the review's list: the options view, the comparison h
     The sum is the guard from now on: a cap moves only if another one gives the same bytes back, and a sum above
     22.5 kB stops the task and goes to the designer. Each line's limit in the configuration follows its measure.
 
+  - **After the group-4 fix round** the engine measures 15 529 B (the phase observer of §3.5 and a leak guard, both
+    required). By the rule above, 0.05 kB moves: `engine` 15.55 kB, `states` 1.95 kB (it measures 826 B); the sum
+    stays 22.5 kB.
   - **An entry reaches the engine through `engineModule()`, never by importing one of its modules** [Design]. A
     static import of `attachment.js` from `driver-entry.ts` makes the build cut that module out of `dist/engine.js`
     into a chunk of its own, and the engine's line pays 0.72 kB for the same code in two files [Test: Task 18/35].
