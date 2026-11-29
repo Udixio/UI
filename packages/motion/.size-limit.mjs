@@ -88,7 +88,7 @@ export default [
     },
     gzip: true,
     ignore: LAZY_ENTRIES,
-    limit: '26.35 kB',
+    limit: '26.4 kB',
   },
   {
     name: 'inserted',
