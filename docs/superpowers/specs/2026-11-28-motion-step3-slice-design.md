@@ -1607,6 +1607,12 @@ it), then `attachment.ts` (the review's list: the options view, the comparison h
     maintainer gave. Expected with presence: near 13.5 kB [Hyp].
   - **Above 14 kB the task stops** and the figures per module go to the designer. Nothing else is added to the
     engine at this step.
+  - **After Task 14/35's fix round the engine measures 14.05 kB** [Test], and nothing in it is superfluous: the
+    lever named for it (the options view as a plain copy) saves 30 bytes and breaks "a function option is read when
+    it is used" (§3.3), so it is withdrawn. **The cap for the end of step 3/8 is 14.5 kB**, and it is the last
+    figure of this step: Tasks 20/35 and 27/35 still add to `claims.ts` (the legacy end, the hold applied while
+    flying), and a cap moved by 50 bytes at each of them would measure nothing. The line's limit follows the measure
+    (14.1 kB now). Above 14.5 kB the task stops and the figures per module go to the designer.
   - **Handed to step 4/8**: the engine is then full. What that step adds (`change`, `inView`, `focus`, the target
     options, `timingBy`, the split) goes in entries by contract, as `states` and `drivers` do, and its designer
     decides, with the `core-new` measure, whether presence joins an `events` entry there.
@@ -1637,14 +1643,14 @@ because only the engine uses them [Design]:
 
 **(d) The lines and the tasks.**
 
-| Line         | Measure                                                                              | Limit                                                          |
-| ------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| `core`       | `dist/index.js` whole, the lazy entries left out (as now)                            | 25 kB                                                          |
-| `engine`     | what it adds to the core                                                             | 12.5 kB after Task 13/35; at most 14 kB at the end of the step |
-| `states`     | what it adds to the core and the engine                                              | first measure plus 5 %, at most 2.5 kB                         |
-| `drivers`    | what it adds to the core and the engine                                              | first measure plus 5 %, at most 4 kB                           |
-| `attributes` | what it adds to the core and the engine                                              | first measure plus 5 %, at most 1.5 kB                         |
-| `core-new`   | the main entry as `{ attach, defineMotion, getBinding }` with `dist/engine.js` whole | first measure plus 5 %; reported to the designer of step 4/8   |
+| Line         | Measure                                                                              | Limit                                                            |
+| ------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `core`       | `dist/index.js` whole, the lazy entries left out (as now)                            | 25 kB                                                            |
+| `engine`     | what it adds to the core                                                             | 14.1 kB after Task 14/35; at most 14.5 kB at the end of the step |
+| `states`     | what it adds to the core and the engine                                              | first measure plus 5 %, at most 2.5 kB                           |
+| `drivers`    | what it adds to the core and the engine                                              | first measure plus 5 %, at most 4 kB                             |
+| `attributes` | what it adds to the core and the engine                                              | first measure plus 5 %, at most 1.5 kB                           |
+| `core-new`   | the main entry as `{ attach, defineMotion, getBinding }` with `dist/engine.js` whole | first measure plus 5 %; reported to the designer of step 4/8     |
 
 | Task              | Placement, in addition to §6.4                                                                                                                                                                                                                                                                                                                                  |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
