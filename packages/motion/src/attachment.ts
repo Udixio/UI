@@ -64,6 +64,7 @@ import type {
   AttachmentRecord,
   Binding,
   BoundAttachment,
+  ManualPlayOptions,
   PresenceRuntime,
   TriggerBinding,
   TriggerRuntime,
@@ -151,6 +152,8 @@ interface Slot {
   exitReading: MotionReading | 'none' | undefined;
   /** Whether the trigger waited for a motion or a definition: an element it binds then is content painted before it was attached. */
   waited: boolean;
+  /** Whether an update added the trigger after the attachment was made: a presence it binds then plays no entry. */
+  readonly late: boolean;
   /** The `setPresent` call that waits for the presence to bind: it resolves with the result of the call that applies. */
   arrival: ((result: 'finished' | 'cancelled') => void) | undefined;
   bound:
@@ -250,6 +253,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   /** Whether the attachment is present, as its presence trigger is told: a trigger bound later reads it too. */
   let presentWanted = record.description.present ?? true;
   let detached = false;
+  /** Whether the first description is being applied: a trigger that an update adds after it is late (`late`). */
+  let attaching = true;
   /** The hold of an element attached absent before the engine landed: released once its presence takes it over, or no longer needs it. */
   let absent: InertHold | undefined = record.absent;
 
@@ -435,6 +440,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       enterOnAttach:
         !record.arrivedLate &&
         !slot.waited &&
+        !slot.late &&
         slot.options.enterOnAttach !== false,
     };
   }
@@ -490,6 +496,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       reading: undefined,
       exitReading: undefined,
       waited: false,
+      late: !attaching,
       arrival: undefined,
       bound: undefined,
       attempt: () => {
@@ -609,7 +616,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   /** Plays a motion now, as an event of level 8 on the claims of the box: the manual play. A name not defined yet waits for it. */
   function play(
     what: MotionSource,
-    options: { atEnd?: 'release' | 'keep' } = {},
+    options: ManualPlayOptions = {},
   ): MotionHandle {
     if (detached) return cancelledHandle();
     const atEnd = options.atEnd ?? 'keep';
@@ -700,6 +707,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     detach();
     throw error;
   }
+  attaching = false;
   listView(element, view);
   return bound;
 }

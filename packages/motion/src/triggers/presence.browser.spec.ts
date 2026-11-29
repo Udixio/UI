@@ -496,6 +496,40 @@ describe('presence: the entry and the exit', () => {
     expect(rested.getAnimations()).toHaveLength(0);
   });
 
+  it('a presence that an update adds plays no entry: it starts at rest, and its next exit and entry play', async () => {
+    const el = element();
+    const att = attached(attach(el, {}));
+    att.update({
+      presence: { enter: 'pres-rise', exit: 'pres-fade-out' },
+      present: true,
+    });
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.dataset.motionPhase).toBe('rest');
+    expect(opacityOf(el)).toBe(1);
+    expect(await att.setPresent(false)).toBe('finished');
+    expect(el.dataset.motionPhase).toBe('exit');
+    expect(opacityOf(el)).toBe(0);
+    expect(await att.setPresent(true)).toBe('finished');
+    expect(el.dataset.motionPhase).toBe('rest');
+    expect(getBinding(el, 'presence')?.active).toBe(true);
+  });
+
+  it('a presence that an update adds to an absent element takes its exit last keyframe at once, and its entry plays next', async () => {
+    const el = element();
+    const att = attached(attach(el, {}));
+    att.update({
+      presence: { enter: 'pres-rise', exit: 'pres-fade-out' },
+      present: false,
+    });
+    expect(opacityOf(el)).toBe(0);
+    expect(el.dataset.motionPhase).toBe('exit');
+    expect(el.hasAttribute('inert')).toBe(true);
+    expect(getBinding(el, 'presence')?.active).toBe(false);
+    expect(await att.setPresent(true)).toBe('finished');
+    expect(el.dataset.motionPhase).toBe('rest');
+    expect(getBinding(el, 'presence')?.active).toBe(true);
+  });
+
   it('setPresent false then true in one task: the first resolves cancelled, one entry plays, and the events balance', async () => {
     const el = element();
     const events = recordEvents(el);

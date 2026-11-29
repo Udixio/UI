@@ -35,7 +35,7 @@ export type Of<O> = MotionSource | ({ motion: MotionSource } & O);
 
 /** The options of the presence trigger. */
 export interface PresenceOptions {
-  /** Whether attaching a present element plays its entry: true by default, false for content painted before it was attached. */
+  /** Whether attaching a present element plays its entry: true by default, false for content painted before it was attached. A presence an update adds plays no entry. */
   enterOnAttach?: boolean;
   /** Where focus goes when the element exits with focus inside it: an element, or a function read when the exit starts. */
   restoreFocus?: Element | (() => Element | null | undefined);
@@ -110,6 +110,12 @@ export interface Binding {
   detach(): void;
 }
 
+/** The options of a manual play: what happens to its claims when it ends. */
+export interface ManualPlayOptions {
+  /** How the play ends: `release` gives its claims back, `keep` holds the last frame. Default: `keep`. */
+  atEnd?: 'release' | 'keep';
+}
+
 /** What `attach` returns: the handle of one element's triggers, which the caller updates and detaches. */
 export interface Attachment {
   /** New values: a trigger whose value changed (by content) is attached again; the others are kept. */
@@ -117,10 +123,7 @@ export interface Attachment {
   /** Show or hide the element; resolves when the entry or the exit has ended. Never rejects. */
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
   /** Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. */
-  play(
-    what: MotionSource,
-    options?: { atEnd?: 'release' | 'keep' },
-  ): MotionHandle;
+  play(what: MotionSource, options?: ManualPlayOptions): MotionHandle;
   /** The binding of a trigger of this attachment, or undefined when it is not attached. */
   binding(trigger: string): Binding | undefined;
   /** Detaches every trigger of this attachment: its claims end, and nothing is left on the element. */
@@ -192,10 +195,7 @@ export interface BoundAttachment {
   update(what: Attached): void;
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
   binding(trigger: string): Binding | undefined;
-  play(
-    what: MotionSource,
-    options?: { atEnd?: 'release' | 'keep' },
-  ): MotionHandle;
+  play(what: MotionSource, options?: ManualPlayOptions): MotionHandle;
   detach(): void;
 }
 
@@ -222,7 +222,7 @@ interface Made {
 /** A play made before the engine landed: it plays when the engine binds its attachment, unless it is cancelled first. */
 interface PlayWaiting {
   readonly what: MotionSource;
-  readonly options: { atEnd?: 'release' | 'keep' } | undefined;
+  readonly options: ManualPlayOptions | undefined;
   readonly waiting: ReturnType<typeof deferredHandle>;
 }
 
