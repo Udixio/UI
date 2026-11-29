@@ -66,6 +66,13 @@ export default [
     limit: '2.5 kB',
   },
   {
+    name: 'drivers',
+    path: addedTo('drivers.js', [...coreFiles, ...engineFiles]),
+    gzip: true,
+    modifyEsbuildConfig: copiedAsIs,
+    limit: '4 kB',
+  },
+  {
     name: 'core-new',
     path: ['dist/index.js', 'dist/engine.js'],
     import: {

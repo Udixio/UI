@@ -704,3 +704,50 @@ test('the states line counts the files the states entry adds to the core and the
   assert.ok(files.includes('dist/states.js'));
   for (const file of files) assert.ok(!loaded.includes(file.slice('dist/'.length)), `${file} is loaded by the core or the engine`);
 });
+
+test('drivers entry point is public in both export maps', () => {
+  assert.deepEqual(pkg.exports['./drivers'], {
+    development: './src/driver-entry.ts', types: './dist/driver-entry.d.ts',
+    import: './dist/drivers.js', require: './dist/drivers.cjs', default: './dist/drivers.js',
+  });
+  assert.deepEqual(defaultConditions('./drivers'), {
+    types: './dist/driver-entry.d.ts', import: './dist/drivers.js',
+    require: './dist/drivers.cjs', default: './dist/drivers.js',
+  });
+});
+
+test('the main entry reaches the drivers entry only through a dynamic import, and holds none of its code', async () => {
+  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+    const sources = await staticClosure(entry);
+    const dynamicImport = extension === 'js'
+      ? /import\(["']\.\/drivers\.js["']\)/
+      : /=>\s*require\(["']\.\/drivers\.cjs["']\)/;
+    const staticImport = extension === 'js'
+      ? /^import\s[^;]*["']\.\/drivers\.js["']/m
+      : /(?:^|[=,;])\s*require\(["']\.\/drivers\.cjs["']\)/m;
+    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./drivers dynamically`);
+    for (const code of sources) assert.doesNotMatch(code, staticImport);
+  }
+});
+
+test('the drivers entry imports only shared chunks, never the main entry, and makes driversModule answer in the main entry', async () => {
+  const drivers = await readFile(new URL('dist/drivers.js', root), 'utf8');
+  const imports = [...drivers.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm)].map(match => match[1]);
+  assert.ok(imports.length > 0);
+  for (const file of imports) {
+    assert.notEqual(file, './index.js', 'the drivers entry imports the main entry');
+    await readFile(new URL(file, new URL('dist/', root)), 'utf8');
+  }
+  assert.equal((await import('@udixio/motion')).driversModule(), undefined);
+  await import('@udixio/motion/drivers');
+  assert.notEqual((await import('@udixio/motion')).driversModule(), undefined);
+});
+
+test('the drivers line counts the files the drivers entry adds to the core and the engine, and no file they load', async () => {
+  const limits = (await import(new URL('.size-limit.mjs', root))).default;
+  const { path: files } = limits.find(({ name }) => name === 'drivers');
+  const dist = fileURLToPath(new URL('dist/', root));
+  const loaded = [...closureOf(dist, 'index.js'), ...closureOf(dist, 'engine.js')];
+  assert.ok(files.includes('dist/drivers.js'));
+  for (const file of files) assert.ok(!loaded.includes(file.slice('dist/'.length)), `${file} is loaded by the core or the engine`);
+});

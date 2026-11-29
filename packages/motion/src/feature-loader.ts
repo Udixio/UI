@@ -31,6 +31,9 @@ export type EngineApi = { readonly claimsOf: typeof claimsOf; readonly bindAttac
 /** The functions of the states entry, as the entry provides them once it has evaluated in this copy of the package. */
 export type StatesApi = { readonly press: typeof press };
 
+/** The functions of the drivers entry, as the entry provides them once it has evaluated in this copy of the package. */
+export type DriversApi = Record<never, never>;
+
 let values: ValueApi | undefined;
 let sequences: SequenceApi | undefined;
 let gestures: GestureApi | undefined;
@@ -38,6 +41,7 @@ let texts: TextApi | undefined;
 let continuous: ContinuousApi | undefined;
 let engine: EngineApi | undefined;
 let states: StatesApi | undefined;
+let drivers: DriversApi | undefined;
 
 /**
  * Called by the values module when it evaluates: a page that binds values from then on does it at once, with no wait
@@ -85,6 +89,13 @@ export function provideStates(api: StatesApi): void {
 }
 
 /**
+ * Called by the drivers entry when it evaluates: the main entry knows the drivers are there from then on, with no wait for a load.
+ */
+export function provideDrivers(api: DriversApi): void {
+  drivers = api;
+}
+
+/**
  * Called by the text module when it evaluates: a binding that splits a text from then on does it at once, with no wait
  * for a load.
  */
@@ -125,6 +136,11 @@ export function engineModule(): EngineApi | undefined {
 /** The functions of the states entry, once the states entry has evaluated in this copy of the package. */
 export function statesModule(): StatesApi | undefined {
   return states;
+}
+
+/** The functions of the drivers entry, once the drivers entry has evaluated in this copy of the package. */
+export function driversModule(): DriversApi | undefined {
+  return drivers;
 }
 
 /** A loader of a module: the module loads once, and a failed load rejects, so that a later call tries again. */
@@ -181,4 +197,13 @@ export const loadEngine = /* @__PURE__ */ loader(() => import('./engine-entry.js
 export const loadStates = /* @__PURE__ */ loader(async () => {
   await loadEngine();
   await import('./state-entry.js');
+});
+
+/**
+ * Load the drivers entry, once: its triggers bind with the engine, so it loads after the engine. A failed load rejects, and a
+ * later call tries again.
+ */
+export const loadDrivers = /* @__PURE__ */ loader(async () => {
+  await loadEngine();
+  await import('./driver-entry.js');
 });

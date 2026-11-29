@@ -217,6 +217,17 @@
         "require": "./dist/states.cjs",
         "default": "./dist/states.js"
       },
+      "./drivers": {
+        "types": "./dist/driver-entry.d.ts",
+        "development": {
+          "import": "./dist/development/drivers.js",
+          "require": "./dist/development/drivers.cjs",
+          "default": "./dist/development/drivers.js"
+        },
+        "import": "./dist/drivers.js",
+        "require": "./dist/drivers.cjs",
+        "default": "./dist/drivers.js"
+      },
       "./engine": {
         "types": "./dist/engine-entry.d.ts",
         "development": {
@@ -391,6 +402,13 @@
       "import": "./dist/states.js",
       "require": "./dist/states.cjs",
       "default": "./dist/states.js"
+    },
+    "./drivers": {
+      "development": "./src/driver-entry.ts",
+      "types": "./dist/driver-entry.d.ts",
+      "import": "./dist/drivers.js",
+      "require": "./dist/drivers.cjs",
+      "default": "./dist/drivers.js"
     },
     "./engine": {
       "development": "./src/engine-entry.ts",

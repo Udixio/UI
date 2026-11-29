@@ -8,6 +8,7 @@ import type { MotionReading, MotionSource } from './define-motion.js';
 import { isMotionDevelopment } from './development.js';
 import {
   engineModule,
+  loadDrivers,
   loadEngine,
   loadStates,
   type EngineApi,
@@ -223,10 +224,13 @@ let engineLoad: Promise<void> | undefined;
 /** The load of the states entry, started by the first attachment that holds a hover or a press. */
 let statesLoad: Promise<void> | undefined;
 
+/** The load of the drivers entry, started by the first attachment that holds a scroll. */
+let driversLoad: Promise<void> | undefined;
+
 /**
- * Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, and the
- * states entry at the first hover or press; an attachment made before the engine lands binds then, and until then the element is
- * what the stylesheet makes it.
+ * Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the
+ * states entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands
+ * binds then, and until then the element is what the stylesheet makes it.
  * @param element - The element the triggers watch and animate.
  * @param what - The triggers, and whether the element is present.
  * @param options - Whether to report in development, and whether the element has no box.
@@ -258,6 +262,7 @@ export function attach(
       made.bound?.update(description);
       made.description = description;
       if (usesStates(description)) awaitStates();
+      if (usesDrivers(description)) awaitDrivers();
       releaseAbsentWhenShown(made);
     },
     setPresent(present) {
@@ -295,6 +300,7 @@ export function attach(
   };
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
   if (usesStates(what)) awaitStates();
+  if (usesDrivers(what)) awaitDrivers();
   const engine = engineModule();
   if (engine === undefined) {
     // Absent before the engine lands: its phase and `inert` are set now, and its exit's last keyframe when the engine binds (spec §3.7).
@@ -459,6 +465,27 @@ function awaitStates(): void {
     if (isMotionDevelopment())
       console.warn(
         '[@udixio/motion] The states entry did not load: the hovers and presses attached stay at rest, and the next attach tries again.',
+        error,
+      );
+  });
+}
+
+/**
+ * Whether an attachment holds a trigger that the drivers entry binds: a scroll.
+ * @param what - The triggers of the attachment.
+ * @returns Whether the drivers entry must load for them.
+ */
+function usesDrivers(what: Attached): boolean {
+  return what.scroll !== undefined;
+}
+
+/** Starts the load of the drivers entry, once: a failed load is reported in development, and the next attachment tries again. */
+function awaitDrivers(): void {
+  driversLoad ??= loadDrivers().then(undefined, (error: unknown) => {
+    driversLoad = undefined;
+    if (isMotionDevelopment())
+      console.warn(
+        '[@udixio/motion] The drivers entry did not load: the scrolls attached stay at rest, and the next attach tries again.',
         error,
       );
   });
