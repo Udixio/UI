@@ -15,6 +15,11 @@ export type MotionRequest = {
    * the WAAPI provider supports. They are for corrections that end at rest: a commit does not persist them.
    */
   styles?: ReadonlyArray<Readonly<Record<string, string>>>;
+  /**
+   * The time on the document timeline at which the animation starts, instead of the next frame. Only the WAAPI provider takes it: the
+   * layout gives the time of a flight it plans again, which then starts where its position was read.
+   */
+  startTime?: CSSNumberish | null;
 };
 export type MotionBackend = 'css' | 'waapi' | 'animejs';
 export type Capability =

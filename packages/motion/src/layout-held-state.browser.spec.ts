@@ -5,6 +5,7 @@ import { motion, type MotionBinding } from './bind.js';
 import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
 import { loadLayoutEngine } from './layout-loader.js';
+import { flushLayoutAround, retarget } from './layout.js';
 import { reflow } from './presets.js';
 import { expectNoJump, type Sample } from './test-utils/no-jump.js';
 
@@ -13,11 +14,23 @@ await loadLayoutEngine();
 
 // A hover that lifts the card by 4 px: a state, held by the registry, that the layout must not mistake for a move.
 defineMotion('l-lift', { keyframes: { y: -4 } });
+// A press that shrinks the card to 0.96: the same on `scale`, for the cases L4.
+defineMotion('l-dip', { keyframes: { scale: 0.96 } });
 
-/** The scene in one frame: the card's translate y, and its left in its row. */
+/** The card in one frame: the timeline time of the read, its translate y, its scale, and its centre and left in its row. */
 interface Frame {
+  readonly t: number;
   readonly y: number;
+  readonly scale: number;
+  readonly centre: number;
   readonly left: number;
+}
+
+/** What a run read: its frames, the timeline time of each mark it made, and the events of the card. */
+interface Run {
+  readonly samples: readonly Frame[];
+  readonly marks: ReadonlyMap<string, number>;
+  readonly events: readonly string[];
 }
 
 /** A scene: one row with a flying sibling and the card, a parking place for the pointer, and the card's motions. */
@@ -28,17 +41,28 @@ interface Scene {
   readonly card: HTMLElement;
   readonly parking: HTMLElement;
   readonly binding: MotionBinding;
-  readonly attachment: Attachment;
+  readonly attachment: Attachment | undefined;
   /** The motion-start and motion-end events of the card, in the order they arrive. */
   readonly events: string[];
+  /** The timeline time of each mark: the removal, and the first input of each kind on the card. */
+  readonly marks: Map<string, number>;
 }
+
+/** What starts the motion of the card: its hover lifts it, and its press (a keyboard press on the focused card) dips it. */
+type Trigger = 'hover' | 'press';
+/** `none` attaches nothing: the card is then the reference of a case, moved by a plain change of its rest. */
+type Attached = Trigger | 'none';
 
 /** A settle is reached within this tolerance, in px. */
 const SETTLED = 0.05;
+/** A press is settled within this tolerance, in scale. */
+const SETTLED_SCALE = 0.005;
 
+// The sibling is narrower than the card, so that the pointer on the card stays inside its old and its new box (spec §3.9).
 const STYLE = `
   .l-row { display: flex; justify-content: flex-start; width: 300px; height: 40px; }
-  .l-box { flex: none; width: 50px; height: 40px; }
+  .l-box { flex: none; width: 120px; height: 40px; }
+  .l-gone { width: 50px; }
   .l-parking { margin-top: 100px; width: 20px; height: 20px; }
 `;
 
@@ -47,41 +71,71 @@ let style: HTMLStyleElement;
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-/** Builds a scene at rest, with its own layout binding and its own hover attachment. Each run of a case gets a new one. */
-function buildScene(): Scene {
+/** The time of the document timeline now, in ms. A state that starts in a task starts at this time (spec §3.9). */
+const now = (): number => Number(document.timeline.currentTime);
+
+/** Records the timeline time of a mark of the scene. */
+function mark(s: Scene, name: string): void {
+  s.marks.set(name, now());
+}
+
+/** The timeline time of a mark of a run; the test fails when the run made no such mark. */
+function markOf(run: Run, name: string): number {
+  const at = run.marks.get(name);
+  if (at === undefined) throw new Error(`The run made no mark "${name}"`);
+  return at;
+}
+
+/** Builds a scene at rest, with its own layout binding and, unless `trigger` is `none`, its own attachment. Each run of a case gets a new one. */
+function buildScene(trigger: Attached): Scene {
   const root = document.createElement('div');
   root.innerHTML =
-    '<div class="l-row"><div class="l-box"></div><div class="l-box l-card"></div></div>' +
+    '<div class="l-row"><div class="l-box l-gone"></div><div class="l-box l-card" tabindex="0"></div></div>' +
     '<div class="l-parking"></div>';
   document.body.append(root);
   const row = root.querySelector('.l-row') as HTMLElement;
   const card = row.children[1] as HTMLElement;
   const events: string[] = [];
+  const marks = new Map<string, number>();
   for (const type of ['motion-start', 'motion-end']) {
     card.addEventListener(type, () => events.push(type));
   }
+  // The inputs of the card are marked in the task they arrive in, where a state starts or ends (spec §3.9).
+  for (const type of ['pointerenter', 'pointerleave', 'keydown', 'keyup']) {
+    card.addEventListener(type, () => marks.set(type, now()));
+  }
+  const binding = motion(card, reflow);
+  const attachment =
+    trigger === 'none'
+      ? undefined
+      : attach(card, trigger === 'hover' ? { hover: 'l-lift' } : { press: 'l-dip' });
   return {
     root,
     row,
     gone: row.children[0] as HTMLElement,
     card,
     parking: root.querySelector('.l-parking') as HTMLElement,
-    binding: motion(card, reflow),
-    attachment: attach(card, { hover: 'l-lift' }),
+    binding,
+    attachment,
     events,
+    marks,
   };
 }
 
 /** Runs `use` on a new scene, and destroys the scene afterwards. */
-async function scene<T>(use: (s: Scene) => Promise<T>): Promise<T> {
-  const s = buildScene();
+async function scene<T>(
+  use: (s: Scene) => Promise<T>,
+  trigger: Attached = 'hover',
+): Promise<T> {
+  const s = buildScene(trigger);
   try {
     return await use(s);
   } finally {
-    // The pointer goes to the parking place first: the next scene's card then never starts under it.
+    // The key goes up first, then the pointer goes to the parking place: the next scene's card then never starts under it.
+    await userEvent.keyboard('{/Space}');
     await userEvent.hover(s.parking);
     s.binding.destroy();
-    s.attachment.detach();
+    s.attachment?.detach();
     s.root.remove();
   }
 }
@@ -90,6 +144,12 @@ async function scene<T>(use: (s: Scene) => Promise<T>): Promise<T> {
 function translateY(s: Scene): number {
   const value = getComputedStyle(s.card).translate;
   return value === 'none' ? 0 : Number.parseFloat(value.split(' ')[1] ?? '0');
+}
+
+/** The horizontal scale of the card. */
+function scaleOf(s: Scene): number {
+  const value = getComputedStyle(s.card).scale;
+  return value === 'none' ? 1 : Number.parseFloat(value.split(' ')[0] ?? '1');
 }
 
 /** The number of animations of the card that are running now. */
@@ -113,24 +173,126 @@ async function frames(
   s: Scene,
   count: number,
   acts: ReadonlyMap<number, () => unknown>,
-): Promise<Frame[]> {
-  const out: Frame[] = [];
+): Promise<Run> {
+  const samples: Frame[] = [];
   for (let frame = 0; frame < count; frame++) {
     await nextFrame();
     await acts.get(frame)?.();
-    out.push({
+    const card = s.card.getBoundingClientRect();
+    const row = s.row.getBoundingClientRect();
+    samples.push({
+      t: now(),
       y: translateY(s),
-      left:
-        s.card.getBoundingClientRect().left -
-        s.row.getBoundingClientRect().left,
+      scale: scaleOf(s),
+      centre: card.left + card.width / 2 - row.left,
+      left: card.left - row.left,
     });
   }
-  return out;
+  return { samples, marks: new Map(s.marks), events: [...s.events] };
 }
 
-/** The samples of a series of values, one per frame, as expectNoJump reads them. */
-function samplesOf(values: readonly number[]): Sample[] {
-  return values.map((value, t) => ({ t, value }));
+/** The removal of the sibling, marked, in the task of the call. */
+function removal(s: Scene): void {
+  mark(s, 'removal');
+  s.gone.remove();
+}
+
+/** The samples of one value of a run: its time and its value in each frame. */
+type Key = 'y' | 'scale' | 'centre' | 'left';
+function seriesOf(run: Run, key: Key): Sample[] {
+  return run.samples.map((frame) => ({ t: frame.t, value: frame[key] }));
+}
+
+/** The value of a series at the time `t`, interpolated between its frames and held at its ends. */
+function valueAt(series: readonly Sample[], t: number): number {
+  const first = series[0];
+  const last = series[series.length - 1];
+  if (t <= first.t) return first.value;
+  if (t >= last.t) return last.value;
+  const next = series.findIndex((sample) => sample.t >= t);
+  const before = series[next - 1];
+  const after = series[next];
+  return (
+    before.value +
+    ((after.value - before.value) * (t - before.t)) / (after.t - before.t)
+  );
+}
+
+/**
+ * One value of a run, and the same value of a reference run at the same instants after each run's mark (spec §3.9). The two are
+ * compared by timeline time, not by frame: an awaited action takes 20 to 53 ms.
+ */
+function againstReference(
+  run: Run,
+  key: Key,
+  mark: string,
+  reference: Run,
+  referenceMark: string,
+): { samples: Sample[]; expected: Sample[] } {
+  const samples = seriesOf(run, key);
+  const series = seriesOf(reference, key);
+  const origin = markOf(run, mark);
+  const referenceOrigin = markOf(reference, referenceMark);
+  return {
+    samples,
+    expected: samples.map(({ t }) => ({
+      t,
+      value: valueAt(series, t - origin + referenceOrigin),
+    })),
+  };
+}
+
+/**
+ * The reference of a case where a state changes during a flight (spec §3.9): the same card in the same list, with no registry, whose
+ * rest `change` moves through `retarget` at frame `at`, in the task of its mark. `before` sets the card up before the removal.
+ */
+function retargetedTwin(
+  count: number,
+  at: number,
+  change: (card: HTMLElement) => void,
+  before?: (s: Scene) => void,
+): Promise<Run> {
+  return scene((s) => {
+    before?.(s);
+    return frames(
+      s,
+      count,
+      new Map<number, () => unknown>([
+        [0, () => removal(s)],
+        [
+          at,
+          () => {
+            mark(s, 'retarget');
+            retarget(s.card, () => change(s.card));
+          },
+        ],
+      ]),
+    );
+  }, 'none');
+}
+
+/** The pairs of a comparison whose instants lie in [from, to): the windows of a case, each compared with its own reference. */
+function between(
+  pair: { samples: Sample[]; expected: Sample[] },
+  from = -Infinity,
+  to = Infinity,
+): { samples: Sample[]; expected: Sample[] } {
+  const inside = (sample: Sample) => sample.t >= from && sample.t < to;
+  return {
+    samples: pair.samples.filter(inside),
+    expected: pair.expected.filter(inside),
+  };
+}
+
+/**
+ * The removal of the sibling, and the card's rest changed through `retarget`, in one task: the layout plans the flight from where the
+ * card is, then the flight is planned again towards the new rest, as a state that changes during the removal does (spec §3.9).
+ */
+function removalAndRetarget(s: Scene, change: (card: HTMLElement) => void): void {
+  removal(s);
+  flushLayoutAround(s.card);
+  mark(s, 'retarget');
+  retarget(s.card, () => change(s.card));
 }
 
 /** Hovers the card and waits until its lift has settled at -4: the lift's animation has ended, not only passed -4. */
@@ -140,6 +302,26 @@ async function liftCard(s: Scene): Promise<void> {
     () => runningOn(s) === 0 && Math.abs(translateY(s) + 4) < SETTLED,
   );
   if (!settled) throw new Error('the lift did not settle at -4');
+}
+
+/** Presses the card with the keyboard: Space goes down on the focused card, and the press starts. */
+async function pressDown(s: Scene): Promise<void> {
+  s.card.focus();
+  await userEvent.keyboard('{Space>}');
+}
+
+/** Releases the key that holds the press: the press ends. */
+function pressUp(): Promise<void> {
+  return userEvent.keyboard('{/Space}');
+}
+
+/** Presses the card and waits until its press has settled at scale 0.96: the press's animation has ended. */
+async function pressCard(s: Scene): Promise<void> {
+  await pressDown(s);
+  const settled = await until(
+    () => runningOn(s) === 0 && Math.abs(scaleOf(s) - 0.96) < SETTLED_SCALE,
+  );
+  if (!settled) throw new Error('the press did not settle at 0.96');
 }
 
 /** Expects every hover event of the card to be closed: as many motion-end as motion-start, and at least one pair. */
@@ -161,14 +343,13 @@ afterEach(() => {
   style.remove();
 });
 
-// The defects of spec §3.9, written before their fix. Each case is a plain `it` that checks its preconditions and must pass, and an
-// `it.fails` that checks only the defect: it fails for the reason in its name while the defect stands, and turns red if it passes as it
-// is (reported by the controller). Each judges the card against a reference played alone, in a scene of its own: the flight with no
-// hover, or the lift with no flight, from the same frame.
+// The defects of spec §3.9. A case compares the card frame by frame with a reference: the same transition alone in a scene of its own
+// (the flight with no state, the state with no flight), or, when a state changes during a flight, a retargeted twin (`retargetedTwin`),
+// both read at the same instants after their marks (`againstReference`).
 
 /** The removal of the sibling at frame `at`, with no hover, for `count` frames: the flight alone. */
 const removalAlone = (count: number, at = 0) =>
-  scene((s) => frames(s, count, new Map([[at, () => s.gone.remove()]])));
+  scene((s) => frames(s, count, new Map([[at, () => removal(s)]])));
 
 /** The hover of the card from frame 0, with no removal, for `count` frames: the lift alone. */
 const liftAlone = (count: number) =>
@@ -194,7 +375,49 @@ const leaveAlone = () =>
     return frames(s, 60, new Map([[0, () => userEvent.hover(s.parking)]]));
   });
 
-it('L1 precondition: a hover at rest starts no flight of the layout, and the lift settles at -4', async () => {
+/** A press settled at 0.96, then the removal at frame `at` for `count` frames: the flight of a pressed card alone. */
+const pressedRemovalAlone = (count: number, at = 0) =>
+  scene(
+    async (s) => {
+      await pressCard(s);
+      return frames(s, count, new Map([[at, () => removal(s)]]));
+    },
+    'press',
+  );
+
+/** The press from frame 0, with no removal, for `count` frames: the press alone. */
+const pressAlone = (count: number) =>
+  scene(
+    (s) => frames(s, count, new Map([[0, () => pressDown(s)]])),
+    'press',
+  );
+
+/** A press settled at 0.96, then the key goes up at frame 0, with no removal, for 60 frames: the release alone. */
+const releaseAlone = () =>
+  scene(
+    async (s) => {
+      await pressCard(s);
+      return frames(s, 60, new Map([[0, () => pressUp()]]));
+    },
+    'press',
+  );
+
+/** The press from frame 0 and the key's release at frame 40, with no removal, for 80 frames: the press and its release alone. */
+const pressThenReleaseAlone = () =>
+  scene(
+    (s) =>
+      frames(
+        s,
+        80,
+        new Map<number, () => unknown>([
+          [0, () => pressDown(s)],
+          [40, () => pressUp()],
+        ]),
+      ),
+    'press',
+  );
+
+it('L1 precondition: a hover at rest starts no flight, and the lift settles at -4', async () => {
   await scene(async (s) => {
     await liftCard(s);
     expect(s.binding.handle).toBeNull();
@@ -202,145 +425,293 @@ it('L1 precondition: a hover at rest starts no flight of the layout, and the lif
   });
 });
 
-it.fails(
-  'L1 a hover at rest starts no flight; a removal then keeps the hover: no jump, and y -4 at its end (observed: y jumps from -4 toward 0 at the flight start)',
-  async () => {
-    const alone = await removalAlone(60);
-    const run = await scene(async (s) => {
-      await liftCard(s);
-      const restY = translateY(s);
-      const samples = await frames(s, 60, new Map([[0, () => s.gone.remove()]]));
-      return { restY, samples };
-    });
-    expectNoJump(
-      samplesOf(run.samples.map((frame) => frame.y)),
-      'px',
-      samplesOf(run.samples.map(() => run.restY)),
-    );
-    expectNoJump(
-      samplesOf(run.samples.map((frame) => frame.left)),
-      'px',
-      samplesOf(alone.map((frame) => frame.left)),
-    );
-    expect(run.samples.at(-1)?.y).toBeCloseTo(-4, 1);
-  },
-);
+it('L1 a hover at rest starts no flight; a removal then keeps the hover: no jump, and y -4 at its end', async () => {
+  const alone = await removalAlone(60);
+  let restY = 0;
+  const run = await scene(async (s) => {
+    await liftCard(s);
+    restY = translateY(s);
+    return frames(s, 60, new Map([[0, () => removal(s)]]));
+  });
+  const y = seriesOf(run, 'y');
+  expectNoJump(
+    y,
+    'px',
+    y.map(({ t }) => ({ t, value: restY })),
+  );
+  const left = againstReference(run, 'left', 'removal', alone, 'removal');
+  expectNoJump(left.samples, 'px', left.expected);
+  expect(run.samples.at(-1)?.y).toBeCloseTo(-4, 1);
+});
 
 it('L2 precondition: the hover alone lifts the card to -4, and the flight alone ends in place', async () => {
   const lift = await liftAlone(60);
   const alone = await removalAlone(80);
-  expect(lift.at(-1)?.y).toBeCloseTo(-4, 1);
-  expect(alone.at(-1)?.left).toBeCloseTo(0, 0);
+  expect(lift.samples.at(-1)?.y).toBeCloseTo(-4, 1);
+  expect(alone.samples.at(-1)?.left).toBeCloseTo(0, 0);
 });
 
-it.fails(
-  'L2 the pointer enters during a flight: no jump, and at its end the card is in its new place with y -4 (observed: the hover entry cuts the flight, left 35.96 to 0 in one frame)',
-  async () => {
-    const lift = await liftAlone(60);
-    const alone = await removalAlone(80);
-    const run = await scene((s) =>
-      frames(
-        s,
-        80,
-        new Map<number, () => unknown>([
-          [0, () => s.gone.remove()],
-          [4, () => userEvent.hover(s.card)],
-        ]),
-      ),
-    );
-    expectNoJump(
-      samplesOf(run.slice(4, 64).map((frame) => frame.y)),
-      'px',
-      samplesOf(lift.map((frame) => frame.y)),
-    );
-    expectNoJump(
-      samplesOf(run.map((frame) => frame.left)),
-      'px',
-      samplesOf(alone.map((frame) => frame.left)),
-    );
-    expect(run.at(-1)?.y).toBeCloseTo(-4, 1);
-    expect(run.at(-1)?.left).toBeCloseTo(0, 0);
-  },
-);
+it('L2 the pointer enters during a flight: no jump, and at its end the card is in its new place with y -4', async () => {
+  const alone = await removalAlone(80);
+  const twin = await retargetedTwin(80, 4, (card) => {
+    card.style.translate = '0px -4px';
+  });
+  const run = await scene((s) =>
+    frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [0, () => removal(s)],
+        // The card moves in its flight, and a hover waits for a box that is still: the pointer is forced onto it.
+        [4, () => userEvent.hover(s.card, { force: true })],
+      ]),
+    ),
+  );
+  const y = againstReference(run, 'y', 'pointerenter', twin, 'retarget');
+  expectNoJump(y.samples, 'px', y.expected);
+  const left = againstReference(run, 'left', 'removal', alone, 'removal');
+  expectNoJump(left.samples, 'px', left.expected);
+  expect(run.samples.at(-1)?.y).toBeCloseTo(-4, 1);
+  expect(run.samples.at(-1)?.left).toBeCloseTo(0, 0);
+});
 
 it('L3a precondition: the lift settles at -4, and a pointer leaving it at rest returns the card to 0', async () => {
   const leave = await leaveAlone();
   const alone = await removalAlone(80);
-  expect(leave.at(-1)?.y).toBeCloseTo(0, 1);
-  expect(alone.at(-1)?.left).toBeCloseTo(0, 0);
+  expect(leave.samples.at(-1)?.y).toBeCloseTo(0, 1);
+  expect(alone.samples.at(-1)?.left).toBeCloseTo(0, 0);
 });
 
-it.fails(
-  'L3a the pointer leaves during a flight: no jump, the card ends in place at rest, and the hover events are complete (observed: y restarts from 0)',
-  async () => {
-    const leave = await leaveAlone();
-    const alone = await removalAlone(80);
-    const run = await scene(async (s) => {
-      await liftCard(s);
-      s.events.splice(0);
-      const samples = await frames(
-        s,
-        80,
-        new Map<number, () => unknown>([
-          [0, () => s.gone.remove()],
-          [4, () => userEvent.hover(s.parking)],
-        ]),
-      );
-      return { samples, events: [...s.events] };
-    });
-    expectNoJump(
-      samplesOf(run.samples.slice(4, 64).map((frame) => frame.y)),
-      'px',
-      samplesOf(leave.map((frame) => frame.y)),
+it('L3a the pointer leaves during a flight: no jump, the card ends in place at rest, and the hover events are complete', async () => {
+  const alone = await removalAlone(80);
+  const twin = await retargetedTwin(
+    80,
+    4,
+    (card) => {
+      card.style.translate = '';
+    },
+    (s) => {
+      s.card.style.translate = '0px -4px';
+    },
+  );
+  const run = await scene(async (s) => {
+    await liftCard(s);
+    s.events.splice(0);
+    return frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [0, () => removal(s)],
+        [4, () => userEvent.hover(s.parking)],
+      ]),
     );
-    expectNoJump(
-      samplesOf(run.samples.map((frame) => frame.left)),
-      'px',
-      samplesOf(alone.map((frame) => frame.left)),
-    );
-    expect(run.samples.at(-1)?.y).toBeCloseTo(0, 1);
-    expect(run.samples.at(-1)?.left).toBeCloseTo(0, 0);
-    expectEventsBalanced(run.events);
-  },
-);
+  });
+  const y = againstReference(run, 'y', 'pointerleave', twin, 'retarget');
+  expectNoJump(y.samples, 'px', y.expected);
+  const left = againstReference(run, 'left', 'removal', alone, 'removal');
+  expectNoJump(left.samples, 'px', left.expected);
+  expect(run.samples.at(-1)?.y).toBeCloseTo(0, 1);
+  expect(run.samples.at(-1)?.left).toBeCloseTo(0, 0);
+  expectEventsBalanced(run.events);
+});
 
 it('L3b precondition: the lift alone reaches -4 and returns to rest at the leave, and the flight alone ends in place', async () => {
   const lift = await liftThenLeaveAlone();
   const alone = await removalAlone(80, 2);
-  expect(Math.min(...lift.map((frame) => frame.y))).toBeCloseTo(-4, 0);
-  expect(lift.at(-1)?.y).toBeCloseTo(0, 1);
-  expect(alone.at(-1)?.left).toBeCloseTo(0, 0);
+  expect(Math.min(...lift.samples.map((frame) => frame.y))).toBeCloseTo(-4, 0);
+  expect(lift.samples.at(-1)?.y).toBeCloseTo(0, 1);
+  expect(alone.samples.at(-1)?.left).toBeCloseTo(0, 0);
 });
 
-it.fails(
-  'L3b a flight that starts during the hover transition: no jump, the card ends in place at rest, and the hover events are complete (observed: y shows -4 only at the end of the flight)',
-  async () => {
-    const lift = await liftThenLeaveAlone();
-    const alone = await removalAlone(80, 2);
-    const run = await scene(async (s) => {
-      const samples = await frames(
+it("L3b a flight that starts during the hover transition: no jump, the card ends in place at rest, and the hover events are complete", async () => {
+  const lift = await liftThenLeaveAlone();
+  const alone = await removalAlone(80, 2);
+  const run = await scene(async (s) =>
+    frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [0, () => userEvent.hover(s.card)],
+        [2, () => removal(s)],
+        [40, () => userEvent.hover(s.parking)],
+      ]),
+    ),
+  );
+  const removed = markOf(run, 'removal');
+  const left = markOf(run, 'pointerleave');
+  // Before the removal the transition is the state's own, as alone.
+  const before = againstReference(run, 'y', 'pointerenter', lift, 'pointerenter');
+  const beforeWindow = between(before, -Infinity, removed);
+  expectNoJump(beforeWindow.samples, 'px', beforeWindow.expected);
+  // From the removal, the card carries the remaining travel from the place it is at: a twin at that place, moved in the removal's task.
+  const restY = valueAt(seriesOf(run, 'y'), removed);
+  const twin = await scene(
+    (s) => {
+      s.card.style.translate = `0px ${restY}px`;
+      return frames(
         s,
         80,
         new Map<number, () => unknown>([
-          [0, () => userEvent.hover(s.card)],
-          [2, () => s.gone.remove()],
-          [40, () => userEvent.hover(s.parking)],
+          [2, () => removalAndRetarget(s, (card) => { card.style.translate = '0px -4px'; })],
         ]),
       );
-      return { samples, events: [...s.events] };
-    });
-    expectNoJump(
-      samplesOf(run.samples.map((frame) => frame.y)),
-      'px',
-      samplesOf(lift.map((frame) => frame.y)),
-    );
-    expectNoJump(
-      samplesOf(run.samples.map((frame) => frame.left)),
-      'px',
-      samplesOf(alone.map((frame) => frame.left)),
-    );
-    expect(run.samples.at(-1)?.y).toBeCloseTo(0, 1);
-    expect(run.samples.at(-1)?.left).toBeCloseTo(0, 0);
-    expectEventsBalanced(run.events);
-  },
-);
+    },
+    'none',
+  );
+  const flight = between(againstReference(run, 'y', 'removal', twin, 'removal'), removed, left);
+  expectNoJump(flight.samples, 'px', flight.expected);
+  // After the leave, the return is the state's own, as alone.
+  const back = between(againstReference(run, 'y', 'pointerleave', lift, 'pointerleave'), left);
+  expectNoJump(back.samples, 'px', back.expected);
+  const x = againstReference(run, 'left', 'removal', alone, 'removal');
+  expectNoJump(x.samples, 'px', x.expected);
+  expect(run.samples.at(-1)?.y).toBeCloseTo(0, 1);
+  expect(run.samples.at(-1)?.left).toBeCloseTo(0, 0);
+  expectEventsBalanced(run.events);
+});
+
+it('L4 precondition: a press at rest starts no flight, and settles at scale 0.96', async () => {
+  await scene(async (s) => {
+    await pressCard(s);
+    expect(s.binding.handle).toBeNull();
+    expect(scaleOf(s)).toBeCloseTo(0.96, 2);
+  }, 'press');
+});
+
+it('L4 precondition: the press alone settles at 0.96, its release returns the card to 1, and the flight of a pressed card ends in place', async () => {
+  const press = await pressAlone(60);
+  const release = await releaseAlone();
+  const alone = await pressedRemovalAlone(80);
+  expect(press.samples.at(-1)?.scale).toBeCloseTo(0.96, 2);
+  expect(release.samples.at(-1)?.scale).toBeCloseTo(1, 2);
+  expect(alone.samples.at(-1)?.centre).toBeCloseTo(60, 0);
+});
+
+it('L4a a press at rest starts no flight; a removal then keeps the press: no jump, and scale 0.96 at its end', async () => {
+  const alone = await pressedRemovalAlone(60);
+  let restScale = 1;
+  const run = await scene(async (s) => {
+    await pressCard(s);
+    restScale = scaleOf(s);
+    return frames(s, 60, new Map([[0, () => removal(s)]]));
+  }, 'press');
+  const scale = seriesOf(run, 'scale');
+  expectNoJump(
+    scale,
+    'scale',
+    scale.map(({ t }) => ({ t, value: restScale })),
+  );
+  const centre = againstReference(run, 'centre', 'removal', alone, 'removal');
+  expectNoJump(centre.samples, 'px', centre.expected);
+  expect(run.samples.at(-1)?.scale).toBeCloseTo(0.96, 2);
+});
+
+it('L4b the press starts during a flight: no jump, and at its end the card is in its new place with scale 0.96', async () => {
+  const alone = await removalAlone(80);
+  const twin = await retargetedTwin(80, 4, (card) => {
+    card.style.scale = '0.96';
+  });
+  const run = await scene(
+    (s) =>
+      frames(
+        s,
+        80,
+        new Map<number, () => unknown>([
+          [0, () => removal(s)],
+          [4, () => pressDown(s)],
+        ]),
+      ),
+    'press',
+  );
+  const scale = againstReference(run, 'scale', 'keydown', twin, 'retarget');
+  expectNoJump(scale.samples, 'scale', scale.expected);
+  const centre = againstReference(run, 'centre', 'removal', alone, 'removal');
+  expectNoJump(centre.samples, 'px', centre.expected);
+  expect(run.samples.at(-1)?.scale).toBeCloseTo(0.96, 2);
+  expect(run.samples.at(-1)?.centre).toBeCloseTo(60, 0);
+});
+
+it('L4c the key goes up during a flight: no jump, the card ends in place at scale 1, and the press events are complete', async () => {
+  const alone = await removalAlone(80);
+  const twin = await retargetedTwin(
+    80,
+    4,
+    (card) => {
+      card.style.scale = '';
+    },
+    (s) => {
+      s.card.style.scale = '0.96';
+    },
+  );
+  const run = await scene(
+    async (s) => {
+      await pressCard(s);
+      s.events.splice(0);
+      return frames(
+        s,
+        80,
+        new Map<number, () => unknown>([
+          [0, () => removal(s)],
+          [4, () => pressUp()],
+        ]),
+      );
+    },
+    'press',
+  );
+  const scale = againstReference(run, 'scale', 'keyup', twin, 'retarget');
+  expectNoJump(scale.samples, 'scale', scale.expected);
+  const centre = againstReference(run, 'centre', 'removal', alone, 'removal');
+  expectNoJump(centre.samples, 'px', centre.expected);
+  expect(run.samples.at(-1)?.scale).toBeCloseTo(1, 2);
+  expect(run.samples.at(-1)?.centre).toBeCloseTo(60, 0);
+  expectEventsBalanced(run.events);
+});
+
+it('L4d a flight that starts during the press transition: no jump, the card ends in place at scale 1, and the press events are complete', async () => {
+  const press = await pressThenReleaseAlone();
+  const alone = await removalAlone(80, 2);
+  const run = await scene(
+    async (s) =>
+      frames(
+        s,
+        80,
+        new Map<number, () => unknown>([
+          [0, () => pressDown(s)],
+          [2, () => removal(s)],
+          [40, () => pressUp()],
+        ]),
+      ),
+    'press',
+  );
+  const removed = markOf(run, 'removal');
+  const up = markOf(run, 'keyup');
+  // Before the removal the press is the state's own, as alone.
+  const before = againstReference(run, 'scale', 'keydown', press, 'keydown');
+  const beforeWindow = between(before, -Infinity, removed);
+  expectNoJump(beforeWindow.samples, 'scale', beforeWindow.expected);
+  // From the removal, the card carries the remaining travel from the scale it has: a twin at that scale, moved in the removal's task.
+  const restScale = valueAt(seriesOf(run, 'scale'), removed);
+  const twin = await scene(
+    (s) => {
+      s.card.style.scale = `${restScale}`;
+      return frames(
+        s,
+        80,
+        new Map<number, () => unknown>([
+          [2, () => removalAndRetarget(s, (card) => { card.style.scale = '0.96'; })],
+        ]),
+      );
+    },
+    'none',
+  );
+  const flight = between(againstReference(run, 'scale', 'removal', twin, 'removal'), removed, up);
+  expectNoJump(flight.samples, 'scale', flight.expected);
+  // After the release, the return is the state's own, as alone.
+  const back = between(againstReference(run, 'scale', 'keyup', press, 'keyup'), up);
+  expectNoJump(back.samples, 'scale', back.expected);
+  const centre = againstReference(run, 'centre', 'removal', alone, 'removal');
+  expectNoJump(centre.samples, 'px', centre.expected);
+  expect(run.samples.at(-1)?.scale).toBeCloseTo(1, 2);
+  expect(run.samples.at(-1)?.centre).toBeCloseTo(60, 0);
+  expectEventsBalanced(run.events);
+});

@@ -1,4 +1,4 @@
-import { flipFrames, sameBox, toLayoutBox, toVisualBox, type Box } from '../flip.js';
+import { flipFrames, sameBox, toLayoutBox, toVisualBox, type Box, type OwnTransform } from '../flip.js';
 import { motionDisabledIn, motionScaleIn } from '../play.js';
 import type { ContentPlan, Stretch } from '../project.js';
 import { waapiProvider } from '../providers/waapi.js';
@@ -11,6 +11,10 @@ import { dispose, layoutScopeOf, relevant, scopeOf, scopes } from './scope.js';
 import { SHARED_WINDOW, sharedOf } from '../shared-registry.js';
 import type { Change, Item, PlannedMove, ReferenceRects, Scope } from './types.js';
 import { presencePhaseOf } from '../presence-state.js';
+import { engineModule } from '../feature-loader.js';
+
+/** The channels a layout move animates; the states on them are settled before a flight is planned (spec §3.9). */
+const FLIGHT_CHANNELS = ['x', 'y', 'scaleX', 'scaleY'] as const;
 
 /** A changed element whose content is planned in this flush: its content nodes go to `list`; `from` and `visual` are its visual boxes before and after. */
 interface Host {
@@ -133,6 +137,8 @@ export function flush(scope: Scope, records: readonly MutationRecord[] = []): vo
   const rects: ReferenceRects = new Map();
   const dirty = dirtyItemsOf(scope, records);
   const changed: Change[] = [];
+  // The elements in flight that are planned again: their new flight starts at the time of the timeline now (spec §3.9).
+  const replanned = new Set<HTMLElement>();
   // The elements that enter or leave: their moves stop after this pass, which reads only.
   const busy: Item[] = [];
   // The elements that arrive in the place of a shared identity: each moves from the box its identity was last seen at.
@@ -178,17 +184,40 @@ export function flush(scope: Scope, records: readonly MutationRecord[] = []): vo
       if (sameBox(toLayoutBox(visualNow, own), item.layout)) continue; // its destination did not change: keep flying
       // A carried move keeps the velocity its spring has now, and starts its content from where it is now, both read before anything is cancelled.
       changed.push(flyingChange(element, item, item.layout, item.visual, own));
+      replanned.add(element);
     } else if (sameBox(visualNow, item.visual)) {
       // It did not move, but its content may have changed.
       if (dirty.has(item)) item.content = contentOf(scope, element);
     } else {
-      changed.push([element, item, item.visual, null, null]);
+      // The visual box includes the element's own transform, which a state changes without moving the element: the layout box says
+      // whether the element moved. A move starts from where the element is on the screen, its layout box with its own transform now.
+      const own = ownOf(element);
+      if (sameBox(toLayoutBox(visualNow, own), item.layout)) {
+        item.rest = own;
+        item.visual = visualNow;
+        if (dirty.has(item)) item.content = contentOf(scope, element);
+      } else {
+        changed.push([element, item, toVisualBox(item.layout, own), null, null]);
+      }
     }
   }
   // The moves of the elements that enter or leave stop here, before the writes below, whatever changed.
   for (const item of busy) stopFlight(item);
   // Nothing changed: no other move is stopped, planned or played.
   if (changed.length === 0) return;
+  replan(scope, changed, nested, morphs, replanned);
+}
+
+/**
+ * Plans and plays the changed elements of a flush, or of one retarget (spec §3.9): a changed element's children change with it, the
+ * moves that change stop, its rest is measured, and its new move starts from where it was on the screen.
+ * @param scope - The scope of the elements.
+ * @param changed - The changed elements, each with the visual box it moves from.
+ * @param nested - Whether a followed element is inside another one.
+ * @param morphs - The elements that arrive in the place of their shared identity.
+ * @param replanned - The elements in flight that are planned again: their new flight starts at the time of the timeline now.
+ */
+function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HTMLElement> | undefined, replanned: Set<HTMLElement>): void {
   // 1b. A followed child of a changed element is changed too, moved or not: its reference may now carry it as content.
   // Its box is planned in pass 3, from the content its reference is running when that carries it; a child in flight
   // by itself starts as an element in flight does.
@@ -198,15 +227,19 @@ export function flush(scope: Scope, records: readonly MutationRecord[] = []): vo
       grew = false;
       for (const [element, item] of scope.items) {
         if (changing.has(element) || !element.isConnected || !item.layout || !item.visual || !changing.has(referenceOf(scope, element))) continue;
-        if (item.handle !== null && item.projector === null) changed.push(flyingChange(element, item, item.layout, item.visual, ownOf(element)));
-        else changed.push([element, item, item.visual, null, null]);
+        if (item.handle !== null && item.projector === null) {
+          changed.push(flyingChange(element, item, item.layout, item.visual, ownOf(element)));
+          replanned.add(element);
+        } else changed.push([element, item, toVisualBox(item.layout, ownOf(element)), null, null]);
         changing.add(element);
         grew = true;
       }
     }
   }
-  // 2. Writes: stop only the moves whose destination changed, and the content that they carry.
+  // 2. Writes: stop only the moves whose destination changed, and the content that they carry. The states of these elements finish their
+  // transitions on the axes first: the rest measured below is where the states are going (spec §3.9).
   for (const [, item] of changed) stopFlight(item);
+  for (const [element] of changed) engineModule()?.settleClaims(element, FLIGHT_CHANNELS);
   // 3. Reads, after the writes above: measure the new rest state of the changed elements, one computed style
   // per element, from which the move's rest transform, disabled flag and scale are all taken. The content is
   // planned against the cache as it was before this measure. A reference is planned before the elements it
@@ -271,7 +304,7 @@ export function flush(scope: Scope, records: readonly MutationRecord[] = []): vo
     try {
       const playback = playbackOf(move, scheme);
       if (!playback || !Number.isFinite(playback.duration) || playback.duration <= 0) continue;
-      const handle = waapiProvider.animate({ target: element, keyframes: playback.keyframes, timing: { duration: playback.duration, easing: playback.easing }, commit: false, styles: playback.styles ?? undefined });
+      const handle = waapiProvider.animate({ target: element, keyframes: playback.keyframes, timing: { duration: playback.duration, easing: playback.easing }, commit: false, styles: playback.styles ?? undefined, startTime: replanned.has(element) ? element.ownerDocument.timeline.currentTime : undefined });
       holdAnchor(scroller);
       item.handle = handle;
       item.flight = playback.flight;
@@ -286,6 +319,25 @@ export function flush(scope: Scope, records: readonly MutationRecord[] = []): vo
       if (item.development) console.error('[@udixio/motion] layout move could not animate:', error);
     }
   }
+}
+
+/**
+ * Plans again the flight of a followed element that is in flight, from where it is now and with the velocity it has, towards the rest
+ * it measures now (spec §3.9). The layout entry's `retarget` calls it once a state has changed the element's rest: `change` runs once
+ * the flight is stopped, and before the rest is measured.
+ * @param scope - The scope of the element.
+ * @param element - The element in flight.
+ * @param item - Its record, whose layout and visual boxes are set.
+ * @param own - Where its flight is now, as an own transform.
+ * @param change - What changes the rest of the element.
+ */
+export function replanFlight(scope: Scope, element: HTMLElement, item: Item, own: OwnTransform, change?: () => void): void {
+  if (!item.layout || !item.visual) return change?.();
+  // Where it is, and the velocity it has, are read before the flight stops.
+  const moving = flyingChange(element, item, item.layout, item.visual, own);
+  stopFlight(item);
+  change?.();
+  replan(scope, [moving], true, undefined, new Set([element]));
 }
 
 /**

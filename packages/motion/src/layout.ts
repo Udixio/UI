@@ -5,10 +5,10 @@
 import type { MotionHandle } from './contract.js';
 import type { LegacySpec } from './define-motion.js';
 import type { MotionRuntime } from './runtime.js';
-import { holdInFlight, measure } from './layout/measure.js';
+import { holdInFlight, measure, ownOf } from './layout/measure.js';
 import { sharedOf } from './shared-registry.js';
-import { flush, scopeFor } from './layout/flush.js';
-import { stopFlight } from './layout/flight.js';
+import { flush, replanFlight, scopeFor } from './layout/flush.js';
+import { flightOwnOf, stopFlight } from './layout/flight.js';
 import { dispose, layoutScopeOf, scopeOf, scopes } from './layout/scope.js';
 import type { Item } from './layout/types.js';
 
@@ -85,3 +85,22 @@ export function flushLayoutAround(element: HTMLElement): void {
 /** The shared identities of a runtime, created by the layout engine the first time a shared element binds. */
 export { sharedOf } from './shared-registry.js';
 export type { SharedRegistry } from './shared-registry.js';
+
+/** Whether an element is in flight: its move is planned and running, and the layout keeps its place. */
+export function isFlying(element: HTMLElement): boolean {
+  return scopeOf.get(element)?.items.get(element)?.handle != null;
+}
+
+/**
+ * Plans again the flight of an element in flight, from where it is now and with the velocity it has, towards the rest it measures now:
+ * a state changed the rest of the element while it flies. `change` runs once the flight is stopped and before the rest is measured, so
+ * that a state which changes the rest writes from what is under the flight. For an element that is not in flight, `change` runs alone.
+ * @param element - The element.
+ * @param change - What changes the rest of the element.
+ */
+export function retarget(element: HTMLElement, change?: () => void): void {
+  const scope = scopeOf.get(element);
+  const item = scope?.items.get(element);
+  if (!scope || !item || item.handle === null) return change?.();
+  replanFlight(scope, element, item, flightOwnOf(item) ?? ownOf(element), change);
+}

@@ -19,6 +19,17 @@ export function velocityOf({ flight, handle }: Item): Velocity | null {
   return { x: at('x'), y: at('y'), scaleX: at('scaleX'), scaleY: at('scaleY') };
 }
 
+/** The own transform a spring flight shows at its handle's current time, or null when no spring is in flight. */
+export function flightOwnOf({ flight, handle }: Item): OwnTransform | null {
+  if (!flight || !handle) return null;
+  const t = handle.currentTime / 1000 / flight.timeScale;
+  const at = (name: Field): number => {
+    const { from, to, velocity } = flight.fields[name];
+    return to + springOffset(flight.params, from - to, velocity, t);
+  };
+  return { x: at('x'), y: at('y'), sx: at('scaleX'), sy: at('scaleY') };
+}
+
 /** The fields of a flight from its first and last frames, with the velocity it starts with (zero from rest). */
 function fieldMotions([from, to]: [VisualFrame, VisualFrame], velocity: Velocity | null): Record<Field, FieldMotion> {
   const field = (name: Field): FieldMotion => ({ from: from[name] ?? 0, to: to[name] ?? 0, velocity: velocity?.[name] ?? 0 });

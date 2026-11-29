@@ -1,5 +1,6 @@
 import { NEUTRAL_AXIS_BASE, readAxisBase, type AxisBase } from './axis-base.js';
 import { composeHandles, settledHandle } from './compose.js';
+import { layoutEngine } from './layout-loader.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
   channelFrame,
@@ -1794,18 +1795,28 @@ function holdOn(
     listeners.onSettle,
   );
   state.claims.push(claim);
+  // In flight, the axes of the hold change at once: the flight is planned again with the hold in place (spec §3.9).
+  const flying = flyingAxes(state.element, claim);
+  const at =
+    flying === undefined ? atOnce : new Set([...atOnce, ...AXIS_CHANNELS]);
   let top = false;
-  for (const [property] of claim.properties) {
-    if (topOn(state, property) !== claim) continue;
-    top = true;
-    replaceVisible(
-      state,
-      property,
-      () => startOn(state, claim, property, atOnce, 'current'),
-      true,
-      allAtOnce(channelsOn(claim, property), atOnce),
-    );
-  }
+  const show = (): void => {
+    for (const [property] of claim.properties) {
+      if (topOn(state, property) !== claim) continue;
+      top = true;
+      replaceVisible(
+        state,
+        property,
+        () => startOn(state, claim, property, at, 'current'),
+        true,
+        allAtOnce(channelsOn(claim, property), at),
+      );
+    }
+  };
+  // In flight, the hold is made with the flight stopped, so that its base is the element's own (spec §3.9).
+  if (flying !== undefined && movesShown(state, claim))
+    layoutEngine()?.retarget(flying, show);
+  else show();
   // What it replaced is queued by now, so the start of this claim follows it, and its own outcome follows the start.
   if (listeners.onStart !== undefined) state.queue.push(listeners.onStart);
   // A hold covered on every property from its start settles 'cancelled'; one shown at once, or with nothing to show, has reached its frame.
@@ -1816,10 +1827,71 @@ function holdOn(
   return {
     handle: handleOf(state, claim),
     release: (options = {}) =>
-      working(state, () =>
-        releaseOn(state, claim, 'release', new Set(options.atOnce), options),
-      ),
+      working(state, () => releaseHeldOn(state, claim, options)),
   };
+}
+
+/** Whether a property writes an axis of a layout move: the x or y channel of `translate`, or the scale channels. */
+function writesAxis(property: string): boolean {
+  return channelsOfProperty(property).some((channel) =>
+    AXIS_CHANNELS.has(channel),
+  );
+}
+
+/** Whether a claim is the top of a property it writes an axis of: what it shows or releases there moves the layout's rest. */
+function movesShown(state: RegistryState, claim: ClaimRecord): boolean {
+  return [...claim.properties.keys()].some(
+    (property) => topOn(state, property) === claim && writesAxis(property),
+  );
+}
+
+/** Whether a claim writes an axis of a layout move. */
+function movesAxes(claim: ClaimRecord): boolean {
+  return [...claim.properties.keys()].some(writesAxis);
+}
+
+/**
+ * The element, when a claim that writes an axis of a layout move is made on an element in flight: the layout keeps its place, so the
+ * change applies at once and the flight is planned again from where it is (spec §3.9). Undefined otherwise.
+ * @param element - The element of the registry.
+ * @param claim - The claim that changes.
+ * @returns The element in flight, or undefined.
+ */
+function flyingAxes(
+  element: MotionElement,
+  claim: ClaimRecord,
+): HTMLElement | undefined {
+  if (!(element instanceof HTMLElement) || !movesAxes(claim)) return undefined;
+  return layoutEngine()?.isFlying(element) === true ? element : undefined;
+}
+
+/**
+ * Releases a hold. In flight, the axes of the release change at once, and the flight is planned again with the release in place when
+ * the hold shows an axis (spec §3.9).
+ * @param state - The registry of the element.
+ * @param claim - The hold.
+ * @param options - The release's listeners, and the channels that change at once.
+ * @returns The handle of the return.
+ */
+function releaseHeldOn(
+  state: RegistryState,
+  claim: ClaimRecord,
+  options: ClaimListeners & { readonly atOnce?: Iterable<Channel> },
+): MotionHandle {
+  const flying = flyingAxes(state.element, claim);
+  const atOnce = new Set(options.atOnce);
+  if (flying !== undefined)
+    for (const channel of AXIS_CHANNELS) atOnce.add(channel);
+  let handle: MotionHandle | undefined;
+  const release = (): void => {
+    handle = releaseOn(state, claim, 'release', atOnce, options);
+  };
+  if (flying !== undefined && movesShown(state, claim))
+    layoutEngine()?.retarget(flying, release);
+  else release();
+  if (handle === undefined)
+    throw new Error('the release of a hold did not run');
+  return handle;
 }
 
 /**
@@ -2310,5 +2382,8 @@ function settleOn(state: RegistryState, channels: Iterable<Channel>): void {
     )
       continue;
     finishPlay(visible.transition);
+    // The hold takes the transition's place now: the reaction to `finished` would create it after an animation the caller makes
+    // above it, which would hide that animation (spec §3.9).
+    onTransitionEnd(state, property, visible, 'finished');
   }
 }
