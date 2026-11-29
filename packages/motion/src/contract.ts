@@ -19,7 +19,7 @@ export type MotionRequest = {
    * The time on the document timeline at which the animation starts, instead of the next frame. Only the WAAPI provider takes it: the
    * layout gives the time of a flight it plans again, which then starts where its position was read.
    */
-  startTime?: CSSNumberish | null;
+  startTime?: CSSNumberish;
 };
 export type MotionBackend = 'css' | 'waapi' | 'animejs';
 export type Capability =

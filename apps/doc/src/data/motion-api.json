@@ -6244,7 +6244,7 @@
         "type": "boolean",
         "description": ""
       },
-      "description": "Whether an element is in flight: its move is planned and running, and the layout keeps its place.",
+      "description": "Whether an element is in flight: its move is planned and running, and the layout keeps its place. An element the layout does not follow\n(removed, entering, leaving or held by a gesture) is not in flight.",
       "tags": {},
       "examples": [],
       "group": "layout",
@@ -8418,7 +8418,7 @@
         },
         {
           "name": "startTime",
-          "type": "CSSNumberish | null",
+          "type": "CSSNumberish",
           "optional": true,
           "readonly": false,
           "default": null,
@@ -11806,7 +11806,7 @@
         "type": "void",
         "description": ""
       },
-      "description": "Plans again the flight of an element in flight, from where it is now and with the velocity it has, towards the rest it measures now:\na state changed the rest of the element while it flies. `change` runs once the flight is stopped and before the rest is measured, so\nthat a state which changes the rest writes from what is under the flight. For an element that is not in flight, `change` runs alone.",
+      "description": "Plans again the flight of an element in flight, from where it is now and with the velocity it has, towards the rest it measures now:\na state changed the rest of the element while it flies. `change` runs once the flight is stopped and before the rest is measured, so\nthat a state which changes the rest writes from what is under the flight. For an element that is not in flight, or that the layout\ndoes not follow (see `isFlying`), `change` runs alone.",
       "tags": {},
       "examples": [],
       "group": "layout",
