@@ -10389,7 +10389,7 @@
         "type": "PlayedAnimations",
         "description": "The handle of the play, and the animations it created."
       },
-      "description": "Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling\ntask with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is\nmultiplied by the plan's scale; the plan has already multiplied its delay. Without WAAPI, or when a timing cannot be played, the end\nis written at once. Nothing is cancelled here: the caller decides what the play replaces. With a state tween, each group goes to it\ninstead, and no animation is created here.",
+      "description": "Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling\ntask with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is\nmultiplied by the plan's scale; the plan has already multiplied its delay. Without WAAPI, or when a timing cannot be played, the end\nis written at once. Nothing is cancelled here: the caller decides what the play replaces. With a state tween, each group goes to it\ninstead, and no animation is created here, unless the tween declines a group: the play then goes the WAAPI way.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -14524,7 +14524,7 @@
         "type StateTween"
       ],
       "type": null,
-      "description": "How a state goes from where a property is to where it must be (the model, §3.9).",
+      "description": "How a state goes from where a property is to where it must be (the model, §3.9). It returns the handle that plays the request, or\n`undefined` to decline it: the registry then plays the transition by its own path, as if no tween were installed.",
       "tags": {},
       "examples": [],
       "group": "model",

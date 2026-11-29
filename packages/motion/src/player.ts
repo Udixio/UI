@@ -28,7 +28,10 @@ export interface PlayedAnimations {
   };
 }
 
-/** How a state goes from where a property is to where it must be (the model, §3.9). */
+/**
+ * How a state goes from where a property is to where it must be (the model, §3.9). It returns the handle that plays the request, or
+ * `undefined` to decline it: the registry then plays the transition by its own path, as if no tween were installed.
+ */
 export type StateTween = (request: {
   element: MotionElement;
   /** WAAPI keyframes: the current values, then the target; or the current values alone, for a live end. */
@@ -39,7 +42,7 @@ export type StateTween = (request: {
   scale: number;
   /** What the transition being replaced was doing, when it was a state tween: for a tween that carries velocity. */
   interrupted?: { handle: MotionHandle; timing: SpringRef | CurveTiming };
-}) => MotionHandle;
+}) => MotionHandle | undefined;
 
 /** The state tween a play goes through, and the transition it replaces when that transition came from a tween. */
 export interface StateTweenUse {
@@ -293,34 +296,30 @@ function valuesOfGroups(
 /**
  * Hands the timing groups of a play to a state tween, one request each, with the keyframes the WAAPI path would animate. The play's
  * handle composes the tween's handles; `tweened` names the first, for the transition that replaces this one. The tween scales the delay
- * and the duration of its request by the scale, so the request carries the motion's own delay: the plan's is already multiplied.
+ * and the duration of its request by the scale, so the request carries the motion's own delay: the plan's is already multiplied. A
+ * tween that declines one group declines the play: the handles it gave are cancelled, and the caller plays the transition by its own path.
  * @param element - The element the play is on.
  * @param groups - The timing groups of the play.
  * @param plan - The timing plan of the play.
+ * @param now - The values shown now, by key, that the keyframes of the requests start from.
  * @param options - Where the play starts, whether it ends live, and the tween that plays it.
- * @returns The play, which animates nothing itself.
+ * @returns The play, which animates nothing itself; undefined when the tween declines a group.
  */
 function tweenedPlay(
   element: MotionElement,
   groups: readonly PlayGroup[],
   plan: TimingPlan,
+  now: Record<string, string>,
   options: {
     from: 'first' | 'current';
     liveEnd: boolean;
     use: StateTweenUse;
-    carried?: CarriedValues;
   },
-): PlayedAnimations {
-  const now = valuesOfGroups(
-    element,
-    groups,
-    options.from,
-    options.liveEnd,
-    options.carried,
-  );
+): PlayedAnimations | undefined {
   const delay = plan.scale > 0 ? plan.delay / plan.scale : 0;
-  const handles = groups.map((group) =>
-    options.use.tween({
+  const handles: MotionHandle[] = [];
+  for (const group of groups) {
+    const handle = options.use.tween({
       element,
       keyframes: keyframesToPlay(group.keyframes, now, {
         from: options.from,
@@ -332,8 +331,13 @@ function tweenedPlay(
       ...(options.use.interrupted !== undefined && {
         interrupted: options.use.interrupted,
       }),
-    }),
-  );
+    });
+    if (handle === undefined) {
+      for (const accepted of handles) accepted.cancel();
+      return undefined;
+    }
+    handles.push(handle);
+  }
   return {
     handle: composeHandles(handles),
     animations: [],
@@ -348,7 +352,7 @@ function tweenedPlay(
  * task with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is
  * multiplied by the plan's scale; the plan has already multiplied its delay. Without WAAPI, or when a timing cannot be played, the end
  * is written at once. Nothing is cancelled here: the caller decides what the play replaces. With a state tween, each group goes to it
- * instead, and no animation is created here.
+ * instead, and no animation is created here, unless the tween declines a group: the play then goes the WAAPI way.
  * @param element - The element to play on.
  * @param frames - The keyframes of the motion, as `readKeyframes` reads them.
  * @param channels - The channels to play; a timing group animates only the channels it shares with them.
@@ -394,13 +398,21 @@ export function playPlan(
         ]
       : [];
   });
-  if (options.use !== undefined)
-    return tweenedPlay(element, groups, plan, {
+  const now = valuesOfGroups(
+    element,
+    groups,
+    options.from,
+    liveEnd,
+    options.carried,
+  );
+  if (options.use !== undefined) {
+    const tweened = tweenedPlay(element, groups, plan, now, {
       from: options.from,
       liveEnd,
       use: options.use,
-      carried: options.carried,
     });
+    if (tweened !== undefined) return tweened;
+  }
   const scheme: MotionScheme =
     element.ownerDocument.documentElement.dataset.motionScheme === 'standard'
       ? 'standard'
@@ -415,13 +427,6 @@ export function playPlan(
   if (timings === null)
     return settleAtOnce(element, frames, playable, options.base, liveEnd);
 
-  const now = valuesOfGroups(
-    element,
-    groups,
-    options.from,
-    liveEnd,
-    options.carried,
-  );
   const legs = groups.map((group, index) => {
     const { duration, easing } = timings[index];
     const scaled = duration * plan.scale;

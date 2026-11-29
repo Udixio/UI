@@ -2593,4 +2593,50 @@ describe('the state tween, in the browser', () => {
     expect(requests[1].interrupted?.handle).toBe(handles[0]);
     expect(requests[1].interrupted?.timing).toEqual(requests[0].timing);
   });
+
+  it('a tween that declines a request plays that transition by the registry itself, and one that answers another element takes its own', () => {
+    const { tween: answer, requests } = recordingTween();
+    const declined = mount();
+    const answered = mount();
+    let asked = 0;
+    setStateTween((request) => {
+      if (request.element !== declined) return answer(request);
+      asked += 1;
+      return undefined;
+    });
+    claimsOf(declined).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(asked).toBe(1);
+    expect(requests).toHaveLength(0);
+    const animations = declined.getAnimations();
+    expect(animations).toHaveLength(1);
+    expect((animations[0].effect as KeyframeEffect).getTiming().duration).toBe(
+      timingOf(declined, 1).duration,
+    );
+    claimsOf(answered).hold(
+      HOVER,
+      [{ scale: 1.04 }],
+      planOf([{ scale: 1.04 }]),
+    );
+    expect(requests).toHaveLength(1);
+    expect(requests[0].element).toBe(answered);
+  });
+
+  it('a tween that declines one timing group declines the play: the group it took is cancelled, and the registry plays every group', () => {
+    const { tween: answer, requests } = recordingTween();
+    const element = mount();
+    setStateTween((request) =>
+      request.keyframes.some((frame) => 'opacity' in frame)
+        ? undefined
+        : answer(request),
+    );
+    const plan = planOf([{ scale: 1.04, opacity: 0.5 }]);
+    expect(plan.groups).toHaveLength(2);
+    claimsOf(element).hold(HOVER, [{ scale: 1.04, opacity: 0.5 }], plan);
+    expect(requests).toHaveLength(1);
+    expect(element.getAnimations()).toHaveLength(2);
+  });
 });
