@@ -13,7 +13,7 @@ export type { StyleKeyframe } from './keyframes.js';
 export interface AnimateStyleOptions {
   /**
    * The motion of the keyframes: a spring token, or a curve (`{ duration, easing }`, each a token, or milliseconds and a CSS
-   * easing); `spring.default.spatial` by default. `--udx-motion-scale` multiplies its duration, and a scale of 0 shows the
+   * easing); `spring.default.spatial` by default. `--udx-motion-scale` multiplies its duration and its delay, and a scale of 0 shows the
    * end frame at once.
    */
   timing?: Timing;
