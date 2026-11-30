@@ -281,6 +281,7 @@ export const GROUPS = [
           sampleSpring: null,
           springSampleCount: null,
           SAMPLES_PER_SECOND: null,
+          MIN_SAMPLED_SCALE: null,
           MIN_SAMPLES: null,
           MAX_SAMPLED_SCALE: null,
           DriversApi: null,

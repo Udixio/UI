@@ -23,12 +23,12 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
   <WeightTable />
   <div class="not-prose mt-4 grid gap-3">
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
-      The new model (HTML and React for now) adds three chunks to the core. <code class={CODE}>engine</code> binds the triggers, and loads at
+      The new model (HTML and React for now) adds four chunks to the core. <code class={CODE}>engine</code> binds the triggers, and loads at
       the first <code class={CODE}>attach</code> or when the scanner meets a <code class={CODE}>data-motion-&lt;trigger&gt;</code> attribute;
       <code class={CODE}>states</code> holds <code class={CODE}>hover</code> and <code class={CODE}>press</code>, and
       <code class={CODE}>drivers</code> holds <code class={CODE}>scroll</code>. <code class={CODE}>attributes</code> reads the trigger
       attributes of the markup, and loads with the engine. A static import of <code class={CODE}>@udixio/motion/engine</code> removes the
-      wait: the engine is then evaluated with the page's own bundle, and <code class={CODE}>attach</code> binds in the calling task.
+      wait: the engine is then evaluated with the page's own bundle, and <code class={CODE}>attach</code> binds in the calling task. The weights are increments: <code class={CODE}>engine</code> adds to the core, and <code class={CODE}>states</code> and <code class={CODE}>drivers</code> add to the core and the engine; the other rows are standalone bundles.
     </p>
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
       <code class={CODE}>@udixio/motion/inserted</code>, which tells an element that a script inserted from the page's own content, is a

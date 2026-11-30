@@ -502,6 +502,7 @@
         "ComponentSpring",
         "hoverTrigger",
         "MAX_SAMPLED_SCALE",
+        "MIN_SAMPLED_SCALE",
         "MIN_SAMPLES",
         "press",
         "PressOptions",
@@ -963,6 +964,7 @@
             "api-sampleSpring",
             "api-springSampleCount",
             "api-SAMPLES_PER_SECOND",
+            "api-MIN_SAMPLED_SCALE",
             "api-MIN_SAMPLES",
             "api-MAX_SAMPLED_SCALE",
             "api-DriversApi",
@@ -7696,6 +7698,26 @@
       ],
       "type": "8",
       "description": "The scale from which the density stops rising: above it a spring keeps SAMPLES_PER_SECOND × MAX_SAMPLED_SCALE keyframes per second of its own time.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-MIN_SAMPLED_SCALE": {
+      "id": "api-MIN_SAMPLED_SCALE",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "MIN_SAMPLED_SCALE",
+      "source": "packages/motion/src/spring-samples.ts",
+      "kind": "constant",
+      "signatures": [
+        "const MIN_SAMPLED_SCALE: 4"
+      ],
+      "type": "4",
+      "description": "The scale under which the density stops falling: below it a spring keeps SAMPLES_PER_SECOND × MIN_SAMPLED_SCALE keyframes per second of its own time, which is what draws its curve.",
       "tags": {},
       "examples": [],
       "group": "triggers",

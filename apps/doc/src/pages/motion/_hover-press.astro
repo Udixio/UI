@@ -96,13 +96,16 @@ import { glossaryHref } from '@/lib/motion-glossary';
   <h2 id="good-to-know">Good to know</h2>
   <GoodToKnow>
     <Fact label="Timing">
-      <p>A state plays on the fast spatial spring, the default of a state. A motion can name another timing.</p>
+      <p>
+        A state plays on the fast springs, the default of a state: its spatial properties on <code>spring.fast.spatial</code>, and the others,
+        such as <code>opacity</code>, on <code>spring.fast.effects</code>. A motion can name another timing.
+      </p>
       <p>
         An interrupted hover or press keeps its velocity on <code>translate</code> and <code>scale</code>, and on <code>rotate</code> and
         <code>opacity</code> when the state arrives. A return to rest of <code>rotate</code> or <code>opacity</code> starts again from rest
         velocity, and so does a motion with a curve timing or with a property outside these four.
       </p>
-      <MotionTokens tokens={['spring.fast.spatial']} />
+      <MotionTokens tokens={['spring.fast.spatial', 'spring.fast.effects']} />
     </Fact>
     <Fact label="Touch">
       <p>A hover ignores a touch pointer: a finger on a touch screen does not hover.</p>
