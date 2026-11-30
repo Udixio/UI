@@ -147,7 +147,7 @@ getSequence(panel)?.play(); // replays the sequence bound to the panel`;
     <Fact label="Timing">
       <p>
         The title plays over an extra long duration, with the standard easing. The kicker and the artist have no timing, so
-        they play on the default springs.
+        they play on the default springs. The delays follow the document scale as the durations do: the delays of a cascade and its cap, and the <code>at</code> offsets of a sequence, are multiplied by <code>--udx-motion-scale</code>.
       </p>
       <MotionTokens tokens={['duration.extraLong2', 'easing.standard', 'spring.default.effects']} />
     </Fact>

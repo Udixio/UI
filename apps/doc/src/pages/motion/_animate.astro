@@ -164,7 +164,7 @@ panel.style.transition = \`opacity \${duration} \${easing}\`;`;
   <MotionOptions
     rows={[
       { name: 'timing', values: 'spring.* token, a curve, or { duration, easing }', default: 'spring.default.spatial', description: 'The motion of the keyframes. --udx-motion-scale multiplies its duration.' },
-      { name: 'delay', values: 'milliseconds', default: '0', description: 'Milliseconds before the motion starts.' },
+      { name: 'delay', values: 'milliseconds', default: '0', description: 'Milliseconds before the motion starts. --udx-motion-scale multiplies it.' },
       { name: 'iterations', values: 'a number, or Infinity', default: '1', description: 'How many times the motion plays. Infinity makes a loop.' },
       { name: 'carry', values: 'true · false', default: 'true for one keyframe, false for several', description: 'Whether the motion starts from the current computed values of the element.' },
       { name: 'reduced', values: 'end · start · a keyframe', default: 'end, or start for a loop', description: 'The frame that reduced motion, or a scale of 0, shows: the last keyframe, the first, or a keyframe of your own.' },

@@ -351,7 +351,7 @@ import MotionUsage from '@/components/motion/MotionUsage.astro';
   <h2 id="reduced-motion-in-a-shadow-root">Reduced motion does not apply inside a shadow root</h2>
   <p>
     <strong>Cause.</strong> The stylesheet's rules start from <code>:root</code>: <code>:root[data-motion-policy='reduce']</code>
-    and the media query set <code>--udx-motion-scale</code> to 0 on <code>&lt;html&gt;</code>, and the durations that multiply by
+    and the media query set <code>--udx-motion-scale</code> to 0 on <code>&lt;html&gt;</code>, and the durations and delays that multiply by
     it, such as the page transitions and Search's outline, take it. A selector that starts from <code>html</code>, such as
     <code>html[data-motion-policy=reduce] &amp;</code>, does not cross a shadow boundary. A custom property does: the scale
     inherits into the shadow root, so the motion there is reduced too, unless a declaration inside the shadow root sets

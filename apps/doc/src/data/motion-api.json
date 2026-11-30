@@ -1681,7 +1681,7 @@
         "on": "any element (inherited)",
         "value": "a number",
         "default": "1",
-        "description": "Scales the durations, never the distances of the keyframes; 0 stops the motion. motion.css registers it and sets it to 0 under the reduced-motion policy.",
+        "description": "Scales the durations and the delays, never the distances of the keyframes; 0 is the reduced form, and stops the motion. motion.css registers it and sets it to 0 under the reduced-motion policy.",
         "equivalent": [
           "api-timeScaleIn"
         ],
@@ -2224,7 +2224,7 @@
           "optional": true,
           "readonly": false,
           "default": "spring.default.spatial",
-          "description": "The motion of the keyframes: a spring token, or a curve (`{ duration, easing }`, each a token, or milliseconds and a CSS\neasing); `spring.default.spatial` by default. `--udx-motion-scale` multiplies its duration, and a scale of 0 shows the\nend frame at once."
+          "description": "The motion of the keyframes: a spring token, or a curve (`{ duration, easing }`, each a token, or milliseconds and a CSS\neasing); `spring.default.spatial` by default. `--udx-motion-scale` multiplies its duration and its delay, and a scale of 0 shows the\nend frame at once."
         },
         {
           "name": "delay",

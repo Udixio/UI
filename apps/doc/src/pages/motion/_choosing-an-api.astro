@@ -232,7 +232,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         <tr><td>Several on one element</td><td>One of each <DocLink href={glossaryHref('kind')}>kind</DocLink></td><td>A new call on the same properties cancels the one before</td></tr>
         <tr><td>Cascade</td><td>The <code>stagger</code> option</td><td><code>staggerDelay()</code> in the <code>delay</code> option</td></tr>
         <tr><td>Reduced motion</td><td>Each verb has its reduced form: a fade, the end frame, a still loop</td><td>The <code>reduced</code> frame, chosen when you call it</td></tr>
-        <tr><td><code>--udx-motion-scale</code></td><td>Scales the duration, never a distance</td><td>Scales the duration only</td></tr>
+        <tr><td><code>--udx-motion-scale</code></td><td>Scales the durations and the delays, never a distance</td><td>Scales the durations and the delays only</td></tr>
         <tr><td>Timing</td><td>A spring token or a curve, <code>&#123; duration, easing &#125;</code>, as the verb allows; each verb has a default</td><td>A spring token or a curve</td></tr>
       </tbody>
     </table>

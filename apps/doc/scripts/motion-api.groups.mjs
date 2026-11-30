@@ -955,7 +955,7 @@ export const HTML_GROUP = {
       value: 'a number',
       default: '1',
       description:
-        'Scales the durations, never the distances of the keyframes; 0 stops the motion. motion.css registers it and sets it to 0 under the reduced-motion policy.',
+        'Scales the durations and the delays, never the distances of the keyframes; 0 is the reduced form, and stops the motion. motion.css registers it and sets it to 0 under the reduced-motion policy.',
       equivalent: ['api-timeScaleIn'],
       need: 'tokens',
     },

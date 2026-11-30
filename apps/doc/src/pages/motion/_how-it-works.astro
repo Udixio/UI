@@ -460,7 +460,7 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
     Every part of the API that times something takes one option, <code>timing</code>, written one way: a spring
     <DocLink href={glossaryHref('token')}>token</DocLink>, or a curve, <code>&#123; duration, easing &#125;</code>, whose duration is a
     token or milliseconds and whose easing is a token or a CSS easing function. The tokens are the recommended path: they
-    follow the theme's scheme and the motion scale. A duration in milliseconds is multiplied by
+    follow the theme's scheme and the motion scale. A duration or a delay in milliseconds is multiplied by
     <code>--udx-motion-scale</code> as a token is, and <code>resolveCurve()</code> gives a curve back in milliseconds, with
     its CSS easing as written.
   </p>
