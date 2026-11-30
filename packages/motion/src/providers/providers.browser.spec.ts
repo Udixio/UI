@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { waapiProvider } from './waapi.js';
 import { animejsProvider } from './animejs.js';
-import { cssProvider } from './css.js';
 
 /** Scale as [x, y], whatever the browser's serialization of a one-value scale. */
 const scaleOf = (element: HTMLElement) => {
@@ -243,7 +242,7 @@ describe('waapi provider styles', () => {
   });
 });
 
-describe.each([waapiProvider, animejsProvider, cssProvider])('$backend provider current time', (provider) => {
+describe.each([waapiProvider, animejsProvider])('$backend provider current time', (provider) => {
   it('reports the delay-inclusive time of a paused handle', () => {
     const target = document.createElement('div');
     document.body.append(target);
@@ -277,7 +276,7 @@ describe.each([waapiProvider, animejsProvider, cssProvider])('$backend provider 
   });
 });
 
-describe.each([animejsProvider, cssProvider])('$backend provider refusals', (provider) => {
+describe.each([animejsProvider])('$backend provider refusals', (provider) => {
   it('refuses scaleX and scaleY explicitly', () => {
     const target = document.createElement('div');
     document.body.append(target);

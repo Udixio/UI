@@ -69,7 +69,7 @@ export function startRoutedMotion(input: Input, provider: MotionProvider, evalua
     const policy = own(input, 'policy');
     if (policy !== 'normal' && policy !== 'reduced' && policy !== 'unknown') throw new RangeError('Invalid policy');
     const backend = own(input, 'backend');
-    if (backend !== 'waapi' && backend !== 'css' && backend !== 'animejs') throw new RangeError('Invalid backend');
+    if (backend !== 'waapi' && backend !== 'animejs') throw new RangeError('Invalid backend');
     if (!provider || typeof provider !== 'object' || dataProperty(provider, 'backend') !== backend) throw new TypeError('Invalid provider');
     const animate = dataProperty(provider, 'animate');
     if (typeof animate !== 'function') throw new TypeError('Invalid provider');

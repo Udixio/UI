@@ -117,7 +117,6 @@ export const MOTION_ENTRIES: MotionEntry[] = [
   entry('active', '@udixio/motion/active', 'import'),
   entry('manifest', '@udixio/motion/manifest', 'import', ['api']),
   entry('testing', '@udixio/motion/testing', 'import'),
-  entry('css', '@udixio/motion/providers/css', 'import'),
   entry('waapi', '@udixio/motion/providers/waapi', 'import'),
   entry('animejs', '@udixio/motion/providers/animejs', 'import'),
 ];

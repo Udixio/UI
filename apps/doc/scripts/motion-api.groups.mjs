@@ -342,7 +342,6 @@ export const GROUPS = [
           waapiProvider: null,
           frameToKeyframe: null,
           animejsProvider: null,
-          cssProvider: null,
         },
       },
       {

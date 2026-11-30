@@ -42,7 +42,7 @@ describe('startRoutedMotion', () => {
     const result = startRoutedMotion(input, provider, () => {
       input.keyframes[0].opacity = 0.8;
       input.keyframes.push({ opacity: 0.7 });
-      Object.assign(input, { target: null, backend: 'css', policy: 'unknown' });
+      Object.assign(input, { target: null, backend: 'animejs', policy: 'unknown' });
       provider.animate = vi.fn(() => { throw Error('mutated'); });
       return 'supported';
     });

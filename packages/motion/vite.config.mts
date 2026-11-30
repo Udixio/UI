@@ -157,7 +157,6 @@ export default defineConfig(({ mode }) => {
           inserted: 'src/inserted.ts',
           attributes: 'src/attributes-entry.ts',
           manifest: 'src/manifest.ts',
-          'providers/css': 'src/providers/css.ts',
           'providers/waapi': 'src/providers/waapi.ts',
           'providers/animejs': 'src/providers/animejs.ts',
           'testing/index': 'src/testing/index.ts',

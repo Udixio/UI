@@ -21,7 +21,7 @@ export type MotionRequest = {
    */
   startTime?: CSSNumberish;
 };
-export type MotionBackend = 'css' | 'waapi' | 'animejs';
+export type MotionBackend = 'waapi' | 'animejs';
 export type Capability =
   | 'compositor'
   | 'spring-velocity'

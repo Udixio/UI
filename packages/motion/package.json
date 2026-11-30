@@ -30,17 +30,6 @@
         "require": "./dist/manifest.cjs",
         "default": "./dist/manifest.js"
       },
-      "./providers/css": {
-        "types": "./dist/providers/css.d.ts",
-        "development": {
-          "import": "./dist/development/providers/css.js",
-          "require": "./dist/development/providers/css.cjs",
-          "default": "./dist/development/providers/css.js"
-        },
-        "import": "./dist/providers/css.js",
-        "require": "./dist/providers/css.cjs",
-        "default": "./dist/providers/css.js"
-      },
       "./providers/waapi": {
         "types": "./dist/providers/waapi.d.ts",
         "development": {
@@ -305,13 +294,6 @@
       "import": "./dist/manifest.js",
       "require": "./dist/manifest.cjs",
       "default": "./dist/manifest.js"
-    },
-    "./providers/css": {
-      "development": "./src/providers/css.ts",
-      "types": "./dist/providers/css.d.ts",
-      "import": "./dist/providers/css.js",
-      "require": "./dist/providers/css.cjs",
-      "default": "./dist/providers/css.js"
     },
     "./providers/waapi": {
       "development": "./src/providers/waapi.ts",

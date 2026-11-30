@@ -7,7 +7,7 @@ const refs = ['spring.fast.spatial', 'spring.fast.effects', 'spring.default.spat
 const states = ['supported', 'refused', 'unknown'] as const;
 describe('routeTiming', () => {
   it('selects complete spring pairs for every backend and support combination', () => {
-    for (const ref of refs) for (const scheme of ['expressive', 'standard'] as const) for (const backend of ['css', 'waapi', 'animejs'] as const) for (const linear of states) for (const fallback of states) {
+    for (const ref of refs) for (const scheme of ['expressive', 'standard'] as const) for (const backend of ['waapi', 'animejs'] as const) for (const linear of states) for (const fallback of states) {
       const [, speed, role] = ref.split('.') as ['spring', 'fast' | 'default' | 'slow', 'spatial' | 'effects'];
       const token = defineTokens({ scheme }).spring[speed][role];
       const result = routeTiming(ref, { scheme, backend, support: { linear, fallback } });
@@ -19,7 +19,7 @@ describe('routeTiming', () => {
   });
   it('routes every explicit curve only when its exact representation is supported', () => {
     const tokens = defineTokens();
-    for (const duration of Object.keys(tokens.duration)) for (const easing of Object.keys(tokens.easing)) for (const backend of ['css', 'waapi', 'animejs'] as const) for (const support of states) {
+    for (const duration of Object.keys(tokens.duration)) for (const easing of Object.keys(tokens.easing)) for (const backend of ['waapi', 'animejs'] as const) for (const support of states) {
       const timing = { duration: `duration.${duration}`, easing: `easing.${easing}` } as CurveTiming;
       const result = routeTiming(timing, { scheme: 'standard', backend, support: { curve: support } });
       if (support === 'supported') expect(result).toEqual({ status: 'resolved', backend, ...resolveCurve(timing), source: 'curve' });
@@ -29,22 +29,22 @@ describe('routeTiming', () => {
   it('rejects invalid inputs without evaluating curve getters', () => {
     let read = false;
     const timing = { get duration() { read = true; return 'duration.short1'; }, easing: 'easing.linear' };
-    expect(() => routeTiming(timing as CurveTiming, { scheme: 'standard', backend: 'css', support: { curve: 'supported' } })).toThrow();
+    expect(() => routeTiming(timing as CurveTiming, { scheme: 'standard', backend: 'waapi', support: { curve: 'supported' } })).toThrow();
     expect(read).toBe(false);
     const call = routeTiming as unknown as (timing: unknown, options: unknown) => unknown;
     for (const [ref, options] of [
-      ['spring.invalid', { scheme: 'standard', backend: 'css', support: { linear: 'supported', fallback: 'refused' } }],
-      [refs[0], { scheme: 'bad', backend: 'css', support: { linear: 'supported', fallback: 'refused' } }],
+      ['spring.invalid', { scheme: 'standard', backend: 'waapi', support: { linear: 'supported', fallback: 'refused' } }],
+      [refs[0], { scheme: 'bad', backend: 'waapi', support: { linear: 'supported', fallback: 'refused' } }],
       [refs[0], { scheme: 'standard', backend: 'bad', support: { linear: 'supported', fallback: 'refused' } }],
-      [refs[0], { scheme: 'standard', backend: 'css', support: { linear: 'unknown' } }],
-      [{ duration: 'duration.bad', easing: 'easing.linear' }, { scheme: 'standard', backend: 'css', support: { curve: 'supported' } }],
+      [refs[0], { scheme: 'standard', backend: 'waapi', support: { linear: 'unknown' } }],
+      [{ duration: 'duration.bad', easing: 'easing.linear' }, { scheme: 'standard', backend: 'waapi', support: { curve: 'supported' } }],
     ]) expect(() => call(ref, options)).toThrow();
   });
 });
 
 it('accepts dynamically selected correlated timing arguments', () => {
-  const springArgs = ['spring.fast.spatial', { scheme: 'standard', backend: 'css', support: { linear: 'supported', fallback: 'refused' } }] as const;
-  const curveArgs = [{ duration: 'duration.short1', easing: 'easing.linear' }, { scheme: 'standard', backend: 'css', support: { curve: 'supported' } }] as const;
+  const springArgs = ['spring.fast.spatial', { scheme: 'standard', backend: 'waapi', support: { linear: 'supported', fallback: 'refused' } }] as const;
+  const curveArgs = [{ duration: 'duration.short1', easing: 'easing.linear' }, { scheme: 'standard', backend: 'waapi', support: { curve: 'supported' } }] as const;
   for (const args of [springArgs, curveArgs]) expect(routeTiming(...args).status).toBe('resolved');
   if (false) {
     // @ts-expect-error A spring requires spring support flags.
@@ -112,6 +112,6 @@ it('reads each curve input descriptor once despite callback execution', async ()
   const timing = new Proxy({ duration: 'duration.short1', easing: 'easing.linear' } as CurveTiming, {
     getOwnPropertyDescriptor(target, key) { reads.push(String(key)); return Reflect.getOwnPropertyDescriptor(target, key); },
   });
-  routeTimingWithEvaluator(timing, { scheme: 'standard', backend: 'css' }, () => 'supported');
+  routeTimingWithEvaluator(timing, { scheme: 'standard', backend: 'waapi' }, () => 'supported');
   expect(reads).toEqual(['duration', 'easing']);
 });

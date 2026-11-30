@@ -1330,13 +1330,6 @@
       ]
     },
     {
-      "name": "@udixio/motion/providers/css",
-      "source": "src/providers/css.ts",
-      "exports": [
-        "cssProvider"
-      ]
-    },
-    {
       "name": "@udixio/motion/providers/waapi",
       "source": "src/providers/waapi.ts",
       "exports": [

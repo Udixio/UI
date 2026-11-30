@@ -268,13 +268,6 @@
       ]
     },
     {
-      "entry": "@udixio/motion/providers/css",
-      "source": "packages/motion/src/providers/css.ts",
-      "exports": [
-        "cssProvider"
-      ]
-    },
-    {
       "entry": "@udixio/motion/providers/waapi",
       "source": "packages/motion/src/providers/waapi.ts",
       "exports": [
@@ -1030,8 +1023,7 @@
             "api-MotionTiming",
             "api-waapiProvider",
             "api-frameToKeyframe",
-            "api-animejsProvider",
-            "api-cssProvider"
+            "api-animejsProvider"
           ]
         },
         {
@@ -4334,26 +4326,6 @@
       "examples": [],
       "group": "play",
       "need": "/motion/animate",
-      "tier": "advanced"
-    },
-    "api-cssProvider": {
-      "id": "api-cssProvider",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/providers/css"
-      ],
-      "name": "cssProvider",
-      "source": "packages/motion/src/providers/css.ts",
-      "kind": "constant",
-      "signatures": [
-        "const cssProvider: MotionProvider"
-      ],
-      "type": "MotionProvider",
-      "description": "Experimental CSS keyframe provider. Requires a connected light-DOM target controlled by\nthe consumer, without author animations or !important rules masking animated properties.\nOnly two complete frames with matching opacity/x/y/scale/rotate fields are supported.\nEasing accepts standard keywords, steps() and cubic-bezier() without nested\nfunctions (including calc()), plus exact generated token linear.easing strings.\nOther linear() values, substitutions and CSS-wide values are unsupported. Duration and\ndelay remain explicit; callers must select the complete fallback pair when unsupported.\nCascade changes and writes between synchronous checks cannot be reliably detected.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
       "tier": "advanced"
     },
     "api-cssTiming": {
@@ -7909,9 +7881,9 @@
       "source": "packages/motion/src/contract.ts",
       "kind": "type",
       "signatures": [
-        "type MotionBackend = 'css' | 'waapi' | 'animejs'"
+        "type MotionBackend = 'waapi' | 'animejs'"
       ],
-      "type": "'css' | 'waapi' | 'animejs'",
+      "type": "'waapi' | 'animejs'",
       "description": "",
       "tags": {},
       "examples": [],

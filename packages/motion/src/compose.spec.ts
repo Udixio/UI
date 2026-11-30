@@ -6,7 +6,7 @@ type Fake = MotionHandle & { resolve(result: 'finished' | 'cancelled'): void };
 
 function fakeHandle(
   duration: number,
-  backend: MotionBackend = 'css',
+  backend: MotionBackend = 'waapi',
   delay = 0,
 ): Fake {
   let resolve!: (result: 'finished' | 'cancelled') => void;
@@ -32,11 +32,11 @@ function fakeHandle(
 describe('composeHandles', () => {
   it('takes the longest duration and the backend of the first handle', () => {
     const composed = composeHandles([
-      fakeHandle(200, 'css'),
-      fakeHandle(500, 'waapi'),
+      fakeHandle(200, 'waapi'),
+      fakeHandle(500, 'animejs'),
     ]);
     expect(composed.duration).toBe(500);
-    expect(composed.backend).toBe('css');
+    expect(composed.backend).toBe('waapi');
     expect(composed.velocity).toEqual({ value: 0, source: 'unavailable' });
   });
 

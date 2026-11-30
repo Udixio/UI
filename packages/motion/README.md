@@ -4,7 +4,7 @@ The animation runtime of the Udixio UI components. It is framework-agnostic: it
 has no React or other UI framework dependency or peer dependency. It defines
 motions (named keyframes with a timing and a verb), binds them to elements with
 `data-motion`, `motion()` or a component's `motion` prop, and plays them through
-the Web Animations API, CSS or [animejs](https://animejs.com) (`^4.5.0`), a
+the Web Animations API or [animejs](https://animejs.com) (`^4.5.0`), a
 dependency installed with the package and imported rather than inlined.
 
 The package is under construction: [Current limits](#current-limits) lists what
@@ -1310,8 +1310,7 @@ This detection concerns CSS only. Consumers must apply their own reduced-motion
 policy before using these values; the tokens do not disable animations.
 The stylesheet is static and works in server-rendered HTML without JavaScript.
 
-The `motion-css` line of size-limit measures the built stylesheet separately from
-the JavaScript CSS provider, and no line has a limit: `size-report.json` records its figure. The curve tokens brought
+The `motion-css` line of size-limit measures the built stylesheet, and no line has a limit: `size-report.json` records its figure. The curve tokens brought
 the single-preset baseline to 2.276 kB minified and gzipped, and the manifest is 2.031 kB. The motion package selects its
 own size-limit preset so esbuild runs once; the former inherited root configuration loaded it twice. Run
 `npm run size --workspace @udixio/motion` after building: it fails on a broken export map or a stale report, never on a figure.
@@ -1321,11 +1320,11 @@ own size-limit preset so esbuild runs once; the former inherited root configurat
 `resolveSpring` selects the complete duration and easing pair for a `SpringRef`.
 The product chooses one scheme and supplies explicit support for both exact curves;
 `linear` is preferred, and an error is thrown if neither is supported. `source` is
-metadata, not part of `MotionTiming`. For example, with the CSS provider:
+metadata, not part of `MotionTiming`. For example, with the WAAPI provider:
 
 ```ts
 import { defineTokens, resolveSpring, type MotionScheme, type MotionTiming } from '@udixio/motion';
-import { cssProvider } from '@udixio/motion/providers/css';
+import { waapiProvider } from '@udixio/motion/providers/waapi';
 
 const scheme: MotionScheme = 'expressive'; // product configuration
 const token = defineTokens({ scheme }).spring.fast.spatial;
@@ -1343,7 +1342,7 @@ function animateIfAllowed(target: HTMLElement, reducedMotion: boolean) {
   } catch { return; } // support unknown
   const resolved = resolveSpring('spring.fast.spatial', { scheme, support: { linear, fallback } });
   const timing: MotionTiming = { duration: resolved.duration, easing: resolved.easing, delay: 0 };
-  return cssProvider.animate({ target, keyframes: [{ x: 0 }, { x: 100 }], timing });
+  return waapiProvider.animate({ target, keyframes: [{ x: 0 }, { x: 100 }], timing });
 }
 ```
 
@@ -1351,7 +1350,7 @@ CSS detection establishes syntax acceptance in that document, not rendering fide
 or support by WAAPI, anime.js, or another backend. Check those backends separately.
 On the server provide a known backend policy or defer resolution until the client;
 unknown support is neither true nor false. Server and hydration choices can differ.
-A stale capability can be rejected by the CSS provider before mutation; detect again
+A stale capability can be rejected by the provider before mutation; detect again
 and resolve again when appropriate. The raw provider does not apply reduced-motion policy.
 
 The generated `linear()` curve's 0.2% error bound applies to the analytical
@@ -1408,25 +1407,6 @@ explicitly; for spring tokens, use the complete `fallback` duration and easing
 pair when targeting this provider. The provider reads computed styles in the
 target document's window, including for iframe targets.
 
-### Experimental CSS provider
-
-Import `cssProvider` from `@udixio/motion/providers/css`. It supports exactly two
-complete frames with matching finite `opacity`, `x`, `y`, `scale` and `rotate`
-fields, positive finite duration, nonnegative finite delay and browser-accepted
-standard easing keywords, `steps()` or `cubic-bezier()`. Nested functions in
-their arguments are excluded, including otherwise valid `calc()` expressions.
-The exact `linear.easing` strings returned by `defineTokens()` are accepted; modified
-or custom `linear()` curves, CSS substitutions and CSS-wide values are rejected.
-The provider checks support in the target document and throws before mutation if unsupported.
-It creates a CSS keyframe animation, one per connected light-DOM
-HTMLElement. The consumer must control the target and ensure no author animation
-configuration or `!important` rule masks the animated properties. Inline important
-styles are rejected, and detectable endpoint masking causes cancellation or a
-creation error. Cascade changes and writes that occur between synchronous checks
-cannot be reliably detected. Detached targets, shadow roots, automatic backend
-selection, state transitions and scroll timelines are outside this experiment.
-The handle reports no capabilities and unavailable velocity; seek includes delay.
-
 ### Duration and easing tokens
 
 `defineTokens()` returns fresh `duration` (milliseconds) and `easing` (CSS
@@ -1450,7 +1430,7 @@ transition-timing-function: var(--udx-motion-easing-standard);
 Local CSS overrides do not change the JavaScript table. The caller applies
 reduced rendering, including the disappearance fade exception; a zero scale
 alone does not implement static, neutral or frozen rendering. Do not pass a
-zero duration to the CSS provider; apply the appropriate reduced rendering.
+zero duration to a provider; apply the appropriate reduced rendering.
 
 The document stylesheet imports generated spring and curve stylesheets. Keep
 these sibling CSS files together when serving or copying the package assets.

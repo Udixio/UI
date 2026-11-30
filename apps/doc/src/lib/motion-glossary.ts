@@ -50,7 +50,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'backend',
     aliases: ['backends'],
     definition:
-      'The engine that plays an animation: `waapi`, the Web Animations API of the browser; `css`, CSS animations; or `animejs`, the anime.js library. The runtime plays its motions with the Web Animations API. The word matters when you call a provider, or `resolveSpring()`, which picks the curve that a backend supports.',
+      'The engine that plays an animation: `waapi`, the Web Animations API of the browser, or `animejs`, the anime.js library. The runtime plays its motions with the Web Animations API. The word matters when you call a provider, or `resolveSpring()`, which picks the curve that a backend supports.',
     see: { label: 'Tokens', href: '/motion/tokens' },
   },
   {
@@ -234,7 +234,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'provider',
     aliases: ['providers', 'raw provider'],
     definition:
-      'A low-level player for one backend: `waapiProvider`, `cssProvider` or `animejsProvider`, each from its import path under `@udixio/motion/providers/`. Its `animate()` plays keyframes on an element and returns a handle, and that is all: no name, no binding, no reduced-motion policy. Apply the policy yourself before you call it. The runtime does not need a provider from you.',
+      'A low-level player for one backend: `waapiProvider` or `animejsProvider`, each from its import path under `@udixio/motion/providers/`. Its `animate()` plays keyframes on an element and returns a handle, and that is all: no name, no binding, no reduced-motion policy. Apply the policy yourself before you call it. The runtime does not need a provider from you.',
     see: { label: 'API', href: '/motion/api' },
   },
   {

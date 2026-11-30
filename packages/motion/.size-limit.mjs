@@ -165,12 +165,6 @@ export default [
   },
   { name: 'motion-css', path: 'dist/motion.css', gzip: true },
   {
-    name: 'css',
-    path: 'dist/providers/css.js',
-    import: '*',
-    gzip: true,
-  },
-  {
     name: 'waapi',
     path: 'dist/providers/waapi.js',
     import: '*',

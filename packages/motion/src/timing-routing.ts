@@ -4,7 +4,7 @@ import type { CurveTiming, MotionScheme } from './tokens.js';
 
 /** Semantic support established by the caller for the exact candidate and backend. */
 export type TimingSupport = 'supported' | 'refused' | 'unknown';
-export type TimingBackend = 'css' | 'waapi' | 'animejs';
+export type TimingBackend = 'waapi' | 'animejs';
 type SpringOptions = { scheme: MotionScheme; backend: TimingBackend; support: { linear: TimingSupport; fallback: TimingSupport } };
 type CurveOptions = { scheme: MotionScheme; backend: TimingBackend; support: { curve: TimingSupport } };
 type Source = 'linear' | 'fallback' | 'curve';
@@ -28,7 +28,7 @@ export function routeTiming(...[timing, options]: [timing: SpringRef, options: S
   const scheme = property(options, 'scheme');
   if (scheme !== 'standard' && scheme !== 'expressive') throw new RangeError('Invalid motion scheme');
   const backend = property(options, 'backend');
-  if (backend !== 'css' && backend !== 'waapi' && backend !== 'animejs') throw new RangeError('Invalid timing backend');
+  if (backend !== 'waapi' && backend !== 'animejs') throw new RangeError('Invalid timing backend');
   const support = property(options, 'support');
   if (typeof timing === 'string') {
     // Validate the reference even when no candidate is currently supported.
@@ -57,7 +57,7 @@ export function routeTimingWithEvaluator(
   const scheme = property(options, 'scheme');
   const backend = property(options, 'backend');
   if (scheme !== 'standard' && scheme !== 'expressive') throw new RangeError('Invalid motion scheme');
-  if (backend !== 'css' && backend !== 'waapi' && backend !== 'animejs') throw new RangeError('Invalid timing backend');
+  if (backend !== 'waapi' && backend !== 'animejs') throw new RangeError('Invalid timing backend');
   if (typeof evaluate !== 'function') throw new TypeError('Invalid timing evaluator');
   if (typeof timing === 'string') {
     if (backend !== 'animejs') {
