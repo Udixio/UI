@@ -2888,7 +2888,7 @@ are `bg-surface-container-high` or `bg-primary-container`. Corner radii: `rounde
 for a card that moves, `rounded-xl` for a code line and a figure.
 
 **The page's head** (not sticky): the title "The motion slice, step 3/8" (`text-headline-small`), one sentence
-(`text-body-large text-on-surface-variant`): "Four things to look at. One of them is a question.", and the caption
+(`text-body-large text-on-surface-variant`): "Four things to look at, each with the answer it got." (was "… One of them is a question." until gate 2/3), and the caption
 of the bar, "Speed above 1× slows the new writing only." (`text-body-small`).
 
 **The bar**, sticky (`sticky top-0 z-10 border-b border-outline-variant bg-surface-container`), one island:
