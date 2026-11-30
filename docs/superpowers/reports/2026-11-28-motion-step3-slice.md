@@ -1,6 +1,6 @@
 # Motion step 3/8: the step report
 
-Date: 2026-11-30. Branch: `feat/anime`. Measured at `49b5174d` (the last commit before this report).
+Date: 2026-11-30. Branch: `feat/anime`. Measured at `49b5174d`; the weight at `a816fd97`, after the event-trigger fix `14f51ae5`.
 
 - Plan: `docs/superpowers/plans/2026-11-28-motion-step3-slice.md`, Task 35/35 · part 4/4, Step 6.
 - Spec: `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md`, §6.6 (f) for the weight, §7 for the acceptance, §7.5 for the measures.
@@ -9,9 +9,9 @@ Date: 2026-11-30. Branch: `feat/anime`. Measured at `49b5174d` (the last commit 
 ## 1. Summary
 
 - **Spike verdict.** The decision of spec §4.2 stands: the whole channel now, split later. Gate 1/3 values: `HOLD_MODE = 'filling'`, `LIVE_END = true`, `RETURN_TO_REST = 'live-end'`, `HOLD_ABOVE_DRIVER = 'filling'`, `VIEW_TIMELINE_LIVE_END` true in Chromium and WebKit, unsupported in Firefox. Still open: the manual compositor check S 8/10, and Firefox's two-frame lag on S 3/10 (c). See section 3.
-- **Weight.** The core line went from 21 161 B to 26 465 B. The engine (16 456 B), `states` (3 805 B), `drivers` (2 627 B), `attributes` (1 448 B) and `inserted` (467 B) are new entries. The React adapter went from 3 638 B to 4 279 B. The weight is an alert (§6.6): no figure below is a pass or a failure.
-- **Tests.** Every suite is green except one Firefox assertion on a timing-sensitive test. It passed 3 of 3 runs alone. See section 8.
-- **Acceptance.** Spec §7 lists 76 cases (U1–U10, A1–A8, I1–I5, R1–R5, F1–F5, P1–P8, S1–S5, C1–C4, X1–X7, L1–L4, O1–O9, T1–T6). 72 are met by a named or mapped test. 4 are unverified: O5, T1, T2, T3. See section 9.
+- **Weight.** The core line went from 21 161 B to 26 484 B. The engine (16 513 B), `states` (3 813 B), `drivers` (2 627 B), `attributes` (1 448 B) and `inserted` (467 B) are new entries. The React adapter went from 3 638 B to 4 279 B. The weight is an alert (§6.6): no figure below is a pass or a failure.
+- **Tests.** Every suite is green except one Firefox assertion on a timing-sensitive test, hardened in `4c573ccb` (pause and `currentTime`): the file passes 37 of 37 in the three engines, and 5 of 5 Firefox runs under parallel load. See section 8.
+- **Acceptance.** Spec §7 lists 76 cases (U1–U10, A1–A8, I1–I5, R1–R5, F1–F5, P1–P8, S1–S5, C1–C4, X1–X7, L1–L4, O1–O9, T1–T6). 76 are met: 72 by a named or mapped test, O5 by a browser test, and T1 to T6 by the type checks, both added in this correction. None is unverified. See section 9.
 
 ## 2. No-jump calibration (plan Task 6/35, spec §7)
 
@@ -55,19 +55,19 @@ Settled by the designer, not the maintainer (spec revision 2, §13): question 4,
 
 ## 5. Weight (spec §6.6 (f))
 
-Figures are gzipped bytes from `packages/motion/size-report.json`, measured by `scripts/size-report.mjs`. The start is `e8bfafbb`. The end is `49b5174d`. The file changed in 29 commits of the step. Causes are commit subjects, with their Δ in bytes. Adapters are the motion part of each adapter, with `@udixio/*` external.
+Figures are gzipped bytes from `packages/motion/size-report.json`, measured by `scripts/size-report.mjs`. The start is `e8bfafbb`. The end is `a816fd97`, after the event-trigger fix `14f51ae5`. The file changed in 30 commits of the step. Causes are commit subjects, with their Δ in bytes. The rows are standalone bundles, except `engine`, an increment over `core` (its figure is what it adds to `core`), and `states` and `drivers`, increments over `core` and `engine`. Adapters are the motion part of each adapter, with `@udixio/*` external.
 
 ### 5.1 Entries and adapters, start and end
 
 | Entry        | Start | End   | Δ          | Causes (commit, Δ, subject)                                                                                                                                                                                                                                                                                                                                        |
 | ------------ | ----- | ----- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `core`       | 21161 | 26465 | +5304      | 5fefb43d +3152 (group-1 reader and timing code); 5093a027 +770 and 5839244b +322 (scanner, one attribute per trigger); ca83e9d9 +347 and 2c761fdc +331 (legacy claims kept, legacy bindings claim channels); b63666c9 +1405 (engine split off the core line); e1c18883 -739 and 6eec8163 -889 (engine entry; `defineTrigger` and `readMotion` moved to the engine) |
-| `engine`     | —     | 16456 | new, 16456 | created by e1c18883 (11896); b63666c9 re-measured it (-1815: what it adds to the core); largest later moves 24622d4f +1483 (remembered states), 9dddc029 +1192 (manual play), 1e335d61 +1186 (presence trigger), 6eec8163 +1102 (`defineTrigger`, `readMotion`), 2c761fdc +528 (legacy claims)                                                                     |
-| `states`     | —     | 3805  | new, 3805  | created by 45c8e77d (517); 52afc4d0 +1506 (held states keep their velocity: the tween and the springs); f9c4a378 +1445 (the held-state springs measured); 24622d4f +312 (remembered states watch the phase)                                                                                                                                                        |
+| `core`       | 21161 | 26484 | +5323      | 5fefb43d +3152 (group-1 reader and timing code); 5093a027 +770 and 5839244b +322 (scanner, one attribute per trigger); ca83e9d9 +347 and 2c761fdc +331 (legacy claims kept, legacy bindings claim channels); b63666c9 +1405 (engine split off the core line); e1c18883 -739 and 6eec8163 -889 (engine entry; `defineTrigger` and `readMotion` moved to the engine) |
+| `engine`     | —     | 16513 | new, 16513 | created by e1c18883 (11896); b63666c9 re-measured it (-1815: what it adds to the core); largest later moves 24622d4f +1483 (remembered states), 9dddc029 +1192 (manual play), 1e335d61 +1186 (presence trigger), 6eec8163 +1102 (`defineTrigger`, `readMotion`), 2c761fdc +528 (legacy claims)                                                                     |
+| `states`     | —     | 3813  | new, 3813  | created by 45c8e77d (517); 52afc4d0 +1506 (held states keep their velocity: the tween and the springs); f9c4a378 +1445 (the held-state springs measured); 24622d4f +312 (remembered states watch the phase)                                                                                                                                                        |
 | `drivers`    | —     | 2627  | new, 2627  | created by 9ac00398 (86); 24622d4f +2537 (the scroll driver with its measure and ranges)                                                                                                                                                                                                                                                                           |
 | `attributes` | —     | 1448  | new, 1448  | created by 5093a027 (1416); 5839244b +19 (the kinds of the markup); c5f48f53 +13                                                                                                                                                                                                                                                                                   |
 | `inserted`   | —     | 467   | new, 467   | created by 9fa96dfc (371); 8c195556 +96 (a request has a start time or none)                                                                                                                                                                                                                                                                                       |
-| `core-new`   | —     | 26753 | new, 26753 | created by e1c18883 (30013); b63666c9 -9969 (re-defined as `attach`, `defineMotion`, `getBinding` plus the whole engine); then the new model’s own commits (24622d4f +1372, 2c761fdc +841, 1e335d61 +1696 and others)                                                                                                                                              |
+| `core-new`   | —     | 26828 | new, 26828 | created by e1c18883 (30013); b63666c9 -9969 (re-defined as `attach`, `defineMotion`, `getBinding` plus the whole engine); then the new model’s own commits (24622d4f +1372, 2c761fdc +841, 1e335d61 +1696 and others)                                                                                                                                              |
 | `layout`     | 13340 | 14392 | +1052      | 5fefb43d +261; 9fa96dfc +490 (held-state flights, task 27/35); abf092f1 +85; 8c195556 +35; 52afc4d0 +24; f9c4a378 +53; ca83e9d9 +52                                                                                                                                                                                                                                |
 | `value`      | 10172 | 9823  | -349       | 5fefb43d -429 (group-1 code moved to shared modules); e1c18883 +30; 24622d4f +58                                                                                                                                                                                                                                                                                   |
 | `sequence`   | 13540 | 13907 | +367       | 5fefb43d +364 (group 1 re-measure); 52afc4d0 -25; 2c761fdc -22                                                                                                                                                                                                                                                                                                     |
@@ -99,11 +99,11 @@ Sums of the table's lines, as the spec defines them. Each line is gzipped alone,
 
 | Page                                     | Start  | End    | Made of                                                        |
 | ---------------------------------------- | ------ | ------ | -------------------------------------------------------------- |
-| Old-model page (main entry only)         | 21 161 | 26 465 | `core`                                                         |
+| Old-model page (main entry only)         | 21 161 | 26 484 | `core`                                                         |
 | React page, old model                    | 24 799 | —      | React adapter 3 638 + `core` 21 161                            |
-| HTML page, new model, `presence` alone   | —      | 44 369 | `core` + `attributes` + `engine`                               |
-| HTML page, new model, the four triggers  | —      | 50 801 | the line above + `states` + `drivers`                          |
-| React page, new model, the four triggers | —      | 53 632 | React adapter 4 279 + `core` + `engine` + `states` + `drivers` |
+| HTML page, new model, `presence` alone   | —      | 44 445 | `core` + `attributes` + `engine`                               |
+| HTML page, new model, the four triggers  | —      | 50 885 | the line above + `states` + `drivers`                          |
+| React page, new model, the four triggers | —      | 53 716 | React adapter 4 279 + `core` + `engine` + `states` + `drivers` |
 
 The HTML rows have no start figure: the new HTML writing did not exist, and the old scanner ran in `core`.
 
@@ -154,7 +154,7 @@ At scales 0.5, 1 and 4, the three browsers agree. Cascade item delays are 0 / 25
 
 ### 6.4 Not measured
 
-- Svelte server content (O5): the replay on hydration before and after the change. No browser test with this case was located (section 9).
+- Svelte server content (O5): the replay on hydration before and after the change is not timed. It is covered by a browser test, `packages/tailwind/tests/motion-svelte-hydration.browser.spec.ts:85`, run in Chromium (section 8).
 - Candidates B and C in weight: they are tweens of the demo fixture (`apps/doc/src/examples/react/motion-fixture-step3-tweens.ts`), not package code, so the package weight does not depend on them.
 
 ## 7. The L cases that were real (held state and layout)
@@ -181,13 +181,14 @@ L1 to L4 are in spec §7.2. L5 to L8 are not in the spec: they come from the his
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Builds: core, motion, react, angular, mcp    | Succeeded                                                                                                                                                                                                                    | `build-core.log`, `build-motion.log`, `build-react.log`, `build-angular.log`, `build-mcp.log` |
 | Docs: `astro build` and `docgen`             | Build complete. 39 API documents generated and checked                                                                                                                                                                       | `astro.log` (09:41:47), `docgen.log`                                                          |
-| Svelte build                                 | No build recorded: the logged attempt named a project that does not exist (`@udixio/ui-svelte`)                                                                                                                              | `build-svelte.log`                                                                            |
+| Svelte build                                 | Succeeds: `npx nx build ui-svelte --skip-sync`. The logged first attempt named a project that does not exist                                                                                                                 | This correction (first attempt: `build-svelte.log`)                                           |
 | Motion unit                                  | 52 files, 760 of 760                                                                                                                                                                                                         | `motion-unit.log`                                                                             |
 | Motion scripts (`node --test`)               | 86 of 86                                                                                                                                                                                                                     | `motion-scripts.log`                                                                          |
 | Motion size (`node --test`)                  | 71 of 71                                                                                                                                                                                                                     | `motion-size.log`                                                                             |
 | Motion browser, Chromium                     | 1252 passed, 1 skipped, 1253 in all                                                                                                                                                                                          | `motion-browser-chromium.log`                                                                 |
 | Motion browser, WebKit                       | 1252 passed, 1 skipped, 1253 in all                                                                                                                                                                                          | `motion-browser-webkit.log`                                                                   |
-| Motion browser, Firefox                      | 1226 passed, 26 skipped (tests gated on a native timeline), 1 failed                                                                                                                                                         | `motion-browser-firefox.log`                                                                  |
+| Motion browser, Firefox                      | 1226 passed, 26 skipped (tests gated on a native timeline), 1 failed in the run; fixed in `4c573ccb` (below)                                                                                                                 | `motion-browser-firefox.log`                                                                  |
+| Svelte server content (O5), Chromium         | 1 of 1 passed                                                                                                                                                                                                                | This correction; the command is in the note below the table                                   |
 | React (vitest)                               | 59 files, 574 of 574                                                                                                                                                                                                         | `react.log`                                                                                   |
 | Angular (jest)                               | 43 suites, 456 of 456                                                                                                                                                                                                        | `angular.log`                                                                                 |
 | Svelte (vitest)                              | 52 files, 376 of 376                                                                                                                                                                                                         | `svelte.log`                                                                                  |
@@ -196,92 +197,94 @@ L1 to L4 are in spec §7.2. L5 to L8 are not in the spec: they come from the his
 | Core browser, Chromium, Firefox, WebKit      | 25 files, 255 of 255 in each engine                                                                                                                                                                                          | `core-browser-*.log`                                                                          |
 | Doc suites, one file at a time               | All green in the three engines: animation, components-box, framework-urls, motion, motion-step3-react, motion-trace, pages, recipes. The demo suite (`motion-step3-demo`) runs in Chromium only, as the plan says (41 of 41) | `doc-*.log`                                                                                   |
 
-**The Firefox failure.** `src/triggers/states.browser.spec.ts:907`, in "the state tween of the states entry (spec §9.2)": "at speed 1, a hover paused at 40 percent and left keeps the velocity of its spring…". It expected `first.scale > 1.04` and read 1.01042. It passed 3 of 3 runs alone. The check reads a value after a 40 % interruption in real time, so it depends on load. The fix is to pause the transition and set its `currentTime`, as spec §7 asks ("At about 40 % never depends on real time"). Not done here.
+**The Firefox failure.** Fixed in `4c573ccb`. The check is `src/triggers/states.browser.spec.ts:907`, in "the state tween of the states entry (spec §9.2)": "at speed 1, a hover paused at 40 percent and left keeps the velocity of its spring…". It expected `first.scale > 1.04` and read 1.01042, and it passed 3 of 3 runs alone. It read a value after a 40 % interruption in real time, so it depended on load. The test now pauses the transition and sets its `currentTime`, as spec §7 asks ("At about 40 % never depends on real time"). The file passes 37 of 37 in the three engines, and 5 of 5 Firefox runs under parallel load.
+
+**Svelte server content (O5).** Not in the Motion browser suite: `packages/tailwind/tests/motion-svelte-hydration.browser.spec.ts` is in the tailwind `search-motion.config.mts`, but not in the package's default `vite.config.ts`, which includes `src/` only. Run it with `cd packages/tailwind && MOTION_BROWSERS=chromium npx vitest run --config search-motion.config.mts tests/motion-svelte-hydration.browser.spec.ts`. Result in Chromium: 1 of 1 passed (this correction). Firefox and WebKit are not run here.
 
 ## 9. Acceptance (spec §7)
 
 Status: "Met" means the named or mapped test passes in the final run. "by file" means the case has no ID in its test name and is mapped by the file that holds its subject. "Unverified" means no test was found, or no log proves it.
 
-| Case | Test (file, line)                                                                                                     | Status                                    |
-| ---- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| U1   | `keyframes.spec.ts` (unit, by file)                                                                                   | Met                                       |
-| U2   | `axis-base.spec.ts`, `keyframes.spec.ts` (by file)                                                                    | Met                                       |
-| U3   | `timing-plan.spec.ts` (by file)                                                                                       | Met                                       |
-| U4   | `reduced-form.spec.ts` (by file)                                                                                      | Met                                       |
-| U5   | `claims.spec.ts` (by file)                                                                                            | Met                                       |
-| U6   | `define-motion.spec.ts` (names checked)                                                                               | Met                                       |
-| U7   | `verbless.spec.ts`, `legacy-claims.spec.ts` (by file)                                                                 | Met                                       |
-| U8   | `trigger.spec.ts` (by file)                                                                                           | Met                                       |
-| U9   | `html-attributes.spec.ts` (by file)                                                                                   | Met                                       |
-| U10  | all 52 unit files, 760 tests                                                                                          | Met                                       |
-| A1   | `triggers/states.browser.spec.ts:201`                                                                                 | Met                                       |
-| A2   | `triggers/states.browser.spec.ts:311`                                                                                 | Met                                       |
-| A3   | `connect-triggers.browser.spec.ts:398`; React page `apps/doc/tests/motion-step3-react.browser.test.mjs`               | Met                                       |
-| A4   | `triggers/states.browser.spec.ts:329`                                                                                 | Met                                       |
-| A5   | `triggers/states.browser.spec.ts:387`                                                                                 | Met                                       |
-| A6   | `triggers/states.browser.spec.ts:423`                                                                                 | Met                                       |
-| A7   | `triggers/states-interruption.browser.spec.ts:356`                                                                    | Met                                       |
-| A8   | `triggers/states-interruption.browser.spec.ts:440`                                                                    | Met                                       |
-| I1   | `triggers/states-interruption.browser.spec.ts:496`                                                                    | Met                                       |
-| I2   | `triggers/states-interruption.browser.spec.ts:524`                                                                    | Met                                       |
-| I3   | `triggers/states-interruption.browser.spec.ts:554`                                                                    | Met                                       |
-| I4   | `triggers/states-interruption.browser.spec.ts:581`                                                                    | Met                                       |
-| I5   | `triggers/presence.browser.spec.ts:567`                                                                               | Met                                       |
-| R1   | `triggers/states.browser.spec.ts:453`                                                                                 | Met                                       |
-| R2   | `triggers/presence.browser.spec.ts:761`                                                                               | Met                                       |
-| R3   | `triggers/scroll.browser.spec.ts:453`                                                                                 | Met                                       |
-| R4   | `triggers/presence.browser.spec.ts:810`; `triggers/states.browser.spec.ts:489`                                        | Met                                       |
-| R5   | `triggers/presence.browser.spec.ts:837`; `triggers/states.browser.spec.ts:524`                                        | Met                                       |
-| F1   | `connect-triggers.browser.spec.ts:130` (element inserted after the scan)                                              | Met                                       |
-| F2   | `triggers/presence.browser.spec.ts:457`                                                                               | Met                                       |
-| F3   | `apps/doc/tests/motion-step3-react.browser.test.mjs:125`                                                              | Met (doc suite, 3 engines)                |
-| F4   | `apps/doc/tests/motion-step3-react.browser.test.mjs:146`                                                              | Met (doc suite, 3 engines)                |
-| F5   | `triggers/presence.browser.spec.ts:470`                                                                               | Met                                       |
-| P1   | `triggers/presence.browser.spec.ts:231`                                                                               | Met                                       |
-| P2   | `triggers/presence.browser.spec.ts:246`, `:264`                                                                       | Met                                       |
-| P3   | `triggers/presence.browser.spec.ts:279`                                                                               | Met                                       |
-| P4   | `triggers/presence.browser.spec.ts:312`                                                                               | Met                                       |
-| P5   | `triggers/presence.browser.spec.ts:329`, `:354`, `:373`                                                               | Met                                       |
-| P6   | `triggers/presence.browser.spec.ts:392`                                                                               | Met                                       |
-| P7   | `triggers/presence.browser.spec.ts:410`, `:424`, `:447`                                                               | Met                                       |
-| P8   | `triggers/states.browser.spec.ts:537` to `:699`; `attachment-states.browser.spec.ts:137` to `:198`                    | Met                                       |
-| S1   | `triggers/scroll.browser.spec.ts:420`                                                                                 | Met                                       |
-| S2   | `triggers/scroll.browser.spec.ts:162`; `triggers/scroll.cold.browser.spec.ts`                                         | Met                                       |
-| S3   | `triggers/scroll.browser.spec.ts:272`, `:358`                                                                         | Met                                       |
-| S4   | `triggers/scroll.browser.spec.ts:531`                                                                                 | Met                                       |
-| S5   | `triggers/scroll.cold.browser.spec.ts` (first frames while the drivers load; figures in section 5)                    | Met                                       |
-| C1   | `triggers/states-interruption.browser.spec.ts:635`                                                                    | Met                                       |
-| C2   | `triggers/states-interruption.browser.spec.ts:721`                                                                    | Met                                       |
-| C3   | `claims.browser.spec.ts:882` (kept frame; mapped by content, no ID in the name)                                       | Met                                       |
-| C4   | `triggers/presence.browser.spec.ts:584`; `attach-play.browser.spec.ts:271`                                            | Met                                       |
-| X1   | `coexistence.browser.spec.ts:193`; `connect-triggers.browser.spec.ts:374`                                             | Met                                       |
-| X2   | `coexistence.browser.spec.ts:205`                                                                                     | Met                                       |
-| X3   | `coexistence.browser.spec.ts:234`                                                                                     | Met                                       |
-| X4   | `coexistence.browser.spec.ts:280`; `connect-triggers.browser.spec.ts:386`                                             | Met                                       |
-| X5   | `coexistence.browser.spec.ts:330`, `:343`                                                                             | Met                                       |
-| X6   | every existing browser spec and the React, Angular and Svelte suites                                                  | Met (see section 7)                       |
-| X7   | `coexistence.cold.browser.spec.ts`                                                                                    | Met                                       |
-| L1   | `layout-held-state.browser.spec.ts:565` (precondition `:557`)                                                         | Met                                       |
-| L2   | `layout-held-state.browser.spec.ts:591`                                                                               | Met                                       |
-| L3   | `layout-held-state.browser.spec.ts:622`, `:663`                                                                       | Met                                       |
-| L4   | `layout-held-state.browser.spec.ts:701` to `:795`                                                                     | Met                                       |
-| O1   | `triggers/presence.browser.spec.ts:596`; `triggers/states.browser.spec.ts:596`; `triggers/scroll.browser.spec.ts:582` | Met                                       |
-| O2   | `scope.browser.spec.ts:218`, `:239`                                                                                   | Met                                       |
-| O3   | `connect-triggers.browser.spec.ts:422`                                                                                | Met                                       |
-| O4   | `attach-play.browser.spec.ts:298`                                                                                     | Met                                       |
-| O5   | none in a browser; `ui-svelte` unit `motion.spec.ts:101` covers the marking only                                      | UNVERIFIED                                |
-| O6   | `triggers/presence.browser.spec.ts:610`                                                                               | Met                                       |
-| O7   | `coexistence.browser.spec.ts:415`                                                                                     | Met                                       |
-| O8   | `apps/doc/tests/motion-step3-react.browser.test.mjs:164`, `:256`                                                      | Met (doc suite, 3 engines)                |
-| O9   | `connect-triggers.browser.spec.ts:444` (the rejected-module part: `split-load-failure.browser.spec.ts`, by file)      | Met                                       |
-| T1   | `manifest-types.spec.ts` (`@ts-expect-error` file; the case not located by ID)                                        | UNVERIFIED (no tsc log of the spec files) |
-| T2   | same                                                                                                                  | UNVERIFIED (no tsc log of the spec files) |
-| T3   | same                                                                                                                  | UNVERIFIED (no tsc log of the spec files) |
-| T4   | `ui-react/src/tests/Motion.types.spec.tsx:51`                                                                         | Met at runtime; compile lines not logged  |
-| T5   | `ui-react/src/tests/Motion.types.spec.tsx:64`                                                                         | Met at runtime; compile lines not logged  |
-| T6   | `ui-react/src/tests/Motion.types.spec.tsx:73`                                                                         | Met at runtime; compile lines not logged  |
+| Case | Test (file, line)                                                                                                     | Status                       |
+| ---- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| U1   | `keyframes.spec.ts` (unit, by file)                                                                                   | Met                          |
+| U2   | `axis-base.spec.ts`, `keyframes.spec.ts` (by file)                                                                    | Met                          |
+| U3   | `timing-plan.spec.ts` (by file)                                                                                       | Met                          |
+| U4   | `reduced-form.spec.ts` (by file)                                                                                      | Met                          |
+| U5   | `claims.spec.ts` (by file)                                                                                            | Met                          |
+| U6   | `define-motion.spec.ts` (names checked)                                                                               | Met                          |
+| U7   | `verbless.spec.ts`, `legacy-claims.spec.ts` (by file)                                                                 | Met                          |
+| U8   | `trigger.spec.ts` (by file)                                                                                           | Met                          |
+| U9   | `html-attributes.spec.ts` (by file)                                                                                   | Met                          |
+| U10  | all 52 unit files, 760 tests                                                                                          | Met                          |
+| A1   | `triggers/states.browser.spec.ts:201`                                                                                 | Met                          |
+| A2   | `triggers/states.browser.spec.ts:311`                                                                                 | Met                          |
+| A3   | `connect-triggers.browser.spec.ts:398`; React page `apps/doc/tests/motion-step3-react.browser.test.mjs`               | Met                          |
+| A4   | `triggers/states.browser.spec.ts:329`                                                                                 | Met                          |
+| A5   | `triggers/states.browser.spec.ts:387`                                                                                 | Met                          |
+| A6   | `triggers/states.browser.spec.ts:423`                                                                                 | Met                          |
+| A7   | `triggers/states-interruption.browser.spec.ts:356`                                                                    | Met                          |
+| A8   | `triggers/states-interruption.browser.spec.ts:440`                                                                    | Met                          |
+| I1   | `triggers/states-interruption.browser.spec.ts:496`                                                                    | Met                          |
+| I2   | `triggers/states-interruption.browser.spec.ts:524`                                                                    | Met                          |
+| I3   | `triggers/states-interruption.browser.spec.ts:554`                                                                    | Met                          |
+| I4   | `triggers/states-interruption.browser.spec.ts:581`                                                                    | Met                          |
+| I5   | `triggers/presence.browser.spec.ts:567`                                                                               | Met                          |
+| R1   | `triggers/states.browser.spec.ts:453`                                                                                 | Met                          |
+| R2   | `triggers/presence.browser.spec.ts:761`                                                                               | Met                          |
+| R3   | `triggers/scroll.browser.spec.ts:453`                                                                                 | Met                          |
+| R4   | `triggers/presence.browser.spec.ts:810`; `triggers/states.browser.spec.ts:489`                                        | Met                          |
+| R5   | `triggers/presence.browser.spec.ts:837`; `triggers/states.browser.spec.ts:524`                                        | Met                          |
+| F1   | `connect-triggers.browser.spec.ts:130` (element inserted after the scan)                                              | Met                          |
+| F2   | `triggers/presence.browser.spec.ts:457`                                                                               | Met                          |
+| F3   | `apps/doc/tests/motion-step3-react.browser.test.mjs:125`                                                              | Met (doc suite, 3 engines)   |
+| F4   | `apps/doc/tests/motion-step3-react.browser.test.mjs:146`                                                              | Met (doc suite, 3 engines)   |
+| F5   | `triggers/presence.browser.spec.ts:470`                                                                               | Met                          |
+| P1   | `triggers/presence.browser.spec.ts:231`                                                                               | Met                          |
+| P2   | `triggers/presence.browser.spec.ts:246`, `:264`                                                                       | Met                          |
+| P3   | `triggers/presence.browser.spec.ts:279`                                                                               | Met                          |
+| P4   | `triggers/presence.browser.spec.ts:312`                                                                               | Met                          |
+| P5   | `triggers/presence.browser.spec.ts:329`, `:354`, `:373`                                                               | Met                          |
+| P6   | `triggers/presence.browser.spec.ts:392`                                                                               | Met                          |
+| P7   | `triggers/presence.browser.spec.ts:410`, `:424`, `:447`                                                               | Met                          |
+| P8   | `triggers/states.browser.spec.ts:537` to `:699`; `attachment-states.browser.spec.ts:137` to `:198`                    | Met                          |
+| S1   | `triggers/scroll.browser.spec.ts:420`                                                                                 | Met                          |
+| S2   | `triggers/scroll.browser.spec.ts:162`; `triggers/scroll.cold.browser.spec.ts`                                         | Met                          |
+| S3   | `triggers/scroll.browser.spec.ts:272`, `:358`                                                                         | Met                          |
+| S4   | `triggers/scroll.browser.spec.ts:531`                                                                                 | Met                          |
+| S5   | `triggers/scroll.cold.browser.spec.ts` (first frames while the drivers load; figures in section 5)                    | Met                          |
+| C1   | `triggers/states-interruption.browser.spec.ts:635`                                                                    | Met                          |
+| C2   | `triggers/states-interruption.browser.spec.ts:721`                                                                    | Met                          |
+| C3   | `claims.browser.spec.ts:882` (kept frame; mapped by content, no ID in the name)                                       | Met                          |
+| C4   | `triggers/presence.browser.spec.ts:584`; `attach-play.browser.spec.ts:271`                                            | Met                          |
+| X1   | `coexistence.browser.spec.ts:193`; `connect-triggers.browser.spec.ts:374`                                             | Met                          |
+| X2   | `coexistence.browser.spec.ts:205`                                                                                     | Met                          |
+| X3   | `coexistence.browser.spec.ts:234`                                                                                     | Met                          |
+| X4   | `coexistence.browser.spec.ts:280`; `connect-triggers.browser.spec.ts:386`                                             | Met                          |
+| X5   | `coexistence.browser.spec.ts:330`, `:343`                                                                             | Met                          |
+| X6   | every existing browser spec and the React, Angular and Svelte suites                                                  | Met (see section 7)          |
+| X7   | `coexistence.cold.browser.spec.ts`                                                                                    | Met                          |
+| L1   | `layout-held-state.browser.spec.ts:565` (precondition `:557`)                                                         | Met                          |
+| L2   | `layout-held-state.browser.spec.ts:591`                                                                               | Met                          |
+| L3   | `layout-held-state.browser.spec.ts:622`, `:663`                                                                       | Met                          |
+| L4   | `layout-held-state.browser.spec.ts:701` to `:795`                                                                     | Met                          |
+| O1   | `triggers/presence.browser.spec.ts:596`; `triggers/states.browser.spec.ts:596`; `triggers/scroll.browser.spec.ts:582` | Met                          |
+| O2   | `scope.browser.spec.ts:218`, `:239`                                                                                   | Met                          |
+| O3   | `connect-triggers.browser.spec.ts:422`                                                                                | Met                          |
+| O4   | `attach-play.browser.spec.ts:298`                                                                                     | Met                          |
+| O5   | `packages/tailwind/tests/motion-svelte-hydration.browser.spec.ts:85` (Chromium, run in section 8)                     | Met                          |
+| O6   | `triggers/presence.browser.spec.ts:610`                                                                               | Met                          |
+| O7   | `coexistence.browser.spec.ts:415`                                                                                     | Met                          |
+| O8   | `apps/doc/tests/motion-step3-react.browser.test.mjs:164`, `:256`                                                      | Met (doc suite, 3 engines)   |
+| O9   | `connect-triggers.browser.spec.ts:444` (the rejected-module part: `split-load-failure.browser.spec.ts`, by file)      | Met                          |
+| T1   | `packages/motion/src/manifest-types.spec.ts:88` to `:92` (`@ts-expect-error` lines)                                   | Met (type check)             |
+| T2   | `packages/motion/src/manifest-types.spec.ts:132` to `:142` (`@ts-expect-error` lines)                                 | Met (type check)             |
+| T3   | `packages/motion/src/manifest-types.spec.ts:112` to `:116` (`@ts-expect-error` lines)                                 | Met (type check)             |
+| T4   | `packages/ui-react/src/tests/Motion.types.spec.tsx:51`                                                                | Met (type check and runtime) |
+| T5   | `packages/ui-react/src/tests/Motion.types.spec.tsx:64`                                                                | Met (type check and runtime) |
+| T6   | `packages/ui-react/src/tests/Motion.types.spec.tsx:73`                                                                | Met (type check and runtime) |
 
-Notes: `X6` is met by the full browser runs. The Firefox failure of section 8 is in a §9.2 test, not a §7 case. The `T4` to `T6` tests run in Vitest, but the `@ts-expect-error` lines they rely on are compile-time checks, and no `tsc` run of the spec files is logged.
+Notes: `X6` is met by the full browser runs. The Firefox failure of section 8 is in a §9.2 test, not a §7 case. The `T1` to `T6` cases are compile-time checks: each `@ts-expect-error` line must fail to compile. The type checks of both spec files are clean (run in this correction; no log file).
 
 **§7.4 (weight)**: met. `size-limit` has no limit line, the `size` suite passes (71 of 71), and `size-report.json` is regenerated. This report is the weight section.
 
@@ -297,12 +300,22 @@ Notes: `X6` is met by the full browser runs. The Firefox failure of section 8 is
 4. **Live ends of `rotate` and `opacity` decline to candidate A.** The tween declines, and the registry plays A (spec §9.2, point 4).
 5. **Firefox, S 3/10 (c).** A stylesheet rest that changes under a live end is followed two frames late. The spec has no rule for it. Open.
 6. **S 8/10** (the compositor, checked by hand) is not done. It must be done before step 4/8 (section 3).
-7. **The Firefox timing test** of section 8 should be hardened (pause and `currentTime`).
+7. **The Firefox timing test** of section 8 is hardened in `4c573ccb`: the state tween's tests pause the transition and drive its `currentTime`, not real time.
 8. **The reduced-motion gap and the three repeated captions on the demo.** As the step's review left them. The docs read for this report do not describe them in detail. To look at in a browser with the maintainer (the traces' captions: `apps/doc/src/components/motion/ElementTrace.tsx:214`).
 9. **Prettier.** `.prettierrc` sets only `singleQuote`, so Prettier uses its default width of 80, while the step's files are written at 120 columns. Recommended: set `printWidth` to 120 in `.prettierrc` in a separate `chore` commit. To ask the maintainer first.
 10. **Type check.** `ui-svelte` fails its typecheck on a pre-existing error (`d9f04c21`), outside this step (section 8).
-11. **Svelte build.** No build of `ui-svelte` is recorded (section 8).
+11. **Svelte build.** `npx nx build ui-svelte --skip-sync` succeeds (section 8).
 12. **MCP snapshot.** The snapshot of the bundled docs logged "Failed to load @udixio/theme, using raw config" (`build-mcp.log`). To check whether the bundled copy is affected.
-13. **Untested cases.** O5 (Svelte server content) has no browser test. T1 to T3 have no located test and no `tsc` log.
+13. **Untested cases.** None left: O5 has a browser test (section 8), and T1 to T6 pass the type checks (section 9).
 14. **Comparison figures** predate the last commits of the step (section 5.3).
 15. **Core line.** The core is 26.5 kB at the end of this step. The 25 and 27 kB line is retired (§6.6 (a)).
+16. **Found by the final review, and fixed.** A defined event trigger had no reduced path: under the reduced policy it played its motion and sent its events with `reduced: false`. Fixed in `14f51ae5`: under a reduced cause it plays the reduced form of its contract (`none` by default) and sends its events with `reduced: true`. Test: `packages/motion/src/attach.browser.spec.ts:909`, attach-ping under the reduced policy.
+
+## 11. Design questions for step 4/8
+
+Raised by the final review; to settle before step 4/8 starts.
+
+1. **`press` is owned twice.** `packages/core/src/lib/dom/press.ts` and `packages/motion/src/press.ts` both define `press`, each with a `keyboard` option. Which one owns it?
+2. **`claims.ts` is 2 499 lines.** It holds the registry, the hand-back, the kept frames, the drivers, the external and legacy claims and the development reports. How is it split before the channel split?
+3. **Twin tests share their timing.** The reference of a twin test is built with `planTiming` and `resolveWaapiTiming` (`stateTimingOf`, `packages/motion/src/triggers/states.browser.spec.ts:121`), so such a test can only catch a discontinuity, not a wrong timing that both twins share. Which test checks the timing itself?
+4. **S 8/10, the compositor.** The check is manual, in DevTools. Should it be automated with a Chromium trace?
