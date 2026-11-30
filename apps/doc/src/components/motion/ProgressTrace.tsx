@@ -113,7 +113,7 @@ export function ProgressTrace({
             {toLabel !== undefined && (
               <span
                 aria-hidden="true"
-                className="absolute right-0 top-1/4 -translate-y-full text-label-small text-on-surface-variant"
+                className="absolute right-2 top-1/4 -translate-y-full text-label-small text-on-surface-variant"
               >
                 {toLabel}
               </span>
@@ -121,7 +121,7 @@ export function ProgressTrace({
             {fromLabel !== undefined && (
               <span
                 aria-hidden="true"
-                className="absolute right-0 top-3/4 -translate-y-full text-label-small text-on-surface-variant"
+                className="absolute right-2 top-3/4 -translate-y-full text-label-small text-on-surface-variant"
               >
                 {fromLabel}
               </span>
