@@ -1,7 +1,7 @@
 // The demo page of the motion slice at step 3/8 (spec §9, §9.1, §9.2, §9.5, §9.6 with its corrections after the first build): the
 // sections and the bar (two rows from md up), the bar's policy and scale, the list of section 1/4 and its source, the live line of the
 // slice in both readings, the section tabs, the narrow layout, and the spring of section 2/4: the three candidates' "Kept" at speeds 1
-// and 4, their rest after a run, the first frames of B after its interruption, Repeat, Reduced motion and the approximate Kept; the
+// and 4, their rest after a run, the first frames of B after its interruption, Repeat, Reduced motion, the approximate Kept and the run that starts late; the
 // HTML writing of section 3/4 (the two lists, the third block's hover, press and exit); and the scale of section 4/4 (the distance and
 // the time of a rise at 1, 0.5 and 0.25). Each browser of
 // MOTION_BROWSERS runs the whole file. Run against the site:
@@ -26,6 +26,8 @@ const AT_REST = 'scale: at rest';
 const PANE_PX = 360;
 const CARDS_AT_START = 5;
 const HINT = 'Scroll the list: each image drifts.';
+/** The line of section 2/4 when a card started late in a run. */
+const LATE = 'The browser started an animation late in this run';
 
 /** Waits for the islands of the page to hydrate. */
 async function settle(page) {
@@ -628,6 +630,31 @@ for (const name of browsers) {
       await assertKept(page);
     });
 
+    it('a run whose animations the browser starts late shows no Kept, and says so, rather than a wrong one', async (t) => {
+      if (name !== 'chromium') {
+        t.skip('CPU throttling is a Chromium protocol');
+        return;
+      }
+      await setSpeed(page, 1);
+      const cdp = await page.context().newCDPSession(page);
+      // A main thread four times slower: Chromium commits late, and the animations stay pending for frames.
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      try {
+        await runSpring(page);
+      } finally {
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+        await cdp.detach();
+      }
+      if (await page.getByText(LATE).isVisible()) {
+        const kept = await page
+          .locator('#spring [data-figure="kept"] dd')
+          .allTextContents();
+        assert.deepEqual(kept, ['—', '—', '—'], 'nothing is measured');
+      } else {
+        await assertKept(page);
+      }
+    });
+
     it('B never paints a frame at rest while it moves away and back, the interruption included (c92c09a4)', async () => {
       await setSpeed(page, 1);
       await page.evaluate(() => {
@@ -745,8 +772,10 @@ for (const name of browsers) {
       const kept = await page
         .locator('#spring [data-figure="kept"] dd')
         .allTextContents();
+      // A stall that holds the start of an animation is reported as such: nothing is measured then.
+      const late = await page.getByText(LATE).isVisible();
       assert.ok(
-        kept.every((text) => text.startsWith('≈')),
+        kept.every((text) => (late ? text === '—' : text.startsWith('≈'))),
         'the three Kept figures are approximate: ' + kept,
       );
       assert.ok(
