@@ -53,6 +53,7 @@ export type {
 } from './state-tween.js';
 export {
   MAX_SAMPLED_SCALE,
+  MIN_SAMPLED_SCALE,
   MIN_SAMPLES,
   SAMPLES_PER_SECOND,
   sampleSpring,

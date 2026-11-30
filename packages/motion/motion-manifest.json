@@ -1369,6 +1369,7 @@
       "exports": [
         "ComponentSpring",
         "MAX_SAMPLED_SCALE",
+        "MIN_SAMPLED_SCALE",
         "MIN_SAMPLES",
         "PressOptions",
         "PressStart",

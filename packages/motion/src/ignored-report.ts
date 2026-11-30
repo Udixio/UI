@@ -1,24 +1,29 @@
 import type { MotionKind } from './define-motion.js';
 import type { TakenKind } from './kind-bindings.js';
 // The development reports of a motion that an element leaves out. Shared by the old bindings (slots.ts) and the attachments of the engine
-// (attachment.ts), so that both report it the same way: once per element, on console.error.
+// (attachment.ts), so that both report it the same way: once per element and message, on console.error.
 
-/** The elements reported in development for a motion left out (its kind is held, or the element has no box): once per element. */
-const reportedKinds = new WeakSet<Element>();
+/** The messages reported in development for each element: a message is reported once on an element, whatever reports the same element later. */
+const reported = new WeakMap<Element, Set<string>>();
 
 /**
- * Reports in development, once per element, a motion left out on an element.
+ * Reports in development, once per element and message, a motion left out on an element.
  * @param target - The element the motion is left out on.
  * @param message - What is left out and why, after the package's prefix.
  */
 export function reportIgnored(target: Element, message: string): void {
-  if (reportedKinds.has(target)) return;
-  reportedKinds.add(target);
+  let seen = reported.get(target);
+  if (seen === undefined) {
+    seen = new Set();
+    reported.set(target, seen);
+  }
+  if (seen.has(message)) return;
+  seen.add(message);
   console.error(`[@udixio/motion] ${message}`);
 }
 
 /**
- * Reports in development, once per element, a motion left out because the element has no box to give (`data-motion-box="none"`).
+ * Reports in development, once per element and message, a motion left out because the element has no box to give (`data-motion-box="none"`).
  * @param target - The element with no box to give.
  * @param ignored - The name of the motion left out.
  * @param label - The element, as the message names it.
@@ -39,7 +44,7 @@ const withArticle = (kind: MotionKind): string =>
   `${kind.startsWith('e') ? 'an' : 'a'} ${kind}`;
 
 /**
- * Reports in development, once per element, a motion left out because a component holds its kind there (`reserveMotion`, or an
+ * Reports in development, once per element and message, a motion left out because a component holds its kind there (`reserveMotion`, or an
  * attachment that meets the reservation).
  * @param target - The element the motion is left out on.
  * @param ignored - The name of the motion left out.
@@ -59,7 +64,7 @@ export function reportReserved(
 }
 
 /**
- * Reports in development, once per element, a legacy motion left out because a trigger takes its place: a presence for a presence, a
+ * Reports in development, once per element and message, a legacy motion left out because a trigger takes its place: a presence for a presence, a
  * scroll for a scrub (spec §5.1). The name of the trigger's motion is given when it has one.
  * @param target - The element.
  * @param ignored - The name of the legacy motion left out.

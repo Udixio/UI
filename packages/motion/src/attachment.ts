@@ -45,6 +45,7 @@ import {
   namesOpacity,
   reducedPlan,
   type ReducedCause,
+  type ReducedForm,
 } from './reduced-form.js';
 import { planTiming, type Contract, type TimingPlan } from './timing-plan.js';
 import {
@@ -755,10 +756,11 @@ function inertAttachment(): BoundAttachment {
  * A fade the motion does not name is one the form adds: it is released, except on the exit of a presence, which holds it. Only an opacity
  * the motion names is kept as written. A form that sets nothing is one part with no frames, which starts and ends in the call that makes it.
  * @param element - The element the play is on.
- * @param reading - The motion that is played; its reduced form is `end` when it has none.
+ * @param reading - The motion that is played; its reduced form is `fallback` when it has none.
  * @param cause - Why the motion is reduced.
  * @param atEnd - How the play ends, for the parts that keep what they show.
  * @param phase - `exit` for the exit of a presence.
+ * @param fallback - The form of a motion that names none: `end` for a manual play, the default of its trigger otherwise.
  * @returns The parts, each with its frames, its plan and how it ends.
  */
 export function reducedPartsOf(
@@ -767,12 +769,17 @@ export function reducedPartsOf(
   cause: ReducedCause,
   atEnd: PlayPart['atEnd'],
   phase: MotionPhase = 'enter',
+  fallback: ReducedForm = 'end',
 ): PlayPart[] {
-  const { fade, set } = reducedPlan(reading.frames, reading.reduced ?? 'end', {
-    contract: 'event',
-    phase,
-    cause,
-  });
+  const { fade, set } = reducedPlan(
+    reading.frames,
+    reading.reduced ?? fallback,
+    {
+      contract: 'event',
+      phase,
+      cause,
+    },
+  );
   const parts: PlayPart[] = [];
   if (fade !== null)
     parts.push({
@@ -1182,7 +1189,10 @@ function bindDefined(
   }
 }
 
-/** An event trigger: each occurrence plays the motion once, at level 8, and releases it at its end. */
+/**
+ * An event trigger: each occurrence plays the motion once, at level 8, and releases it at its end. Under a reduced cause it plays the
+ * reduced form of the motion, which is `none` by default (the model, §3.3): nothing animates, and its events are sent in the call.
+ */
 function bindEvent(
   name: string,
   trigger: EventTrigger,
@@ -1198,24 +1208,48 @@ function bindEvent(
     () => {
       const reading = current.motion;
       if (reading === undefined) return;
-      const events = eventsOf(current.element, name, 'enter', false);
-      const played = current.claims.play(
+      const cause = current.reducedCause();
+      const parts: PlayPart[] =
+        cause === null
+          ? [
+              {
+                frames: reading.frames,
+                plan: planOf(current.element, reading, 'event'),
+                atEnd: 'release',
+              },
+            ]
+          : reducedPartsOf(
+              current.element,
+              reading,
+              cause,
+              'release',
+              'enter',
+              DEFINED_TRIGGER_FACTS.event.reduced,
+            );
+      const events = partsEventsOf(
+        current.element,
+        name,
+        'enter',
+        cause !== null,
+        parts.length,
+      );
+      let open = parts.length;
+      handle = playParts(
+        current.claims,
         sourceOf(name, CLAIM_LEVELS.event, owner, reading),
-        reading.frames,
-        planOf(current.element, reading, 'event'),
-        'release',
+        parts,
         {
           onStart: () => {
             running = true;
-            events.onStart();
+            events.onStart?.();
           },
           onSettle: (outcome) => {
-            running = false;
-            events.onSettle(outcome);
+            open -= 1;
+            if (open === 0) running = false;
+            events.onSettle?.(outcome);
           },
         },
       );
-      handle = played.handle;
     },
     options,
   );

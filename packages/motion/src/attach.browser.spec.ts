@@ -906,6 +906,20 @@ describe('the reduced form of a state and a driver, and a state named hover', ()
     expect(scaleOf(range)).toBeCloseTo(1.5, 2);
   });
 
+  it('a defined event under the reduced policy plays nothing, and sends its events reduced in the task', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    const events = motionEventsOf(el);
+    attached(attach(el, { triggers: { 'attach-ping': 'attach-lift' } }));
+    el.dispatchEvent(new Event('ping'));
+    expect(scaleOf(el)).toBe(1);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(events).toEqual([
+      ['motion-start', 'attach-ping', 'enter', undefined, true],
+      ['motion-end', 'attach-ping', 'enter', 'finished', true],
+    ]);
+  });
+
   it('a state registered under the name hover claims at level 5', async () => {
     const { registerBuiltInTrigger } = await import('./attachment.js');
     registerBuiltInTrigger('hover', {
