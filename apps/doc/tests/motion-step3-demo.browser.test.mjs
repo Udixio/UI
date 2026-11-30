@@ -758,7 +758,7 @@ for (const name of browsers) {
     it('under Reduced motion the button is disabled, and one line spans the three columns at the height of the readout', async () => {
       const heightBefore = await page
         .locator('[data-candidate="A"] [data-figure="kept"]')
-        .evaluate((el) => el.closest('.h-48').getBoundingClientRect().height);
+        .evaluate((el) => el.closest('.h-56').getBoundingClientRect().height);
       const reduced = page.getByRole('switch', { name: 'Reduced motion' });
       const button = page.getByRole('button', { name: 'Interrupt at 40 %' });
       await reduced.click();
@@ -774,7 +774,7 @@ for (const name of browsers) {
         0,
         'no trace is drawn',
       );
-      const line = page.locator('#spring p.h-48');
+      const line = page.locator('#spring p.h-56');
       assert.equal(await line.count(), 1, 'one line under the three cards');
       const columns = await page
         .locator('[data-candidate="A"]')

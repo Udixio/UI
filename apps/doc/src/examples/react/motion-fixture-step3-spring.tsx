@@ -21,6 +21,11 @@ import {
 } from '@udixio/motion/layout';
 import { Button, Motion, Switch, Tab, Tabs } from '@udixio/ui-react';
 import { watchMotionPolicy } from '@/components/motion/motionPolicy';
+import { ProgressTrace } from '@/components/motion/ProgressTrace';
+import type {
+  TraceSample,
+  TraceWindow,
+} from '@/components/motion/traceGeometry';
 import {
   cardTween,
   giveCardTween,
@@ -41,11 +46,6 @@ const SETTLE_EPSILON = 0.001;
 const MAX_SECONDS = 5;
 /** A reference that moves less than this over a frame gives no "Kept". */
 const MIN_REFERENCE = 1e-9;
-/** The trace: its viewBox, and the range of scales its height spans, from the top to the bottom. */
-const TRACE_WIDTH = 240;
-const TRACE_HEIGHT = 96;
-const TRACE_TOP = 1.2;
-const TRACE_BOTTOM = 0.9;
 /** The trace shows the last second of the motion, up to the end of the run. */
 const TRACE_SECONDS = 1;
 /** The pause before a repeated run, in ms. */
@@ -298,87 +298,19 @@ function readingsOf(run: Run): (Readings | undefined)[] | undefined {
   });
 }
 
-/** The x of a moment of the trace: its window runs from `start` to the end of the run. */
-function traceX(seconds: number, start: number, span: number): number {
-  return ((seconds - start) / (span - start)) * TRACE_WIDTH;
+/** The curve of a card over its run, in seconds of its spring: nothing is drawn at speed 0. */
+function curveOf(run: Run, samples: Sample[]): TraceSample[] {
+  if (run.speed === 0) return [];
+  return samples.map(({ ms, scale }) => ({
+    seconds: (ms - run.origin) / 1000 / run.speed,
+    value: scale,
+  }));
 }
 
-/** The y of a scale in the trace. */
-function traceY(scale: number): number {
-  return ((TRACE_TOP - scale) / (TRACE_TOP - TRACE_BOTTOM)) * TRACE_HEIGHT;
-}
-
-/** The points of a card's trace over the last second of the run. */
-function tracePoints(run: Run, samples: Sample[]): string {
-  if (run.speed === 0) return '';
-  const start = Math.max(0, run.span - TRACE_SECONDS);
-  return samples
-    .map(({ ms, scale }) => ({
-      seconds: (ms - run.origin) / 1000 / run.speed,
-      scale,
-    }))
-    .filter(({ seconds }) => seconds >= start)
-    .map(
-      ({ seconds, scale }) =>
-        `${traceX(seconds, start, run.span)},${traceY(scale)}`,
-    )
-    .join(' ');
-}
-
-/** The trace of a card's scale: its rest and its hover as guides, the interruption as a mark, the scale as one line. */
-function Trace({
-  name,
-  points,
-  mark,
-}: {
-  name: string;
-  points: string;
-  mark: number | undefined;
-}) {
-  const rest = traceY(REST);
-  const hover = traceY(HOVER);
-  return (
-    <svg
-      role="img"
-      aria-label={`The scale of ${name} over the run`}
-      viewBox={`0 0 ${TRACE_WIDTH} ${TRACE_HEIGHT}`}
-      className="h-24 w-full shrink-0"
-    >
-      <line
-        x1={0}
-        x2={TRACE_WIDTH}
-        y1={rest}
-        y2={rest}
-        strokeDasharray="4 4"
-        vectorEffect="non-scaling-stroke"
-        className="stroke-outline-variant"
-      />
-      <line
-        x1={0}
-        x2={TRACE_WIDTH}
-        y1={hover}
-        y2={hover}
-        strokeDasharray="4 4"
-        vectorEffect="non-scaling-stroke"
-        className="stroke-outline-variant"
-      />
-      {mark !== undefined && (
-        <line
-          x1={mark}
-          x2={mark}
-          y1={0}
-          y2={TRACE_HEIGHT}
-          vectorEffect="non-scaling-stroke"
-          className="stroke-tertiary"
-        />
-      )}
-      <polyline
-        points={points}
-        vectorEffect="non-scaling-stroke"
-        className="fill-none stroke-primary stroke-2"
-      />
-    </svg>
-  );
+/** The seconds a trace spans: its last second up to the end of the run, or the first second before a run. */
+function windowOf(run: Run | undefined): TraceWindow {
+  if (run === undefined) return { start: 0, end: TRACE_SECONDS };
+  return { start: Math.max(0, run.span - TRACE_SECONDS), end: run.span };
 }
 
 const formatVelocity = (value: number | undefined) =>
@@ -562,11 +494,14 @@ export function MotionFixtureStep3Spring() {
 
   const run = runRef.current;
   const state = run === undefined ? 'idle' : run.done ? 'done' : 'running';
-  const start = run === undefined ? 0 : Math.max(0, run.span - TRACE_SECONDS);
-  const mark =
+  const marks =
     run?.interruption !== undefined && run.speed > 0
-      ? traceX(run.interruption.seconds, start, run.span)
-      : undefined;
+      ? [run.interruption.seconds]
+      : [];
+  const caption =
+    run === undefined
+      ? "Press Interrupt at 40 % to draw this card's scale over its run."
+      : 'The scale over the last second of the run; the line marks the interruption.';
   const rate = run === undefined ? undefined : framesPerSecond(run);
   const approximate = rate !== undefined && rate < SMOOTH_FPS;
 
@@ -644,15 +579,20 @@ export function MotionFixtureStep3Spring() {
                 </Motion>
               </div>
               {!reduced && (
-                <div className="flex h-48 flex-col gap-3">
-                  <Trace
-                    name={candidate.name}
-                    points={
-                      run === undefined
-                        ? ''
-                        : tracePoints(run, run.samples[index])
+                <div className="flex h-56 flex-col gap-3">
+                  <ProgressTrace
+                    size="compact"
+                    samples={
+                      run === undefined ? [] : curveOf(run, run.samples[index])
                     }
-                    mark={mark}
+                    window={windowOf(run)}
+                    from={REST}
+                    to={HOVER}
+                    fromLabel="Rest"
+                    toLabel="Hover"
+                    marks={marks}
+                    label={`The scale of ${candidate.name} over the run`}
+                    caption={caption}
                   />
                   <dl className="grid shrink-0 grid-cols-3 gap-3">
                     <Figure
@@ -679,7 +619,7 @@ export function MotionFixtureStep3Spring() {
           );
         })}
         {reduced && (
-          <p className="flex h-48 items-start text-body-medium text-on-surface-variant md:col-span-3">
+          <p className="flex h-56 items-start text-body-medium text-on-surface-variant md:col-span-3">
             Nothing springs under reduced motion: a state is held and given back
             at once. Turn it off to compare.
           </p>
