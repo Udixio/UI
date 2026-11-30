@@ -5,6 +5,9 @@ Date: 2026-11-28. Branch: `feat/anime`. Status: design, nothing coded. Revision 
 open choices to the control session ("fais ce qui te semble le plus recommandé"), which applied the reviews'
 recommendations; he has not seen the two writings of §8 himself. What the revisions changed is listed in §10.
 
+Amended on 2026-11-30, at the end of step 3/8: the decisions that step changed are carried here, each dated where it
+stands, and listed in §9.1. "The step spec" below is `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md`.
+
 This spec turns the joint proposal validated by the maintainer
 (`.superpowers/sdd/2026-11-17-animation-docs/plan-commun-motion-components-30-94.md`, §1 to §4) into a decided model. It is
 step 2/8 of the rework. Steps 3/8 to 8/8 implement it; the regrouping of the `/motion` home and menu (§6) comes right
@@ -159,8 +162,10 @@ contract its keyframes make sense, not a restriction.
   `press` trigger, and a feedback on a change uses `shake` or a motion of the app.
 - The stagger and the scroll range the old presets carried (`cascade`, `rise`, `parallax`) are options of the element
   and of the trigger now (§3.4, §3.3).
-- When: the six new or changed names (`grow`, `trace`, `dip`, `spin`, and `rise` and `fade` without a verb) arrive at
-  step 3/8 beside the old ones; the old names go at the end of step 5/8 (§7.7).
+- When (amended 2026-11-30; the step spec, §1.2, deviation 1): `grow` and `dip`, and `rise` and `fade` without a
+  verb, arrive at step 3/8 beside the old ones; `trace` at step 4/8, with the `draw` shorthand in the new reader;
+  `spin` at step 5/8, with the new `loop`. A preset arrives with the first trigger that can play it. The old names go
+  at the end of step 5/8 (§7.7).
 
 ---
 
@@ -261,9 +266,8 @@ The rule [decided, review 10's recommendation]:
 - Not touched: a `scroll` or `pointer` driver, which has no duration (0 still turns it off), and the release of a drag,
   which is a spring in JavaScript (0 still writes it at once), as today.
 - **What a value between 0 and 1 is for: a faster motion, never a smaller one.** 0.5 plays everything in half the time,
-  at its full distance. Nothing sets such a value today outside the tests [Hyp]. This is the one point of the revision
-  the maintainer may want to see (§8, question 2): if he wants the scale as a setting of amplitude, the rule is the
-  other one and §7.8 says what would then migrate instead.
+  at its full distance. Nothing sets such a value today outside the tests [Hyp]. **Approved by the maintainer on
+  2026-11-29** (§8, question 2; the step spec, §11 and §9.4): the amplitude rule is not taken.
 
 #### 3.1.3 The default timing
 
@@ -330,6 +334,9 @@ function defineTrigger<N extends string>(
 ): N;
 ```
 
+- **A driver may give the range of its timeline** (added 2026-11-30; the step spec, §3.2): the contract gains one
+  optional hook, `DriverTrigger.range?(element, options): readonly [start: string, end: string] | undefined`, read
+  with `timeline`. Without it a native timeline covers its default range only.
 - The package's own triggers are written on these contracts and exported. A user defines a trigger the same way; a
   defined name is usable in `attach`, in the Svelte attachment, and as `data-motion-<name>` in HTML. React and Angular
   reach a custom trigger through their `triggers` escape (§5).
@@ -402,6 +409,9 @@ only takes the object (below).
   `@udixio/motion` unchanged (primary pointer, Enter or Space, end at release, cancel or blur [Doc]); the trigger is a
   thin state on it. `@udixio/core` imports it from motion (core already depends on motion [Doc: review 9]); its only
   callers are `state-layer.ts` and the barrel [Doc: grep]. Core keeps re-exporting `press` and `PressStart`.
+  Amended 2026-11-30 (the step spec, §3.2): not unchanged. `press` takes a third parameter,
+  `{ keyboard?: boolean }`, true by default; the trigger passes `false` on an SVG element, where only the pointer
+  applies.
 - **`hold: false`** turns a state trigger into its event form: the motion plays once when the state becomes active, as
   an event of level 8 (§3.5) with `atEnd: 'release'`, and nothing plays when the state stops. Such a motion ends where
   it started (`shake`), since a release that ends away from rest jumps (§3.5). This is the "hover played once" of the
@@ -414,7 +424,11 @@ only takes the object (below).
   progress of `container` (an element; default the nearest scroller, else the document). `range` is one of CSS's
   timeline range names (`cover`, `contain`, `entry`, `exit`, `entry-crossing`, `exit-crossing`, `scroll`) or a pair of
   CSS range offsets (`['entry 0%', 'cover 50%']`) [Doc: MDN, `animation-range`; the seven names: review 10]; today's
-  tokens map as `cross` to `cover` and `enter` to `entry`, with `contain` and `exit` unchanged. **Two implementations
+  tokens map as `cross` to `cover` and `enter` to `entry`, with `contain` and `exit` unchanged. **The ranges depend
+  on the track** (amended 2026-11-30; the step spec, §3.2, "The ranges, by track"): `track: 'element'` takes the six
+  view names or a pair of named offsets, default `cover`; `track: 'container'` takes `'scroll'` or a pair of offsets
+  along the scroll (a percentage or a length), default `'scroll'`. A view name on a container, and `'scroll'` on an
+  element, is a type error. **Two implementations
   of one driver**: where the browser has view and scroll timelines, the animation runs on them (`timeline()`);
   elsewhere `watch()` measures the scroll in JavaScript, with the measure the scroll value already uses
   [Doc: `value-binding.ts`], and seeks a paused animation. View timelines are Baseline "newly available" since October
@@ -473,6 +487,10 @@ writes `translate` from the top claim of each of its two channels. A keyframe th
 (`translate: '10px 4px'`) claims both channels of it. `rotate`, `draw`, `along` and every other property are one channel
 each; `transform` is one channel of its own (§3.1.1).
 
+Amended 2026-11-30 (the step spec, §1.2, deviation 6, and §4.2): the split per axis is built at step 4/8, with
+`timingBy`. Until then the higher claim holds the whole property, the claim on the other axis is covered, and that
+axis keeps the value it had; "never meet" is true from step 4/8. The axis a motion does not name is never set to 0.
+
 From the lowest to the highest, per channel:
 
 1. **rest**: the stylesheet.
@@ -487,6 +505,10 @@ From the lowest to the highest, per channel:
 8. **events**: `change`, `inView`, a state with `hold: false`, manual plays and `animateStyle`. Among them, the last
    started holds the channel.
 9. **presence**: an enter or an exit.
+
+A trigger defined with `defineTrigger` takes the level of its contract (added 2026-11-30; the step spec, §3.2): a
+state at level 4, among the app states and after them in the order of attachment; an event at level 8; a driver at
+level 3.
 
 How a claim starts and ends:
 
@@ -619,21 +641,36 @@ drop zones and no move between lists: the docs say so.
 - Every play is a WAAPI animation made by one function from `StyleKeyframe`s: an event runs it on the document timeline,
   a driver on a scroll timeline or paused and sought, a state as a play from the current values. `playMotion` and
   `animateStyle` already both end in `element.animate` [Doc: `providers/waapi.ts`, `animate.ts`].
+  **One animation per timing group** (added 2026-11-30; the step spec, §3.4 and §7.2, cases O8 and X4): the
+  properties of a play that share a timing are one WAAPI animation, so `rise` is two, its opacity and its
+  `translate`.
 - **Providers.** `MotionRequest.keyframes` becomes `StyleKeyframe[]`. The `css` provider (experimental, two frames,
-  five fields [Doc: review 9]) cannot carry the open keyframe. What happens to it and to the `animejs` provider, and
-  what `CLAUDE.md` should say about anime.js, is question 3 (§8). The model does not depend on the answer.
-- **The spring of held states** is the maintainer's decision at the end of step 3/8, on a test he watches (§8). Until
-  then a state uses the existing path: the spring as a `linear()` easing, which restarts at zero velocity when
-  interrupted [Doc: review 9, B3]. The registry of §3.5 is written so that the tween of a state is one replaceable
-  function.
+  five fields [Doc: review 9]) cannot carry the open keyframe. **Decided on 2026-11-29, recorded 2026-11-30** (§8,
+  question 3; the step spec, §11): WAAPI plays motions; anime.js stays only for the SVG morph and the easings it
+  provides, and the `animejs` provider stays; the `css` provider is removed (`5f560567`). `CLAUDE.md`
+  says so.
+- **The spring of held states keeps its velocity** (the maintainer's choice at gate 2/3, 2026-11-29; recorded
+  2026-11-30; the step spec, §9.2, "After gate 2/3"). The tween of a state is one replaceable function
+  (`setStateTween`; `null` opts out), and the one that ships, in the `states` entry, is a spring sampled into the
+  keyframes of one WAAPI animation, for every component of `translate`, `scale`, `rotate` and `opacity`, started
+  with the velocity of the transition it interrupts. It declines a curve timing, any other property, and a return to
+  a live rest of `rotate` or `opacity` (the engines disagree on their addition); the registry then plays its own
+  path, the spring as a `linear()` easing, from rest velocity. The layout flight uses the same sampler
+  (`spring-samples.ts`): 60 × clamp(scale, 4, 8) keyframes per second of the spring's own time. A flight that
+  starts during a state's transition takes its velocity.
 - **The manifest.** At the end of step 5/8 (§7.7), its closed lists go (`verbs`, `visualFields`, `deferredVisualFields`, the options and reduced
   values per verb, the defaults per verb). It then becomes version 2 and publishes what is still a fact: the tokens, the
   shorthands, `SPATIAL_PROPERTIES`, the built-in triggers with their contract, options and default reduced form, the
   reduced forms, the presets, the entries and their exports. Validation in development is structural: known keys of a
   spec, at least one keyframe, a timing of a known form, a trigger that exists.
-- **Weight.** The core ceiling stays 25 kB (21.2 measured [Doc: plan]) until step 3/8 measures the slice. Rule: the
-  registry and `presence`, `change` and `inView` are in the core; `hover`, `focus` and `press` load on first use as
-  `scroll` and `loop` do today (`feature-loader.ts`); no ceiling is raised without a measure in the step's report.
+- **Weight** (replaced 2026-11-30; the maintainer's decision of 2026-11-29; the step spec, §6.6). The weight is
+  measured and reported, never a limit: no ceiling, and nothing is designed, moved or dropped for a figure. Every
+  entry is measured into the committed `size-report.json`; a change of weight is explained, and the step's report
+  compares the same uses with other libraries
+  (`docs/superpowers/reports/2026-11-29-motion-weight-comparison.md`). An entry is lazy only where that serves the
+  user: `states` (`hover`, `press`), `drivers` (`scroll`) and `attributes` (the HTML reading) load on use. The
+  registry, the player and the presence trigger are the `engine` entry, lazy while the old model exists and loaded
+  with the main entry from the end of step 5/8.
 
 ### 3.10 The guards that stay
 
@@ -648,7 +685,7 @@ drop zones and no move between lists: the docs say so.
 | Development checks, and a component's reservation                                 | `__MOTION_CHECKS__`, `checkSources`, `reserveMotion` (by channel).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Loading on demand                                                                 | `feature-loader.ts`, extended to the state triggers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `--udx-motion-scale`                                                              | §3.1.2: durations and delays.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `inspect()` and `revert()`                                                        | They list the bindings per trigger and the claims per channel.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `inspect()` and `revert()`                                                        | They list the bindings per trigger and the claims per channel. Amended 2026-11-30 (the step spec, §3.3): `inspect` lists every attachment that is made, with `bound: false` and its trigger names for one the engine has not bound yet.                                                                                                                                                                                                                                                                                                              |
 | `--udx-motion: none`                                                              | The switch that turns every trigger of an element off (its reduced form). It no longer names a motion (§5.6).                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ### 3.11 Removals
@@ -725,8 +762,10 @@ interface AttachOptions {
 }
 
 interface Attachment {
-  /** Give the element new values: what changed is attached again, the rest is kept. */
+  /** The whole description: a changed trigger is attached again, a missing one is detached; present is kept. */
   update(what: Attached): void;
+  /** Show or hide the element; resolves when the entry or the exit has ended. Never rejects. */
+  setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
   /** Play a motion now (manual), or replay the motion of a trigger ('change', 'inView'). */
   play(what: MotionSource | { trigger: string }): MotionHandle;
   binding(trigger: string): Binding | undefined;
@@ -742,6 +781,13 @@ animateStyle(element, keyframes | MotionSource, options?): MotionHandle;   // si
 - An inline spec is known by its content, not its identity: `update` with a spec of equal content attaches nothing
   again (§3.1 for how, without a cache). Kept from the syntax spec.
 - A name that is not defined yet waits for its definition, without touching the element, as `motionWhenDefined` does.
+- Amended 2026-11-30 (the step spec, §1.2, deviation 2, and §3.3):
+  - `setPresent` is added: an adapter needs the promise to keep a leaving element rendered.
+  - `update` takes the whole description of the attachment's triggers; a trigger key that is missing is detached,
+    and `present` is the one field kept when it is absent.
+  - An element may carry several attachments, one per caller; a trigger name is held once per element, by its first
+    holder.
+  - `binding(trigger)` is undefined until that trigger is bound; there is no pending binding.
 - `MotionRegistry` stays for autocompletion, with `true` as its values: a motion has no kind to type.
 - **What stays as it is**: `connectMotion` (the HTML scanner, with the attributes of §5.5), `inspect` and `revert`,
   `defineValue` and `value`, `defineSequence` and `sequence`, `defineGesture` and `gesture`, `defineShared`,
@@ -758,20 +804,20 @@ animateStyle(element, keyframes | MotionSource, options?): MotionHandle;   // si
 `docs/superpowers/specs/2026-11-28-framework-urls-and-motion-syntax-design.md`: its §2 (URLs) is independent of the model
 and may proceed. Its §3 (syntax) and §4 (home) are replaced by this section and §6.
 
-| From its §3                                                                                                                                                                                                                                                            | Fate                                                                                                                                                                                                                                                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One prop per trigger, taking a name, a reference or an inline spec (the maintainer's decision)                                                                                                                                                                         | Kept. The props are the triggers of §3.3 instead of the six kinds.                                                                                                                                                                                                |
-| `as` stays; no `Motion.article`, no `create()`                                                                                                                                                                                                                         | Kept.                                                                                                                                                                                                                                                             |
-| Each adapter has its own natural syntax; React is not copied                                                                                                                                                                                                           | Kept.                                                                                                                                                                                                                                                             |
-| No own prop of `<Motion>` collides with a native attribute; hence `looping` and `sequenceStep`                                                                                                                                                                         | Kept. None of the new props is a native attribute name.                                                                                                                                                                                                           |
-| An inline spec is known by its content                                                                                                                                                                                                                                 | Kept.                                                                                                                                                                                                                                                             |
-| `useMotion(options)` with one object; Angular one directive; Svelte one attachment with the sources first and a getter second                                                                                                                                          | Kept.                                                                                                                                                                                                                                                             |
-| The space-separated list removed from the three adapters                                                                                                                                                                                                               | Kept, and now removed from HTML too.                                                                                                                                                                                                                              |
-| Typing per kind: `MotionVerb`, `MotionSpecOf`, `MotionOf<V>`, `MotionNameOf`, the registry valued by verb, `MotionSources`, `listMotionSources`, `ExpectedSource`, `MotionPlaces`, `SOURCE_VERBS`, `reportWrongKind`, the language-service check of the strict variant | **Dropped.** Any motion fits any trigger: there is no wrong kind to refuse. This removes tasks of the paused plan rather than moving them.                                                                                                                        |
-| `reveal` exclusive with `scrub`                                                                                                                                                                                                                                        | Dropped: `inView` and `scroll` are two triggers; they meet only per property (§3.5).                                                                                                                                                                              |
-| `state` "unchanged; plays emphasis, else layout, else reveal, else the loop"                                                                                                                                                                                           | Dropped (§2.4, row 11).                                                                                                                                                                                                                                           |
-| "HTML is unchanged" (`data-motion` keeps its list)                                                                                                                                                                                                                     | **Reversed**: §5.5. This was a decision of the maintainer (2026-11-28, and "the `data-motion` attribute is a name" on 2026-11-04); it follows from the validated model, since a name no longer carries its trigger, but it is his writing to see: §8, question 1. |
-| Prop names `emphasis`, `reveal`, `scrub`                                                                                                                                                                                                                               | Become `change`, `inView`, `scroll` [decided]: a trigger is named by its "when", and these are Motion's words too (`whileInView`, `useScroll`). `loop` stays named by its effect, and is `looping` in React only.                                                 |
+| From its §3                                                                                                                                                                                                                                                            | Fate                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One prop per trigger, taking a name, a reference or an inline spec (the maintainer's decision)                                                                                                                                                                         | Kept. The props are the triggers of §3.3 instead of the six kinds.                                                                                                                                                                                                                                                          |
+| `as` stays; no `Motion.article`, no `create()`                                                                                                                                                                                                                         | Kept.                                                                                                                                                                                                                                                                                                                       |
+| Each adapter has its own natural syntax; React is not copied                                                                                                                                                                                                           | Kept.                                                                                                                                                                                                                                                                                                                       |
+| No own prop of `<Motion>` collides with a native attribute; hence `looping` and `sequenceStep`                                                                                                                                                                         | Kept. None of the new props is a native attribute name.                                                                                                                                                                                                                                                                     |
+| An inline spec is known by its content                                                                                                                                                                                                                                 | Kept.                                                                                                                                                                                                                                                                                                                       |
+| `useMotion(options)` with one object; Angular one directive; Svelte one attachment with the sources first and a getter second                                                                                                                                          | Kept.                                                                                                                                                                                                                                                                                                                       |
+| The space-separated list removed from the three adapters                                                                                                                                                                                                               | Kept, and now removed from HTML too.                                                                                                                                                                                                                                                                                        |
+| Typing per kind: `MotionVerb`, `MotionSpecOf`, `MotionOf<V>`, `MotionNameOf`, the registry valued by verb, `MotionSources`, `listMotionSources`, `ExpectedSource`, `MotionPlaces`, `SOURCE_VERBS`, `reportWrongKind`, the language-service check of the strict variant | **Dropped.** Any motion fits any trigger: there is no wrong kind to refuse. This removes tasks of the paused plan rather than moving them.                                                                                                                                                                                  |
+| `reveal` exclusive with `scrub`                                                                                                                                                                                                                                        | Dropped: `inView` and `scroll` are two triggers; they meet only per property (§3.5).                                                                                                                                                                                                                                        |
+| `state` "unchanged; plays emphasis, else layout, else reveal, else the loop"                                                                                                                                                                                           | Dropped (§2.4, row 11).                                                                                                                                                                                                                                                                                                     |
+| "HTML is unchanged" (`data-motion` keeps its list)                                                                                                                                                                                                                     | **Reversed**: §5.5. This was a decision of the maintainer (2026-11-28, and "the `data-motion` attribute is a name" on 2026-11-04); it follows from the validated model, since a name no longer carries its trigger, but it is his writing to see: §8, question 1. **Approved on 2026-11-29** (the step spec, §11 and §9.3). |
+| Prop names `emphasis`, `reveal`, `scrub`                                                                                                                                                                                                                               | Become `change`, `inView`, `scroll` [decided]: a trigger is named by its "when", and these are Motion's words too (`whileInView`, `useScroll`). `loop` stays named by its effect, and is `looping` in React only.                                                                                                           |
 
 ### 5.2 React
 
@@ -862,7 +908,8 @@ and may proceed. Its §3 (syntax) and §4 (home) are replaced by this section an
 
 ### 5.5 HTML
 
-**This reverses "HTML `data-motion` unchanged"** (§5.1; §8, question 1). One attribute per trigger, whose value is a
+**This reverses "HTML `data-motion` unchanged"** (§5.1; §8, question 1), **with the maintainer's approval of
+2026-11-29** (the step spec, §11 and §9.3). One attribute per trigger, whose value is a
 motion name; one attribute per option, named after its trigger [Design: separate attributes rather than a composed
 value, so that each is read, observed and searched alone].
 
@@ -1125,6 +1172,12 @@ Per breakpoint page. `state-group.ts` is untouched.
   scroll driver's module is preloaded when the scanner or an adapter sees a `scroll` trigger in the first HTML
   [Test: the jump, and the cost of the preload].
 - Not in the slice of step 3/8, except the Svelte default and the browser confirmation of the two gaps.
+- **Until the end of step 5/8, an attach made before the engine has landed plays no entry** (added 2026-11-30;
+  approved by the maintainer; the step spec, §3.7 and §6.6 (b)): it binds when the engine lands, as content painted
+  before it was attached, whatever `enterOnAttach` says. A page that must not wait imports
+  `@udixio/motion/engine`. The wait goes when the engine loads with the main entry (§3.9).
+- **A presence that an `update` adds plays no entry** (added 2026-11-30; the step spec, §3.7): `enterOnAttach` is
+  about the attach only.
 
 ### 7.7 The old and the new, from step 3/8 to the end of step 5/8
 
@@ -1139,8 +1192,8 @@ work, and a docs page must never be without a writing in one framework. The brid
   refused by an old entry point, with a message that names the new one.
 - **The keyframe type widens in place**: a legacy keyframe (numbers on the nine fields) is a valid `StyleKeyframe`, so
   the old definitions and presets are read by the new reader from step 3/8.
-- **Presets**: the thirteen of today keep their names and verbs until the end of step 5/8. `grow`, `trace`, `dip` and
-  `spin` are added at step 3/8; `fade`, `rise`, `shake`, `parallax`, `breathe` and `blink` keep one definition, usable
+- **Presets**: the thirteen of today keep their names and verbs until the end of step 5/8. `grow` and `dip` are
+  added at step 3/8, `trace` at step 4/8 and `spin` at step 5/8 (amended 2026-11-30, §2.5); `fade`, `rise`, `shake`, `parallax`, `breathe` and `blink` keep one definition, usable
   by both sides.
 - **React between the two steps**: the props of the slice are added to `<Motion>`; `name` stays for everything the
   slice does not cover (emphasis, reveal, loop, layout), so no page loses its React writing. An element may carry both;
@@ -1148,9 +1201,17 @@ work, and a docs page must never be without a writing in one framework. The brid
 - **HTML between the two steps**: the scanner reads the new attributes of the slice and `data-motion`.
 - **One element, both sides**: a legacy binding claims its channels in the registry at the level of its new equivalent
   (an `appear` at level 9, an `emphasize` and a `reveal` at level 8, a `scrub` and a `loop` at level 3), so the
-  arbitration is one from step 3/8. The old "one motion per kind" check stays for legacy bindings only.
+  arbitration is one from step 3/8. The old "one motion per kind" check stays for legacy bindings only. Amended
+  2026-11-30 (the step spec, §5.1, §5.2 and §6.6 (c)): the claim is on whole properties; the core keeps it from the
+  start of the play, and the registry takes it when the engine lands, so a legacy play that started before the engine
+  is claimed too. A legacy end keeps `restingFields` and records no kept frame. A trigger given both ways is the
+  new one, and the legacy binding of that kind is refused.
 - **The mark**: `data-motion-phase` is written from step 3/8; `data-motion-presence` keeps being written with its old
   values beside it until the end of step 5/8, since HTML authors and the Angular server render still read it.
+  Amended 2026-11-30 (the step spec, §1.2, deviation 3, and §3.6): only a legacy presence writes the old values, and
+  it writes `data-motion-phase` too. The new presence never writes `data-motion-presence`, which is the author's
+  attribute now; `entering`, `present` and `exiting` are reserved motion names, and one reader,
+  `presencePhaseOf`, reads either mark.
 - **Parity** (`CLAUDE.md`: a change keeps the three adapters in parity): between the two steps the three adapters are
   in parity on the old writing, which stays complete; React and HTML are ahead on the slice only, and the docs of the
   slice say "React and HTML for now" on the pages concerned.
@@ -1161,7 +1222,10 @@ work, and a docs page must never be without a writing in one framework. The brid
   4/8) and leaves the type with the other verbs. This is the one place where this spec reads the plan's "then the
   removal of `disappear`" narrowly.
 
-**Questions the step 3/8 spec must settle** (review 11; they are in the scope of its slice, not of this model):
+**Questions the step 3/8 spec must settle** (review 11; they are in the scope of its slice, not of this model).
+Settled (2026-11-30): C1 in its §4 (a property is animated whole, and split per axis at step 4/8 through registered
+custom properties), C3 in its §5 (above, "One element, both sides"; the amplitude of the old path in its §5.3), C4
+in its §6.6 (no ceiling: §3.9).
 
 1. **C1, the mechanism of a channel.** Two WAAPI animations on the same `translate` do not combine per axis, and
    `frameToKeyframe` writes `translate` whole (`${x ?? 0}px ${y ?? 0}px`) [Doc: `providers/waapi.ts`]. "Per channel"
@@ -1195,8 +1259,7 @@ The rule of §3.1.2 (durations and delays, never distances) against today [Doc: 
 | The README: "Document motion scale", the Loop section, the Switch and Slider notes                                                                            | Describe distances and durations                        | Describe durations and delays.                                                                                                                                 |
 | About twenty test files set the scale (22 by grep across `packages`; the review counts 19: motion 8, tailwind 6, ui-react 2, core, angular and svelte 1 each) |                                                         | Those that assert a scaled distance change; those that set the scale to slow or stop a motion do not. Each is read at step 3/8 or 4/8, with the code it tests. |
 
-If the maintainer prefers the scale as an amplitude (§8, question 2), the table inverts: the six CSS transitions and the
-README pattern are what migrates, and the open keyframes stay unscaled outside the shorthands.
+The maintainer approved this rule on 2026-11-29 (§8, question 2): the amplitude alternative is closed.
 
 ---
 
@@ -1214,20 +1277,23 @@ showcase doivent être un simple tabs example ». The showcase is the Examples t
 ordinary import. Consequence for §6.2: **the Recipes section and the Presets page are provisional in the menu**. They
 stay at the regrouping, because the tabs do not exist yet, and move into the Examples tabs at step 8/8.
 
-What is left for him:
+What is left for him (questions 1 to 3 were answered at step 3/8; recorded 2026-11-30, under each):
 
 1. **The HTML writing** (§5.5). It reverses his decision "HTML `data-motion` unchanged": one attribute per trigger
    (`data-motion-presence="rise"`, `data-motion-hover="lift"`) replaces the list `data-motion="rise reflow"`. It follows
    from the model he validated (a name no longer says when it plays), and it is recommended; but it is a writing his
-   users type, and he has not seen it.
+   users type, and he has not seen it. **Answered on 2026-11-29: approved** (the step spec, §11).
 2. **What a scale between 0 and 1 is for** (§3.1.2, §7.8). Decided by delegation: a faster motion, never a smaller one.
    If he wants `--udx-motion-scale` as a setting of amplitude, it is the other rule. This is the one point of the
-   revision worth showing him: the same entry at a scale of 0.5 under each rule.
+   revision worth showing him: the same entry at a scale of 0.5 under each rule. **Answered on 2026-11-29: durations
+   and delays, never distances** (the step spec, §11).
 3. **The engine**, at the end of step 3/8, on a test he watches: the spring of held states (WAAPI's `linear()` easing,
    which restarts at zero velocity when a hover is left half-way, or the JavaScript spring of the gestures, which keeps
    the velocity; Motion keeps it [Doc: plan]), and with it what `CLAUDE.md` says of anime.js and the fate of the `css`
    and `animejs` providers. Recommended for the latter: WAAPI plays motions, anime.js serves the SVG morph and the
-   easings; the experimental `css` provider, which cannot carry an open keyframe, goes.
+   easings; the experimental `css` provider, which cannot carry an open keyframe, goes. **Answered at gate 2/3
+   (2026-11-29)**: held states keep their velocity, on WAAPI (§3.9); the recommendation on the engine is taken as
+   written.
 4. **The final package of `swipe` and `reorder`**, at the end of step 7/8.
 
 ## 9. Decisions of this spec, in one list
@@ -1257,6 +1323,32 @@ What is left for him:
 - Syntax: one prop, input, key or attribute per trigger; `--udx-motion-<trigger>` per breakpoint; the mark is
   `data-motion-phase` (`enter`, `rest`, `exit`); the typing per kind of the syntax spec is dropped.
 - Home in six blocks and a ten-section menu, with today's pages; two pages go, two are split out, none merges.
+
+### 9.1 Changed by step 3/8
+
+Recorded on 2026-11-30. The reasons are in the step spec, at the section named.
+
+| Decision                         | Change                                                                                                               | Here             | The step spec           |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------- | ----------------------- |
+| The HTML writing                 | Approved by the maintainer: one attribute per trigger.                                                               | §5.1, §5.5, §8   | §11, §9.3               |
+| The scale                        | Approved: durations and delays, never distances; 0 is the reduced form; no upper bound.                              | §3.1.2, §7.8, §8 | §11, §9.4               |
+| The spring of held states        | A sampled spring on WAAPI that keeps its velocity, in the `states` entry; one sampler shared with the layout.        | §3.9, §8         | §9.2, "After gate 2/3"  |
+| The engine                       | WAAPI plays motions; anime.js for the SVG morph and the easings; the `css` provider removed.                         | §3.9, §8         | §11                     |
+| Weight                           | Measured and reported, never a limit; the engine is lazy until the end of step 5/8.                                  | §3.9             | §6.6                    |
+| An attach before the engine      | Plays no entry, until the end of step 5/8.                                                                           | §7.6             | §3.7, §6.6 (b)          |
+| `trace` and `spin`               | Arrive at steps 4/8 and 5/8, not 3/8.                                                                                | §2.5, §7.7       | §1.2, deviation 1       |
+| `Attachment`                     | Gains `setPresent`; `update` takes the whole description; several attachments per element; no pending binding.       | §4               | §1.2, deviation 2; §3.3 |
+| The old mark                     | Written by a legacy presence only, which writes `data-motion-phase` too; its three values are reserved motion names. | §7.7             | §1.2, deviation 3; §3.6 |
+| The split per axis               | Built at step 4/8; until then a claim holds the whole property.                                                      | §3.5             | §1.2, deviation 6; §4.2 |
+| The legacy bridge                | The core keeps a legacy claim and the registry takes it when the engine lands; no kept frame at a legacy end.        | §7.7             | §5.1, §5.2              |
+| `inspect`                        | Lists the attachments the engine has not bound.                                                                      | §3.10            | §3.3                    |
+| One animation per timing group   | Said of the player.                                                                                                  | §3.9             | §3.4, §7.2              |
+| The driver contract and `scroll` | `DriverTrigger.range`; the ranges depend on the track.                                                               | §3.2, §3.3       | §3.2                    |
+| `press`                          | Takes `{ keyboard }`.                                                                                                | §3.3             | §3.2                    |
+| The level of a defined trigger   | Its contract's: state 4, event 8, driver 3.                                                                          | §3.5             | §3.2                    |
+
+Deviations 4 and 5 of the step spec's §1.2 change nothing here: §3.1.2 already drops the upper bound of the scale, and
+§3.5 already says that a kept frame survives a `release`.
 
 ## 10. What revision 2 changed (review 10), then review 11
 
