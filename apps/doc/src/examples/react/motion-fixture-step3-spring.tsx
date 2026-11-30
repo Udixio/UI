@@ -110,10 +110,14 @@ const CANDIDATES: readonly {
   },
 ];
 
-/** A card's scale at one animation frame, `ms` on the frames' clock. */
+/**
+ * A card's scale at one animation frame, `ms` on the frames' clock, and whether one of its animations was still pending there: a
+ * pending animation has no start time yet, so the scale read is its first keyframe's, not the one its spring has reached.
+ */
 interface Sample {
   readonly ms: number;
   readonly scale: number;
+  readonly pending: boolean;
 }
 
 /** What a card reads from its frames around the interruption. "Kept" is undefined where the reference does not move. */
@@ -159,6 +163,8 @@ interface Run {
   interruption: Interruption | undefined;
   endAt: number | undefined;
   readings: (Readings | undefined)[] | undefined;
+  /** Whether a card started late in the frames its readings use: its figures would be wrong, so none is shown. */
+  late: boolean;
   done: boolean;
 }
 
@@ -196,6 +202,29 @@ function scaleOf(card: HTMLElement | null): number {
   if (card === null) return REST;
   const value = getComputedStyle(card).scale;
   return value === 'none' ? REST : Number.parseFloat(value);
+}
+
+/** A card's sample of the frame at `ms`. */
+function sampleOf(card: HTMLElement | null, ms: number): Sample {
+  return {
+    ms,
+    scale: scaleOf(card),
+    pending:
+      card?.getAnimations().some((animation) => animation.pending) ?? false,
+  };
+}
+
+/**
+ * Whether a card started late in the frames the readings use, from the first frame of the run to the one after the interruption: one
+ * of its animations was still pending (the browser had not started it yet, as when frames are not committed in time), or it had not
+ * left rest on the first frame.
+ */
+function isLate(run: Run, index: number): boolean {
+  return run.samples.some(
+    (samples) =>
+      samples[1]?.scale === REST ||
+      samples.slice(1, index + 2).some((sample) => sample.pending),
+  );
 }
 
 /** The time of the document's timeline: the clock of the animations, in the frame that runs now. */
@@ -360,7 +389,7 @@ export function MotionFixtureStep3Spring() {
     const ms = timelineNow();
     const interval = ms - run.samples[0][run.samples[0].length - 1].ms;
     run.samples.forEach((samples, index) => {
-      samples.push({ ms, scale: scaleOf(cards.current[index] ?? null) });
+      samples.push(sampleOf(cards.current[index] ?? null, ms));
     });
     if (
       run.samples[0].length === 2 &&
@@ -397,6 +426,7 @@ export function MotionFixtureStep3Spring() {
       run.readings === undefined &&
       run.samples[0].length > run.interruption.index + 1
     ) {
+      run.late = isLate(run, run.interruption.index);
       run.readings = readingsOf(run);
     }
     if (run.endAt !== undefined && ms >= run.endAt) finish(run);
@@ -415,10 +445,13 @@ export function MotionFixtureStep3Spring() {
       speed,
       origin,
       ...plan,
-      samples: CANDIDATES.map(() => [{ ms: origin, scale: REST }]),
+      samples: CANDIDATES.map(() => [
+        { ms: origin, scale: REST, pending: false },
+      ]),
       interruption: undefined,
       endAt: undefined,
       readings: undefined,
+      late: false,
       done: false,
     };
     runRef.current = run;
@@ -543,7 +576,7 @@ export function MotionFixtureStep3Spring() {
       </div>
       <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-4">
         {CANDIDATES.map((candidate, index) => {
-          const readings = run?.readings?.[index];
+          const readings = run?.late ? undefined : run?.readings?.[index];
           return (
             <div
               key={candidate.id}
@@ -627,6 +660,12 @@ export function MotionFixtureStep3Spring() {
       </div>
       {!reduced && (
         <div className="flex flex-col gap-1 text-body-small text-on-surface-variant">
+          {run?.late && (
+            <p>
+              The browser started an animation late in this run, so it was not
+              measured: run it again.
+            </p>
+          )}
           {rate !== undefined && rate < SMOOTH_FPS && (
             <p>
               Frames were irregular in this run ({Math.round(rate)} per second):
