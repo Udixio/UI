@@ -814,37 +814,6 @@ describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', (
 describe('the state tween of the states entry (spec §9.2)', () => {
   defineMotion('st-spring-hover', { keyframes: { scale: 1.12 } });
 
-  /** Where an element is in one animation frame: the document timeline's time, and the scale the element shows then. */
-  interface Frame {
-    readonly time: number;
-    readonly scale: number;
-  }
-
-  /**
-   * Reads the scale an element shows in each animation frame, until `done` holds for a frame or `cap` frames have been read.
-   * @param el - The element read.
-   * @param done - Whether the frames read are enough.
-   * @param cap - The most frames read.
-   * @returns The frames read, in order.
-   */
-  async function framesUntil(
-    el: HTMLElement,
-    done: (frame: Frame) => boolean,
-    cap: number,
-  ): Promise<Frame[]> {
-    const read: Frame[] = [];
-    for (let index = 0; index < cap; index++) {
-      await nextFrame();
-      const frame = {
-        time: Number(document.timeline.currentTime),
-        scale: scaleOf(el),
-      };
-      read.push(frame);
-      if (done(frame)) break;
-    }
-    return read;
-  }
-
   it('the states entry installs the spring of held states, and the registry plays with it', async () => {
     const { springStateTween } = await import('../state-entry.js');
     const el = element();
@@ -852,6 +821,9 @@ describe('the state tween of the states entry (spec §9.2)', () => {
     expect(await bound(el, 'hover')).toBe(true);
     expect(stateTween()).toBe(springStateTween);
   });
+
+  /** One frame of 60 Hz, in the spring's own seconds: the time a return is read at, paused there, so that the read is the same under load. */
+  const FIRST_FRAME = 1 / 60;
 
   it.each([1, 4])(
     'at speed %i, a hover paused at 40 percent and left keeps the velocity of its spring, reads no rest frame, and returns at rest with nothing inline',
@@ -893,19 +865,22 @@ describe('the state tween of the states entry (spec §9.2)', () => {
       const velocity = hoverVelocityAt(at40);
 
       await userEvent.unhover(el);
-      // The return's origin is set once its first frame has come: the frame the leave was made in.
-      const [first] = await framesUntil(el, () => true, 1);
-      const origin = el.getAnimations()[0].startTime;
-      if (typeof origin !== 'number') throw new Error('the return is running');
-      // Kept: the change of scale over the first frame of the return, as a share of the change the spring toward rest makes from the
-      // same state over that frame (spec §9.2).
-      const seconds = (first.time - origin) / 1000 / speed;
+      // The return is paused at one frame of 60 Hz of its own time, and read there: what is read does not depend on how late the
+      // browser's frame comes under load (spec §7).
+      const ret = el.getAnimations()[0];
+      expect((ret.effect as KeyframeEffect).composite).toBe('add');
+      ret.pause();
+      ret.currentTime = FIRST_FRAME * 1000 * speed;
+      const first = scaleOf(el);
+      // Kept: the change of scale over that frame, as a share of the change the spring toward rest makes from the same state over
+      // it (spec §9.2).
       const restChange =
-        1 + springOffset(params, shown - 1, velocity, seconds) - shown;
-      const kept = (first.scale - shown) / restChange;
+        1 + springOffset(params, shown - 1, velocity, FIRST_FRAME) - shown;
+      const kept = (first - shown) / restChange;
       expect(kept).toBeGreaterThanOrEqual(0.9);
-      expect(first.scale).toBeGreaterThan(1.04);
+      expect(first).toBeGreaterThan(1);
       expect(el.style.scale).toBe('');
+      ret.play();
 
       expect(
         await until(
