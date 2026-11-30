@@ -85,28 +85,28 @@ const CANDIDATES: readonly {
   name: string;
   cost: string;
   tween: StateTween | undefined;
-  recommended: boolean;
+  shipped: boolean;
 }[] = [
   {
     id: 'A',
     name: 'A · linear() easing',
     cost: 'What ships. Restarts at zero velocity.',
     tween: undefined,
-    recommended: false,
+    shipped: false,
   },
   {
     id: 'B',
     name: 'B · JavaScript spring',
     cost: 'Keeps its velocity. One frame loop per moving state.',
     tween: jsSpringTween,
-    recommended: false,
+    shipped: false,
   },
   {
     id: 'C',
     name: 'C · sampled spring',
     cost: 'Keeps its velocity. Still a WAAPI animation.',
     tween: sampledSpringTween,
-    recommended: true,
+    shipped: true,
   },
 ];
 
@@ -552,9 +552,9 @@ export function MotionFixtureStep3Spring() {
             >
               <div className="flex flex-col">
                 <div className="flex h-8 items-center">
-                  {candidate.recommended && (
+                  {candidate.shipped && (
                     <p className="rounded-full bg-surface-container-highest px-3 py-1 text-label-medium text-on-surface-variant">
-                      Recommended
+                      Shipped
                     </p>
                   )}
                 </div>
@@ -641,13 +641,12 @@ export function MotionFixtureStep3Spring() {
       )}
       <div className="flex flex-col gap-2 text-body-medium text-on-surface">
         <p>
-          C keeps the velocity and stays a WAAPI animation; its sampler already
-          exists for the layout. If it is chosen, it ships with the states, not
-          in the core.
+          C ships in the states entry, as springStateTween, installed by
+          default: it keeps the velocity and stays a WAAPI animation.
         </p>
         <p>
-          The same answer settles which engine plays motions: WAAPI, with
-          anime.js kept for the SVG morph and the easings.
+          WAAPI plays the motions, with anime.js kept for the SVG morph and the
+          easings.
         </p>
       </div>
     </div>

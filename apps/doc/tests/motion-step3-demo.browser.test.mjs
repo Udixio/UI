@@ -572,14 +572,14 @@ for (const name of browsers) {
       }
       assert.equal(
         await section
-          .locator('[data-candidate="C"]', { hasText: 'Recommended' })
+          .locator('[data-candidate="C"]', { hasText: 'Shipped' })
           .count(),
         1,
-        'C is recommended',
+        'C is shipped',
       );
       assert.equal(
         await section
-          .locator('[data-candidate="A"]', { hasText: 'Recommended' })
+          .locator('[data-candidate="A"]', { hasText: 'Shipped' })
           .count(),
         0,
         'A is not',

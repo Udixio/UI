@@ -1,7 +1,7 @@
 ---
 /**
  * The head of a section of the step 3/8 demo (spec §9.6): its position and label, its status in words, its question and one
- * sentence. The status is text, not a control; `open` marks the question still open.
+ * sentence. The status is text, not a control.
  */
 type Props = {
   id: string;
@@ -9,21 +9,17 @@ type Props = {
   total: number;
   label: string;
   status: string;
-  open?: boolean;
   heading: string;
   sentence: string;
 };
 
-const { id, position, total, label, status, open = false, heading, sentence } = Astro.props;
-const statusClass = open
-  ? 'bg-tertiary-container text-on-tertiary-container'
-  : 'bg-surface-container-highest text-on-surface-variant';
+const { id, position, total, label, status, heading, sentence } = Astro.props;
 ---
 
 <header class="flex flex-col gap-3">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <p class="text-label-large text-on-surface-variant">{position}/{total} · {label}</p>
-    <p class={`rounded-full px-3 py-1 text-label-medium ${statusClass}`}>{status}</p>
+    <p class="rounded-full bg-surface-container-highest px-3 py-1 text-label-medium text-on-surface-variant">{status}</p>
   </div>
   <h2 id={id} class="text-title-large text-on-surface">{heading}</h2>
   <p class="text-body-large text-on-surface-variant">{sentence}</p>
