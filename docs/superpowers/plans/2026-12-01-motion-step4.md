@@ -93,7 +93,8 @@ names; this plan does not repeat its rules, it fixes the files, names, signature
   brief, the report and the findings. Reviews: Sonnet, effort `high`, for the tasks marked "Review: Sonnet" (logic or an
   interface); the others are covered by the final review (Task 54/54). A design question found by anyone (architecture, a
   public interface, a mechanism, visual or motion direction, wording) goes back to the designer (Fable, effort `medium`)
-  through the orchestrator; difficult root-cause debugging goes to Opus, effort `medium`. `model` and `effort` are set
+  through the orchestrator; difficult root-cause debugging goes to Opus, effort `medium`, and so does the one research task of the plan, the budget
+  audit (Task 8/54; ruling 5). `model` and `effort` are set
   explicitly for every subagent.
 - **The spec changes only when a decision it records changes.** A fact of spec §4.5 that fails its expected reading is applied
   as its row says; only a registry `translate` that is not composited in whole mode goes back to the designer.
@@ -138,35 +139,36 @@ names; this plan does not repeat its rules, it fixes the files, names, signature
 
 ## Mismatches between the spec and the code, and gaps (2026-12-01)
 
-Each is resolved here only where the code leaves one reasonable choice; the others are questions (end of plan).
+Each is resolved here only where the code leaves one reasonable choice; the others were questions, ruled by the designer
+(end of plan).
 
-| #   | Spec says                                                                                                                 | Code or plan finds                                                                                                                                                                   | Plan                                                                                                                                             |
-| --- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| M1  | §2.1, R2: "the four specs of `triggers/`", "the seven browser specs".                                                     | `src/triggers/` holds five browser specs (`presence`, `scroll`, `scroll.cold`, `states`, `states-interruption`).                                                                     | R2 runs all eight, unedited.                                                                                                                     |
-| M2  | §6.3: six files of `apps/doc` call `animateStyle`, with three `motion-animate-player` examples.                           | Four examples (HTML too), plus `Collapsible.tsx`, `scenes/springs.ts`, `root/previews.ts`; several pages quote the call in prose.                                                    | Task 43/54 reads every file `grep -rl animateStyle apps/doc/src` finds.                                                                          |
-| M3  | §9 assigns O1 to O5 and O7 to group A, and K0 to group A.                                                                 | O6 (`animateStyle`) and K1 to K6 have no group. K2 needs the split, K5 the new `animateStyle`.                                                                                       | O6 with Task 23/54; K1 to K6 in Task 48/54, after groups C and D.                                                                                |
-| M4  | §9: `disappear` (§3.7) is group F; S5 (group D) expects `animateStyle` to refuse a `disappear` motion.                    | `UnreadMotion.reason: 'disappear'` must exist before group D.                                                                                                                        | The reader's reason and U7 move to Task 13/54 (group B, the reader). Group F keeps the entry points and the docs. Question 1.                    |
-| M5  | §9: in group B "(2) and (3) after (1); (4) after (1)".                                                                    | (3) and (4) both edit `keyframes.ts` and its spec; (2) and (4) both edit `timing-plan.ts`.                                                                                           | 11/54, then 12/54 ∥ 13/54, then 14/54 to 16/54 in series.                                                                                        |
-| M6  | §9: group D runs beside C and "touches `animate.ts`, `claim-bridge.ts` and `player.ts`'s measure, not `claims/`".         | §5.2 (a `null` or an `auto` size removes the kept frame of its channel) and §5.1 (`atOnce`) are stated for `animateStyle`; whether the registry already offers both was not re-read. | Task 22/54 reads it first. If a file of `claims/` must change, that step is **[shared]** and waits for Task 20/54. Question 2.                   |
-| M7  | §3.8: `parseOwnTransform`'s callers are `layout/measure.ts`, `layout/plan.ts` and `layout.ts`.                            | One caller, `layout/plan.ts` (line 57); `layout.ts` re-exports it.                                                                                                                   | Task 46/54 changes the one caller and the re-export.                                                                                             |
-| M8  | §8.1 is in group F, "beside C, D and E".                                                                                  | The API page, the manifest and the MCP copy are generated from exports that groups C and D add.                                                                                      | Hand-written facts in Task 47/54 (group F); the generated ones in Task 53/54 (group G).                                                          |
-| M9  | §7.2, D1: "the React suite".                                                                                              | React's Vitest runs on jsdom (no WAAPI): it can assert the rest and the report, not that nothing plays.                                                                              | D1 for React asserts on jsdom that the element is unwritten and reported once; the browser reading is `attach` and `connectMotion` (Task 45/54). |
-| M10 | §3.12, §10 question 3: the audit arrives at gate 1/2 "with a proposal per row"; the answer is to restore every behaviour. | The restorations cannot be sized before the audit exists.                                                                                                                            | Task 10/54 (gate 1/2) turns each row to restore into a task written on the template of this plan; Task 44/54 holds them.                         |
-| M11 | The step 3/8 plan kept a progress ledger in `.superpowers/sdd/2026-11-17-animation-docs/progress.md`.                     | That folder is not in the repository.                                                                                                                                                | "The ledger" below is the orchestrator's own progress file, wherever it keeps it; the figures that matter also go in the step's report.          |
+| #   | Spec says                                                                                                                 | Code or plan finds                                                                                                                                                                                                                                                                         | Plan                                                                                                                                                                                      |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1  | §2.1, R2: "the four specs of `triggers/`", "the seven browser specs".                                                     | `src/triggers/` holds five browser specs (`presence`, `scroll`, `scroll.cold`, `states`, `states-interruption`).                                                                                                                                                                           | R2 runs all eight, unedited.                                                                                                                                                              |
+| M2  | §6.3: six files of `apps/doc` call `animateStyle`, with three `motion-animate-player` examples.                           | Four examples (HTML too), plus `Collapsible.tsx`, `scenes/springs.ts`, `root/previews.ts`; several pages quote the call in prose.                                                                                                                                                          | Task 43/54 reads every file `grep -rl animateStyle apps/doc/src` finds.                                                                                                                   |
+| M3  | §9 assigns O1 to O5 and O7 to group A, and K0 to group A.                                                                 | O6 (`animateStyle`) and K1 to K6 have no group. K2 needs the split, K5 the new `animateStyle`.                                                                                                                                                                                             | O6 with Task 23/54; K1 to K6 in Task 48/54, after groups C and D.                                                                                                                         |
+| M4  | §9: `disappear` (§3.7) is group F; S5 (group D) expects `animateStyle` to refuse a `disappear` motion.                    | `UnreadMotion.reason: 'disappear'` must exist before group D.                                                                                                                                                                                                                              | The reader's reason and U7 move to Task 13/54 (group B, the reader). Group F keeps the entry points and the docs. Confirmed (ruling 1).                                                   |
+| M5  | §9: in group B "(2) and (3) after (1); (4) after (1)".                                                                    | (3) and (4) both edit `keyframes.ts` and its spec; (2) and (4) both edit `timing-plan.ts`.                                                                                                                                                                                                 | 11/54, then 12/54 ∥ 13/54, then 14/54 to 16/54 in series.                                                                                                                                 |
+| M6  | §9: group D runs beside C and "touches `animate.ts`, `claim-bridge.ts` and `player.ts`'s measure, not `claims/`".         | §5.2 (a `null` or an `auto` size removes the kept frame of its channel) and §5.1 (`atOnce`) are stated for `animateStyle`; the registry already offers both: `play` with `AT_ONCE_PLAN`, and the release of what a `null` clears (`endEventOn`, `coverEvent`). Only an `auto` size is new. | Ruling 2: no method is added and group D touches no file of `claims/`; `keyframes.ts` and `player.ts` carry `auto` (Task 22/54). Only if S4 shows otherwise, one step goes to Task 20/54. |
+| M7  | §3.8: `parseOwnTransform`'s callers are `layout/measure.ts`, `layout/plan.ts` and `layout.ts`.                            | Three calls in two files: `layout/plan.ts` (line 57) and `layout/measure.ts` (`ownOf`, line 10; `measureWith`, line 95); `layout.ts` only re-exports it.                                                                                                                                   | Task 46/54 changes the three calls; the re-export follows the signature.                                                                                                                  |
+| M8  | §8.1 is in group F, "beside C, D and E".                                                                                  | The API page, the manifest and the MCP copy are generated from exports that groups C and D add.                                                                                                                                                                                            | Hand-written facts in Task 47/54 (group F); the generated ones in Task 53/54 (group G).                                                                                                   |
+| M9  | §7.2, D1: "the React suite".                                                                                              | React's Vitest runs on jsdom (no WAAPI): it can assert the rest and the report, not that nothing plays.                                                                                                                                                                                    | D1 for React asserts on jsdom that the element is unwritten and reported once; the browser reading is `attach` and `connectMotion` (Task 45/54).                                          |
+| M10 | §3.12, §10 question 3: the audit arrives at gate 1/2 "with a proposal per row"; the answer is to restore every behaviour. | The restorations cannot be sized before the audit exists.                                                                                                                                                                                                                                  | Task 10/54 (gate 1/2) turns each row to restore into a task written on the template of this plan; Task 44/54 holds them.                                                                  |
+| M11 | The step 3/8 plan kept a progress ledger in `.superpowers/sdd/2026-11-17-animation-docs/progress.md`.                     | That folder is not in the repository.                                                                                                                                                                                                                                                      | "The ledger" below is the orchestrator's own progress file, wherever it keeps it; the figures that matter also go in the step's report.                                                   |
 
 ## Groups, gates and order
 
-| Group | Tasks                                                                                        | Runs                                        | Why not more parallel                                                                                                                  |
-| ----- | -------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| A     | [1/54 → 2/54] ∥ 3/54 ∥ 4/54 ∥ [5/54 → 6/54] ∥ 7/54 ∥ 8/54 ∥ 9/54                             | seven lanes                                 | 1 and 2 both write `claims*`. The others own new files, core's `press`, or no source. 3, 4, 6 and 7 run a browser file: two at a time. |
-| —     | **Gate 1/2**: Task 10/54                                                                     | orchestrator                                | The split is written on the facts; the motion's tests on the oracle.                                                                   |
-| B     | 11/54 → [12/54 ∥ 13/54] → 14/54 → 15/54 → 16/54                                              | one lane, two wide once                     | See M5. 15 and 16 both write `player.ts` and `motion-complete.browser.spec.ts`.                                                        |
-| C     | 17/54 (from gate 1/2, beside B) → 18/54 → 19/54 → 20/54 → 21/54 (18 after 14/54)             | serial                                      | Alone on `claims/`. 17 is a pure new module.                                                                                           |
-| D     | 22/54 → 23/54 → 24/54 (after 16/54), beside C                                                | serial                                      | All three write `animate.ts` or what it calls. A **[shared]** step of 22 may wait for 20 (M6).                                         |
-| E     | 25/54 to 42/54 in four batches, then 43/54 (after 24/54); the orchestrator's part of 43 last | two implementers at a time, any batch order | One controller and its spec are one task, on disjoint files; each runs a browser file, hence two at a time.                            |
-| F     | 44/54 ∥ 45/54 ∥ 46/54 ∥ 47/54 (after 13/54), beside C, D and E                               | four lanes                                  | Disjoint: what the audit names / `attach`, `connect` and React / the layout / hand-written docs.                                       |
-| G     | 48/54 ∥ 49/54 ∥ [50/54 → 51/54] ∥ 52/54 ∥ 53/54 (after C, E and F), then 54/54               | five lanes, then the orchestrator           | 50 and 51 share the examples' folders and `motion-examples.test.mjs`.                                                                  |
-| —     | **Gate 2/2**: Task 54/54, the maintainer looks at the fixture and at the eighteen components | orchestrator                                |                                                                                                                                        |
+| Group | Tasks                                                                                        | Runs                                        | Why not more parallel                                                                                                                                                    |
+| ----- | -------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A     | [1/54 → 2/54] ∥ 3/54 ∥ 4/54 ∥ [5/54 → 6/54] ∥ 7/54 ∥ 8/54 ∥ 9/54                             | seven lanes                                 | 1 and 2 both write `claims*`. The others own new files, core's `press`, or no source. 3, 4, 6 and 7 run a browser file: two at a time.                                   |
+| —     | **Gate 1/2**: Task 10/54                                                                     | orchestrator                                | The split is written on the facts; the motion's tests on the oracle.                                                                                                     |
+| B     | 11/54 → [12/54 ∥ 13/54] → 14/54 → 15/54 → 16/54                                              | one lane, two wide once                     | See M5. 15 and 16 both write `player.ts` and `motion-complete.browser.spec.ts`.                                                                                          |
+| C     | 17/54 (from gate 1/2, beside B) → 18/54 → 19/54 → 20/54 → 21/54 (18 after 14/54)             | serial                                      | Alone on `claims/`. 17 is a pure new module.                                                                                                                             |
+| D     | 22/54 → 23/54 → 24/54 (after 16/54), beside C                                                | serial                                      | All three write `animate.ts` or what it calls. No file of `claims/` (ruling 2); only its fallback step would wait for 20.                                                |
+| E     | 25/54 to 42/54 in four batches, then 43/54 (after 24/54); the orchestrator's part of 43 last | two implementers at a time, any batch order | One controller and its spec are one task, on disjoint files; each runs a browser file, hence two at a time.                                                              |
+| F     | 44/54 ∥ 45/54 ∥ 46/54 ∥ 47/54 (after 13/54), beside C, D and E                               | four lanes                                  | Disjoint: what the audit names / `attach`, `connect` and React / the layout / hand-written docs. The warning step of 46 writes `claims/` and waits for 21/54 (ruling 3). |
+| G     | 48/54 ∥ 49/54 ∥ [50/54 → 51/54] ∥ 52/54 ∥ 53/54 (after C, E and F), then 54/54               | five lanes, then the orchestrator           | 50 and 51 share the examples' folders and `motion-examples.test.mjs`.                                                                                                    |
+| —     | **Gate 2/2**: Task 54/54, the maintainer looks at the fixture and at the eighteen components | orchestrator                                |                                                                                                                                                                          |
 
 - Task reviews (Sonnet, effort `high`): 1, 2, 5 to 9, 11 to 24, one controller per batch of E (25, 33, 37, 41), 45, 46. The others are covered by the final review (Task 54/54).
 - **After each group the orchestrator** merges the group's branches, then runs, serially: the builds
@@ -279,7 +281,8 @@ Implementer: Haiku, effort `max`. Review: none (gate 1/2).
   - `export type CompositorMethod = 'trace' | 'layer-tree'`;
   - `export function recordCompositor(run: () => Promise<void>, method?: CompositorMethod): Promise<readonly CompositorReading[]>`;
   - `export function calibrate(): Promise<CompositorMethod | null>` (the two controls with each method in turn; `null` is "no reading");
-  - `export function layerCount(): Promise<number>`; `export function mainThreadAnimationFrames(ms: number): Promise<number>`.
+  - `export function layerCount(): Promise<number>`; `export function mainThreadAnimationFrames(ms: number): Promise<number>`;
+  - `export function frameTimes(ms: number): Promise<readonly number[]>` (the duration of each frame presented during `ms`, from the trace).
 - The spec's [Hyp] on `cdp()` and on the trace events is checked here first: read
   `node_modules/vitest/dist/browser*` and `@vitest/browser-playwright` (4.1.11) for `cdp`, and one recorded trace for the
   shape of the `Animation` events; write what was found in the file's header comment.
@@ -293,7 +296,9 @@ Implementer: Haiku, effort `max`. Review: none (gate 1/2).
 - [ ] **Step 4: Add F 1/5 and F 2/5**, DOM and WAAPI only: a whole `translate` animation then the same in split mode, built
       by hand in the test (registered properties and a filling bridge), each logged composited or not with its reason; one
       hundred elements each held by a zero-duration filling hold of `scale`, at rest for two seconds, `layerCount()` against
-      the same page without the holds. They record and assert nothing but K0.
+      the same page without the holds; then one other element animates for two seconds and `frameTimes()` is logged (the
+      median and the longest), for the page with the holds and, twice, for the page without them: the difference between
+      those two runs is the spread a regression is read against (ruling 6). They record and assert nothing but K0.
 - [ ] **Step 5: Run** in Chromium: K0 PASS, or "no reading" reported to the orchestrator with what both methods returned.
 - [ ] **Step 6: Commit** `test(motion): a compositor reader calibrated on two controls, and the two compositor facts`.
 
@@ -367,7 +372,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet (a public surface moves).
 
 ### Task 8/54: the budget audit (spec §3.12) — group A
 
-Implementer: Haiku, effort `max` (a reading task, no code). Review: Sonnet, on the rows that claim "nothing was given up".
+Implementer: Opus, effort `medium` (advanced research, read-only: ruling 5). Review: Sonnet, on the rows that claim "nothing was given up".
 
 **Files:**
 
@@ -411,7 +416,10 @@ Implementer: Haiku, effort `high`. Review: Sonnet (the figures are quoted to the
       to 7 name); R3.
 - [ ] **Step 3: The facts.** `engine-facts.browser.spec.ts` in the three engines, `compositor.browser.spec.ts` in Chromium.
       Build the table, fact by engine, from the logged lines; write, for each fact, what it decided, by its row of spec §4.5:
-      `BRIDGE`, `TRANSITION_REPORT`, `AXIS_LIVE_END`, the docs' sentence on split mode (F 1/5), the layer count (F 2/5). If
+      `BRIDGE`, `TRANSITION_REPORT`, `AXIS_LIVE_END`, the docs' sentence on split mode (F 1/5), the layer count and the frame times (F 2/5), page against page. **F 2/5 has no
+      threshold and a count that grows does not reopen the maintainer's yes** (ruling 6): it goes back, through the
+      designer, only if the holds cause a defect on screen or a frame-time difference larger than the spread between the
+      two runs without holds. If
       the reader reported "no reading", do S 8/10 once by hand with the procedure of the step 3/8 spec's §4.4. **A registry
       `translate` that is not composited in whole mode stops the plan** and goes to the designer with the reason.
 - [ ] **Step 4: The oracle.** `timing-oracle.browser.spec.ts` in the three engines; a failing case is written in the report
@@ -420,8 +428,8 @@ Implementer: Haiku, effort `high`. Review: Sonnet (the figures are quoted to the
       every entry and both pages, beside Motion's 34.3 kB and 28.1 kB. Not judged.
 - [ ] **Step 6: Write** the sections "Gate 1/2" of `docs/superpowers/reports/2026-12-01-motion-step4.md` and commit it
       (`docs(superpowers): gate 1/2 of motion step 4/8`).
-- [ ] **Step 7: The maintainer** (in French): the audit with its proposal per row, the first weights, the figure of F 2/5 if
-      the count grows with the holds, and the sentence that every page with an animated Udixio component will load the
+- [ ] **Step 7: The maintainer** (in French): the audit with its proposal per row, the first weights, the figures of F 2/5
+      page against page (for his information: ruling 6), and the sentence that every page with an animated Udixio component will load the
       registry. His answers of 2026-12-01 already apply (spec §10); **the work does not wait**. Each audit row to restore
       becomes a part of Task 44/54, written on the template of this plan (Files, Interfaces, failing test, run, implement,
       run, commit).
@@ -468,26 +476,31 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 
 **Files:**
 
-- Create: `packages/motion/src/spring-easing.ts`, `src/spring-easing.spec.ts`
+- Create: `packages/motion/src/spring-easing.ts`, `src/spring-easing.spec.ts`, `packages/motion/scripts/spring-settle.json`
 - Modify: `src/timing-plan.ts` (`resolveWaapiTiming` only) **[shared]**, `src/timing-routing.ts`, `src/timing-routing.spec.ts`,
   `src/state-tween.ts` and `src/spring-samples.ts` (they take `SpringParams` where they take a token's), `src/engine-entry.ts`
-  **[shared]**, `scripts/generate-springs.mjs` (the epsilon read from one constant; question 4)
+  **[shared]**, `scripts/generate-springs.mjs` and `src/spring-data.generated.ts` (regenerated: one export added; ruling 4)
 
 **Interfaces:**
 
 - Produces: `SPRING_EASING_TOLERANCE`, `SPRING_EASING_CACHE`, `springEasing(params)`, signatures of spec §3.2 verbatim; the
-  settle epsilon as one exported constant (the value is the script's, read from it, not the spec's [Hyp]).
+  settle epsilon as one datum (ruling 4; spec §3.2): `scripts/spring-settle.json` holds `{ "epsilon": 0.001 }`;
+  `generate-springs.mjs` reads it in place of its three literals and writes
+  `export const springSettleEpsilon = 0.001;` into `spring-data.generated.ts`; `spring-easing.ts` imports that export.
+  No `.ts` module is imported by the script (CI runs Node 22), and `spring-source.json` keeps its shape.
 - `resolveWaapiTiming` routes a `SpringParams` through `springEasing`; where the probe refuses `linear()` it returns `null`
   (no fallback curve). `springEasing` throws on invalid params.
 
 - [ ] **Step 1: Write the failing tests** (U3): for the six token params (literals from `scripts/spring-source.json`) every
-      stop is within `SPRING_EASING_TOLERANCE` of `springOffset`, and the easing read at 20 instants is within 0.005 of the
-      token's generated easing; `the first stop is 0 and the last 1`; `the count follows the stiffness` (a stiffer spring has
+      stop is within `SPRING_EASING_TOLERANCE` of `springOffset`, and the easing read at 20 instants **of real time** is within 0.005 of the
+      token's generated easing (the two durations differ for an underdamped spring: 360 ms and 420 ms for
+      `{ dampingRatio: 0.6, stiffness: 800 }`, spec §3.2); `the generated module exports the epsilon of spring-settle.json`; `the first stop is 0 and the last 1`; `the count follows the stiffness` (a stiffer spring has
       more stops per second); `invalid params throw` (0, negative, `NaN`, a ratio above 1); `the cache holds at most SPRING_EASING_CACHE and drops the least recently used`
       (observed through identity of the returned object, not through a private map). `timing-routing.spec.ts`:
       `a free spring is routed to a linear() easing with its settle duration`; `without linear() a free spring has no route`.
 - [ ] **Step 2: Run** `npx vitest run --project unit src/spring-easing.spec.ts src/timing-routing.spec.ts`: FAIL.
-- [ ] **Step 3: Implement**; `node scripts/generate-springs.mjs --check` stays green (the generated data must not move).
+- [ ] **Step 3: Implement**; `node scripts/generate-springs.mjs --check` stays green: `springData` and the generated CSS
+      must not move, and the generated module gains the one export.
 - [ ] **Step 4: Run**: PASS; `tsc`. **Commit** `feat(motion): a free spring is a linear() easing sampled within a tolerance`.
 
 ### Task 13/54: the reader: `easing`, `draw`, `along`, `trace`, and a `disappear` spec is unread (spec §3.3, §3.7) — group B, after 11/54, ∥ 12/54
@@ -507,8 +520,10 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 - Produces (`keyframes.ts`): `toWaapiKeyframes(…, shape?: { length: number })` as its fourth argument; `draw` writes
   `stroke-dasharray` and `stroke-dashoffset`, `along` writes `offset-distance`; `channelsOf` lists those three channels;
   `NOT_READ` is `offset` and `easing`; `easing` passes through `easingValue`.
-- Produces (`read-motion.ts`): `UnreadMotion.reason` gains `'disappear'`; `SKIPPED_FIELDS`, `withoutSkippedFields` and their
-  report are gone.
+- Produces (`read-motion.ts`): `UnreadMotion.reason` gains `'disappear'` (here, not in group F: ruling 1); `SKIPPED_FIELDS`,
+  `withoutSkippedFields` and their report are gone. A consumer of the reason (`attachment.ts`) is touched only to keep it
+  compiling: the element stays at rest with the report an unread motion already has; the sentence of spec §3.7 and D1 are
+  Task 45/54.
 - Produces (`presets.ts`): `trace`, `defineMotion('trace', { keyframes: [{ draw: 0 }, { draw: 1 }] })`.
 
 - [ ] **Step 1: Write the failing tests** (U4, U7). `keyframes.spec.ts`: `draw with a length of 200 writes 200 and 200 × (1 − draw)`;
@@ -650,7 +665,7 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 **Interfaces:**
 
 - Consumes: Task 17/54; `holdKeyframe` of `player.ts`; the verdict's `BRIDGE`.
-- Produces: `ClaimRegistry` keeps its five methods and signatures. `claims/split.ts` exports, to the other files of
+- Produces: `ClaimRegistry` keeps its seven methods and their signatures (spec §4.3). `claims/split.ts` exports, to the other files of
   `claims/` only: `isSplit(state, property): boolean`, `reconsider(state, property): void` (calls `splitNeeded`, enters or
   merges in the same task). Entering follows the order of spec §4.2: read the base, register, twin each running animation
   with the same `startTime` and cancel the original, create the holds of the held, kept and resting axes, create the bridge
@@ -714,6 +729,9 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       `the tween moves an axis property with its unit`; `it declines the live end of an axis where the engine does not sum`.
 - [ ] **Step 2: Run**: FAIL. **Step 3: Implement.** **Step 4: Run** the three files and `src/state-tween.browser.spec.ts` in Chromium: PASS; `tsc`.
 - [ ] **Step 5: Commit** `feat(motion): atOnce per channel, and a held state keeps its velocity on a split axis`.
+- [ ] **Step 6, only if Task 22/54 reported it** (ruling 2): the one change the registry needs for an `auto` size to keep
+      nothing, with its test in `src/claims.browser.spec.ts`, as a commit of its own
+      (`fix(motion): an auto size leaves no kept frame`).
 
 ### Task 21/54: a layout flight and a split (spec §7.2, A9) — group C, after 20/54
 
@@ -743,22 +761,32 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 
 **Files:**
 
-- Modify: `packages/motion/src/player.ts` **[shared]**, `src/player.browser.spec.ts`, `src/claim-bridge.ts`,
-  `src/claim-bridge.spec.ts`, `src/engine-entry.ts` **[shared]**, `src/animate.ts` (the measure moves out; behaviour
-  unchanged)
+- Modify: `packages/motion/src/player.ts` **[shared]**, `src/player.browser.spec.ts`, `src/keyframes.ts` **[shared]**,
+  `src/keyframes.spec.ts`, `src/timing-plan.ts` **[shared]**, `src/attachment.ts` and `src/triggers/presence.ts` (the import
+  of `AT_ONCE_PLAN` only), `src/claim-bridge.ts`, `src/claim-bridge.spec.ts`, `src/engine-entry.ts` **[shared]**,
+  `src/animate.ts` (the measure moves out; behaviour unchanged). No file of `src/claims/` (ruling 2).
 
 **Interfaces:**
 
 - Produces (`player.ts`): `export function measuredKeyframes(element: MotionElement, keyframes: readonly StyleKeyframe[]): StyleKeyframe[]`
-  (an `auto` width, height, inline-size or block-size measured to pixels for the play, as `animate.ts` does today), used by
-  every play, so that any motion may end on `auto`.
+  (an `auto` width, height, inline-size or block-size measured to pixels for the play, as `animate.ts` does today), called
+  inside `playPlan`, through which the registry plays, so that any motion may end on `auto` and the frames the registry
+  holds keep `auto` as written.
+- Produces (`keyframes.ts`): the four size names as one export (`AUTO_SIZES`), read by `measuredKeyframes` and by
+  `clearedChannelsOf`, which counts an `auto` size with the `null`s: it keeps nothing and clears the kept frame of its
+  channel.
+- Produces (`timing-plan.ts`): `AT_ONCE_PLAN` (moved from `attachment.ts`, unchanged), so that `animate.ts` does not import
+  the attachment.
 - Produces (`claim-bridge.ts`): `export function ensureLegacyClaims(): void` (adopts the legacy claims once, silently); the
   engine entry calls it in place of its own adoption.
-- **Read first** (M6): does `ClaimRegistry.play` with `'keep'` already drop the kept frame of a channel whose end value is
-  `null`, and can a play be asked to go to its end frame at once? Report the answer with the lines. If a file of `claims/`
-  must change, that is a **[shared]** step after Task 20/54 **and** a question for the designer first (question 2).
+- **Ruling 2** (spec §5.1, §5.2): `ClaimRegistry` gains no method. `atOnce` is `play(source, frames, AT_ONCE_PLAN, atEnd)`,
+  as a reduced `end` is set today; a `null` is already released by `play` with `'keep'` (`endEventOn`, `coverEvent`).
+  **Confirm by reading** that a channel `keepOn` keeps and `releaseKept` releases in the same call leaves nothing, and
+  report the lines. If it does not, stop: the fix is one step of Task 20/54 (group C), a commit of its own, and only the
+  `auto` reading of S4 (Task 23/54) waits for it.
 
 - [ ] **Step 1: Write the failing tests.** `player.browser.spec.ts`: `a motion that ends on height auto is played to the measured height`.
+      `keyframes.spec.ts`: `an auto size is cleared as a null is, and any other auto is not`.
       `claim-bridge.spec.ts`: `ensureLegacyClaims adopts once` (a second call lists nothing twice);
       `the engine entry and a direct call give the same list`.
 - [ ] **Step 2: Run**: FAIL. **Step 3: Implement.** **Step 4: Run** the two files, `src/animate.browser.spec.ts` and
@@ -782,7 +810,9 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
   is keyframes. An option wins over the same key of the motion. A manual play: an event at level 8, named by `ownerOf`, else
   `animateStyle`. The default timing is the event default of the model's §3.1.3, per property. `atEnd` is `'keep'` by
   default: a held animation at level 2, one per property; a `null` and an `auto` size keep nothing and remove the kept frame
-  of their channel. `atOnce`: the end frame now, the handle settled `'finished'`.
+  of their channel. `atOnce`: the end frame now, the handle settled `'finished'`. All three go through
+  `ClaimRegistry.play` as it is (ruling 2): `atOnce` with `AT_ONCE_PLAN`, and the frames given with their `null` and their
+  `auto` as written. `animate.ts` writes no file of `claims/`.
 - Removed from `animate.ts`: `running`, `listRunning`, `checkSources`, `interrupt`, `follow`, `writeFrame`,
   `carriedFrames`, `waapiKeyframe`, `reducedFrame`. It imports the registry, the reader, the timing plan and the player
   statically, and calls `ensureLegacyClaims` before its first claim.
@@ -924,7 +954,8 @@ Implementer: Haiku, effort `high`, for Steps 1 and 2. The orchestrator runs Step
 
 Written at gate 1/2 (M10): one part per audit row the maintainer's answer restores ("restore every behaviour that was given
 up; leave a structure that also has a reason of design"), numbered "part n/total", each with Files, Interfaces, a failing
-test, run, implement, run and commit, an implementer (Haiku, effort by difficulty) and a Sonnet review when it carries logic
+test, run, implement, run and commit, an implementer (Haiku, effort by difficulty: the audit was Opus's, the restorations
+are implementation; ruling 5) and a Sonnet review when it carries logic
 or an interface. A part that touches a shared file or a file of groups C to E waits for that group. A row whose restoration
 is itself a design decision goes to the designer first. If the audit restores nothing, this task is closed with that
 sentence in the report.
@@ -959,22 +990,30 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 
 **Files:**
 
-- Modify: `packages/motion/src/flip.ts`, `src/flip.spec.ts`, `src/layout/plan.ts` (the one caller, M7), `src/layout.ts`,
-  `src/layout.browser.spec.ts`, and the module that makes the warning (question 3)
+- Modify: `packages/motion/src/flip.ts`, `src/flip.spec.ts`, `src/layout/plan.ts` and `src/layout/measure.ts` (the three
+  calls, M7), `src/layout.ts`, `src/layout.browser.spec.ts`; for the warning (ruling 3), after Task 21/54:
+  `src/claims/reports.ts` and `src/claims/registry.ts` **[shared]**
 
 **Interfaces:**
 
 - Produces: `parseOwnTransform(translate: string, scale: string, box: { width: number; height: number }): OwnTransform`; a
   percentage resolves against the border box's width (first value) or height (second), measured in the read that calls it.
 - Produces: one development warning per element when a play of the new model writes `transform` on an element that has a
-  layout binding, with the sentence of spec §3.8 verbatim.
+  layout binding, with the sentence of spec §3.8 verbatim. **Ruling 3**: the play checks, not the layout. The report is one
+  function of `claims/reports.ts`, called from `claims/registry.ts` when the frames given to `hold`, `play` or `drive`
+  write the channel `transform` (`external`, the legacy door, is not checked); it asks
+  `layoutEngine()?.hasLayout(element)` (`layout-loader.ts`, the door `isFlying` already uses).
+- Produces (`layout.ts`): `export function hasLayout(element: HTMLElement): boolean` (the element has a layout binding:
+  `trackLayout` follows it). The layout modules do not read the claims; nothing is reported while the layout engine is not
+  loaded.
 
 - [ ] **Step 1: Write the failing tests** U8 (`50% 10px` on 200 by 100 is 100 and 10; `0 -100%` is 0 and −100; pixels
       unchanged), Y1 (a flight of an element whose rest is `translate: -50% 0` starts where the element is, within 1 px, and
       ends at its rest), Y2 (one warning per element).
 - [ ] **Step 2: Run** `npx vitest run --project unit src/flip.spec.ts` and `src/layout.browser.spec.ts` in Chromium: FAIL.
-- [ ] **Step 3: Implement** U8 and Y1. For Y2, **ask first** where the check lives (question 3) unless the answer is already
-      in the brief. **Step 4: Run**: PASS; `tsc`.
+- [ ] **Step 3: Implement** U8 and Y1, and commit them: they do not wait. **Y2 is a [shared] step**: rebase on a
+      `feat/anime` that holds Task 21/54 (group C is alone on `claims/`), then implement it as ruling 3 says.
+      **Step 4: Run**: PASS; `tsc`; no file of `claims/` above 400 lines.
 - [ ] **Step 5: Commit** `fix(motion): a layout flight reads a percentage of translate against the element's box`, then
       `feat(motion): development warns when a motion writes transform on an element with a layout`.
 
@@ -1015,7 +1054,8 @@ Implementer: Haiku, effort `high`. Review: none (the report quotes the readings)
 
 - [ ] **Step 1: Write the cases**, each after `calibrate()`: K1 (an entry of `rise` by the registry), K2 (the same while a
       hover holds the other axis), K3 (a hover transition by the state tween), K5 (one hundred frames kept by
-      `animateStyle`: `layerCount()` against the page without them) **record** through `console.info`; K4 (one element held
+      `animateStyle`: `layerCount()` and `frameTimes()` of one other animation, against the page without them, itself measured
+      twice; ruling 6) **record** through `console.info`; K4 (one element held
       by `hover`, at rest for two seconds: no more main-thread animation frames than the same page without the hold, within
       two) and K6 (a state released to rest: `getAnimations()` empty and no layer of its own that it had not before)
       **assert**.
@@ -1153,7 +1193,7 @@ Implementer: Haiku, effort `high`. Review: none (the generators' `--check` is th
       (`/motion/fixtures/step4`), the pages of Tasks 50/54 and 51/54, and `/motion/fixtures/components` again after every fix
       since Task 43/54. Criticise before showing.
 - [ ] **Step 7: The report**, `docs/superpowers/reports/2026-12-01-motion-step4.md`: gate 1/2 (already there); every
-      acceptance case of spec §7 met or not; the five facts and what each decided; K0 to K6; the measures of §7.5; the
+      acceptance case of spec §7 met or not; the five facts and what each decided; K0 to K6, with F 2/5 and K5 page against page and no verdict (ruling 6); the measures of §7.5; the
       weight; the audit and what was restored; the screenshots of C5 and of the fixture; what is left for step 5/8. Commit
       `docs(superpowers): the report of motion step 4/8`.
 - [ ] **Step 8: The final review** (Sonnet, effort `high`) of the whole step against the spec and the Review Focus; its
@@ -1166,28 +1206,25 @@ Implementer: Haiku, effort `high`. Review: none (the generators' `--check` is th
 
 ---
 
-## Questions
+## Rulings on the plan's questions (the designer, 2026-12-01)
 
-For the designer (the orchestrator asks; no implementer settles them). Each names the task that waits.
+The six questions this plan ended on are ruled in spec §12 and written into the tasks above. None is open.
 
-1. **Where `UnreadMotion.reason: 'disappear'` is written** (M4). The plan writes it with the reader, in group B (Task 13/54),
-   because S5 of group D needs it; the spec lists all of §3.7 in group F. Confirm, or say that S5's `disappear` case waits for
-   group F.
-2. **Whether group D may touch `claims/`** (M6). Spec §4.3 says `ClaimRegistry` keeps its five methods and their signatures;
-   §5.1 and §5.2 ask of a play that it go to its end frame at once (`atOnce`) and that a `null` or an `auto` size remove the
-   kept frame of its channel. If the registry does not do both today, which method carries them, and in which task of group
-   C? Waits: Task 22/54 · the read, then Task 23/54.
-3. **Where the `transform` warning lives** (spec §3.8). The files table gives `flip.ts` and `layout/*`, which the lazy
-   `layout` entry holds; the play that writes `transform` is in the engine. Does the layout binding check the claims of its
-   element, or does the play check for a layout binding (and through which existing door)? Waits: Task 46/54 · Y2.
-4. **Where the settle epsilon lives** (spec §3.2): one constant read by `scripts/generate-springs.mjs` (a `.mjs` script that
-   inlines 0.001 three times today) and by `spring-easing.ts`. A JSON beside `spring-source.json`, or a `.ts` module the
-   script imports? Waits: Task 12/54.
-5. **The audit's implementer** (spec §3.12). The plan gives the reading to a Haiku at effort `max` with a Sonnet review;
-   `AGENTS.md` sends "advanced research" to Opus. Say if the proposals per row should be Opus's.
-6. **F 2/5 and K5 have no threshold.** If the layer count grows with the holds, the spec sends the figure to the maintainer
-   with question 1 of its §10, already answered yes. Does a growing count reopen that answer, and who decides at which
-   figure? Waits: nothing (the design stays as written), but gate 1/2 should know.
+1. **Where `UnreadMotion.reason: 'disappear'` is written** (M4). **With the reader, Task 13/54** [Design]: the reason is a
+   fact of `read-motion.ts` and S5 of group D reads it; group F keeps what the entry points do with it (Task 45/54).
+2. **Whether group D may touch `claims/`** (M6). **It does not, and `play` carries both** [Doc] [Hyp]: `atOnce` is `play`
+   with `AT_ONCE_PLAN` and a `null` is already released by `play` with `'keep'`; an `auto` size is carried by
+   `keyframes.ts` and `player.ts` (Task 22/54). Only if Task 22/54's read shows otherwise: Task 20/54 · Step 6.
+3. **Where the `transform` warning lives.** **In the registry** [Design]: the play checks for a layout binding through
+   `layoutEngine()`, since one point of entry sees every claim of the new model (Task 46/54 · Y2, after Task 21/54).
+4. **Where the settle epsilon lives.** **`scripts/spring-settle.json`, generated into `spring-data.generated.ts`**
+   [Design]: the path of every token datum, with nothing asked of Node's TypeScript loader (Task 12/54).
+5. **The audit's implementer.** **Opus, effort `medium`, read-only; the restorations go to Haiku** [Doc: `AGENTS.md`]: to
+   judge from sixty diffs whether a behaviour was given up is research (Tasks 8/54 and 44/54).
+6. **F 2/5 and K5 have no threshold.** **None is set, and a count that grows does not reopen the maintainer's yes**
+   [Design]: the figures are reported at the gates, page against page; only a defect a user sees, or a frame-time
+   difference larger than the spread between two runs without the holds, goes back to him through the designer (Tasks
+   4/54, 10/54 and 48/54).
 
 For the maintainer: none new. His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
 gate 1/2, the fixture and the eighteen components at gate 2/2.
