@@ -90,7 +90,7 @@ function tokenOf(at: string): Token | undefined {
 
 type Issue = { path: string; code: MotionValidationCode };
 
-/** The issues of a sequence spec, step by step, in development; an empty list when it is valid. */
+/** The issues of a sequence spec, step by step; an empty list when it is valid. */
 function issuesOf(spec: unknown): Issue[] {
   if (typeof spec !== 'object' || spec === null || Array.isArray(spec)) return [{ path: '', code: 'type' }];
   const record = spec as Record<string, unknown>;
@@ -139,13 +139,13 @@ function canonicalStep(step: SequenceStep): Readonly<SequenceStep> {
   return Object.freeze(copy) as Readonly<SequenceStep>;
 }
 
-/** The canonical spec: validated in development only, as for a motion; a production build trusts the definition. */
+/** The canonical spec: validated in every build, as a motion is. */
 function canonicalOf(spec: SequenceSpec): Readonly<SequenceSpec> {
-  if (__MOTION_CHECKS__) {
-    const issues = issuesOf(spec);
-    if (issues.length > 0)
-      throw new TypeError(`Invalid sequence spec: ${issues.map(({ path, code }) => `${path}: ${code}`).join('; ')}`);
-  }
+  const issues = issuesOf(spec);
+  if (issues.length > 0)
+    throw new TypeError(
+      `Invalid sequence spec: ${issues.map(({ path, code }) => `${path}: ${code}`).join('; ')}`,
+    );
   const steps: Record<string, Readonly<SequenceStep>> = {};
   for (const [name, step] of Object.entries(spec.steps)) steps[name] = canonicalStep(step);
   return Object.freeze({ verb: spec.verb ?? 'appear', steps: Object.freeze(steps) });
@@ -153,7 +153,7 @@ function canonicalOf(spec: SequenceSpec): Readonly<SequenceSpec> {
 
 /**
  * Define a named sequence. Re-defining a name with a structurally equal spec returns the existing reference, compared as
- * `defineMotion` compares (fields and keys in any order); a different spec throws. The spec is validated in development only.
+ * `defineMotion` compares (fields and keys in any order); a different spec throws. The spec is validated in every build.
  * @param name - A kebab-case name, unique on the page.
  * @param spec - The verb and the named steps.
  * @returns The reference of the definition.

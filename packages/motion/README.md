@@ -1224,7 +1224,7 @@ The package is under construction, so:
   A `scroll` value follows the scroll of the window, not that of a scrolling element inside the page.
 - A counter's number is the only text of its element: once the counter moves, the content of the
   element is replaced by it.
-- A sequence is validated in development only, as a motion is. Within a step, the delays of a
+- A sequence is validated in every build, as a motion is. Within a step, the delays of a
   cascade are capped at `--udx-motion-stagger-max`, as for lists; the delays of `at` are not. The scale multiplies the
   steps, the cap and the offsets of `at` alike, as it multiplies durations.
 - A child that belongs to a nested sequence is not a step of the outer one.
@@ -1238,7 +1238,7 @@ The package is under construction, so:
   nudge of a key. A reorder moves an element among the siblings that carry the same gesture, under the same
   parent: an element with no parent cannot be reordered, and development reports it.
 - A swipe that is not prevented stays in the DOM, with `aria-hidden="true"`; removing it is the page's job.
-- A gesture's spec is validated in development only, as a motion is; its name is checked always.
+- A gesture's spec is validated in every build, as a motion is.
 - A split element's children must not be added or removed by a framework: its text changes are followed, its
   elements are not.
 - `lines` falls back to `words` when the text holds an element other than `br`.

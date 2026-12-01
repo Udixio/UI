@@ -4840,7 +4840,7 @@
         "type": "GestureRef<N>",
         "description": "The reference of the definition."
       },
-      "description": "Define a named gesture. Re-defining a name with an identical spec returns the existing reference; a different spec\nthrows. The name is kebab-case, checked always; the spec is validated in development only.",
+      "description": "Define a named gesture. Re-defining a name with an identical spec returns the existing reference; a different spec\nthrows. The name is kebab-case, checked always; the spec is validated in every build.",
       "tags": {},
       "examples": [],
       "group": "gestures",
@@ -4920,7 +4920,7 @@
         "type": "SequenceRef<N>",
         "description": "The reference of the definition."
       },
-      "description": "Define a named sequence. Re-defining a name with a structurally equal spec returns the existing reference, compared as\n`defineMotion` compares (fields and keys in any order); a different spec throws. The spec is validated in development only.",
+      "description": "Define a named sequence. Re-defining a name with a structurally equal spec returns the existing reference, compared as\n`defineMotion` compares (fields and keys in any order); a different spec throws. The spec is validated in every build.",
       "tags": {},
       "examples": [],
       "group": "sequences",
@@ -5072,7 +5072,7 @@
         "type": "ValueRef<N>",
         "description": "The reference of the definition."
       },
-      "description": "Define a named value. Re-defining a name with an identical spec returns the existing reference; a different spec\nthrows. The name is kebab-case, checked always; the spec is validated in development only.",
+      "description": "Define a named value. Re-defining a name with an identical spec returns the existing reference; a different spec\nthrows. The name is kebab-case, checked always; the spec is validated in every build.",
       "tags": {},
       "examples": [],
       "group": "values",
@@ -17198,7 +17198,7 @@
         "type": "Readonly<GestureSpec>",
         "description": ""
       },
-      "description": "Validate a gesture spec and return its canonical frozen copy, with the defaults filled in; throws `TypeError`.\nThe check runs in development only: a production build trusts the definition.",
+      "description": "Validate a gesture spec and return its canonical frozen copy, with the defaults filled in; throws `TypeError`.\nThe check runs in every build: a production build refuses what development refuses.",
       "tags": {},
       "examples": [],
       "group": "gestures",
@@ -17295,7 +17295,7 @@
         "type": "Readonly<ValueSpec>",
         "description": ""
       },
-      "description": "Validate a value spec and return its canonical frozen copy, with the defaults filled in; throws `TypeError`.\nThe check runs in development only: a production build trusts the definition.",
+      "description": "Validate a value spec and return its canonical frozen copy, with the defaults filled in; throws `TypeError`.\nThe check runs in every build: a production build refuses what development refuses.",
       "tags": {},
       "examples": [],
       "group": "values",

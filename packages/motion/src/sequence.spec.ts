@@ -139,3 +139,20 @@ describe('defineSequence', () => {
     expect(seen).toEqual(['seq-listened-one']);
   });
 });
+
+describe('production builds', () => {
+  it('refuses an invalid sequence in production as in development, and registers nothing', () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      expect(() =>
+        defineSequence('seq-prod-refused', {
+          steps: { 'Title-Case': { keyframes: frames } },
+        }),
+      ).toThrow('Invalid sequence spec: /steps/Title-Case: invalid_value');
+      expect(resolveSequence('seq-prod-refused')).toBeUndefined();
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
+  });
+});

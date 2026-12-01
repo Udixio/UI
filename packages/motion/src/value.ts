@@ -159,20 +159,20 @@ function canonicalValueSpec(spec: ValueSpec): Readonly<ValueSpec> {
 
 /**
  * Validate a value spec and return its canonical frozen copy, with the defaults filled in; throws `TypeError`.
- * The check runs in development only: a production build trusts the definition.
+ * The check runs in every build: a production build refuses what development refuses.
  */
 export function validateValueSpec(spec: unknown): Readonly<ValueSpec> {
-  if (__MOTION_CHECKS__) {
-    const issues = issuesOf(spec);
-    if (issues.length)
-      throw new TypeError(`Invalid value spec: ${issues.map(({ path, code }) => `${path}: ${code}`).join('; ')}`);
-  }
+  const issues = issuesOf(spec);
+  if (issues.length)
+    throw new TypeError(
+      `Invalid value spec: ${issues.map(({ path, code }) => `${path}: ${code}`).join('; ')}`,
+    );
   return canonicalValueSpec(spec as ValueSpec);
 }
 
 /**
  * Define a named value. Re-defining a name with an identical spec returns the existing reference; a different spec
- * throws. The name is kebab-case, checked always; the spec is validated in development only.
+ * throws. The name is kebab-case, checked always; the spec is validated in every build.
  * @param name - A kebab-case name; it names the variable `--udx-motion-value-<name>`.
  * @param spec - The source of the number, its range, timing, unit and format.
  * @returns The reference of the definition.
