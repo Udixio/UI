@@ -1,6 +1,12 @@
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
 import { AXIS_CHANNELS } from '../axes.js';
-import { channelsOf, type Channel, type StyleKeyframe } from '../keyframes.js';
+import {
+  channelsOf,
+  endFrameOf,
+  type Channel,
+  type StyleKeyframe,
+} from '../keyframes.js';
+import { NO_REPEAT } from '../timing-plan.js';
 import { compareClaims } from './order.js';
 import type { ClaimRecord, RegistryState } from './state.js';
 
@@ -34,12 +40,15 @@ export function topOn(
   return stackOn(state, property)[0];
 }
 
-/** The last keyframe of a claim: the value it ends on. */
+/**
+ * The end frame of a claim: the keyframe its play ends on, as written (`endFrameOf`): the first keyframe when it alternates back to
+ * its start, else the last. A frame that writes nothing ends a play of one keyframe that alternates back.
+ */
 export function lastFrameOf(claim: ClaimRecord): StyleKeyframe {
-  return claim.frames[claim.frames.length - 1];
+  return endFrameOf(claim.frames, claim.plan.repeat ?? NO_REPEAT);
 }
 
-/** The channels of one property that the last keyframe of a claim writes: a `null` writes none. */
+/** The channels of one property that the end frame of a claim writes: a `null` writes none. */
 export function endChannelsOn(
   claim: ClaimRecord,
   property: string,

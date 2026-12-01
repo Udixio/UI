@@ -74,6 +74,12 @@ function readSpec(
     ...named,
     frames: readKeyframes(frames),
     ...(spec.timing !== undefined && { timing: spec.timing }),
+    ...(isVerbless(spec) &&
+      spec.timingBy !== undefined && { timingBy: spec.timingBy }),
+    ...(isVerbless(spec) &&
+      spec.iterations !== undefined && { iterations: spec.iterations }),
+    ...(isVerbless(spec) &&
+      spec.alternate !== undefined && { alternate: spec.alternate }),
     delay: isVerbless(spec) ? (spec.delay ?? 0) : 0,
     ...(reduced !== undefined && { reduced }),
   });

@@ -76,6 +76,24 @@ describe('readMotion: a reading, or an unread motion', () => {
     vi.restoreAllMocks();
   });
 
+  it('a reading carries the timingBy, iterations and alternate of a spec without a verb, and none when it sets none', () => {
+    expect(
+      readMotion({
+        keyframes: [{ opacity: 0 }, { opacity: 1, y: 24 }],
+        timingBy: { opacity: { duration: 100, easing: 'linear' } },
+        iterations: 3,
+        alternate: true,
+      }),
+    ).toMatchObject({
+      timingBy: { opacity: { duration: 100, easing: 'linear' } },
+      iterations: 3,
+      alternate: true,
+    });
+    expect(readMotion({ keyframes: { opacity: 0 } })).not.toHaveProperty(
+      'iterations',
+    );
+  });
+
   it('gives an UnreadMotion for a layout motion, which has no keyframes', () => {
     expect(readMotion('reflow')).toEqual({
       name: 'reflow',

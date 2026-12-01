@@ -47,7 +47,12 @@ import {
   type ReducedCause,
   type ReducedForm,
 } from './reduced-form.js';
-import { planTiming, type Contract, type TimingPlan } from './timing-plan.js';
+import {
+  NO_REPEAT,
+  planTiming,
+  type Contract,
+  type TimingPlan,
+} from './timing-plan.js';
 import {
   BUILT_IN_FACTS,
   DEFINED_TRIGGER_FACTS,
@@ -717,7 +722,12 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
 const FADE_TIMING: SpringRef = 'spring.default.effects';
 
 /** A plan with no timing group: its play has nothing to animate, so it ends inside the call that makes it. */
-export const AT_ONCE_PLAN: TimingPlan = { groups: [], delay: 0, scale: 1 };
+export const AT_ONCE_PLAN: TimingPlan = {
+  groups: [],
+  delay: 0,
+  scale: 1,
+  repeat: NO_REPEAT,
+};
 
 /**
  * The motion a report names: the first motion the triggers of an attachment give, by its name, or "a motion spec" for one given inline.
@@ -778,6 +788,7 @@ export function reducedPartsOf(
       contract: 'event',
       phase,
       cause,
+      repeat: { iterations: reading.iterations, alternate: reading.alternate },
     },
   );
   const parts: PlayPart[] = [];
@@ -1110,6 +1121,9 @@ export function planOf(
     contract,
     exit,
     ...(reading.timing !== undefined && { timing: reading.timing }),
+    timingBy: reading.timingBy,
+    iterations: reading.iterations,
+    alternate: reading.alternate,
     delay: reading.delay,
     scale: timeScaleIn(styleOf(element)),
   });

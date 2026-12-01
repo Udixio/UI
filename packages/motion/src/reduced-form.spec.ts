@@ -192,3 +192,37 @@ describe('readReducedWord', () => {
     expect(readReducedWord('blink')).toBeUndefined();
   });
 });
+
+describe('reducedPlan: the end of a play that repeats', () => {
+  const zeroScale = { phase: 'enter', cause: 'zero-scale' } as const;
+
+  it('a reduced end sets the frame the play ends on: the first keyframe when it alternates back, else the last', () => {
+    expect(
+      reducedPlan(rise, 'end', {
+        contract: 'event',
+        ...zeroScale,
+        repeat: { iterations: 2, alternate: true },
+      }).set,
+    ).toEqual(rise[0]);
+    expect(
+      reducedPlan(rise, 'end', {
+        contract: 'event',
+        ...zeroScale,
+        repeat: { iterations: 3, alternate: true },
+      }).set,
+    ).toEqual(rise[1]);
+    expect(
+      reducedPlan(rise, 'end', { contract: 'event', ...zeroScale }).set,
+    ).toEqual(rise[1]);
+  });
+
+  it('a single keyframe that alternates back over an even number of passes sets nothing', () => {
+    expect(
+      reducedPlan([{ scale: 1.1 }], 'end', {
+        contract: 'event',
+        ...zeroScale,
+        repeat: { iterations: 2, alternate: true },
+      }),
+    ).toEqual({ fade: null, set: null });
+  });
+});

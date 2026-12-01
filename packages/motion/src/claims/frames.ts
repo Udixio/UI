@@ -123,9 +123,10 @@ export function holdKeyframeOn(
 
 /**
  * The frames an event plays on a property, completed against what is under it when its animation is created. A non-axis channel its
- * first keyframe leaves out starts from the value shown now (read before anything under is cancelled); a channel its last keyframe
- * leaves out ends on the frame under it, and over rest stays a live end. An axis is completed by the base of the event already. The
- * record keeps its own frames: only what plays is completed, so that a keep keeps only what the last keyframe names.
+ * first keyframe leaves out starts from the value shown now (read before anything under is cancelled); a channel its end frame leaves
+ * out ends on the frame under it, and over rest stays a live end. An axis is completed by the base of the event already. The record
+ * keeps its own frames: only what plays is completed, so that a keep keeps only what the end frame names. A play that alternates back
+ * to its first keyframe ends on that keyframe, which starts from the values shown now: one keyframe cannot start and end on two values.
  */
 export function completedFrames(
   state: RegistryState,
@@ -134,7 +135,7 @@ export function completedFrames(
 ): MotionFrames {
   const channels = channelsOn(claim, property);
   const first = claim.frames[0];
-  const last = claim.frames[claim.frames.length - 1];
+  const end = lastFrameOf(claim);
   const lateKeys: string[] = [];
   for (const channel of channels) {
     if (AXIS.has(channel) || channelsOf([first]).has(channel)) continue;
@@ -149,16 +150,18 @@ export function completedFrames(
     ...first,
   };
   const named = endChannelsOn(claim, property);
-  const cleared = clearedChannelsOf(last);
-  const end: StyleKeyframe = { ...last };
+  const cleared = clearedChannelsOf(end);
+  const completed: StyleKeyframe = { ...end };
   for (const channel of channels) {
     if (named.has(channel) || cleared.has(channel)) continue;
     const under = frameUnder(state, claim, channel);
-    if (under !== undefined) Object.assign(end, under);
+    if (under !== undefined) Object.assign(completed, under);
   }
   const frames: StyleKeyframe[] = [...claim.frames];
   if (frames.length > 1) frames[0] = start;
-  frames[frames.length - 1] = end;
+  // The end frame is the last keyframe, or the first one when the play comes back to it: that one is the start, and it is not replaced.
+  if (end === claim.frames[claim.frames.length - 1])
+    frames[frames.length - 1] = completed;
   return readKeyframes(frames);
 }
 

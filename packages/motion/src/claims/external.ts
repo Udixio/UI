@@ -1,5 +1,5 @@
 import { propertyOf, type Channel } from '../keyframes.js';
-import type { TimingPlan } from '../timing-plan.js';
+import { NO_REPEAT, type TimingPlan } from '../timing-plan.js';
 import type { ClaimSource } from './types.js';
 import {
   pendingOutcome,
@@ -16,7 +16,12 @@ import { heldVisible, replaceVisible, returnOn, lostOn } from './lifecycle.js';
 import { holdAgainAbove } from './start.js';
 
 /** The plan of a claim that has no timing of its own: a legacy claim, which its binding times. */
-const NO_PLAN: TimingPlan = { groups: [], delay: 0, scale: 1 };
+const NO_PLAN: TimingPlan = {
+  groups: [],
+  delay: 0,
+  scale: 1,
+  repeat: NO_REPEAT,
+};
 
 /**
  * The record of a claim that something else animates: it runs by itself, holds whole properties, and ends on nothing of its own. It

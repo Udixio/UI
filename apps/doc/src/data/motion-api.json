@@ -9058,12 +9058,36 @@
           "description": "The timing as written; absent when each property takes its default timing."
         },
         {
+          "name": "timingBy",
+          "type": "Readonly<Record<string, Timing>>",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The timing of some keys of the keyframes, as written; absent when none is set."
+        },
+        {
           "name": "delay",
           "type": "number",
           "optional": false,
           "readonly": true,
           "default": null,
           "description": "Milliseconds before the motion starts; 0 when none is set."
+        },
+        {
+          "name": "iterations",
+          "type": "number",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "How many times the motion plays, a whole number; absent when it plays once."
+        },
+        {
+          "name": "alternate",
+          "type": "boolean",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Whether each iteration plays back and forth; absent when it does not."
         },
         {
           "name": "reduced",
@@ -10544,7 +10568,7 @@
       "source": "packages/motion/src/timing-plan.ts",
       "kind": "function",
       "signatures": [
-        "planTiming(frames: readonly StyleKeyframe[], request: { contract: Contract; exit?: boolean; timing?: Timing; timingBy?: Readonly<Record<string, Timing>>; delay?: number; scale: number; }): TimingPlan"
+        "planTiming(frames: readonly StyleKeyframe[], request: { contract: Contract; exit?: boolean; timing?: Timing; timingBy?: Readonly<Record<string, Timing>>; delay?: number; /** How many times the play runs: a whole number above 0. Read for an event only. */ iterations?: number; /** Whether each iteration plays back and forth. Read for an event only. */ alternate?: boolean; scale: number; }): TimingPlan"
       ],
       "params": [
         {
@@ -10556,7 +10580,7 @@
         },
         {
           "name": "request",
-          "type": "{ contract: Contract; exit?: boolean; timing?: Timing; timingBy?: Readonly<Record<string, Timing>>; delay?: number; scale: number; }",
+          "type": "{ contract: Contract; exit?: boolean; timing?: Timing; timingBy?: Readonly<Record<string, Timing>>; delay?: number; /** How many times the play runs: a whole number above 0. Read for an event only. */ iterations?: number; /** Whether each iteration plays back and forth. Read for an event only. */ alternate?: boolean; scale: number; }",
           "optional": false,
           "default": null,
           "description": "",
@@ -10602,6 +10626,22 @@
               "description": ""
             },
             {
+              "name": "iterations",
+              "type": "number",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": "How many times the play runs: a whole number above 0. Read for an event only."
+            },
+            {
+              "name": "alternate",
+              "type": "boolean",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": "Whether each iteration plays back and forth. Read for an event only."
+            },
+            {
               "name": "scale",
               "type": "number",
               "optional": false,
@@ -10616,7 +10656,7 @@
         "type": "TimingPlan",
         "description": ""
       },
-      "description": "The groups of a play: the channels grouped by the content of their timing. A channel takes the timing of its `timingBy`\nkey, else `timing`, else the spring of an exit (`EXIT_SPRING`), else the default spring of its kind: spatial properties take\nthe first spring of their contract, the others the second, and spatial channels are listed first. A driver has one linear\ngroup. The delay is multiplied by the scale; a driver has none.",
+      "description": "The groups of a play: the channels grouped by the content of their timing. A channel takes the timing of its `timingBy`\nkey, else `timing`, else the spring of an exit (`EXIT_SPRING`), else the default spring of its kind: spatial properties take\nthe first spring of their contract, the others the second, and spatial channels are listed first. A driver has one linear\ngroup. The delay is multiplied by the scale; a driver has none. The repeat is an event's; a state's and a driver's runs once.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -11023,7 +11063,7 @@
         "type": "PlayedAnimations",
         "description": "The handle of the play, and the animations it created."
       },
-      "description": "Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling\ntask with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is\nmultiplied by the plan's scale; the plan has already multiplied its delay. Without WAAPI, or when a timing cannot be played, the end\nis written at once. Nothing is cancelled here: the caller decides what the play replaces. With a state tween, each group goes to it\ninstead, and no animation is created here, unless the tween declines a group: the play then goes the WAAPI way.",
+      "description": "Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling\ntask with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is\nmultiplied by the plan's scale, and it is the duration of one iteration: the plan's repeat gives the animation its `iterations` and\nits `direction`. The plan has already multiplied its delay. A property with two timing groups plays on the first one, until its two axes split (spec §4.1). Without WAAPI, or when a timing cannot be played, the end is written at once. Nothing is cancelled here:\nthe caller decides what the play replaces. With a state tween, each group goes to it instead, and no animation is created here,\nunless the tween declines a group: the play then goes the WAAPI way.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -11964,7 +12004,7 @@
       "source": "packages/motion/src/reduced-form.ts",
       "kind": "function",
       "signatures": [
-        "reducedPlan(frames: readonly StyleKeyframe[], form: ReducedForm, request: { contract: Contract; phase: 'enter' | 'exit'; cause: ReducedCause }): ReducedPlan"
+        "reducedPlan(frames: readonly StyleKeyframe[], form: ReducedForm, request: { contract: Contract; phase: 'enter' | 'exit'; cause: ReducedCause; /** The repeat of the motion, read for an event: a reduced end sets the frame its play ends on. */ repeat?: { iterations?: number; alternate?: boolean }; }): ReducedPlan"
       ],
       "params": [
         {
@@ -11983,7 +12023,7 @@
         },
         {
           "name": "request",
-          "type": "{ contract: Contract; phase: 'enter' | 'exit'; cause: ReducedCause }",
+          "type": "{ contract: Contract; phase: 'enter' | 'exit'; cause: ReducedCause; /** The repeat of the motion, read for an event: a reduced end sets the frame its play ends on. */ repeat?: { iterations?: number; alternate?: boolean }; }",
           "optional": false,
           "default": null,
           "description": "",
@@ -12011,6 +12051,14 @@
               "readonly": false,
               "default": null,
               "description": ""
+            },
+            {
+              "name": "repeat",
+              "type": "{ iterations?: number; alternate?: boolean }",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": "The repeat of the motion, read for an event: a reduced end sets the frame its play ends on."
             }
           ]
         }
@@ -16346,9 +16394,17 @@
           "readonly": true,
           "default": null,
           "description": ""
+        },
+        {
+          "name": "repeat",
+          "type": "Repeat",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "How the play repeats. A state holds its last keyframe and a driver is sought, so theirs runs once; a plan without one runs once."
         }
       ],
-      "description": "The groups of a play, its delay already multiplied by the scale, and the scale it was planned at.",
+      "description": "The groups of a play, its delay already multiplied by the scale, the scale it was planned at, and how it repeats.",
       "tags": {},
       "examples": [],
       "group": "model",

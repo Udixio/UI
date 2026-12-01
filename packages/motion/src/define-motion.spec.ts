@@ -513,7 +513,14 @@ describe('a motion without a verb', () => {
       [{ keyframes: { opacity: 0 }, stagger: 'normal' }, '/spec/stagger: unknown_field'],
       [{ keyframes: { opacity: 0 }, delay: -1 }, '/spec/delay: invalid_value'],
       [{ keyframes: { opacity: 0 }, timing: 'spring.nope' }, '/spec/timing: invalid_value'],
-      [{ keyframes: { opacity: 0, offset: 0.5 } }, '/spec/keyframes/offset: unsupported'],
+      [
+        { keyframes: { opacity: 0, offset: 1.5 } },
+        '/spec/keyframes/offset: invalid_value',
+      ],
+      [
+        { keyframes: { opacity: 0, offset: '0.5' } },
+        '/spec/keyframes/offset: type',
+      ],
     ];
     for (const [spec, issue] of invalid) {
       expect(() => defineMotion('verbless-invalid', spec as never)).toThrow(TypeError);
@@ -921,9 +928,16 @@ describe('reserved words: motion names, shared identities and sequences', () => 
 });
 
 describe('the checks of a motion without a verb', () => {
-  it('refuses offset in a keyframe, and a translate or a scale written with its axes', () => {
+  it('accepts an offset from 0 to 1 in a keyframe, and refuses a translate or a scale written with its axes', () => {
+    expect(() =>
+      validateMotionSpec({
+        keyframes: [
+          { opacity: 0, offset: 0 },
+          { opacity: 1, offset: 1 },
+        ],
+      }),
+    ).not.toThrow();
     const refused: [unknown, string][] = [
-      [{ keyframes: { opacity: 0, offset: 0.5 } }, '/spec/keyframes/offset: unsupported'],
       [{ keyframes: { translate: '0px 0px', x: 3 } }, '/spec/keyframes: conflict'],
       [{ keyframes: [{ opacity: 0 }, { scale: 2, scaleX: 3 }] }, '/spec/keyframes/1: conflict'],
     ];

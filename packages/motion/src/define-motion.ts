@@ -211,8 +211,6 @@ const EASING_TOKENS: readonly string[] = motionManifest.domains.easings;
 const SPRING_PARAM_KEYS: readonly string[] = ['dampingRatio', 'stiffness'];
 /** The reduced forms of a spec without a verb; the old words `instant` and `static` are read by `readMotion` only. */
 const VERBLESS_REDUCED: readonly string[] = ['fade', 'end', 'start', 'none'];
-/** The frame fields the new model does not accept yet: the offset. */
-const UNREAD_FRAME_FIELDS: readonly string[] = ['offset'];
 /** The frame fields that are fractions, from 0 to 1, as the manifest checks them (`constraints.fractionVisualFields`). */
 const FRACTION_FRAME_FIELDS: readonly string[] =
   motionManifest.constraints.fractionVisualFields;
@@ -227,8 +225,11 @@ function frameIssues(frame: unknown, path: string, add: (path: string, code: Mot
   if (keys.length === 0) add(path, 'empty');
   for (const key of keys) {
     const value = frame[key];
-    if (UNREAD_FRAME_FIELDS.includes(key)) add(`${path}/${key}`, 'unsupported');
-    else if (FRACTION_FRAME_FIELDS.includes(key)) {
+    if (key === 'offset') {
+      if (typeof value !== 'number') add(`${path}/${key}`, 'type');
+      else if (!Number.isFinite(value) || value < 0 || value > 1)
+        add(`${path}/${key}`, 'invalid_value');
+    } else if (FRACTION_FRAME_FIELDS.includes(key)) {
       if (value === null) continue; // as every channel: a null writes nothing
       if (typeof value !== 'number') add(`${path}/${key}`, 'type');
       else if (!Number.isFinite(value) || value < 0 || value > 1)
@@ -554,8 +555,14 @@ export interface MotionReading {
   readonly frames: MotionFrames;
   /** The timing as written; absent when each property takes its default timing. */
   readonly timing?: Timing;
+  /** The timing of some keys of the keyframes, as written; absent when none is set. */
+  readonly timingBy?: Readonly<Record<string, Timing>>;
   /** Milliseconds before the motion starts; 0 when none is set. */
   readonly delay: number;
+  /** How many times the motion plays, a whole number; absent when it plays once. */
+  readonly iterations?: number;
+  /** Whether each iteration plays back and forth; absent when it does not. */
+  readonly alternate?: boolean;
   /** The reduced form; absent when none is set. The old words of a spec with a verb are read as the new ones. */
   readonly reduced?: ReducedForm;
 }

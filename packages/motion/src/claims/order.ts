@@ -1,6 +1,10 @@
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
 import { propertyOf, type Channel } from '../keyframes.js';
-import type { TimingGroup, TimingPlan } from '../timing-plan.js';
+import {
+  NO_REPEAT,
+  type TimingGroup,
+  type TimingPlan,
+} from '../timing-plan.js';
 
 /**
  * What orders two claims on a channel: their level, their rank at that level (`ClaimSource.order`, or else the order they started
@@ -75,5 +79,10 @@ export function returnPlan(
     group.channels.add(channel);
     groups.set(key, group);
   }
-  return { groups: [...groups.values()], delay: 0, scale: plans[0].scale };
+  return {
+    groups: [...groups.values()],
+    delay: 0,
+    scale: plans[0].scale,
+    repeat: NO_REPEAT,
+  };
 }

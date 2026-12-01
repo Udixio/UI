@@ -54,7 +54,11 @@ export function animateStyle(element: MotionElement, keyframes: StyleKeyframe | 
   const frames = Array.isArray(keyframes) ? keyframes : [keyframes];
   if (frames.length === 0) throw new RangeError('animateStyle needs at least one keyframe');
   const iterations = options.iterations ?? 1;
-  if (!(iterations > 0)) throw new RangeError('Invalid iterations');
+  if (
+    !(iterations > 0) ||
+    (iterations !== Infinity && !Number.isInteger(iterations))
+  )
+    throw new RangeError('Invalid iterations');
   const requested = options.delay ?? 0;
   if (!Number.isFinite(requested) || requested < 0) throw new RangeError('Invalid delay');
   const properties = propertiesOf(frames);

@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MotionElement } from './contract.js';
-import type { StyleKeyframe } from './keyframes.js';
+import type { Channel, StyleKeyframe } from './keyframes.js';
 import { motionScaleIn, timeScaleIn } from './motion-style.js';
 import { springEasing } from './spring-easing.js';
-import { planTiming, resolveWaapiTiming } from './timing-plan.js';
+import {
+  groupsOnePerProperty,
+  planTiming,
+  resolveWaapiTiming,
+  type TimingGroup,
+} from './timing-plan.js';
 import type { CurveTiming, Timing } from './tokens.js';
 import { waapiTarget } from './test-utils/waapi-target.js';
 
@@ -364,5 +369,84 @@ describe('resolveWaapiTiming', () => {
       'expressive',
     );
     expect(made.length).toBeGreaterThan(probes);
+  });
+});
+
+describe('planTiming: the repeat of a play, and the two timings of one property', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('an event plays its iterations and alternate as its repeat, and runs once by default', () => {
+    expect(planTiming(rise, { contract: 'event', scale: 1 }).repeat).toEqual({
+      iterations: 1,
+      alternate: false,
+    });
+    expect(
+      planTiming(rise, {
+        contract: 'event',
+        iterations: 3,
+        alternate: true,
+        scale: 1,
+      }).repeat,
+    ).toEqual({ iterations: 3, alternate: true });
+  });
+
+  it('a state and a driver do not read iterations or alternate, and development reports it once per motion', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const repeating: StyleKeyframe[] = [{ opacity: 0 }, { opacity: 1 }];
+    expect(
+      planTiming(repeating, {
+        contract: 'state',
+        iterations: 3,
+        alternate: true,
+        scale: 1,
+      }).repeat,
+    ).toEqual({ iterations: 1, alternate: false });
+    expect(
+      planTiming(repeating, { contract: 'driver', iterations: 3, scale: 1 })
+        .repeat,
+    ).toEqual({ iterations: 1, alternate: false });
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('a state given no repeat reports nothing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    planTiming([{ opacity: 0 }, { opacity: 1 }], {
+      contract: 'state',
+      iterations: 1,
+      scale: 1,
+    });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("two timings of one property are one property on the first group's timing, until its split (spec §4.1 (b))", () => {
+    const groups: TimingGroup[] = [
+      {
+        channels: new Set<Channel>(['x']),
+        timing: { duration: 100, easing: 'linear' },
+      },
+      {
+        channels: new Set<Channel>(['y']),
+        timing: 'spring.default.spatial',
+      },
+    ];
+    expect(groupsOnePerProperty(groups)).toEqual([
+      {
+        channels: new Set<Channel>(['x', 'y']),
+        timing: { duration: 100, easing: 'linear' },
+      },
+    ]);
+  });
+
+  it('groups of properties that have one timing each are kept as they are', () => {
+    const groups: TimingGroup[] = [
+      { channels: new Set<Channel>(['y']), timing: 'spring.default.spatial' },
+      {
+        channels: new Set<Channel>(['opacity']),
+        timing: 'spring.default.effects',
+      },
+    ];
+    expect(groupsOnePerProperty(groups)).toEqual(groups);
   });
 });

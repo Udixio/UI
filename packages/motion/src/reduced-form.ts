@@ -1,4 +1,4 @@
-import type { StyleKeyframe } from './keyframes.js';
+import { endFrameOf, type StyleKeyframe } from './keyframes.js';
 import type { Contract } from './timing-plan.js';
 
 /**
@@ -72,6 +72,15 @@ function opacityOf(frames: readonly StyleKeyframe[]): StyleKeyframe[] | null {
   return opacity.length > 0 ? opacity : null;
 }
 
+/** The frame a reduced end sets: the frame its play ends on, or none when that frame writes nothing. */
+function endSetOf(
+  frames: readonly StyleKeyframe[],
+  repeat: { iterations?: number; alternate?: boolean } = {},
+): StyleKeyframe | null {
+  const end = endFrameOf(frames, repeat);
+  return Object.keys(end).length === 0 ? null : end;
+}
+
 /**
  * What a motion shows under a reduced cause, for one phase and one contract. `fade` is `end` under `disabled` and
  * `zero-scale`, and `none` under a driver; `start` is `none` under a state. Under a state, `fade` animates the opacity
@@ -83,7 +92,13 @@ function opacityOf(frames: readonly StyleKeyframe[]): StyleKeyframe[] | null {
 export function reducedPlan(
   frames: readonly StyleKeyframe[],
   form: ReducedForm,
-  request: { contract: Contract; phase: 'enter' | 'exit'; cause: ReducedCause },
+  request: {
+    contract: Contract;
+    phase: 'enter' | 'exit';
+    cause: ReducedCause;
+    /** The repeat of the motion, read for an event: a reduced end sets the frame its play ends on. */
+    repeat?: { iterations?: number; alternate?: boolean };
+  },
 ): ReducedPlan {
   const last = frames[frames.length - 1];
   if (typeof form !== 'string') return { fade: null, set: form };
@@ -92,7 +107,8 @@ export function reducedPlan(
   if (form === 'start' && request.contract === 'state') return NOTHING;
   const effective =
     form === 'fade' && request.cause !== 'policy' ? 'end' : form;
-  if (effective === 'end') return { fade: null, set: last };
+  if (effective === 'end')
+    return { fade: null, set: endSetOf(frames, request.repeat) };
   if (effective === 'start') return { fade: null, set: frames[0] };
   if (request.contract === 'state')
     return {

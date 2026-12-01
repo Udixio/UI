@@ -14,6 +14,7 @@ import {
 } from './state.js';
 import { channelsOn, lastFrameOf, endChannelsOn } from './stacks.js';
 import { markStale, baseAt, rebaseOn } from './frames.js';
+import { NO_REPEAT } from '../timing-plan.js';
 
 /**
  * Removes the kept claim of a channel, without showing what is under it: the caller does that. Whether there was one.
@@ -55,7 +56,8 @@ export function keepOn(
       order: sequence,
       sequence,
       frames: readKeyframes([channelFrame(last, channel)]),
-      plan: claim.plan,
+      // A kept frame is one keyframe of data: it runs once, whatever repeat the play that kept it had.
+      plan: { ...claim.plan, repeat: NO_REPEAT },
       base: baseAt(state, claim, property),
       based: new Set([property]),
       properties: new Map([[property, new Set([channel])]]),
