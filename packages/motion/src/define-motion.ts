@@ -207,8 +207,11 @@ const SPRING_PARAM_KEYS: readonly string[] = ['dampingRatio', 'stiffness'];
 const VERBLESS_REDUCED: readonly string[] = ['fade', 'end', 'start', 'none'];
 /** The frame fields the new model does not accept yet: the offset. */
 const UNREAD_FRAME_FIELDS: readonly string[] = ['offset'];
+/** The frame fields that are fractions, from 0 to 1, as the manifest checks them (`constraints.fractionVisualFields`). */
+const FRACTION_FRAME_FIELDS: readonly string[] =
+  motionManifest.constraints.fractionVisualFields;
 
-/** Adds the issues of one frame at `path`: a CSS property with a finite number, a string or `null`, and no conflict. */
+/** Adds the issues of one frame at `path`: a CSS property with a finite number, a string or `null`, a fraction (`draw`, `along`) a number from 0 to 1, and no conflict. */
 function frameIssues(frame: unknown, path: string, add: (path: string, code: MotionValidationCode) => void): void {
   if (!isRecord(frame)) {
     add(path, 'type');
@@ -219,7 +222,11 @@ function frameIssues(frame: unknown, path: string, add: (path: string, code: Mot
   for (const key of keys) {
     const value = frame[key];
     if (UNREAD_FRAME_FIELDS.includes(key)) add(`${path}/${key}`, 'unsupported');
-    else if (typeof value === 'number') {
+    else if (FRACTION_FRAME_FIELDS.includes(key)) {
+      if (typeof value !== 'number') add(`${path}/${key}`, 'type');
+      else if (!Number.isFinite(value) || value < 0 || value > 1)
+        add(`${path}/${key}`, 'invalid_value');
+    } else if (typeof value === 'number') {
       if (!Number.isFinite(value)) add(`${path}/${key}`, 'invalid_value');
     } else if (value !== null && typeof value !== 'string') add(`${path}/${key}`, 'type');
   }
