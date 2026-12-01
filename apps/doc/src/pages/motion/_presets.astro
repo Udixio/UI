@@ -145,8 +145,8 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
     <li>
       <code>keyframes</code> are the visual states, from the first to the last. Their fields are <code>opacity</code>, <code>x</code>,
       <code>y</code>, <code>scale</code>, <code>scaleX</code>, <code>scaleY</code> and <code>rotate</code>. <code>scale</code> scales
-      both axes. A frame sets either <code>scale</code>, or <code>scaleX</code> and <code>scaleY</code>: development refuses a frame
-      that sets both. <code>draw</code> and <code>along</code> are for shapes and paths, see <DocLink href="/motion/svg">SVG</DocLink>.
+      both axes. A frame sets either <code>scale</code>, or <code>scaleX</code> and <code>scaleY</code>: a frame
+      that sets both is refused, in every build. <code>draw</code> and <code>along</code> are for shapes and paths, see <DocLink href="/motion/svg">SVG</DocLink>.
       A layout motion takes no keyframes.
     </li>
     <li>
@@ -175,7 +175,7 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
       <ul>
         <li>If you name a preset without importing <code>@udixio/motion/presets</code>, nothing plays: import it, or define the name yourself.</li>
         <li>If you need a variant of a preset, define a new name for it: a name that is already defined with a different spec throws.</li>
-        <li>If a definition is invalid, defining it throws in every build, with the path of each issue.</li>
+        <li>If a definition is invalid, defining it throws in every build, naming the motion and the path of each issue.</li>
       </ul>
     </Fact>
   </GoodToKnow>

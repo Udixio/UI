@@ -4881,7 +4881,7 @@
         "type": "MotionRef<N>",
         "description": ""
       },
-      "description": "Define a named motion. Re-defining a name with an identical spec returns the\nexisting reference; a different spec throws. The spec is validated in every build: an invalid one throws and registers nothing.",
+      "description": "Define a named motion. Re-defining a name with an identical spec returns the\nexisting reference; a different spec throws. The spec is validated in every build: an invalid one throws, naming the motion, and registers nothing.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -11821,7 +11821,7 @@
         "type": "MotionReading | UnreadMotion | undefined",
         "description": "The reading, the unread motion, or undefined for a name that is not defined yet."
       },
-      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. An inline spec is validated and frozen in every build, and kept nowhere. A spec with a verb gives\nits keyframes, its timing and its reduced form only, and is unread when its verb is `disappear`. A motion left with\nnothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.",
+      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. An inline spec is validated in every build and kept nowhere; an invalid one is unread, with its issues,\nand is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only, and is unread when its verb is\n`disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -17159,11 +17159,19 @@
         },
         {
           "name": "reason",
-          "type": "'no-keyframes' | 'empty-keyframe' | 'disappear'",
+          "type": "'no-keyframes' | 'empty-keyframe' | 'disappear' | 'invalid'",
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "`no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.\n`disappear`: the old verb `disappear`, which the new model does not play."
+          "description": "`no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.\n`disappear`: the old verb `disappear`, which the new model does not play. `invalid`: an inline spec that its validator refuses."
+        },
+        {
+          "name": "issues",
+          "type": "readonly string[]",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The issues of an invalid spec, as `path: code`: present for the reason `invalid` only."
         }
       ],
       "description": "A defined motion that the new model cannot play: it has no frames, and `reason` says why.",

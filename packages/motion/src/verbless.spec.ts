@@ -147,6 +147,59 @@ describe('readMotion: a reading, or an unread motion', () => {
   });
 });
 
+describe('readMotion: an invalid inline spec is unread, never thrown', () => {
+  it('is unread with the reason invalid, its issues and no name', () => {
+    expect(readMotion({ keyframes: [] } as never)).toEqual({
+      key: 'invalid:/spec/keyframes: empty',
+      frames: null,
+      reason: 'invalid',
+      issues: ['/spec/keyframes: empty'],
+    });
+    expect(
+      readMotion({ verb: 'nonsense', keyframes: { scale: 1.1 } } as never),
+    ).toMatchObject({ frames: null, reason: 'invalid' });
+    expect(
+      readMotion({
+        keyframes: { x: 8 },
+        timing: { stiffness: 0, dampingRatio: 1 },
+      } as never),
+    ).toEqual({
+      key: 'invalid:/spec/timing: invalid_value',
+      frames: null,
+      reason: 'invalid',
+      issues: ['/spec/timing: invalid_value'],
+    });
+  });
+
+  it('never throws for a value that is not a motion: it is unread with the issue /spec: type', () => {
+    for (const value of [null, undefined, 3, []]) {
+      expect(() => readMotion(value as never)).not.toThrow();
+      expect(readMotion(value as never)).toMatchObject({
+        frames: null,
+        reason: 'invalid',
+        issues: ['/spec: type'],
+      });
+    }
+  });
+
+  it('reads an invalid inline spec as unread in a production build, as development does', () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      expect(readMotion({ keyframes: [] } as never)).toMatchObject({
+        frames: null,
+        reason: 'invalid',
+      });
+      expect(readMotion({ keyframes: { opacity: 0 } })).toMatchObject({
+        frames: [{ opacity: 0 }],
+      });
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  });
+});
+
 describe('motion() and a motion without a verb', () => {
   it('throws on each call with the same reference, and refuses an inline spec before it validates it', () => {
     const host = {} as MotionElement;

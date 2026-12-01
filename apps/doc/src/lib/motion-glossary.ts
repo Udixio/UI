@@ -88,9 +88,9 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
   {
     term: 'development checks',
     slug: 'development-checks',
-    aliases: ['development', 'development refuses', 'in development'],
+    aliases: ['development', 'in development'],
     definition:
-      'The checks that run while you develop. An invalid spec throws when you define it in every build; the development checks add the console reports, such as an unknown name, an exit that keeps focus with nowhere to send it, and a `--udx-motion` that names a motion of another kind; in HTML, it also reports a second motion of a kind the element already holds. They run where `process.env.NODE_ENV` is not `production`, and always in the `development` build that a bundler picks in development mode. A page without a bundler has them off: `connectMotion({ development: true })` turns the console reports on.',
+      'The console reports that are made while you develop, such as an unknown name, an exit that keeps focus with nowhere to send it, and a `--udx-motion` that names a motion of another kind; in HTML, also a second motion of a kind the element already holds. They run where `process.env.NODE_ENV` is not `production`, and always in the `development` build that a bundler picks in development mode. A page without a bundler has them off: `connectMotion({ development: true })` turns the console reports on. They are reports only: an invalid definition throws in every build, and an invalid spec given inline plays nothing in every build.',
     see: { label: 'Troubleshooting', href: '/motion/troubleshooting#development-checks' },
   },
   {

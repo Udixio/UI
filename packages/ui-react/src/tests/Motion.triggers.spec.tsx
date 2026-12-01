@@ -113,6 +113,24 @@ describe('Motion with triggers', () => {
     target.remove();
   });
 
+  it('an invalid inline spec leaves the tree mounted, and is reported once across two renders', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { container, rerender } = render(
+      <Motion as="div" data-testid="card" hover={{ keyframes: [] } as never} />,
+    );
+    await act(async () => {});
+    rerender(
+      <Motion as="div" data-testid="card" hover={{ keyframes: [] } as never} />,
+    );
+    await act(async () => {});
+    expect(byId(container, 'card').isConnected).toBe(true);
+    const reports = warn.mock.calls.filter(([message]) =>
+      String(message).includes('it is invalid (/spec/keyframes: empty)'),
+    );
+    expect(reports).toHaveLength(1);
+    warn.mockRestore();
+  });
+
   it('onMotionEnd is a listener on the rendered element', () => {
     const onMotionEnd = vi.fn();
     const { container } = render(
