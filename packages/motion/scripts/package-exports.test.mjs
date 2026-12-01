@@ -847,3 +847,83 @@ test('the attributes line counts the files the attributes entry adds to the core
   assert.ok(files.includes('dist/attributes.js'));
   for (const file of files) assert.ok(!loaded.includes(file.slice('dist/'.length)), `${file} is loaded by the core or the engine`);
 });
+
+/** The most lines a file of src/claims has, and the file of the one cycle of the registry, with its own cap (spec §2.1). */
+const CLAIMS_LINE_LIMIT = 400;
+const CLAIMS_LINE_EXCEPTIONS = new Map([['lifecycle.ts', 650]]);
+/** The statements that import or re-export from a relative path, `import type` and `export … from` included. */
+const RELATIVE_FROM =
+  /^\s*(?:import|export)\s[^;]*?\bfrom\s+["'](\.[^"']+)["']/gm;
+const EXPORT_FROM = /^export\s[^;]*?\bfrom\s+["'](\.[^"']+)["']/gm;
+/** A top-level function, constant, class, interface or type alias: claims.ts is the door, it declares none. */
+const TOP_LEVEL_DECLARATION =
+  /^(?:export\s+)?(?:declare\s+)?(?:async\s+)?(?:function|const|let|var|class|enum|interface)\b|^(?:export\s+)?type\s+\w+\s*(?:<[^>]*>)?\s*=/;
+
+/** The source of each file of src/claims, by name. */
+async function claimsSources() {
+  const folder = new URL('src/claims/', root);
+  const names = (await readdir(folder))
+    .filter((name) => name.endsWith('.ts'))
+    .sort();
+  return new Map(
+    await Promise.all(
+      names.map(async (name) => [
+        name,
+        await readFile(new URL(name, folder), 'utf8'),
+      ]),
+    ),
+  );
+}
+
+test('no file of src/claims is above 400 lines, but lifecycle.ts, capped at 650', async () => {
+  for (const [name, code] of await claimsSources()) {
+    const limit = CLAIMS_LINE_EXCEPTIONS.get(name) ?? CLAIMS_LINE_LIMIT;
+    const lines = code.split('\n').length - 1;
+    assert.ok(lines <= limit, `${name} has ${lines} lines, more than ${limit}`);
+  }
+});
+
+test('the files of src/claims import each other one way, and none imports the door ../claims.js', async () => {
+  const sources = await claimsSources();
+  const imports = new Map();
+  for (const [name, code] of sources) {
+    const local = [];
+    for (const [, specifier] of code.matchAll(RELATIVE_FROM)) {
+      assert.doesNotMatch(
+        specifier,
+        /^\.\.\/claims(\.js)?$/,
+        `${name} imports the door ${specifier}`,
+      );
+      if (specifier.startsWith('./'))
+        local.push(specifier.slice(2).replace(/\.js$/, '.ts'));
+    }
+    for (const target of local)
+      assert.ok(
+        sources.has(target),
+        `${name} imports ${target}, which is not in src/claims`,
+      );
+    imports.set(name, local);
+  }
+  // Depth-first: a file reached again while it is still on the chain is a cycle.
+  const finished = new Set();
+  const visit = (name, chain) => {
+    if (finished.has(name)) return;
+    if (chain.includes(name))
+      assert.fail(
+        `a cycle in src/claims: ${[...chain.slice(chain.indexOf(name)), name].join(' -> ')}`,
+      );
+    for (const target of imports.get(name)) visit(target, [...chain, name]);
+    finished.add(name);
+  };
+  for (const name of imports.keys()) visit(name, []);
+});
+
+test('claims.ts is the one door of src/claims: it declares nothing, and it re-exports only from the folder', async () => {
+  const code = await readFile(new URL('src/claims.ts', root), 'utf8');
+  const declared = code
+    .split('\n')
+    .find((line) => TOP_LEVEL_DECLARATION.test(line));
+  assert.equal(declared, undefined, `claims.ts declares: ${declared}`);
+  for (const [, specifier] of code.matchAll(EXPORT_FROM))
+    assert.match(specifier, /^\.\/claims\//);
+});
