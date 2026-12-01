@@ -6,6 +6,7 @@ import {
   endFrameOf,
   isMotionFrames,
   toWaapiKeyframes,
+  writesProperty,
   type Channel,
   type MotionFrames,
   type StyleKeyframe,
@@ -165,6 +166,8 @@ export function holdKeyframe(
   onLost?: () => void,
 ): { cancel(): void } {
   const held = heldKeyframe(keyframe);
+  // A keyframe that writes no property holds nothing: it creates no animation.
+  if (!writesProperty(held)) return { cancel: () => undefined };
   if (!canAnimate(element)) return inlineHold(element, held);
   const animation = element.animate([held], { duration: 0, fill: 'forwards' });
   animation.persist();
@@ -228,9 +231,10 @@ function settleAtOnce(
   channels: ReadonlySet<Channel>,
   base: AxisBase,
   liveEnd: boolean,
+  shape?: { readonly length: number },
 ): PlayedAnimations {
-  const last = toWaapiKeyframes([end], channels, base)[0];
-  if (liveEnd || keysOf(last).length === 0)
+  const last = toWaapiKeyframes([end], channels, base, shape)[0];
+  if (liveEnd || !writesProperty(last))
     return { handle: settledHandle(), animations: [] };
   const hold = holdKeyframe(element, last);
   return {
@@ -332,9 +336,10 @@ function valuesOfGroups(
     ...new Set(groups.flatMap((group) => group.keyframes.flatMap(keysOf))),
   ];
   if (carried === undefined) return valuesNow(element, keys);
-  const held = keys.filter((key) => key in carried);
+  // The carried values are named by CSS property, as the registry reads them; the keys of a play are WAAPI keys (`borderRadius`).
+  const held = keys.filter((key) => cssName(key) in carried);
   return {
-    ...Object.fromEntries(held.map((key) => [key, carried[key]])),
+    ...Object.fromEntries(held.map((key) => [key, carried[cssName(key)]])),
     ...valuesNow(
       element,
       keys.filter((key) => !held.includes(key)),
@@ -408,8 +413,8 @@ function tweenedPlay(
  * @param frames - The keyframes of the motion, as `readKeyframes` reads them.
  * @param channels - The channels to play; a timing group animates only the channels it shares with them.
  * @param plan - The timing plan, as `planTiming` gives it.
- * @param options - The axis base of the element, where the first keyframe starts, whether the end is live, and the state tween, if the
- * play is a state's.
+ * @param options - The axis base of the element, where the first keyframe starts, whether the end is live, the length of a draw's
+ * shape, and the state tween, if the play is a state's.
  * @returns The handle of the play, and the animations it created.
  */
 export function playPlan(
@@ -424,6 +429,8 @@ export function playPlan(
     use?: StateTweenUse;
     /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */
     carried?: CarriedValues;
+    /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */
+    shape?: { readonly length: number };
   },
 ): PlayedAnimations {
   if (__MOTION_CHECKS__ && !isMotionFrames(frames))
@@ -442,13 +449,16 @@ export function playPlan(
       const groupChannels = new Set(
         [...group.channels].filter((channel) => playable.has(channel)),
       );
-      return groupChannels.size > 0
-        ? [
-            {
-              timing: group.timing,
-              keyframes: toWaapiKeyframes(frames, groupChannels, options.base),
-            },
-          ]
+      if (groupChannels.size === 0) return [];
+      const keyframes = toWaapiKeyframes(
+        frames,
+        groupChannels,
+        options.base,
+        options.shape,
+      );
+      // A group that writes no property plays nothing: a draw without a shape is skipped, and creates no animation.
+      return keyframes.some(writesProperty)
+        ? [{ timing: group.timing, keyframes }]
         : [];
     },
   );
@@ -482,6 +492,7 @@ export function playPlan(
       playable,
       options.base,
       liveEnd,
+      options.shape,
     );
 
   const legs = groups.map((group, index) => {

@@ -202,6 +202,26 @@ describe('draw, along and the keyframe easing', () => {
     ]);
   });
 
+  it('writes each dash property on its own, so that a channel writes only the property it names', () => {
+    const shape = { length: 200 };
+    expect(
+      toWaapiKeyframes(
+        [{ draw: 0.25 }],
+        new Set(['stroke-dasharray']),
+        NEUTRAL_AXIS_BASE,
+        shape,
+      ),
+    ).toEqual([{ strokeDasharray: '200' }]);
+    expect(
+      toWaapiKeyframes(
+        [{ draw: 0.25 }],
+        new Set(['stroke-dashoffset']),
+        NEUTRAL_AXIS_BASE,
+        shape,
+      ),
+    ).toEqual([{ strokeDashoffset: '150' }]);
+  });
+
   it('skips a draw when there is no shape to measure', () => {
     expect(
       toWaapiKeyframes([{ draw: 0.5 }], dashes, NEUTRAL_AXIS_BASE),

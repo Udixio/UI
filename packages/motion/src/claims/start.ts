@@ -15,7 +15,7 @@ import {
   channelsOfProperty,
   isStateClaim,
 } from './stacks.js';
-import { holdKeyframeOn, completedFrames, baseAt } from './frames.js';
+import { holdKeyframeOn, completedFrames, baseAt, shapeOf } from './frames.js';
 import { allAtOnce, changeAtOnce } from './at-once.js';
 import {
   finishPlay,
@@ -60,6 +60,7 @@ export function startOn(
     base,
     from,
     use: tweenUse(state, property, isStateClaim(claim)),
+    shape: shapeOf(state, claim),
   });
   persistTransition(claim, played);
   const visible = transitionVisible(state, claim, property, played, true);

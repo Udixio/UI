@@ -4,6 +4,8 @@ import { animateStyle } from './animate.js';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
+import { driversModule } from './feature-loader.js';
+import { trace } from './presets.js';
 import type { SpringParams } from './spring.js';
 import {
   animationOf,
@@ -18,6 +20,12 @@ import {
 const DEFAULT_SPATIAL: SpringParams = { dampingRatio: 0.8, stiffness: 380 };
 /** spring.default.spatial, a token route: its settle time at a scale of 1, in ms. */
 const DEFAULT_SPATIAL_MS = 435;
+/** spring.default.effects: effects, index 1. */
+const DEFAULT_EFFECTS: SpringParams = { dampingRatio: 1, stiffness: 1600 };
+/** spring.default.effects, a token route: its settle time, 231 ms at a scale of 1. */
+const DEFAULT_EFFECTS_MS = 231;
+/** Whether this browser has a native scroll timeline, which a scroll driver is: Firefox has none, and its driver is a 1 s animation. */
+const HAS_SCROLL_TIMELINE = 'ScrollTimeline' in window;
 /** The easing of a curve, as its cubic-bezier points: a copy of the CSS easing written in the test. */
 const EASE_OUT: readonly [number, number, number, number] = [0.2, 0, 0, 1];
 /** A linear curve, as its cubic-bezier points. */
@@ -328,6 +336,234 @@ describe('a motion, complete: timingBy, offsets, iterations and a free spring (s
     );
   });
 });
+
+const SVG_NS = 'http://www.w3.org/2000/svg' as const;
+/** A path of 280 px: two segments. */
+const PATH = { d: 'M 10 10 L 190 10 L 190 110' };
+/** A circle of radius 50. */
+const CIRCLE = { cx: '100', cy: '100', r: '50' };
+
+/** A shape, in an svg of its own under the root of the test, with its attributes. */
+function shape(
+  tag: 'path' | 'circle',
+  attributes: Record<string, string>,
+): SVGGeometryElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', '200');
+  svg.setAttribute('height', '200');
+  svg.setAttribute('viewBox', '0 0 200 200');
+  const drawn = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes))
+    drawn.setAttribute(name, value);
+  svg.append(drawn);
+  root.append(svg);
+  return drawn;
+}
+
+/** The attributes of a shape, as `name="value"`: the presence marks (`data-motion-*`) are the motion's state, not the shape's. */
+function attributesOf(el: Element): string[] {
+  return [...el.attributes]
+    .filter(({ name }) => !name.startsWith('data-motion-'))
+    .map(({ name, value }) => `${name}="${value}"`);
+}
+
+/** Finishes every animation of the element but `keep`, the driver: a transition or a return ends at its end value. */
+function finishOthers(el: Element, keep: Animation): void {
+  for (const animation of el.getAnimations())
+    if (animation !== keep) animation.finish();
+}
+
+/** The WAAPI keys an animation writes, over its keyframes. */
+function keysWritten(animation: Animation): string[] {
+  const effect = animation.effect as KeyframeEffect | null;
+  return (effect?.getKeyframes() ?? []).flatMap((frame) => Object.keys(frame));
+}
+
+/** Seeks a scroll driver to a progress from 0 to 1: a percentage of its native timeline, or the 1 s of its length without one. */
+function seekProgress(animation: Animation, share: number): void {
+  animation.currentTime = HAS_SCROLL_TIMELINE
+    ? CSS.percent(share * 100)
+    : share * 1000;
+}
+
+/** The dash offset over the dash of a shape: 1 − draw while the shape is drawn, whatever its length. */
+function dashRatioOf(el: Element): (computed: string) => number {
+  return (computed) =>
+    Number.parseFloat(computed) /
+    Number.parseFloat(getComputedStyle(el).strokeDasharray);
+}
+
+/** The dash offset of a shape, in its user units. */
+const offsetOf = (el: Element): number =>
+  Number.parseFloat(getComputedStyle(el).strokeDashoffset);
+
+describe('draw, along and trace, played (spec §3.3, M5 to M7)', () => {
+  /** The draw of a presence entry: the effects spring, which a trace plays at its settle time. */
+  const draw = springOracle(DEFAULT_EFFECTS, { from: 0, to: 1 });
+
+  it('M5: presence trace draws a path, a circle and a path with a pathLength of 100 as 1 − draw of its own length, at 0, 50 and 100 %', async () => {
+    for (const el of [
+      shape('path', PATH),
+      shape('circle', CIRCLE),
+      shape('path', { ...PATH, pathLength: '100' }),
+    ]) {
+      attached(attach(el, { presence: 'trace' }));
+      expect(await until(() => el.getAnimations().length > 0)).toBe(true);
+      expectFollows(
+        el,
+        'stroke-dashoffset',
+        (ms) => 1 - draw(ms),
+        [0, DEFAULT_EFFECTS_MS / 2, DEFAULT_EFFECTS_MS],
+        0.005,
+        dashRatioOf(el),
+      );
+    }
+  });
+
+  it('M5: the entry ends on the stroke the author gave, a dashed one included, and the shape keeps its attributes', async () => {
+    const author = shape('path', PATH);
+    author.style.strokeDasharray = '4 2';
+    const dashed = getComputedStyle(author).strokeDasharray;
+    const attributes = attributesOf(author);
+    attached(attach(author, { presence: 'trace' }));
+    expect(await until(() => author.getAnimations().length > 0)).toBe(true);
+    expect(getComputedStyle(author).strokeDasharray).not.toBe(dashed);
+    expect(
+      await until(() => {
+        finishAll(author);
+        return getComputedStyle(author).strokeDasharray === dashed;
+      }),
+    ).toBe(true);
+    expect(attributesOf(author)).toEqual(attributes);
+  });
+
+  it('M5: with non-scaling-stroke the dash is recorded for the browser, not asserted', async () => {
+    const el = shape('path', {
+      ...PATH,
+      'vector-effect': 'non-scaling-stroke',
+    });
+    attached(attach(el, { presence: 'trace' }));
+    expect(await until(() => el.getAnimations().length > 0)).toBe(true);
+    const [animation] = el.getAnimations();
+    animation.pause();
+    animation.currentTime = DEFAULT_EFFECTS_MS / 2;
+    const style = getComputedStyle(el);
+    console.info(
+      JSON.stringify({
+        case: 'M5 non-scaling-stroke at 50 %',
+        dasharray: style.strokeDasharray,
+        dashoffset: style.strokeDashoffset,
+      }),
+    );
+  });
+
+  it('M5: on a div, trace keeps the stroke it has, and development warns once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const div = element();
+    const stroke = getComputedStyle(div).strokeDasharray;
+    attached(attach(div, { presence: 'trace' }));
+    expect(await until(() => warn.mock.calls.length > 0)).toBe(true);
+    await frames(3);
+    const shapeWarnings = warn.mock.calls.filter(([message]) =>
+      String(message).includes('draw applies to a path or a basic shape'),
+    );
+    expect(shapeWarnings.length).toBe(1);
+    expect(getComputedStyle(div).strokeDasharray).toBe(stroke);
+    expect(div.style.strokeDasharray).toBe('');
+  });
+
+  it('M6: along from 0 to 1 on an element with an offset-path: offset-distance goes from 0 % to 100 % on the spatial spring', () => {
+    const el = element();
+    el.style.offsetPath = "path('M 0 0 L 180 0')";
+    attached(attach(el, {})).play(
+      { keyframes: [{ along: 0 }, { along: 1 }] },
+      { atEnd: 'release' },
+    );
+    expectDuration(el, 'offset-distance', DEFAULT_SPATIAL_MS);
+    expectFollows(
+      el,
+      'offset-distance',
+      springOracle(DEFAULT_SPATIAL, { from: 0, to: 100 }),
+      instantsOf(DEFAULT_SPATIAL_MS),
+      SPRING_EASING_TOLERANCE * 100 + READ_MARGIN,
+    );
+  });
+
+  it('M7: scroll on trace draws the dash as the progress goes: 100 × (1 − progress) of its length, at 0, 25, 50, 75 and 100 %', async () => {
+    const path = shape('path', { ...PATH, pathLength: '100' });
+    attached(attach(path, { scroll: { motion: trace, range: 'cover' } }));
+    expect(await until(() => driversModule() !== undefined)).toBe(true);
+    expect(await until(() => path.getAnimations().length > 0)).toBe(true);
+    expect(path.getAnimations()).toHaveLength(1);
+    const [driver] = path.getAnimations();
+    driver.pause();
+    for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+      seekProgress(driver, share);
+      expect(offsetOf(path)).toBeCloseTo(100 * (1 - share), 1);
+    }
+  });
+
+  it('M7: a hover above a scroll on trace holds the stroke drawn; its release starts from that stroke; the mix follows the progress, and the return ends on it', async () => {
+    defineMotion('trace-hover', { keyframes: { draw: 1 } });
+    const circle = shape('circle', { ...CIRCLE, pathLength: '100' });
+    attached(
+      attach(circle, {
+        scroll: { motion: trace, range: 'cover' },
+        hover: 'trace-hover',
+      }),
+    );
+    expect(await until(() => driversModule() !== undefined)).toBe(true);
+    expect(await until(() => circle.getAnimations().length > 0)).toBe(true);
+    const [driver] = circle.getAnimations();
+    driver.pause();
+    seekProgress(driver, 0.5);
+    expect(offsetOf(circle)).toBeCloseTo(50, 1);
+    expect(await until(() => getBinding(circle, 'hover') !== undefined)).toBe(
+      true,
+    );
+    await userEvent.hover(circle);
+    expect(await until(() => circle.getAnimations().length > 1)).toBe(true);
+    finishOthers(circle, driver);
+    expect(offsetOf(circle)).toBeCloseTo(0, 1);
+    // The stroke drawn holds above the scroll: the progress moves, the stroke does not.
+    seekProgress(driver, 0.25);
+    expect(offsetOf(circle)).toBeCloseTo(0, 1);
+    await userEvent.unhover(circle);
+    // The release starts from the stroke drawn, not from what is under it.
+    expect(offsetOf(circle)).toBeCloseTo(0, 1);
+    // Half-way, the stroke is a mix of the stroke drawn and the progress at that read (S 3/10).
+    const [ret] = circle
+      .getAnimations()
+      .filter(
+        (animation) =>
+          animation !== driver &&
+          keysWritten(animation).includes('strokeDashoffset'),
+      );
+    ret.pause();
+    ret.currentTime = Number(ret.effect?.getComputedTiming().duration) / 2;
+    const half = offsetOf(circle);
+    expect(half).toBeGreaterThan(0.5);
+    expect(half).toBeLessThan(74.5);
+    // The progress moves while the return runs: the mix takes the progress as it is at that read, 25 here.
+    seekProgress(driver, 0.75);
+    const mixed = offsetOf(circle);
+    expect(mixed).toBeGreaterThan(-0.05);
+    expect(mixed).toBeLessThan(25.05);
+    finishOthers(circle, driver);
+    expect(offsetOf(circle)).toBeCloseTo(25, 1);
+    for (const animation of circle.getAnimations())
+      if (animation !== driver) animation.cancel();
+    expect(offsetOf(circle)).toBeCloseTo(25, 1);
+  });
+});
+
+/** Lets `count` animation frames pass, so that the browser has run what it had to. */
+async function frames(count: number): Promise<void> {
+  for (let frame = 0; frame < count; frame++)
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
+}
 
 /** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
 async function until(done: () => boolean, cap = 300): Promise<boolean> {

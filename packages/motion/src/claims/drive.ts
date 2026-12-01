@@ -4,6 +4,7 @@ import {
   propertyOf,
   readKeyframes,
   toWaapiKeyframes,
+  writesProperty,
   type MotionFrames,
   type StyleKeyframe,
 } from '../keyframes.js';
@@ -19,7 +20,7 @@ import {
   recordOf,
 } from './state.js';
 import { channelSetOf, topOn } from './stacks.js';
-import { holdKeyframeOn, baseAt, driverBase } from './frames.js';
+import { holdKeyframeOn, baseAt, driverBase, shapeOf } from './frames.js';
 import { listOn, unlistOn, reportOutside } from './reports.js';
 import { changeAtOnce } from './at-once.js';
 import { startDone, settleClaim } from './animations.js';
@@ -51,9 +52,11 @@ function startRunOn(
   if (!canAnimate(element)) return { animations: [], listed };
   const channels = channelSetOf(claim);
   const base = driverBase(state, claim);
+  const shape = shapeOf(state, claim);
   let run: DriverRun;
   if (timeline !== null) {
-    const keyframes = toWaapiKeyframes(frames, channels, base);
+    const keyframes = toWaapiKeyframes(frames, channels, base, shape);
+    if (!keyframes.some(writesProperty)) return { animations: [], listed };
     const animation = element.animate(keyframes, {
       easing: 'linear',
       fill: 'both',
@@ -65,6 +68,7 @@ function startRunOn(
     const played = playPlan(element, frames, channels, claim.plan, {
       base,
       from: 'first',
+      shape,
     });
     if (played.animations.length === 0) {
       played.handle.cancel();

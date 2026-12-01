@@ -47,6 +47,7 @@ import {
   baseAt,
   rebaseOn,
   settleStale,
+  shapeOf,
 } from './frames.js';
 import {
   sourceName,
@@ -450,6 +451,7 @@ export function returnOn(
         base: targetBase,
         from: 'current',
         carried,
+        shape: shapeOf(state, target),
         use: tweenUse(
           state,
           property,
@@ -473,6 +475,7 @@ export function returnOn(
       from: 'current',
       carried,
       liveEnd: true,
+      shape: shapeOf(state, stopping),
       use: tweenUse(state, property, isStateClaim(stopping)),
     },
   );

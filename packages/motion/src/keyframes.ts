@@ -291,15 +291,20 @@ function axisOr(
   return value === undefined ? fallback : format(value);
 }
 
-/** The dash of a shape of `total` that shows `draw` of it: one dash of the whole length, shifted out of view as `draw` falls to 0. */
+/**
+ * The dash of a shape of `total` that shows `draw` of it: one dash of the whole length, shifted out of view as `draw` falls to 0. Each
+ * dash property is written only when `channels` names it: a property is played by an animation of its own.
+ */
 function dashOf(
   draw: number,
   total: number,
-): { strokeDasharray: string; strokeDashoffset: string } {
-  return {
-    strokeDasharray: String(total),
-    strokeDashoffset: String(total * (1 - draw)),
-  };
+  channels: ReadonlySet<Channel>,
+): Record<string, string> {
+  const dash: Record<string, string> = {};
+  if (channels.has('stroke-dasharray')) dash.strokeDasharray = String(total);
+  if (channels.has('stroke-dashoffset'))
+    dash.strokeDashoffset = String(total * (1 - draw));
+  return dash;
 }
 
 /** The decimals an `along` keeps as a percentage: 0.29 is `29%`, not `28.999999999999996%`. */
@@ -342,7 +347,10 @@ export function toWaapiKeyframes(
       else if (key === 'rotate') keyframe.rotate = angle(value);
       else if (key === 'draw') {
         if (shape !== undefined)
-          Object.assign(keyframe, dashOf(Number(value), shape.length));
+          Object.assign(
+            keyframe,
+            dashOf(Number(value), shape.length, channels),
+          );
       } else if (key === 'along')
         keyframe.offsetDistance = `${roundTo(Number(value) * 100, ALONG_DECIMALS)}%`;
       else keyframe[waapiName(key)] = value;
@@ -365,6 +373,18 @@ export function toWaapiKeyframes(
     }
     return keyframe;
   });
+}
+
+/**
+ * Whether a WAAPI keyframe writes a property: its offset and its easing write none. A draw without a shape writes none, and so creates
+ * no animation.
+ * @param keyframe - A WAAPI keyframe, as `toWaapiKeyframes` writes it.
+ * @returns Whether it writes a property.
+ */
+export function writesProperty(keyframe: Keyframe): boolean {
+  return Object.keys(keyframe).some(
+    (key) => key !== 'offset' && key !== 'easing',
+  );
 }
 
 /**

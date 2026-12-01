@@ -17,6 +17,7 @@ import {
   type StyleKeyframe,
 } from '../keyframes.js';
 import { valuesNow } from '../player.js';
+import { shapeLength } from '../svg-fields.js';
 import { compareClaims } from './order.js';
 import type { ClaimRecord, RegistryState } from './state.js';
 import {
@@ -118,6 +119,7 @@ export function holdKeyframeOn(
     [shownFrameOn(state, claim, property, base)],
     new Set(channelsOfProperty(property)),
     base,
+    shapeOf(state, claim),
   )[0];
 }
 
@@ -233,6 +235,30 @@ export function driverBase(state: RegistryState, claim: ClaimRecord): AxisBase {
   for (const property of claim.properties.keys())
     baseAt(state, claim, property);
   return claim.base ?? NEUTRAL_AXIS_BASE;
+}
+
+/**
+ * The length a claim's `draw` is measured against, read once, when its first animation is created, as `baseAt` reads the axis base
+ * (spec §3.3). Undefined for a claim that draws nothing, and for an element that is no path or basic shape (a development warning says so).
+ * @param state - The registry of the element.
+ * @param claim - The claim.
+ * @returns The length, or undefined when `draw` does not apply.
+ */
+export function shapeOf(
+  state: RegistryState,
+  claim: ClaimRecord,
+): { readonly length: number } | undefined {
+  if (
+    !claim.frames.some(
+      (frame) => frame.draw !== undefined && frame.draw !== null,
+    )
+  )
+    return undefined;
+  if (claim.shape === undefined) {
+    const length = shapeLength(state.element);
+    if (length !== undefined) claim.shape = { length };
+  }
+  return claim.shape;
 }
 
 /**
