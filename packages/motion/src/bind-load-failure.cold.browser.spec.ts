@@ -13,7 +13,8 @@ import {
 // The three lazy entries of the old bindings are cold in this file: nothing here imports them. Their loads are requests the page
 // makes to the dev server, which the browser fails while watched (src/test-utils/module-loads.ts). The tests run in order: the
 // first one checks that production says nothing, and each of the others is the first failure of its entry on the page, so the
-// once-per-entry report is seen by the test that makes it. The last test restores the network and binds again.
+// once-per-entry report is seen by the test that makes it. The last test restores the network and binds again. (The text entry
+// is reported by the play that loads it too, a site that bind-play-load-failure.cold.browser.spec.ts isolates on its own page.)
 const TEXT = 'text-entry';
 const CONTINUOUS = 'continuous-entry';
 const LAYOUT = 'layout\\.ts';
@@ -99,13 +100,14 @@ it('[Load 1] production says nothing: the three entries fail to load, and no rep
   expect(warn).not.toHaveBeenCalled();
 });
 
-it('[Load 2] a split entry whose text entry does not load plays whole, and development says so once', async () => {
+it('[Load 2] with no development option, a split entry whose text entry does not load plays whole, and the default path says so once', async () => {
+  expect(__MOTION_CHECKS__).toBe(true);
   expect(textModule()).toBeUndefined();
   await watchLoads(TEXT, 'all');
   const first = element('Hello big world');
   const second = element('Another line');
   bindings.push(
-    motion(first, appear, { present: false, development: true }),
+    motion(first, appear, { present: false }),
     motion(second, appear, { present: false, development: true }),
   );
   expect(await until(() => warn.mock.calls.length > 0)).toBe(true);
@@ -122,7 +124,27 @@ it('[Load 2] a split entry whose text entry does not load plays whole, and devel
   expect(warn).toHaveBeenCalledTimes(1);
 });
 
-it('[Load 3] a scrub whose continuous entry does not load stays in its stylesheet state, and development says so', async () => {
+it('[Load 3] once the text entry is reported, a later split bind plays whole and development does not report it again', async () => {
+  expect(textModule()).toBeUndefined();
+  await watchLoads(TEXT, 'all');
+  const first = element('Hello big world');
+  const second = element('Another line');
+  bindings.push(
+    motion(first, appear, { present: false, development: true }),
+    motion(second, appear, { present: false, development: true }),
+  );
+  expect(await until(async () => (await loadRequests(TEXT)) >= 1)).toBe(true);
+  await frames(5);
+  expect(warn).not.toHaveBeenCalled();
+
+  const entering = bindings[0]!.setPresent(true);
+  expect(await entering).toBe('finished');
+  expect(getComputedStyle(first).opacity).toBe('1');
+  expect(first.querySelector('[data-udx-split]')).toBeNull();
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it('[Load 4] a scrub whose continuous entry does not load stays in its stylesheet state, and development says so', async () => {
   expect(continuousModule()).toBeUndefined();
   await watchLoads(CONTINUOUS, 'all');
   const el = element();
@@ -138,7 +160,7 @@ it('[Load 3] a scrub whose continuous entry does not load stays in its styleshee
   expect(binding.handle).toBeNull();
 });
 
-it('[Load 4] a layout motion whose layout entry does not load is not followed, and development says so', async () => {
+it('[Load 5] a layout motion whose layout entry does not load is not followed, and development says so', async () => {
   expect(layoutEngine()).toBeUndefined();
   await watchLoads(LAYOUT, 'all');
   root.innerHTML =
@@ -156,7 +178,7 @@ it('[Load 4] a layout motion whose layout entry does not load is not followed, a
   );
 });
 
-it('[Load 5] a later bind loads the text entry once the network is back, and the split motion plays', async () => {
+it('[Load 6] a later bind loads the text entry once the network is back, and the split motion plays', async () => {
   expect(textModule()).toBeUndefined();
   await restoreLoads(TEXT);
   const el = element('Hello big world');

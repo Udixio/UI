@@ -128,8 +128,9 @@ export type BindOptions = {
    */
   settled?: boolean;
   /**
-   * Report mistakes on the console: an unknown name, an invalid spec, an exit that holds focus with no `restoreFocus`.
-   * @defaultValue false
+   * Report mistakes on the console: an unknown name, an invalid spec, an exit that holds focus with no `restoreFocus`, a play
+   * that plays nothing. Without it, the build's development checks decide: on in a development build, off in production.
+   * @defaultValue the build's development checks
    */
   development?: boolean;
   /** The shared identity of a layout motion: the element morphs from the place of another element that held the same key. */
@@ -476,9 +477,12 @@ export function motionsWhenDefined(
 function deferList(
   target: MotionElement,
   sources: readonly MotionSource[],
-  options: BindOptions,
+  requested: BindOptions,
   entry: DeferEntry,
 ): DeferredMotion[] {
+  // Read once, as motion() reads it: the build's default unless the options set it, for every motion of the list.
+  const development = requested.development ?? __MOTION_CHECKS__;
+  const options: BindOptions = { ...requested, development };
   /** The kind of each source whose motion is known, kept or not. */
   const kinds: (MotionKind | undefined)[] = [];
   const label = (source: MotionSource): string =>
@@ -500,7 +504,7 @@ function deferList(
           kinds[index] = kind;
           const first = kinds.indexOf(kind);
           if (first < index) {
-            if (options.development)
+            if (development)
               reportSameKind(
                 target,
                 label(source),
@@ -513,7 +517,7 @@ function deferList(
           kinds.forEach((each, later) => {
             if (later <= index || each !== kind || !listed[later].binding)
               return;
-            if (options.development)
+            if (development)
               reportSameKind(
                 target,
                 label(sources[later]),
@@ -673,7 +677,7 @@ function createLayoutBinding(
   target: MotionElement,
   spec: Readonly<LegacySpec>,
   options: BindOptions,
-  loadReports: boolean,
+  development: boolean,
 ): MotionBinding {
   if (!isHtmlElement(target)) throw new TypeError(LAYOUT_ON_SVG);
   const shared = options.shared ?? spec.shared;
@@ -683,7 +687,7 @@ function createLayoutBinding(
   const releaseRuntime = retainMotionRuntime(runtime);
   const trackOptions = {
     runtime,
-    development: options.development ?? false,
+    development,
     shared,
   };
   let destroyed = false;
@@ -701,7 +705,7 @@ function createLayoutBinding(
           tracking = layoutEngine()?.trackLayout(target, spec, trackOptions);
       },
       (error: unknown) => {
-        if (loadReports) reportLoadFailure('layout', error);
+        if (development) reportLoadFailure('layout', error);
       },
     );
   }
@@ -762,7 +766,6 @@ function playEntry(
   target: MotionElement,
   spec: Readonly<KeyframedSpec>,
   options: Parameters<typeof playMotion>[2],
-  loadReports: boolean,
 ): MotionHandle {
   if (textModule()) return playLoaded(target, spec, options);
   const pending = deferredHandle();
@@ -770,7 +773,7 @@ function playEntry(
   // A failed load leaves the module unloaded, so the entry plays the element whole.
   void loadText()
     .catch((error: unknown) => {
-      if (loadReports) reportLoadFailure('text', error);
+      if (options.development) reportLoadFailure('text', error);
     })
     .then(() => {
       if (!pending.cancelled)
@@ -890,9 +893,8 @@ function createRevealBinding(
   spec: Readonly<Extract<LegacySpec, { verb: 'reveal' }>>,
   options: BindOptions,
   name: string | undefined,
-  loadReports: boolean,
+  development: boolean,
 ): MotionBinding {
-  const development = options.development ?? false;
   const runtime = getMotionRuntime();
   const releaseRuntime = retainMotionRuntime(runtime);
   const once = spec.repeat !== 'always';
@@ -954,12 +956,12 @@ function createRevealBinding(
       });
     const playing =
       active.split !== undefined
-        ? playEntry(
-            target,
-            active,
-            { direction: 'forward', carry: false, runtime, development },
-            loadReports,
-          )
+        ? playEntry(target, active, {
+            direction: 'forward',
+            carry: false,
+            runtime,
+            development,
+          })
         : active.stagger === undefined
           ? play(0)
           : staggered(
@@ -1063,7 +1065,7 @@ function createContinuousBinding(
   target: MotionElement,
   spec: Readonly<Extract<LegacySpec, { verb: 'scrub' | 'loop' }>>,
   options: BindOptions,
-  loadReports: boolean,
+  development: boolean,
 ): MotionBinding {
   let inner: MotionBinding | undefined;
   let requested: 'play' | 'pause' | undefined;
@@ -1071,10 +1073,11 @@ function createContinuousBinding(
 
   /** Bind the spec with the continuous module, then apply the request made before it was loaded. */
   const bindWith = (api: ContinuousApi): void => {
+    const bound = { ...options, development };
     inner =
       spec.verb === 'scrub'
-        ? api.createScrubBinding(target, spec, options)
-        : api.createLoopBinding(target, spec, options);
+        ? api.createScrubBinding(target, spec, bound)
+        : api.createLoopBinding(target, spec, bound);
     if (requested === 'pause') inner.pause();
     else if (requested === 'play') inner.play();
   };
@@ -1087,7 +1090,7 @@ function createContinuousBinding(
         if (api && !destroyed) bindWith(api);
       },
       (error: unknown) => {
-        if (loadReports) reportLoadFailure('continuous', error);
+        if (development) reportLoadFailure('continuous', error);
       },
     );
   }
@@ -1107,7 +1110,7 @@ function createContinuousBinding(
     },
     play() {
       if (spec.verb === 'scrub')
-        return reportPlay(target, 'scrub', options.development);
+        return reportPlay(target, 'scrub', development);
       if (destroyed) return settledHandle();
       requested = 'play';
       return inner?.play() ?? settledHandle();
@@ -1143,9 +1146,8 @@ function createBinding(
   spec: Readonly<KeyframedSpec>,
   options: BindOptions,
   name: string | undefined,
-  loadReports: boolean,
+  development: boolean,
 ): MotionBinding {
-  const development = options.development ?? false;
   const runtime = getMotionRuntime();
   const releaseRuntime = retainMotionRuntime(runtime);
   const verb = spec.verb;
@@ -1224,7 +1226,7 @@ function createBinding(
     if (active.split !== undefined) {
       const options = { direction, carry, runtime, development };
       return phase === 'enter'
-        ? playEntry(target, active, options, loadReports)
+        ? playEntry(target, active, options)
         : playLoaded(target, active, options);
     }
     if (active.stagger === undefined)
