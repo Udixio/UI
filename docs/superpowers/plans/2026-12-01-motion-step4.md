@@ -668,6 +668,57 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 - [ ] **Step 4: Run**: PASS; the existing `src/triggers/presence.browser.spec.ts` in Chromium, unedited: PASS; `tsc`.
       **Commit** `feat(motion): timingBy groups channels by timing; one end frame; an exit reverses offsets and easings`.
 
+#### Fix round of Task 14/54: the end frame, whole iterations, duplicate `timingBy` keys (spec §3.1; ruling 13) — after 14/54, before 15/54
+
+Implementer: Haiku, effort `high`. Review: Sonnet. Asked by the review of Task 14/54. The four decisions are the
+designer's (spec §12, ruling 13); the implementer adds no rule of its own.
+
+**What does not change:** `backwardsReadingOf` (`triggers/presence.ts`) keeps `delay: 0`, and
+`presence.browser.spec.ts` is not edited: "a backwards exit takes no delay of the entry" is the rule, and spec §3.1 was
+amended to it. `timingByKeyOf` keeps its rule (the narrower key wins) and gains no order rule. `endFrameOf` keeps its
+signature and still returns the keyframe as written, with its `null`s and without the channels it leaves out.
+
+**Files:**
+
+- Modify: `packages/motion/src/keyframes.ts` **[shared]**, `src/keyframes.spec.ts`, `src/define-motion.ts`,
+  `src/define-motion.spec.ts`, `src/index.ts` **[shared]**, `src/timing-plan.ts` (the TSDoc of `timingByKeyOf` only)
+  **[shared]**; `scripts/package-exports.test.mjs` only if it lists the exports of the main entry.
+- Create: none.
+
+**Interfaces:**
+
+- `endFrameOf(frames, repeat)` (`keyframes.ts`): for a list of **one** keyframe that alternates over an even number of
+  iterations, it returns a frame that writes nothing (`{}`): the play started from the current values and ends on them.
+  Every other case is as today (the first keyframe when it alternates back, else the last), the same object as in the
+  list. Its TSDoc says: whole iterations only; the keyframe as written; a channel it leaves out ends on what is under.
+- `backwardsOf` (`keyframes.ts`): an `offset` becomes `roundTo(1 - offset, OFFSET_DECIMALS)`, with
+  `const OFFSET_DECIMALS = 6` beside `ALONG_DECIMALS`, through the `roundTo` the file already has.
+- `validateVerblessSpec` (`define-motion.ts`): `iterations` that is a finite number but not a whole number above 0 is
+  `/spec/iterations: invalid_value` (`Infinity` stays `needs-loop`, a string stays `type`). Each `timingBy` key whose
+  channels (`channelsOfKey`) are the same set as another key's is `/spec/timingBy/<key>: duplicate-key`, reported on both
+  keys; `duplicate-key` joins `VerblessIssueCode`. A key that is also `unknown-key` reports both codes.
+- `index.ts`: `endFrameOf` is exported from the main entry, beside `readKeyframes` (spec §8.1). `backwardsOf` is not.
+
+- [ ] **Step 1: Write the failing tests.**
+  - `keyframes.spec.ts`: `one keyframe that alternates over an even number of iterations ends on a frame that writes nothing`
+    (`endFrameOf([{ scale: 1.1 }], { alternate: true, iterations: 2 })` equals `{}`) `and over an odd number ends on it`
+    (the same object); `the end frame is the keyframe as written: a null stays, and a channel it leaves out is not filled`
+    (`[{ opacity: 0, y: 24 }, { opacity: 1, x: null }]`: the second object itself); `a reversed offset has no float noise`
+    (offsets 0, 0.1, 0.7, 1 give exactly 0, 0.3, 0.9, 1) `and a list reversed twice has its offsets back`;
+    `the main entry exports endFrameOf` (imported from `./index.js`, the same function).
+  - `define-motion.spec.ts`: `iterations that is not a whole number is invalid` (1.5 and 2.5, with and without
+    `alternate`: `/spec/iterations: invalid_value`; 1 and 3 validate);
+    `two timingBy keys that name the same channel are refused, each at its path` (`borderRadius` beside `'border-radius'`
+    over a keyframe that writes `borderRadius`; `along` beside `offsetDistance` over a keyframe that writes `along`);
+    `translate beside x, and scale beside scaleX, are not duplicates`;
+    `the canonical copy of a spec with two such keys is never made` (`defineMotion` throws).
+- [ ] **Step 2: Run** `npx vitest run --project unit src/keyframes.spec.ts src/define-motion.spec.ts`: FAIL.
+- [ ] **Step 3: Implement**, in the order of the interfaces above. `grep -rnE "iterations: ?[0-9]+\.[0-9]" packages apps/doc/src`
+      finds no fractional `iterations` today (2026-12-01); if it finds one, report it and do not edit it.
+- [ ] **Step 4: Run**: PASS; `tsc`: no new error; `node --test scripts/package-exports.test.mjs` if that file was edited;
+      `MOTION_BROWSERS=chromium npx vitest run --project browser src/triggers/presence.browser.spec.ts`, unedited: PASS.
+      **Commit** `fix(motion): one keyframe that alternates back ends on nothing; iterations are whole; no duplicate timingBy key`.
+
 ### Task 15/54: `iterations`, `alternate`, `offset` and two timings, played (spec §3.1) — group B, after 14/54
 
 Implementer: Haiku, effort `max`. Review: Sonnet.
@@ -684,12 +735,16 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 - Produces: a play maps `iterations` and `alternate` to the effect's `iterations` and `direction: 'alternate'`; the scale
   multiplies the duration of one iteration and the delay; `MotionHandle.duration` stays one iteration; `atEnd: 'keep'`, the
   "ends away from rest" report and the reduced form `end` read `endFrameOf`; under a state or a driver the two keys are not
-  read and development reports it once per motion.
+  read and development reports it once per motion. `endFrameOf` gives the keyframe as written (ruling 13): the frames an
+  event plays are completed against it (`completedFrames`, `lastFrameOf` and `endChannelsOn` of `claims/` read the end
+  frame, not the last keyframe), so a play that alternates back ends each channel its first keyframe leaves out on what
+  is under it; an end frame that writes nothing keeps nothing, reports nothing and sets nothing.
 
 - [ ] **Step 1: Write the failing tests.** M1 (`{ opacity, y }` with `timingBy: { opacity: <curve 100 ms> }`: two animations,
       each on its oracle), M2 (offsets 0, 0.2, 1 and an `easing` on the second, a curve timing: the oracle's value at 10, 20,
       60 and 100 %, interval by interval), M3 (`iterations: 3, alternate: true`, then `iterations: 2`: what `keep` keeps,
-      what `release` reports), M4 (a free spring `{ stiffness: 300, dampingRatio: 0.6 }` on `x`: `springOracle`, one
+      what `release` reports; then one keyframe `{ scale: 1.1 }` with `iterations: 2, alternate: true`: `keep` keeps
+      nothing, `release` reports nothing, and a reduced `end` sets nothing), M4 (a free spring `{ stiffness: 300, dampingRatio: 0.6 }` on `x`: `springOracle`, one
       overshoot before 100 %). `player.spec.ts`: `a state does not read iterations and reports once`.
 - [ ] **Step 2: Run** `MOTION_BROWSERS=chromium npx vitest run --project browser src/motion-complete.browser.spec.ts`: FAIL.
 - [ ] **Step 3: Implement.** A play whose `x` and `y` are in two groups asks for the split: until Task 19/54 it is played as
@@ -971,7 +1026,7 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       when it ends), S9 (the reduced policy, `--udx-motion: none` and a scale of 0, for `end`, `start`, `none` and a
       keyframe; an infinite play shows `start`), S10 (a legacy loop on `scale` then `animateStyle` on `scale` where the
       engine entry never loads: `claims()` lists the legacy claim and the event above it), S11 (`iterations: Infinity`
-      cancelled leaves nothing), and the handle: `cancel() after the end does nothing`;
+      cancelled leaves nothing; `iterations: 2.5` throws a `RangeError`, as 0 does: ruling 13), and the handle: `cancel() after the end does nothing`;
       `reverse() ends on the first keyframe, which keep keeps`; `a single keyframe reversed keeps nothing`.
 - [ ] **Step 2: Run** in Chromium: note which FAIL (some may pass on Task 23/54's work: say so). **Step 3: Implement** what
       is missing. **Step 4: Run** both files: PASS; `tsc`.
@@ -1589,6 +1644,17 @@ The six questions this plan ended on are ruled in spec §12 and written into the
     predicates of `spring.ts`, the route cache keys a free spring by `scheme|stiffness|dampingRatio`, `routeTiming` routes
     one, `startRoutedMotion` refuses `{ stiffness }` alone, `cssTiming` rounds to 3 decimals (the fix round of Task 12/54).
     Ruling 11 of spec §12 (the ignored report) is applied outside this plan.
+
+12. **Four points of spec §3.1 that the review of Task 14/54 found open** (spec §12, ruling 13) [Design] [Doc].
+    **(1) A backwards exit takes no `delay` of its entry**: the step 3/8 rule and its browser test hold, and spec §3.1
+    is amended; a delay places an entry in an arrival, and an element that is `inert` must not wait on screen to leave.
+    **(2) `iterations` is a whole number**, refused otherwise by the validator and by `animateStyle`: a play ends on a
+    keyframe, and `endFrameOf` computes no frame between two. **(3) `endFrameOf` returns the keyframe as written**: a
+    channel it leaves out ends on what is under, as the registry already completes its frames, and a `null` clears;
+    one keyframe that alternates back ends on a frame that writes nothing. **(4) Two `timingBy` keys that name the same
+    channels are refused** (`duplicate-key`), with no order rule, since the canonical copy sorts the keys. With them:
+    `endFrameOf` is exported from the main entry, and a reversed `offset` is rounded to six decimals (the fix round of
+    Task 14/54; Tasks 15/54 and 24/54 carry what is theirs).
 
 For the maintainer: none new (rulings 8 to 10 apply his answer to question 3 and are told to him with the parts of Task 44/54). His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
 gate 1/2, the fixture and the eighteen components at gate 2/2.

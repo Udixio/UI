@@ -81,6 +81,9 @@ Each is carried into the model spec when this one is accepted [Design].
    two-axis moment for some frames, and the weight policy keeps no behaviour behind a load for a figure (§6.6).
 7. **The step 3/8 case C1 changes its expectation**: a hover on `x` during the entry of `rise` is no longer covered
    (§7.2, case A1).
+8. **A backwards exit does not keep the `delay` of its entry**, where the model's §3.3 lists `delay` among what is
+   kept. The step 3/8 spec ruled it (§3.5) and a browser test holds it; this spec's §3.1 first copied the model's
+   sentence, and ruling 13 of §12 settles it. **`iterations` is a whole number**, where the model says a number.
 
 ---
 
@@ -214,7 +217,9 @@ function planTiming(
   (`/timingBy/<key>: unknown-key`). A channel takes the timing of its `timingBy` key, else `timing`, else the default of
   the model's §3.1.3; **channels with the same timing are one group**, compared by content, so `rise` is still two
   animations and `{ opacity, y }` with one `timing` is one (the model, §3.9). An exit without a `timing` keeps its
-  `timingBy` and takes `EXIT_SPRING` for the rest.
+  `timingBy` and takes `EXIT_SPRING` for the rest. **Two keys that name the same channels are a validation error**
+  on each of them (`/timingBy/<key>: duplicate-key`): `borderRadius` beside `border-radius`, `along` beside
+  `offsetDistance`. No order decides between them (§12, ruling 13).
 - **`x` and `y` with two timings** are two groups on one property: the play asks for the split (§4.1, (b)).
 - **`easing` per keyframe** is WAAPI's own and applies to every property of the keyframe. It is allowed only when the
   spec has a curve `timing` and every `timingBy` entry is a curve; otherwise validation fails
@@ -222,18 +227,25 @@ function planTiming(
   export of `tokens.ts`, `easingValue(easing: string): string` (an `easing.*` token gives its CSS value, anything else
   is returned as written). `easing` joins `offset` among the keys that are not properties.
 - **`offset`** is accepted by every trigger from this step (the development refusal of step 3/8 goes).
-- **`iterations`** is a finite number above 0 in a spec; `Infinity` is a validation error until the `loop` trigger
-  exists (`/iterations: needs-loop`). `animateStyle`'s own option keeps `Infinity` (§5.1). **`alternate`** is a boolean.
+- **`iterations`** is a whole number above 0 in a spec, and any other number is a validation error
+  (`/iterations: invalid_value`): a play ends on a keyframe, never between two (§12, ruling 13). `Infinity` is a
+  validation error until the `loop` trigger exists (`/iterations: needs-loop`). `animateStyle`'s own option is a
+  whole number above 0 or `Infinity` (§5.1). **`alternate`** is a boolean.
   They map to `iterations` and `direction: 'alternate'` of the effect; the scale multiplies the duration of one iteration
   and the delay, and `MotionHandle.duration` stays one iteration, as today [Doc: `animate.ts`].
 - **The end frame of a play** is the keyframe it ends on: the first one when `alternate` is true and `iterations` is
   even, the last one otherwise. `atEnd: 'keep'`, the "ends away from rest" report and the reduced form `end` all read
-  this one function, `endFrameOf(frames, { iterations, alternate })`, exported from `keyframes.ts`.
+  this one function, `endFrameOf(frames, { iterations, alternate })`, exported from `keyframes.ts` and from the main
+  entry. It returns the keyframe **as written**: a channel the keyframe leaves out ends on what is under the play, and
+  a `null` clears what was kept, so neither is filled with an earlier value. A play of **one keyframe** that
+  alternates back starts from the current values and ends on them: its end frame writes nothing (§12, ruling 13).
 - **Under a state or a driver**, `iterations` and `alternate` are not read (a state holds its last keyframe, a driver is
   sought); development reports it once per motion.
 - **Backwards** (an exit that replays its entry; the model, §3.3): the list is reversed, an `offset` becomes
   `1 - offset`, and the `easing` written on keyframe `i` is carried by keyframe `i + 1`, which starts the same interval
-  in the reversed list. `timingBy`, `delay`, `iterations` and `alternate` are kept.
+  in the reversed list; `1 - offset` is rounded to six decimals, so that 0.7 gives 0.3. `timingBy`, `iterations` and
+  `alternate` are kept. **The `delay` is not**: the delay of an entry says when that entry starts, and its exit
+  starts at once (the step 3/8 spec, §3.5; §1.3, deviation 8; §12, ruling 13). An exit written apart keeps its own.
 
 ### 3.2 A free spring, and what sampling it costs
 
@@ -968,7 +980,7 @@ proved by the oracle of §3.9, never by a twin.
 | U2  | The timing plan              | A `timingBy` key overrides `timing` and the default; `translate` names two channels and `scaleX` wins over `scale`; equal timings are one group; `x` and `y` with two timings are two groups; an exit keeps its `timingBy`; the scale multiplies durations and delays.                                                                                                                                                                                   | `timing-plan.spec.ts`   |
 | U3  | `springEasing`               | For the six token params and the corners of the valid params (§3.2): the easing read between its stops is within `SPRING_EASING_TOLERANCE` of `springOffset`, the end included, and the easing read at 20 instants is within 0.005 of the token's generated easing; the first stop is 0 and the last 1; no valid spring has more than 275 stops; invalid params throw, the three bounds included; the cache never holds more than `SPRING_EASING_CACHE`. | `spring-easing.spec.ts` |
 | U4  | The reader                   | `draw` with a length of 200 gives `200` and `200 × (1 − draw)`; without a shape it is skipped; `along: 0.5` gives `50%`; `offset` and a resolved `easing` pass through; `channelsOf` lists the two dash channels and `offset-distance`.                                                                                                                                                                                                                  | `keyframes.spec.ts`     |
-| U5  | Backwards, and the end frame | The reversed list of a motion with offsets and easings (§3.1); `endFrameOf` for the four pairs of `alternate` and an odd or even `iterations`.                                                                                                                                                                                                                                                                                                           | `keyframes.spec.ts`     |
+| U5  | Backwards, and the end frame | The reversed list of a motion with offsets and easings (§3.1); `endFrameOf` for the four pairs of `alternate` and an odd or even `iterations`, for one keyframe, and for a last keyframe that leaves a channel out (ruling 13).                                                                                                                                                                                                                          | `keyframes.spec.ts`     |
 | U6  | The split, pure              | `axisKeyframes` for one axis, both, a percentage, a three-value base; `bridgeKeyframe` for both properties; `splitNeeded` for none, one, the same claim and group, two claims, one claim with two groups.                                                                                                                                                                                                                                                | `channel-split.spec.ts` |
 | U7  | `readMotion`                 | A `disappear` spec, named or inline, is an `UnreadMotion` with the reason `'disappear'`; a legacy `draw` motion is read with its `draw`.                                                                                                                                                                                                                                                                                                                 | `verbless.spec.ts`      |
 | U8  | `parseOwnTransform`          | `50% 10px` on a box of 200 by 100 is 100 and 10; `0 -100%` is 0 and −100; pixels are unchanged.                                                                                                                                                                                                                                                                                                                                                          | `flip.spec.ts`          |
@@ -1184,8 +1196,9 @@ For his information, with no answer needed: every page with a Udixio component t
 - **`claims.ts`** is cut into sixteen files by responsibility, around the one cycle of its functions, as a pure move proved by unedited tests, before the
   split is written; the split's mechanism and the registry's use of it are two modules.
 - **The motion**: `timingBy` by keyframe key, grouped by equal timing; a keyframe `easing` only with curve timings;
-  `iterations` finite in a spec; one `endFrameOf`; "backwards" moves each easing to the keyframe that starts its
-  interval.
+  `iterations` a whole number in a spec; one `endFrameOf`, which returns the keyframe as written; two `timingBy`
+  keys never name the same channels; "backwards" moves each easing to the keyframe that starts its interval, and
+  takes no `delay` of the entry.
 - **A free spring** is a `linear()` easing sampled at run time by the one sampler, at a step derived from a tolerance
   and its stiffness, cached and bounded; it has no fallback curve. `cssTiming` writes that same easing for a CSS
   transition. Its cost is measured and reported. The spring the model plays settles within 5 s, has a damping from 0.2
@@ -1307,3 +1320,50 @@ the session's scratchpad, and the fix round writes them as tests).
       `{ stiffness }` alone as it refuses `{ stiffness: 0 }`; (H) `cssTiming` rounds its milliseconds to 3 decimals.
     - **Not changed**: `springSettleTime` keeps its cut at `MAX_SETTLE_TIME` for a travel that carries a velocity (the
       state tween, the layout flight), where the time depends on the gesture and not on the params alone.
+
+One more was asked by the review of Task 14/54, which read §3.1 against the merged code and found four points that
+§3.1 left open or stated against a rule already in force.
+
+13. **A backwards exit takes no delay; a play ends on a keyframe, returned as written; two `timingBy` keys never name
+    the same channels** [Design] [Doc] (§3.1).
+    - **(1) The step 3/8 rule holds, and §3.1 is amended; the test is not** [Doc: the step 3/8 spec, §3.5;
+      `presence.browser.spec.ts`, "a backwards exit takes no delay of the entry"]. §3.1 copied the model's sentence
+      ("`timingBy`, `delay`, `iterations` and `alternate` are kept") without the ruling made since. A delay says
+      when an entry starts after what caused it: the place of an element in an arrival. Its exit has another cause and
+      another instant. From that instant the element is `inert`, so an exit that waited would leave on screen, for
+      the length of the delay, something that looks present and answers to nothing; and an entry interrupted during
+      its delay would hold its first keyframe, invisible, before it leaves. A removal is never made to wait (ruling
+      10 says the same of a load). An arrival in a cascade is not a `delay`: it is the element's stagger (the model,
+      §3.4), which this ruling does not touch. An exit that must wait is written apart, with its own `delay`, and
+      keeps it. `iterations` and `alternate` stay kept: they say what the motion is, not when it starts.
+    - **(2) `iterations` is a whole number, in a spec and for `animateStyle`; `endFrameOf` computes no frame**. A
+      play of 2.5 iterations ends between two keyframes, on a value only the browser can interpolate (a colour, a
+      length with a unit, `auto`, a custom property). To keep it, the registry would have to read it back from the
+      computed style, and a reduced `end`, which creates no animation, could not know it at all. Nothing asks for
+      it: a motion that must end half-way is written with the keyframe it ends on. So the validator refuses a number
+      that is not whole (`/iterations: invalid_value`), in every build (ruling 8), `animateStyle` throws its
+      `RangeError` for one as it does for 0, and `endFrameOf` is defined on whole numbers only. An infinite play has
+      no end: its reduced form is `start` (§5.1) and `endFrameOf` is not asked.
+    - **(3) `endFrameOf` returns the keyframe as written, not the last value written per channel** [Doc:
+      `claims/frames.ts`, `completedFrames`; `claims/kept.ts`; `clearedChannelsOf`]. A channel the last keyframe
+      leaves out does not end on its earlier value: WAAPI ends it on the underlying value, and the registry completes
+      the frames it plays the same way ("a channel its last keyframe leaves out ends on the frame under it"), keeps
+      "only what the last keyframe names", and reads the `null`s of that keyframe to remove what was kept. Filling
+      the end frame with earlier values would keep `y: 24` after `[{ opacity: 0, y: 24 }, { opacity: 1 }]`, where
+      the element has come back to its own `y`; it would report an end away from rest that is at rest; and it would
+      lose the `null`s. The three readers of Tasks 15/54 and 16/54 need exactly what is written: `keep` the channels
+      named, the report the numbers named, a reduced `end` the values named. **One case was wrong**: a play of one
+      keyframe starts from the current values, so when it alternates over an even number of iterations it ends on
+      them, not on its one keyframe (`{ scale: 1.1 }`, twice, alternate: a pulse). Its end frame is a frame that
+      writes nothing: `keep` keeps nothing, the report says nothing, a reduced `end` sets nothing, as "a single
+      keyframe reversed to its start keeps nothing" already says of a handle (§5.1). The frames an alternate play
+      plays are completed against that same end frame, the first keyframe when it comes back (Task 15/54).
+    - **(4) Two `timingBy` keys that name the same channels are refused, on each key**
+      (`/timingBy/<key>: duplicate-key`). No order rule: the order of an object's keys is not something an author
+      writes on purpose, and the canonical copy sorts them, so "the first wins" would give a definition and its copy
+      two different timings. `timingByKeyOf` keeps its one rule, the narrower key wins (`x` over `translate`),
+      which is between keys of different widths and is not a tie; with ruling 8 a tie never reaches it. `translate`
+      beside `x`, and `scale` beside `scaleX`, are not duplicates.
+    - **Settled with it**: `endFrameOf` is exported from the main entry, as §8.1 lists it; a reversed `offset` is
+      rounded to six decimals (`OFFSET_DECIMALS`), a millionth of the play, so that `1 - 0.7` is 0.3 in a test, in
+      the manifest and after two reversals, as `along` already rounds its percentage.
