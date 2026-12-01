@@ -147,4 +147,18 @@ describe('press gesture in the browser', () => {
 
     expect(end).not.toHaveBeenCalled();
   });
+  it('does not start on the keyboard when keyboard is false, and the pointer still starts it', () => {
+    const end = vi.fn();
+    const onStart = vi.fn(() => end);
+    detach = press(mount(), onStart, { keyboard: false });
+
+    button.dispatchEvent(key('keydown', 'Enter'));
+    button.dispatchEvent(key('keydown', ' '));
+    expect(onStart).not.toHaveBeenCalled();
+
+    button.dispatchEvent(pointer('pointerdown'));
+    expect(onStart).toHaveBeenCalledTimes(1);
+    document.body.dispatchEvent(pointer('pointerup'));
+    expect(end).toHaveBeenCalledTimes(1);
+  });
 });
