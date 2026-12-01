@@ -6,25 +6,17 @@ This file holds the repository's rules. An agent's own memory only holds tempora
 
 - Follow SOLID. Keep each module to one responsibility, with clear interfaces between them.
 - No hardcoded values, no shortcuts that leave technical debt: fix the cause, not the symptom.
-- Prefer a breaking change now to debt later, but warn the maintainer before making one, unless they asked for it.
-- Everything is public. Never narrow the exports "to simplify": anyone must be able to write their own variant, strategy or helper without copying sources. Mental load is reduced by removing duplicate concepts and by guiding in the docs, never by hiding capabilities.
 - A component's behaviour, styles and contract live once in `@udixio/core`; the adapters stay thin and idiomatic. React is the reference adapter: Angular and Svelte follow it, and a component change keeps all three in parity (`docs/component-authoring.md`, `docs/component-behavior.md`).
 - Style with Tailwind classes and the theme's tokens, never raw CSS files or hardcoded radii, spacings or colours. Only what has no utility goes in a Tailwind v4 `@utility` that reads the theme's variables.
 - Animation: `@udixio/motion` on WAAPI is the direction; anime.js stays only for the SVG morph and the easings it provides; the controllers still on Motion are legacy. Before adding, restoring or replacing an animation, ask the maintainer about the engine and the mechanism (a layout/FLIP or a plain tween).
-- Colour rules in `@udixio/theme`: one continuous rule whose anchors are each justified, never two regimes glued at a threshold; no absolute thresholds on measures that depend on hue and tone. Tabulate a candidate rule on a fixed sample (extremes, tinted whites, pastels, saturated, greys) in both modes before implementing it.
-- Short TSDoc; no comments narrating history.
-- Format changed files with the repository's pinned Prettier (`pnpm exec prettier --write <files>`), not `pnpx`, which fetches another version.
-- Everything in the repository is in English: code, comments, commit messages and docs. Only the conversation with the maintainer is in French.
+- Everything in the repository is in English: code, comments, commit messages and docs.
 - A change is finished when its tests pass, type checks add no error, it is formatted, the docs in `apps/doc` are up to date, and, for anything visual, it has been looked at in a browser (see "Checking").
 
 ## Working with the maintainer
 
 - Talk to the maintainer in French.
-- When a choice is open, recommend one option rather than listing several.
 - Whenever you name a step of a sequence (a task of a plan, a wave, a fix round, a run), write its position as `<value>/<total>` (e.g. task 3/8, run 2/3). In nested sequences, give each level its own position, from the outermost (e.g. wave 2/3 · task 4/9); never merge two levels into one number.
-- Chain the obvious next steps (spec, plan, code); stop only for a real decision or a permission.
 - In a comparison of options, tag each claim [Doc] (checked in official docs), [Design] (our own choice), [Hyp] (assumption or estimate) or [Test] (needs a measure), and drop the arguments the maintainer has ruled out. Check a library's behaviour in its official docs, not from memory.
-- The maintainer often lets the agent work alone: criticise your own visual result before handing it back rather than counting on their review.
 
 ## Checking
 
@@ -66,5 +58,4 @@ Size a plan's tasks so that one implementer finishes each under 500k tokens of c
 ## Docs
 
 - `docs/component-authoring.md` is how a component is written across core and adapters, `docs/component-behavior.md` how its behaviour is shared, `docs/motion/` the animation package. Specs go in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`, reports in `docs/superpowers/reports/`.
-- `apps/doc` documents the library for its users. Any change that adds or alters something a user sees or uses updates it, in the same change.
 - The spec changes only when a decision it records changes.
