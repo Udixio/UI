@@ -238,8 +238,9 @@ export function driverBase(state: RegistryState, claim: ClaimRecord): AxisBase {
 }
 
 /**
- * The length a claim's `draw` is measured against, read once, when its first animation is created, as `baseAt` reads the axis base
- * (spec §3.3). Undefined for a claim that draws nothing, and for an element that is no path or basic shape (a development warning says so).
+ * The length a claim's `draw` is measured against, read once per claim, when its first animation is created, as `baseAt` reads the
+ * axis base (spec §3.3). A length of zero is not kept, so the next read measures the shape again. Undefined for a claim that draws
+ * nothing, and for an element that is no path or basic shape (a development warning says so).
  * @param state - The registry of the element.
  * @param claim - The claim.
  * @returns The length, or undefined when `draw` does not apply.
@@ -256,7 +257,7 @@ export function shapeOf(
     return undefined;
   if (claim.shape === undefined) {
     const length = shapeLength(state.element);
-    if (length !== undefined) claim.shape = { length };
+    if (length !== undefined && length > 0) claim.shape = { length };
   }
   return claim.shape;
 }

@@ -274,31 +274,81 @@ export function valuesNow(
 /**
  * The keyframes one group plays: the frames as they are; with `from: 'current'` the first one holds the values shown now (a
  * single keyframe is the end, so the values become a start in front of it); with `liveEnd` one keyframe at offset 0 holds the
- * values shown now, with no end, so that the underlying value is the end at each frame.
+ * values shown now, with no end, so that the underlying value is the end at each frame. A dash the element shows as `none` is the
+ * whole stroke of a shape with no dash: `whole`, the length of the shape, stands for it at the start, and at a live end (ruling 15).
  */
 function keyframesToPlay(
   keyframes: Keyframe[],
   now: Record<string, string>,
-  options: { from: 'first' | 'current'; liveEnd: boolean },
+  options: {
+    from: 'first' | 'current';
+    liveEnd: boolean;
+    whole: string | undefined;
+  },
 ): Keyframe[] {
-  const pick = (keys: readonly string[]) =>
-    Object.fromEntries(keys.map((key) => [key, now[key]]));
+  const { whole } = options;
+  const keys = [...new Set(keyframes.flatMap(keysOf))];
+  const shown = (key: string): string | undefined =>
+    whole !== undefined && key === 'strokeDasharray' && now[key] === 'none'
+      ? whole
+      : now[key];
+  const pick = (names: readonly string[]) =>
+    Object.fromEntries(names.map((key) => [key, shown(key)]));
   if (options.liveEnd)
     return [
-      {
-        offset: 0,
-        ...pick([...new Set(keyframes.flatMap(keysOf))]),
-      },
+      { offset: 0, ...pick(keys) },
+      ...(whole !== undefined && keys.includes('strokeDasharray')
+        ? [{ offset: 1, strokeDasharray: whole }]
+        : []),
     ];
-  if (options.from === 'first') return keyframes;
   const [first, ...rest] = keyframes;
-  // One keyframe is the end, from the values shown now: the start is made explicit in front of it.
-  if (rest.length === 0)
-    return [
-      { offset: 0, ...pick(keysOf(first)) },
-      { ...first, offset: 1 },
-    ];
-  return [{ ...first, ...pick(keysOf(first)) }, ...rest];
+  let frames = keyframes;
+  // From the values shown now: the first keyframe holds them. One keyframe is the end, so its start is made explicit in front of it.
+  if (options.from === 'current')
+    frames =
+      rest.length === 0
+        ? [
+            { offset: 0, ...pick(keysOf(first)) },
+            { ...first, offset: 1 },
+          ]
+        : [{ ...first, ...pick(keysOf(first)) }, ...rest];
+  // A play starts on the dash shown before it: a first keyframe that does not set the dash at offset 0 gets it in front.
+  const start = options.from === 'current' ? shown('strokeDasharray') : whole;
+  const [head] = frames;
+  const setsStart =
+    frames.length > 1 &&
+    keysOf(head).includes('strokeDasharray') &&
+    (head.offset ?? 0) === 0;
+  if (!keys.includes('strokeDasharray') || start === undefined || setsStart)
+    return frames;
+  return [{ offset: 0, strokeDasharray: start }, ...frames];
+}
+
+/**
+ * The length a shape with no dash is drawn whole at (ruling 15): the length of the shape, when the play draws a dash and the element
+ * shows none before the play. Undefined for a play that draws no dash, for a shape with no length, and for a dash the author gave.
+ * @param element - The element the play is on.
+ * @param groups - The timing groups of the play.
+ * @param shape - The length a `draw` is measured against, as the registry reads it.
+ * @returns The length, as a dash, or undefined.
+ */
+function wholeLengthOf(
+  element: MotionElement,
+  groups: readonly PlayGroup[],
+  shape?: { readonly length: number },
+): string | undefined {
+  if (
+    shape === undefined ||
+    !groups.some((group) =>
+      group.keyframes.some((keyframe) =>
+        keysOf(keyframe).includes('strokeDasharray'),
+      ),
+    )
+  )
+    return undefined;
+  return valuesNow(element, ['strokeDasharray']).strokeDasharray === 'none'
+    ? String(shape.length)
+    : undefined;
 }
 
 /**
@@ -356,7 +406,7 @@ function valuesOfGroups(
  * @param groups - The timing groups of the play.
  * @param plan - The timing plan of the play.
  * @param now - The values shown now, by key, that the keyframes of the requests start from.
- * @param options - Where the play starts, whether it ends live, and the tween that plays it.
+ * @param options - Where the play starts, whether it ends live, the whole length of a shape with no dash, and the tween that plays it.
  * @returns The play, which animates nothing itself; undefined when the tween declines a group.
  */
 function tweenedPlay(
@@ -367,6 +417,7 @@ function tweenedPlay(
   options: {
     from: 'first' | 'current';
     liveEnd: boolean;
+    whole: string | undefined;
     use: StateTweenUse;
   },
 ): PlayedAnimations | undefined {
@@ -379,6 +430,7 @@ function tweenedPlay(
       keyframes: keyframesToPlay(group.keyframes, now, {
         from: options.from,
         liveEnd: options.liveEnd,
+        whole: options.whole,
       }),
       timing: group.timing,
       delay,
@@ -462,6 +514,7 @@ export function playPlan(
         : [];
     },
   );
+  const whole = wholeLengthOf(element, groups, options.shape);
   const now = valuesOfGroups(
     element,
     groups,
@@ -473,6 +526,7 @@ export function playPlan(
     const tweened = tweenedPlay(element, groups, plan, now, {
       from: options.from,
       liveEnd,
+      whole,
       use: options.use,
     });
     if (tweened !== undefined) return tweened;
@@ -499,7 +553,11 @@ export function playPlan(
     const { duration, easing } = timings[index];
     const scaled = duration * plan.scale;
     const animation = element.animate(
-      keyframesToPlay(group.keyframes, now, { from: options.from, liveEnd }),
+      keyframesToPlay(group.keyframes, now, {
+        from: options.from,
+        liveEnd,
+        whole,
+      }),
       {
         duration: scaled,
         easing,
