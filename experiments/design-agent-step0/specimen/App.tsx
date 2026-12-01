@@ -32,6 +32,11 @@ const COLOUR_TILES = [
     background: 'bg-primary-container',
     text: 'text-on-primary-container',
   },
+  {
+    name: 'on-primary-container',
+    background: 'bg-on-primary-container',
+    text: 'text-primary-container',
+  },
   { name: 'secondary', background: 'bg-secondary', text: 'text-on-secondary' },
   {
     name: 'secondary-container',
