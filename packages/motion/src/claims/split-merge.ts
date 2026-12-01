@@ -2,6 +2,8 @@
 // made whole again. `split.ts` uses it, and no other file does.
 import type { AxisBase } from '../axis-base.js';
 import type { SplitProperty } from '../channel-split.js';
+import type { MotionHandle } from '../contract.js';
+import type { StateTweenUse } from '../player.js';
 import { cancelVisible, startDone } from './animations.js';
 import { heldVisible, settleReplaced, transitionVisible } from './lifecycle.js';
 import { startOn } from './start.js';
@@ -74,6 +76,74 @@ export function mergeable(
 }
 
 /**
+ * A handle that is the given one, but reads a velocity of its own: the one a merged state tween is interrupted by, since no handle of the
+ * axes reports the velocities of both (spec §4.4). Every other member is the given handle's.
+ * @param handle - The handle whose members are kept.
+ * @param velocity - The velocity the new handle reports, read when it is asked for.
+ * @returns The handle.
+ */
+function withVelocity(
+  handle: MotionHandle,
+  velocity: () => MotionHandle['velocity'],
+): MotionHandle {
+  return {
+    backend: handle.backend,
+    get delay() {
+      return handle.delay;
+    },
+    get duration() {
+      return handle.duration;
+    },
+    get end() {
+      return handle.end;
+    },
+    get currentTime() {
+      return handle.currentTime;
+    },
+    finished: handle.finished,
+    get velocity() {
+      return velocity();
+    },
+    play: () => handle.play(),
+    pause: () => handle.pause(),
+    reverse: () => handle.reverse(),
+    seek: (timeMs) => handle.seek(timeMs),
+    cancel: () => handle.cancel(),
+  };
+}
+
+/**
+ * The transition a merged state tween is interrupted by (spec §4.4): the velocities of the state tweens of the axes, each under its own
+ * axis property, read when the merged tween starts, and the timing of the first of them.
+ * @param parts - The visibles of the axes the property merges from.
+ * @returns The interrupted transition.
+ */
+function interruptedOfAxes(
+  parts: readonly Visible[],
+): NonNullable<StateTweenUse['interrupted']> {
+  const tweens = parts.flatMap((part) =>
+    part.transition?.tweened === undefined ? [] : [part.transition.tweened],
+  );
+  const first = tweens[0];
+  if (first === undefined)
+    throw new Error('a merged state tween needs a tween of an axis');
+  return {
+    handle: withVelocity(first.handle, () => {
+      const readings = tweens.map((tween) => tween.handle.velocity);
+      return {
+        value: readings[0]?.value ?? 0,
+        source: 'exact',
+        components: Object.assign(
+          {},
+          ...readings.map((reading) => reading.components ?? {}),
+        ),
+      };
+    }),
+    timing: first.timing,
+  };
+}
+
+/**
  * The visible that shows the property once it merges, made from its owner: the owner's transition made from the transitions of the axes,
  * a hold made from the values the axes show, or, for a state tween that cannot be made of two axes, a transition from those values. A
  * driver has no visible of its own: its animation, made again above, is what shows the property, so there is none.
@@ -99,9 +169,12 @@ function mergedVisible(
   );
   let merged: Visible;
   if (owned.some((part) => part.transition?.tweened !== undefined)) {
-    // A state tween cannot be made of two axes: the property goes on from the value it shows, on a transition of its own.
+    // A state tween goes on as an interruption does: from the values the axes show, with the velocity of their tweens (spec §4.4).
     for (const part of owned) if (part.start) startDone(owner, part, false);
-    merged = startOn(state, owner, property, new Set(), 'current');
+    merged = startOn(state, owner, property, new Set(), 'current', {
+      interrupted: interruptedOfAxes(owned),
+      values: { [property]: wholeValueOf(property, shown, base) },
+    });
   } else if (owned.some((part) => part.transition !== undefined)) {
     // The start of the claim counts once: the merged transition carries the first of the axes that started it.
     let carry = true;

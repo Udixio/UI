@@ -56,14 +56,27 @@ import type { ClaimSource } from './types.js';
 const SPLITTABLE: readonly SplitProperty[] = ['translate', 'scale'];
 
 /**
- * The visible an axis takes from the visible of its property: a hold made again on the axis, a transition twinned, or, for a state tween
- * that cannot be twinned, a transition from the values the axis shows.
+ * The value an axis shows, as the base of the element gives it: a length or a percentage for x and y, a number for a scale axis.
+ * @param base - The axis base the element shows.
+ * @param axis - The axis.
+ * @returns The value of the axis.
+ */
+function shownOf(base: AxisBase, axis: AxisChannel): string {
+  if (axis === 'x') return base.x;
+  if (axis === 'y') return base.y;
+  return String(axis === 'scaleX' ? base.scaleX : base.scaleY);
+}
+
+/**
+ * The visible an axis takes from the visible of its property: a hold made again on the axis, a transition twinned, or, for a state tween,
+ * a tween of its own that goes on from the value the axis shows with the velocity of the one it replaces (spec §4.4).
  * @param state - The registry of the element.
  * @param owner - The claim the visible belongs to.
  * @param key - The axis property.
  * @param axis - The axis.
  * @param old - The visible of the property.
  * @param start - Whether the visible counts as the owner's start.
+ * @param shown - The axis base the element shows when the split begins.
  * @returns The visible of the axis.
  */
 function carriedVisible(
@@ -73,6 +86,7 @@ function carriedVisible(
   axis: AxisChannel,
   old: Visible,
   start: boolean,
+  shown: AxisBase,
 ): Visible {
   if (old.transition === undefined)
     return heldVisible(
@@ -82,9 +96,11 @@ function carriedVisible(
       holdKeyframeOn(state, owner, key, baseAt(state, owner, key)),
     );
   if (old.transition.tweened !== undefined) {
-    // The tween's velocity is not carried to an axis yet: the axis goes on from the value it shows.
     if (start) startDone(owner, old, false);
-    return startOn(state, owner, key, new Set(), 'current');
+    return startOn(state, owner, key, new Set(), 'current', {
+      interrupted: old.transition.tweened,
+      values: { [key]: shownOf(shown, axis) },
+    });
   }
   return twinVisible(state, owner, key, axis, old, start);
 }
@@ -95,11 +111,13 @@ function carriedVisible(
  * @param state - The registry of the element.
  * @param property - The property that splits.
  * @param old - The visible of the property.
+ * @param shown - The axis base the element shows when the split begins.
  */
 function carryOver(
   state: RegistryState,
   property: SplitProperty,
   old: Visible,
+  shown: AxisBase,
 ): void {
   const owner = old.owner;
   const axes =
@@ -117,6 +135,7 @@ function carryOver(
         axis,
         old,
         old.start && index === 0,
+        shown,
       ),
     );
   });
@@ -227,7 +246,7 @@ function enterSplit(state: RegistryState, property: SplitProperty): void {
     const old = state.visible.get(property);
     if (old !== undefined) {
       state.visible.delete(property);
-      carryOver(state, property, old);
+      carryOver(state, property, old, base);
     }
     openBridge(state, property);
     for (const axis of axesOf(property)) arrive(state, axis);

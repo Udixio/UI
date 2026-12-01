@@ -23,6 +23,7 @@ import {
   tweenUse,
   persistTransition,
   runningOf,
+  type CarriedTransition,
 } from './animations.js';
 import {
   heldVisible,
@@ -51,7 +52,8 @@ function planOn(plan: TimingPlan, channels: ReadonlySet<Channel>): TimingPlan {
 /**
  * The animation a claim shows on a property when it becomes the top there: a transition from the values shown now to its frame,
  * or a hold at once when every channel of the claim changes at once. An event that starts on an idle property (`first`) plays
- * from its first keyframe; one that interrupts what shows the property (`current`) plays from the values shown.
+ * from its first keyframe; one that interrupts what shows the property (`current`) plays from the values shown. A transition carried
+ * across a split or a merge (`carried`) starts from the values it showed, and a state tween from its velocity (spec §4.4).
  */
 export function startOn(
   state: RegistryState,
@@ -59,6 +61,7 @@ export function startOn(
   property: string,
   atOnce: ReadonlySet<Channel>,
   from: 'first' | 'current',
+  carried?: CarriedTransition,
 ): Visible {
   const channels = channelsOn(claim, property);
   const base = baseAt(state, claim, property);
@@ -82,10 +85,11 @@ export function startOn(
     {
       base,
       from,
-      use: tweenUse(state, property, isStateClaim(claim)),
+      use: tweenUse(state, property, isStateClaim(claim), carried),
       shape: shapeOf(state, claim),
       start: completed?.start,
       split: state.split,
+      carried: carried?.values,
     },
   );
   persistTransition(claim, played);

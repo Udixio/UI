@@ -1232,3 +1232,108 @@ describe('an author transition of translate under a split (spec §4.6; A11)', ()
     });
   }
 });
+
+describe('a state tween keeps its velocity across a split and a merge (spec §4.4)', () => {
+  /** A state of the page, which ranks below the hover: a state that starts on x does not cover the hover on y. */
+  const STATE: ClaimSource = { level: CLAIM_LEVELS.state, name: 'state' };
+
+  /** Loads the states entry, so that a hover is played by the state tween (the warm-up of A1). */
+  async function loadStates(): Promise<void> {
+    const warm = element();
+    attached(attach(warm, { hover: 'sp-up' }));
+    expect(await bound(warm, 'hover')).toBe(true);
+  }
+
+  /** A hover of y, held on the element: a state tween of its translate, from rest to `distance` px. */
+  function hoverOn(target: HTMLElement, distance = -4) {
+    const frames: StyleKeyframe[] = [{ y: distance }];
+    return claimsOf(target).hold(
+      HOVER,
+      readKeyframes(frames).slice(),
+      planFor(frames, 'state'),
+    );
+  }
+
+  /** The y of two elements at each animation frame, the second being the reference, until `done` resolves. */
+  async function traceY(
+    el: HTMLElement,
+    twin: HTMLElement,
+    done: Promise<unknown>,
+    cap = 400,
+  ): Promise<{ samples: Sample[]; reference: Sample[] }> {
+    let settled = false;
+    void done.then(() => {
+      settled = true;
+    });
+    const samples: Sample[] = [];
+    const reference: Sample[] = [];
+    for (let frame = 0; frame < cap && !settled; frame++) {
+      const t = await nextFrame();
+      samples.push({ t, value: translatePx(el)[1] });
+      reference.push({ t, value: translatePx(twin)[1] });
+    }
+    return { samples, reference };
+  }
+
+  it('A6: a hover left at 40 % of its transition, beside an entry on x, returns with its velocity: y follows a twin hover played alone', async () => {
+    await loadStates();
+    const el = element();
+    const twin = element();
+    attached(attach(el, { presence: 'sp-slide' }));
+    const held = hoverOn(el);
+    const twinHeld = hoverOn(twin);
+    expect(bridgesOf(el)).toBe(1);
+    // Both hovers are left at 40 % of the twin's transition, in one task.
+    expect(await until(() => translatePx(twin)[1] <= -1.6)).toBe(true);
+    held.release();
+    const twinBack = twinHeld.release();
+    const { samples, reference } = await traceY(el, twin, twinBack.finished);
+    expectNoJump(samples, 'px', reference);
+  });
+
+  it('the velocity of a hover on y is kept when a state on x starts at 40 % of it: the property splits in that task', async () => {
+    await loadStates();
+    const el = element();
+    const twin = element();
+    hoverOn(el, -40);
+    const twinHeld = hoverOn(twin, -40);
+    // The state on x starts when the hover is at 40 % of its target: the hover is not covered, and the property splits.
+    expect(await until(() => translatePx(twin)[1] <= -16)).toBe(true);
+    const frames: StyleKeyframe[] = [{ x: 40 }];
+    claimsOf(el).hold(STATE, readKeyframes(frames), planFor(frames, 'state'));
+    expect(bridgesOf(el)).toBe(1);
+    const { samples, reference } = await traceY(
+      el,
+      twin,
+      twinHeld.handle.finished,
+    );
+    expectNoJump(samples, 'px', reference);
+  });
+
+  it('and the velocity is kept across the merge: the state on x leaves while the hover is under way', async () => {
+    await loadStates();
+    const el = element();
+    const twin = element();
+    hoverOn(el, -40);
+    const twinHeld = hoverOn(twin, -40);
+    expect(await until(() => translatePx(twin)[1] <= -16)).toBe(true);
+    const frames: StyleKeyframe[] = [{ x: 40 }];
+    const state = claimsOf(el).hold(
+      STATE,
+      readKeyframes(frames),
+      planFor(frames, 'state'),
+    );
+    expect(bridgesOf(el)).toBe(1);
+    const samples: Sample[] = [];
+    const reference: Sample[] = [];
+    for (let frame = 0; frame < 40; frame++) {
+      // The state leaves a frame after it starts, while the hover is still moving fast: the property merges in that task.
+      if (frame === 1) state.handle.cancel();
+      const t = await nextFrame();
+      samples.push({ t, value: translatePx(el)[1] });
+      reference.push({ t, value: translatePx(twin)[1] });
+    }
+    expectNoJump(samples, 'px', reference);
+    expect(await twinHeld.handle.finished).toBe('finished');
+  });
+});

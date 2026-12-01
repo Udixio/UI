@@ -2,6 +2,7 @@ import { composeHandles, endOf, seekToEnd } from '../compose.js';
 import type { MotionHandle } from '../contract.js';
 import {
   stateTween,
+  type CarriedValues,
   type PlayedAnimations,
   type StateTweenUse,
 } from '../player.js';
@@ -78,20 +79,32 @@ export function finishPlay(played: PlayedAnimations): void {
 }
 
 /**
+ * A transition that a new one carries across a split or a merge (spec §4.4): the state tween that played it, whose velocity the new
+ * tween starts with, and the values it showed, by CSS property, from which the new transition starts.
+ */
+export interface CarriedTransition {
+  readonly interrupted: NonNullable<StateTweenUse['interrupted']>;
+  readonly values: CarriedValues;
+}
+
+/**
  * The state tween a transition of a property goes through, when `plays` says it is a state's and a tween is installed, with the
  * transition it replaces when that one came from a tween (`interrupted`), and the cancel of the transition it replaces (`replace`).
  * @param state - The registry of the element.
  * @param property - The property the transition animates.
  * @param plays - Whether the transition is a state's.
+ * @param carried - The transition it carries across a split or a merge, when there is one: the tween goes on from its velocity.
  * @returns The tween to play it with, or undefined for the registry's own path.
  */
 export function tweenUse(
   state: RegistryState,
   property: string,
   plays: boolean,
+  carried?: CarriedTransition,
 ): StateTweenUse | undefined {
   const tween = plays ? stateTween() : undefined;
   if (tween === undefined) return undefined;
+  if (carried !== undefined) return { tween, interrupted: carried.interrupted };
   const replaced = state.visible.get(property);
   const interrupted = replaced?.transition?.tweened;
   return {
