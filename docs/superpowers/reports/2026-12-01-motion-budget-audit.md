@@ -200,3 +200,10 @@ any) was written for its feature, and its diff removes no behaviour, message or 
   answer to its question.
 - **Restorations already planned elsewhere**: rows 9 and 10, at the end of step 5/8.
 - **No other row proposes a change.**
+
+## Notes from the review of this audit (2026-12-01)
+
+The Sonnet review re-read every row that claims nothing was given up and found none to reverse. It adds two details:
+
+- **`1f4ca582` (row 7) and `ed122722` (row 5)**: beyond the wait of a lazy entry, the load-failure path is silent. While the text entry is loading, an exit plays the element whole, not split (on purpose, so a removal is never delayed); a failed text load also plays it whole, and a failed continuous load leaves the element in its stylesheet state with no development report. Kept under §6.6 (b); a development report on a failed lazy load is proposed for the restorations of group F.
+- **`24622d4f`**: it removed the exported `containerProgress` (`driver-entry.ts`, `scroll-geometry.ts`), unmentioned in its message. No caller existed and `documentScrollPosition` with a shared `clamp01` took over its job: a public export dropped by de-duplication, not by the budget, although the engine stood at 15.53 kB under a 15.55 kB cap in that commit.
