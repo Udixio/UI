@@ -71,6 +71,7 @@ export type { Box, OwnTransform } from './flip.js';
 export { connectMotion, LEGACY_ATTRIBUTES, STARTING_TRIGGERS } from './connect.js';
 export { setPresentByHidden, releaseHiddenHold } from './hidden-presence.js';
 export { isMotionDevelopment } from './development.js';
+export type { IgnoredReason } from './ignored-report.js';
 export { moveFocusTo, restoreTargetOf } from './focus.js';
 export type { PresenceTaker } from './hidden-presence.js';
 export type { ConnectOptions } from './connect.js';
