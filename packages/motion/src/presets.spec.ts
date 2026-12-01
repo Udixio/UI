@@ -1,6 +1,16 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { resolveMotion, type MotionName, type MotionRef, type MotionRegistry } from './define-motion.js';
-import { blink, breathe, cascade, parallax, reflow, rise, rotate, shake } from './presets.js';
+import {
+  blink,
+  breathe,
+  cascade,
+  parallax,
+  reflow,
+  rise,
+  rotate,
+  shake,
+  trace,
+} from './presets.js';
 import type * as presets from './presets.js';
 
 /** The names of the presets, read from their types. */
@@ -55,6 +65,11 @@ describe('presets', () => {
       expect(ref.spec.verb).toBe(verbs[ref.name as keyof typeof verbs]);
       expect(resolveMotion(ref.name)).toBe(ref);
     }
+  });
+
+  it('defines trace as a verbless motion that draws from 0 to 1', () => {
+    expect(trace.spec).toEqual({ keyframes: [{ draw: 0 }, { draw: 1 }] });
+    expect(resolveMotion('trace')).toBe(trace);
   });
 
   it('shakes on a 400 ms linear curve, so its 6 px peaks are reached', () => {

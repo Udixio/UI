@@ -447,8 +447,7 @@ describe('attach: defined triggers', () => {
         { development: true },
       ),
     );
-    expect(getBinding(drawn, 'attach-ping')).toBeUndefined();
-    expect(String(warn.mock.calls.at(-1)?.[0])).toContain('draw or along');
+    expect(getBinding(drawn, 'attach-ping')).toBeDefined();
   });
 
   it('a defined event dispatches motion-start and motion-end under its trigger name', async () => {
@@ -787,12 +786,12 @@ describe('attach: update, names and the reserved words', () => {
     expect(await until(() => Math.abs(scaleOf(el) - 1.1) < 0.001)).toBe(true);
   });
 
-  it('a named motion is read in each mode: a development read reports what it skips after a production read', () => {
+  it('a named motion is read in each mode: a development read reports an unread motion after a production read', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     attached(
       attach(
         element(),
-        { triggers: { 'attach-toggle': 'attach-mixed' } },
+        { triggers: { 'attach-ping': 'attach-reflow' } },
         { development: false },
       ),
     );
@@ -800,13 +799,15 @@ describe('attach: update, names and the reserved words', () => {
     attached(
       attach(
         element(),
-        { triggers: { 'attach-toggle': 'attach-mixed' } },
+        { triggers: { 'attach-ping': 'attach-reflow' } },
         { development: true },
       ),
     );
     expect(
       warn.mock.calls.some((call) =>
-        String(call[0]).includes('draw and along are not read yet'),
+        String(call[0]).includes(
+          '"attach-reflow" gives attach-ping nothing to play',
+        ),
       ),
     ).toBe(true);
   });

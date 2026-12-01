@@ -85,32 +85,47 @@ describe('readMotion: a reading, or an unread motion', () => {
     });
   });
 
-  it('gives an UnreadMotion, whole, when a keyframe of a legacy motion holds only draw or along', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('gives an UnreadMotion, whole, when a keyframe holds only an easing, which is not a property', () => {
     expect(
-      readMotion({ verb: 'appear', keyframes: [{ opacity: 0 }, { draw: 1 }] }),
-    ).toMatchObject({
-      frames: null,
-      reason: 'empty-keyframe',
-    });
-    expect(
-      readMotion({ verb: 'appear', keyframes: [{ opacity: 0 }, { along: 1 }] }),
+      readMotion({
+        keyframes: [{ opacity: 0 }, { easing: 'easing.standard' }],
+        timing: { duration: 'duration.medium4', easing: 'easing.standard' },
+      }),
     ).toMatchObject({
       frames: null,
       reason: 'empty-keyframe',
     });
   });
 
-  it('reads a legacy motion without draw and along when every keyframe keeps a property, and reports the skip once', () => {
+  it('a legacy draw motion is read with its draw, and nothing is reported', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const reading = readMotion({
       verb: 'appear',
       keyframes: [{ opacity: 0, draw: 1 }, { opacity: 1 }],
     });
     expect(reading && 'frames' in reading ? reading.frames : undefined).toEqual(
-      [{ opacity: 0 }, { opacity: 1 }],
+      [{ opacity: 0, draw: 1 }, { opacity: 1 }],
     );
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('a disappear spec, named or inline, is unread with the reason disappear', () => {
+    defineMotion('verbless-disappear', {
+      verb: 'disappear',
+      keyframes: [{ opacity: 1 }, { opacity: 0 }],
+    });
+    expect(readMotion('verbless-disappear')).toEqual({
+      name: 'verbless-disappear',
+      key: expect.any(String),
+      frames: null,
+      reason: 'disappear',
+    });
+    expect(
+      readMotion({
+        verb: 'disappear',
+        keyframes: [{ opacity: 1 }, { opacity: 0 }],
+      }),
+    ).toMatchObject({ frames: null, reason: 'disappear' });
   });
 });
 

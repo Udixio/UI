@@ -73,6 +73,7 @@ export interface MotionRegistry {
   cascade: true;
   scale: true;
   draw: true;
+  trace: true;
   press: true;
   reflow: true;
   rise: true;
@@ -204,8 +205,8 @@ const EASING_TOKENS: readonly string[] = motionManifest.domains.easings;
 const SPRING_PARAM_KEYS: readonly string[] = ['dampingRatio', 'stiffness'];
 /** The reduced forms of a spec without a verb; the old words `instant` and `static` are read by `readMotion` only. */
 const VERBLESS_REDUCED: readonly string[] = ['fade', 'end', 'start', 'none'];
-/** The frame fields the new model does not read yet: the offset, and the SVG fractions `draw` and `along`. */
-const UNREAD_FRAME_FIELDS: readonly string[] = ['offset', 'draw', 'along'];
+/** The frame fields the new model does not accept yet: the offset. */
+const UNREAD_FRAME_FIELDS: readonly string[] = ['offset'];
 
 /** Adds the issues of one frame at `path`: a CSS property with a finite number, a string or `null`, and no conflict. */
 function frameIssues(frame: unknown, path: string, add: (path: string, code: MotionValidationCode) => void): void {

@@ -817,10 +817,8 @@ describe('reserved words: motion names, shared identities and sequences', () => 
 });
 
 describe('the checks of a motion without a verb', () => {
-  it('refuses draw, along and offset in a keyframe, and a translate or a scale written with its axes', () => {
+  it('refuses offset in a keyframe, and a translate or a scale written with its axes', () => {
     const refused: [unknown, string][] = [
-      [{ keyframes: { opacity: 0, draw: 1 } }, '/spec/keyframes/draw: unsupported'],
-      [{ keyframes: [{ opacity: 0 }, { along: 1 }] }, '/spec/keyframes/1/along: unsupported'],
       [{ keyframes: { opacity: 0, offset: 0.5 } }, '/spec/keyframes/offset: unsupported'],
       [{ keyframes: { translate: '0px 0px', x: 3 } }, '/spec/keyframes: conflict'],
       [{ keyframes: [{ opacity: 0 }, { scale: 2, scaleX: 3 }] }, '/spec/keyframes/1: conflict'],
@@ -828,5 +826,16 @@ describe('the checks of a motion without a verb', () => {
     for (const [spec, issue] of refused) {
       expect(() => defineMotion('verbless-refused', spec as never)).toThrow(issue);
     }
+  });
+
+  it('takes draw and along in a keyframe, as the trace preset does', () => {
+    expect(() =>
+      defineMotion('verbless-draws', { keyframes: [{ draw: 0 }, { draw: 1 }] }),
+    ).not.toThrow();
+    expect(() =>
+      defineMotion('verbless-along', {
+        keyframes: [{ along: 0 }, { along: 1 }],
+      }),
+    ).not.toThrow();
   });
 });
