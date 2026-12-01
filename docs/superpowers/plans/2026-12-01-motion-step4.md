@@ -401,7 +401,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet (the figures are quoted to the
 - Produces: `node scripts/page-weight.mjs [--json]` prints, for each page, the static load and the sum of the chunks, in
   bytes gzipped, bundled as `docs/superpowers/reports/2026-11-29-motion-weight-comparison.md` describes (esbuild, minified,
   tree-shaken, gzip, React external), from the built `dist/`. It exports `measurePages(dist): Promise<PageWeight[]>` with
-  `interface PageWeight { page: string; staticBytes: number; chunkBytes: number }`.
+  `interface PageWeight { page: string; afterFirstAnimationBytes: number; chunkBytes: number }`.
 
 - [ ] **Step 1: Write the failing test** (`page-weight.test.mjs`, `node --test`): `both pages are measured` (two rows, each
       figure a positive integer); `a page that imports nothing weighs less than the React page` (a third, empty fixture).
