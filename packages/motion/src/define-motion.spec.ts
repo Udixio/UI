@@ -828,7 +828,7 @@ describe('the checks of a motion without a verb', () => {
     }
   });
 
-  it('refuses draw and along outside 0 to 1, and a value that is not a number, as the manifest does', () => {
+  it('refuses draw and along outside 0 to 1, and a value that is neither a number nor null', () => {
     const refused: [unknown, string][] = [
       [
         { keyframes: [{ draw: 0 }, { draw: 1.5 }] },
@@ -846,7 +846,6 @@ describe('the checks of a motion without a verb', () => {
         { keyframes: [{ draw: 0 }, { draw: '50%' }] },
         '/spec/keyframes/1/draw: type',
       ],
-      [{ keyframes: { along: null } }, '/spec/keyframes/along: type'],
       [
         { keyframes: { opacity: 0 }, reduced: { draw: 2 } },
         '/spec/reduced/draw: invalid_value',
@@ -860,6 +859,15 @@ describe('the checks of a motion without a verb', () => {
         defineMotion('verbless-fraction-refused', spec as never),
       ).toThrow(issue);
     }
+  });
+
+  it('accepts a null draw or along, which writes nothing as the null of any other channel', () => {
+    expect(() =>
+      defineMotion('verbless-null-draw', { keyframes: [{ draw: 0 }, { draw: null }] }),
+    ).not.toThrow();
+    expect(() =>
+      defineMotion('verbless-null-along', { keyframes: { along: null, opacity: 1 } }),
+    ).not.toThrow();
   });
 
   it('takes draw and along in a keyframe, as the trace preset does', () => {

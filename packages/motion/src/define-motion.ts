@@ -211,7 +211,7 @@ const UNREAD_FRAME_FIELDS: readonly string[] = ['offset'];
 const FRACTION_FRAME_FIELDS: readonly string[] =
   motionManifest.constraints.fractionVisualFields;
 
-/** Adds the issues of one frame at `path`: a CSS property with a finite number, a string or `null`, a fraction (`draw`, `along`) a number from 0 to 1, and no conflict. */
+/** Adds the issues of one frame at `path`: a CSS property with a finite number, a string or `null`, a fraction (`draw`, `along`) a number from 0 to 1 or `null`, and no conflict. */
 function frameIssues(frame: unknown, path: string, add: (path: string, code: MotionValidationCode) => void): void {
   if (!isRecord(frame)) {
     add(path, 'type');
@@ -223,6 +223,7 @@ function frameIssues(frame: unknown, path: string, add: (path: string, code: Mot
     const value = frame[key];
     if (UNREAD_FRAME_FIELDS.includes(key)) add(`${path}/${key}`, 'unsupported');
     else if (FRACTION_FRAME_FIELDS.includes(key)) {
+      if (value === null) continue; // as every channel: a null writes nothing
       if (typeof value !== 'number') add(`${path}/${key}`, 'type');
       else if (!Number.isFinite(value) || value < 0 || value > 1)
         add(`${path}/${key}`, 'invalid_value');
