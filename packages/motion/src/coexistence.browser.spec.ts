@@ -7,12 +7,14 @@ import {
   motionsWhenDefined,
   type MotionBinding,
 } from './bind.js';
-import { claimsOf } from './claims.js';
+import { CLAIM_LEVELS, claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
 import { fade, parallax, press } from './presets.js';
+import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { defineTrigger } from './trigger.js';
-import { expectNoJump, sampleFrames } from './test-utils/no-jump.js';
+import { planTiming } from './timing-plan.js';
+import { expectNoJump, NO_JUMP, sampleFrames } from './test-utils/no-jump.js';
 
 // The old bindings (`motion()`, `motionsWhenDefined()`) and the new triggers (`attach()`) on one element: a legacy binding claims the
 // channels it writes, and a trigger given both ways is the new one (spec §5.1, §5.2).
@@ -275,6 +277,64 @@ describe('a legacy binding and a new trigger on one element (spec §5)', () => {
       })),
     );
     expect(await until(() => Math.abs(xOf(el) - 8) < 0.01)).toBe(true);
+  });
+
+  it('A8: a legacy claim that arrives on a split property merges it in that task: no axis is written after it, and nothing jumps', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const plan = (frames: StyleKeyframe[]) =>
+      planTiming(readKeyframes(frames), { contract: 'state', scale: 1 });
+    // A hover on y and a press on x: the property is split, and each axis shows its own claim.
+    const hover = claims.hold(
+      { level: CLAIM_LEVELS.hover, name: 'hover' },
+      [{ y: 24 }],
+      plan([{ y: 24 }]),
+    );
+    expect(await hover.handle.finished).toBe('finished');
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      [{ x: 0 }],
+      plan([{ x: 0 }]),
+    );
+    expect(await press.handle.finished).toBe('finished');
+    expect(
+      el
+        .getAnimations()
+        .some(
+          (animation) =>
+            animation.effect instanceof KeyframeEffect &&
+            animation.effect
+              .getKeyframes()
+              .some((frame) => '--udx-motion-axis-y' in frame),
+        ),
+    ).toBe(true);
+    const shown = () => {
+      const [x, y] = getComputedStyle(el).translate.split(' ');
+      return [Number.parseFloat(x), Number.parseFloat(y ?? '0')];
+    };
+    const before = shown();
+    // A legacy entry covers both axes and starts at rest on x and at the hover's y: the arrival changes nothing on screen.
+    legacy(motion(el, 'co-slide'));
+    const after = shown();
+    expect(Math.abs(after[0] - before[0])).toBeLessThan(NO_JUMP.referencePx);
+    expect(Math.abs(after[1] - before[1])).toBeLessThan(NO_JUMP.referencePx);
+    expect(
+      el
+        .getAnimations()
+        .some(
+          (animation) =>
+            animation.effect instanceof KeyframeEffect &&
+            animation.effect
+              .getKeyframes()
+              .some(
+                (frame) =>
+                  '--udx-motion-axis-x' in frame ||
+                  '--udx-motion-axis-y' in frame,
+              ),
+        ),
+    ).toBe(false);
+    press.release();
+    hover.release();
   });
 
   it("X4: a legacy fade bound before a presence rise is destroyed by it: one entry, the presence's, and one report", async () => {

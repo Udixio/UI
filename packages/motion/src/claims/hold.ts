@@ -19,7 +19,7 @@ import { allAtOnce, flyingOn, changeAtOnce } from './at-once.js';
 import { settleClaim } from './animations.js';
 import { replaceVisible, releaseOn } from './lifecycle.js';
 import { startOn, handleOf } from './start.js';
-import { reconsiderSplits } from './split.js';
+import { reconsiderSplits, splitForPlan } from './split.js';
 
 /**
  * Starts a state: it is the top on each property it writes, or it is covered there. A covered property gets no animation, and its
@@ -36,6 +36,7 @@ export function holdOn(
   const read = readKeyframes(keyframes);
   const last = read[read.length - 1];
   if (__MOTION_CHECKS__) reportUnshown(source, keyframes, last);
+  splitForPlan(state, plan, [last]);
   const claim = recordOf(
     state,
     source,

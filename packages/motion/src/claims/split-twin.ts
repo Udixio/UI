@@ -11,6 +11,7 @@ import { endOf } from '../compose.js';
 import type { MotionElement, MotionHandle } from '../contract.js';
 import type { Channel } from '../keyframes.js';
 import { playedAnimations, type PlayedAnimations } from '../player.js';
+import { persistTransition } from './animations.js';
 import { transitionVisible } from './lifecycle.js';
 import type { AxisBase } from '../axis-base.js';
 import type { ClaimRecord, RegistryState, Visible } from './state.js';
@@ -124,6 +125,7 @@ export function twinVisible(
     twinOf(state.element, original, new Set([axis]), state.split),
   );
   const played = playedAnimations(twins, timingOfHandle(transition.handle));
+  persistTransition(owner, played);
   swapStarts(owner, [transition.handle], played.handle);
   return transitionVisible(state, owner, key, played, start);
 }
@@ -153,15 +155,17 @@ export function wholeValueOf(
 }
 
 /**
- * One transition of a property from the transitions of its two axes: each keyframe writes both axes, one of them held at the value it
- * shows where it has no transition of its own. The timing is the owner's.
+ * One transition of a property from the transitions of its two axes, one whole animation per animation of an axis: each keyframe
+ * writes both axes, one of them held at the value it shows where it has no transition of its own. The timing and the clock are the
+ * ones of the axis animations, so the value does not move at the merge. The axes that play a transition play the same offsets
+ * (`mergeable`), so their keyframes line up by index.
  * @param state - The registry of the element.
  * @param owner - The claim whose transitions the axes carry.
  * @param property - The property it replaces.
  * @param parts - The visibles of the two axes.
  * @param shown - The values of the two axes, as they show now.
  * @param base - The axis base the split began from.
- * @returns The play of the transition.
+ * @returns The play of the transition: its animations, and the handle of the claim's transition.
  */
 export function combinedPlay(
   state: RegistryState,
@@ -172,40 +176,47 @@ export function combinedPlay(
   base: AxisBase | undefined,
 ): PlayedAnimations {
   const names = axisNamesOf(property);
-  const sources = parts.map((part) =>
-    part?.owner === owner ? part.transition?.animations[0] : undefined,
-  );
-  const frames = sources.map((animation) =>
-    animation === undefined
-      ? undefined
-      : (animation.effect as KeyframeEffect).getKeyframes(),
-  );
-  const count = Math.max(...frames.map((list) => list?.length ?? 0));
-  const keyframes: Keyframe[] = Array.from({ length: count }, (_, index) => {
-    const template = frames.find((list) => list !== undefined)?.[index];
-    const values = names.map((name, axis) => {
-      const value = frames[axis]?.[index]?.[name];
-      return typeof value === 'string' || typeof value === 'number'
-        ? String(value)
-        : shown[axis];
-    });
-    return {
-      offset: template?.computedOffset,
-      easing: template?.easing,
-      [property]: wholeValueOf(property, values, base),
-    };
-  });
-  const source = sources.find((animation) => animation !== undefined);
-  if (source === undefined)
-    throw new Error('a combined play needs a transition');
-  const written = state.element.animate(
-    keyframes,
-    (source.effect as KeyframeEffect).getTiming(),
-  );
-  copyClock(source, written);
   const handle = parts.find(
     (part) => part?.owner === owner && part.transition !== undefined,
   )?.transition?.handle;
-  if (handle === undefined) throw new Error('a combined play needs a handle');
-  return playedAnimations([written], timingOfHandle(handle));
+  if (handle === undefined)
+    throw new Error('a combined play needs a transition');
+  const sources = parts.map((part) =>
+    part?.owner === owner ? (part.transition?.animations ?? []) : [],
+  );
+  const count = Math.max(...sources.map((list) => list.length));
+  const written: Animation[] = [];
+  for (let index = 0; index < count; index++) {
+    const lead = sources.map((list) => list[index]);
+    const source = lead.find((animation) => animation !== undefined);
+    if (source === undefined) continue;
+    const frames = lead.map((animation) =>
+      animation === undefined
+        ? undefined
+        : (animation.effect as KeyframeEffect).getKeyframes(),
+    );
+    const template = frames.find((list) => list !== undefined) ?? [];
+    const keyframes: Keyframe[] = template.map((frame, position) => {
+      const values = names.map((name, axis) => {
+        const value = frames[axis]?.[position]?.[name];
+        return typeof value === 'string' || typeof value === 'number'
+          ? String(value)
+          : shown[axis];
+      });
+      return {
+        offset: frame.computedOffset,
+        easing: frame.easing,
+        [property]: wholeValueOf(property, values, base),
+      };
+    });
+    const animation = state.element.animate(
+      keyframes,
+      (source.effect as KeyframeEffect).getTiming(),
+    );
+    copyClock(source, animation);
+    written.push(animation);
+  }
+  const played = playedAnimations(written, timingOfHandle(handle));
+  persistTransition(owner, played);
+  return played;
 }

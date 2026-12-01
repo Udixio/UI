@@ -6,7 +6,7 @@ import {
   type ChannelTop,
   type SplitProperty,
 } from '../channel-split.js';
-import type { Channel } from '../keyframes.js';
+import type { Channel, StyleKeyframe } from '../keyframes.js';
 import { keyOf, type ClaimRecord, type RegistryState } from './state.js';
 import { channelsOn, stackOn } from './stacks.js';
 import { axisNamesOf, nameOf } from './split-twin.js';
@@ -30,16 +30,30 @@ export function topOfChannel(
 /** The top of every kept frame, one object for all of them: a kept frame is data, so two of them never split a property (spec §4.1). */
 const KEPT_TOP: ChannelTop = { claim: {}, group: {} };
 
-/** The channel top of a claim, which is its own group too: a claim's timing groups are one until a play has two timings. */
+/**
+ * The channel top of a claim on one channel: the claim, and the timing group that a transition of the claim plays the channel on. The
+ * groups of a claim differ only while one of its transitions runs (its `pending` count): a play with two timings splits for as long as it
+ * runs and merges at its end, and a hold whose transitions are over is one group again (spec §4.1 (b)).
+ * @param claim - The claim on top of the channel, if one writes it.
+ * @param channel - The channel.
+ * @returns The top of the channel.
+ */
 export function channelTop(
   claim: ClaimRecord | undefined,
+  channel: Channel,
 ): ChannelTop | undefined {
   if (claim === undefined) return undefined;
-  return claim.level === CLAIM_LEVELS.kept ? KEPT_TOP : { claim, group: claim };
+  if (claim.level === CLAIM_LEVELS.kept) return KEPT_TOP;
+  const group =
+    claim.pending > 0
+      ? claim.plan.groups.find((candidate) => candidate.channels.has(channel))
+      : undefined;
+  return { claim, group: group ?? claim };
 }
 
 /**
- * Whether a claim that animates by itself, a legacy binding or a driver, is on a property: such a property does not split (spec §4.1).
+ * Whether a legacy binding, which animates by itself, is on a property: such a property does not split (spec §4.1). A driver does not
+ * count: its animation is made again on the axis it writes (`split-runs.ts`).
  * @param state - The registry of the element.
  * @param property - The property.
  * @returns Whether such a claim is on it.
@@ -51,7 +65,7 @@ export function animatedElsewhere(
   const names = [property, ...axisNamesOf(property)];
   return state.claims.some(
     (claim) =>
-      (claim.external === true || claim.runs === true) &&
+      claim.external === true &&
       [...claim.properties.keys()].some((key) => names.includes(key)),
   );
 }
@@ -118,8 +132,30 @@ export function mergeClaim(claim: ClaimRecord, property: SplitProperty): void {
 const SCALE_KEYS = ['scale', 'scaleX', 'scaleY'] as const;
 
 /**
- * Whether a claim of the registry holds a scale that a split cannot write on its axes (a `calc()` or a `var()`): while it is there, the
+ * Whether the frames of a claim hold a scale that a split cannot write on its axes (a `calc()` or a `var()`): while it is there, the
  * scale stays whole (spec §4.2). A translate always splits.
+ * @param frames - The keyframes of a claim.
+ * @param property - The property.
+ * @returns Whether one of them holds such a value on the property.
+ */
+export function unsplittableFrames(
+  frames: readonly StyleKeyframe[],
+  property: SplitProperty,
+): boolean {
+  if (property !== 'scale') return false;
+  return frames.some((frame) =>
+    SCALE_KEYS.some((key) => {
+      const value = frame[key];
+      return (
+        (typeof value === 'string' || typeof value === 'number') &&
+        !splittableScale(value)
+      );
+    }),
+  );
+}
+
+/**
+ * Whether a claim of the registry holds a scale that a split cannot write on its axes: while it is there, the scale stays whole.
  * @param state - The registry of the element.
  * @param property - The property.
  * @returns Whether a claim of the registry holds such a value on the property.
@@ -128,16 +164,7 @@ export function unsplittableOn(
   state: RegistryState,
   property: SplitProperty,
 ): boolean {
-  if (property !== 'scale') return false;
   return state.claims.some((claim) =>
-    claim.frames.some((frame) =>
-      SCALE_KEYS.some((key) => {
-        const value = frame[key];
-        return (
-          (typeof value === 'string' || typeof value === 'number') &&
-          !splittableScale(value)
-        );
-      }),
-    ),
+    unsplittableFrames(claim.frames, property),
   );
 }

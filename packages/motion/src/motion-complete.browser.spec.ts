@@ -289,7 +289,7 @@ describe('a motion, complete: timingBy, offsets, iterations and a free spring (s
     expect(peak).toBeGreaterThan(41);
   });
 
-  it('x and y on two timings play as one property on the first timing, until the split (spec §4.1 (b))', () => {
+  it('x and y on two timings split for the play: each axis plays on its own timing (spec §4.1 (b))', () => {
     const el = element();
     attached(attach(el, {})).play(
       {
@@ -301,8 +301,24 @@ describe('a motion, complete: timingBy, offsets, iterations and a free spring (s
       },
       { atEnd: 'release' },
     );
-    expect(el.getAnimations().length).toBe(1);
-    expectDuration(el, 'translate', 100);
+    // The one animation of each axis that has a duration: the holds at rest of the axes have none.
+    const playing = (name: string) =>
+      el
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.effect instanceof KeyframeEffect &&
+            animation.effect.getKeyframes().some((frame) => name in frame) &&
+            Number(animation.effect.getTiming().duration) > 0,
+        );
+    expect(playing('--udx-motion-axis-x')).toHaveLength(1);
+    expect(playing('--udx-motion-axis-y')).toHaveLength(1);
+    expect(
+      Number(playing('--udx-motion-axis-x')[0].effect?.getTiming().duration),
+    ).toBeCloseTo(100, 2);
+    expect(
+      Number(playing('--udx-motion-axis-y')[0].effect?.getTiming().duration),
+    ).not.toBeCloseTo(100, 0);
   });
 
   it('a state does not read iterations: a hover of a repeating motion plays once, and development reports it once', async () => {

@@ -2377,7 +2377,7 @@ describe('the registry of claims, in the browser', () => {
     }
   });
 
-  it('a driver that starts under a shown hold reads its base without that hold, and the hold is created again above it', async () => {
+  it('a driver on x that starts under a shown hold of y reads its base without that hold, and each axis shows its claim', async () => {
     const element = mount();
     const claims = claimsOf(element);
     const held = claims.hold(HOVER, [{ y: 10 }], planOf([{ y: 10 }]));
@@ -2386,16 +2386,14 @@ describe('the registry of claims, in the browser', () => {
 
     const driver = claims.drive(SCROLL, [{ x: 0 }, { x: 100 }], null);
     driver.seek(0.5);
-    expect(
-      element
-        .getAnimations()
-        .filter((animation) => animation.replaceState === 'persisted'),
-    ).toHaveLength(1);
+    expect(translateXOf(element)).toBeCloseTo(50, 0);
+    expect(translateYOf(element)).toBeCloseTo(10, 3);
 
     expect(await held.release().finished).toBe('finished');
     expect(translateXOf(element)).toBeCloseTo(50, 0);
     expect(translateYOf(element)).toBeCloseTo(0, 1);
     driver.stop();
+    expect(translateXOf(element)).toBeCloseTo(0, 3);
     expect(element.getAnimations()).toHaveLength(0);
   });
 

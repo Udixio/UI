@@ -84,6 +84,10 @@ export interface DriverRun {
   readonly listed: readonly RunningStyle[];
   /** The length a paused driver is sought on, in ms; none on a timeline, which drives it. */
   readonly seekMs?: number;
+  /** The timeline the animations play on, or null for a driver that is sought. */
+  readonly timeline: AnimationTimeline | null;
+  /** The range of the timeline the animations play over, when one was given. */
+  readonly range: readonly [start: string, end: string] | undefined;
 }
 
 /**

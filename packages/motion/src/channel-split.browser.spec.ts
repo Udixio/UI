@@ -6,6 +6,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from './attach.js';
@@ -14,6 +15,7 @@ import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
 import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
+import { curveOracle } from './test-utils/oracle.js';
 import { planTiming } from './timing-plan.js';
 import { expectNoJump, jumpStats, type Sample } from './test-utils/no-jump.js';
 
@@ -498,19 +500,31 @@ describe('kept frames and drivers beside a split (spec §4.1 (a))', () => {
     expect(writesAnAxis(el)).toBe(false);
   });
 
-  it('a property a driver is on does not split', async () => {
+  it('A7: a driver on y beside a hover on x: y follows the driver while the hover holds, and x returns on its own', async () => {
     const el = element();
     const claims = claimsOf(el);
-    const held = claims.hold(HOVER, [{ y: 10 }], planFor([{ y: 10 }], 'state'));
-    expect(await held.handle.finished).toBe('finished');
-    const driver = claims.drive(SCROLL, [{ x: 0 }, { x: 100 }], null);
+    const driver = claims.drive(SCROLL, [{ y: 0 }, { y: 100 }], null);
     driver.seek(0.5);
+    expect(translatePx(el)[1]).toBeCloseTo(50, 0);
+    const hover = claims.hold(HOVER, [{ x: 8 }], planFor([{ x: 8 }], 'state'));
+    expect(await hover.handle.finished).toBe('finished');
+    expect(writesAnAxis(el)).toBe(true);
+    expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(50, 0);
+    // The driver is sought in the task of the seek: y shows it at once, and x keeps the hover.
+    driver.seek(0.25);
+    expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(25, 0);
+    expect(await hover.release().finished).toBe('finished');
+    expect(translatePx(el)[0]).toBeCloseTo(0, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(25, 0);
+    // Only the driver is left on the property: it is whole again, and no axis is written.
     expect(writesAnAxis(el)).toBe(false);
-    expect(await held.release().finished).toBe('finished');
-    const [x, y] = translatePx(el);
-    expect(x).toBeCloseTo(50, 0);
-    expect(y).toBeCloseTo(0, 1);
+    driver.seek(1);
+    expect(translatePx(el)[1]).toBeCloseTo(100, 0);
     driver.stop();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(translatePx(el)[1]).toBeCloseTo(0, 3);
   });
 });
 
@@ -710,4 +724,247 @@ describe('a scale that names no number (spec §4.2)', () => {
     hover.release();
     expect(await until(() => el.getAnimations().length === 0, 600)).toBe(true);
   });
+});
+
+/** The one animation of an axis that plays its timing: the holds at rest of the axes have none. */
+function playOf(element: Element, name: string): Animation {
+  const found = element
+    .getAnimations()
+    .filter(
+      (animation) =>
+        animation.effect instanceof KeyframeEffect &&
+        animation.effect.getKeyframes().some((frame) => name in frame) &&
+        Number(animation.effect.getTiming().duration) > 0,
+    );
+  if (found.length !== 1)
+    throw new Error(
+      `Expected one playing animation of ${name}, found ${found.length}`,
+    );
+  return found[0];
+}
+
+/** The bridges of an element: the holds that read the two axes of `translate` back through `var()`. */
+function bridgesOf(element: Element): number {
+  return element
+    .getAnimations()
+    .filter(
+      (animation) =>
+        animation.effect instanceof KeyframeEffect &&
+        animation.effect
+          .getKeyframes()
+          .some(
+            (frame) =>
+              typeof frame.translate === 'string' &&
+              frame.translate.includes('var('),
+          ),
+    ).length;
+}
+
+/** A curve timing of a duration, with the easing of the oracle below. */
+const curveOf = (duration: number) => ({
+  duration,
+  easing: 'cubic-bezier(0.2, 0, 0, 1)',
+});
+
+describe('a play with two timings on its axes (spec §4.1 (b), §3.9)', () => {
+  it('A5: one play, x and y on two timings: each axis follows its own oracle, one bridge while it runs, and it is merged at its end', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const frames = [{ x: 100, y: 50 }];
+    const play = claims.play(
+      EVENT,
+      frames,
+      planTiming(readKeyframes(frames), {
+        contract: 'event',
+        scale: 1,
+        timingBy: { x: curveOf(100), y: curveOf(400) },
+      }),
+      'release',
+    );
+    const x = playOf(el, '--udx-motion-axis-x');
+    const y = playOf(el, '--udx-motion-axis-y');
+    expect(bridgesOf(el)).toBe(1);
+    x.pause();
+    y.pause();
+    // The oracles take their literals from the test: a curve of 100 ms for x, from rest to 100 px, and one of 400 ms for y, to 50 px.
+    const onX = curveOracle(
+      { duration: 100, points: [0.2, 0, 0, 1] },
+      { from: 0, to: 100 },
+    );
+    const onY = curveOracle(
+      { duration: 400, points: [0.2, 0, 0, 1] },
+      { from: 0, to: 50 },
+    );
+    for (const ms of [0, 25, 50, 75, 100]) {
+      x.currentTime = ms;
+      expect(Math.abs(pxOf(el, '--udx-motion-axis-x') - onX(ms))).toBeLessThan(
+        0.5,
+      );
+    }
+    for (const ms of [0, 100, 200, 300, 400]) {
+      y.currentTime = ms;
+      expect(Math.abs(pxOf(el, '--udx-motion-axis-y') - onY(ms))).toBeLessThan(
+        0.5,
+      );
+    }
+    play.handle.play();
+    expect(await play.handle.finished).toBe('finished');
+    expect(bridgesOf(el)).toBe(0);
+    expect(writesAnAxis(el)).toBe(false);
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+});
+
+/** The px value of a custom property of an element, as it computes now. */
+function pxOf(element: Element, name: string): number {
+  return Number.parseFloat(getComputedStyle(element).getPropertyValue(name));
+}
+
+describe('a repeating play that runs as a pair beside a hover (spec §4.1 (c), ruling 17)', () => {
+  it('a repeating play that interrupted merges when the other claim leaves: x keeps its value across the merge, and ends where its end frame says', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    // A press shows x first, so the play starts over a shown x and runs as a pair: its first pass apart from the other passes.
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      [{ x: 50 }],
+      planFor([{ x: 50 }], 'state'),
+    );
+    expect(await press.handle.finished).toBe('finished');
+    const frames = [{ x: 0 }, { x: 100 }];
+    const play = claims.play(
+      EVENT,
+      frames,
+      planTiming(readKeyframes(frames), {
+        contract: 'event',
+        scale: 1,
+        iterations: 4,
+        alternate: true,
+        timing: { duration: 600, easing: 'linear' },
+      }),
+      'keep',
+    );
+    const hover = claims.hold(
+      HOVER,
+      [{ y: 30 }],
+      planFor([{ y: 30 }], 'state'),
+    );
+    expect(writesAnAxis(el)).toBe(true);
+    // The hover is released in the second pass of the play.
+    expect(await until(() => play.handle.currentTime > 700, 200)).toBe(true);
+    const back = hover.release();
+    // The play waits while the return of y runs: x is still, so its value is the same before and after the merge.
+    play.handle.pause();
+    const before = translatePx(el)[0];
+    expect(await back.finished).toBe('finished');
+    expect(writesAnAxis(el)).toBe(false);
+    expect(Math.abs(translatePx(el)[0] - before)).toBeLessThan(0.5);
+    play.handle.play();
+    expect(await play.handle.finished).toBe('finished');
+    // Four alternating passes end on their first keyframe, which is kept: the press above it still holds x until it is released.
+    await press.release().finished;
+    expect(translatePx(el)[0]).toBeCloseTo(0, 3);
+  });
+});
+
+describe('a window that refuses the registration (spec §4.1, §4.2; A10)', () => {
+  it('A10: with CSS.registerProperty replaced by a function that throws, nothing splits: the higher claim holds the property, and the window reports it once', async () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const view = frame.contentWindow as Window & typeof globalThis;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      (view.CSS as unknown as { registerProperty: unknown }).registerProperty =
+        () => {
+          throw new TypeError('registerProperty is refused in this window');
+        };
+      const first = view.document.createElement('article');
+      view.document.body.append(first);
+      const claims = claimsOf(first);
+      const hover = claims.hold(
+        HOVER,
+        [{ y: 10 }],
+        planFor([{ y: 10 }], 'state'),
+      );
+      expect(await hover.handle.finished).toBe('finished');
+      const press = claims.hold(
+        { level: CLAIM_LEVELS.press, name: 'press' },
+        [{ x: 8 }],
+        planFor([{ x: 8 }], 'state'),
+      );
+      expect(await press.handle.finished).toBe('finished');
+      // The press is the higher claim: it holds the property whole, and the hover under it is covered.
+      expect(writesAnAxis(first)).toBe(false);
+      const [x, y] = view
+        .getComputedStyle(first)
+        .translate.split(' ')
+        .map((value) => Number.parseFloat(value));
+      expect(x).toBeCloseTo(8, 3);
+      expect(y).toBeCloseTo(10, 3);
+      expect(warn).toHaveBeenCalledTimes(1);
+      // The second element of the window is not split either, and the window reports nothing more.
+      const second = view.document.createElement('article');
+      view.document.body.append(second);
+      const again = claimsOf(second).hold(
+        HOVER,
+        [{ y: 10 }],
+        planFor([{ y: 10 }], 'state'),
+      );
+      expect(await again.handle.finished).toBe('finished');
+      expect(writesAnAxis(second)).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+      press.release();
+      hover.release();
+      again.release();
+    } finally {
+      warn.mockRestore();
+      frame.remove();
+    }
+  });
+});
+
+describe('an author transition of translate under a split (spec §4.6; A11)', () => {
+  const tailwind =
+    'color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1), translate 150ms cubic-bezier(0.4, 0, 0.2, 1), scale 150ms cubic-bezier(0.4, 0, 0.2, 1), rotate 150ms cubic-bezier(0.4, 0, 0.2, 1)';
+  const transitions: [string, string][] = [
+    ['translate 200ms', 'translate 200ms'],
+    ['all 200ms', 'all 200ms'],
+    ["Tailwind's transition", tailwind],
+  ];
+  for (const [name, transition] of transitions) {
+    it(`A11: under ${name}, a split starts no CSS transition, and each axis shows its claim`, async () => {
+      const el = element();
+      el.style.transition = transition;
+      const runs: string[] = [];
+      el.addEventListener('transitionrun', (event) =>
+        runs.push(event.propertyName),
+      );
+      const claims = claimsOf(el);
+      const hover = claims.hold(
+        HOVER,
+        [{ y: 10 }],
+        planFor([{ y: 10 }], 'state'),
+      );
+      const press = claims.hold(
+        { level: CLAIM_LEVELS.press, name: 'press' },
+        [{ x: 8 }],
+        planFor([{ x: 8 }], 'state'),
+      );
+      expect(writesAnAxis(el)).toBe(true);
+      await frames(30);
+      expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+      expect(translatePx(el)[1]).toBeCloseTo(10, 3);
+      expect(
+        el
+          .getAnimations()
+          .filter((animation) => animation instanceof CSSTransition),
+      ).toHaveLength(0);
+      press.release();
+      hover.release();
+      expect(await until(() => el.getAnimations().length === 0, 600)).toBe(
+        true,
+      );
+      expect(runs).toEqual([]);
+    });
+  }
 });

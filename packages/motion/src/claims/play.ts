@@ -10,7 +10,7 @@ import { type AtEnd, type RegistryState, recordOf } from './state.js';
 import { stackOn, topOn } from './stacks.js';
 import { replaceVisible, endEvent } from './lifecycle.js';
 import { startOn, handleOf } from './start.js';
-import { reconsiderSplits } from './split.js';
+import { reconsiderSplits, splitForPlan } from './split.js';
 
 /**
  * Starts an event: it plays every keyframe on each property it is the top of. An event that interrupts what shows a property starts
@@ -33,6 +33,7 @@ export function playOn(
     }
     return { handle: settledHandle() };
   }
+  splitForPlan(state, plan, keyframes);
   const claim = recordOf(
     state,
     source,

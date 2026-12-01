@@ -36,21 +36,19 @@ function lostRunOn(state: RegistryState, claim: ClaimRecord): void {
 
 /**
  * Starts the animation of a driver: on its timeline, or paused to be sought by its progress. Nothing starts without WAAPI, and a
- * timing that cannot be played starts nothing. Each of its properties is listed in development, and an animation cancelled from
- * outside cancels the driver.
+ * timing that cannot be played starts nothing. The animation writes the axes the registry splits now (spec §4.1). An animation
+ * cancelled from outside cancels the driver.
  */
 function startRunOn(
   state: RegistryState,
   claim: ClaimRecord,
   frames: MotionFrames,
   timeline: AnimationTimeline | null,
-  range?: readonly [start: string, end: string],
+  range: readonly [start: string, end: string] | undefined,
+  listed: readonly RunningStyle[],
 ): DriverRun {
   const { element } = state;
-  const listed = [...claim.properties.keys()]
-    .map((property) => listOn(element, property, claim.source.name))
-    .filter((entry): entry is RunningStyle => entry !== undefined);
-  if (!canAnimate(element)) return { animations: [], listed };
+  if (!canAnimate(element)) return { animations: [], listed, timeline, range };
   const channels = channelSetOf(claim);
   const base = driverBase(state, claim);
   const shape = shapeOf(state, claim);
@@ -61,14 +59,15 @@ function startRunOn(
       channels,
       state.split,
     );
-    if (!keyframes.some(writesProperty)) return { animations: [], listed };
+    if (!keyframes.some(writesProperty))
+      return { animations: [], listed, timeline, range };
     const animation = element.animate(keyframes, {
       easing: 'linear',
       fill: 'both',
       timeline,
       ...(range !== undefined && { rangeStart: range[0], rangeEnd: range[1] }),
     });
-    run = { animations: [animation], listed };
+    run = { animations: [animation], listed, timeline, range };
   } else {
     const played = playPlan(element, frames, channels, claim.plan, {
       base,
@@ -78,13 +77,15 @@ function startRunOn(
     });
     if (played.animations.length === 0) {
       played.handle.cancel();
-      return { animations: [], listed };
+      return { animations: [], listed, timeline, range };
     }
     for (const animation of played.animations) animation.pause();
     run = {
       animations: played.animations,
       listed,
       seekMs: played.handle.duration,
+      timeline,
+      range,
     };
   }
   for (const animation of run.animations)
@@ -102,6 +103,57 @@ function seekRunOn(run: DriverRun | undefined, progress: number): void {
   if (run?.seekMs === undefined) return;
   const at = Math.min(Math.max(progress, 0), 1) * run.seekMs;
   for (const animation of run.animations) animation.currentTime = at;
+}
+
+/**
+ * Makes the animations of a driver again, on the axes its property is split into or on the whole property once it merges (spec
+ * §4.1). They are created at once from the driver's own frames, and the ones they replace stay until `commitRunOn`: a paused driver
+ * keeps its progress, and a driver on a timeline is driven by it.
+ * @param state - The registry of the element.
+ * @param claim - The driver.
+ * @returns The new run, or undefined for a driver with no run.
+ */
+export function renewRunOn(
+  state: RegistryState,
+  claim: ClaimRecord,
+): DriverRun | undefined {
+  const previous = claim.run;
+  if (previous === undefined) return undefined;
+  const run = startRunOn(
+    state,
+    claim,
+    claim.frames,
+    previous.timeline,
+    previous.range,
+    previous.listed,
+  );
+  const at = previous.animations[0]?.currentTime;
+  if (run.seekMs !== undefined && at !== null && at !== undefined)
+    for (const animation of run.animations) animation.currentTime = at;
+  return run;
+}
+
+/**
+ * Makes a renewed run the run of its driver, and cancels the animations it replaces.
+ * @param claim - The driver.
+ * @param previous - The run it had.
+ * @param run - The renewed run.
+ */
+export function commitRunOn(
+  claim: ClaimRecord,
+  previous: DriverRun,
+  run: DriverRun,
+): void {
+  claim.run = run;
+  for (const animation of previous.animations) animation.cancel();
+}
+
+/**
+ * Cancels the animations of a renewed run that is not committed, because the split it was made for was undone.
+ * @param run - The renewed run.
+ */
+export function discardRunOn(run: DriverRun): void {
+  for (const animation of run.animations) animation.cancel();
 }
 
 /**
@@ -166,7 +218,10 @@ function driveClaimOn(
   );
   claim.runs = true;
   state.claims.push(claim);
-  claim.run = startRunOn(state, claim, read, timeline, range);
+  const listed = [...claim.properties.keys()]
+    .map((property) => listOn(state.element, property, claim.source.name))
+    .filter((entry): entry is RunningStyle => entry !== undefined);
+  claim.run = startRunOn(state, claim, read, timeline, range, listed);
   for (const property of claim.properties.keys())
     holdAgainAbove(state, property, claim);
   for (const { owner, property } of lifted)
@@ -180,7 +235,7 @@ function driveClaimOn(
       ),
     );
   return {
-    seek: (progress) => seekRunOn(claim.run, progress),
+    seek: (progress) => working(state, () => seekRunOn(claim.run, progress)),
     stop: () => {
       working(state, () => releaseOn(state, claim, 'end'));
     },

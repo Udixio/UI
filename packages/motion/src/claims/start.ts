@@ -2,6 +2,7 @@ import { composeHandles, endOf } from '../compose.js';
 import type { MotionHandle } from '../contract.js';
 import type { Channel } from '../keyframes.js';
 import { playPlan } from '../player.js';
+import type { TimingPlan } from '../timing-plan.js';
 import { compareClaims } from './order.js';
 import {
   type ClaimRecord,
@@ -29,6 +30,23 @@ import {
   replaceVisible,
   releaseOn,
 } from './lifecycle.js';
+
+/**
+ * The plan of a claim restricted to the channels one of its plays animates: each channel keeps the timing of its own group, so an axis
+ * that a split puts on its own plays the timing of its group (spec §4.1 (b)).
+ * @param plan - The plan of the claim.
+ * @param channels - The channels the play animates.
+ * @returns The plan with the groups of those channels.
+ */
+function planOn(plan: TimingPlan, channels: ReadonlySet<Channel>): TimingPlan {
+  const groups = plan.groups.flatMap((group) => {
+    const kept = new Set(
+      [...group.channels].filter((channel) => channels.has(channel)),
+    );
+    return kept.size === 0 ? [] : [{ channels: kept, timing: group.timing }];
+  });
+  return { ...plan, groups };
+}
 
 /**
  * The animation a claim shows on a property when it becomes the top there: a transition from the values shown now to its frame,
@@ -60,7 +78,7 @@ export function startOn(
     state.element,
     completed?.frames ?? claim.frames,
     channels,
-    claim.plan,
+    planOn(claim.plan, channels),
     {
       base,
       from,

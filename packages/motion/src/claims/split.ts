@@ -10,7 +10,14 @@ import {
   type AxisChannel,
   type SplitProperty,
 } from '../channel-split.js';
+import {
+  channelsOf,
+  propertyOf,
+  type Channel,
+  type StyleKeyframe,
+} from '../keyframes.js';
 import { canAnimate } from '../player.js';
+import type { TimingPlan } from '../timing-plan.js';
 import { cancelVisible, startDone } from './animations.js';
 import { baseAt, holdKeyframeOn } from './frames.js';
 import { heldVisible, settleReplaced } from './lifecycle.js';
@@ -24,14 +31,22 @@ import {
   returnsOn,
   splitClaim,
   topOfChannel,
+  unsplittableFrames,
   unsplittableOn,
 } from './split-keys.js';
-import { mergeSplit, pairsOn } from './split-merge.js';
+import { mergeable, mergeSplit } from './split-merge.js';
+import {
+  commitRuns,
+  discardRuns,
+  renewRuns,
+  type RenewedRun,
+} from './split-runs.js';
 import { startOfSplit, undoSplit } from './split-undo.js';
 import { nameOf, twinVisible } from './split-twin.js';
 
 /** The properties that split, in the order the registry settles them. */
 const SPLITTABLE: readonly SplitProperty[] = ['translate', 'scale'];
+
 /**
  * The visible an axis takes from the visible of its property: a hold made again on the axis, a transition twinned, or, for a state tween
  * that cannot be twinned, a transition from the values the axis shows.
@@ -129,7 +144,7 @@ function retire(
 function arrive(state: RegistryState, axis: AxisChannel): void {
   const key = nameOf(axis);
   const top = topOfChannel(state, axis);
-  if (top === undefined || state.visible.has(key)) return;
+  if (top === undefined || top.runs === true || state.visible.has(key)) return;
   const showed = top.shown.has(key) || top.level === CLAIM_LEVELS.kept;
   state.visible.set(
     key,
@@ -178,8 +193,9 @@ function restBaseOf(
 /**
  * Enters the split of a property (spec §4.2), in its order: the axis base is read and the axis properties registered, the holds at rest
  * are made, the claims are keyed by axis, the transition or hold of the property is carried to its axes (twins with the same clock), the
- * bridge is made, the axes that were covered arrive (they read their base through the bridge), and the original is retired last. An
- * animation that throws before the last step undoes the split (`undoSplit`) and is thrown on.
+ * bridge is made, the axes that were covered arrive (they read their base through the bridge), the drivers on the property are made again
+ * on their axes, and the original is retired last. An animation that throws before the last step undoes the split (`undoSplit`) and is
+ * thrown on.
  * @param state - The registry of the element.
  * @param property - The property that splits.
  */
@@ -196,6 +212,7 @@ function enterSplit(state: RegistryState, property: SplitProperty): void {
   const rest = restBaseOf(state, property, base);
   const start = startOfSplit(state, property);
   state.split.add(property);
+  let renewed: RenewedRun[] = [];
   try {
     holdAtRest(state, property, rest);
     for (const claim of state.claims) splitClaim(claim, property);
@@ -206,15 +223,19 @@ function enterSplit(state: RegistryState, property: SplitProperty): void {
     }
     openBridge(state, property);
     for (const axis of axesOf(property)) arrive(state, axis);
+    renewed = renewRuns(state, property);
     if (old !== undefined) retire(state, property, old);
   } catch (error) {
+    discardRuns(renewed);
     undoSplit(state, property, start);
     throw error;
   }
+  commitRuns(renewed);
 }
+
 /**
  * Enters or merges the split of a property, as its claims say (spec §4.1): the axes split when the claims on top of them differ, and
- * merge when one claim at most is left. A property that something else animates does not split, and a return that no claim owns, or
+ * merge when one claim at most is left. A property that a legacy binding animates does not split, and a return that no claim owns, or
  * that a kept frame owns, holds the merge until it is over.
  * @param state - The registry of the element.
  * @param property - The property, `translate` or `scale`.
@@ -223,15 +244,63 @@ function reconsider(state: RegistryState, property: SplitProperty): void {
   const [first, second] = axesOf(property);
   const needed =
     splitNeeded([
-      channelTop(topOfChannel(state, first)),
-      channelTop(topOfChannel(state, second)),
+      channelTop(topOfChannel(state, first), first),
+      channelTop(topOfChannel(state, second), second),
     ]) &&
     !animatedElsewhere(state, property) &&
     !unsplittableOn(state, property);
   if (state.split.has(property)) {
-    if (!needed && !returnsOn(state, property) && !pairsOn(state, property))
+    if (!needed && !returnsOn(state, property) && mergeable(state, property))
       mergeSplit(state, property);
   } else if (needed) enterSplit(state, property);
+}
+
+/**
+ * Whether a plan plays two timings on the channels of a property: the request for its split (spec §4.1 (b)).
+ * @param plan - The timing plan of a claim.
+ * @param channels - The channels the claim plays.
+ * @param property - The property.
+ * @returns Whether two of its timing groups hold a channel of the property.
+ */
+function asksForSplit(
+  plan: TimingPlan,
+  channels: ReadonlySet<Channel>,
+  property: SplitProperty,
+): boolean {
+  return (
+    plan.groups.filter((group) =>
+      [...group.channels].some(
+        (channel) => channels.has(channel) && propertyOf(channel) === property,
+      ),
+    ).length > 1
+  );
+}
+
+/**
+ * Enters the split of each property that a play or a hold asks for with two timings on its axes (spec §4.1 (b)). It is called before the
+ * claim is recorded, so that the animations of the claim are made per axis, each on the timing of its own group; the claims already on the
+ * property are carried over as the split carries them. A property that cannot split is left whole, as `reconsider` leaves it.
+ * @param state - The registry of the element.
+ * @param plan - The timing plan of the claim.
+ * @param frames - The keyframes the claim plays.
+ */
+export function splitForPlan(
+  state: RegistryState,
+  plan: TimingPlan,
+  frames: readonly StyleKeyframe[],
+): void {
+  const channels = channelsOf(frames);
+  for (const property of SPLITTABLE) {
+    if (state.split.has(property) || !asksForSplit(plan, channels, property))
+      continue;
+    if (
+      animatedElsewhere(state, property) ||
+      unsplittableOn(state, property) ||
+      unsplittableFrames(frames, property)
+    )
+      continue;
+    enterSplit(state, property);
+  }
 }
 
 /**

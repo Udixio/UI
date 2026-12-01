@@ -199,7 +199,7 @@ export function planTiming(
 /**
  * The groups of a play with each property on one timing: a property takes the timing of the first group that plays one of its
  * channels, so that its channels share one animation. Two timings of one property are the request for its split (spec §4.1 (b)),
- * which the play makes through `playPlan`; until the split exists, the property plays on the first group's timing.
+ * which the play asks for before its animations are made (`splitForPlan`); where the property cannot split, it plays on the first group's timing.
  * @param groups - The timing groups of a plan.
  * @returns The groups, with the channels of each property in the group of its first timing.
  */

@@ -1,5 +1,5 @@
-// The merge of a split property back into one (spec §4.1): the transition or the hold of the property made from its axes, and the test
-// that keeps the merge waiting while a pair of animations runs. `split.ts` uses it, and no other file does.
+// The merge of a split property back into one (spec §4.1): the transition or the hold of the property made from its axes, and the drivers
+// made whole again. `split.ts` uses it, and no other file does.
 import type { SplitProperty } from '../channel-split.js';
 import { cancelVisible, startDone } from './animations.js';
 import { heldVisible, settleReplaced, transitionVisible } from './lifecycle.js';
@@ -8,6 +8,7 @@ import { stackOn } from './stacks.js';
 import type { RegistryState, Visible } from './state.js';
 import { closeBridge, splitBaseOf } from './split-bridge.js';
 import { mergeClaim } from './split-keys.js';
+import { commitRuns, renewRuns } from './split-runs.js';
 import {
   axisNamesOf,
   combinedPlay,
@@ -17,9 +18,47 @@ import {
 } from './split-twin.js';
 
 /**
+ * Whether the transitions of the claim on top can be merged into one property (spec §4.1): each of its axes that plays a transition
+ * plays the same number of animations, with the same offsets, so that the animations of one index make one whole animation. Otherwise
+ * the property stays split until they end.
+ * @param state - The registry of the element.
+ * @param property - The property.
+ * @returns Whether the merge can be made.
+ */
+export function mergeable(
+  state: RegistryState,
+  property: SplitProperty,
+): boolean {
+  const owner = stackOn(state, property)[0];
+  if (owner === undefined) return true;
+  const lists = axisNamesOf(property).flatMap((name) => {
+    const part = state.visible.get(name);
+    return part?.owner === owner && part.transition !== undefined
+      ? [part.transition.animations]
+      : [];
+  });
+  const offsetsOf = (animation: Animation): number[] =>
+    (animation.effect as KeyframeEffect)
+      .getKeyframes()
+      .map((frame) => frame.computedOffset);
+  const [first = []] = lists;
+  return lists.every(
+    (list) =>
+      list.length === first.length &&
+      list.every((animation, index) => {
+        const reference = first[index];
+        return (
+          reference !== undefined &&
+          offsetsOf(animation).join() === offsetsOf(reference).join()
+        );
+      }),
+  );
+}
+
+/**
  * Merges the split of a property back into it (spec §4.1), once one claim at most is left on it: the transition of that claim on its
  * axes becomes one transition of the property, from the same progress; its holds become one hold; each visible of another claim is
- * dropped, since the property is whole and it is covered.
+ * dropped, since the property is whole and it is covered. A driver's animation is made whole again.
  * @param state - The registry of the element.
  * @param property - The property that merges.
  */
@@ -35,12 +74,14 @@ export function mergeSplit(
   for (const claim of state.claims) mergeClaim(claim, property);
   const owner = stackOn(state, property)[0];
   state.split.delete(property);
+  const renewed = renewRuns(state, property);
   const owned = parts.filter(
     (part): part is Visible =>
       part !== undefined && owner !== undefined && part.owner === owner,
   );
   let merged: Visible | undefined;
-  if (owner !== undefined) {
+  // A driver is the top of a property with no visible of its own: its animation, made again above, is what shows the property.
+  if (owner !== undefined && owner.runs !== true) {
     if (owned.some((part) => part.transition?.tweened !== undefined)) {
       // A state tween cannot be made of two axes: the property goes on from the value it shows, on a transition of its own.
       for (const part of owned) if (part.start) startDone(owner, part, false);
@@ -74,20 +115,5 @@ export function mergeSplit(
   });
   closeBridge(state, property);
   if (merged !== undefined) state.visible.set(property, merged);
-}
-
-/**
- * Whether a transition of an axis is a pair of animations, a play that repeats with its first pass apart. The merge makes one
- * animation of a transition, so it waits while a pair runs.
- * @param state - The registry of the element.
- * @param property - The property.
- * @returns Whether one of its axes runs a pair.
- */
-export function pairsOn(
-  state: RegistryState,
-  property: SplitProperty,
-): boolean {
-  return axisNamesOf(property).some(
-    (name) => (state.visible.get(name)?.transition?.animations.length ?? 0) > 1,
-  );
+  commitRuns(renewed);
 }
