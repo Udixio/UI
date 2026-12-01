@@ -64,6 +64,7 @@ export type {
   SplitProperty,
 } from './channel-split.js';
 export { DRIVER_TIMING, EXIT_SPRING, planTiming } from './timing-plan.js';
+export { springEasing } from './spring-easing.js';
 export { reducedPlan } from './reduced-form.js';
 export {
   SPATIAL_PROPERTIES,

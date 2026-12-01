@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { defineTokens, resolveCurve } from './tokens.js';
 import type { CurveTiming } from './tokens.js';
+import { springEasing } from './spring-easing.js';
 import { routeTiming, routeTimingWithEvaluator } from './timing-routing.js';
 
 const refs = ['spring.fast.spatial', 'spring.fast.effects', 'spring.default.spatial', 'spring.default.effects', 'spring.slow.spatial', 'spring.slow.effects'] as const;
@@ -117,19 +118,58 @@ it('reads each curve input descriptor once despite callback execution', async ()
 });
 
 describe('routeTimingWithEvaluator', () => {
-  it('refuses a free spring without asking the evaluator: it has no route yet', () => {
+  const spring = { stiffness: 800, dampingRatio: 0.6 };
+  const waapi = { scheme: 'expressive', backend: 'waapi' } as const;
+  it('routes a free spring to the linear() of springEasing, at its settle duration', () => {
+    const evaluate = vi.fn(() => 'supported' as const);
+    const expected = springEasing(spring);
+    expect(routeTimingWithEvaluator(spring, waapi, evaluate)).toEqual({
+      status: 'resolved',
+      backend: 'waapi',
+      duration: expected.duration * 1000,
+      easing: expected.easing,
+      source: 'linear',
+    });
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(evaluate).toHaveBeenCalledWith({
+      backend: 'waapi',
+      easing: expected.easing,
+    });
+  });
+  it('has no route when linear() is refused or unknown: a free spring has no fallback curve', () => {
+    for (const support of ['refused', 'unknown'] as const) {
+      const evaluate = vi.fn(() => support);
+      expect(routeTimingWithEvaluator(spring, waapi, evaluate)).toEqual({
+        status: support,
+        backend: 'waapi',
+        source: 'linear',
+      });
+      expect(evaluate).toHaveBeenCalledTimes(1);
+    }
+  });
+  it('refuses a free spring whose params are invalid, without throwing or asking the evaluator', () => {
     const evaluate = vi.fn(() => 'supported' as const);
     expect(
       routeTimingWithEvaluator(
-        { stiffness: 800, dampingRatio: 0.6 },
-        { scheme: 'expressive', backend: 'waapi' },
+        { stiffness: 0, dampingRatio: 0.6 },
+        waapi,
         evaluate,
       ),
-    ).toEqual({
-      status: 'refused',
-      backend: 'waapi',
-      source: 'linear',
-    });
+    ).toEqual({ status: 'refused', backend: 'waapi', source: 'linear' });
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+  it('throws on an object that is neither a free spring nor a curve: a malformed curve', () => {
+    const evaluate = vi.fn(() => 'supported' as const);
+    expect(() =>
+      routeTimingWithEvaluator(
+        { easing: 'easing.linear' } as never,
+        waapi,
+        evaluate,
+      ),
+    ).toThrow(new TypeError('Invalid curve timing'));
+    expect(() =>
+      routeTimingWithEvaluator({} as never, waapi, evaluate),
+    ).toThrow(new TypeError('Invalid curve timing'));
     expect(evaluate).not.toHaveBeenCalled();
   });
 });

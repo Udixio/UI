@@ -1,6 +1,6 @@
 import type { MotionElement } from './contract.js';
 import type { SpringRef } from './motion-spec.js';
-import type { SpringParams } from './spring.js';
+import { isSpringParams, type SpringParams } from './spring.js';
 import { curveData } from './curve-data.generated.js';
 import { springData } from './spring-data.generated.js';
 
@@ -38,6 +38,12 @@ export type CurveTiming = {
  * number, a scroll, a gesture, a smoothed value) a spring, and everything else both.
  */
 export type Timing = SpringRef | SpringParams | CurveTiming;
+/** Whether a timing is a spring, a spring token or a free spring: a curve is neither. */
+export function isSpringTiming(
+  timing: Timing,
+): timing is SpringRef | SpringParams {
+  return typeof timing === 'string' || isSpringParams(timing);
+}
 /** A resolved curve timing; duration is in milliseconds. */
 export type ResolvedCurve = { duration: number; easing: string };
 export type MotionTokens = {

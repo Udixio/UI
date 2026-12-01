@@ -3,7 +3,7 @@ import { motionManifest, type ManifestReduced, type ManifestVerb } from './manif
 import type { SpringRef } from './motion-spec.js';
 import { resolveReducedRender } from './reduced-render.js';
 import { routeTimingWithEvaluator, type TimingBackend, type TimingRoute, type TimingSupport } from './timing-routing.js';
-import type { SpringParams } from './spring.js';
+import { isSpringParams, type SpringParams } from './spring.js';
 import {
   resolveCurve,
   resolveSpring,
@@ -93,19 +93,19 @@ export function startRoutedMotion(input: Input, provider: MotionProvider, evalua
     if (typeof rawTiming === 'string') {
       resolveSpring(rawTiming as SpringRef, { scheme, support: { linear: true, fallback: false } });
       timing = rawTiming as SpringRef;
-    } else if (
-      typeof rawTiming === 'object' &&
-      rawTiming !== null &&
-      'duration' in rawTiming
-    ) {
-      resolveCurve(rawTiming as CurveTiming);
-      timing = { duration: own(rawTiming, 'duration'), easing: own(rawTiming, 'easing') } as CurveTiming;
-    } else {
-      // A free spring: its params are copied as data, and the route refuses them (no route yet).
+    } else if (isSpringParams(rawTiming)) {
+      // A free spring: its params are copied as data, and the route checks them.
       timing = {
         dampingRatio: own(rawTiming, 'dampingRatio'),
         stiffness: own(rawTiming, 'stiffness'),
       } as SpringParams;
+    } else {
+      // A curve, or any other value: resolveCurve refuses what is not one.
+      resolveCurve(rawTiming as CurveTiming);
+      timing = {
+        duration: own(rawTiming, 'duration'),
+        easing: own(rawTiming, 'easing'),
+      } as CurveTiming;
     }
     const reduced = resolveReducedRender(own(input, 'verb') as ManifestVerb, own(input, 'reduced', true) as ManifestReduced | undefined);
     const policy = own(input, 'policy');

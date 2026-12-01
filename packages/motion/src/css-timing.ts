@@ -1,3 +1,5 @@
+import { springEasing } from './spring-easing.js';
+import { isSpringParams } from './spring.js';
 import { defineTokens, resolveCurve, type Timing } from './tokens.js';
 
 /** The speeds and kinds of the spring tokens, as the references and the CSS custom properties name them. */
@@ -5,11 +7,12 @@ const SPEEDS: readonly string[] = ['fast', 'default', 'slow'];
 const KINDS: readonly string[] = ['spatial', 'effects'];
 
 /**
- * The CSS `transition-duration` and `transition-timing-function` of a motion token, for a stylesheet. A spring names the
- * `--udx-motion-spring-*` custom properties of `motion.css`, with the official cubic-bezier fallback of the expressive
- * scheme when the stylesheet is absent; a curve is its duration in milliseconds and its CSS easing. Pure: it reads no
- * document, so it is safe on the server.
- * @param timing - A spring token, or a curve (each part a token, or milliseconds and a CSS easing); a free spring has no CSS form and throws.
+ * The CSS `transition-duration` and `transition-timing-function` of a motion timing, for a stylesheet. A spring token names the
+ * `--udx-motion-spring-*` custom properties of `motion.css`, with the official cubic-bezier fallback of the expressive scheme when the
+ * stylesheet is absent. A free spring is its settle time in milliseconds and its `linear()` easing, as `springEasing` gives them, so that a
+ * component moves on the spring the model accepts. A curve is its duration in milliseconds and its CSS easing. Pure: it reads no document,
+ * so it is safe on the server.
+ * @param timing - A spring token, a free spring (invalid params throw), or a curve (each part a token, or milliseconds and a CSS easing).
  * @returns A CSS `duration` and `easing`, for a transition or an animation.
  */
 export function cssTiming(timing: Timing): { duration: string; easing: string } {
@@ -26,10 +29,10 @@ export function cssTiming(timing: Timing): { duration: string; easing: string } 
       easing: `var(${name}-easing, ${fallback.easing})`,
     };
   }
-  if (!('duration' in timing))
-    throw new RangeError(
-      'A free spring has no CSS timing: name a spring token or a curve',
-    );
+  if (isSpringParams(timing)) {
+    const spring = springEasing(timing);
+    return { duration: `${spring.duration * 1000}ms`, easing: spring.easing };
+  }
   const curve = resolveCurve(timing);
   return { duration: `${curve.duration}ms`, easing: curve.easing };
 }

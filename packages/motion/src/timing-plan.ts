@@ -1,4 +1,5 @@
 import type { MotionElement } from './contract.js';
+import { boundedCache } from './bounded-cache.js';
 import {
   channelsOf,
   SPATIAL_PROPERTIES,
@@ -109,10 +110,12 @@ export function waapiSupport(
   return status === 'refused' ? 'refused' : 'unknown';
 }
 
-const waapiTimings = new Map<
+/** The most routes kept: an inline spec may compute its params at each render, so the least recently used route goes first. */
+const TIMING_ROUTE_CACHE = 64;
+const waapiTimings = boundedCache<
   string,
   { duration: number; easing: string } | null
->();
+>(TIMING_ROUTE_CACHE);
 
 /**
  * Duration and easing of a timing on the WAAPI provider, or null when it cannot be played. Cached per timing
