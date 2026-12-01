@@ -1,5 +1,5 @@
 import { parseAxisBase, type AxisBase } from './axis-base.js';
-import type { EasingToken } from './tokens.js';
+import { easingValue, type EasingToken } from './tokens.js';
 
 /**
  * One keyframe: CSS values by camelCase property name (`borderRadius`) or custom property (`--x`). A number is unitless
@@ -74,7 +74,7 @@ export const SPATIAL_PROPERTIES: ReadonlySet<string> = new Set([
   'border-bottom-left-radius',
 ]);
 
-/** The channels a whole shorthand claims. */
+/** The channels a key writes: a shorthand claims its axes, `draw` its two dash properties, `along` its offset distance. */
 const CHANNELS_BY_KEY = new Map<string, readonly Channel[]>([
   ['x', ['x']],
   ['y', ['y']],
@@ -82,6 +82,8 @@ const CHANNELS_BY_KEY = new Map<string, readonly Channel[]>([
   ['scaleY', ['scaleY']],
   ['translate', ['x', 'y']],
   ['scale', ['scaleX', 'scaleY']],
+  ['draw', ['stroke-dasharray', 'stroke-dashoffset']],
+  ['along', ['offset-distance']],
 ]);
 
 /** The CSS property each axis channel writes. */
@@ -92,8 +94,8 @@ const PROPERTY_BY_CHANNEL = new Map<string, string>([
   ['scaleY', 'scale'],
 ]);
 
-/** The fields the reader does not read yet: `draw` and `along` are the old path's until step 4/8. */
-const NOT_READ = new Set(['offset', 'draw', 'along']);
+/** The keyframe fields that are not properties: `offset` places a keyframe, `easing` times the interval after it. */
+const NOT_READ = new Set(['offset', 'easing']);
 
 /** The camelCase property in CSS names; a custom property keeps its name. */
 export const cssName = (key: string): string =>
@@ -123,7 +125,7 @@ function channelsOfKey(key: string): readonly Channel[] {
   return CHANNELS_BY_KEY.get(key) ?? [cssName(key)];
 }
 
-/** The frames of a motion: at least one keyframe, each holding a property (`offset`, `draw` and `along` are not properties). */
+/** The frames of a motion: at least one keyframe, each holding a property (`offset` and `easing` are not properties). */
 export type MotionFrames = readonly [StyleKeyframe, ...StyleKeyframe[]];
 
 /**
@@ -170,7 +172,7 @@ export function readKeyframes(
     throw new TypeError('A motion needs at least one keyframe');
   if (!isMotionFrames(frames))
     throw new TypeError(
-      'A keyframe needs at least one property: offset, draw and along are not properties',
+      'A keyframe needs at least one property: offset and easing are not properties',
     );
   for (const frame of frames) {
     const keys = new Set(writtenEntries(frame).map(([key]) => key));
@@ -284,18 +286,33 @@ function axisOr(
   return value === undefined ? fallback : format(value);
 }
 
+/** The dash of a shape of `total` that shows `draw` of it: one dash of the whole length, shifted out of view as `draw` falls to 0. */
+function dashOf(
+  draw: number,
+  total: number,
+): { strokeDasharray: string; strokeDashoffset: string } {
+  return {
+    strokeDasharray: String(total),
+    strokeDashoffset: String(total * (1 - draw)),
+  };
+}
+
 /**
  * WAAPI keyframes for the given channels only. A frame that moves one axis of `translate` or `scale` writes the whole
  * property, and the axis it does not name is taken from `base`, so it keeps the value the element has (never 0 by default).
+ * A `draw` is the dash of `shape` and is skipped without one; an `along` is an offset distance; an `easing` is the CSS easing
+ * of its keyframe.
  */
 export function toWaapiKeyframes(
   frames: readonly StyleKeyframe[],
   channels: ReadonlySet<Channel>,
   base: AxisBase,
+  shape?: { readonly length: number },
 ): Keyframe[] {
   return frames.map((frame) => {
     const keyframe: Keyframe = {};
     if (frame.offset !== undefined) keyframe.offset = frame.offset;
+    if (frame.easing !== undefined) keyframe.easing = easingValue(frame.easing);
     const written = writtenEntries(frame).filter(([key]) =>
       channelsOfKey(key).some((channel) => channels.has(channel)),
     );
@@ -306,6 +323,11 @@ export function toWaapiKeyframes(
       if (key === 'translate') keyframe.translate = length(value);
       else if (key === 'scale') keyframe.scale = String(value);
       else if (key === 'rotate') keyframe.rotate = angle(value);
+      else if (key === 'draw') {
+        if (shape !== undefined)
+          Object.assign(keyframe, dashOf(Number(value), shape.length));
+      } else if (key === 'along')
+        keyframe.offsetDistance = `${Number(value) * 100}%`;
       else keyframe[waapiName(key)] = value;
     }
     if (values.has('x') || values.has('y')) {

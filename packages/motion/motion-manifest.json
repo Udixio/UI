@@ -673,6 +673,16 @@
           "y": 0
         }
       ]
+    },
+    "trace": {
+      "keyframes": [
+        {
+          "draw": 0
+        },
+        {
+          "draw": 1
+        }
+      ]
     }
   },
   "tokens": {
@@ -1044,6 +1054,7 @@
         "playMotion",
         "prepareDraw",
         "presencePhaseOf",
+        "press",
         "readKeyframes",
         "readReducedWord",
         "releaseFrame",
@@ -1163,8 +1174,12 @@
       "name": "@udixio/motion/engine",
       "source": "src/engine-entry.ts",
       "exports": [
+        "AXIS_PROPERTIES",
+        "AxisChannel",
+        "AxisProperty",
         "BUILT_IN_FACTS",
         "CLAIM_LEVELS",
+        "ChannelTop",
         "DEFINED_TRIGGER_FACTS",
         "DRIVER_TIMING",
         "EXIT_SPRING",
@@ -1173,7 +1188,10 @@
         "RESERVED_TRIGGER_PREFIXES",
         "RESERVED_TRIGGER_WORDS",
         "SPATIAL_PROPERTIES",
+        "SplitProperty",
         "attachedViewsOf",
+        "axisKeyframes",
+        "bridgeKeyframe",
         "channelsOf",
         "claimExternally",
         "claimsOf",
@@ -1194,11 +1212,13 @@
         "readAxisBase",
         "readMotion",
         "reducedPlan",
+        "registerAxisProperties",
         "registerBuiltInTrigger",
         "registerPresenceTrigger",
         "resolveTrigger",
         "setStateTween",
         "settleClaims",
+        "splitNeeded",
         "stateTween",
         "toWaapiKeyframes"
       ]
@@ -1319,7 +1339,8 @@
         "rotate",
         "scale",
         "shake",
-        "slide"
+        "slide",
+        "trace"
       ]
     },
     {
@@ -1371,8 +1392,6 @@
         "MAX_SAMPLED_SCALE",
         "MIN_SAMPLED_SCALE",
         "MIN_SAMPLES",
-        "PressOptions",
-        "PressStart",
         "SAMPLES_PER_SECOND",
         "SPRING_PROPERTIES",
         "SPRING_TOLERANCES",
@@ -1382,7 +1401,6 @@
         "SpringProperty",
         "SpringValue",
         "hoverTrigger",
-        "press",
         "pressTrigger",
         "readSpringValue",
         "sampleSpring",

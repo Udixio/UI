@@ -27,37 +27,11 @@ export interface UnreadMotion {
   readonly key: string;
   /** Nothing to play. */
   readonly frames: null;
-  /** `no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds nothing once `draw` and `along` are skipped. */
-  readonly reason: 'no-keyframes' | 'empty-keyframe';
-}
-
-/** The fields of the old model's SVG keyframes, which the reader skips until the new model reads them. */
-const SKIPPED_FIELDS: readonly string[] = ['draw', 'along'];
-/** The keys of the motions whose skipped fields were already reported. */
-const reportedSkips = new Set<string>();
-
-/** The frames without `draw` and `along`; the skip is reported once per motion in development. */
-function withoutSkippedFields(
-  frames: readonly StyleKeyframe[],
-  key: string,
-  development: boolean,
-): readonly StyleKeyframe[] {
-  if (!frames.some((frame) => SKIPPED_FIELDS.some((field) => field in frame)))
-    return frames;
-  if (development && !reportedSkips.has(key)) {
-    reportedSkips.add(key);
-    console.warn(
-      '[@udixio/motion] draw and along are not read yet: this motion skips them.',
-    );
-  }
-  return frames.map(
-    (frame) =>
-      Object.fromEntries(
-        Object.entries(frame).filter(
-          ([field]) => !SKIPPED_FIELDS.includes(field),
-        ),
-      ) as StyleKeyframe,
-  );
+  /**
+   * `no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.
+   * `disappear`: the old verb `disappear`, which the new model does not play.
+   */
+  readonly reason: 'no-keyframes' | 'empty-keyframe' | 'disappear';
 }
 
 /** The keyframes of a spec as a list; none for a layout motion, which has no keyframes. */
@@ -87,16 +61,13 @@ function unread(
 function readSpec(
   spec: Readonly<MotionSpec>,
   name: string | undefined,
-  development: boolean,
 ): MotionReading | UnreadMotion {
   const key = contentKeyOf(spec);
   const named = { ...(name !== undefined && { name }), key };
-  const listed = framesOf(spec.keyframes);
-  if (listed.length === 0) return unread(named, 'no-keyframes');
-  // A legacy motion is read whole or not at all: its draw and along are skipped, and a keyframe left with no property unreads it.
-  const frames = isVerbless(spec)
-    ? listed
-    : withoutSkippedFields(listed, key, development);
+  if (!isVerbless(spec) && spec.verb === 'disappear')
+    return unread(named, 'disappear');
+  const frames = framesOf(spec.keyframes);
+  if (frames.length === 0) return unread(named, 'no-keyframes');
   if (!isMotionFrames(frames)) return unread(named, 'empty-keyframe');
   const reduced = reducedOf(spec);
   return Object.freeze({
@@ -118,22 +89,19 @@ function isMotionRef(
 /**
  * Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a
  * spec of either shape. An inline spec is validated and frozen in development, and kept nowhere. A spec with a verb gives
- * its keyframes, its timing and its reduced form only: its `draw` and `along` fields are skipped, and a motion left with
- * nothing to play (a layout, or a keyframe that held only those fields) is an `UnreadMotion`, whole.
+ * its keyframes, its timing and its reduced form only, and is unread when its verb is `disappear`. A motion left with
+ * nothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.
  * @param source - The motion to read.
- * @param development - Whether to report the skipped fields.
  * @returns The reading, the unread motion, or undefined for a name that is not defined yet.
  */
 export function readMotion(
   source: MotionSource,
-  development: boolean = __MOTION_CHECKS__,
 ): MotionReading | UnreadMotion | undefined {
   if (typeof source === 'string') {
     const ref = resolveMotion(source);
-    return ref && readSpec(ref.spec, ref.name, development);
+    return ref && readSpec(ref.spec, ref.name);
   }
-  if (isMotionRef(source))
-    return readSpec(source.spec, source.name, development);
+  if (isMotionRef(source)) return readSpec(source.spec, source.name);
   checkSpec(source);
-  return readSpec(canonicalOf(source), undefined, development);
+  return readSpec(canonicalOf(source), undefined);
 }

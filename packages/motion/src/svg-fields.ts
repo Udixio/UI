@@ -27,6 +27,20 @@ export function canDraw(element: Element): boolean {
 }
 
 /**
+ * The length a `draw` of a shape is measured against: its `pathLength` when it has a valid one, else the length of its
+ * geometry. Undefined for an element that is no path or basic shape, which keeps its stroke.
+ * @param element - The element.
+ * @returns The length, or undefined when `draw` does not apply.
+ */
+export function shapeLength(element: Element): number | undefined {
+  if (!canDraw(element)) return undefined;
+  const attribute = element.getAttribute('pathLength');
+  const declared = attribute === null ? Number.NaN : Number(attribute);
+  if (Number.isFinite(declared) && declared > 0) return declared;
+  return (element as SVGGeometryElement).getTotalLength();
+}
+
+/**
  * The frames a motion writes on `target`: a `draw` is dropped from them when the target is no shape (a development warning
  * says so), and a shape gets its `pathLength` set, for `owner`, before its first frame is written.
  */

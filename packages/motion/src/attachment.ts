@@ -126,7 +126,7 @@ const holders = new WeakMap<Element, Map<string, object>>();
 /** The reports already made, by element, so that each is made once per element. */
 const reports = new WeakMap<Element, Set<string>>();
 
-/** The readings of the motions defined by name, by mode: one reading, so one frames array, per motion and mode. */
+/** The readings of the motions defined by name: one reading, so one frames array, per motion. */
 const namedReadings = new Map<string, MotionReading | UnreadMotion>();
 
 /** The slots waiting for a trigger, a motion or a built-in binder to be defined. */
@@ -365,7 +365,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   function readSources(slot: Slot): Sources | 'waiting' | 'unread' {
     let reading: MotionReading | undefined;
     if (slot.motion !== undefined) {
-      const read = readingOf(slot.motion, development);
+      const read = readingOf(slot.motion);
       if (read === undefined) return 'waiting';
       if (read.frames === null) {
         reportUnread(element, slot.name, read, development);
@@ -376,7 +376,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     let exit: MotionReading | 'none' | undefined =
       slot.exit === 'none' ? 'none' : undefined;
     if (slot.exit !== undefined && slot.exit !== 'none') {
-      const read = readingOf(slot.exit, development);
+      const read = readingOf(slot.exit);
       if (read === undefined) return 'waiting';
       if (read.frames === null) {
         reportUnread(element, slot.name, read, development);
@@ -523,7 +523,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (detached) return;
     const next = entriesOf(what, element, development).map(([name, value]) => ({
       name,
-      key: keyOf(name, value, development),
+      key: keyOf(name, value),
       ...parseOf(name, value),
     }));
     for (const { name } of next)
@@ -621,7 +621,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   ): MotionHandle {
     if (detached) return cancelledHandle();
     const atEnd = options.atEnd ?? 'keep';
-    const reading = readingOf(what, development);
+    const reading = readingOf(what);
     if (reading === undefined) return playWhenDefined(what, atEnd);
     if (reading.frames === null) {
       reportUnread(element, 'manual', reading, development);
@@ -644,7 +644,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       waits.delete(waiting);
     });
     stop = onMotionDefined(() => {
-      const reading = readingOf(what, development);
+      const reading = readingOf(what);
       if (reading === undefined) return;
       stop();
       waits.delete(waiting);
@@ -888,19 +888,16 @@ function definitionOf(name: string): Definition | undefined {
   return defined === undefined ? undefined : { defined };
 }
 
-/** The reading of a motion: one per name and mode, read once; an inline spec is read at each use. */
+/** The reading of a motion: one per name, read once; an inline spec is read at each use. */
 function readingOf(
   source: MotionSource,
-  development: boolean,
 ): MotionReading | UnreadMotion | undefined {
   const name = nameOf(source);
-  if (name === undefined) return readMotion(source, development);
-  // The mode is part of the key, so that a read in development reports what it skips even after a read in production.
-  const key = `${development}:${name}`;
-  const known = namedReadings.get(key);
+  if (name === undefined) return readMotion(source);
+  const known = namedReadings.get(name);
   if (known !== undefined) return known;
-  const read = readMotion(source, development);
-  if (read !== undefined) namedReadings.set(key, read);
+  const read = readMotion(source);
+  if (read !== undefined) namedReadings.set(name, read);
   return read;
 }
 
@@ -955,10 +952,9 @@ function parsePresenceOf(value: unknown): Parsed {
  * options by content. A function option is never compared.
  * @param name - The name of the trigger.
  * @param value - Its value.
- * @param development - Whether the development checks are on.
  * @returns The key.
  */
-function keyOf(name: string, value: unknown, development: boolean): string {
+function keyOf(name: string, value: unknown): string {
   const { motion, exit, options } = parseOf(name, value);
   // A function option is never compared: it is read through the slot when it is used.
   const compared = Object.keys(options)
@@ -968,21 +964,17 @@ function keyOf(name: string, value: unknown, development: boolean): string {
     .sort()
     .map((key) => [key, optionKeyOf(options[key])]);
   return JSON.stringify([
-    motion === undefined ? null : motionKeyOf(motion, development),
-    exit === undefined
-      ? null
-      : exit === 'none'
-        ? 'none'
-        : motionKeyOf(exit, development),
+    motion === undefined ? null : motionKeyOf(motion),
+    exit === undefined ? null : exit === 'none' ? 'none' : motionKeyOf(exit),
     compared,
   ]);
 }
 
 /** The comparison key of a motion source. */
-function motionKeyOf(motion: MotionSource, development: boolean): string {
+function motionKeyOf(motion: MotionSource): string {
   const name = nameOf(motion);
   if (name !== undefined) return `name:${name}`;
-  return `spec:${readMotion(motion, development)?.key ?? ''}`;
+  return `spec:${readMotion(motion)?.key ?? ''}`;
 }
 
 /** The comparison value of an option: an element by identity, at any depth of an array or an object; anything else by its content. */

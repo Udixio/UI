@@ -48,6 +48,11 @@ export const draw: MotionRef<'draw', LegacySpec> = defineMotion('draw', {
   keyframes: [{ draw: 0 }, { draw: 1 }],
 });
 
+/** Drawing a path or a basic shape: its stroke goes from nothing to the whole shape, measured from the shape itself. */
+export const trace: MotionRef<'trace', VerblessSpec> = defineMotion('trace', {
+  keyframes: [{ draw: 0 }, { draw: 1 }],
+});
+
 /** Pressed feedback: dips to 96% and returns. */
 export const press: MotionRef<'press', LegacySpec> = defineMotion('press', {
   verb: 'emphasize',

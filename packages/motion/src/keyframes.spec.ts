@@ -162,13 +162,81 @@ describe('toWaapiKeyframes', () => {
 });
 
 describe('readKeyframes: every frame holds a property', () => {
-  it('refuses a keyframe that holds only offset, draw or along, which are not properties', () => {
+  it('refuses a keyframe that holds only an offset or an easing, which are not properties', () => {
     expect(() => readKeyframes({ offset: 0 })).toThrow('at least one property');
-    expect(() => readKeyframes([{ opacity: 0 }, { draw: 1 }])).toThrow(
-      TypeError,
-    );
     expect(() =>
-      readKeyframes([{ opacity: 0 }, { along: 1, offset: 1 }]),
+      readKeyframes([{ opacity: 0 }, { easing: 'easing.standard' }]),
     ).toThrow(TypeError);
+  });
+
+  it('reads draw and along as properties, so that a keyframe may hold only one of them', () => {
+    expect(readKeyframes([{ draw: 0 }, { draw: 1 }])).toEqual([
+      { draw: 0 },
+      { draw: 1 },
+    ]);
+    expect(readKeyframes([{ along: 0 }, { along: 1, offset: 1 }])).toEqual([
+      { along: 0 },
+      { along: 1, offset: 1 },
+    ]);
+  });
+});
+
+describe('draw, along and the keyframe easing', () => {
+  const dashes = new Set(['stroke-dasharray', 'stroke-dashoffset']);
+
+  it('draws a shape of 200 by writing 200 as its dash and 200 × (1 − draw) as its offset', () => {
+    expect(
+      toWaapiKeyframes(
+        [{ draw: 0 }, { draw: 0.25 }, { draw: 1 }],
+        dashes,
+        NEUTRAL_AXIS_BASE,
+        { length: 200 },
+      ),
+    ).toEqual([
+      { strokeDasharray: '200', strokeDashoffset: '200' },
+      { strokeDasharray: '200', strokeDashoffset: '150' },
+      { strokeDasharray: '200', strokeDashoffset: '0' },
+    ]);
+  });
+
+  it('skips a draw when there is no shape to measure', () => {
+    expect(
+      toWaapiKeyframes([{ draw: 0.5 }], dashes, NEUTRAL_AXIS_BASE),
+    ).toEqual([{}]);
+  });
+
+  it('places an along of 0.5 at 50% of its path', () => {
+    expect(
+      toWaapiKeyframes(
+        [{ along: 0.5 }],
+        new Set(['offset-distance']),
+        NEUTRAL_AXIS_BASE,
+      ),
+    ).toEqual([{ offsetDistance: '50%' }]);
+  });
+
+  it('passes an offset through, and writes an easing as its CSS value', () => {
+    expect(
+      toWaapiKeyframes(
+        [
+          { offset: 0.5, easing: 'easing.standard', opacity: 1 },
+          { opacity: 0, easing: 'ease-out' },
+        ],
+        new Set(['opacity']),
+        NEUTRAL_AXIS_BASE,
+      ),
+    ).toEqual([
+      { offset: 0.5, easing: 'cubic-bezier(0.2, 0, 0, 1)', opacity: 1 },
+      { opacity: 0, easing: 'ease-out' },
+    ]);
+  });
+
+  it('lists the two dash channels and offset-distance, and no easing', () => {
+    expect(channelsOf([{ draw: 0 }, { along: 1 }])).toEqual(
+      new Set(['stroke-dasharray', 'stroke-dashoffset', 'offset-distance']),
+    );
+    expect(channelsOf([{ easing: 'easing.standard', opacity: 1 }])).toEqual(
+      new Set(['opacity']),
+    );
   });
 });
