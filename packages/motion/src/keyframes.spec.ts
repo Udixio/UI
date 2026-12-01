@@ -3,7 +3,9 @@ import type { VisualFrame } from './contract.js';
 import { NEUTRAL_AXIS_BASE, parseAxisBase } from './axis-base.js';
 import {
   SPATIAL_PROPERTIES,
+  backwardsOf,
   channelsOf,
+  endFrameOf,
   propertyOf,
   readKeyframes,
   toWaapiKeyframes,
@@ -215,6 +217,20 @@ describe('draw, along and the keyframe easing', () => {
     ).toEqual([{ offsetDistance: '50%' }]);
   });
 
+  it('rounds an along percentage to four decimals, so that 0.29 is 29%', () => {
+    expect(
+      toWaapiKeyframes(
+        [{ along: 0.29 }, { along: 0.07 }, { along: 1 / 3 }],
+        new Set(['offset-distance']),
+        NEUTRAL_AXIS_BASE,
+      ),
+    ).toEqual([
+      { offsetDistance: '29%' },
+      { offsetDistance: '7%' },
+      { offsetDistance: '33.3333%' },
+    ]);
+  });
+
   it('passes an offset through, and writes an easing as its CSS value', () => {
     expect(
       toWaapiKeyframes(
@@ -238,5 +254,55 @@ describe('draw, along and the keyframe easing', () => {
     expect(channelsOf([{ easing: 'easing.standard', opacity: 1 }])).toEqual(
       new Set(['opacity']),
     );
+  });
+});
+
+describe('backwardsOf', () => {
+  it('reverses the list, flips each offset, and moves each easing to the keyframe that starts its interval', () => {
+    const entry: StyleKeyframe[] = [
+      { opacity: 0, offset: 0, easing: 'easing.linear' },
+      { x: 10, offset: 0.25, easing: 'easing.standard' },
+      { x: 20, opacity: 1, offset: 1 },
+    ];
+    expect(backwardsOf(entry)).toEqual([
+      { x: 20, opacity: 1, offset: 0, easing: 'easing.standard' },
+      { x: 10, offset: 0.75, easing: 'easing.linear' },
+      { opacity: 0, offset: 1 },
+    ]);
+    expect(entry[0]).toEqual({
+      opacity: 0,
+      offset: 0,
+      easing: 'easing.linear',
+    });
+  });
+
+  it('reverses a list with no offset and no easing as it is', () => {
+    expect(backwardsOf([{ x: 0 }, { x: 100 }])).toEqual([{ x: 100 }, { x: 0 }]);
+  });
+});
+
+describe('endFrameOf', () => {
+  const frames: StyleKeyframe[] = [
+    { opacity: 0 },
+    { opacity: 0.5 },
+    { opacity: 1 },
+  ];
+
+  it.each([
+    [false, 1, 'last'],
+    [false, 2, 'last'],
+    [true, 1, 'last'],
+    [true, 2, 'first'],
+  ] as const)(
+    'with alternate %s and %s iteration(s), ends on the %s keyframe',
+    (alternate, iterations, ends) => {
+      expect(endFrameOf(frames, { alternate, iterations })).toBe(
+        ends === 'first' ? frames[0] : frames[frames.length - 1],
+      );
+    },
+  );
+
+  it('runs once when it has no iterations, so an alternate play ends on its last keyframe', () => {
+    expect(endFrameOf(frames, { alternate: true })).toBe(frames[2]);
   });
 });

@@ -120,8 +120,13 @@ function writtenEntries(frame: StyleKeyframe): [string, string | number][] {
   );
 }
 
-/** The channels one key of a frame writes. */
-function channelsOfKey(key: string): readonly Channel[] {
+/**
+ * The channels a key writes: `translate` writes `x` and `y`, `scale` writes `scaleX` and `scaleY`, `draw` its two dash channels,
+ * `along` its offset distance, and any other key its own channel.
+ * @param key - A keyframe key: camelCase, a custom property or a shorthand.
+ * @returns The channels the key writes.
+ */
+export function channelsOfKey(key: string): readonly Channel[] {
   return CHANNELS_BY_KEY.get(key) ?? [cssName(key)];
 }
 
@@ -297,6 +302,15 @@ function dashOf(
   };
 }
 
+/** The decimals an `along` keeps as a percentage: 0.29 is `29%`, not `28.999999999999996%`. */
+const ALONG_DECIMALS = 4;
+
+/** A number rounded to a fixed number of decimals. */
+function roundTo(value: number, decimals: number): number {
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+}
+
 /**
  * WAAPI keyframes for the given channels only. A frame that moves one axis of `translate` or `scale` writes the whole
  * property, and the axis it does not name is taken from `base`, so it keeps the value the element has (never 0 by default).
@@ -327,7 +341,7 @@ export function toWaapiKeyframes(
         if (shape !== undefined)
           Object.assign(keyframe, dashOf(Number(value), shape.length));
       } else if (key === 'along')
-        keyframe.offsetDistance = `${Number(value) * 100}%`;
+        keyframe.offsetDistance = `${roundTo(Number(value) * 100, ALONG_DECIMALS)}%`;
       else keyframe[waapiName(key)] = value;
     }
     if (values.has('x') || values.has('y')) {
@@ -348,4 +362,42 @@ export function toWaapiKeyframes(
     }
     return keyframe;
   });
+}
+
+/**
+ * The keyframes of an exit that replays an entry (the model, §3.3): the list reversed, each `offset` becomes `1 - offset`, and
+ * the `easing` written on keyframe `i` is carried by keyframe `i + 1`, which starts the same interval in the reversed list. The
+ * entry is not changed.
+ * @param frames - The keyframes of the entry.
+ * @returns The reversed keyframes, as new objects.
+ */
+export function backwardsOf(frames: readonly StyleKeyframe[]): StyleKeyframe[] {
+  const last = frames.length - 1;
+  return frames.map((_, index) => {
+    const source = frames[last - index];
+    const frame: StyleKeyframe = { ...source };
+    delete frame.offset;
+    delete frame.easing;
+    if (source.offset !== undefined) frame.offset = 1 - source.offset;
+    // The keyframe before the source in the entry starts the interval that ends on it, so its easing is carried here.
+    const before = index < last ? frames[last - index - 1] : undefined;
+    if (before?.easing !== undefined) frame.easing = before.easing;
+    return frame;
+  });
+}
+
+/**
+ * The keyframe a play ends on: the first one when the play alternates over an even number of iterations, which brings it back
+ * to its start, and the last one otherwise. A play with no `iterations` runs once.
+ * @param frames - The keyframes of the play.
+ * @param repeat - The iterations of the play, and whether each iteration alternates.
+ * @returns The keyframe the play ends on.
+ */
+export function endFrameOf(
+  frames: readonly StyleKeyframe[],
+  repeat: { iterations?: number; alternate?: boolean },
+): StyleKeyframe {
+  const backToStart =
+    repeat.alternate === true && (repeat.iterations ?? 1) % 2 === 0;
+  return backToStart ? frames[0] : frames[frames.length - 1];
 }
