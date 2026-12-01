@@ -46,6 +46,7 @@ export const GROUPS = [
           rise: 'reveal',
           cascade: 'lists',
           draw: 'svg',
+          trace: 'svg',
           press: 'emphasis',
           dip: 'emphasis',
           shake: 'emphasis',
@@ -63,6 +64,7 @@ export const GROUPS = [
           resolveSpring: 'tokens',
           resolveCurve: 'tokens',
           springParams: 'tokens',
+          springEasing: 'tokens',
           schemeOf: 'tokens',
           SpringRef: 'tokens',
           SpringToken: 'tokens',
@@ -647,6 +649,12 @@ export const GROUPS = [
           insertedByScript: null,
         },
       },
+      {
+        title: 'Development reports',
+        symbols: {
+          IgnoredReason: 'troubleshooting',
+        },
+      },
     ],
   },
   {
@@ -704,6 +712,20 @@ export const GROUPS = [
           MotionEndEvent: null,
           dispatchMotionStart: null,
           dispatchMotionEnd: null,
+        },
+      },
+      {
+        title: 'Channel split',
+        symbols: {
+          AXIS_PROPERTIES: null,
+          AxisProperty: null,
+          AxisChannel: null,
+          ChannelTop: null,
+          SplitProperty: null,
+          registerAxisProperties: null,
+          splitNeeded: null,
+          axisKeyframes: null,
+          bridgeKeyframe: null,
         },
       },
       {

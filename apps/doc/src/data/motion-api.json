@@ -76,6 +76,7 @@
         "hasNoBox",
         "HeldClaim",
         "holdInert",
+        "IgnoredReason",
         "InertHold",
         "isMotionDevelopment",
         "isMotionFrames",
@@ -333,7 +334,8 @@
         "rotate",
         "scale",
         "shake",
-        "slide"
+        "slide",
+        "trace"
       ]
     },
     {
@@ -552,8 +554,14 @@
       "source": "packages/motion/src/engine-entry.ts",
       "exports": [
         "attachedViewsOf",
+        "AXIS_PROPERTIES",
+        "AxisChannel",
+        "axisKeyframes",
+        "AxisProperty",
+        "bridgeKeyframe",
         "BUILT_IN_FACTS",
         "channelsOf",
+        "ChannelTop",
         "CLAIM_LEVELS",
         "claimExternally",
         "claimsOf",
@@ -579,6 +587,7 @@
         "readAxisBase",
         "readMotion",
         "reducedPlan",
+        "registerAxisProperties",
         "registerBuiltInTrigger",
         "registerPresenceTrigger",
         "RESERVED_TRIGGER_PREFIXES",
@@ -587,6 +596,9 @@
         "setStateTween",
         "settleClaims",
         "SPATIAL_PROPERTIES",
+        "splitNeeded",
+        "SplitProperty",
+        "springEasing",
         "stateTween",
         "toWaapiKeyframes"
       ]
@@ -721,6 +733,7 @@
             "api-rise",
             "api-cascade",
             "api-draw",
+            "api-trace",
             "api-press",
             "api-dip",
             "api-shake",
@@ -738,6 +751,7 @@
             "api-resolveSpring",
             "api-resolveCurve",
             "api-springParams",
+            "api-springEasing",
             "api-schemeOf",
             "api-SpringRef",
             "api-SpringToken",
@@ -1341,6 +1355,12 @@
             "api-watchInsertions",
             "api-insertedByScript"
           ]
+        },
+        {
+          "title": "Development reports",
+          "symbols": [
+            "api-IgnoredReason"
+          ]
         }
       ]
     },
@@ -1399,6 +1419,20 @@
             "api-MotionEndEvent",
             "api-dispatchMotionStart",
             "api-dispatchMotionEnd"
+          ]
+        },
+        {
+          "title": "Channel split",
+          "symbols": [
+            "api-AXIS_PROPERTIES",
+            "api-AxisProperty",
+            "api-AxisChannel",
+            "api-ChannelTop",
+            "api-SplitProperty",
+            "api-registerAxisProperties",
+            "api-splitNeeded",
+            "api-axisKeyframes",
+            "api-bridgeKeyframe"
           ]
         },
         {
@@ -2830,6 +2864,26 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-AXIS_PROPERTIES": {
+      "id": "api-AXIS_PROPERTIES",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "AXIS_PROPERTIES",
+      "source": "packages/motion/src/channel-split.ts",
+      "kind": "constant",
+      "signatures": [
+        "const AXIS_PROPERTIES: Readonly<Record<AxisChannel, AxisProperty>>"
+      ],
+      "type": "Readonly<Record<AxisChannel, AxisProperty>>",
+      "description": "The four custom properties that carry the axes of a split, by axis. None inherits.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-AxisBase": {
       "id": "api-AxisBase",
       "package": "@udixio/motion",
@@ -2899,6 +2953,65 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-AxisChannel": {
+      "id": "api-AxisChannel",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "AxisChannel",
+      "source": "packages/motion/src/channel-split.ts",
+      "kind": "type",
+      "signatures": [
+        "type AxisChannel = 'x' | 'y' | 'scaleX' | 'scaleY'"
+      ],
+      "type": "'x' | 'y' | 'scaleX' | 'scaleY'",
+      "description": "One axis of a split property: the x and the y of `translate`, the scaleX and the scaleY of `scale`.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-axisKeyframes": {
+      "id": "api-axisKeyframes",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "axisKeyframes",
+      "source": "packages/motion/src/channel-split.ts",
+      "kind": "function",
+      "signatures": [
+        "axisKeyframes(keyframes: readonly Keyframe[], property: SplitProperty): Keyframe[]"
+      ],
+      "params": [
+        {
+          "name": "keyframes",
+          "type": "readonly Keyframe[]",
+          "optional": false,
+          "default": null,
+          "description": "The keyframes of the property."
+        },
+        {
+          "name": "property",
+          "type": "SplitProperty",
+          "optional": false,
+          "default": null,
+          "description": "The property that splits."
+        }
+      ],
+      "returns": {
+        "type": "Keyframe[]",
+        "description": "The keyframes that write the axis properties."
+      },
+      "description": "WAAPI keyframes that write a split property, rewritten to write its axis properties. The first value of a frame's\n`translate` (or `scale`) is the x (or scaleX) axis and the second the y (or scaleY) one, as CSS reads them: a translate\nwith one value has a y of `0px`. A scale is read as a number or a percentage (`150%` is 1.5); a value that is neither\n(`calc()`, `var()`) gives a frame with no axis key, and the caller declines the split. A third value is not a channel,\nthe bridge carries it. A `null` writes nothing, as in `keyframes.ts`: the frame has no key for either axis. The other\nkeys of a frame are kept, and a frame that does not name the property is copied as it is. Pure.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-AxisProgress": {
       "id": "api-AxisProgress",
       "package": "@udixio/motion",
@@ -2935,6 +3048,59 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/layout",
+      "tier": "advanced"
+    },
+    "api-AxisProperty": {
+      "id": "api-AxisProperty",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "AxisProperty",
+      "source": "packages/motion/src/channel-split.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface AxisProperty"
+      ],
+      "members": [
+        {
+          "name": "name",
+          "type": "`--udx-motion-axis-${string}`",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "property",
+          "type": "SplitProperty",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "syntax",
+          "type": "'<length-percentage>' | '<number>'",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "initialValue",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "A registered custom property that carries one axis of a split property.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-Binding": {
@@ -3033,8 +3199,8 @@
           "type": "boolean",
           "optional": true,
           "readonly": false,
-          "default": "false",
-          "description": "Report mistakes on the console: an unknown name, an invalid spec, an exit that holds focus with no `restoreFocus`."
+          "default": "the build's development checks",
+          "description": "Report mistakes on the console: an unknown name, an invalid spec, an exit that holds focus with no `restoreFocus`, a play\nthat plays nothing. Without it, the build's development checks decide: on in a development build, off in production."
         },
         {
           "name": "shared",
@@ -3169,6 +3335,45 @@
       "group": "define",
       "need": "/motion/loop",
       "tier": "essential"
+    },
+    "api-bridgeKeyframe": {
+      "id": "api-bridgeKeyframe",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "bridgeKeyframe",
+      "source": "packages/motion/src/channel-split.ts",
+      "kind": "function",
+      "signatures": [
+        "bridgeKeyframe(property: SplitProperty, base: AxisBase): Keyframe"
+      ],
+      "params": [
+        {
+          "name": "property",
+          "type": "SplitProperty",
+          "optional": false,
+          "default": null,
+          "description": "The property that splits."
+        },
+        {
+          "name": "base",
+          "type": "AxisBase",
+          "optional": false,
+          "default": null,
+          "description": "The axis base the split began from."
+        }
+      ],
+      "returns": {
+        "type": "Keyframe",
+        "description": "A keyframe that writes the property from its axes."
+      },
+      "description": "The keyframe of the bridge of a split property: its two axis properties read back through `var()`, with the third value of\nthe base when it has one. The bridge is a hold that the registry makes again when an axis changes (spec §4.2). Pure.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
     },
     "api-BUILT_IN_FACTS": {
       "id": "api-BUILT_IN_FACTS",
@@ -3343,6 +3548,43 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-ChannelTop": {
+      "id": "api-ChannelTop",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "ChannelTop",
+      "source": "packages/motion/src/channel-split.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ChannelTop"
+      ],
+      "members": [
+        {
+          "name": "claim",
+          "type": "object",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "group",
+          "type": "object",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "What is on top of a channel: its claim, and the timing group the claim has there.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-CLAIM_LEVELS": {
       "id": "api-CLAIM_LEVELS",
       "package": "@udixio/motion",
@@ -3370,7 +3612,7 @@
         "@udixio/motion"
       ],
       "name": "ClaimEntry",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/order.ts",
       "kind": "interface",
       "signatures": [
         "interface ClaimEntry"
@@ -3541,7 +3783,7 @@
         "@udixio/motion"
       ],
       "name": "ClaimListeners",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/types.ts",
       "kind": "interface",
       "signatures": [
         "interface ClaimListeners"
@@ -3578,7 +3820,7 @@
         "@udixio/motion"
       ],
       "name": "ClaimRegistry",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/types.ts",
       "kind": "interface",
       "signatures": [
         "interface ClaimRegistry"
@@ -3655,7 +3897,7 @@
         "@udixio/motion/engine"
       ],
       "name": "claimsOf",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/registry.ts",
       "kind": "function",
       "signatures": [
         "claimsOf(element: MotionElement): ClaimRegistry"
@@ -3687,7 +3929,7 @@
         "@udixio/motion"
       ],
       "name": "ClaimSource",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/types.ts",
       "kind": "interface",
       "signatures": [
         "interface ClaimSource"
@@ -3748,7 +3990,7 @@
         "@udixio/motion"
       ],
       "name": "ClaimView",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/types.ts",
       "kind": "interface",
       "signatures": [
         "interface ClaimView"
@@ -3809,7 +4051,7 @@
         "@udixio/motion/engine"
       ],
       "name": "compareClaims",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/order.ts",
       "kind": "function",
       "signatures": [
         "compareClaims(a: ClaimEntry, b: ClaimEntry): number"
@@ -4346,14 +4588,14 @@
           "type": "Timing",
           "optional": false,
           "default": null,
-          "description": "A spring token, or a curve (each part a token, or milliseconds and a CSS easing)."
+          "description": "A spring token, a free spring (invalid params throw), or a curve (each part a token, or milliseconds and a CSS easing)."
         }
       ],
       "returns": {
         "type": "{ duration: string; easing: string }",
         "description": "A CSS `duration` and `easing`, for a transition or an animation."
       },
-      "description": "The CSS `transition-duration` and `transition-timing-function` of a motion token, for a stylesheet. A spring names the\n`--udx-motion-spring-*` custom properties of `motion.css`, with the official cubic-bezier fallback of the expressive\nscheme when the stylesheet is absent; a curve is its duration in milliseconds and its CSS easing. Pure: it reads no\ndocument, so it is safe on the server.",
+      "description": "The CSS `transition-duration` and `transition-timing-function` of a motion timing, for a stylesheet. A spring token names the\n`--udx-motion-spring-*` custom properties of `motion.css`, with the official cubic-bezier fallback of the expressive scheme when the\nstylesheet is absent. A free spring is its settle time in milliseconds and its `linear()` easing, as `springEasing` gives them, so that a\ncomponent moves on the spring the model accepts. A curve is its duration in milliseconds and its CSS easing. Pure: it reads no document,\nso it is safe on the server.",
       "tags": {},
       "examples": [],
       "group": "play",
@@ -5073,7 +5315,7 @@
         "@udixio/motion"
       ],
       "name": "DrivenClaim",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/types.ts",
       "kind": "interface",
       "signatures": [
         "interface DrivenClaim"
@@ -6276,7 +6518,7 @@
         "@udixio/motion/engine"
       ],
       "name": "handBackAim",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/order.ts",
       "kind": "function",
       "signatures": [
         "handBackAim(under: readonly { level: number; runs: boolean }[]): HandBackAim"
@@ -6308,7 +6550,7 @@
         "@udixio/motion"
       ],
       "name": "HandBackAim",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/order.ts",
       "kind": "type",
       "signatures": [
         "type HandBackAim = 'state' | 'kept' | 'running' | 'rest'"
@@ -6367,7 +6609,7 @@
         "@udixio/motion"
       ],
       "name": "HeldClaim",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/types.ts",
       "kind": "interface",
       "signatures": [
         "interface HeldClaim"
@@ -6507,6 +6749,26 @@
       "examples": [],
       "group": "triggers",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-IgnoredReason": {
+      "id": "api-IgnoredReason",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "IgnoredReason",
+      "source": "packages/motion/src/ignored-report.ts",
+      "kind": "type",
+      "signatures": [
+        "type IgnoredReason = 'second-name-of-kind' | 'name-under-other-kind-key' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind'"
+      ],
+      "type": "'second-name-of-kind' | 'name-under-other-kind-key' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind'",
+      "description": "Why a motion is left out: a development report is made once per element and reason, whatever the message says.\n- `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.\n- `name-under-other-kind-key`: a name given under `--udx-motion` that is of another kind than the motion bound.\n- `reserved-kind`: a kind a component reserves on the element for its own animations.\n- `no-box`: an element with no box to give (`data-motion-box=\"none\"`).\n- `taken-legacy-kind`: a legacy motion whose kind a trigger takes on the element.",
+      "tags": {},
+      "examples": [],
+      "group": "tooling",
+      "need": "/motion/troubleshooting",
       "tier": "advanced"
     },
     "api-InertHold": {
@@ -7864,7 +8126,7 @@
         "type": "MotionBinding",
         "description": "The binding: `setPresent`, `play`, `pause`, `destroy`."
       },
-      "description": "Bind a motion to an element. The binding owns its presence (`data-motion-presence`, `inert`),\nits replays and its cleanup. An element carries one motion of each kind: a call with a motion of a\nkind the element already holds replaces it, destroying the old binding (which is then inert); the\nbindings of the other kinds are kept. A list of names is not a series of calls: `motionsWhenDefined`\nand `connectMotion` keep the first listed name of each kind.\n\nAn element declared with no box (`hasNoBox`) carries the state and gives the pixels to its box (`motionBox`): the presence\nmark, `inert` and the focus an exit moves out stay on the element, the element the author wrote and the server renders; the\nanimated styles go to its box.\n\nTwo cases bind nothing and return an inert binding (development reports them, once per element): a kind that a component\nreserves on the box for its own animations (`reserveMotion`), and an element whose box is marked `data-motion-box=\"none\"`,\na component with no box to give (its surface is in a portal or the top layer), which is animated by its own `motion` prop.",
+      "description": "Bind a motion to an element. The binding owns its presence (`data-motion-presence`, `inert`),\nits replays and its cleanup. An element carries one motion of each kind: a call with a motion of a\nkind the element already holds replaces it, destroying the old binding (which is then inert); the\nbindings of the other kinds are kept. A list of names is not a series of calls: `motionsWhenDefined`\nand `connectMotion` keep the first listed name of each kind.\n\nAn element declared with no box (`hasNoBox`) carries the state and gives the pixels to its box (`motionBox`): the presence\nmark, `inert` and the focus an exit moves out stay on the element, the element the author wrote and the server renders; the\nanimated styles go to its box.\n\nTwo cases bind nothing and return an inert binding: a kind that a component reserves on the box for its own animations\n(`reserveMotion`), and an element whose box is marked `data-motion-box=\"none\"`, a component with no box to give (its\nsurface is in a portal or the top layer), which is animated by its own `motion` prop.\n\nDevelopment reports a motion left out once per element and reason: several motions left out of one element for the same reason make\none report, which names the first; a motion left out for another reason makes its own.",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -8192,7 +8454,7 @@
         "type MotionFrames = readonly [StyleKeyframe, ...StyleKeyframe[]]"
       ],
       "type": "readonly [StyleKeyframe, ...StyleKeyframe[]]",
-      "description": "The frames of a motion: at least one keyframe, each holding a property (`offset`, `draw` and `along` are not properties).",
+      "description": "The frames of a motion: at least one keyframe, each holding a property (`offset` and `easing` are not properties).",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -8730,7 +8992,7 @@
         },
         {
           "name": "timing",
-          "type": "SpringRef | CurveTiming",
+          "type": "Timing",
           "optional": true,
           "readonly": true,
           "default": null,
@@ -8844,6 +9106,14 @@
         },
         {
           "name": "draw",
+          "type": "true",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "trace",
           "type": "true",
           "optional": false,
           "readonly": false,
@@ -10215,7 +10485,7 @@
       "source": "packages/motion/src/timing-plan.ts",
       "kind": "function",
       "signatures": [
-        "planTiming(frames: readonly StyleKeyframe[], request: { contract: Contract; exit?: boolean; timing?: SpringRef | CurveTiming; delay?: number; scale: number; }): TimingPlan"
+        "planTiming(frames: readonly StyleKeyframe[], request: { contract: Contract; exit?: boolean; timing?: Timing; delay?: number; scale: number; }): TimingPlan"
       ],
       "params": [
         {
@@ -10227,7 +10497,7 @@
         },
         {
           "name": "request",
-          "type": "{ contract: Contract; exit?: boolean; timing?: SpringRef | CurveTiming; delay?: number; scale: number; }",
+          "type": "{ contract: Contract; exit?: boolean; timing?: Timing; delay?: number; scale: number; }",
           "optional": false,
           "default": null,
           "description": "",
@@ -10250,7 +10520,7 @@
             },
             {
               "name": "timing",
-              "type": "SpringRef | CurveTiming",
+              "type": "Timing",
               "optional": true,
               "readonly": false,
               "default": null,
@@ -10317,7 +10587,7 @@
         },
         {
           "name": "tweened",
-          "type": "{ readonly handle: MotionHandle; readonly timing: SpringRef | CurveTiming; }",
+          "type": "{ readonly handle: MotionHandle; readonly timing: Timing; }",
           "optional": true,
           "readonly": true,
           "default": null,
@@ -10338,7 +10608,7 @@
         "@udixio/motion"
       ],
       "name": "PlayedClaim",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/types.ts",
       "kind": "interface",
       "signatures": [
         "interface PlayedClaim"
@@ -10370,7 +10640,7 @@
       "source": "packages/motion/src/play.ts",
       "kind": "function",
       "signatures": [
-        "playFrames(target: MotionElement, keyframes: VisualFrame[], options: { verb: ManifestVerb; timing: SpringRef | CurveTiming; runtime: MotionRuntime; commit?: boolean; scheme?: MotionScheme; development?: boolean }): MotionHandle | null"
+        "playFrames(target: MotionElement, keyframes: VisualFrame[], options: { verb: ManifestVerb; timing: Timing; runtime: MotionRuntime; commit?: boolean; scheme?: MotionScheme; development?: boolean; }): MotionHandle | null"
       ],
       "params": [
         {
@@ -10389,7 +10659,7 @@
         },
         {
           "name": "options",
-          "type": "{ verb: ManifestVerb; timing: SpringRef | CurveTiming; runtime: MotionRuntime; commit?: boolean; scheme?: MotionScheme; development?: boolean }",
+          "type": "{ verb: ManifestVerb; timing: Timing; runtime: MotionRuntime; commit?: boolean; scheme?: MotionScheme; development?: boolean; }",
           "optional": false,
           "default": null,
           "description": "",
@@ -10404,7 +10674,7 @@
             },
             {
               "name": "timing",
-              "type": "SpringRef | CurveTiming",
+              "type": "Timing",
               "optional": false,
               "readonly": false,
               "default": null,
@@ -11369,7 +11639,7 @@
       "source": "packages/motion/src/read-motion.ts",
       "kind": "function",
       "signatures": [
-        "readMotion(source: MotionSource, development?: boolean): MotionReading | UnreadMotion | undefined"
+        "readMotion(source: MotionSource): MotionReading | UnreadMotion | undefined"
       ],
       "params": [
         {
@@ -11378,20 +11648,13 @@
           "optional": false,
           "default": null,
           "description": "The motion to read."
-        },
-        {
-          "name": "development",
-          "type": "boolean",
-          "optional": true,
-          "default": "__MOTION_CHECKS__",
-          "description": "Whether to report the skipped fields."
         }
       ],
       "returns": {
         "type": "MotionReading | UnreadMotion | undefined",
         "description": "The reading, the unread motion, or undefined for a name that is not defined yet."
       },
-      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. An inline spec is validated and frozen in development, and kept nowhere. A spec with a verb gives\nits keyframes, its timing and its reduced form only: its `draw` and `along` fields are skipped, and a motion left with\nnothing to play (a layout, or a keyframe that held only those fields) is an `UnreadMotion`, whole.",
+      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. An inline spec is validated and frozen in development, and kept nowhere. A spec with a verb gives\nits keyframes, its timing and its reduced form only, and is unread when its verb is `disappear`. A motion left with\nnothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -11773,6 +12036,38 @@
       "group": "define",
       "need": "/motion/layout",
       "tier": "essential"
+    },
+    "api-registerAxisProperties": {
+      "id": "api-registerAxisProperties",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "registerAxisProperties",
+      "source": "packages/motion/src/channel-split.ts",
+      "kind": "function",
+      "signatures": [
+        "registerAxisProperties(view: Window & typeof globalThis): boolean"
+      ],
+      "params": [
+        {
+          "name": "view",
+          "type": "Window & typeof globalThis",
+          "optional": false,
+          "default": null,
+          "description": "The window, or a stand-in for it with its `CSS` namespace."
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "False when the window has no `CSS.registerProperty` or refuses one of the properties, so that nothing splits in it."
+      },
+      "description": "Registers the four axis properties in a window, once. Another copy of the package may have registered them already, which\nthe window reports as an `InvalidModificationError`: that is not a failure.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
     },
     "api-registerBuiltInTrigger": {
       "id": "api-registerBuiltInTrigger",
@@ -12397,7 +12692,7 @@
       "source": "packages/motion/src/timing-plan.ts",
       "kind": "function",
       "signatures": [
-        "resolveWaapiTiming(target: MotionElement, timing: SpringRef | CurveTiming, scheme: MotionScheme): { duration: number; easing: string } | null"
+        "resolveWaapiTiming(target: MotionElement, timing: Timing, scheme: MotionScheme): { duration: number; easing: string } | null"
       ],
       "params": [
         {
@@ -12409,7 +12704,7 @@
         },
         {
           "name": "timing",
-          "type": "SpringRef | CurveTiming",
+          "type": "Timing",
           "optional": false,
           "default": null,
           "description": ""
@@ -13792,7 +14087,7 @@
         "@udixio/motion/engine"
       ],
       "name": "settleClaims",
-      "source": "packages/motion/src/claims.ts",
+      "source": "packages/motion/src/claims/registry.ts",
       "kind": "function",
       "signatures": [
         "settleClaims(element: MotionElement, channels: Iterable<Channel>): SettledVelocities | undefined"
@@ -14012,6 +14307,38 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-splitNeeded": {
+      "id": "api-splitNeeded",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "splitNeeded",
+      "source": "packages/motion/src/channel-split.ts",
+      "kind": "function",
+      "signatures": [
+        "splitNeeded(tops: readonly [ChannelTop | undefined, ChannelTop | undefined]): boolean"
+      ],
+      "params": [
+        {
+          "name": "tops",
+          "type": "readonly [ChannelTop | undefined, ChannelTop | undefined]",
+          "optional": false,
+          "default": null,
+          "description": "The top of the x (or scaleX) channel, then the top of the y (or scaleY) one."
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "Whether the property splits."
+      },
+      "description": "Whether the two channels of a property need the split: both have a top, and the claims or the groups of the two differ. Pure.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-splitPieces": {
       "id": "api-splitPieces",
       "package": "@udixio/motion",
@@ -14056,6 +14383,26 @@
       "examples": [],
       "group": "text-svg",
       "need": "/motion/text",
+      "tier": "advanced"
+    },
+    "api-SplitProperty": {
+      "id": "api-SplitProperty",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "SplitProperty",
+      "source": "packages/motion/src/channel-split.ts",
+      "kind": "type",
+      "signatures": [
+        "type SplitProperty = 'translate' | 'scale'"
+      ],
+      "type": "'translate' | 'scale'",
+      "description": "A property that a split divides into its two axes: `translate` or `scale`.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-splitText": {
@@ -14145,6 +14492,40 @@
       "examples": [],
       "group": "triggers",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-springEasing": {
+      "id": "api-springEasing",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "springEasing",
+      "source": "packages/motion/src/spring-easing.ts",
+      "kind": "function",
+      "signatures": [
+        "springEasing(params: SpringParams): SpringEasing"
+      ],
+      "params": [
+        {
+          "name": "params",
+          "type": "SpringParams",
+          "optional": false,
+          "default": null,
+          "description": "The spring: `stiffness` finite and above 0, `dampingRatio` above 0 and at most 1."
+        }
+      ],
+      "returns": {
+        "type": "SpringEasing",
+        "description": "The settle time in seconds of the spring's own time, and its easing."
+      },
+      "description": "The settle time and the `linear()` easing of a free spring. The duration is `springSettleTime` at the epsilon of the generated tokens, so\na spring with a token's params is not the token: the tail under the epsilon is kept. The stops are the values of the spring at evenly\nspaced times, as many as keep the chord between two stops within SPRING_EASING_TOLERANCE, and at least MIN_SAMPLES. There is no fallback\ncurve. The result is cached per stiffness and damping, the least recently used first.",
+      "tags": {
+        "throws": "RangeError when the params are not a spring the model accepts."
+      },
+      "examples": [],
+      "group": "define",
+      "need": "/motion/tokens",
       "tier": "advanced"
     },
     "api-SpringEnd": {
@@ -14679,12 +15060,12 @@
       "source": "packages/motion/src/state-tween.ts",
       "kind": "function",
       "signatures": [
-        "springStateTween(request: { element: MotionElement; keyframes: Keyframe[]; timing: SpringRef | CurveTiming; delay: number; scale: number; interrupted?: { handle: MotionHandle; timing: SpringRef | CurveTiming; }; }): MotionHandle | undefined"
+        "springStateTween(request: { element: MotionElement; keyframes: Keyframe[]; timing: Timing; delay: number; scale: number; interrupted?: { handle: MotionHandle; timing: Timing; }; }): MotionHandle | undefined"
       ],
       "params": [
         {
           "name": "request",
-          "type": "{ element: MotionElement; keyframes: Keyframe[]; timing: SpringRef | CurveTiming; delay: number; scale: number; interrupted?: { handle: MotionHandle; timing: SpringRef | CurveTiming; }; }",
+          "type": "{ element: MotionElement; keyframes: Keyframe[]; timing: Timing; delay: number; scale: number; interrupted?: { handle: MotionHandle; timing: Timing; }; }",
           "optional": false,
           "default": null,
           "description": "The transition the registry asks for."
@@ -15515,6 +15896,14 @@
           "readonly": false,
           "default": null,
           "description": ""
+        },
+        {
+          "name": "easing",
+          "type": "EasingToken | (string & {})",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The easing from this keyframe to the next: an easing token or a CSS easing. Curve timings only."
         }
       ],
       "description": "One keyframe: CSS values by camelCase property name (`borderRadius`) or custom property (`--x`). A number is unitless\n(`opacity`), `null` keeps the underlying value, and `offset` places the keyframe along the motion; `auto` on a width or\nheight is measured to pixels, and a motion that ends on it leaves no inline size; a custom property interpolates only once\nit is registered with `@property`.",
@@ -15745,13 +16134,13 @@
       "source": "packages/motion/src/tokens.ts",
       "kind": "type",
       "signatures": [
-        "type Timing = SpringRef | CurveTiming"
+        "type Timing = SpringRef | SpringParams | CurveTiming"
       ],
-      "type": "SpringRef | CurveTiming",
-      "resolved": "\"spring.fast.spatial\" | \"spring.fast.effects\" | \"spring.default.spatial\" | \"spring.default.effects\" | \"spring.slow.spatial\" | \"spring.slow.effects\" | CurveTiming",
+      "type": "SpringRef | SpringParams | CurveTiming",
+      "resolved": "\"spring.fast.spatial\" | \"spring.fast.effects\" | \"spring.default.spatial\" | \"spring.default.effects\" | \"spring.slow.spatial\" | \"spring.slow.effects\" | CurveTiming | SpringParams",
       "description": "The one timing grammar of",
       "tags": {
-        "udixio": "/motion: a spring token, or a curve. Each API takes the forms its nature allows: a scrub\ntakes none, a loop a curve, what follows a moving target and keeps its velocity (a spring number, a\nscroll, a gesture, a smoothed value) a spring, and everything else both."
+        "udixio": "/motion: a spring token, a free spring (`SpringParams`), or a curve. Each API takes the\nforms its nature allows: a scrub takes none, a loop a curve, what follows a moving target and keeps its velocity (a spring\nnumber, a scroll, a gesture, a smoothed value) a spring, and everything else both."
       },
       "examples": [],
       "group": "define",
@@ -15801,7 +16190,7 @@
         },
         {
           "name": "timing",
-          "type": "SpringRef | CurveTiming",
+          "type": "Timing",
           "optional": false,
           "readonly": true,
           "default": null,
@@ -16007,7 +16396,7 @@
       "source": "packages/motion/src/keyframes.ts",
       "kind": "function",
       "signatures": [
-        "toWaapiKeyframes(frames: readonly StyleKeyframe[], channels: ReadonlySet<Channel>, base: AxisBase): Keyframe[]"
+        "toWaapiKeyframes(frames: readonly StyleKeyframe[], channels: ReadonlySet<Channel>, base: AxisBase, shape?: { readonly length: number }): Keyframe[]"
       ],
       "params": [
         {
@@ -16030,17 +16419,54 @@
           "optional": false,
           "default": null,
           "description": ""
+        },
+        {
+          "name": "shape",
+          "type": "{ readonly length: number }",
+          "optional": true,
+          "default": null,
+          "description": "",
+          "fields": [
+            {
+              "name": "length",
+              "type": "number",
+              "optional": false,
+              "readonly": true,
+              "default": null,
+              "description": ""
+            }
+          ]
         }
       ],
       "returns": {
         "type": "Keyframe[]",
         "description": ""
       },
-      "description": "WAAPI keyframes for the given channels only. A frame that moves one axis of `translate` or `scale` writes the whole\nproperty, and the axis it does not name is taken from `base`, so it keeps the value the element has (never 0 by default).",
+      "description": "WAAPI keyframes for the given channels only. A frame that moves one axis of `translate` or `scale` writes the whole\nproperty, and the axis it does not name is taken from `base`, so it keeps the value the element has (never 0 by default).\nA `draw` is the dash of `shape` and is skipped without one; an `along` is an offset distance; an `easing` is the CSS easing\nof its keyframe.",
       "tags": {},
       "examples": [],
       "group": "model",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-trace": {
+      "id": "api-trace",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/presets"
+      ],
+      "name": "trace",
+      "source": "packages/motion/src/presets.ts",
+      "kind": "constant",
+      "signatures": [
+        "const trace: MotionRef<'trace', VerblessSpec>"
+      ],
+      "type": "MotionRef<'trace', VerblessSpec>",
+      "description": "Drawing a path or a basic shape: its stroke goes from nothing to the whole shape, measured from the shape itself.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/svg",
       "tier": "advanced"
     },
     "api-trackLayout": {
@@ -16518,11 +16944,11 @@
         },
         {
           "name": "reason",
-          "type": "'no-keyframes' | 'empty-keyframe'",
+          "type": "'no-keyframes' | 'empty-keyframe' | 'disappear'",
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "`no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds nothing once `draw` and `along` are skipped."
+          "description": "`no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.\n`disappear`: the old verb `disappear`, which the new model does not play."
         }
       ],
       "description": "A defined motion that the new model cannot play: it has no frames, and `reason` says why.",
@@ -17125,11 +17551,19 @@
         },
         {
           "name": "timing",
-          "type": "SpringRef | CurveTiming",
+          "type": "Timing",
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "A spring of the manifest or a curve; without one, each property takes its default timing."
+          "description": "A spring of the manifest, a free spring or a curve; without one, each property takes its default timing."
+        },
+        {
+          "name": "timingBy",
+          "type": "Readonly<Record<string, Timing>>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The timing of some keys of the keyframes, by key: a key that no keyframe writes is refused. A channel takes its key's timing, else `timing`."
         },
         {
           "name": "delay",
@@ -17138,6 +17572,22 @@
           "readonly": false,
           "default": null,
           "description": "Milliseconds before the motion starts: a finite number, not negative."
+        },
+        {
+          "name": "iterations",
+          "type": "number",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "How many times the motion plays: a finite number above 0. `Infinity` is refused until the loop trigger exists."
+        },
+        {
+          "name": "alternate",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Whether each iteration plays back and forth: the direction alternates."
         },
         {
           "name": "reduced",
