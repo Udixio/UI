@@ -1,4 +1,4 @@
-// The public entry `@udixio/motion/states`: `press()`, the two state triggers `hover` and `press`, and the spring of held states. The main
+// The public entry `@udixio/motion/states`: the two state triggers `hover` and `press`, and the spring of held states. The main
 // entry loads it with `loadStates` the first time it meets a `hover` or a `press`, after the engine. Evaluating it hands `press` to the main
 // entry through `statesModule()`, and registers the two triggers with the engine, and the spring as the default state tween: at once when the
 // engine has evaluated, else when it does. It imports no module of the engine, so that the engine stays in `dist/engine.js`.
@@ -32,8 +32,6 @@ whenEngine(installSpring);
 // failure is reported once, and the next load that succeeds still registers the triggers.
 void loadEngine().catch(() => undefined);
 
-export { press } from './press.js';
-export type { PressOptions, PressStart } from './press.js';
 export { hoverTrigger } from './triggers/hover.js';
 export { pressTrigger } from './triggers/press.js';
 export {

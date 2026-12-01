@@ -174,6 +174,7 @@ export const GROUPS = [
           presenceTrigger: null,
           hoverTrigger: null,
           pressTrigger: null,
+          press: null,
           PressOptions: null,
           PressStart: null,
           scrollTrigger: null,

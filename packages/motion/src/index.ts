@@ -55,6 +55,7 @@ export { layoutScopeOf } from './scope-of.js';
 export { loadLayoutEngine, layoutEngine, flushLayoutAround } from './layout-loader.js';
 export { loadValues, valuesModule, loadSequences, sequencesModule, loadGestures, gesturesModule, loadText, textModule, loadContinuous, continuousModule, loadEngine, engineModule, loadStates, statesModule, loadDrivers, driversModule, loadAttributes, attributesModule } from './feature-loader.js';
 export type { ValueApi, SequenceApi, GestureApi, TextApi, ContinuousApi, EngineApi, StatesApi, DriversApi, AttributesApi } from './feature-loader.js';
+export { press } from './press.js';
 export type { PressOptions, PressStart } from './press.js';
 export { resolveGesture, onGestureDefined } from './registries.js';
 export type { GestureSpec, GestureRef, GestureType } from './gesture.js';
