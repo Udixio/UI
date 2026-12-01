@@ -4,7 +4,7 @@ import { expectNoJump, type Sample } from './test-utils/no-jump.js';
 /**
  * The facts of the three engines that the channel registry relies on, measured in a browser with the DOM and the Web Animations API
  * only. Each describe names one fact and the rule it backs; the numbers are in
- * docs/superpowers/reports/2026-11-28-motion-step3-c1-spike.md. Each case logs one JSON line, { case, engine, label, values },
+ * docs/superpowers/reports/2026-11-28-motion-step3-c1-spike.md. Each fact logs one JSON line, { fact, engine, label, values },
  * through console.info.
  */
 
@@ -69,11 +69,9 @@ function engine(): string {
   return 'unknown';
 }
 
-/** Logs the values of one case as a JSON line. */
-function record(caseName: string, label: string, values: unknown): void {
-  console.info(
-    JSON.stringify({ case: caseName, engine: engine(), label, values }),
-  );
+/** Logs the values of one fact as a JSON line. */
+function record(fact: string, label: string, values: unknown): void {
+  console.info(JSON.stringify({ fact, engine: engine(), label, values }));
 }
 
 /** The next animation frame. */
@@ -170,6 +168,15 @@ function registerAxes(): void {
     registerProperty(axis.name, axis.syntax, axis.initialValue);
 }
 
+/** Seeks each animation to `progress` of its own duration, in ms. */
+function seekAll(
+  entries: ReadonlyArray<readonly [Animation, number]>,
+  progress: number,
+): void {
+  for (const [animation, duration] of entries)
+    animation.currentTime = progress * duration;
+}
+
 const round = (value: number): number => Math.round(value * 10000) / 10000;
 
 interface MixRow {
@@ -250,6 +257,572 @@ describe('S 1/10 two replace animations on translate', () => {
     });
     expectClose(translateOf(value), [0, 20], TRANSLATE_TOLERANCE);
   });
+});
+
+/**
+ * Fact: one custom property per axis. Each axis holds the value of its own animation at each instant, for pixels, for a percentage
+ * on x and for the scale pair. Rule: a split property is written as var() of its two axis properties (spec section 4.2).
+ */
+describe('S 2/10 one custom property per axis', () => {
+  it('each axis holds the value of its own animation at each instant', () => {
+    registerAxes();
+    const rows: unknown[] = [];
+    const steps = [0.25, 0.5, 0.75];
+
+    // Pixels: x from 0 to 100px over 800 ms, linear; y from 0 to 50px over 400 ms, ease-in.
+    const split = box();
+    split.style.setProperty(
+      'translate',
+      'var(--udx-motion-axis-x) var(--udx-motion-axis-y)',
+    );
+    const splitX = split.animate(
+      [{ '--udx-motion-axis-x': '0px' }, { '--udx-motion-axis-x': '100px' }],
+      {
+        duration: 800,
+        easing: 'linear',
+        fill: 'both',
+      },
+    );
+    const splitY = split.animate(
+      [{ '--udx-motion-axis-y': '0px' }, { '--udx-motion-axis-y': '50px' }],
+      {
+        duration: 400,
+        easing: 'cubic-bezier(0.4, 0, 1, 1)',
+        fill: 'both',
+      },
+    );
+    const refXBox = box();
+    const refX = refXBox.animate(
+      [{ translate: '0px 0px' }, { translate: '100px 0px' }],
+      {
+        duration: 800,
+        easing: 'linear',
+        fill: 'both',
+      },
+    );
+    const refYBox = box();
+    const refY = refYBox.animate(
+      [{ translate: '0px 0px' }, { translate: '0px 50px' }],
+      {
+        duration: 400,
+        easing: 'cubic-bezier(0.4, 0, 1, 1)',
+        fill: 'both',
+      },
+    );
+    for (const animation of [splitX, splitY, refX, refY]) animation.pause();
+    for (const progress of steps) {
+      seekAll(
+        [
+          [splitX, 800],
+          [splitY, 400],
+        ],
+        progress,
+      );
+      seekAll(
+        [
+          [refX, 800],
+          [refY, 400],
+        ],
+        progress,
+      );
+      const actual = translateOf(read(split, 'translate'));
+      const expected = [
+        translateOf(read(refXBox, 'translate'))[0],
+        translateOf(read(refYBox, 'translate'))[1],
+      ];
+      expectClose(actual, expected, TRANSLATE_TOLERANCE);
+      rows.push({ block: 'px', progress, actual, expected });
+    }
+
+    // A percentage on x: from -50% to -100% over 800 ms, linear; y as above.
+    const splitPercent = box();
+    splitPercent.style.setProperty(
+      'translate',
+      'var(--udx-motion-axis-x) var(--udx-motion-axis-y)',
+    );
+    const percentX = splitPercent.animate(
+      [{ '--udx-motion-axis-x': '-50%' }, { '--udx-motion-axis-x': '-100%' }],
+      {
+        duration: 800,
+        easing: 'linear',
+        fill: 'both',
+      },
+    );
+    const percentY = splitPercent.animate(
+      [{ '--udx-motion-axis-y': '0px' }, { '--udx-motion-axis-y': '50px' }],
+      {
+        duration: 400,
+        easing: 'cubic-bezier(0.4, 0, 1, 1)',
+        fill: 'both',
+      },
+    );
+    const refPercentBox = box();
+    const refPercent = refPercentBox.animate(
+      [{ translate: '-50% 0px' }, { translate: '-100% 0px' }],
+      {
+        duration: 800,
+        easing: 'linear',
+        fill: 'both',
+      },
+    );
+    for (const animation of [percentX, percentY, refPercent]) animation.pause();
+    for (const progress of steps) {
+      seekAll(
+        [
+          [percentX, 800],
+          [percentY, 400],
+        ],
+        progress,
+      );
+      seekAll(
+        [
+          [refPercent, 800],
+          [refY, 400],
+        ],
+        progress,
+      );
+      const actual = translateOf(read(splitPercent, 'translate'));
+      const expected = [
+        translateOf(read(refPercentBox, 'translate'))[0],
+        translateOf(read(refYBox, 'translate'))[1],
+      ];
+      expectClose(actual, expected, TRANSLATE_TOLERANCE);
+      rows.push({ block: 'percentage on x', progress, actual, expected });
+    }
+
+    // The scale pair: scaleX from 1 to 2 over 800 ms, linear; scaleY from 1 to 0.5 over 400 ms, ease-in.
+    const splitScale = box();
+    splitScale.style.setProperty(
+      'scale',
+      'var(--udx-motion-axis-scale-x) var(--udx-motion-axis-scale-y)',
+    );
+    const scaleX = splitScale.animate(
+      [
+        { '--udx-motion-axis-scale-x': '1' },
+        { '--udx-motion-axis-scale-x': '2' },
+      ],
+      {
+        duration: 800,
+        easing: 'linear',
+        fill: 'both',
+      },
+    );
+    const scaleY = splitScale.animate(
+      [
+        { '--udx-motion-axis-scale-y': '1' },
+        { '--udx-motion-axis-scale-y': '0.5' },
+      ],
+      {
+        duration: 400,
+        easing: 'cubic-bezier(0.4, 0, 1, 1)',
+        fill: 'both',
+      },
+    );
+    const refScaleXBox = box();
+    const refScaleX = refScaleXBox.animate(
+      [{ scale: '1 1' }, { scale: '2 1' }],
+      { duration: 800, easing: 'linear', fill: 'both' },
+    );
+    const refScaleYBox = box();
+    const refScaleY = refScaleYBox.animate(
+      [{ scale: '1 1' }, { scale: '1 0.5' }],
+      {
+        duration: 400,
+        easing: 'cubic-bezier(0.4, 0, 1, 1)',
+        fill: 'both',
+      },
+    );
+    for (const animation of [scaleX, scaleY, refScaleX, refScaleY])
+      animation.pause();
+    for (const progress of steps) {
+      seekAll(
+        [
+          [scaleX, 800],
+          [scaleY, 400],
+        ],
+        progress,
+      );
+      seekAll(
+        [
+          [refScaleX, 800],
+          [refScaleY, 400],
+        ],
+        progress,
+      );
+      const actual = scaleOf(read(splitScale, 'scale'));
+      const expected = [
+        scaleOf(read(refScaleXBox, 'scale'))[0],
+        scaleOf(read(refScaleYBox, 'scale'))[1],
+      ];
+      expectClose(actual, expected, SCALE_TOLERANCE);
+      rows.push({ block: 'scale pair', progress, actual, expected });
+    }
+    record('S 2/10', 'per axis: px, a percentage on x, the scale pair', rows);
+  });
+});
+
+/** The steps at which F 3/5 reads a bridge: the progress of its axis animations, in turn. */
+const BRIDGE_STEPS = [0.25, 0.5, 0.75];
+
+/** The author transitions of F 3/5 (d) and F 4/5, each with the class that carries it (spec section 4.5). */
+const AUTHOR_TRANSITIONS = [
+  { name: 'transition: translate 200ms', classes: 'fact-s10-translate' },
+  { name: 'the transition utility of Tailwind', classes: 'fact-s10-tailwind' },
+  { name: 'transition: all 200ms', classes: 'fact-s10-all' },
+];
+
+/** The easing of the y axis in each block of F 3/5: a cubic-bezier that starts slowly. */
+const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
+
+/** One axis of a block: its custom property, the values it is sought between, and the plain value it stands for. */
+interface AxisMotion {
+  readonly axis: string;
+  readonly from: string;
+  readonly to: string;
+  readonly duration: number;
+  readonly easing: string;
+  /** The plain value of the property, given the value of the axis. */
+  readonly plain: (value: string) => string;
+}
+
+/** A block of F 3/5: the property the bridge is written on, and the motion of each of its two axes. */
+interface BlockSpec {
+  readonly name: string;
+  readonly property: 'translate' | 'scale';
+  readonly x: AxisMotion;
+  readonly y: AxisMotion;
+}
+
+/** The three blocks of F 3/5: pixels, a percentage on x and the scale pair. X runs for 800 ms, linear; Y for 400 ms, ease-in. */
+const BLOCKS: readonly BlockSpec[] = [
+  {
+    name: 'px',
+    property: 'translate',
+    x: {
+      axis: '--udx-motion-axis-x',
+      from: '0px',
+      to: '100px',
+      duration: 800,
+      easing: 'linear',
+      plain: (value) => value + ' 0px',
+    },
+    y: {
+      axis: '--udx-motion-axis-y',
+      from: '0px',
+      to: '50px',
+      duration: 400,
+      easing: EASE_IN,
+      plain: (value) => '0px ' + value,
+    },
+  },
+  {
+    name: 'percentage on x',
+    property: 'translate',
+    x: {
+      axis: '--udx-motion-axis-x',
+      from: '-50%',
+      to: '-100%',
+      duration: 800,
+      easing: 'linear',
+      plain: (value) => value + ' 0px',
+    },
+    y: {
+      axis: '--udx-motion-axis-y',
+      from: '0px',
+      to: '50px',
+      duration: 400,
+      easing: EASE_IN,
+      plain: (value) => '0px ' + value,
+    },
+  },
+  {
+    name: 'scale pair',
+    property: 'scale',
+    x: {
+      axis: '--udx-motion-axis-scale-x',
+      from: '1',
+      to: '2',
+      duration: 800,
+      easing: 'linear',
+      plain: (value) => value + ' 1',
+    },
+    y: {
+      axis: '--udx-motion-axis-scale-y',
+      from: '1',
+      to: '0.5',
+      duration: 400,
+      easing: EASE_IN,
+      plain: (value) => '1 ' + value,
+    },
+  },
+];
+
+/** A bridge: the element it is written on, the keyframe that writes its two axes, and the axis its one computed read goes to. */
+interface Bridge {
+  readonly element: HTMLElement;
+  readonly keyframe: Keyframe;
+  readonly axis: string;
+}
+
+/** Makes the hold of a bridge: a filling keyframe of zero duration, persisted so that it outlasts its task. */
+function makeHold(bridge: Bridge): Animation {
+  const hold = bridge.element.animate([bridge.keyframe], {
+    duration: 0,
+    fill: 'forwards',
+  });
+  hold.persist();
+  return hold;
+}
+
+/**
+ * The refresh of a bridge (spec section 4.6, point 1): one computed read of its axis, then the old hold cancelled and a new one made
+ * and persisted, in the task of the caller. With readFirst false, the new hold is made with no read of the axes first (F 3/5 (c)).
+ */
+function refreshHold(
+  bridge: Bridge,
+  previous: Animation,
+  readFirst: boolean,
+): Animation {
+  if (readFirst) read(bridge.element, bridge.axis);
+  previous.cancel();
+  return makeHold(bridge);
+}
+
+/** A block of F 3/5 in the page: its bridge, its axis animations and their plain references, all paused at progress 0. */
+interface Block {
+  readonly name: string;
+  readonly bridge: Bridge;
+  /** Each animation with its duration in ms: they are sought together to each step. */
+  readonly animations: ReadonlyArray<readonly [Animation, number]>;
+  readonly tolerance: number;
+  /** The components the bridged element reads, as the engine reports them. */
+  actual(): number[];
+  /** The components the axes stand for, read from the references at this instant. */
+  expected(): number[];
+}
+
+/** Builds a block of F 3/5 in the page. */
+function buildBlock(spec: BlockSpec): Block {
+  const { property, x, y } = spec;
+  const element = box();
+  const axisX = element.animate([{ [x.axis]: x.from }, { [x.axis]: x.to }], {
+    duration: x.duration,
+    easing: x.easing,
+    fill: 'both',
+  });
+  const axisY = element.animate([{ [y.axis]: y.from }, { [y.axis]: y.to }], {
+    duration: y.duration,
+    easing: y.easing,
+    fill: 'both',
+  });
+  const referenceX = box();
+  const plainX = referenceX.animate(
+    [{ [property]: x.plain(x.from) }, { [property]: x.plain(x.to) }],
+    { duration: x.duration, easing: x.easing, fill: 'both' },
+  );
+  const referenceY = box();
+  const plainY = referenceY.animate(
+    [{ [property]: y.plain(y.from) }, { [property]: y.plain(y.to) }],
+    { duration: y.duration, easing: y.easing, fill: 'both' },
+  );
+  for (const animation of [axisX, axisY, plainX, plainY]) animation.pause();
+  const parse = property === 'translate' ? translateOf : scaleOf;
+  return {
+    name: spec.name,
+    bridge: {
+      element,
+      keyframe: { [property]: 'var(' + x.axis + ') var(' + y.axis + ')' },
+      axis: x.axis,
+    },
+    animations: [
+      [axisX, x.duration],
+      [axisY, y.duration],
+      [plainX, x.duration],
+      [plainY, y.duration],
+    ],
+    tolerance: property === 'translate' ? TRANSLATE_TOLERANCE : SCALE_TOLERANCE,
+    actual: () => parse(read(element, property)),
+    expected: () => [
+      parse(read(referenceX, property))[0],
+      parse(read(referenceY, property))[1],
+    ],
+  };
+}
+
+/** One step of a sweep: the progress, the components the bridged element reads, and the components the axes stand for. */
+interface SweepRow {
+  readonly progress: number;
+  readonly actual: number[];
+  readonly expected: number[];
+}
+
+/** How the bridge of a block is made at each step: once, before the first seek; made again after one computed read; or made again with no read. */
+type Refresh = 'once' | 'read' | 'no-read';
+
+/** What a sweep reads: the expected components before the first seek, and one row per step. */
+interface Sweep {
+  readonly start: number[];
+  readonly rows: readonly SweepRow[];
+}
+
+/** Seeks the axes of a block to each step, and reads the bridged element after each one, the bridge being made as refresh says. */
+function sweepBlock(block: Block, refresh: Refresh): Sweep {
+  let hold = makeHold(block.bridge);
+  const start = block.expected();
+  const rows: SweepRow[] = [];
+  for (const progress of BRIDGE_STEPS) {
+    seekAll(block.animations, progress);
+    if (refresh !== 'once')
+      hold = refreshHold(block.bridge, hold, refresh === 'read');
+    rows.push({ progress, actual: block.actual(), expected: block.expected() });
+  }
+  return { start, rows };
+}
+
+/** What an engine reads of a bridge (spec section 4.6, point 4). */
+type BridgeReading = 'follows' | 'frozen' | 'late' | 'other';
+
+/**
+ * The reading of a sweep: 'follows' when each reading is within tolerance of its expected value; 'frozen' when each is within tolerance
+ * of the first reading; 'late' when each is within tolerance of the expected value of the step before (the start, for the first step).
+ */
+function readingOf({ start, rows }: Sweep, tolerance: number): BridgeReading {
+  const close = (actual: readonly number[], expected: readonly number[]) =>
+    isClose(actual, expected, tolerance);
+  if (rows.every((row) => close(row.actual, row.expected))) return 'follows';
+  if (rows.every((row) => close(row.actual, rows[0].actual))) return 'frozen';
+  if (
+    rows.every((row, index) =>
+      close(row.actual, index === 0 ? start : rows[index - 1].expected),
+    )
+  )
+    return 'late';
+  return 'other';
+}
+
+/** The reading of a bridge made once, per engine (F 3/5 (a)): Chromium follows the axes; Firefox and WebKit keep the first value. */
+const MADE_ONCE: Readonly<Record<string, BridgeReading>> = {
+  chromium: 'follows',
+  firefox: 'frozen',
+  webkit: 'frozen',
+};
+
+/** The reading of a bridge made again with no read first, per engine (F 3/5 (c)): Firefox reads the seek before, the others follow. */
+const NO_READ_FIRST: Readonly<Record<string, BridgeReading>> = {
+  chromium: 'follows',
+  firefox: 'late',
+  webkit: 'follows',
+};
+
+/** The rows of a sweep as the logs carry them: rounded. */
+interface LoggedRow {
+  readonly progress: number;
+  readonly actual: number[];
+  readonly expected: number[];
+}
+
+function roundRows(rows: readonly SweepRow[]): LoggedRow[] {
+  return rows.map((row) => ({
+    progress: row.progress,
+    actual: row.actual.map(round),
+    expected: row.expected.map(round),
+  }));
+}
+
+/** Sweeps the three blocks of F 3/5 with one kind of refresh: the reading of each block, and its rows. */
+function sweepBlocks(refresh: Refresh): {
+  readings: Record<string, BridgeReading>;
+  rows: Record<string, LoggedRow[]>;
+} {
+  const readings: Record<string, BridgeReading> = {};
+  const rows: Record<string, LoggedRow[]> = {};
+  for (const spec of BLOCKS) {
+    const block = buildBlock(spec);
+    const sweep = sweepBlock(block, refresh);
+    readings[spec.name] = readingOf(sweep, block.tolerance);
+    rows[spec.name] = roundRows(sweep.rows);
+  }
+  return { readings, rows };
+}
+
+/**
+ * Fact: the bridge of a split property, a filling hold whose keyframe reads the two axes, follows the axes only when it is made again
+ * at each seek. (a) Made once, it follows in Chromium and keeps its first value in Firefox and WebKit. (b) Made again after one computed
+ * read of its axis, in the task of the seek, it follows in the three engines, for pixels, a percentage and the scale pair. (c) Made again
+ * with no computed read first, Firefox reads the seek before and the others follow. (d) Written inline, it starts the author's transition
+ * under each of the three declarations, in the three engines. Rule: the bridge is refreshed at each seek, one computed read and then the
+ * hold made again, in one task; each engine's reading is logged, then asserted (spec section 4.6, points 1 and 4).
+ */
+describe('F 3/5 the bridge of a split property, made once and made again', () => {
+  it('(a) made once: it follows in Chromium and keeps its first value in Firefox and WebKit', () => {
+    registerAxes();
+    const { readings, rows } = sweepBlocks('once');
+    record('F 3/5', '(a) made once', { readings, rows });
+    for (const [name, reading] of Object.entries(readings))
+      expect(reading, name).toBe(MADE_ONCE[engine()]);
+  });
+
+  it('(b) made again after one computed read, in the task of each seek: it follows in the three engines', () => {
+    registerAxes();
+    const { readings, rows } = sweepBlocks('read');
+    record('F 3/5', '(b) made again after one computed read', {
+      readings,
+      rows,
+    });
+    for (const [name, reading] of Object.entries(readings))
+      expect(reading, name).toBe('follows');
+  });
+
+  it('(c) made again with no read first, on the px block: Firefox reads the seek before, the others follow', () => {
+    registerAxes();
+    const block = buildBlock(BLOCKS[0]);
+    const sweep = sweepBlock(block, 'no-read');
+    const reading = readingOf(sweep, block.tolerance);
+    record('F 3/5', '(c) made again with no read first, px', {
+      reading,
+      rows: roundRows(sweep.rows),
+    });
+    expect(reading, 'px').toBe(NO_READ_FIRST[engine()]);
+  });
+
+  it.each(AUTHOR_TRANSITIONS)(
+    '(d) written inline under $name: at least one transitionrun',
+    async ({ name, classes }) => {
+      registerAxes();
+      const element = box(classes);
+      const runs = countTransitionRuns(element);
+      // The axis runs from 40 px to 100 px in 300 ms; the inline bridge is written once, before it moves.
+      const axis = element.animate(
+        [{ '--udx-motion-axis-x': '40px' }, { '--udx-motion-axis-x': '100px' }],
+        { duration: 300, easing: 'linear', fill: 'forwards' },
+      );
+      // The element is styled at rest first: a transition starts from the style computed last.
+      read(element, 'translate');
+      element.style.setProperty(
+        'translate',
+        'var(--udx-motion-axis-x) var(--udx-motion-axis-y)',
+      );
+      let worst = 0;
+      let transitions = 0;
+      for (let frame = 0; frame < 40; frame++) {
+        await nextFrame();
+        const time = Number(axis.currentTime);
+        const translate = translateOf(read(element, 'translate'))[0];
+        worst = Math.max(
+          worst,
+          Math.abs(translate - Math.min(100, 40 + (60 * time) / 300)),
+        );
+        transitions = Math.max(transitions, cssTransitions(element));
+      }
+      record('F 3/5', '(d) inline bridge under ' + name, {
+        runs: runs(),
+        transitions,
+        worst: round(worst),
+      });
+      expect(runs(), 'transitionrun events').toBeGreaterThanOrEqual(1);
+      axis.cancel();
+    },
+  );
 });
 
 /**
@@ -497,6 +1070,76 @@ async function checkRestChange(label: string, frames: number): Promise<void> {
 }
 
 /**
+ * Fact: a whole translate replaced in one task, at about 40 %, by its twins on the axis properties with the same startTime keeps its
+ * value and its path. Rule: entering a split creates each twin with the timing and the startTime of what it replaces, and cancels
+ * that animation in the same task (spec section 4.2).
+ */
+describe('S 4/10 whole to split, in one task at about 40 %', () => {
+  it('the twins with the same startTime keep the value and the path of an untouched animation', async () => {
+    registerAxes();
+    const element = box();
+    const untouchedBox = box();
+    const keyframes = [{ translate: '0px 0px' }, { translate: '200px 100px' }];
+    const timing: KeyframeAnimationOptions = {
+      duration: 1000,
+      easing: 'linear',
+      fill: 'both',
+    };
+    const startedAt = Number(document.timeline.currentTime);
+    const whole = element.animate(keyframes, timing);
+    const untouched = untouchedBox.animate(keyframes, timing);
+    whole.startTime = startedAt;
+    untouched.startTime = startedAt;
+    for (let frame = 0; frame < 600 && Number(whole.currentTime) < 400; frame++)
+      await nextFrame();
+    const progressAtSwitch = Number(whole.currentTime) / 1000;
+
+    // One task: the value before, the cancel, the twins on the custom properties with the same startTime, the inline pair, the value after.
+    const before = translateOf(read(element, 'translate'));
+    const twinStart = Number(whole.startTime);
+    whole.cancel();
+    const twinX = element.animate(
+      [{ '--udx-motion-axis-x': '0px' }, { '--udx-motion-axis-x': '200px' }],
+      timing,
+    );
+    const twinY = element.animate(
+      [{ '--udx-motion-axis-y': '0px' }, { '--udx-motion-axis-y': '100px' }],
+      timing,
+    );
+    twinX.startTime = twinStart;
+    twinY.startTime = twinStart;
+    element.style.setProperty(
+      'translate',
+      'var(--udx-motion-axis-x) var(--udx-motion-axis-y)',
+    );
+    const after = translateOf(read(element, 'translate'));
+
+    const deviations: number[] = [];
+    for (let frame = 0; frame < 10; frame++) {
+      await nextFrame();
+      const mine = translateOf(read(element, 'translate'));
+      const theirs = translateOf(read(untouchedBox, 'translate'));
+      deviations.push(
+        Math.max(Math.abs(mine[0] - theirs[0]), Math.abs(mine[1] - theirs[1])),
+      );
+    }
+    record('S 4/10', 'whole to split at about 40 %', {
+      progressAtSwitch: round(progressAtSwitch),
+      before,
+      after,
+      deviations: deviations.map(round),
+    });
+    expectClose(after, before, TRANSLATE_TOLERANCE);
+    expect(
+      Math.max(...deviations),
+      'within 1 px of the untouched animation over ten frames',
+    ).toBeLessThanOrEqual(1);
+    twinX.cancel();
+    twinY.cancel();
+  });
+});
+
+/**
  * Fact: a hold created above a paused driver, with both created again in one task, keeps its value before, in and after that task,
  * and stays active. Rule: HOLD_ABOVE_DRIVER is filling: the hold is created after the driver and again with it.
  */
@@ -669,6 +1312,51 @@ describe('S 7/10 composite add (no pass or fail)', () => {
       translate: read(percent, 'translate'),
     });
     record('S 7/10', 'add: scale 1.5 on 2', { scale: read(scaled, 'scale') });
+  });
+});
+
+/** A composite add of one value to a property, finished at once: the property shows the sum from now on. */
+function addFinished(
+  element: HTMLElement,
+  property: string,
+  value: string,
+): void {
+  element
+    .animate([{ [property]: value }, { [property]: value }], {
+      duration: 1000,
+      fill: 'forwards',
+      composite: 'add',
+    })
+    .finish();
+}
+
+/**
+ * Fact: composite add on a registered axis property sums its values: a length on a length (5px and 10px), a length on a percentage (50%
+ * and 10px) and a number on a number (2 and 0.5). Rule: the live end of an axis is played where the sum is the arithmetic one, so that
+ * AXIS_LIVE_END is 'sum' for both syntaxes (spec section 4.4 and 4.6, point 3).
+ */
+describe('F 5/5 composite add on the axis properties', () => {
+  it('writes down the sums of a length, of a length on a percentage and of a number', async () => {
+    registerAxes();
+    const length = box();
+    length.style.setProperty('--udx-motion-axis-x', '5px');
+    addFinished(length, '--udx-motion-axis-x', '10px');
+    const percent = box();
+    percent.style.setProperty('--udx-motion-axis-x', '50%');
+    addFinished(percent, '--udx-motion-axis-x', '10px');
+    const scaled = box();
+    scaled.style.setProperty('--udx-motion-axis-scale-x', '2');
+    addFinished(scaled, '--udx-motion-axis-scale-x', '0.5');
+    await nextFrame();
+    const sums = {
+      length: read(length, '--udx-motion-axis-x'),
+      percent: read(percent, '--udx-motion-axis-x'),
+      number: read(scaled, '--udx-motion-axis-scale-x'),
+    };
+    record('F 5/5', 'add: 10px on 5px, 10px on 50%, 0.5 on 2', sums);
+    expect(sums.length, 'a length on a length').toBe('15px');
+    expect(sums.percent, 'a length on a percentage').toBe('calc(50% + 10px)');
+    expect(sums.number, 'a number on a number').toBe('2.5');
   });
 });
 
@@ -1410,4 +2098,136 @@ describe('control of the S 10/10 detector', () => {
       'the transition is visible in the first frame',
     ).toBeLessThan(1.04);
   }, 60_000);
+});
+
+/** The one forced style and layout of the whole document: the style read of a refresh, made once for all its bridges (spec section 4.6, point 1). */
+function styleOfDocument(): number {
+  return document.documentElement.offsetHeight;
+}
+
+/** The median of a list of numbers. */
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+/** The median and the longest of a list of durations in ms, rounded. */
+function summary(values: readonly number[]): {
+  median: number;
+  longest: number;
+} {
+  return { median: round(median(values)), longest: round(Math.max(...values)) };
+}
+
+/**
+ * Fact: with the bridge refreshed in each frame, one computed read and then the hold made again, an author transition on translate does
+ * not start for the axis animations of a split property: no transitionrun, no CSS transition listed, and each frame on the path of the
+ * axis, under the three declarations in the three engines. Rule: no transition is reported and the Troubleshooting page says nothing about
+ * it, since TRANSITION_REPORT is false (spec section 4.6, point 2). The script time of the refresh of one hundred split elements is
+ * recorded, with no expectation (point 1).
+ */
+describe('F 4/5 an author transition on a split property, the bridge refreshed in each frame', () => {
+  it.each(AUTHOR_TRANSITIONS)(
+    '$name: no transitionrun, no CSS transition, and each frame on the path of the axis',
+    async ({ name, classes }) => {
+      registerAxes();
+      const element = box(classes);
+      const runs = countTransitionRuns(element);
+      // The axis runs from 40 px to 100 px in 300 ms, the case of a split entered at 40 %.
+      const axis = element.animate(
+        [{ '--udx-motion-axis-x': '40px' }, { '--udx-motion-axis-x': '100px' }],
+        { duration: 300, easing: 'linear', fill: 'forwards' },
+      );
+      const bridge: Bridge = {
+        element,
+        keyframe: {
+          translate: 'var(--udx-motion-axis-x) var(--udx-motion-axis-y)',
+        },
+        axis: '--udx-motion-axis-x',
+      };
+      let hold = makeHold(bridge);
+      const samples: Array<{
+        time: number;
+        translate: number;
+        expected: number;
+        transitions: number;
+        runs: number;
+      }> = [];
+      for (let frame = 0; frame < 40; frame++) {
+        await nextFrame();
+        hold = refreshHold(bridge, hold, true);
+        const time = Number(axis.currentTime);
+        samples.push({
+          time: round(time),
+          translate: round(translateOf(read(element, 'translate'))[0]),
+          expected: round(Math.min(100, 40 + (60 * time) / 300)),
+          transitions: cssTransitions(element),
+          runs: runs(),
+        });
+      }
+      record('F 4/5', name, samples);
+      expect(runs(), 'transitionrun events').toBe(0);
+      expect(
+        Math.max(...samples.map((sample) => sample.transitions)),
+        'CSS transitions listed',
+      ).toBe(0);
+      for (const sample of samples)
+        expect(
+          Math.abs(sample.translate - sample.expected),
+          'at ' + sample.time + ' ms',
+        ).toBeLessThanOrEqual(TRANSLATE_TOLERANCE);
+      axis.cancel();
+      hold.cancel();
+    },
+  );
+
+  it('records the script time of the refresh of one hundred moving split elements, after one style read for the document', async () => {
+    registerAxes();
+    const animations: Animation[] = [];
+    const bridges: Bridge[] = [];
+    for (let index = 0; index < 100; index++) {
+      const element = box();
+      animations.push(
+        element.animate(
+          [
+            { '--udx-motion-axis-x': '0px' },
+            { '--udx-motion-axis-x': '1000px' },
+          ],
+          { duration: 10000, easing: 'linear', fill: 'both' },
+        ),
+      );
+      bridges.push({
+        element,
+        keyframe: {
+          translate: 'var(--udx-motion-axis-x) var(--udx-motion-axis-y)',
+        },
+        axis: '--udx-motion-axis-x',
+      });
+    }
+    let holds = bridges.map((bridge) => makeHold(bridge));
+    const refreshMs: number[] = [];
+    const styleReadMs: number[] = [];
+    for (let frame = 0; frame < 90; frame++) {
+      await nextFrame();
+      const styled = performance.now();
+      // The one forced style and layout of the document, before the holds are made: no read of their own (spec section 4.6, point 1).
+      styleOfDocument();
+      const started = performance.now();
+      holds = holds.map((hold, index) =>
+        refreshHold(bridges[index], hold, false),
+      );
+      refreshMs.push(performance.now() - started);
+      styleReadMs.push(started - styled);
+    }
+    record(
+      'F 4/5',
+      'refresh of one hundred moving split elements, per frame, in ms',
+      {
+        refresh: summary(refreshMs),
+        styleRead: summary(styleReadMs),
+      },
+    );
+    for (const hold of holds) hold.cancel();
+    for (const animation of animations) animation.cancel();
+  });
 });
