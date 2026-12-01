@@ -7,6 +7,7 @@ An isolated experiment that measures how well an AI agent can brand and build sc
 - `template/`: the consumer app, built as `/get-started/react` says on the local doc site. Nothing else is added to it.
 - `scripts/pack.mjs`: builds the six workspace packages through Nx and packs them into `tarballs/`.
 - `shared/`: the one install every run links to, from the tarballs (`overrides` pin every `@udixio/*` to its tarball).
+- `scripts/verify-install.mjs`: checks that every `@udixio/*` in the shared install comes from a local tarball.
 - `scripts/new-run.mjs`: creates `runs/<brand>/<variant>/<screen>/` from `template/`, the brand's `theme.config.ts` and one kit variant.
 - `log/gaps.jsonl`: one JSON object per gap in the docs, the engine, a component or the agent's habits.
 
@@ -15,8 +16,9 @@ An isolated experiment that measures how well an AI agent can brand and build sc
 ```bash
 node scripts/pack.mjs                       # build and pack the six tarballs
 (cd shared && npm install)                  # install them once
+node scripts/verify-install.mjs             # fails unless every @udixio/* is from a tarball
 node scripts/new-run.mjs <brand> <variant> <screen>
-node --test scripts/new-run.test.mjs        # tests of the run scaffolding
+node --test scripts/*.test.mjs              # tests of the scripts
 ```
 
 A run is built with `npx vite build` inside its directory.

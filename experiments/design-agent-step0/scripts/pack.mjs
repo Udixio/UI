@@ -1,9 +1,16 @@
 // Builds the workspace packages the experiment installs and packs each one as a tarball,
 // with the same content and manifest that npm publish would ship.
 import { spawn, execFile } from 'node:child_process';
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
+import {
+  copyFile,
+  glob,
+  mkdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { dirname, join, matchesGlob, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -15,7 +22,8 @@ const repoRoot = resolve(experimentRoot, '..', '..');
 const tarballsDir = join(experimentRoot, 'tarballs');
 const stagingDir = join(tarballsDir, '.stage');
 
-// The Nx project and the package directory, relative to the repository root.
+// The Nx project and the package directory, relative to the repository root. The
+// project names are the npm package names.
 export const PACKAGES = [
   { project: '@udixio/theme', dir: 'packages/theme' },
   { project: '@udixio/tailwind', dir: 'packages/tailwind' },
@@ -28,8 +36,15 @@ export const PACKAGES = [
   },
 ];
 
-// What npm ships when a package has no `files` field.
+// The experiment's own substitution for a package without a `files` field. npm would
+// ship every file its ignore rules keep, and the root .gitignore lists dist, so npm would
+// drop the build output; this list keeps the conventional publish content instead.
 const DEFAULT_FILES = ['dist', 'README.md', 'LICENSE', 'CHANGELOG.md'];
+
+// Entries that may be absent: npm ships a README and a LICENSE when they exist, and the
+// build copies the license into dist, so a package root often has none. A missing entry
+// outside this list is an error.
+const OPTIONAL_ENTRIES = new Set(['README.md', 'LICENSE', 'CHANGELOG.md']);
 
 // publishConfig keys that npm reads as publish options rather than manifest fields.
 const PUBLISH_OPTIONS = new Set(['access', 'provenance', 'registry', 'tag']);
@@ -43,6 +58,67 @@ export function publishManifest(manifest) {
     Object.entries(publishConfig).filter(([key]) => !PUBLISH_OPTIONS.has(key)),
   );
   return { ...rest, ...overrides };
+}
+
+// Expands a files field the way npm reads it: a plain entry names a file or a directory
+// (a directory brings everything under it), a glob selects the files it matches, and a
+// leading "!" removes from the selection whatever the entries before it matched.
+// An entry that matches no file is an error: dropping it silently would ship a package
+// without what its manifest promises.
+export async function selectFiles(packageRoot, entries) {
+  const includes = entries.filter((entry) => !entry.startsWith('!'));
+  const excludes = entries
+    .filter((entry) => entry.startsWith('!'))
+    .map((entry) => entry.slice(1));
+  const selected = new Set();
+  for (const entry of includes) {
+    const pattern = isDirectory(join(packageRoot, entry))
+      ? `${entry.replace(/\/+$/, '')}/**/*`
+      : entry;
+    let matched = 0;
+    for await (const path of glob(pattern, { cwd: packageRoot })) {
+      if (!isFile(join(packageRoot, path))) continue;
+      matched++;
+      const excluded = excludes.some(
+        (exclude) =>
+          matchesGlob(path, exclude) || matchesGlob(path, `${exclude}/**`),
+      );
+      if (!excluded) selected.add(path);
+    }
+    if (matched === 0) throw new Error(`files entry matches nothing: ${entry}`);
+  }
+  return [...selected].sort();
+}
+
+function isDirectory(path) {
+  return existsSync(path) && statSync(path).isDirectory();
+}
+
+function isFile(path) {
+  return existsSync(path) && statSync(path).isFile();
+}
+
+// Writes the publish content of one package into target: the manifest as npm publishes it,
+// then the files selected by its files field (or the defaults that exist).
+export async function stagePackage(packageRoot, target) {
+  const manifest = publishManifest(
+    JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8')),
+  );
+  await rm(target, { recursive: true, force: true });
+  await mkdir(target, { recursive: true });
+  await writeFile(
+    join(target, 'package.json'),
+    JSON.stringify(manifest, null, 2) + '\n',
+  );
+  const entries = (manifest.files ?? DEFAULT_FILES).filter(
+    (entry) =>
+      !OPTIONAL_ENTRIES.has(entry) || existsSync(join(packageRoot, entry)),
+  );
+  for (const file of await selectFiles(packageRoot, entries)) {
+    await mkdir(dirname(join(target, file)), { recursive: true });
+    await copyFile(join(packageRoot, file), join(target, file));
+  }
+  return target;
 }
 
 function runSerially(command, args, cwd) {
@@ -69,31 +145,8 @@ async function build(project) {
   );
 }
 
-// Copies the publish content into a staging directory: the manifest as npm publishes it,
-// then the `files` entries (or npm's defaults). The package root is never packed directly,
-// because its .gitignore would drop dist.
-async function stage(dir) {
-  const packageRoot = join(repoRoot, dir);
-  const manifest = publishManifest(
-    JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8')),
-  );
-  const target = join(stagingDir, manifest.name.replace('/', '__'));
-  await rm(target, { recursive: true, force: true });
-  await mkdir(target, { recursive: true });
-  await writeFile(
-    join(target, 'package.json'),
-    JSON.stringify(manifest, null, 2) + '\n',
-  );
-  for (const entry of manifest.files ?? DEFAULT_FILES) {
-    const source = join(packageRoot, entry);
-    if (existsSync(source))
-      await cp(source, join(target, entry), { recursive: true });
-  }
-  if (!existsSync(join(target, 'dist')))
-    throw new Error(`${manifest.name} has no dist after its build`);
-  return target;
-}
-
+// Packs from the staging directory, never from the package root: the root's .gitignore
+// would drop dist. --ignore-scripts skips prepack, which would rebuild the icon package.
 async function pack(stagePath) {
   const { stdout } = await execFileAsync(
     'npm',
@@ -110,7 +163,8 @@ export async function packAll() {
   const packed = [];
   for (const { project, dir } of PACKAGES) {
     await build(project);
-    packed.push(await pack(await stage(dir)));
+    const target = join(stagingDir, project.replace('/', '__'));
+    packed.push(await pack(await stagePackage(join(repoRoot, dir), target)));
   }
   await rm(stagingDir, { recursive: true, force: true });
   return packed;
