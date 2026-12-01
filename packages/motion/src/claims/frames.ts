@@ -1,6 +1,10 @@
 import { NEUTRAL_AXIS_BASE, type AxisBase } from '../axis-base.js';
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
-import { splitKeyframes } from '../channel-split.js';
+import {
+  axisChannelOf,
+  splitKeyframes,
+  type SplitProperty,
+} from '../channel-split.js';
 import {
   channelFrame,
   channelsOf,
@@ -17,7 +21,7 @@ import {
 import { valuesNow, type CarriedValues } from '../player.js';
 import { shapeLength } from '../svg-fields.js';
 import { compareClaims } from './order.js';
-import { shownAxisBase } from './split-bridge.js';
+import { shownAxisBase, splitBaseOf } from './split-bridge.js';
 import { keyOf, type ClaimRecord, type RegistryState } from './state.js';
 import {
   channelsOn,
@@ -220,6 +224,23 @@ function withAxis(base: AxisBase, shown: AxisBase, channel: Channel): AxisBase {
 }
 
 /**
+ * The base a claim that has read none starts from on an axis of a split property: the axes at rest that the split holds under every
+ * claim (spec §4.2). The other axis is then what it shows once nothing of the registry is on it, not where another claim moves it now.
+ * @param state - The registry of the element.
+ * @param property - The property the claim reads its base on.
+ * @returns The base of the axes at rest, or undefined for a property that is not an axis of a split property.
+ */
+function restBaseOn(
+  state: RegistryState,
+  property: string,
+): AxisBase | undefined {
+  const axis = axisChannelOf(property);
+  return axis === undefined
+    ? undefined
+    : splitBaseOf(state, propertyOf(axis) as SplitProperty);
+}
+
+/**
  * The axis base a claim writes the unnamed axes of a property from. It is read when the claim's first animation on the property is
  * created (spec §3.1), so a claim that started covered reads it when it arrives: the axes of a property it has not animated yet are
  * read again, and the others keep what they were given. A property with no axis reads nothing.
@@ -239,7 +260,7 @@ export function baseAt(
   if (axes.length === 0) return claim.base ?? NEUTRAL_AXIS_BASE;
   if (claim.base === undefined || !claim.based.has(property)) {
     const shown = shownAxisBase(state);
-    let base = claim.base ?? shown;
+    let base = claim.base ?? restBaseOn(state, property) ?? shown;
     for (const channel of axes) base = withAxis(base, shown, channel);
     claim.base = base;
     claim.based.add(property);
