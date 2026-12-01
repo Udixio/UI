@@ -55,7 +55,7 @@ What it can show:
 - Who we are: a cooperative of nine bike couriers, owned by its riders.
 - What we carry: envelopes and documents; boxes up to 10 kg; cargo-bike loads up to 80 kg.
 - Opening hours: Monday to Friday 07:30 to 19:00, Saturday 09:00 to 14:00.
-- Tariffs:
+- Tariffs. The zone is that of the drop-off address. The delivery time counts from the moment the parcel is ready for pickup:
 
 | Zone | Distance from the centre | Standard (delivered within) | Price  |
 | ---- | ------------------------ | --------------------------- | ------ |
@@ -63,10 +63,10 @@ What it can show:
 | B    | up to 7 km               | 90 min                      | €9.00  |
 | C    | up to 12 km              | 120 min                     | €13.50 |
 
-| Supplement | Meaning                                       | Price  |
-| ---------- | --------------------------------------------- | ------ |
-| Express    | Picked up within 15 min, delivery time halved | +€4.00 |
-| Cargo      | Load over 10 kg, up to 80 kg                  | +€5.00 |
+| Supplement | Meaning                                                           | Price  |
+| ---------- | ----------------------------------------------------------------- | ------ |
+| Express    | Picked up within 15 min, delivery time halved                     | +€4.00 |
+| Cargo      | Load over 10 kg, up to 80 kg, on a cargo bike; same delivery time | +€5.00 |
 
 - How to book: phone the dispatch desk, or ask for a business account (monthly invoice). Phone number and email are `[placeholder]`.
 - A footer with the legal links, all `[placeholder]`.
@@ -90,22 +90,22 @@ Riders:
 | Lena  | Break until 11:00 | Standard | 0         |
 | Tomas | Off today         | Cargo    | 0         |
 
-Jobs:
+Jobs (zone, "ready from" and "deliver by" follow the tariff above; a cargo load goes to a rider on a cargo bike):
 
-| Job    | State                       | Service  | Pickup                              | Drop-off                            | Zone | Deliver by | Rider |
-| ------ | --------------------------- | -------- | ----------------------------------- | ----------------------------------- | ---- | ---------- | ----- |
-| H-2291 | Unassigned                  | Express  | Corbel Print, 14 Foundry Lane       | Hartwell Notary, 3 Canal Street     | A    | 11:12      | none  |
-| H-2292 | Unassigned                  | Standard | Sorrel Dental Lab, 51 Mill Road     | Dr Vance Practice, 8 Station Square | B    | 12:10      | none  |
-| H-2293 | Unassigned                  | Cargo    | Oatfield Bakery, 2 Market Row       | Quay Canteen, 77 Harbour Road       | C    | 12:30      | none  |
-| H-2284 | Assigned                    | Standard | Hartwell Notary, 3 Canal Street     | Court Registry, 1 Assize Street     | A    | 11:30      | Anouk |
-| H-2286 | Picked up                   | Express  | Sorrel Dental Lab, 51 Mill Road     | Pell Orthodontics, 19 Linden Avenue | B    | 10:55      | Kofi  |
-| H-2287 | Picked up, late             | Standard | Corbel Print, 14 Foundry Lane       | Tannery Arts Centre, 40 Weir Street | B    | 10:30      | Anouk |
-| H-2288 | Picked up                   | Cargo    | Oatfield Bakery, 2 Market Row       | Northgate School, 5 Northgate       | C    | 11:45      | Bram  |
-| H-2289 | Assigned                    | Standard | Fennel & Rye Florist, 9 Chapel Lane | Hartwell Notary, 3 Canal Street     | A    | 11:50      | Kofi  |
-| H-2279 | Delivered 10:18             | Standard | Corbel Print, 14 Foundry Lane       | Sorrel Dental Lab, 51 Mill Road     | B    | 10:40      | Ines  |
-| H-2281 | Delivered 10:31             | Express  | Oatfield Bakery, 2 Market Row       | Court Registry, 1 Assize Street     | A    | 10:35      | Lena  |
-| H-2283 | Delivered 09:57             | Standard | Fennel & Rye Florist, 9 Chapel Lane | Quay Canteen, 77 Harbour Road       | C    | 10:45      | Bram  |
-| H-2285 | Problem: nobody at drop-off | Standard | Dr Vance Practice, 8 Station Square | Pell Orthodontics, 19 Linden Avenue | B    | 10:50      | Kofi  |
+| Job    | State                       | Service  | Load     | Pickup                              | Drop-off                            | Zone | Ready from | Deliver by | Rider |
+| ------ | --------------------------- | -------- | -------- | ----------------------------------- | ----------------------------------- | ---- | ---------- | ---------- | ----- |
+| H-2291 | Unassigned                  | Express  | Envelope | Corbel Print, 14 Foundry Lane       | Hartwell Notary, 3 Canal Street     | A    | 10:42      | 11:12      | none  |
+| H-2292 | Unassigned                  | Standard | Box      | Sorrel Dental Lab, 51 Mill Road     | Dr Vance Practice, 8 Station Square | B    | 10:40      | 12:10      | none  |
+| H-2293 | Unassigned                  | Standard | Cargo    | Oatfield Bakery, 2 Market Row       | Quay Canteen, 77 Harbour Road       | C    | 10:30      | 12:30      | none  |
+| H-2284 | Assigned                    | Standard | Envelope | Hartwell Notary, 3 Canal Street     | Court Registry, 1 Assize Street     | A    | 10:30      | 11:30      | Anouk |
+| H-2286 | Picked up                   | Express  | Box      | Sorrel Dental Lab, 51 Mill Road     | Pell Orthodontics, 19 Linden Avenue | B    | 10:10      | 10:55      | Kofi  |
+| H-2287 | Picked up, late             | Standard | Box      | Corbel Print, 14 Foundry Lane       | Tannery Arts Centre, 40 Weir Street | B    | 09:00      | 10:30      | Anouk |
+| H-2288 | Picked up                   | Standard | Cargo    | Oatfield Bakery, 2 Market Row       | Northgate School, 5 Northgate       | C    | 09:45      | 11:45      | Bram  |
+| H-2289 | Assigned                    | Standard | Box      | Fennel & Rye Florist, 9 Chapel Lane | Hartwell Notary, 3 Canal Street     | A    | 10:50      | 11:50      | Kofi  |
+| H-2279 | Delivered 10:18             | Standard | Box      | Corbel Print, 14 Foundry Lane       | Sorrel Dental Lab, 51 Mill Road     | B    | 09:10      | 10:40      | Ines  |
+| H-2281 | Delivered 10:31             | Express  | Box      | Oatfield Bakery, 2 Market Row       | Court Registry, 1 Assize Street     | A    | 10:05      | 10:35      | Lena  |
+| H-2283 | Delivered 09:57             | Standard | Box      | Fennel & Rye Florist, 9 Chapel Lane | Quay Canteen, 77 Harbour Road       | C    | 08:45      | 10:45      | Bram  |
+| H-2285 | Problem: nobody at drop-off | Standard | Envelope | Dr Vance Practice, 8 Station Square | Pell Orthodontics, 19 Linden Avenue | B    | 09:20      | 10:50      | Kofi  |
 
 From this screen the dispatcher can also reach the screen that enters a new delivery.
 

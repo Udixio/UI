@@ -2,7 +2,25 @@
 
 ## For the controller
 
-Placeholders: `{run}` is the run id `<brand>/<variant>/<screen>` (for example `brindille/v3/today`); `{brief}` is the full text of `briefs/<brand>.md`; `{screen}` is the screen id. Send everything below the line "PROMPT STARTS HERE", started from the repository root, after creating the run with `node scripts/new-run.mjs`. For a `v1` run (theme only), delete the whole "Your brand kit" section; for the other variants send it as it is. Never tell a subject that other variants or other runs exist.
+Placeholders: `{run}` is the run id `<brand>/<variant>/<screen>` (for example `brindille/v3/today`); `{brief}` is the full text of `briefs/<brand>.md`; `{screen}` is the screen id. Send everything below the line "PROMPT STARTS HERE", started from the repository root, after creating the run with `node scripts/new-run.mjs`. `{kit_section}` is one of the two snippets below, without its delimiter lines: the `v1` snippet for a `v1` run (theme only), the `kit` snippet for every other variant. Never tell a subject that other variants or other runs exist.
+
+Subjects build without a dev server or a browser on purpose: the experiment measures today's agent, which has no visual feedback step, and parallel subjects would clash on ports. Subjects are not told why.
+
+<!-- kit_section: v1 -->
+
+## Your brand
+
+Your project has no brand document. The brief and the theme are the brand: design the screen from them.
+
+<!-- /kit_section: v1 -->
+
+<!-- kit_section: kit -->
+
+## Your brand kit
+
+Your project has a brand kit. Before you design anything, read `DESIGN.md` at the root of your project, then only the files its index names for this screen or for what you are about to do. If it has no index, `DESIGN.md` is the whole kit. The kit is the product's approved brand: follow it. Where the kit and the brief disagree about how something looks or reads, the kit wins; the brief stays the source of the screen's job and data.
+
+<!-- /kit_section: kit -->
 
 PROMPT STARTS HERE
 
@@ -18,9 +36,7 @@ Your project is the directory `experiments/design-agent-step0/runs/{run}/` (path
 
 Build the screen whose section in the brief is headed "Screen: `{screen}`". The other two screens are there so you know the product; do not build them. Where your screen leads to another one, the link or button exists and goes nowhere.
 
-## Your brand kit
-
-Your project has a brand kit. Before you design anything, read `DESIGN.md` at the root of your project, then only the files its index names for this screen or for what you are about to do. If it has no index, `DESIGN.md` is the whole kit. The kit is the product's approved brand: follow it. Where the kit and the brief disagree about how something looks or reads, the kit wins; the brief stays the source of the screen's job and data.
+{kit_section}
 
 ## What you may read
 
@@ -38,7 +54,8 @@ Everything else in the repository is off limits: `packages/`, `apps/`, `docs/`, 
 - Build the screen in `src/`, rendered by `src/App.tsx`, with Udixio components and the theme's tokens.
 - When Udixio has no component for something the screen needs, build it yourself on the theme's tokens, and record a `component` gap.
 - Do not edit `theme.config.ts`. If the screen needs a value or an option the theme does not give, record a gap and do the best the current theme allows.
-- Content: show only what the brief supplies. Its sample data is the screen's data. Invent no metric, logo, testimonial, customer, person or name of a real company, and no figure the brief does not give. Where the screen needs a picture, a logo, a contact detail or any content the brief does not supply, show a visible placeholder whose label starts with `[placeholder]`.
+- Wording is yours to write: headlines, labels, button text, helper and empty-state messages, in the brand's voice: the tone of the brief, and whatever your project's own documents say about voice.
+- Data is not yours to invent. The brief's sample data is the screen's data: add no metric, figure, price, date, logo, testimonial, customer, person or name of a real company that the brief does not give, and make no factual claim about the product that the brief does not make. Where the screen needs a picture, a logo, a contact detail or any fact the brief does not supply, show a visible placeholder whose label starts with `[placeholder]`.
 - Motion: use only the motion Udixio's components have by themselves, and `@udixio/motion` with its tokens, as documented. Write no other animation or transition of your own, and add no animation library.
 - The screen must be complete and usable at 390 px wide (phone) and at 1440 px wide (desktop).
 

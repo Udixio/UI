@@ -4,6 +4,8 @@
 
 Placeholders: `{brand}` is the brand id; `{variant}` is `v2` or `v4`. Send everything below the line "PROMPT STARTS HERE", started from the repository root, and keep only the "Target" section of the variant being derived (delete the other one). The subject writes `brands/{brand}/kits/{variant}/DESIGN.md` and `brands/{brand}/notes/kit-{variant}.json`. Append the `gaps` of that notes file to `log/gaps.jsonl` afterwards.
 
+For the parity reviewer (Task 4 Step 4): in `v4`, a statement of which tokens a component takes, when the resolved theme or the v3 kit implies it, is not a new decision; a rule that v3 does not hold is. In `v2`, a decision listed in the closing comment is a permitted absence, not a contradiction.
+
 PROMPT STARTS HERE
 
 The brand `{brand}` has an approved brand kit, made of a root file and several task files. Your job is to rewrite it in a different file structure, as one file. The decisions stay exactly the same; only the structure changes.
@@ -42,7 +44,7 @@ Write `experiments/design-agent-step0/brands/{brand}/kits/v2/DESIGN.md`, and no 
 - The same front matter and the same `##` section order as the source root.
 - No `Index` section and no `@design/` reference: there is no other file. Fold in what matters most from the voice, assets and surface files, under the section where it belongs; what is specific to one screen goes under `Layout`, in a line that names the screen id.
 - When everything does not fit, keep the decisions that change the most screens and drop the rest. Drop a decision whole; never shorten it into a vaguer one.
-- End the file with one HTML comment that lists what was dropped, by location only, one item per line, as `<source file> > <heading or row>`. Do not restate the dropped rule in the comment: a reader of this file must not learn it.
+- End the file with one HTML comment that lists what was dropped, one item per line, each item being only the heading under which the decision stood in the source (for example `Shapes`, or the title of a screen's section). Name no file and no path, and do not restate the dropped rule: a reader of this file must learn neither what was dropped nor that other files exist.
 
 ## Target `v4`: one long file in the community style
 
@@ -51,7 +53,7 @@ Write `experiments/design-agent-step0/brands/{brand}/kits/v4/DESIGN.md`, and no 
 - Front matter: `name`, `description`, and the resolved tokens of the theme (colours, typography, shape, and spacing if the theme defines it), not only its inputs.
 - Every section of the standard, in this order, none omitted: `Overview`, `Colors`, `Typography`, `Layout`, `Elevation & Depth`, `Shapes`, `Motion`, `Voice & Content Strategy`, `Components`, `Do's and Don'ts`.
 - Full token tables copied from the resolved theme: every colour role with its light and its dark value, the whole type scale, the shape scale, and any other scale the theme resolves. Resolve the theme with `loader()` of `@udixio/theme`, from the install in `experiments/design-agent-step0/shared/node_modules`, applied to the brand's `theme.config.ts`; find how to call it in the documentation or in the package's published types. Copy the values the loader returns; never compute, round or guess one. If you cannot resolve the theme this way, record a gap and say in your reply what you did instead. Leave no script behind in the repository.
-- Per-component styling under `Components`: for each Udixio component a screen of this brand would use, which tokens it takes under this theme (colour roles, type role, shape) and which of the source kit's rules apply to it. This describes what the theme and the source kit already imply; it is not a place for new rules.
+- Per-component styling under `Components`: for each Udixio component a screen of this brand would use, which tokens it takes under this theme (colour roles, type role, shape) and which of the source kit's rules apply to it. State only token usage that the resolved theme or the source kit already implies: what the component takes by default under this theme, or what a source rule says about it. Write no rule the source kit does not hold; a component the source says nothing about gets its tokens and nothing else.
 - All the content of the voice, assets and surface files, folded in whole: voice under `Voice & Content Strategy`, assets where they belong, and each screen's composition under `Layout`, in a subsection that names the screen id.
 - No `Index` section and no `@design/` reference: there is no other file.
 - A section for which the source kit has no decision still appears, and holds only its token table or one line saying the brand sets no rule there.

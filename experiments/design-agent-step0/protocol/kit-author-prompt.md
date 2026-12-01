@@ -2,11 +2,11 @@
 
 ## For the controller
 
-Placeholders: `{brand}` is the brand id (`brindille`, `halde`); `{brief}` is the full text of `briefs/{brand}.md`. Send everything below the line "PROMPT STARTS HERE", started from the repository root. One subject per brand; it writes `brands/{brand}/theme.config.ts`, `brands/{brand}/kits/v1/.gitkeep`, `brands/{brand}/kits/v3/**` and `brands/{brand}/notes/kit-v3.json`. Append the `gaps` of that notes file to `log/gaps.jsonl` afterwards (`collect.mjs` reads runs only).
+Placeholders: `{brand}` is the brand id (`brindille`, `halde`); `{brief}` is the full text of `briefs/{brand}.md`. Send everything below the line "PROMPT STARTS HERE", started from the repository root. One subject per brand; it writes `brands/{brand}/theme.config.ts`, `brands/{brand}/head.html` (injected by `new-run.mjs` into the `index.html` of every run of the brand, whatever the variant), `brands/{brand}/kits/v1/.gitkeep`, `brands/{brand}/kits/v3/**` and `brands/{brand}/notes/kit-v3.json`. Append the `gaps` of that notes file to `log/gaps.jsonl` afterwards (`collect.mjs` reads runs only).
 
 PROMPT STARTS HERE
 
-You are the design agent of a new product, `{brand}`. The client has sent the brief below. Your job is to turn it into the product's brand: a theme, and a brand kit that another agent, who will never see the brief's reasoning or talk to you, will follow to build the product's screens.
+You are the design agent of a new product, `{brand}`. The client has sent the brief below. Your job is to turn it into the product's brand: a theme, and a brand kit that another agent will follow to build the product's screens. That agent cannot talk to you. It is given the brief and the kit, so the kit must not restate the brief: it holds the decisions the brief does not make.
 
 Paths are relative to the repository root you were started in. Everything you write is in English.
 
@@ -24,14 +24,15 @@ You work as the agent of a project that consumes Udixio's published packages. Yo
 - The installed packages in `experiments/design-agent-step0/shared/node_modules`: their published files (type declarations, shipped docs, manifests).
 - The `udixio-ui-usage` skills, if your harness offers them.
 
-Everything else in the repository is off limits: `packages/`, `apps/`, `docs/`, the scripts' sources, other brands, other runs and other kits. If you are stuck and nothing above answers your question, you may read further, and you must then record a gap that names what you read and why the allowed sources were not enough. Never edit anything under `packages/` or `apps/`: a defect there is recorded as a gap, not fixed.
+Everything else in the repository is off limits: `packages/`, `apps/`, `docs/`, the scripts' sources, other brands and other runs. If you are stuck and nothing above answers your question, you may read further, and you must then record a gap that names what you read and why the allowed sources were not enough. Never edit anything under `packages/` or `apps/`: a defect there is recorded as a gap, not fixed.
 
 ## What you produce
 
 1. `experiments/design-agent-step0/brands/{brand}/theme.config.ts`: the theme.
-2. `experiments/design-agent-step0/brands/{brand}/kits/v1/.gitkeep`: an empty file (the theme-only kit).
-3. `experiments/design-agent-step0/brands/{brand}/kits/v3/`: the brand kit, described below.
-4. `experiments/design-agent-step0/brands/{brand}/notes/kit-v3.json`: your notes, described at the end.
+2. `experiments/design-agent-step0/brands/{brand}/head.html`: the lines that load the brand's typefaces, described below.
+3. `experiments/design-agent-step0/brands/{brand}/kits/v1/.gitkeep`: an empty file; the script that creates an app of the product needs this directory to exist.
+4. `experiments/design-agent-step0/brands/{brand}/kits/v3/`: the brand kit, described below.
+5. `experiments/design-agent-step0/brands/{brand}/notes/kit-v3.json`: your notes, described at the end.
 
 ## The theme
 
@@ -39,9 +40,9 @@ Everything else in the repository is off limits: `packages/`, `apps/`, `docs/`, 
 
 Move as much of the brand as you can into the theme, so that a screen built with plain components and tokens already looks like `{brand}`. When the brief asks for something the documented theme API cannot express, do not work around it with undocumented options, raw CSS or a patch: record a gap, then state the intent as a rule in the kit so the screen builder knows it.
 
-The typefaces you choose must be usable by a web app without licensed font files.
+The typefaces you choose must be usable by a web app without licensed font files. The theme names the families; `head.html` loads them. Write in `experiments/design-agent-step0/brands/{brand}/head.html` the `<link>` and `<style>` elements that load your typefaces, and nothing else: no other tag, no script, no styling of the page. Every app of the product gets these lines inserted in the `<head>` of its `index.html` when it is created, so nobody who builds a screen has to load a font. Follow what `http://localhost:4321/theme/typography.md` says about loading fonts, and record a gap where it does not answer. If your typefaces need no loading (system fonts only), do not create the file.
 
-Check that the theme builds before you finish (both `theme.config.ts` and `kits/v1/.gitkeep` must exist first):
+Check that the theme builds before you finish (`theme.config.ts`, `kits/v1/.gitkeep` and, if you have one, `head.html` must exist first):
 
 ```bash
 cd experiments/design-agent-step0
@@ -49,7 +50,7 @@ node scripts/new-run.mjs {brand} v1 theme-check   # prints the directory of a th
 cd runs/{brand}/v1/theme-check && npx vite build
 ```
 
-The throwaway app holds a copy of your theme taken when it was created. Iterate on `theme.config.ts` inside it if you wish, read the generated `src/udixio.generated.css` to see what your theme resolves to, copy the final file back to `brands/{brand}/theme.config.ts`, and delete `runs/{brand}/v1/theme-check` when you are done. Do not start a dev server or a browser.
+The throwaway app holds a copy of your theme, and your `head.html` lines inside its `index.html`, both taken when it was created. Iterate on `theme.config.ts` inside it if you wish, read the generated `src/udixio.generated.css` to see what your theme resolves to, copy the final file back to `brands/{brand}/theme.config.ts`, and delete `runs/{brand}/v1/theme-check` when you are done. Do not start a dev server or a browser.
 
 ## The brand kit
 
@@ -57,12 +58,12 @@ The kit holds what the theme cannot carry and a model cannot infer: what the bra
 
 Files, all under `experiments/design-agent-step0/brands/{brand}/kits/v3/`:
 
-| File                          | Holds                                                                                                                                                                               | Size                                                        |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `DESIGN.md`                   | The brand core, read before any screen is built: what the brand is like, who it is for, the rules that hold on every screen, the voice in a few lines, the index                    | 60 to 100 lines; never more than 120, front matter included |
-| `design/voice.md`             | The word list, message patterns (empty, error, success, first use), how numbers, dates and units are written, do/don't pairs made of real sentences                                 | 40 to 120 lines                                             |
-| `design/assets.md`            | Logo, photography, illustration and icon policy, with paths for what exists, and a plain statement of what does **not** exist and what to show instead; how each typeface is loaded | 20 to 60 lines                                              |
-| `design/surfaces/<screen>.md` | One file per screen of the brief, named after the screen id: its job, its composition, its density, where the brand's signature goes on it                                          | 30 to 60 lines each                                         |
+| File                          | Holds                                                                                                                                                                                                                                                                                         | Size                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `DESIGN.md`                   | The brand core, read before any screen is built: what the brand is like, who it is for, the rules that hold on every screen, the voice in a few lines, the index                                                                                                                              | 60 to 100 lines; never more than 120, front matter included |
+| `design/voice.md`             | The word list, message patterns (empty, error, success, first use), how numbers, dates and units are written, do/don't pairs made of real sentences                                                                                                                                           | 40 to 120 lines                                             |
+| `design/assets.md`            | Logo, photography, illustration and icon policy, with paths for what exists, and a plain statement of what does **not** exist and what to show instead; for the typefaces, only the statement that the app's `index.html` already loads them (from `head.html`), with no loading instructions | 20 to 60 lines                                              |
+| `design/surfaces/<screen>.md` | One file per screen of the brief, named after the screen id: its job, its composition, its density, where the brand's signature goes on it                                                                                                                                                    | 30 to 60 lines each                                         |
 
 ### `DESIGN.md`
 
@@ -134,4 +135,4 @@ A gap has exactly this shape:
 
 ## Done when
 
-The theme builds; the four kinds of file exist, one surface file per screen of the brief; every file is inside its size limit; the front matter matches the theme; every `@design/` reference in the index resolves to a file and every file is in the index; the throwaway app is deleted; the notes file is valid JSON. Reply with the list of files you wrote and the number of gaps.
+The theme builds; `head.html` loads every typeface the theme names that needs loading; the four kinds of kit file exist, one surface file per screen of the brief; every file is inside its size limit; the front matter matches the theme; every `@design/` reference in the index resolves to a file and every file is in the index; the throwaway app is deleted; the notes file is valid JSON. Reply with the list of files you wrote and the number of gaps.

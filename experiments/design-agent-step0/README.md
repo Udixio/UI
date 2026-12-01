@@ -8,7 +8,7 @@ An isolated experiment that measures how well an AI agent can brand and build sc
 - `scripts/pack.mjs`: builds the six workspace packages through Nx and packs them into `tarballs/`.
 - `shared/`: the one install every run links to, from the tarballs (`overrides` pin every `@udixio/*` to its tarball).
 - `scripts/verify-install.mjs`: checks that every `@udixio/*` in the shared install comes from a local tarball.
-- `scripts/new-run.mjs`: creates `runs/<brand>/<variant>/<screen>/` from `template/`, the brand's `theme.config.ts` and one kit variant.
+- `scripts/new-run.mjs`: creates `runs/<brand>/<variant>/<screen>/` from `template/`, the brand's `theme.config.ts`, the brand's `head.html` when it has one (font-loading lines inserted in the run's `index.html`, for every variant) and one kit variant.
 - `scripts/check-run.mjs`: the deterministic checks of a run, one rule per id of spec §6.4; writes `check.json` in the run and counts the findings per rule. Its fixtures are in `scripts/fixtures/check/`.
 - `briefs/<brand>.md`: the client brief of each brand, with its three screens and their sample data.
 - `protocol/`: the prompt templates sent to the subject agents (`kit-author-prompt.md`, `kit-derive-prompt.md`, `builder-prompt.md`); each opens with the controller's instructions for filling it.

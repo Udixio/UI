@@ -1,12 +1,15 @@
-// Creates one run: a copy of the consumer template with a brand's theme config and
-// one kit variant's files, its node_modules linked to the shared install.
+// Creates one run: a copy of the consumer template with a brand's theme config, the
+// brand's head lines (font loading) in its index.html and one kit variant's files,
+// its node_modules linked to the shared install.
 import {
   copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
+  readFileSync,
   statSync,
   symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,6 +22,32 @@ const PLACEHOLDER = '.gitkeep';
 
 // Brands, variants and screens become path segments, so they must be plain names.
 const SEGMENT = /^[A-Za-z0-9][\w.-]*$/;
+
+// A brand's optional file of <link> and <style> lines, shared by all its variants.
+const BRAND_HEAD = 'head.html';
+const HEAD_END = '</head>';
+
+// Inserts the brand's head lines at the end of the run's <head>, indented like its
+// other children.
+function injectHead(indexPath, headPath) {
+  const html = readFileSync(indexPath, 'utf8');
+  const at = html.indexOf(HEAD_END);
+  if (at === -1)
+    throw new Error(`no ${HEAD_END} in ${indexPath} to receive ${headPath}`);
+  // Text before </head> on its line: its indentation, unless the head is on one line.
+  const before = html.slice(html.lastIndexOf('\n', at) + 1, at);
+  const closingIndent = before.trim() === '' ? before : '';
+  const lines = readFileSync(headPath, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => `${closingIndent}  ${line}\n`)
+    .join('');
+  const lineStart = at - closingIndent.length;
+  writeFileSync(
+    indexPath,
+    html.slice(0, lineStart) + lines + html.slice(lineStart),
+  );
+}
 
 function assertSegment(label, value) {
   if (!SEGMENT.test(value))
@@ -68,6 +97,8 @@ export function createRun({ brand, variant, screen, root = EXPERIMENT_ROOT }) {
     join(brandDir, 'theme.config.ts'),
     join(runDir, 'theme.config.ts'),
   );
+  const brandHead = join(brandDir, BRAND_HEAD);
+  if (existsSync(brandHead)) injectHead(join(runDir, 'index.html'), brandHead);
   cpSync(kitDir, runDir, {
     recursive: true,
     filter: (source) => basename(source) !== PLACEHOLDER,
