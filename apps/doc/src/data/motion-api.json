@@ -154,6 +154,7 @@
         "presencePhaseOf",
         "PresenceRuntime",
         "PresenceTaker",
+        "press",
         "PressOptions",
         "PressStart",
         "readKeyframes",
@@ -504,9 +505,6 @@
         "MAX_SAMPLED_SCALE",
         "MIN_SAMPLED_SCALE",
         "MIN_SAMPLES",
-        "press",
-        "PressOptions",
-        "PressStart",
         "pressTrigger",
         "readSpringValue",
         "SAMPLES_PER_SECOND",
@@ -7455,7 +7453,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the states entry, once: `press()`, and the triggers `hover` and `press` that bind with the engine, so it loads after\nthe engine. A failed load rejects, and a later call tries again.",
+      "description": "Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held states, so it\nloads after the engine. A failed load rejects, and a later call tries again.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -10971,24 +10969,50 @@
       "id": "api-press",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/presets",
-        "@udixio/motion/states"
+        "@udixio/motion",
+        "@udixio/motion/presets"
       ],
       "name": "press",
-      "source": "packages/motion/src/presets.ts",
-      "kind": "constant",
+      "source": "packages/motion/src/press.ts",
+      "kind": "function",
       "signatures": [
-        "const press: MotionRef<'press', LegacySpec>"
+        "press(element: MotionElement, onStart: PressStart, options?: PressOptions): () => void"
       ],
-      "type": "MotionRef<'press', LegacySpec>",
-      "description": "Pressed feedback: dips to 96% and returns.",
+      "params": [
+        {
+          "name": "element",
+          "type": "MotionElement",
+          "optional": false,
+          "default": null,
+          "description": "The element that is pressed."
+        },
+        {
+          "name": "onStart",
+          "type": "PressStart",
+          "optional": false,
+          "default": null,
+          "description": "Called at the start of each press."
+        },
+        {
+          "name": "options",
+          "type": "PressOptions",
+          "optional": true,
+          "default": "{}",
+          "description": "Whether the keyboard starts a press."
+        }
+      ],
+      "returns": {
+        "type": "() => void",
+        "description": "The function that detaches the element."
+      },
+      "description": "Starts a press on an element: a primary pointer down on it, or, unless `keyboard` is false, Enter or Space pressed while it has\nfocus. `onStart` receives the starting event and may return a callback that runs when the press ends (the pointer is released or\ncancelled, or the key is released or the element loses focus). A press does not start while one is active on the element. Returns\nthe function that detaches the element: a press in progress is then dropped without its callback.",
       "tags": {},
       "examples": [],
       "variants": [
         {
-          "entry": "@udixio/motion/states",
-          "source": "packages/motion/src/press.ts",
-          "description": "Starts a press on an element: a primary pointer down on it, or, unless `keyboard` is false, Enter or Space pressed while it has\nfocus. `onStart` receives the starting event and may return a callback that runs when the press ends (the pointer is released or\ncancelled, or the key is released or the element loses focus). A press does not start while one is active on the element. Returns\nthe function that detaches the element: a press in progress is then dropped without its callback."
+          "entry": "@udixio/motion/presets",
+          "source": "packages/motion/src/presets.ts",
+          "description": "Pressed feedback: dips to 96% and returns."
         }
       ],
       "group": "define",
@@ -10999,8 +11023,7 @@
       "id": "api-PressOptions",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/states"
+        "@udixio/motion"
       ],
       "name": "PressOptions",
       "source": "packages/motion/src/press.ts",
@@ -11029,8 +11052,7 @@
       "id": "api-PressStart",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/states"
+        "@udixio/motion"
       ],
       "name": "PressStart",
       "source": "packages/motion/src/press.ts",
