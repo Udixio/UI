@@ -305,9 +305,8 @@ function unregister(target: Element, binding: MotionBinding): void {
  * (`reserveMotion`), and an element whose box is marked `data-motion-box="none"`, a component with no box to give (its
  * surface is in a portal or the top layer), which is animated by its own `motion` prop.
  *
- * Development reports a motion left out once per element and reason. The reasons are these two, a second name of a kind in
- * a list, a name given under a key of another kind, and a legacy motion whose kind a trigger takes. Several motions left out
- * of one element for the same reason make one report, which names the first; a motion left out for another reason makes its own.
+ * Development reports a motion left out once per element and reason: several motions left out of one element for the same reason make
+ * one report, which names the first; a motion left out for another reason makes its own.
  * @param host - The element to animate: an HTML or SVG element, or an element declared with no box, whose box is animated.
  * @param source - A defined name, a definition from `defineMotion`, or a raw spec.
  * @param options - The initial presence, the settling, the shared key, the pause and the focus target.

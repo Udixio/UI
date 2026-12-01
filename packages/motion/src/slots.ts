@@ -20,12 +20,13 @@ export function nameOf(binding: MotionBinding): string | undefined {
 }
 
 /**
- * Report in development, once per element, a motion left out because the element already has one of its kind: `connectMotion`
+ * Report in development, once per element and reason, a motion left out because the element already has one of its kind: `connectMotion`
  * and `motionsWhenDefined` keep the first listed name of each kind.
  */
 export function reportSameKind(target: Element, ignored: string, kept: string, kind: MotionKind): void {
   reportIgnored(
     target,
+    'second-name-of-kind',
     `"${ignored}" ignored on an element that already has a ${kind} motion ("${kept}"): an element carries one motion of each kind, the first listed.`,
   );
 }

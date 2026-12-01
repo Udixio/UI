@@ -1014,8 +1014,8 @@ no `display: contents` while it is absent):
 An element carries one motion of each kind, and a component that animates its own element holds that kind there, through the
 same slot: `reserveMotion(element, kinds, owner)` (from `@udixio/motion` or `@udixio/motion/animate`). A motion of a reserved
 kind bound on the element, or on a host declared with no box whose box it is, is ignored: `motion()` returns an inert binding,
-the adapters and `data-motion` bind nothing, and development names the owner once per element (`"pop" ignored: Snackbar
-already holds a presence on this element`). A motion of that kind bound before the reservation is destroyed, with the same
+the adapters and `data-motion` bind nothing, and development names the owner once per element and reason (the motions left out for
+one reason make one line: `"pop" ignored: Snackbar already holds a presence on this element`). A motion of that kind bound before the reservation is destroyed, with the same
 report. `getMotion`, `getMotions` and `inspect` show the slot: a binding whose `owner` is the component and whose `verb` is
 null (`state: 'reserved'` in `inspect`). Its calls do nothing, and neither its `destroy()` nor `revert()` frees it: only the
 release that `reserveMotion` returns does.
