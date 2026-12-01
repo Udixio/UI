@@ -455,9 +455,8 @@ function legacyIssues(spec: unknown): string[] {
   return result.valid ? [] : result.errors.map(({ path, code }) => `${path}: ${code}`);
 }
 
-/** Throws a `TypeError` that lists the issues of a spec, in development; a production build trusts the definition. */
+/** Throws a `TypeError` that lists the issues of a spec, in every build: development adds reports, never the refusal. */
 export function checkSpec(spec: unknown): void {
-  if (!__MOTION_CHECKS__) return;
   const issues = isVerblessInput(spec) ? [...validateVerblessSpec(spec)] : legacyIssues(spec);
   if (issues.length > 0) throw new TypeError(`Invalid motion spec: ${issues.join('; ')}`);
 }
@@ -465,9 +464,7 @@ export function checkSpec(spec: unknown): void {
 /**
  * Validate a spec and return its canonical frozen copy, shared by every structurally equal spec; throws `TypeError`.
  * A spec with a verb goes through the manifest's validator, one without a verb through `validateVerblessSpec`.
- * The check runs in development only: a production build trusts the definition.
- * The development test is the build flag `__MOTION_CHECKS__`: the default build reads `process` only where it exists, so a
- * plain page (no bundler, no `process`) runs the production path, and the `development` build sets the flag on.
+ * The check runs in every build: a production build refuses what development refuses.
  * @param spec - The spec, as written.
  * @returns The canonical copy.
  */
@@ -485,8 +482,7 @@ export function validateMotionSpec(spec: unknown): Readonly<MotionSpec> {
 
 /**
  * Define a named motion. Re-defining a name with an identical spec returns the
- * existing reference; a different spec throws. The spec is validated in development only:
- * a production build trusts the definition.
+ * existing reference; a different spec throws. The spec is validated in every build: an invalid one throws and registers nothing.
  * @param name - A kebab-case name, unique on the page.
  * @param spec - The verb, the keyframes and the options of the motion.
  * @returns The reference of the definition, to pass to `motion()` or an adapter.

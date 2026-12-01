@@ -12,7 +12,7 @@ import MotionPage from '@/components/MotionPage.astro';
   <h2>Definitions and sequences</h2>
   <ul>
     <li>If you need the values of a preset to be final, define your own motion: the presets are not calibrated yet.</li>
-    <li>If you rely on a definition or a sequence being checked, check it in development: the validator runs in development only.</li>
+    <li>If you rely on a sequence being checked, check it in development: the sequence's own check runs in development only.</li>
     <li>If a cascade of a sequence step runs past <code>--udx-motion-stagger-max</code> (400 ms by default), its later delays are capped there. Give the late elements an <code>at</code> delay, which is not capped.</li>
     <li>If a child belongs to a nested sequence, the outer sequence does not count it as one of its steps: time that child in the nested sequence.</li>
   </ul>

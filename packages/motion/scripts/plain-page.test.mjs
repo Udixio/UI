@@ -23,9 +23,14 @@ const page = `<!doctype html>
   },
 })}</script>
 <script type="module">
-  import { connectMotion } from '@udixio/motion';
+  import { connectMotion, defineMotion } from '@udixio/motion';
   import '@udixio/motion/presets';
   import '@udixio/motion/layout';
+  try {
+    defineMotion('plain-page-refused', { keyframes: [] });
+  } catch (error) {
+    window.refusal = error.message;
+  }
   connectMotion();
   window.connected = true;
   const card = document.createElement('p');
@@ -77,6 +82,11 @@ for (const name of browsers) {
       await tab.waitForFunction(() => window.connected === true, null, { timeout: 15_000 }).catch(() => {});
       assert.deepEqual(errors, [], 'no page error while the package loads and connects');
       assert.equal(await tab.evaluate(() => window.connected === true), true, 'connectMotion ran');
+      assert.match(
+        String(await tab.evaluate(() => window.refusal ?? null)),
+        /^Invalid motion spec: /,
+        'a plain page refuses an invalid definition',
+      );
       await tab.waitForFunction(() => document.getElementById('card')?.getAnimations().length > 0, null, { timeout: 15_000 });
       assert.deepEqual(errors, [], 'no page error while the inserted element animates');
     } finally {

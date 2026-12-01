@@ -186,6 +186,30 @@ test('built ESM and CommonJS package entries resolve curves without browser glob
 });
 
 
+test('the built package refuses an invalid definition when NODE_ENV is production, from ESM and CommonJS', async () => {
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    const esm = await import('@udixio/motion');
+    const cjs = createRequire(import.meta.url)('@udixio/motion');
+    for (const [entry, name] of [
+      [esm, 'refused-esm'],
+      [cjs, 'refused-cjs'],
+    ]) {
+      assert.throws(
+        () => entry.defineMotion(name, { keyframes: [] }),
+        (error) =>
+          error instanceof TypeError &&
+          error.message === 'Invalid motion spec: /spec/keyframes: empty',
+      );
+      assert.equal(entry.resolveMotion(name), undefined);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
+  }
+});
+
 test('built CSS is the static document stylesheet and the package loads without a DOM', async () => {
   assert.equal(await readFile(new URL('dist/motion.css', root), 'utf8'), await readFile(new URL('public/motion.css', root), 'utf8'));
   for (const name of ['motion-curves.generated.css', 'motion-springs.generated.css']) assert.equal(await readFile(new URL(`dist/${name}`, root), 'utf8'), await readFile(new URL(`public/${name}`, root), 'utf8'));

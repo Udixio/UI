@@ -94,7 +94,7 @@ function isMotionRef(
 
 /**
  * Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a
- * spec of either shape. An inline spec is validated and frozen in development, and kept nowhere. A spec with a verb gives
+ * spec of either shape. An inline spec is validated and frozen in every build, and kept nowhere. A spec with a verb gives
  * its keyframes, its timing and its reduced form only, and is unread when its verb is `disappear`. A motion left with
  * nothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.
  * @param source - The motion to read.

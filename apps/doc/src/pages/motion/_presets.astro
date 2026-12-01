@@ -71,7 +71,7 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
     </Choice>
     <Choice when="Prefer it when" title="defineMotion()" href="#define-a-motion-of-your-own" link="Define a motion of your own">
       <Fragment slot="when">none of the thirteen fits: you need other <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>, another timing, or a <DocLink href={glossaryHref('verb')}>verb</DocLink> of your own.</Fragment>
-      <Fragment slot="because">you name the motion yourself, and development checks its spec when you define it.</Fragment>
+      <Fragment slot="because">you name the motion yourself, and the validator checks its spec when you define it, in every build.</Fragment>
     </Choice>
     <Choice when="Prefer it when" code={false} title="Presence" href="/motion/presence" link="Presence">
       <Fragment slot="when">an element enters the page and leaves it: a toast, a dialog, a panel, a message.</Fragment>
@@ -175,7 +175,7 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
       <ul>
         <li>If you name a preset without importing <code>@udixio/motion/presets</code>, nothing plays: import it, or define the name yourself.</li>
         <li>If you need a variant of a preset, define a new name for it: a name that is already defined with a different spec throws.</li>
-        <li>If a definition is invalid, development reports it when you define it. A production build trusts the definition, so check the page in development first.</li>
+        <li>If a definition is invalid, defining it throws in every build, with the path of each issue.</li>
       </ul>
     </Fact>
   </GoodToKnow>

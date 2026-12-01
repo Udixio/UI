@@ -335,10 +335,10 @@ import MotionUsage from '@/components/motion/MotionUsage.astro';
 
   <h2 id="development-checks">The development checks are missing in your bundler's dev build</h2>
   <p>
-    <strong>Cause.</strong> The package has two builds. The default build runs the development checks (the validation of the
-    specs, and the warnings) only where <code>process.env.NODE_ENV</code> is not <code>production</code>; a browser has no
-    <code>process</code>, so there they are off, as in production. The development build always runs them, and the
-    <code>development</code> export condition selects it. Vite's dev server, webpack in development mode and
+    <strong>Cause.</strong> The package has two builds. The default build runs the development checks (the warnings) only where
+    <code>process.env.NODE_ENV</code> is not <code>production</code>; a browser has no <code>process</code>, so there they
+    are off, as in production. The validation of a spec is not one of them: an invalid spec throws in every build. The development build
+    always runs them, and the <code>development</code> export condition selects it. Vite's dev server, webpack in development mode and
     <code>node --conditions=development</code> use that condition; a bundler that is not set up for it loads the default build.
   </p>
   <p>

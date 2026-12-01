@@ -144,20 +144,40 @@ describe('validateMotionSpec', () => {
     ).toThrow('/spec/keyframes/0: conflict');
   });
 
-  it('does not validate in production and returns the frozen canonical copy', () => {
+  it('refuses an invalid spec in production as in development, and returns the frozen canonical copy when valid', () => {
     const valid = { verb: 'appear' as const, keyframes: [{ opacity: 1 }] };
     const canonical = validateMotionSpec(valid);
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {
-      const invalid = validateMotionSpec({
-        verb: 'appear',
-        keyframes: [{ opacity: 1, notAField: 2 }],
-      });
-      expect(Object.isFrozen(invalid)).toBe(true);
-      expect(Object.isFrozen(invalid.keyframes)).toBe(true);
-      expect(invalid.keyframes).toEqual([{ opacity: 1 }]);
+      expect(() =>
+        validateMotionSpec({
+          verb: 'appear',
+          keyframes: [{ opacity: 1, notAField: 2 }],
+        }),
+      ).toThrow(TypeError);
+      expect(() => validateMotionSpec({ keyframes: [] })).toThrow(
+        '/spec/keyframes: empty',
+      );
       expect(validateMotionSpec(valid)).toBe(canonical);
+      expect(Object.isFrozen(canonical)).toBe(true);
+      expect(Object.isFrozen(canonical.keyframes)).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  });
+
+  it('defineMotion registers nothing when its spec is refused in production', () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const before = definedMotions();
+      expect(() =>
+        defineMotion('refused-in-production', { keyframes: [] }),
+      ).toThrow('/spec/keyframes: empty');
+      expect(definedMotions()).toEqual(before);
+      expect(resolveMotion('refused-in-production')).toBeUndefined();
     } finally {
       if (previous === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = previous;

@@ -78,7 +78,7 @@ Each API takes the forms its nature allows, not the forms of its family:
 - Everything else takes both: the presence, emphasis, reveal and layout motions, `animateStyle`, `morph`, and the steps of a
   sequence.
 
-A form an API does not take is refused by the validator (`unsupported`) in development. `--udx-motion-scale` multiplies a
+A form an API does not take is refused by the validator (`unsupported`) in every build. `--udx-motion-scale` multiplies a
 duration in milliseconds as it multiplies a token's. The CSS easing is not parsed: the browser judges it when the motion plays, and an
 easing it refuses plays no motion (the element takes its end state, a loop stays at rest), with an error in development. `motion-manifest.json` states the same
 grammar under `timing`, and the forms of each API under `timing.accepts`; `timingIssues(timing, forms)` from
@@ -861,9 +861,9 @@ package), and map the specifiers of the entries you import in an import map:
 - The other files of `dist/` are imported by the entries, relative to their own URL: they need no mapping.
 - anime.js is needed only by the entries that animate with it (`svg`, `providers/animejs`); map `animejs`
   (and `animejs/svg`, at `dist/modules/svg/index.js`) when you import them.
-- A page has no `process`, so the development checks (the spec validation, and the warnings of the build-time
-  checks) are off there, as in a production build. A development build of a bundler keeps them on, see
-  [Development](#development). `connectMotion({ development: true })` still reports the runtime messages.
+- A page has no `process`, so the development checks (the reports, and the warnings of the build-time checks) are off
+  there, as in a production build. The spec validation is not one of them: a definition is refused on a page too. A
+  development build of a bundler keeps them on, see [Development](#development). `connectMotion({ development: true })` still reports the runtime messages.
 
 ### Frameworks
 

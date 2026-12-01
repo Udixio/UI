@@ -4881,7 +4881,7 @@
         "type": "MotionRef<N>",
         "description": ""
       },
-      "description": "Define a named motion. Re-defining a name with an identical spec returns the\nexisting reference; a different spec throws. The spec is validated in development only:\na production build trusts the definition.",
+      "description": "Define a named motion. Re-defining a name with an identical spec returns the\nexisting reference; a different spec throws. The spec is validated in every build: an invalid one throws and registers nothing.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -11821,7 +11821,7 @@
         "type": "MotionReading | UnreadMotion | undefined",
         "description": "The reading, the unread motion, or undefined for a name that is not defined yet."
       },
-      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. An inline spec is validated and frozen in development, and kept nowhere. A spec with a verb gives\nits keyframes, its timing and its reduced form only, and is unread when its verb is `disappear`. A motion left with\nnothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.",
+      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. An inline spec is validated and frozen in every build, and kept nowhere. A spec with a verb gives\nits keyframes, its timing and its reduced form only, and is unread when its verb is `disappear`. A motion left with\nnothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -17263,7 +17263,7 @@
         "type": "Readonly<MotionSpec>",
         "description": ""
       },
-      "description": "Validate a spec and return its canonical frozen copy, shared by every structurally equal spec; throws `TypeError`.\nA spec with a verb goes through the manifest's validator, one without a verb through `validateVerblessSpec`.\nThe check runs in development only: a production build trusts the definition.\nThe development test is the build flag `__MOTION_CHECKS__`: the default build reads `process` only where it exists, so a\nplain page (no bundler, no `process`) runs the production path, and the `development` build sets the flag on.",
+      "description": "Validate a spec and return its canonical frozen copy, shared by every structurally equal spec; throws `TypeError`.\nA spec with a verb goes through the manifest's validator, one without a verb through `validateVerblessSpec`.\nThe check runs in every build: a production build refuses what development refuses.",
       "tags": {},
       "examples": [],
       "group": "define",
