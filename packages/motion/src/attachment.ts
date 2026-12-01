@@ -915,7 +915,12 @@ function readingOf(
 /** The name a motion source is defined under, or undefined for a spec given inline. */
 function nameOf(source: MotionSource): string | undefined {
   if (typeof source === 'string') return source;
-  return 'name' in source && 'spec' in source ? source.name : undefined;
+  return typeof source === 'object' &&
+    source !== null &&
+    'name' in source &&
+    'spec' in source
+    ? source.name
+    : undefined;
 }
 
 /**

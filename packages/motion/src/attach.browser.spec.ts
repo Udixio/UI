@@ -869,6 +869,22 @@ describe('attach: update, names and the reserved words', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it('a null trigger value binds nothing and never throws', () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, {
+        hover: null,
+        press: null,
+        presence: null,
+        scroll: null,
+        triggers: { 'attach-ping': null },
+      } as never),
+    );
+    for (const name of ['hover', 'press', 'presence', 'scroll', 'attach-ping'])
+      expect(attachment.binding(name)).toBeUndefined();
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
   it('an invalid inline spec given to presence is released as a motion with nothing to play is', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const invalid = element();

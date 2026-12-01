@@ -131,6 +131,18 @@ describe('Motion with triggers', () => {
     warn.mockRestore();
   });
 
+  it('a null trigger value leaves the tree mounted and binds nothing, across two renders', async () => {
+    const { container, rerender } = render(
+      <Motion as="div" data-testid="card" hover={null as never} />,
+    );
+    await act(async () => {});
+    rerender(<Motion as="div" data-testid="card" hover={null as never} />);
+    await act(async () => {});
+    const card = byId(container, 'card');
+    expect(card.isConnected).toBe(true);
+    expect(getBinding(card, 'hover')).toBeUndefined();
+  });
+
   it('onMotionEnd is a listener on the rendered element', () => {
     const onMotionEnd = vi.fn();
     const { container } = render(

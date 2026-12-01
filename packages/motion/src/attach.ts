@@ -513,14 +513,16 @@ export function markupKinds(
 function entryOf(
   presence: NonNullable<Triggers['presence']>,
 ): MotionSource | undefined {
-  return typeof presence === 'object' && 'enter' in presence
+  return typeof presence === 'object' &&
+    presence !== null &&
+    'enter' in presence
     ? presence.enter
     : (presence as MotionSource);
 }
 
 /** The source of a scroll's motion: the scroll itself, or its `motion` in the object form. */
 function motionOf(scroll: NonNullable<Triggers['scroll']>): MotionSource {
-  return typeof scroll === 'object' && 'motion' in scroll
+  return typeof scroll === 'object' && scroll !== null && 'motion' in scroll
     ? scroll.motion
     : (scroll as MotionSource);
 }
@@ -528,7 +530,7 @@ function motionOf(scroll: NonNullable<Triggers['scroll']>): MotionSource {
 /** The name of a motion source, when it has one: a defined name or a definition. An inline spec has none. */
 function motionNameOf(source: MotionSource | undefined): string | undefined {
   if (typeof source === 'string') return source;
-  return source !== undefined && 'name' in source
+  return typeof source === 'object' && source !== null && 'name' in source
     ? (source as MotionRef).name
     : undefined;
 }
