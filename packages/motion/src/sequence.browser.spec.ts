@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { MotionHandle } from './contract.js';
+import { endOf } from './compose.js';
 import { connectMotion } from './connect.js';
 import { defineSequence, getSequence, sequence, type SequenceBinding } from './sequence.js';
 
@@ -26,6 +27,21 @@ const revealHero = defineSequence('seq-reveal', {
     title: { keyframes: [{ opacity: 0, y: 24 }, { opacity: 1, y: 0 }] },
     subtitle: { keyframes: [{ opacity: 0 }, { opacity: 1 }], at: '+=normal' },
     actions: { keyframes: [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], stagger: 'tight' },
+  },
+});
+
+/** A step placed by a token: the subtitle starts one `+=loose` step (100 ms) after the title, and the title lasts 300 ms. */
+const offsetSteps = defineSequence('seq-scale-offset', {
+  steps: {
+    title: {
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+      timing: { duration: 300, easing: 'linear' },
+    },
+    subtitle: {
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+      timing: { duration: 300, easing: 'linear' },
+      at: '+=loose',
+    },
   },
 });
 
@@ -363,4 +379,22 @@ it.each<[number, number]>([
   root.style.setProperty('--udx-motion-scale', String(scale));
   bindTo(root, hero);
   expect(delayOf(subtitle)).toBeCloseTo(expected, 0);
+});
+
+it('a step at an offset of 100 ms, at a motion scale of 2, starts at 200 ms once, and the sequence ends with its last step', () => {
+  const root = document.createElement('section');
+  root.dataset.motion = 'seq-scale-offset';
+  const title = step('title', 120);
+  const subtitle = step('subtitle', 120);
+  root.append(title, subtitle);
+  page.append(root);
+  root.style.setProperty('--udx-motion-scale', '2');
+  const binding = bindTo(root, offsetSteps);
+  expect(delayOf(title)).toBe(0);
+  expect(delayOf(subtitle)).toBeCloseTo(200, 0);
+  expect(durationOf(subtitle)).toBeCloseTo(600, 0);
+  // The subtitle ends at 200 + 600 ms, and so does the sequence: the handle and the element agree.
+  const end = delayOf(subtitle) + durationOf(subtitle);
+  expect(end).toBeCloseTo(800, 0);
+  expect(endOf(binding.handle as MotionHandle)).toBeCloseTo(end, 0);
 });
