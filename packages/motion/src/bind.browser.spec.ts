@@ -341,7 +341,7 @@ it('rejects setPresent on an emphasis with a TypeError', () => {
 
 it('play() on a presence returns undefined and touches nothing: in development it reports the mistake once per element', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const quiet = bindTo(target, fade, { settled: true });
+  const quiet = bindTo(target, fade, { settled: true, development: false });
   expect(quiet.play()).toBeUndefined();
   expect(error).not.toHaveBeenCalled();
   const other = document.createElement('div');
@@ -354,6 +354,16 @@ it('play() on a presence returns undefined and touches nothing: in development i
   expect(other.getAnimations()).toHaveLength(0);
   expect(reported.present).toBe(true);
   other.remove();
+});
+
+it('play() on a presence without a development option reports the mistake in a development build, as the load reports do', () => {
+  expect(__MOTION_CHECKS__).toBe(true);
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const binding = bindTo(target, fade, { settled: true });
+  expect(binding.play()).toBeUndefined();
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(String(error.mock.calls[0]?.[0])).toBe('[@udixio/motion] play() plays nothing here: a presence is shown or hidden: use present or setPresent().');
+  expect(binding.present).toBe(true);
 });
 
 it('play() on a scrub returns undefined: in development it warns once per element', async () => {
