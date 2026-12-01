@@ -1040,6 +1040,85 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       in WebKit, one at a time: PASS; `tsc`; R3 (the line caps of `claims/`).
 - [ ] **Step 5: Commit** `feat(motion): two claims on the two axes of translate or scale run side by side`.
 
+#### Fix round of Task 18/54: kept frames alone do not split, a driver holds its property, one test reads the new behaviour (spec §4.1, §4.2; ruling 17) — after 18/54, before 19/54
+
+Implementer: Haiku, effort `high`. Review: Sonnet. Asked by the implementer of Task 18/54: four tests of
+`src/claims.browser.spec.ts` fail on the split. The decisions are the designer's (spec §12, ruling 17), who ran the
+three code changes and the test edit below in Chromium: `claims.browser.spec.ts` (100) and
+`channel-split.browser.spec.ts` (7) pass. **One test is edited, exactly as below; the three others are not edited** and
+pass by the code changes. If one of them still fails, it goes back to the designer: no expectation is loosened here.
+
+**Files:**
+
+- Modify: `packages/motion/src/claims/split.ts`, `src/claims.browser.spec.ts` (the one test below, nothing else),
+  `src/channel-split.browser.spec.ts` (three cases added), `src/claims/split-bridge.ts` (comments only: "the holds at
+  rest" hold each axis's underlying value, spec §4.2)
+- Create: none.
+
+**Interfaces** (all in `claims/split.ts`; `splitNeeded` and `channel-split.ts` do not change):
+
+- `channelTop`: a claim of level `CLAIM_LEVELS.kept` gives one shared top (one module constant, `{ claim, group }` on
+  the same object) instead of itself, so `splitNeeded` is false for two kept frames and true for a kept frame beside any
+  other claim. The rule "the kept frames of a property are one holder" is the registry's, not the mechanism's.
+- `returnsOn`: a transition on an axis holds the merge when no claim owns it **or when a kept claim owns it** (a kept
+  frame plays nothing of its own: a transition it owns is the return to it). Without this, the release of a hover over
+  kept frames is cancelled by the merge.
+- `animatedElsewhere`: a property a driver is on (`claim.runs === true`) does not split, as one a legacy claim is on
+  does not. **Until Task 19/54**, which removes this guard when it makes a driver's animation again on its axis. The
+  function's name and comment say both cases.
+- A handle whose end causes a split or a merge settles after it (spec §4.1). It holds today for the cases below; a test
+  that shows otherwise goes back to the designer.
+
+- [ ] **Step 1: Edit one test, add three.**
+  - **"a covered axis waits for its property until step 4/8"** becomes
+    `a hover on x beside a press held on y runs: each axis shows its claim`. Same mount, same press, awaited
+    `'finished'`. Remove `before` and both assertions on animation counts. From the hover on:
+
+    ```ts
+    const hover = claims.hold(HOVER, [{ x: 8 }], planOf([{ x: 8 }]));
+    const xs: number[] = [];
+    const { samples } = await readFrames(element, 10, () => {
+      xs.push(translateXOf(element));
+      return translateYOf(element);
+    });
+    for (const sample of samples) expect(sample.value).toBeCloseTo(10, 3);
+    expect(Math.max(...xs)).toBeGreaterThan(0);
+    expect(await hover.handle.finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(8, 3);
+    expect(translateYOf(element)).toBeCloseTo(10, 3);
+    expect(topSourcesOf(claims).sort()).toEqual(['hover', 'press']);
+
+    expect(await hover.release().finished).toBe('finished');
+    expect(await press.release().finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(0, 3);
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
+    expect(element.getAnimations()).toHaveLength(0);
+    ```
+
+    It counts no animation while the property is split; the empty element at the end is the contract (spec §4.2).
+
+  - **Not edited:** "a kept frame holds only what its last keyframe names: a hover over the other axis releases to
+    both", "a kept hold cancelled from outside takes the kept frames of both channels, and nothing is built again",
+    and "a driver that starts under a shown hold reads its base without that hold, and the hold is created again above
+    it". Their counts stand: in each, the property is whole when it is counted.
+  - **Added to `channel-split.browser.spec.ts`:** `two kept frames on the two axes do not split` (two plays that keep,
+    `{ x: 100 }` then `{ y: 20 }`: after the second `finished`, `translate` reads `100px 20px`, no animation of the
+    element writes an axis property, and no frame callback is pending after two frames);
+    `a kept frame beside a hover on the other axis splits, and merges when the hover has left` (kept `{ x: 100 }`, a
+    hover on `{ y: 30 }`: `x` stays at 100 within 0.5 px at every frame of the hover's arrival and of its return, `y`
+    reaches 30 and comes back to 0, the release is `'finished'`, and then no animation writes an axis property);
+    `a property a driver is on does not split` (a hover held on `{ y: 10 }`, a driver on `[{ x: 0 }, { x: 100 }]` sought
+    to 0.5: no animation writes an axis property; after the release `x` is 50 and `y` is 0). Task 19/54 replaces this
+    last case with A7.
+- [ ] **Step 2: Run** `MOTION_BROWSERS=chromium npx vitest run --project browser src/claims.browser.spec.ts`, then
+      `src/channel-split.browser.spec.ts`: the edited test PASSES already; the three unedited ones and the added cases
+      FAIL (say which do not).
+- [ ] **Step 3: Implement** the three changes of `claims/split.ts`.
+- [ ] **Step 4: Run** the two files, `src/claims.spec.ts` and `src/triggers/states-interruption.browser.spec.ts` in
+      Chromium: PASS, the four named tests included; then `src/channel-split.browser.spec.ts` in Firefox and in WebKit,
+      one at a time; `tsc`; R3.
+- [ ] **Step 5: Commit** `fix(motion): kept frames alone do not split a property, and a driver holds its own`.
+
 ### Task 19/54: one play with two timings, a driver, a legacy claim, no `registerProperty`, a CSS transition (spec §4.1) — group C, after 18/54
 
 Implementer: Haiku, effort `max`. Review: Sonnet.
@@ -1047,7 +1126,8 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 **Files:**
 
 - Modify: `packages/motion/src/claims/split.ts`, `src/claims/play.ts`, `src/claims/drive.ts`, `src/claims/external.ts` (as
-  needed), `src/channel-split.browser.spec.ts`, `src/coexistence.browser.spec.ts` (case A8 added)
+  needed), `src/channel-split.browser.spec.ts`, `src/coexistence.browser.spec.ts` (case A8 added), `src/claims.browser.spec.ts`
+  (the one driver test ruling 17 names)
 
 **Interfaces:**
 
@@ -1056,12 +1136,28 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
   splits and development reports it once per document. `TRANSITION_REPORT` is false (spec §4.6): no report is written for
   an author transition. A driver on a split axis is refreshed by the frame callback of Task 18/54, only in the frames where
   its time changed.
+- Produces (ruling 17): a driver's animation is made again on its axis when its property splits, and whole at the
+  merge; the guard of the fix round of Task 18/54 (`claim.runs` in `animatedElsewhere`) is removed with its case
+  `a property a driver is on does not split`. The merge twins **each** animation of a transition, so a repeating play that runs as a pair
+  (ruling 14) merges as two whole animations, each with the timing and the `startTime` of its original; `pairsOn` and the
+  wait it causes are removed. A legacy claim that arrives on a property already split merges it in that task.
 
 - [ ] **Step 1: Write the failing tests** A5 (each axis on its oracle; one bridge; merged at the end), A7 (`scroll` on `y` and
       a hover on `x`), A8 (a legacy `appear` on `y` and a new hover on `x`: covered, as at step 3/8), A10
       (`CSS.registerProperty` replaced by a function that throws: the higher claim holds the property; one report), A11 (under
       `transition: translate 200ms`, Tailwind's `transition` and `all`: no `transitionrun`, no CSS transition listed, each
-      frame on the reference of its axis).
+      frame on the reference of its axis). With ruling 17: in `src/claims.browser.spec.ts`,
+      "a driver that starts under a shown hold reads its base without that hold, and the hold is created again above it"
+      becomes `a driver on x that starts under a shown hold of y reads its base without that hold, and each axis shows its claim`:
+      the assertion on the persisted animations is replaced, right after `driver.seek(0.5)` and in the same task, by
+      `expect(translateXOf(element)).toBeCloseTo(50, 0)` and `expect(translateYOf(element)).toBeCloseTo(10, 3)`; the rest
+      stays, and `expect(translateXOf(element)).toBeCloseTo(0, 3)` is added after `driver.stop()`, before the existing
+      `getAnimations()` of length 0 (it fails today on the first new line: 0 for 50). Then
+      `a repeating play that interrupted merges when the other claim leaves` (an
+      event of four alternating iterations on `x`, started over a shown `x` so that it runs as a pair, beside a hover on `y`
+      that is released during the second pass: the value of `x` just before and just after the merge differs by less than
+      0.5 px, and `x` ends where its end frame says); A8 gains `a legacy claim that arrives on a split property` (no jump
+      of more than `NO_JUMP` on either axis in the frame of its arrival, and no animation writes an axis property after it).
 - [ ] **Step 2: Run** in Chromium: FAIL (A11 may pass at once: say so). **Step 3: Implement.** **Step 4: Run** both files and
       `src/triggers/scroll.browser.spec.ts`: PASS; A7 and A11 in Firefox and in WebKit too; `tsc`.
 - [ ] **Step 5: Commit** `feat(motion): a play may give its two axes two timings; drivers and legacy claims beside a split`.
@@ -1072,7 +1168,7 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 
 **Files:**
 
-- Modify: `packages/motion/src/claims/hold.ts`, `src/claims/at-once.ts`, `src/claims/lifecycle.ts`, `src/claims/types.ts`, `src/state-tween.ts`,
+- Modify: `packages/motion/src/claims/hold.ts`, `src/claims/at-once.ts`, `src/claims/lifecycle.ts`, `src/claims/split.ts`, `src/claims/types.ts`, `src/state-tween.ts`,
   `src/state-tween.spec.ts`, `src/claims.browser.spec.ts` (A12 replaces the test "all or nothing per property": the edit the
   spec names), `src/channel-split.browser.spec.ts`
 
@@ -1083,10 +1179,16 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
   properties, one component each, with the unit rule of their syntax. `AXIS_LIVE_END` is `'sum'` in the three engines (spec
   §4.6): the tween plays the live end of an axis property, and no branch declines it. A release with `atOnce` on a split
   property calls `refreshBridge` in its task.
+- Produces (ruling 17; spec §4.4): a state tween that runs when its property splits or merges is started again on the
+  axis property, or on the whole one, from the value and the velocity it has in that task (`springVelocity`); the branches
+  of `claims/split.ts` that go on "from the value it shows" for a tween (`carriedVisible`, `mergeSplit`) are replaced.
 
 - [ ] **Step 1: Write the failing tests** A12 (a hold of `{ x: 8, y: 4 }` released with `atOnce: ['x']` on a split property:
       `x` at rest in the next frame, `y` animates back), A6 (A1 with the hover left at 40 % of its transition: `y` within
-      `NO_JUMP` of a twin hover played alone and left at the same value). `state-tween.spec.ts`:
+      `NO_JUMP` of a twin hover played alone and left at the same value). With ruling 17:
+      `a state tween keeps its velocity across the split` (a hover on `y` played by the tween, an event on `x` started at
+      40 % of it: `y` within `NO_JUMP` of a twin hover played alone, at every frame) `and across the merge` (the event
+      ends while the hover's return runs). `state-tween.spec.ts`:
       `the tween moves an axis property with its unit`; `it plays the live end of an axis property`.
 - [ ] **Step 2: Run**: FAIL. **Step 3: Implement.** **Step 4: Run** the three files and `src/state-tween.browser.spec.ts` in Chromium: PASS; `tsc`.
 - [ ] **Step 5: Commit** `feat(motion): atOnce per channel, and a held state keeps its velocity on a split axis`.
@@ -1860,6 +1962,26 @@ The six questions this plan ended on are ruled in spec §12 and written into the
     **(b)** Task 44/54, part 1/4, is enough and `repeatOf` gains no fallback, a guard for one field being the subset
     ruling 8 refused, but that part moves up, right after this round; **(c)** `endsAwayFromRest` skips a live end
     only when the end frame is the last keyframe and it is at `offset: 0` (the fix round of Task 15/54).
+
+One more was asked by the implementer of Task 18/54 (spec §12, ruling 17; ruling 16 of the spec is applied by the fix
+round of Task 44/54, part 1/4).
+
+15. **Four tests of `claims.browser.spec.ts` that the split changes, and four points where the code left spec §4**
+    [Design] [Doc] [Test]. **A press on `y` and a hover on `x` run side by side**: it is the step, and the test of the
+    covering takes the new expectation, as C1 did; it is the one test edited now. **The animations of a split property
+    are not counted**: what a split shows outside is its values, an empty element once no claim is left, and
+    `claims()`; a whole property is one hold or one transition as before, and its tests stay. **Two kept frames on the
+    two axes do not split**: they are data that one hold shows, and split they would cost the main thread for ever to
+    show the same pixels; a kept frame beside another claim still splits, and the merge waits for a return to a kept
+    frame. The two tests on kept frames then pass unedited. **A property a driver is on does not split until Task
+    19/54**: the split of Task 18/54 left the driver's animation under the bridge, where it showed nothing; the driver
+    test passes unedited now and is edited to read values by Task 19/54, with A7. **Confirmed**: under an axis, its
+    underlying value (the base of the lowest claim), not the value shown at the split (spec §4.2, amended); the merge
+    waits for a return that no claim owns, which is case (c) until it ends; no split under a legacy claim, which is
+    spec §4.1. **Accepted for now**: the merge waits for a repeating pair until Task 19/54 twins each animation of it,
+    since an endless play must not keep a split; a state tween loses its velocity at the split until Task 20/54
+    carries it. The designer ran the changes: both browser files pass in Chromium (the fix round of Task 18/54; Tasks
+    19/54 and 20/54 carry what is theirs).
 
 For the maintainer: none new (rulings 8 to 10 apply his answer to question 3 and are told to him with the parts of Task 44/54). His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
 gate 1/2, the fixture and the eighteen components at gate 2/2.

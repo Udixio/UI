@@ -579,12 +579,17 @@ The decision of the step 3/8 spec's §4.2 stands: **a property is animated whole
 split per axis only while two need its two axes** [Design]. A property of an element (`translate` or `scale`) is split
 when, in one task:
 
-- (a) the top claim of one of its channels and the top claim of the other are two claims; or
+- (a) the top claim of one of its channels and the top claim of the other are two claims, unless both are kept frames
+  (level 2): the kept frames of a property are data that one hold shows, so they count as one claim here and never
+  split a property by themselves (§12, ruling 17); or
 - (b) one play has its two channels in two timing groups (`timingBy`, §3.1); or
 - (c) a claim must hold, keep or hand back one channel while another claim is the top of the other.
 
-It merges, in one task, when one claim at most is left on the property and it has one timing group there: a transition
-that runs is replaced by its whole twin with the same `startTime`, as it was split (S 4/10, read the other way).
+It merges, in one task, when one claim at most is left on the property, it has one timing group there, and nothing is
+still being handed back on an axis: a transition that runs is replaced by its whole twin with the same `startTime`, as
+it was split (S 4/10, read the other way). A return that no claim owns any more, and a return to a kept frame, are
+case (c) until they end, so the merge waits for them (§12, ruling 17). A handle whose end causes a split or a merge settles after it: when
+`finished` resolves, the property is in the form it keeps.
 
 - **A legacy claim holds both channels and is never split** (the step 3/8 spec, §5.1); a claim on the other axis of a
   property a legacy binding animates is covered, as today.
@@ -599,8 +604,8 @@ that runs is replaced by its whole twin with the same `startTime`, as it was spl
 **Costs, accepted** (those of the step 3/8 spec's §4.2, re-read):
 
 - While it is split, a property is animated on the main thread [Hyp, fact 8; F 1/5 records it].
-- The axis at rest holds the value read when the split began, until the merge: a breakpoint that changes the rest
-  `translate` of a split element is seen at the merge.
+- Under its claims, each axis holds its underlying value as it was read before the split (§4.2), until the merge: a
+  breakpoint that changes the rest `translate` of a split element is seen at the merge.
 - A CSS transition of the author on a split property: none starts (F 4/5, §4.6).
 - The bridge is made again in each frame while an axis moves, and holds a compositor layer in Chromium (§4.6).
 
@@ -625,12 +630,22 @@ The four registered custom properties of the step 3/8 spec's §4.2, unchanged: `
   A refresh first reads the computed style once (Firefox computes the new keyframe from the axes as they were at the
   last style flush [Test: F 3/5 (c)]), then makes every bridge that is due. An axis at rest costs nothing.
 
-- **The axis at rest is a hold too**: its custom property holds the value read from the computed style when the split
-  began. Nothing is written in the `style` attribute (§1.3, deviation 5).
-- **Entering**, in one task: read the axis base; register the properties; for each registry animation that runs on the
-  property, create its twin on the custom properties (same keyframes, each axis on its property, same timing, same
-  `startTime`) and cancel the original; create the holds of the axes that are held, kept or at rest; create the bridge
-  last, so that it is above them. [Test: S 4/10 passed in the three engines with an inline bridge; A2 repeats it with
+- **What is under an axis is a hold too** (§12, ruling 17): the custom property of each axis holds the axis's
+  underlying value, which is what the element shows on that axis with nothing of the registry on it. That is the base
+  of the lowest claim that writes the axis, read before that claim's first animation; for an axis no claim writes, it
+  is the value read from the computed style when the split began, which is the same thing. It is not the value the
+  axis shows at the split: under a claim that value is the claim's, and a release that ends on what is under it would
+  never come back to rest. This hold is made first, so that everything of the claims is above it. Nothing is written
+  in the `style` attribute (§1.3, deviation 5).
+- **What a split shows outside** (§12, ruling 17): the computed value of the property at every frame; nothing left
+  when no claim is left (`getAnimations()` empty, the `style` attribute untouched: A3); and `claims()`, with `top`
+  per axis. How many animations a split property carries, and in which order `getAnimations()` lists them, is the
+  mechanism: it is five today and no test outside `channel-split.browser.spec.ts` reads it. A whole property is
+  unchanged: one hold, or one transition, per property.
+- **Entering**, in one task: read the axis base; register the properties; create the hold of each axis's underlying
+  value; for each registry animation that runs on the property, create its twin on the custom properties (same
+  keyframes, each axis on its property, same timing, same `startTime`) and cancel the original; create the holds of
+  the axes that are held or kept; create the bridge last, so that it is above them. [Test: S 4/10 passed in the three engines with an inline bridge; A2 repeats it with
   the refreshed hold.]
 - **While split**, each axis is an ordinary one-channel property: every rule of the registry applies to its custom
   property, the live end keyframe and the driver included [Test: S 3/10 (b)]. `claims()` already lists a view per
@@ -694,6 +709,12 @@ decline, and a hover on `y` beside a presence on `x` would lose its velocity. `S
 properties, one component each, with the unit rule of their syntax [Design]. Their live end (an offset added to what
 is under) is F 5/5: the three engines sum, for both syntaxes (§4.6), so the tween plays the live end of an axis
 property everywhere and has no branch that declines it.
+
+A state tween that runs when its property splits, or merges, is carried across with its position and its velocity:
+the tween is started again on the axis property (or on the whole one) from the value and the velocity it has in that
+task, as an interruption starts one. A twin cannot do it, since the tween's keyframes are sampled for one travel.
+Until Task 20/54 lands this, such a tween goes on from the value it shows with a transition of its own and its
+velocity is lost; nothing jumps (§12, ruling 17).
 
 ### 4.5 The facts to establish first (gate 1/2)
 
@@ -1489,3 +1510,71 @@ return mirrored it.
       no dash. Such an offset starts the draw off the whole stroke. The maintainer decides whether it is worth more code.
     - **Settled with it.** `shapeOf` keeps a length above zero only: a zero length is measured again at the next read of the
       claim, and is not kept.
+
+One more was asked by the implementer of Task 18/54: the split changed what four tests of `claims.browser.spec.ts`
+see, and its code left the text of §4 on four points.
+
+17. **Two axes with two claims run side by side, kept frames alone never split, and the animations of a split
+    property are not counted** [Design] [Doc] [Test] (§4.1, §4.2, §4.4). The designer ran the code changes of this
+    ruling and the one test edit in Chromium before writing it: the 100 tests of `claims.browser.spec.ts` and the 7 of
+    `channel-split.browser.spec.ts` pass. One test is edited; the three others pass as written.
+    - **(1) A press on `y` and a hover on `x` both run: it is the step** [Doc: §4.1 (a)]. The test "a covered axis
+      waits for its property until step 4/8" recorded the covering this step removes, in its own title. Its
+      expectation changes as C1's did: the hover finishes, `x` reaches 8, `y` stays at 10 at every frame. It is the
+      only one of the four that is edited now.
+    - **(2) What a split shows outside is values, an empty element at rest, and `claims()`; not a count** (§4.2).
+      A whole property is one hold or one transition, and the tests that count it stay as they are: nothing changed
+      there. A split property carries the two underlying holds, what each claim shows, and the bridge, which is made
+      again in each frame; their number and their order in `getAnimations()` follow the mechanism, and a test that
+      read them would fail the day the two underlying holds become one animation. Fewer animations was considered
+      and is not asked: each of the five has a reason, a persisted hold costs nothing at rest (K4), and what a user
+      could see is measured by K2 and K5, not by a count. So a test of the registry that runs on a split
+      property asserts values, and `getAnimations()` empty at the end. The cases of
+      `channel-split.browser.spec.ts` that read the bridge are tests of the mechanism and keep reading it.
+    - **(3) Two kept frames on the two axes do not split** (§4.1 (a), amended). Rule (a), read to the letter, splits
+      them: one kept claim is made per channel [Doc: `claims/kept.ts`, `keepOn`]. But that is how they are stored.
+      A kept frame is data, the registry shows the kept frames of a property with one hold, and cancelling that
+      hold from outside drops both [Doc: `dropKeptOn`]: for the question "who needs this property", they are one
+      holder. Split, they would show the same pixels as one hold of `translate: 100px 20px`, for ever, at the
+      costs of §4.1 (the main thread, a layer, no author transition, a rest value that no longer follows a
+      breakpoint), on any element that kept two axes in two plays. The costs were accepted for two claims that
+      move; nothing moves here. A kept frame beside any other claim still splits, by (a) and (c): the other claim
+      moves, or will. One more thing is needed, which the run showed: when a hover leaves a split and hands its
+      axis back to a kept frame, that return belongs to the kept frame, and a merge in that task cancelled it
+      (`finished` was `'cancelled'`). A return to a kept frame is a hand-back like a return to rest, so the merge
+      waits for it as well. With both, the two tests on kept frames pass as written [Test], and their count of one
+      is now also the check that the property merged.
+    - **(4) A driver on `x` under a hold of `y` is a split, but Task 19/54's: until then a property a driver is on
+      does not split** [Doc: §4.1 (a)] [Test]. The test's count was the smaller defect. The split of Task 18/54
+      carries what a property shows (a hold, a transition); a driver's animation is neither, so it stayed written
+      on the whole property, under the bridge: while the hover held `y`, the driver showed nothing on `x` (0 where
+      50 was sought), and showed again at the merge. Task 19/54 owns "a driver on one axis beside a state on the
+      other" (A7) and makes the driver's animation again on its axis. Until it lands, a driver holds its property
+      whole, as a legacy claim does, the covering of step 3/8 applies, and the test passes as written. Task 19/54
+      then edits it to read values: in the task of the seek, the driver shows `x` and the hold still shows `y`; the
+      release ends `y` on a base read without the hold. The hold made again above a driver in whole mode keeps its
+      own test ("a hold above a driver is created again, in the same task…").
+    - **Under an axis, its underlying value: confirmed, and §4.2 is amended.** The text said "the value read from
+      the computed style when the split began". That is right only for an axis no claim writes. Under a claim, the
+      value read is the claim's own, and the underlying hold is what a live end, a release and a hand-back end on:
+      A1 caught an axis that never came back to rest. The base of the lowest claim on the axis is the value with
+      nothing of the registry in it, which is what the sentence meant. The cost stays the one §4.1 names: it is a
+      value read earlier, and a breakpoint is seen at the merge.
+    - **The merge waits for a return that no claim owns: confirmed, and it is (c)**. "Hand back one channel while
+      another claim is the top of the other" lasts until the return has ended, whether or not its claim is still in
+      the registry. A whole twin of it could not be made in any case: the property would have one transition with
+      two owners. §4.1 now says so, and says that a handle settles after the split or the merge its end causes.
+    - **The merge waits for a repeating play that runs as a pair: accepted until Task 19/54, refused as a rule.** A
+      play that repeats for ever would keep its property split, on the main thread, with one claim left: the cost of
+      a split with none of its reasons. The merge twins each animation of the transition, the pair as two whole
+      animations with the timing and the `startTime` of each; the two axes of one claim have one timing group, so
+      their pairs line up. Task 19/54 writes it, since it reworks the merge for timing groups; until then the wait
+      stands, as it is safe.
+    - **No split while a legacy claim holds the property: it is §4.1**, written one task early. Case A8 stays with
+      Task 19/54, which also tests a legacy claim that arrives on a property already split.
+    - **A state tween is not twinned at the split: accepted until Task 20/54** (§4.4, amended). Nothing jumps; the
+      velocity is lost and the transition starts again from the value shown. Task 20/54, which gives the tween its
+      axis properties, carries it across the split and the merge with its velocity.
+    - **Not ruled: an animation of the split cancelled from outside** [Hyp]. The bridge is made again by the next
+      operation or frame; an underlying hold is not. No test asks for it, and the cancel of a claim's own hold or
+      transition keeps its step 3/8 rule on an axis. It is looked at with Task 19/54 if a case shows it.
