@@ -94,11 +94,32 @@ export function registerAxisProperties(
   return registered;
 }
 
-/** The values of the two axes that one value of a split property names, read as CSS reads them. */
+/** A `<number>` or a `<percentage>` of a scale, the number it names: a percentage is read as CSS reads it, `150%` is 1.5. */
+const SCALE_TOKEN = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%?)$/i;
+
+/** The number that one token of a scale names, or undefined when it is neither a number nor a percentage (`calc()`, `var()`). */
+function scaleNumberOf(token: string): number | undefined {
+  const match = SCALE_TOKEN.exec(token);
+  if (match === null) return undefined;
+  return Number(match[1]) / (match[2] === '%' ? 100 : 1);
+}
+
+/** The two scale numbers of a scale value: one value scales both axes, `none` is the identity, and a third value is not read. */
+function scaleNumbersOf(value: string | number): [number, number] | undefined {
+  const tokens = String(value).trim().split(/\s+/);
+  if (tokens.length === 1 && tokens[0] === 'none') return [1, 1];
+  const [first = '', second = first] = tokens;
+  const scaleX = scaleNumberOf(first);
+  const scaleY = scaleNumberOf(second);
+  if (scaleX === undefined || scaleY === undefined) return undefined;
+  return [scaleX, scaleY];
+}
+
+/** The values of the two axes that one value of a split property names, read as CSS reads them; undefined when a scale names no number. */
 function axesValuesOf(
   property: SplitProperty,
   value: string | number,
-): [string, string] {
+): [string, string] | undefined {
   if (property === 'translate') {
     const { x, y } = parseAxisBase(
       typeof value === 'number' ? `${value}px` : value,
@@ -106,16 +127,18 @@ function axesValuesOf(
     );
     return [x, y];
   }
-  const { scaleX, scaleY } = parseAxisBase('none', String(value));
-  return [String(scaleX), String(scaleY)];
+  const numbers = scaleNumbersOf(value);
+  if (numbers === undefined) return undefined;
+  return [String(numbers[0]), String(numbers[1])];
 }
 
 /**
  * WAAPI keyframes that write a split property, rewritten to write its axis properties. The first value of a frame's
  * `translate` (or `scale`) is the x (or scaleX) axis and the second the y (or scaleY) one, as CSS reads them: a translate
- * with one value has a y of `0px`. A third value is not a channel, the bridge carries it. `null` keeps both axes at the
- * underlying value. The other keys of a frame are kept, and a frame that does not name the property is copied as it is.
- * Pure.
+ * with one value has a y of `0px`. A scale is read as a number or a percentage (`150%` is 1.5); a value that is neither
+ * (`calc()`, `var()`) gives a frame with no axis key, and the caller declines the split. A third value is not a channel,
+ * the bridge carries it. A `null` writes nothing, as in `keyframes.ts`: the frame has no key for either axis. The other
+ * keys of a frame are kept, and a frame that does not name the property is copied as it is. Pure.
  * @param keyframes - The keyframes of the property.
  * @param property - The property that splits.
  * @returns The keyframes that write the axis properties.
@@ -128,8 +151,8 @@ export function axisKeyframes(
   return keyframes.map((keyframe) => {
     const { [property]: value, ...rest } = keyframe;
     if (value === undefined) return { ...keyframe };
-    const axes: readonly [string | null, string | null] =
-      value === null ? [null, null] : axesValuesOf(property, value);
+    const axes = value === null ? undefined : axesValuesOf(property, value);
+    if (axes === undefined) return { ...rest };
     return {
       ...rest,
       [AXIS_PROPERTIES[first].name]: axes[0],

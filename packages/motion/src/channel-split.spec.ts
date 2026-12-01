@@ -99,6 +99,37 @@ describe('registerAxisProperties', () => {
     };
     expect(registerAxisProperties(windowWith(refused))).toBe(false);
   });
+
+  it('takes a window that refuses a later property as not registered, and asks it again once it accepts', () => {
+    let refuse = true;
+    const registerProperty = vi.fn((definition: { name: string }) => {
+      if (refuse && definition.name === '--udx-motion-axis-scale-x')
+        throw new TypeError('not supported');
+    });
+    const view = windowWith(registerProperty);
+    expect(registerAxisProperties(view)).toBe(false);
+    refuse = false;
+    expect(registerAxisProperties(view)).toBe(true);
+    expect(registerProperty).toHaveBeenCalledTimes(7);
+  });
+
+  it('takes a thrown value with no name as a window that cannot register', () => {
+    for (const thrown of ['boom', null, {}, { name: 42 }]) {
+      const registerProperty = () => {
+        throw thrown;
+      };
+      expect(registerAxisProperties(windowWith(registerProperty))).toBe(false);
+    }
+  });
+
+  it('registers the properties in each window that asks, each window on its own', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    expect(registerAxisProperties(windowWith(first))).toBe(true);
+    expect(registerAxisProperties(windowWith(second))).toBe(true);
+    expect(first).toHaveBeenCalledTimes(4);
+    expect(second).toHaveBeenCalledTimes(4);
+  });
 });
 
 describe('axisKeyframes', () => {
@@ -153,10 +184,69 @@ describe('axisKeyframes', () => {
     ]);
   });
 
-  it('gives both axes of a null value to the underlying value', () => {
-    expect(axisKeyframes([{ translate: null }], 'translate')).toEqual([
-      { '--udx-motion-axis-x': null, '--udx-motion-axis-y': null },
+  it('writes nothing for a null: the frame keeps its other keys and no key of either axis', () => {
+    expect(
+      axisKeyframes([{ translate: null, opacity: 1 }], 'translate'),
+    ).toEqual([{ opacity: 1 }]);
+    expect(axisKeyframes([{ scale: null }], 'scale')).toEqual([{}]);
+  });
+
+  it('writes nothing in the middle of a split, so that the axes of the frames around it are not reset', () => {
+    const frames = axisKeyframes(
+      [{ translate: '10px' }, { translate: null }, { translate: '30px' }],
+      'translate',
+    );
+    expect(frames).toEqual([
+      { '--udx-motion-axis-x': '10px', '--udx-motion-axis-y': '0px' },
+      {},
+      { '--udx-motion-axis-x': '30px', '--udx-motion-axis-y': '0px' },
     ]);
+    expect(frames[1]).not.toHaveProperty('--udx-motion-axis-x');
+    expect(frames[1]).not.toHaveProperty('--udx-motion-axis-y');
+  });
+
+  it('reads a number as pixels for a translate, and as a scale for a scale', () => {
+    expect(axisKeyframes([{ translate: 8 }], 'translate')).toEqual([
+      { '--udx-motion-axis-x': '8px', '--udx-motion-axis-y': '0px' },
+    ]);
+    expect(axisKeyframes([{ scale: 1.5 }], 'scale')).toEqual([
+      {
+        '--udx-motion-axis-scale-x': '1.5',
+        '--udx-motion-axis-scale-y': '1.5',
+      },
+    ]);
+  });
+
+  it('reads a percentage of a scale as CSS does, 150% as 1.5', () => {
+    expect(axisKeyframes([{ scale: '150%' }], 'scale')).toEqual([
+      {
+        '--udx-motion-axis-scale-x': '1.5',
+        '--udx-motion-axis-scale-y': '1.5',
+      },
+    ]);
+    expect(axisKeyframes([{ scale: '50% 200%' }], 'scale')).toEqual([
+      { '--udx-motion-axis-scale-x': '0.5', '--udx-motion-axis-scale-y': '2' },
+    ]);
+  });
+
+  it('reads none as the identity scale', () => {
+    expect(axisKeyframes([{ scale: 'none' }], 'scale')).toEqual([
+      { '--udx-motion-axis-scale-x': '1', '--udx-motion-axis-scale-y': '1' },
+    ]);
+  });
+
+  it('gives a frame with no axis key for a scale that is neither a number nor a percentage, so that the caller declines the split', () => {
+    for (const scale of [
+      'calc(2)',
+      'calc(1 + 0.5)',
+      'var(--scale)',
+      'abc',
+      '2 var(--y)',
+      '',
+    ]) {
+      expect(axisKeyframes([{ scale }], 'scale'), scale).toEqual([{}]);
+    }
+    expect(axisKeyframes([{ scale: Number.NaN }], 'scale')).toEqual([{}]);
   });
 
   it('rewrites only the property named, keeps a frame that does not name it, and does not change its input', () => {
