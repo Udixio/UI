@@ -3,7 +3,6 @@ import type { MotionElement } from '../contract.js';
 import {
   channelFrame,
   channelsOf,
-  propertyOf,
   type Channel,
   type StyleKeyframe,
 } from '../keyframes.js';
@@ -81,19 +80,19 @@ function underValueOf(
  * value.
  * @param element - The element the event played on.
  * @param claim - The event, which has released.
- * @param shown - The properties it showed at its end.
+ * @param shown - The channels it showed at its end.
  * @returns Whether a numeric channel ends away from what is under it.
  */
 export function endsAwayFromRest(
   element: MotionElement,
   claim: ClaimRecord,
-  shown: readonly string[],
+  shown: ReadonlySet<Channel>,
 ): boolean {
   const last = lastFrameOf(claim);
   const endsOnLast = last === claim.frames[claim.frames.length - 1];
   if (endsOnLast && last.offset === 0) return false;
   return [...channelsOf([last])].some((channel) => {
-    if (!shown.includes(propertyOf(channel))) return false;
+    if (!shown.has(channel)) return false;
     const wanted = channelFrame(last, channel)[channel];
     if (typeof wanted !== 'number') return false;
     const under = underValueOf(element, channel);

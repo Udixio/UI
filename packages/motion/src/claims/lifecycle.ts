@@ -3,7 +3,6 @@ import { composeHandles, settledHandle } from '../compose.js';
 import type { MotionHandle } from '../contract.js';
 import {
   clearedChannelsOf,
-  propertyOf,
   readKeyframes,
   type Channel,
 } from '../keyframes.js';
@@ -23,6 +22,7 @@ import {
   type ClaimRecord,
   type Visible,
   type RegistryState,
+  keyOf,
   working,
   leave,
   settleExit,
@@ -35,7 +35,7 @@ import {
   endChannelsOn,
   channelsOfProperty,
   isStateClaim,
-  shownPropertiesOn,
+  shownChannelsOn,
   heldBefore,
   propertyChannelsOf,
 } from './stacks.js';
@@ -229,7 +229,7 @@ function stopVisible(state: RegistryState, visible: Visible): void {
  * @param state - The registry of the element.
  * @param visible - The visible that the new animation replaces.
  */
-function settleReplaced(state: RegistryState, visible: Visible): void {
+export function settleReplaced(state: RegistryState, visible: Visible): void {
   const { owner } = visible;
   if (owner === undefined || !startDone(owner, visible, endedOn(visible)))
     return;
@@ -284,7 +284,7 @@ function releaseKept(state: RegistryState, channel: Channel): void {
   const kept = state.claims.find(
     (claim) =>
       claim.level === CLAIM_LEVELS.kept &&
-      claim.properties.get(propertyOf(channel))?.has(channel) === true,
+      claim.properties.get(keyOf(state, channel))?.has(channel) === true,
   );
   if (kept !== undefined) releaseOn(state, kept, 'cancel');
 }
@@ -373,7 +373,9 @@ function endEventOn(state: RegistryState, claim: ClaimRecord): void {
       releaseKept(state, channel);
   }
   const shown =
-    claim.atEnd === 'release' ? shownPropertiesOn(state, claim) : [];
+    claim.atEnd === 'release'
+      ? shownChannelsOn(state, claim)
+      : new Set<Channel>();
   releaseOn(state, claim, 'end');
   if (
     __MOTION_CHECKS__ &&
@@ -452,6 +454,7 @@ export function returnOn(
         from: 'current',
         carried,
         shape: shapeOf(state, target),
+        split: state.split,
         use: tweenUse(
           state,
           property,
@@ -476,6 +479,7 @@ export function returnOn(
       carried,
       liveEnd: true,
       shape: shapeOf(state, stopping),
+      split: state.split,
       use: tweenUse(state, property, isStateClaim(stopping)),
     },
   );

@@ -1,7 +1,7 @@
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
+import { splitKeyframes } from '../channel-split.js';
 import {
   channelsOf,
-  propertyOf,
   readKeyframes,
   toWaapiKeyframes,
   writesProperty,
@@ -16,6 +16,7 @@ import {
   type DriverRun,
   type ClaimRecord,
   type RegistryState,
+  keyOf,
   working,
   recordOf,
 } from './state.js';
@@ -55,7 +56,11 @@ function startRunOn(
   const shape = shapeOf(state, claim);
   let run: DriverRun;
   if (timeline !== null) {
-    const keyframes = toWaapiKeyframes(frames, channels, base, shape);
+    const keyframes = splitKeyframes(
+      toWaapiKeyframes(frames, channels, base, shape),
+      channels,
+      state.split,
+    );
     if (!keyframes.some(writesProperty)) return { animations: [], listed };
     const animation = element.animate(keyframes, {
       easing: 'linear',
@@ -69,6 +74,7 @@ function startRunOn(
       base,
       from: 'first',
       shape,
+      split: state.split,
     });
     if (played.animations.length === 0) {
       played.handle.cancel();
@@ -108,7 +114,9 @@ function liftAboveDriver(
   frames: MotionFrames,
 ): { owner: ClaimRecord; property: string }[] {
   const lifted: { owner: ClaimRecord; property: string }[] = [];
-  for (const property of new Set([...channelsOf(frames)].map(propertyOf))) {
+  for (const property of new Set(
+    [...channelsOf(frames)].map((channel) => keyOf(state, channel)),
+  )) {
     const visible = state.visible.get(property);
     const owner = visible?.owner;
     if (visible === undefined || owner === undefined) continue;

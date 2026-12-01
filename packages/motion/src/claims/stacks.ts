@@ -1,5 +1,6 @@
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
 import { AXIS_CHANNELS } from '../axes.js';
+import { axisChannelOf } from '../channel-split.js';
 import {
   channelsOf,
   endFrameOf,
@@ -67,7 +68,21 @@ export const AXIS: ReadonlySet<Channel> = new Set<Channel>(AXIS_CHANNELS);
 export function channelsOfProperty(property: string): readonly Channel[] {
   if (property === 'translate') return ['x', 'y'];
   if (property === 'scale') return ['scaleX', 'scaleY'];
+  const axis = axisChannelOf(property);
+  if (axis !== undefined) return [axis];
   return [property];
+}
+
+/** The channels a registry shows: those of the properties it is the top of, with the channels the claim writes on each. */
+export function shownChannelsOn(
+  state: RegistryState,
+  claim: ClaimRecord,
+): Set<Channel> {
+  return new Set(
+    shownPropertiesOn(state, claim).flatMap((property) => [
+      ...channelsOn(claim, property),
+    ]),
+  );
 }
 
 /**

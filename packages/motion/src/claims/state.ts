@@ -1,5 +1,10 @@
 import type { AxisBase } from '../axis-base.js';
 import { composeHandles } from '../compose.js';
+import {
+  AXIS_PROPERTIES,
+  type AxisChannel,
+  type SplitProperty,
+} from '../channel-split.js';
 import type { MotionElement, MotionHandle } from '../contract.js';
 import {
   channelsOf,
@@ -157,6 +162,28 @@ export interface RegistryState {
   readonly queue: Notifications;
   /** Whether a call of the registry is under way: a call made meanwhile only does its work and queues its notifications. */
   working: boolean;
+  /** The properties split into their axes now: each axis is then a property of its own in this registry (spec §4.1, §4.2). */
+  readonly split: Set<SplitProperty>;
+  /** Settles the splits at the end of each outermost call: enters, merges and refreshes the bridges (`claims/split.ts`). */
+  readonly reconcile: () => void;
+}
+
+/** Whether a CSS property is split into its axes on this registry. */
+export function isSplit(state: RegistryState, property: string): boolean {
+  return state.split.has(property as SplitProperty);
+}
+
+/**
+ * The property of the registry that a channel is kept under: its own axis property while its CSS property is split, else that CSS
+ * property (spec §4.2: while split, each axis is an ordinary one-channel property).
+ * @param state - The registry of the element.
+ * @param channel - The channel.
+ * @returns The property the channel is kept under.
+ */
+export function keyOf(state: RegistryState, channel: Channel): string {
+  const property = propertyOf(channel);
+  if (!isSplit(state, property)) return property;
+  return AXIS_PROPERTIES[channel as AxisChannel].name;
 }
 
 /**
@@ -175,6 +202,11 @@ export function working<T>(state: RegistryState, call: () => T): T {
   let result: T | undefined;
   try {
     result = call();
+  } catch (error) {
+    errors.push(error);
+  }
+  try {
+    state.reconcile();
   } catch (error) {
     errors.push(error);
   }
@@ -219,7 +251,7 @@ export function recordOf(
   const channels = channelsOf(frames);
   const properties = new Map<string, Set<Channel>>();
   for (const channel of channels) {
-    const property = propertyOf(channel);
+    const property = keyOf(state, channel);
     properties.set(
       property,
       (properties.get(property) ?? new Set<Channel>()).add(channel),

@@ -50,6 +50,25 @@ const AXES_OF: Readonly<
   scale: ['scaleX', 'scaleY'],
 };
 
+/** The axes of a split property, in the order their values are written. */
+export function axesOf(
+  property: SplitProperty,
+): readonly [AxisChannel, AxisChannel] {
+  return AXES_OF[property];
+}
+
+const AXIS_CHANNEL_BY_NAME: ReadonlyMap<string, AxisChannel> = new Map(
+  (Object.keys(AXIS_PROPERTIES) as AxisChannel[]).map((channel) => [
+    AXIS_PROPERTIES[channel].name,
+    channel,
+  ]),
+);
+
+/** The axis a registered custom property carries, or undefined for any other name. Pure. */
+export function axisChannelOf(name: string): AxisChannel | undefined {
+  return AXIS_CHANNEL_BY_NAME.get(name);
+}
+
 /** The windows whose four axis properties are registered: each is asked once. */
 const registeredWindows = new WeakSet<object>();
 
@@ -158,6 +177,38 @@ export function axisKeyframes(
       [AXIS_PROPERTIES[first].name]: axes[0],
       [AXIS_PROPERTIES[second].name]: axes[1],
     };
+  });
+}
+
+/**
+ * WAAPI keyframes with the named axes of a split property written as their axis properties: the `translate` (or `scale`) of a
+ * keyframe is removed where one of its axes is named, and each named axis takes its value from it. The other keys are kept, and an
+ * axis the channels leave out is not written. Pure.
+ * @param keyframes - WAAPI keyframes, as `toWaapiKeyframes` writes them.
+ * @param channels - The channels the animation plays.
+ * @param split - The properties split now.
+ * @returns The keyframes that write the axis properties.
+ */
+export function splitKeyframes(
+  keyframes: readonly Keyframe[],
+  channels: ReadonlySet<string>,
+  split: ReadonlySet<SplitProperty>,
+): Keyframe[] {
+  return keyframes.map((keyframe) => {
+    let result: Keyframe = { ...keyframe };
+    for (const property of split) {
+      const axes = AXES_OF[property];
+      const named = axes.filter((axis) => channels.has(axis));
+      if (named.length === 0) continue;
+      const { [property]: value, ...rest } = result;
+      result = rest;
+      if (typeof value !== 'string' && typeof value !== 'number') continue;
+      const values = axesValuesOf(property, value);
+      if (values === undefined) continue;
+      for (const axis of named)
+        result[AXIS_PROPERTIES[axis].name] = values[axes.indexOf(axis)];
+    }
+    return result;
   });
 }
 

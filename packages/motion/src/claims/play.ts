@@ -10,6 +10,7 @@ import { type AtEnd, type RegistryState, recordOf } from './state.js';
 import { stackOn, topOn } from './stacks.js';
 import { replaceVisible, endEvent } from './lifecycle.js';
 import { startOn, handleOf } from './start.js';
+import { reconcileSplits } from './split.js';
 
 /**
  * Starts an event: it plays every keyframe on each property it is the top of. An event that interrupts what shows a property starts
@@ -56,6 +57,7 @@ export function playOn(
       true,
     );
   }
+  reconcileSplits(state);
   if (listeners.onStart !== undefined) state.queue.push(listeners.onStart);
   if (claim.pending === 0) {
     if (top || claim.properties.size === 0) claim.played = true;

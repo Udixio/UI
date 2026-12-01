@@ -1,7 +1,7 @@
 import type { MotionElement } from '../contract.js';
-import { propertyOf, type Channel } from '../keyframes.js';
+import type { Channel } from '../keyframes.js';
 import type { ClaimView, SettledVelocities, ClaimRegistry } from './types.js';
-import { type RegistryState, working } from './state.js';
+import { keyOf, type RegistryState, working } from './state.js';
 import {
   channelSetOf,
   topOn,
@@ -15,6 +15,7 @@ import { holdOn } from './hold.js';
 import { playOn } from './play.js';
 import { driveOn } from './drive.js';
 import { externalOn } from './external.js';
+import { reconcileSplits } from './split.js';
 
 /** The registries, by element. */
 const registries = new WeakMap<MotionElement, ClaimRegistry>();
@@ -59,6 +60,8 @@ function registryOf(element: MotionElement): ClaimRegistry {
     stale: new Set(),
     queue: [],
     working: false,
+    split: new Set(),
+    reconcile: () => reconcileSplits(state),
   };
   const settle = (channels: Iterable<Channel>) =>
     working(state, () => settleOn(state, channels));
@@ -96,7 +99,7 @@ function viewsOf(state: RegistryState): ClaimView[] {
       channel,
       level: claim.level,
       source: claim.source.name,
-      top: topOn(state, propertyOf(channel)) === claim,
+      top: topOn(state, keyOf(state, channel)) === claim,
       owner: claim.source.owner,
     })),
   );

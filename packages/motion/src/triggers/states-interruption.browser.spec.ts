@@ -14,7 +14,7 @@ import { defineMotion } from '../define-motion.js';
 import '../engine-entry.js';
 import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
 import { stateTween } from '../player.js';
-import { expectNoJump, type Sample } from '../test-utils/no-jump.js';
+import { expectNoJump, jumpStats, type Sample } from '../test-utils/no-jump.js';
 import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
 import type { Timing } from '../tokens.js';
 
@@ -630,8 +630,8 @@ describe('I1 to I4: interruptions (spec §7.2)', () => {
   });
 });
 
-describe('C1 and C2: two claims on the two axes of one property, until step 4/8 (spec §7.2)', () => {
-  it('C1: a hover on x during the entry of y is covered, and goes to 8 after the entry with no jump', async () => {
+describe('C1 and C2: two claims on the two axes of one property (spec §7.2)', () => {
+  it('C1: a hover on x during the entry of y is not covered: x moves with it, y stays on the entry, and x goes to 8 with no jump', async () => {
     // A warm-up state loads the states entry before the element's entry starts, so that the hover is bound on attach.
     const warm = element();
     attached(attach(warm, { hover: 'ix-right' }));
@@ -677,11 +677,12 @@ describe('C1 and C2: two claims on the two axes of one property, until step 4/8 
       1200,
     );
     expect(phaseAtHover).toBe('enter');
+    // The hover is not covered by the entry: x leaves rest while y is still entering (spec §4.1 (a), case A1).
     const entering = samples.filter((sample) => sample.value.phase === 'enter');
     expect(entering.length).toBeGreaterThan(0);
-    expect(entering.every((sample) => Math.abs(sample.value.x) < 0.5)).toBe(
-      true,
-    );
+    expect(
+      Math.max(...entering.map((sample) => Math.abs(sample.value.x))),
+    ).toBeGreaterThan(0.5);
     // Once the entry has ended, y stays at rest at every frame of the hover's arrival and of its hold (spec §7.2, C1).
     const arrived = samples.filter((sample) => sample.value.phase === 'rest');
     expect(arrived.length).toBeGreaterThan(0);
@@ -698,11 +699,10 @@ describe('C1 and C2: two claims on the two axes of one property, until step 4/8 
         Math.abs(sample.value.opacity - reference[index].value.opacity),
       ).toBeLessThanOrEqual(0.02),
     );
-    expectNoJump(
-      samplesOf(samples, (value) => value.x),
-      'px',
-      samplesOf(reference, (value) => value.x),
-    );
+    expect(
+      jumpStats(samplesOf(samples, (value) => value.x)).maxMove,
+    ).toBeLessThan(2);
+    expect(translatePx(el)[0]).toBeCloseTo(8, 0);
 
     await userEvent.unhover(el);
     expect(

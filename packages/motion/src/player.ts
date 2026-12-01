@@ -1,4 +1,5 @@
 import type { AxisBase } from './axis-base.js';
+import { splitKeyframes, type SplitProperty } from './channel-split.js';
 import { composeHandles, settledHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
@@ -303,6 +304,48 @@ function handleOf(
 }
 
 /**
+ * The WAAPI keyframes of a group, with the axes of the split properties written as their axis properties, when there are any.
+ * @param keyframes - The keyframes as `toWaapiKeyframes` writes them.
+ * @param channels - The channels the group plays.
+ * @param split - The properties split now.
+ * @returns The keyframes the group animates.
+ */
+function splitFor(
+  keyframes: Keyframe[],
+  channels: ReadonlySet<Channel>,
+  split: ReadonlySet<SplitProperty> | undefined,
+): Keyframe[] {
+  return split === undefined || split.size === 0
+    ? keyframes
+    : splitKeyframes(keyframes, channels, split);
+}
+
+/**
+ * The play of animations that the registry made, or twinned, from their own effect: its handle drives them as `playPlan`'s does.
+ * @param animations - The animations of the play.
+ * @param timing - The delay, the duration of one iteration and the iterations, as the effect of the first animation says them.
+ * @returns The play.
+ */
+export function playedAnimations(
+  animations: readonly Animation[],
+  timing: {
+    readonly delay: number;
+    readonly duration: number;
+    readonly iterations: number;
+  },
+): PlayedAnimations {
+  return {
+    handle: handleOf(
+      animations,
+      timing.delay,
+      timing.duration,
+      timing.iterations,
+    ),
+    animations,
+  };
+}
+
+/**
  * The play that does not animate: its end is written at once, as a hold of the frame it ends on, and its handle is finished; its
  * `cancel` removes what it wrote. A live end writes nothing, since the underlying value is the end.
  */
@@ -313,8 +356,13 @@ function settleAtOnce(
   base: AxisBase,
   liveEnd: boolean,
   shape?: { readonly length: number },
+  split?: ReadonlySet<SplitProperty>,
 ): PlayedAnimations {
-  const last = toWaapiKeyframes([end], channels, base, shape)[0];
+  const last = splitFor(
+    toWaapiKeyframes([end], channels, base, shape),
+    channels,
+    split,
+  )[0];
   if (liveEnd || !writesProperty(last))
     return { handle: settledHandle(), animations: [] };
   const hold = holdKeyframe(element, last);
@@ -570,6 +618,8 @@ export function playPlan(
     shape?: { readonly length: number };
     /** The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`). */
     start?: CarriedValues;
+    /** The properties split into their axes now: the axes they play are written as their own properties (spec §4.2). */
+    split?: ReadonlySet<SplitProperty>;
   },
 ): PlayedAnimations {
   if (__MOTION_CHECKS__ && !isMotionFrames(frames))
@@ -589,11 +639,10 @@ export function playPlan(
         [...group.channels].filter((channel) => playable.has(channel)),
       );
       if (groupChannels.size === 0) return [];
-      const keyframes = toWaapiKeyframes(
-        frames,
+      const keyframes = splitFor(
+        toWaapiKeyframes(frames, groupChannels, options.base, options.shape),
         groupChannels,
-        options.base,
-        options.shape,
+        options.split,
       );
       // A group that writes no property plays nothing: a draw without a shape is skipped, and creates no animation.
       return keyframes.some(writesProperty)
@@ -634,6 +683,7 @@ export function playPlan(
       options.base,
       liveEnd,
       options.shape,
+      options.split,
     );
 
   const start =

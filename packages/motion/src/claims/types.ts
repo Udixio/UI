@@ -60,7 +60,7 @@ export interface HeldClaim {
   readonly handle: MotionHandle;
   /**
    * Stops holding: hands the channels back, and returns the handle of the return. `atOnce` names the channels that change with no
-   * transition; until step 4/8 it is all or nothing per property. The return's `onStart` is queued now, and its `onSettle` tells how it
+   * transition; a whole property changes at once only when every one of its channels is named. The return's `onStart` is queued now, and its `onSettle` tells how it
    * ended: `'cancelled'` when something replaces it first.
    */
   release(
@@ -90,8 +90,7 @@ export type SettledVelocities = Partial<Record<Channel, number>>;
 export interface ClaimRegistry {
   /**
    * State contract: go to the last keyframe on every channel the claim is the top of, and hold it. Only the last keyframe is
-   * claimed: an earlier one animates nothing. `atOnce` names the channels that change at once, with no transition. Until step
-   * 4/8 it is all or nothing per property: a property changes at once only when every one of its channels is named.
+   * claimed: an earlier one animates nothing. `atOnce` names the channels that change at once, with no transition. A whole property changes at once only when every one of its channels is named, and a split one per axis.
    */
   hold(
     source: ClaimSource,

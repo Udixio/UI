@@ -3,9 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { NEUTRAL_AXIS_BASE } from './axis-base.js';
 import {
   AXIS_PROPERTIES,
+  axesOf,
+  axisChannelOf,
   axisKeyframes,
   bridgeKeyframe,
   registerAxisProperties,
+  splitKeyframes,
   splitNeeded,
   type ChannelTop,
 } from './channel-split.js';
@@ -323,5 +326,61 @@ describe('channel-split.ts', () => {
     expect(relative).toContain('./axis-base.js');
     for (const specifier of relative)
       expect(['./axis-base.js', './keyframes.js']).toContain(specifier);
+  });
+});
+
+describe('the axis properties, and the keyframes of a split that writes some of its axes (spec §4.2)', () => {
+  it('axisChannelOf names the axis an axis property carries, and nothing else', () => {
+    expect(axisChannelOf('--udx-motion-axis-x')).toBe('x');
+    expect(axisChannelOf('--udx-motion-axis-scale-y')).toBe('scaleY');
+    expect(axisChannelOf('translate')).toBeUndefined();
+  });
+
+  it('axesOf gives the two axes of a split property, in the order their values are written', () => {
+    expect(axesOf('translate')).toEqual(['x', 'y']);
+    expect(axesOf('scale')).toEqual(['scaleX', 'scaleY']);
+  });
+
+  it('splitKeyframes writes only the axes the channels name, and removes the shorthand where one of them is named', () => {
+    const frames = [
+      { offset: 0, translate: '40px 0px', easing: 'linear' },
+      { offset: 1, translate: '0px 10px' },
+    ];
+    expect(
+      splitKeyframes(frames, new Set(['x']), new Set(['translate'])),
+    ).toEqual([
+      { offset: 0, easing: 'linear', '--udx-motion-axis-x': '40px' },
+      { offset: 1, '--udx-motion-axis-x': '0px' },
+    ]);
+    expect(
+      splitKeyframes(frames, new Set(['x', 'y']), new Set(['translate'])),
+    ).toEqual([
+      {
+        offset: 0,
+        easing: 'linear',
+        '--udx-motion-axis-x': '40px',
+        '--udx-motion-axis-y': '0px',
+      },
+      {
+        offset: 1,
+        '--udx-motion-axis-x': '0px',
+        '--udx-motion-axis-y': '10px',
+      },
+    ]);
+  });
+
+  it('splitKeyframes keeps what is not split, and does not change the keyframes it is given', () => {
+    const frames = [
+      { offset: 0, translate: '4px 4px', opacity: 0.5 },
+      { offset: 1, scale: '1.5' },
+    ];
+    expect(splitKeyframes(frames, new Set(['x']), new Set())).toEqual(frames);
+    expect(
+      splitKeyframes(frames, new Set(['scaleY']), new Set(['scale'])),
+    ).toEqual([
+      { offset: 0, translate: '4px 4px', opacity: 0.5 },
+      { offset: 1, '--udx-motion-axis-scale-y': '1.5' },
+    ]);
+    expect(frames[1]).toEqual({ offset: 1, scale: '1.5' });
   });
 });

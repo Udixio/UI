@@ -1,7 +1,8 @@
-import { propertyOf, type Channel } from '../keyframes.js';
+import type { Channel } from '../keyframes.js';
 import { NO_REPEAT, type TimingPlan } from '../timing-plan.js';
 import type { ClaimSource } from './types.js';
 import {
+  keyOf,
   pendingOutcome,
   type ClaimRecord,
   type RegistryState,
@@ -38,7 +39,9 @@ function externalRecordOf(
 ): ClaimRecord {
   const sequence = state.nextSequence++;
   const properties = new Map<string, Set<Channel>>();
-  for (const property of new Set([...channels].map(propertyOf)))
+  for (const property of new Set(
+    [...channels].map((channel) => keyOf(state, channel)),
+  ))
     properties.set(property, new Set(channelsOfProperty(property)));
   return {
     source,

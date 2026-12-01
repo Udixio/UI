@@ -2,11 +2,11 @@ import { CLAIM_LEVELS } from '../built-in-triggers.js';
 import {
   channelFrame,
   clearedChannelsOf,
-  propertyOf,
   readKeyframes,
   type Channel,
 } from '../keyframes.js';
 import {
+  keyOf,
   pendingOutcome,
   type ClaimRecord,
   type RegistryState,
@@ -25,7 +25,7 @@ function dropKept(state: RegistryState, channel: Channel): boolean {
     (other) =>
       !(
         other.level === CLAIM_LEVELS.kept &&
-        other.properties.get(propertyOf(channel))?.has(channel) === true
+        other.properties.get(keyOf(state, channel))?.has(channel) === true
       ),
   );
   return state.claims.length < before;
@@ -85,7 +85,7 @@ export function coverEvent(
   if (claim.atEnd === 'keep') {
     keepOn(state, claim, property);
     for (const channel of clearedChannelsOf(lastFrameOf(claim)))
-      if (propertyOf(channel) === property && dropKept(state, channel))
+      if (keyOf(state, channel) === property && dropKept(state, channel))
         markStale(state, [channel]);
   }
   claim.properties.delete(property);

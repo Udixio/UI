@@ -67,6 +67,7 @@ export function startOn(
       use: tweenUse(state, property, isStateClaim(claim)),
       shape: shapeOf(state, claim),
       start: completed?.start,
+      split: state.split,
     },
   );
   persistTransition(claim, played);
@@ -106,10 +107,11 @@ export function handleOf(
     get velocity() {
       return span.velocity;
     },
-    play: () => runningOf(state, claim).play(),
-    pause: () => runningOf(state, claim).pause(),
+    play: () => working(state, () => runningOf(state, claim).play()),
+    pause: () => working(state, () => runningOf(state, claim).pause()),
     reverse: () => undefined,
-    seek: (timeMs) => runningOf(state, claim).seek(timeMs),
+    seek: (timeMs) =>
+      working(state, () => runningOf(state, claim).seek(timeMs)),
     cancel: () => {
       working(state, () => releaseOn(state, claim, 'cancel'));
     },

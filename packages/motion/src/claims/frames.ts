@@ -4,6 +4,7 @@ import {
   type AxisBase,
 } from '../axis-base.js';
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
+import { splitKeyframes } from '../channel-split.js';
 import {
   channelFrame,
   channelsOf,
@@ -20,7 +21,7 @@ import {
 import { valuesNow, type CarriedValues } from '../player.js';
 import { shapeLength } from '../svg-fields.js';
 import { compareClaims } from './order.js';
-import type { ClaimRecord, RegistryState } from './state.js';
+import { keyOf, type ClaimRecord, type RegistryState } from './state.js';
 import {
   channelsOn,
   stackOn,
@@ -54,7 +55,7 @@ function keptFrameOf(
   const kept = state.claims.find(
     (claim) =>
       claim.level === CLAIM_LEVELS.kept &&
-      claim.properties.get(propertyOf(channel))?.has(channel) === true,
+      claim.properties.get(keyOf(state, channel))?.has(channel) === true,
   );
   return kept === undefined
     ? undefined
@@ -70,7 +71,7 @@ function frameUnder(
   claim: ClaimRecord,
   channel: Channel,
 ): StyleKeyframe | undefined {
-  const property = propertyOf(channel);
+  const property = keyOf(state, channel);
   const under = stackOn(state, property).find(
     (other) =>
       other !== claim &&
@@ -116,12 +117,14 @@ export function holdKeyframeOn(
   property: string,
   base: AxisBase,
 ): Keyframe {
-  return toWaapiKeyframes(
+  const channels = new Set(channelsOfProperty(property));
+  const keyframe = toWaapiKeyframes(
     [shownFrameOn(state, claim, property, base)],
-    new Set(channelsOfProperty(property)),
+    channels,
     base,
     shapeOf(state, claim),
   )[0];
+  return splitKeyframes([keyframe], channels, state.split)[0];
 }
 
 /**
@@ -191,7 +194,7 @@ export function completedFrames(
 
 /** Whether an axis of a property is stale: see `RegistryState.stale`. */
 export function staleOn(state: RegistryState, property: string): boolean {
-  return [...state.stale].some((channel) => propertyOf(channel) === property);
+  return [...state.stale].some((channel) => keyOf(state, channel) === property);
 }
 
 /** Marks the axes among some channels stale, when their kept frames went while a transition of the registry ran on them. */
@@ -297,15 +300,30 @@ export function rebaseOn(
   const shown = readAxisBase(state.element);
   for (const claim of state.claims)
     for (const channel of axes)
-      if (claim.properties.has(propertyOf(channel)))
-        if (claim.base !== undefined)
-          claim.base = withAxis(claim.base, shown, channel);
+      if (
+        claim.base !== undefined &&
+        writesPropertyOf(claim, propertyOf(channel))
+      )
+        claim.base = withAxis(claim.base, shown, channel);
+}
+
+/**
+ * Whether a claim writes a CSS property, under any of the keys it is filed under: whole, or by its axes while split. The base of a
+ * claim is one for both axes, so a claim whose base is read again is found by its property.
+ * @param claim - The claim.
+ * @param property - The CSS property.
+ * @returns Whether it writes a channel of the property.
+ */
+function writesPropertyOf(claim: ClaimRecord, property: string): boolean {
+  return [...claim.properties.keys()].some((key) =>
+    channelsOfProperty(key).some((channel) => propertyOf(channel) === property),
+  );
 }
 
 /** Reads again the stale axes of a property, once nothing of the registry shows it. */
 export function settleStale(state: RegistryState, property: string): void {
   const channels = [...state.stale].filter(
-    (channel) => propertyOf(channel) === property,
+    (channel) => keyOf(state, channel) === property,
   );
   rebaseOn(state, channels);
   for (const channel of channels) state.stale.delete(channel);
