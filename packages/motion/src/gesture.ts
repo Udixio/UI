@@ -115,20 +115,20 @@ function canonicalGestureSpec(spec: GestureSpec): Readonly<GestureSpec> {
 
 /**
  * Validate a gesture spec and return its canonical frozen copy, with the defaults filled in; throws `TypeError`.
- * The check runs in development only: a production build trusts the definition.
+ * The check runs in every build: a production build refuses what development refuses.
  */
 export function validateGestureSpec(spec: unknown): Readonly<GestureSpec> {
-  if (__MOTION_CHECKS__) {
-    const issues = issuesOf(spec);
-    if (issues.length)
-      throw new TypeError(`Invalid gesture spec: ${issues.map(({ path, code }) => `${path}: ${code}`).join('; ')}`);
-  }
+  const issues = issuesOf(spec);
+  if (issues.length)
+    throw new TypeError(
+      `Invalid gesture spec: ${issues.map(({ path, code }) => `${path}: ${code}`).join('; ')}`,
+    );
   return canonicalGestureSpec(spec as GestureSpec);
 }
 
 /**
  * Define a named gesture. Re-defining a name with an identical spec returns the existing reference; a different spec
- * throws. The name is kebab-case, checked always; the spec is validated in development only.
+ * throws. The name is kebab-case, checked always; the spec is validated in every build.
  * @param name - A kebab-case name, unique on the page.
  * @param spec - The type (drag, swipe or reorder), its axis, bounds and timing.
  * @returns The reference of the definition.

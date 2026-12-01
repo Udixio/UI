@@ -78,7 +78,7 @@ Each API takes the forms its nature allows, not the forms of its family:
 - Everything else takes both: the presence, emphasis, reveal and layout motions, `animateStyle`, `morph`, and the steps of a
   sequence.
 
-A form an API does not take is refused by the validator (`unsupported`) in development. `--udx-motion-scale` multiplies a
+A form an API does not take is refused by the validator (`unsupported`) in every build. `--udx-motion-scale` multiplies a
 duration in milliseconds as it multiplies a token's. The CSS easing is not parsed: the browser judges it when the motion plays, and an
 easing it refuses plays no motion (the element takes its end state, a loop stays at rest), with an error in development. `motion-manifest.json` states the same
 grammar under `timing`, and the forms of each API under `timing.accepts`; `timingIssues(timing, forms)` from
@@ -861,9 +861,10 @@ package), and map the specifiers of the entries you import in an import map:
 - The other files of `dist/` are imported by the entries, relative to their own URL: they need no mapping.
 - anime.js is needed only by the entries that animate with it (`svg`, `providers/animejs`); map `animejs`
   (and `animejs/svg`, at `dist/modules/svg/index.js`) when you import them.
-- A page has no `process`, so the development checks (the spec validation, and the warnings of the build-time
-  checks) are off there, as in a production build. A development build of a bundler keeps them on, see
-  [Development](#development). `connectMotion({ development: true })` still reports the runtime messages.
+- A page has no `process`, so the development checks (the reports, and the warnings of the build-time checks) are off
+  there, as in a production build. The refusals are not among them: a definition throws on a page too, and a spec given inline
+  to `attach`, to `play` or to an adapter plays nothing, in every build. A development build of a bundler keeps the reports on,
+  see [Development](#development). `connectMotion({ development: true })` still reports the runtime messages.
 
 ### Frameworks
 
@@ -1096,7 +1097,7 @@ A held state is played by a spring, and an interrupted hover or press keeps its 
 
 While an element is moved by a layout, a state that changes moves with it, on the layout's spring; its own timing applies again once the move has ended.
 
-The engine loads at the first `attach`, or when the scanner meets a `data-motion-<trigger>` attribute.
+The engine loads at the first `attach`, or when the scanner meets a `data-motion-<trigger>` attribute. A trigger whose value is `undefined` or `null` binds nothing, as if it were left out, and development does not report it.
 
 HTML and React for now: Angular and Svelte follow with step 5 of 8. The model is recorded in `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md` of the repository.
 
@@ -1224,7 +1225,7 @@ The package is under construction, so:
   A `scroll` value follows the scroll of the window, not that of a scrolling element inside the page.
 - A counter's number is the only text of its element: once the counter moves, the content of the
   element is replaced by it.
-- A sequence is validated in development only, as a motion is. Within a step, the delays of a
+- A sequence is validated in every build, as a motion is. Within a step, the delays of a
   cascade are capped at `--udx-motion-stagger-max`, as for lists; the delays of `at` are not. The scale multiplies the
   steps, the cap and the offsets of `at` alike, as it multiplies durations.
 - A child that belongs to a nested sequence is not a step of the outer one.
@@ -1238,7 +1239,7 @@ The package is under construction, so:
   nudge of a key. A reorder moves an element among the siblings that carry the same gesture, under the same
   parent: an element with no parent cannot be reordered, and development reports it.
 - A swipe that is not prevented stays in the DOM, with `aria-hidden="true"`; removing it is the page's job.
-- A gesture's spec is validated in development only, as a motion is; its name is checked always.
+- A gesture's spec is validated in every build, as a motion is.
 - A split element's children must not be added or removed by a framework: its text changes are followed, its
   elements are not.
 - `lines` falls back to `words` when the text holds an element other than `br`.

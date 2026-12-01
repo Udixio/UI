@@ -40,7 +40,7 @@ function element(): HTMLElement {
 }
 
 describe('attach before the engine lands', () => {
-  it('keeps the calls that wait for it, the first holder of a name, a name defined after the entry, and the hold of an absent element', async () => {
+  it('keeps the calls that wait for it, the first holder of a name, a name defined after the entry, the hold of an absent element, and an invalid inline spec beside a valid trigger', async () => {
     expect(engineModule()).toBeUndefined();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -96,8 +96,28 @@ describe('attach before the engine lands', () => {
       { development: true },
     );
 
+    // Made before the engine lands, with an invalid inline spec beside a valid trigger: the spec attaches nothing, the other trigger
+    // binds, its play is cancelled, and no error is logged when the engine lands.
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const beside = element();
+    const besideAttachment = attach(
+      beside,
+      {
+        triggers: {
+          'cold-ping': 'cold-pulse',
+          'cold-state': { keyframes: [] } as never,
+        },
+      },
+      { development: false },
+    );
+    const besidePlay = besideAttachment.play({ keyframes: [] } as never);
+
     await import('./engine-entry.js');
     expect(engineModule()).toBeDefined();
+    expect(getBinding(beside, 'cold-ping')).toBeDefined();
+    expect(getBinding(beside, 'cold-state')).toBeUndefined();
+    expect(await besidePlay.finished).toBe('cancelled');
+    expect(errors).not.toHaveBeenCalled();
     expect(waiting.hasAttribute('inert')).toBe(true);
     expect(waiting.dataset.motionPhase).toBe('exit');
     expect(getBinding(waiting, 'presence')).toBeUndefined();

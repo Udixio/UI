@@ -812,7 +812,7 @@ describe('attach: update, names and the reserved words', () => {
     ).toBe(true);
   });
 
-  it('update is atomic: a value that is not a motion throws before any trigger changes', () => {
+  it('an invalid inline spec attaches nothing and does not throw: the other triggers of the update change', () => {
     const el = element();
     attached(attach(el, { triggers: { 'attach-ping': 'attach-pulse' } }));
     const before = getBinding(el, 'attach-ping');
@@ -827,9 +827,105 @@ describe('attach: update, names and the reserved words', () => {
           } as never,
         },
       }),
-    ).toThrow();
-    expect(getBinding(el, 'attach-ping')).toBe(before);
+    ).not.toThrow();
+    expect(getBinding(el, 'attach-ping')).not.toBe(before);
     expect(getBinding(el, 'attach-toggle')).toBeUndefined();
+  });
+
+  it('an invalid inline spec leaves its trigger at rest in every build, and development reports it once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const quiet = element();
+    const scaleBefore = getComputedStyle(quiet).scale;
+    const quietAttachment = attached(
+      attach(
+        quiet,
+        { triggers: { 'attach-ping': { keyframes: [] } as never } },
+        { development: false },
+      ),
+    );
+    quiet.dispatchEvent(new Event('ping'));
+    expect(quietAttachment.binding('attach-ping')).toBeUndefined();
+    expect(quiet.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(quiet).scale).toBe(scaleBefore);
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+
+    const loud = element();
+    const loudAttachment = attached(
+      attach(
+        loud,
+        { triggers: { 'attach-ping': { keyframes: [] } as never } },
+        { development: true },
+      ),
+    );
+    loudAttachment.update({
+      triggers: { 'attach-ping': { keyframes: [] } as never },
+    });
+    const reports = warn.mock.calls.filter(([message]) =>
+      String(message).includes('it is invalid (/spec/keyframes: empty)'),
+    );
+    expect(reports).toHaveLength(1);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('a null trigger value binds nothing, as undefined does, and never throws or reports', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(
+      attach(
+        el,
+        {
+          hover: null,
+          press: null,
+          presence: null,
+          scroll: null,
+          triggers: { 'attach-ping': null },
+        } as never,
+        { development: true },
+      ),
+    );
+    for (const name of ['hover', 'press', 'presence', 'scroll', 'attach-ping'])
+      expect(attachment.binding(name)).toBeUndefined();
+    expect(el.getAnimations()).toHaveLength(0);
+    attachment.update({
+      hover: null,
+      triggers: { 'attach-ping': null },
+    } as never);
+    expect(attachment.binding('hover')).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('an invalid inline spec given to presence is released as a motion with nothing to play is', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const invalid = element();
+    const layout = element();
+    attached(
+      attach(
+        invalid,
+        { presence: { keyframes: [] } as never, present: false },
+        { development: true },
+      ),
+    );
+    attached(
+      attach(
+        layout,
+        { presence: 'attach-reflow', present: false },
+        { development: true },
+      ),
+    );
+    expect(getBinding(invalid, 'presence')).toBeUndefined();
+    expect(getBinding(layout, 'presence')).toBeUndefined();
+    expect(invalid.hasAttribute('inert')).toBe(layout.hasAttribute('inert'));
+    expect(invalid.dataset.motionPhase).toBe(layout.dataset.motionPhase);
+    expect(invalid.getAnimations()).toHaveLength(0);
+    expect(
+      warn.mock.calls.some(([message]) =>
+        String(message).includes('it is invalid (/spec/keyframes: empty)'),
+      ),
+    ).toBe(true);
   });
 
   it('detaching during a return leaves nothing: the return is cancelled, and no inline value is written', async () => {

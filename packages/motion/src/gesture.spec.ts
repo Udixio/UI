@@ -133,9 +133,15 @@ describe('defineGesture', () => {
     expect(seen).toEqual(['gs-listened-one']);
   });
 
-  it('does not check the spec in production, and still names the gesture', () => {
+  it('refuses an invalid spec in production as in development, and still checks the name', () => {
     process.env.NODE_ENV = 'production';
-    expect(() => defineGesture('gs-prod', { type: 'pinch', alternative: 'arrows' } as never)).not.toThrow();
+    expect(() =>
+      defineGesture('gs-prod', {
+        type: 'pinch',
+        alternative: 'arrows',
+      } as never),
+    ).toThrow('Invalid gesture spec: ');
+    expect(resolveGesture('gs-prod')).toBeUndefined();
     expect(() => defineGesture('Gs-Prod', { type: 'drag', alternative: 'arrows' })).toThrow(/must be kebab-case/);
   });
 });

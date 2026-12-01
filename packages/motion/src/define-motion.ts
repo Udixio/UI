@@ -455,26 +455,54 @@ function legacyIssues(spec: unknown): string[] {
   return result.valid ? [] : result.errors.map(({ path, code }) => `${path}: ${code}`);
 }
 
-/** Throws a `TypeError` that lists the issues of a spec, in development; a production build trusts the definition. */
-export function checkSpec(spec: unknown): void {
-  if (!__MOTION_CHECKS__) return;
-  const issues = isVerblessInput(spec) ? [...validateVerblessSpec(spec)] : legacyIssues(spec);
-  if (issues.length > 0) throw new TypeError(`Invalid motion spec: ${issues.join('; ')}`);
+/**
+ * The issues of a spec of either shape, as `path: code`; empty when it is valid. It returns for any value and never throws: a value
+ * that is not a record has the issue `/spec: type`. A definition is refused on these issues, and an inline spec is unread, in every build.
+ * @param spec - The spec, as written.
+ * @returns The issues.
+ */
+export function specIssuesOf(spec: unknown): readonly string[] {
+  if (!isRecord(spec)) return ['/spec: type'];
+  return isVerblessInput(spec)
+    ? [...validateVerblessSpec(spec)]
+    : legacyIssues(spec);
+}
+
+/** The refusal of a spec: a `TypeError` that lists its issues, and names the definition when it has one. */
+function refusalOf(issues: readonly string[], name?: string): TypeError {
+  const subject =
+    name === undefined
+      ? 'Invalid motion spec'
+      : `Invalid motion spec "${name}"`;
+  return new TypeError(`${subject}: ${issues.join('; ')}`);
+}
+
+/**
+ * Throws the refusal of a spec that has issues, in every build: development adds reports, never the refusal.
+ * @param spec - The spec, as written.
+ * @param name - The name of the definition the spec is for, if it has one.
+ */
+export function checkSpec(spec: unknown, name?: string): void {
+  const issues = specIssuesOf(spec);
+  if (issues.length > 0) throw refusalOf(issues, name);
 }
 
 /**
  * Validate a spec and return its canonical frozen copy, shared by every structurally equal spec; throws `TypeError`.
  * A spec with a verb goes through the manifest's validator, one without a verb through `validateVerblessSpec`.
- * The check runs in development only: a production build trusts the definition.
- * The development test is the build flag `__MOTION_CHECKS__`: the default build reads `process` only where it exists, so a
- * plain page (no bundler, no `process`) runs the production path, and the `development` build sets the flag on.
+ * The check runs in every build: a production build refuses what development refuses.
  * @param spec - The spec, as written.
  * @returns The canonical copy.
  */
 export function validateMotionSpec(spec: { verb: unknown; [key: string]: unknown }): Readonly<LegacySpec>;
 export function validateMotionSpec(spec: unknown): Readonly<MotionSpec>;
 export function validateMotionSpec(spec: unknown): Readonly<MotionSpec> {
-  checkSpec(spec);
+  return canonicalChecked(spec);
+}
+
+/** Checks a spec, named or not, and returns its canonical frozen copy: the one path of a definition and of `validateMotionSpec`. */
+function canonicalChecked(spec: unknown, name?: string): Readonly<MotionSpec> {
+  checkSpec(spec, name);
   const canonical = canonicalOf(spec);
   const key = JSON.stringify(canonical);
   const cached = canonicalSpecs.get(key);
@@ -485,8 +513,7 @@ export function validateMotionSpec(spec: unknown): Readonly<MotionSpec> {
 
 /**
  * Define a named motion. Re-defining a name with an identical spec returns the
- * existing reference; a different spec throws. The spec is validated in development only:
- * a production build trusts the definition.
+ * existing reference; a different spec throws. The spec is validated in every build: an invalid one throws, naming the motion, and registers nothing.
  * @param name - A kebab-case name, unique on the page.
  * @param spec - The verb, the keyframes and the options of the motion.
  * @returns The reference of the definition, to pass to `motion()` or an adapter.
@@ -496,7 +523,7 @@ export function defineMotion<N extends string>(name: N, spec: VerblessSpec): Mot
 export function defineMotion<N extends string>(name: N, spec: MotionSpec): MotionRef<N>;
 export function defineMotion<N extends string>(name: N, spec: MotionSpec): MotionRef<N> {
   assertMotionName(name);
-  const validated = validateMotionSpec(spec);
+  const validated = canonicalChecked(spec, name);
   const registry = definitions();
   const existing = registry.get(name);
   if (existing) {

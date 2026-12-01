@@ -88,7 +88,7 @@ getSequence(panel)?.play(); // replays the sequence bound to the panel`;
     <li>Each child plays the step of the name it carries: a child with no name plays nothing.</li>
     <li>A step without <code>at</code> starts when everything before it has ended. With <code>at</code>, it starts when that step or that token says.</li>
     <li>A finished handle is frozen, so <code>seek()</code> does nothing on it. To seek again, play the sequence, pause it, then seek.</li>
-    <li>The definition is checked in development only: a production build trusts it.</li>
+    <li>The definition is checked in every build: a production build refuses what development refuses.</li>
   </ul>
 
   <h2 id="variants">Variants</h2>

@@ -915,7 +915,12 @@ function readingOf(
 /** The name a motion source is defined under, or undefined for a spec given inline. */
 function nameOf(source: MotionSource): string | undefined {
   if (typeof source === 'string') return source;
-  return 'name' in source && 'spec' in source ? source.name : undefined;
+  return typeof source === 'object' &&
+    source !== null &&
+    'name' in source &&
+    'spec' in source
+    ? source.name
+    : undefined;
 }
 
 /**
@@ -1047,9 +1052,11 @@ function reportUnread(
 ): void {
   const subject = read.name === undefined ? 'a motion spec' : `"${read.name}"`;
   const reason =
-    read.reason === 'no-keyframes'
-      ? 'it has no keyframes.'
-      : 'a keyframe holds only draw or along, which are not read before step 4/8.';
+    read.reason === 'invalid'
+      ? `it is invalid (${(read.issues ?? []).join('; ')}).`
+      : read.reason === 'no-keyframes'
+        ? 'it has no keyframes.'
+        : 'a keyframe holds only draw or along, which are not read before step 4/8.';
   reportOnce(
     element,
     development,

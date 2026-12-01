@@ -191,7 +191,7 @@ bar.destroy();`;
       { name: 'range', values: '[from, to]', default: '[0, 1]', description: 'The two ends of the number. A state value is clamped to them.' },
       { name: 'timing', values: 'spring.* · none', default: 'spring.default.spatial', description: 'A pointer, a scroll or a state value follows a moving target: a spring, which keeps its velocity, or none, which writes the number at once. A state value with a format uses spring.default.effects.' },
       { name: 'format', values: 'integer · decimal · percent · currency', description: 'Also writes a state value as text, in the language of the page: a counter, in Counters.' },
-      { name: 'currency', values: 'an ISO 4217 code, such as EUR', description: 'Required with the currency format. In development, a definition without it is refused.' },
+      { name: 'currency', values: 'an ISO 4217 code, such as EUR', description: 'Required with the currency format. A definition without it is refused.' },
     ]}
   />
 
@@ -223,7 +223,7 @@ bar.destroy();`;
         </ForFramework>
         <li>If the element of a counter needs other text, put it in a sibling element: once the counter moves, its number replaces the content of the element.</li>
         <li>If you change the language or the decimals, bind the counter again: both are read when it is bound.</li>
-        <li>If you use the currency format, write its ISO 4217 code in <code>currency</code>: in development, a definition without it is refused.</li>
+        <li>If you use the currency format, write its ISO 4217 code in <code>currency</code>: a definition without it is refused in every build.</li>
         <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
       </ul>
     </Fact>

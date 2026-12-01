@@ -12,7 +12,6 @@ import MotionPage from '@/components/MotionPage.astro';
   <h2>Definitions and sequences</h2>
   <ul>
     <li>If you need the values of a preset to be final, define your own motion: the presets are not calibrated yet.</li>
-    <li>If you rely on a definition or a sequence being checked, check it in development: the validator runs in development only.</li>
     <li>If a cascade of a sequence step runs past <code>--udx-motion-stagger-max</code> (400 ms by default), its later delays are capped there. Give the late elements an <code>at</code> delay, which is not capped.</li>
     <li>If a child belongs to a nested sequence, the outer sequence does not count it as one of its steps: time that child in the nested sequence.</li>
   </ul>
@@ -39,7 +38,6 @@ import MotionPage from '@/components/MotionPage.astro';
     <li>If a drag must leave the content box of the parent of its element, it cannot: the box is measured when the pointer grabs the element and at each key nudge. Give the drag a parent that holds its whole path.</li>
     <li>If an element must be reordered, give it a parent: an element with no parent cannot be reordered, and development reports it.</li>
     <li>If a swipe is not prevented, the element stays in the DOM with <code>aria-hidden="true"</code>: remove it yourself when you no longer need it.</li>
-    <li>If a gesture's spec is invalid, check it in development: a production build trusts the spec. Its name is always checked.</li>
   </ul>
 
   <h2>Text</h2>

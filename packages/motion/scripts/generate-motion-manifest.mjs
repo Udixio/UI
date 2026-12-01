@@ -144,16 +144,11 @@ try {
   await compile('presets.ts');
   await compile('tokens.ts');
   await compile('built-in-triggers.ts');
-  await compile('keyframes.ts');
-  await compile('trigger.ts');
   // The development checks flag (src/build-flags.d.ts), read as the default build reads it when the presets are defined here.
   globalThis.__MOTION_CHECKS__ = typeof process === 'object' && process.env.NODE_ENV !== 'production';
   const { motionManifest } = await import(pathToFileURL(path.join(temp, 'manifest.js')).href);
   const presets = await import(pathToFileURL(path.join(temp, 'presets.js')).href);
   const { defineTokens } = await import(pathToFileURL(path.join(temp, 'tokens.js')).href);
-  const { BUILT_IN_TRIGGERS, CLAIM_LEVELS } = await import(pathToFileURL(path.join(temp, 'built-in-triggers.js')).href);
-  const { BUILT_IN_FACTS } = await import(pathToFileURL(path.join(temp, 'trigger.js')).href);
-  const { SPATIAL_PROPERTIES } = await import(pathToFileURL(path.join(temp, 'keyframes.js')).href);
   // Every preset is a definition of presets.ts: its validated spec, keyed by name.
   const presetSpecs = Object.fromEntries(
     Object.values(presets)
@@ -199,13 +194,6 @@ try {
       },
     },
     entries: await entries(),
-    // The new model's facts, read from the sources the runtime uses: the built-in triggers and their contracts, the claim levels and the spatial properties.
-    triggers: BUILT_IN_TRIGGERS.map(name => {
-      const { contract, level, options, reduced } = BUILT_IN_FACTS[name];
-      return { name, contract, level, options: [...options], reduced };
-    }),
-    claimLevels: { ...CLAIM_LEVELS },
-    spatialProperties: [...SPATIAL_PROPERTIES],
   };
   const text = `${JSON.stringify(output, null, 2)}\n`;
   if (process.argv.includes('--check')) {

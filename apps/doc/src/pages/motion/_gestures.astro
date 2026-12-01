@@ -195,7 +195,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
         <li>If the element needs its own <code>translate</code>, bind the gesture to an inner element: the gesture writes the <code>translate</code> of its element, and the <code>opacity</code> of a swipe while it flies out.</li>
         <li>If an item must not move in a reorder, leave it without the gesture: a reorder moves an element among the siblings that carry the same gesture, under the same parent.</li>
         <li>If a swiped element must leave the DOM, set <code>afterFlyOut: 'remove'</code>, as the HTML example does; otherwise, remove the element in your state, or it stays in the DOM with <code>aria-hidden</code>.</li>
-        <li>If the spec of a gesture is wrong, the development build reports it, and the production build trusts it: check the page in development.</li>
+        <li>If the spec of a gesture is wrong, every build refuses it with a <code>TypeError</code> that names the wrong path.</li>
         <ForFramework as="li">
           <Fragment slot="angular">If you render the page on the server, the gesture is not bound there: it is bound in the browser, once the element has rendered.</Fragment>
         </ForFramework>

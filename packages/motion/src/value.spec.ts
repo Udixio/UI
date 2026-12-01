@@ -156,9 +156,12 @@ describe('defineValue', () => {
     expect(error).toHaveBeenCalledTimes(1);
   });
 
-  it('does not check the spec in production, and still names the value', () => {
+  it('refuses an invalid spec in production as in development, and still checks the name', () => {
     process.env.NODE_ENV = 'production';
-    expect(() => defineValue('prod-value', { source: 'hover' } as never)).not.toThrow();
+    expect(() =>
+      defineValue('prod-value', { source: 'hover' } as never),
+    ).toThrow('Invalid value spec: /source: invalid_value');
+    expect(resolveValue('prod-value')).toBeUndefined();
     expect(() => defineValue('Prod-Name', { source: 'state' })).toThrow(/must be kebab-case/);
   });
 });

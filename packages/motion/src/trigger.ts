@@ -1,9 +1,5 @@
 import type { MotionElement } from './contract.js';
-import {
-  BUILT_IN_TRIGGERS,
-  CLAIM_LEVELS,
-  type BuiltInTrigger,
-} from './built-in-triggers.js';
+import { BUILT_IN_TRIGGERS, CLAIM_LEVELS } from './built-in-triggers.js';
 import { NAME_PATTERN } from './manifest.js';
 import type { ReducedForm } from './reduced-form.js';
 
@@ -68,60 +64,7 @@ export interface DriverTrigger<O = unknown> {
 /** A trigger of any of the three contracts. */
 export type Trigger = EventTrigger | StateTrigger | DriverTrigger;
 
-/** What the registry knows of a built-in trigger: its contract, its level in the claims, its options and its reduced form. */
-export interface TriggerFacts {
-  /** The contract the trigger is written on. */
-  readonly contract: Trigger['contract'];
-  /** Its level in the claims. */
-  readonly level: number;
-  /** The names of the options it takes. */
-  readonly options: readonly string[];
-  /** The reduced form used when the author gives none. */
-  readonly reduced: ReducedForm;
-  /** The module that holds it: `core`, or an entry loaded on first use. */
-  readonly module: 'core' | 'states' | 'drivers';
-}
-
-/** The built-in triggers, `manual` included, with their contract, level, options and default reduced form. */
-export const BUILT_IN_FACTS: Readonly<
-  Record<BuiltInTrigger | 'manual', TriggerFacts>
-> = {
-  presence: {
-    contract: 'event',
-    level: CLAIM_LEVELS.presence,
-    options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus'],
-    reduced: 'fade',
-    module: 'core',
-  },
-  hover: {
-    contract: 'state',
-    level: CLAIM_LEVELS.hover,
-    options: [],
-    reduced: 'end',
-    module: 'states',
-  },
-  press: {
-    contract: 'state',
-    level: CLAIM_LEVELS.press,
-    options: [],
-    reduced: 'end',
-    module: 'states',
-  },
-  scroll: {
-    contract: 'driver',
-    level: CLAIM_LEVELS.driver,
-    options: ['track', 'container', 'range', 'axis'],
-    reduced: 'none',
-    module: 'drivers',
-  },
-  manual: {
-    contract: 'event',
-    level: CLAIM_LEVELS.event,
-    options: ['atEnd'],
-    reduced: 'end',
-    module: 'core',
-  },
-};
+export { BUILT_IN_FACTS, type TriggerFacts } from './built-in-triggers.js';
 
 /** The level and the default reduced form of a defined trigger, by its contract. */
 export const DEFINED_TRIGGER_FACTS: Readonly<

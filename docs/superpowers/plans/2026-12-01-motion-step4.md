@@ -1428,7 +1428,7 @@ measured and named in its commit, and judged by nobody.
 | Part | Restores                                                                            | Source                                      | Waits for                              |
 | ---- | ----------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------- |
 | 1/4  | An invalid motion definition is refused in every build                              | Audit row 2, `aaf1be07`; ruling 8           | Group B (`define-motion.ts`)           |
-| 2/4  | A value, a gesture and a sequence are refused the same way                          | Ruling 8 (the rule copied "as a motion is") | Part 1/4                               |
+| 2/4  | A value, a gesture and a sequence are refused the same way                          | Ruling 8 (the rule copied "as a motion is") | Part 1/4 and its fix round             |
 | 3/4  | The runtime `motionManifest` carries `triggers`, `claimLevels`, `spatialProperties` | Audit row 3, `026c03c0`; ruling 9           | Group B (`keyframes.ts`); before 53/54 |
 | 4/4  | Development reports a lazy entry of the old bindings that did not load              | The audit's review note; ruling 10          | Nothing                                |
 
@@ -1486,7 +1486,125 @@ field gets a fallback of its own meanwhile; nothing of the package is published 
       builds, runs the two `scripts/` tests and `node scripts/size-report.mjs`, and commits the report naming the entries
       that moved (the main entry and `presets` gain the validator: about 1 kB each when `aaf1be07` removed it).
 
-#### Part 2/4: a value, a gesture and a sequence are refused in every build (ruling 8) — after part 1/4
+#### Fix round of Task 44/54, part 1/4: an invalid inline spec is unread, not thrown (spec §3.2; ruling 16) — after part 1/4, before part 2/4
+
+Asked by the review of part 1/4 (`f80da032`). The decision is the designer's (spec §12, ruling 16); the implementer
+adds no rule of its own. **It supersedes one clause of part 1/4**: "the inline read of `readMotion` follow[s]" the
+throw of `checkSpec`. The rule, for every TSDoc and doc sentence of this round: **a definition throws, in every build;
+a motion given to be played never does: an invalid inline spec is an unread motion, in every build, and development
+reports it.** One part, one lane.
+
+Implementer: Haiku, effort `high`. Review: Sonnet.
+
+**What does not change:** `validateVerblessSpec` and the manifest's validator (no rule added or removed); that
+`defineMotion` and `validateMotionSpec` throw in every build, and their tests of part 1/4 but the two message
+assertions named below; `readingOf`, `readSources`, `play`, `playWhenDefined`, `bindAttachment` and `bindPending`
+(they already handle an unread motion, and still rethrow or report what a trigger's `watch` throws); the
+`RangeError`s of `animateStyle`, `springEasing` and `cssTiming`; `repeatOf` (no fallback); the old entry points
+(`motion()`, `bind.ts`); part 2/4, which stands as written.
+
+**Files:**
+
+- Modify: `packages/motion/src/define-motion.ts` **[shared]**, `src/define-motion.spec.ts`, `src/read-motion.ts`,
+  `src/verbless.spec.ts`, `src/attachment.ts` **[shared]** (`reportUnread` only; Task 45/54 writes it too, after this
+  round), `src/attach.browser.spec.ts`, `src/attach-play.browser.spec.ts`, `src/attach.cold.browser.spec.ts`,
+  `scripts/package-exports.test.mjs` **[shared]**, `scripts/plain-page.test.mjs` and the page it loads under
+  `scripts/pages/`, `packages/ui-react/src/tests/Motion.triggers.spec.tsx`, `packages/motion/README.md` **[shared]**,
+  `apps/doc/src/pages/motion/_presets.astro`, `apps/doc/src/pages/motion/_troubleshooting.astro`,
+  `apps/doc/src/lib/motion-glossary.ts`; `apps/doc/src/data/motion-api.json` **[shared]** only if
+  `node scripts/motion-api.mjs --check` says it is stale
+- Angular and Svelte: one case in `packages/ui-angular/src/lib/motion/motion.spec.ts` and
+  `packages/ui-svelte/src/lib/motion/motion.spec.ts` if the adapter has a door that gives an inline spec to
+  `attach`; if it has none, report it and add nothing
+- Create: none.
+
+**Interfaces:**
+
+- Produces (`define-motion.ts`): `specIssuesOf(spec: unknown): readonly string[]`, the issues of a spec of either
+  shape as `path: code`, empty when it is valid; it returns for any value and never throws. `checkSpec` throws from
+  it. `defineMotion` names its motion: `Invalid motion spec "<name>": <issues>`; `validateMotionSpec` keeps
+  `Invalid motion spec: <issues>` and gains no parameter. One function builds both messages.
+- Produces (`read-motion.ts`): `UnreadMotion.reason` gains `'invalid'`, and `UnreadMotion` gains
+  `readonly issues?: readonly string[]`, present for that reason only. `readMotion` never throws: a value that is
+  neither a string nor an object is unread with the issue `/spec: type`; an inline spec with issues is
+  `{ key: 'invalid:' + issues.join('; '), frames: null, reason: 'invalid', issues }`, frozen, with no `name`;
+  `canonicalOf` is called for a valid spec only. A name and a `MotionRef` are read as today. Its TSDoc: "An inline
+  spec is validated in every build and kept nowhere; an invalid one is unread, with its issues, and is never thrown."
+- Produces (`attachment.ts`): `reportUnread` says, for `'invalid'`,
+  `[@udixio/motion] a motion spec gives <trigger> nothing to play: it is invalid (<issues>).`, through `reportOnce`
+  as the other reasons are (`console.warn`, once per element, trigger and key, development only). No other line of
+  the file changes: every reader of a reading already tests `frames === null`.
+- Consumes, later: Task 23/54 (`animateStyle` given a motion) and Task 45/54 read the same `UnreadMotion`; they add
+  no case for `'invalid'` beyond "plays nothing, reported once".
+
+- [ ] **Step 1: Write the failing tests.**
+  - `verbless.spec.ts`: `an invalid inline spec is unread with the reason invalid, and its issues`
+    (`{ keyframes: [] }` gives `frames: null`, `reason: 'invalid'`, `issues: ['/spec/keyframes: empty']`,
+    `key: 'invalid:/spec/keyframes: empty'` and no `name`; `{ verb: 'nonsense', keyframes: { scale: 1.1 } }` and
+    `{ keyframes: { x: 8 }, timing: { stiffness: 0, dampingRatio: 1 } }` are unread the same way, the second with
+    `/spec/timing: invalid_value`); `readMotion never throws: a value that is not a motion is unread` (`null`,
+    `undefined`, `3`, `[]`, each cast to the parameter's type); `a production build reads an invalid inline spec as
+development does` (`NODE_ENV` set to `production` and restored, as `define-motion.spec.ts` does: the same
+    reading, and a valid inline spec is still read).
+  - `define-motion.spec.ts`: `defineMotion names the motion it refuses`
+    (`Invalid motion spec "named-refusal": /spec/keyframes: empty`); `validateMotionSpec` keeps
+    `Invalid motion spec: /spec/keyframes: empty`; `specIssuesOf returns the issues of either shape and never
+throws`. The assertions of part 1/4 on `defineMotion`'s message take the name.
+  - `attach.browser.spec.ts`: the test "update is atomic: a value that is not a motion throws before any trigger
+    changes" becomes `an invalid inline spec attaches nothing and does not throw: the other triggers of the update
+change` (same description: nothing throws, `attach-ping` is bound to `attach-slide`, `attach-toggle` has no
+    binding); add `an invalid inline spec leaves its trigger at rest in every build, and development reports it
+once` (with `{ development: false }`: no throw, `getAnimations()` empty, computed style unchanged,
+    `console.warn` and `console.error` not called; with `{ development: true }`: one `console.warn` that contains
+    `it is invalid (/spec/keyframes: empty)`, and still one after a second `update` with a new object of the same
+    content); add `an invalid inline spec given to presence releases it as a motion with no keyframes does` (the
+    assertions of the existing case on `attach-reflow`). The case that guards what still throws, a trigger whose
+    `watch` throws (line 621 today), passes unedited.
+  - `attach-play.browser.spec.ts`: `play of an invalid inline spec returns a cancelled handle, writes nothing and
+reports once`.
+  - `attach.cold.browser.spec.ts`: `an invalid inline spec attached before the engine lands binds the other
+triggers, and no error is logged` (today `bindPending` catches the throw and calls `console.error`); the same
+    for a `play` of an invalid inline spec asked before the engine lands: its handle ends cancelled.
+  - **A production build.** `scripts/plain-page.test.mjs` (the built package on a page with no `process`, so the
+    checks are off): the page's script also attaches an element with `{ hover: { keyframes: [] }, … }` beside a
+    valid trigger, inside a `try`, and stores on `window` whether it threw; the test asserts, in each engine it
+    runs, that it did not throw, that the page logged no console message, that the element has no animation and
+    that the valid trigger is bound. Its assertion of part 1/4 on the definition's message takes the name.
+    `scripts/package-exports.test.mjs`: `the built package reads an invalid inline spec as unread when NODE_ENV is
+production, from ESM and CommonJS` (`readMotion` of `@udixio/motion/engine`: `reason: 'invalid'`, no throw);
+    the message of the test of part 1/4 takes the name.
+  - `Motion.triggers.spec.tsx` (jsdom, M9): `an invalid inline spec leaves the tree mounted` (a trigger prop given
+    `{ keyframes: [] }`: the child is in the document after the effects, and one report across two renders).
+- [ ] **Step 2: Run** `npx vitest run --project unit src/verbless.spec.ts src/define-motion.spec.ts`, the three
+      browser files in Chromium, one at a time, and the React file: the new cases FAIL (a `TypeError`), but the
+      `watch` case, which guards the fix. The two `scripts/` tests need a `dist/`: they are the orchestrator's.
+- [ ] **Step 3: Implement**, in the order of **Interfaces**. Then the docs, on the rule above:
+  - `README.md`: where it says that a spec is validated in every build, the two doors: a definition throws; a
+    spec given inline to `attach`, to `play` or to an adapter plays nothing, in every build, and development
+    reports its issues.
+  - `_troubleshooting.astro`, section `development-checks`: "an invalid spec throws in every build" becomes "an
+    invalid definition throws in every build, and an invalid spec given inline plays nothing in every build".
+  - `_presets.astro` (line 148 today): "development refuses a frame that sets both" becomes "a frame that sets
+    both is refused, in every build".
+  - `motion-glossary.ts`, entry `development-checks`: the definition starts from the reports and ends on the
+    refusal: "The console reports that are made while you develop, such as an unknown name, an exit that keeps
+    focus with nowhere to send it, and a `--udx-motion` that names a motion of another kind; in HTML, also a second
+    motion of a kind the element already holds. They run where `process.env.NODE_ENV` is not `production`, and
+    always in the `development` build that a bundler picks in development mode. A page without a bundler has them
+    off: `connectMotion({ development: true })` turns them on. They are reports only: an invalid definition throws
+    in every build, and an invalid spec given inline plays nothing in every build." Its aliases lose
+    `'development refuses'`: development refuses nothing a production build accepts.
+- [ ] **Step 4: Run**: the unit files, the three browser files in Chromium and the React file PASS;
+      `npx tsc --noEmit -p tsconfig.spec.json`: no new error;
+      `grep -rn "development refuses\|spec throws in every build" packages/motion/README.md apps/doc/src`: nothing;
+      `cd apps/doc && node scripts/motion-api.mjs --check`, and regenerate if stale (nothing type-checks `apps/doc`:
+      read the three pages in the browser, light and dark).
+- [ ] **Step 5: Commit** `fix(motion): an invalid inline spec is unread, not thrown`.
+- [ ] **Step 6 (orchestrator):** build; the two `scripts/` tests; the three browser files in the three engines, one
+      at a time; `node scripts/size-report.mjs`, and the report names the entries that moved (`engine`, for the
+      sentence of `reportUnread`; the main entry, for the name in the message). Then part 2/4.
+
+#### Part 2/4: a value, a gesture and a sequence are refused in every build (ruling 8) — after part 1/4 and its fix round
 
 Implementer: Haiku, effort `high`. Review: none (final review): the same change, three times.
 
@@ -1962,6 +2080,20 @@ The six questions this plan ended on are ruled in spec §12 and written into the
     **(b)** Task 44/54, part 1/4, is enough and `repeatOf` gains no fallback, a guard for one field being the subset
     ruling 8 refused, but that part moves up, right after this round; **(c)** `endsAwayFromRest` skips a live end
     only when the end frame is the last keyframe and it is at `offset: 0` (the fix round of Task 15/54).
+
+14. **Whether an invalid inline spec throws at run time** (the review of Task 44/54, part 1/4; spec §12, ruling 16)
+    [Design] [Doc]. **No: a definition throws, and a motion given to be played never does.** `defineMotion` and
+    `validateMotionSpec` throw in every build, as ruling 8 says, and `defineMotion` now names its motion. An inline
+    spec given to `attach`, to `update`, to `play`, to `animateStyle` or to an adapter's prop is validated at each
+    read, in every build, by the same validator, and when it is invalid it is an `UnreadMotion` with the reason
+    `'invalid'`: its trigger attaches nothing, the others bind, a `play` returns a cancelled handle, and development
+    reports it once with its issues. Ruling 8 holds as behaviour: the same refusal in every build, and a report in
+    development. An inline spec is a value of the render, and a throw from an adapter's effect costs the tree; a
+    throw could not even be kept before the engine lands, where `bindPending` turns it into a `console.error`.
+    An invalid free spring inside an inline spec makes the spec unread, whole: its end is no longer written at once
+    (spec §3.2, amended), and "no route" stays for a timing given with no spec. The step 3/8 test of an atomic
+    `update` is rewritten; part 2/4 stands, since a value, a gesture and a sequence have no inline door (the fix
+    round of Task 44/54, part 1/4).
 
 One more was asked by the implementer of Task 18/54 (spec §12, ruling 17; ruling 16 of the spec is applied by the fix
 round of Task 44/54, part 1/4).

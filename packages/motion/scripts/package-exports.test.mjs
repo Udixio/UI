@@ -186,6 +186,65 @@ test('built ESM and CommonJS package entries resolve curves without browser glob
 });
 
 
+test('the built package refuses an invalid definition when NODE_ENV is production, from ESM and CommonJS', async () => {
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    const esm = await import('@udixio/motion');
+    const cjs = createRequire(import.meta.url)('@udixio/motion');
+    for (const [entry, name] of [
+      [esm, 'refused-esm'],
+      [cjs, 'refused-cjs'],
+    ]) {
+      assert.throws(
+        () => entry.defineMotion(name, { keyframes: [] }),
+        (error) =>
+          error instanceof TypeError &&
+          error.message ===
+            `Invalid motion spec "${name}": /spec/keyframes: empty`,
+      );
+      assert.equal(entry.resolveMotion(name), undefined);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
+  }
+});
+
+test('the manifest entry loads neither the trigger registry nor the keyframe reader', async () => {
+  const loaded = closureOf(fileURLToPath(new URL('dist/', root)), 'manifest.js');
+  assert.ok(loaded.length > 0);
+  for (const file of loaded) {
+    const code = await readFile(new URL(`dist/${file}`, root), 'utf8');
+    assert.doesNotMatch(
+      code,
+      /Trigger name "|is already defined/,
+      `${file} holds the trigger registry`,
+    );
+  }
+});
+
+test('the built package reads an invalid inline spec as unread when NODE_ENV is production, from ESM and CommonJS', async () => {
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    const esm = await import('@udixio/motion/engine');
+    const cjs = createRequire(import.meta.url)('@udixio/motion/engine');
+    for (const entry of [esm, cjs]) {
+      let reading;
+      assert.doesNotThrow(() => {
+        reading = entry.readMotion({ keyframes: [] });
+      });
+      assert.equal(reading.frames, null);
+      assert.equal(reading.reason, 'invalid');
+      assert.deepEqual(reading.issues, ['/spec/keyframes: empty']);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
+  }
+});
+
 test('built CSS is the static document stylesheet and the package loads without a DOM', async () => {
   assert.equal(await readFile(new URL('dist/motion.css', root), 'utf8'), await readFile(new URL('public/motion.css', root), 'utf8'));
   for (const name of ['motion-curves.generated.css', 'motion-springs.generated.css']) assert.equal(await readFile(new URL(`dist/${name}`, root), 'utf8'), await readFile(new URL(`public/${name}`, root), 'utf8'));
@@ -577,14 +636,20 @@ test('the publish map gives every entry a development build, with the checks on,
   assert.ok(existsSync(dist + 'development'));
 });
 
-test('the development build keeps the checks on even in production, and the default build keeps them off there', async () => {
+test('the development build keeps the checks on even in production, and a refusal is the same in both builds', async () => {
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
     const development = await import(new URL('dist/development/index.js', root));
     const standard = await import(new URL('dist/index.js', root));
-    assert.throws(() => development.validateMotionSpec({ verb: 'nope' }), TypeError);
-    assert.doesNotThrow(() => standard.validateMotionSpec({ verb: 'nope' }));
+    assert.throws(
+      () => development.validateMotionSpec({ verb: 'nope' }),
+      TypeError,
+    );
+    assert.throws(
+      () => standard.validateMotionSpec({ verb: 'nope' }),
+      TypeError,
+    );
   } finally {
     if (previous === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previous;

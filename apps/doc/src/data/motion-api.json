@@ -2534,7 +2534,7 @@
         "type": "Attachment",
         "description": "The attachment, to update and detach."
       },
-      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the\nstates entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands\nbinds then, and until then the element is what the stylesheet makes it.",
+      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the\nstates entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands\nbinds then, and until then the element is what the stylesheet makes it. A trigger whose value is `undefined` or `null` binds\nnothing, and development does not report it.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -2665,7 +2665,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "New values: a trigger whose value changed (by content) is attached again; the others are kept."
+          "description": "New values: a trigger whose value changed (by content) is attached again; the others are kept. A trigger whose value is `undefined` or `null` binds nothing."
         },
         {
           "name": "setPresent",
@@ -3388,7 +3388,7 @@
         "@udixio/motion/engine"
       ],
       "name": "BUILT_IN_FACTS",
-      "source": "packages/motion/src/trigger.ts",
+      "source": "packages/motion/src/built-in-triggers.ts",
       "kind": "constant",
       "signatures": [
         "const BUILT_IN_FACTS: Readonly<Record<BuiltInTrigger | 'manual', TriggerFacts>>"
@@ -4840,7 +4840,7 @@
         "type": "GestureRef<N>",
         "description": "The reference of the definition."
       },
-      "description": "Define a named gesture. Re-defining a name with an identical spec returns the existing reference; a different spec\nthrows. The name is kebab-case, checked always; the spec is validated in development only.",
+      "description": "Define a named gesture. Re-defining a name with an identical spec returns the existing reference; a different spec\nthrows. The name is kebab-case, checked always; the spec is validated in every build.",
       "tags": {},
       "examples": [],
       "group": "gestures",
@@ -4881,7 +4881,7 @@
         "type": "MotionRef<N>",
         "description": ""
       },
-      "description": "Define a named motion. Re-defining a name with an identical spec returns the\nexisting reference; a different spec throws. The spec is validated in development only:\na production build trusts the definition.",
+      "description": "Define a named motion. Re-defining a name with an identical spec returns the\nexisting reference; a different spec throws. The spec is validated in every build: an invalid one throws, naming the motion, and registers nothing.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -4920,7 +4920,7 @@
         "type": "SequenceRef<N>",
         "description": "The reference of the definition."
       },
-      "description": "Define a named sequence. Re-defining a name with a structurally equal spec returns the existing reference, compared as\n`defineMotion` compares (fields and keys in any order); a different spec throws. The spec is validated in development only.",
+      "description": "Define a named sequence. Re-defining a name with a structurally equal spec returns the existing reference, compared as\n`defineMotion` compares (fields and keys in any order); a different spec throws. The spec is validated in every build.",
       "tags": {},
       "examples": [],
       "group": "sequences",
@@ -5072,7 +5072,7 @@
         "type": "ValueRef<N>",
         "description": "The reference of the definition."
       },
-      "description": "Define a named value. Re-defining a name with an identical spec returns the existing reference; a different spec\nthrows. The name is kebab-case, checked always; the spec is validated in development only.",
+      "description": "Define a named value. Re-defining a name with an identical spec returns the existing reference; a different spec\nthrows. The name is kebab-case, checked always; the spec is validated in every build.",
       "tags": {},
       "examples": [],
       "group": "values",
@@ -11821,7 +11821,7 @@
         "type": "MotionReading | UnreadMotion | undefined",
         "description": "The reading, the unread motion, or undefined for a name that is not defined yet."
       },
-      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. An inline spec is validated and frozen in development, and kept nowhere. A spec with a verb gives\nits keyframes, its timing and its reduced form only, and is unread when its verb is `disappear`. A motion left with\nnothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.",
+      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. An inline spec is validated in every build and kept nowhere; an invalid one is unread, with its issues,\nand is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only, and is unread when its verb is\n`disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -14449,7 +14449,7 @@
         "@udixio/motion/engine"
       ],
       "name": "SPATIAL_PROPERTIES",
-      "source": "packages/motion/src/keyframes.ts",
+      "source": "packages/motion/src/spatial-properties.ts",
       "kind": "constant",
       "signatures": [
         "const SPATIAL_PROPERTIES: ReadonlySet<string>"
@@ -16844,7 +16844,7 @@
         "@udixio/motion"
       ],
       "name": "TriggerFacts",
-      "source": "packages/motion/src/trigger.ts",
+      "source": "packages/motion/src/built-in-triggers.ts",
       "kind": "interface",
       "signatures": [
         "interface TriggerFacts"
@@ -16852,7 +16852,7 @@
       "members": [
         {
           "name": "contract",
-          "type": "Trigger['contract']",
+          "type": "TriggerContract",
           "optional": false,
           "readonly": true,
           "default": null,
@@ -17159,11 +17159,19 @@
         },
         {
           "name": "reason",
-          "type": "'no-keyframes' | 'empty-keyframe' | 'disappear'",
+          "type": "'no-keyframes' | 'empty-keyframe' | 'disappear' | 'invalid'",
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "`no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.\n`disappear`: the old verb `disappear`, which the new model does not play."
+          "description": "`no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.\n`disappear`: the old verb `disappear`, which the new model does not play. `invalid`: an inline spec that its validator refuses."
+        },
+        {
+          "name": "issues",
+          "type": "readonly string[]",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The issues of an invalid spec, as `path: code`: present for the reason `invalid` only."
         }
       ],
       "description": "A defined motion that the new model cannot play: it has no frames, and `reason` says why.",
@@ -17198,7 +17206,7 @@
         "type": "Readonly<GestureSpec>",
         "description": ""
       },
-      "description": "Validate a gesture spec and return its canonical frozen copy, with the defaults filled in; throws `TypeError`.\nThe check runs in development only: a production build trusts the definition.",
+      "description": "Validate a gesture spec and return its canonical frozen copy, with the defaults filled in; throws `TypeError`.\nThe check runs in every build: a production build refuses what development refuses.",
       "tags": {},
       "examples": [],
       "group": "gestures",
@@ -17263,7 +17271,7 @@
         "type": "Readonly<MotionSpec>",
         "description": ""
       },
-      "description": "Validate a spec and return its canonical frozen copy, shared by every structurally equal spec; throws `TypeError`.\nA spec with a verb goes through the manifest's validator, one without a verb through `validateVerblessSpec`.\nThe check runs in development only: a production build trusts the definition.\nThe development test is the build flag `__MOTION_CHECKS__`: the default build reads `process` only where it exists, so a\nplain page (no bundler, no `process`) runs the production path, and the `development` build sets the flag on.",
+      "description": "Validate a spec and return its canonical frozen copy, shared by every structurally equal spec; throws `TypeError`.\nA spec with a verb goes through the manifest's validator, one without a verb through `validateVerblessSpec`.\nThe check runs in every build: a production build refuses what development refuses.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -17295,7 +17303,7 @@
         "type": "Readonly<ValueSpec>",
         "description": ""
       },
-      "description": "Validate a value spec and return its canonical frozen copy, with the defaults filled in; throws `TypeError`.\nThe check runs in development only: a production build trusts the definition.",
+      "description": "Validate a value spec and return its canonical frozen copy, with the defaults filled in; throws `TypeError`.\nThe check runs in every build: a production build refuses what development refuses.",
       "tags": {},
       "examples": [],
       "group": "values",
