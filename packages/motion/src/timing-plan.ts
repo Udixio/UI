@@ -8,7 +8,7 @@ import {
   type StyleKeyframe,
 } from './keyframes.js';
 import type { SpringRef } from './motion-spec.js';
-import { isSpringParams } from './spring.js';
+import { isSpringParams, isValidSpringParams } from './spring.js';
 import {
   routeTimingWithEvaluator,
   type TimingSupport,
@@ -160,6 +160,8 @@ export function resolveWaapiTiming(
   timing: Timing,
   scheme: MotionScheme,
 ): { duration: number; easing: string } | null {
+  // An invalid free spring is refused before it is keyed: its raw params would share a key with a valid spring.
+  if (isSpringParams(timing) && !isValidSpringParams(timing)) return null;
   const key =
     typeof timing === 'string'
       ? `${scheme}|${timing}`

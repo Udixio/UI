@@ -4,7 +4,7 @@ import type { StyleKeyframe } from './keyframes.js';
 import { motionScaleIn, timeScaleIn } from './motion-style.js';
 import { springEasing } from './spring-easing.js';
 import { planTiming, resolveWaapiTiming } from './timing-plan.js';
-import type { CurveTiming } from './tokens.js';
+import type { CurveTiming, Timing } from './tokens.js';
 import { waapiTarget } from './test-utils/waapi-target.js';
 
 const rise: StyleKeyframe[] = [
@@ -299,6 +299,33 @@ describe('resolveWaapiTiming', () => {
         'expressive',
       ),
     ).toBe(first);
+  });
+
+  it('an invalid free spring does not poison the route of a valid one, whichever is resolved first', () => {
+    const { target } = waapiTarget();
+    const invalid = {
+      stiffness: '777',
+      dampingRatio: '0.6',
+    } as unknown as Timing;
+    const valid = { stiffness: 777, dampingRatio: 0.6 };
+    const expected = springEasing(valid);
+    expect(resolveWaapiTiming(target, invalid, 'expressive')).toBeNull();
+    expect(resolveWaapiTiming(target, valid, 'expressive')).toEqual({
+      duration: expected.duration * 1000,
+      easing: expected.easing,
+    });
+    expect(resolveWaapiTiming(target, invalid, 'expressive')).toBeNull();
+  });
+
+  it('a valid free spring resolved first does not give an invalid one its route', () => {
+    const { target } = waapiTarget();
+    const invalid = {
+      stiffness: '777',
+      dampingRatio: '0.6',
+    } as unknown as Timing;
+    const valid = { stiffness: 777, dampingRatio: 0.6 };
+    expect(resolveWaapiTiming(target, valid, 'expressive')).not.toBeNull();
+    expect(resolveWaapiTiming(target, invalid, 'expressive')).toBeNull();
   });
 
   it('a free spring and a curve never share a key', () => {
