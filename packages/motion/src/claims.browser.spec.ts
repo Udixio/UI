@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { animateStyle } from './animate.js';
+import { AXIS_PROPERTIES } from './channel-split.js';
 import {
   CLAIM_LEVELS,
   claimsOf,
@@ -427,6 +428,52 @@ describe('the registry of claims, in the browser', () => {
     expect(scaleOf(element)).toBeCloseTo(1, 3);
     expect(element.getAnimations()).toHaveLength(0);
     expect(await back.finished).toBe('finished');
+  });
+
+  it('A12: a hold released with atOnce on x, on a split property, sets x at rest at once and animates y back', async () => {
+    // Two timings on the two axes of the hold split its property while its transitions run (spec §4.1 (b)): the release comes in that window.
+    const element = mount();
+    const claims = claimsOf(element);
+    const frames = [{ x: 8, y: 4 }];
+    const held = claims.hold(
+      HOVER,
+      frames,
+      planTiming(readKeyframes(frames), {
+        contract: 'state',
+        scale: 1,
+        timingBy: {
+          x: { duration: 100, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+          y: { duration: 400, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+        },
+      }),
+    );
+    const nextFrame = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await nextFrame();
+    await nextFrame();
+    const onAxes = element
+      .getAnimations()
+      .some(
+        (animation) =>
+          animation.effect instanceof KeyframeEffect &&
+          animation.effect
+            .getKeyframes()
+            .some((frame) => AXIS_PROPERTIES.y.name in frame),
+      );
+    expect(onAxes).toBe(true);
+    expect(translateXOf(element)).toBeGreaterThan(0);
+    expect(translateYOf(element)).toBeGreaterThan(0);
+
+    const back = held.release({ atOnce: ['x'] });
+    // x is at rest in the task of the release, and y animates back from where it is.
+    expect(translateXOf(element)).toBeCloseTo(0, 3);
+    const y = translateYOf(element);
+    expect(y).toBeGreaterThan(0);
+    await nextFrame();
+    expect(translateXOf(element)).toBeCloseTo(0, 3);
+    expect(translateYOf(element)).toBeLessThan(y);
+    expect(await back.finished).toBe('finished');
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
   });
 
   it('without WAAPI, the holds are written inline, and a release takes its own value away', () => {
