@@ -851,13 +851,24 @@ test('the attributes line counts the files the attributes entry adds to the core
 /** The most lines a file of src/claims has, and the file of the one cycle of the registry, with its own cap (spec §2.1). */
 const CLAIMS_LINE_LIMIT = 400;
 const CLAIMS_LINE_EXCEPTIONS = new Map([['lifecycle.ts', 650]]);
-/** The statements that import or re-export from a relative path, `import type` and `export … from` included. */
-const RELATIVE_FROM =
-  /^\s*(?:import|export)\s[^;]*?\bfrom\s+["'](\.[^"']+)["']/gm;
+/**
+ * The relative paths a file of src/claims loads: the `from` clause of an import or re-export (`import type` and `export … from`
+ * included), a bare side-effect `import './x.js'`, and a dynamic `import('./x.js')`.
+ */
+const RELATIVE_IMPORTS = [
+  /^\s*(?:import|export)\s[^;]*?\bfrom\s+["'](\.[^"']+)["']/gm,
+  /^\s*import\s*["'](\.[^"']+)["']/gm,
+  /(?<![\w$.])import\(\s*["'](\.[^"']+)["']\s*\)/g,
+];
 const EXPORT_FROM = /^export\s[^;]*?\bfrom\s+["'](\.[^"']+)["']/gm;
-/** A top-level function, constant, class, interface or type alias: claims.ts is the door, it declares none. */
+/** The relative paths the code of one file of src/claims imports, re-exports or loads. */
+const relativeImports = (code) =>
+  RELATIVE_IMPORTS.flatMap((pattern) =>
+    [...code.matchAll(pattern)].map(([, specifier]) => specifier),
+  );
+/** A top-level default export, function, constant, class, interface or type alias: claims.ts is the door, it declares none. */
 const TOP_LEVEL_DECLARATION =
-  /^(?:export\s+)?(?:declare\s+)?(?:async\s+)?(?:function|const|let|var|class|enum|interface)\b|^(?:export\s+)?type\s+\w+\s*(?:<[^>]*>)?\s*=/;
+  /^export\s+default\b|^(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function|const|let|var|class|enum|interface|namespace)\b|^(?:export\s+)?type\s+\w+\s*(?:<[^>]*>)?\s*=/;
 
 /** The source of each file of src/claims, by name. */
 async function claimsSources() {
@@ -888,7 +899,7 @@ test('the files of src/claims import each other one way, and none imports the do
   const imports = new Map();
   for (const [name, code] of sources) {
     const local = [];
-    for (const [, specifier] of code.matchAll(RELATIVE_FROM)) {
+    for (const specifier of relativeImports(code)) {
       assert.doesNotMatch(
         specifier,
         /^\.\.\/claims(\.js)?$/,

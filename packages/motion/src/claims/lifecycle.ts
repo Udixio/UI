@@ -82,12 +82,11 @@ function holdVisible(
   listed: RunningStyle | undefined,
 ): Visible {
   owner?.shown.add(property);
-  let visible: Visible | undefined;
+  // The callback runs on a later cancel event, never inside holdKeyframe: visible is declared once the hold exists.
   const hold = holdKeyframe(state.element, keyframe, () => {
-    const lost = visible;
-    if (lost !== undefined) working(state, () => lostOn(state, property, lost));
+    working(state, () => lostOn(state, property, visible));
   });
-  visible = {
+  const visible: Visible = {
     owner,
     start: false,
     transition: undefined,
