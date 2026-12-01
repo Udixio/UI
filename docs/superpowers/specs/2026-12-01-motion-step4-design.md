@@ -1,0 +1,928 @@
+# @udixio/motion: the rest of the motion, then `disappear` out of sight (step 4/8)
+
+Date: 2026-12-01. Branch: `feat/anime`. Status: design, nothing coded. It implements what the model spec
+(`docs/superpowers/specs/2026-11-28-motion-model-design.md`, called "the model" below) and the step 3/8 spec
+(`docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md`, "the step 3/8 spec") assign to step 4/8, and settles
+the four design questions of the step 3/8 report (`docs/superpowers/reports/2026-11-28-motion-step3-slice.md`, §11).
+
+Tags: **[Doc]** read in the repository's code or in an official documentation (the source is named); **[Design]** a choice
+of this spec; **[Hyp]** an assumption; **[Test]** to be measured before it is relied on.
+
+Sources read. `AGENTS.md`; the model in its §2.5, §3.1, §3.5, §3.9 to §3.11, §4, §7.1, §7.7, §7.8, §8, §9 and §9.1; the
+joint plan (`.superpowers/sdd/2026-11-17-animation-docs/plan-commun-motion-components-30-94.md`, in full); the step 3/8
+report in full, and the spike report for S 2/10, S 4/10 and S 8/10; the step 3/8 spec in its §1.2, §2, §4, §6.6, §7 (form),
+§8, §10 and §11; `docs/superpowers/reports/2026-11-29-motion-weight-comparison.md`. In `packages/motion/src`:
+`animate.ts`, `keyframes.ts`, `timing-plan.ts`, `timing-routing.ts`, `read-motion.ts`, `presets.ts`, `spring.ts`,
+`spring-samples.ts`, `press.ts`, `claim-bridge.ts`, `legacy-claims.ts`, `engine-entry.ts`, the interfaces and the
+outline of `claims.ts` (its first 260 lines and the list of its functions), the head of `player.ts` and its `holdKeyframe`,
+`stateTimingOf` in `triggers/states.browser.spec.ts`. In `packages/core/src/lib/dom`: every file that names
+`animateStyle`, call by call, and `press.ts`. In `apps/doc`: `AGENTS.md`, `ProgressTrace.tsx`, the head of
+`ElementTrace.tsx`, the list of the motion pages and of the tests. Not done: nothing was run in a browser; the bodies of
+`claims.ts` and `attachment.ts`, the layout engine, `state-tween.ts` beyond its exports, and the three adapters were not
+re-read; the shape of Chromium's trace events and Vitest's `cdp()` are quoted from memory and tagged [Hyp].
+
+Positions: this is step 4/8. Inside it the gates of §9 are written gate n/2, the new engine facts F n/5, and the groups of
+work A to G.
+
+---
+
+## 1. Scope
+
+### 1.1 In the step
+
+| Part                    | What the step builds                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The motion, complete    | `timingBy`, `iterations`, `alternate`, `offset` and `easing` per keyframe, a free spring (`SpringParams`), the shorthands `draw` and `along` in the one reader (§3.1 to §3.3). |
+| The preset `trace`      | `[{ draw: 0 }, { draw: 1 }]`, without a verb (§3.3).                                                                                                                           |
+| The split per axis      | Two claims on the two axes of `translate` or of `scale` run side by side; one play may give its two axes two timings. "Never meet" (the model, §3.5) becomes true (§4).        |
+| `claims.ts`, split      | By responsibility, as a pure move, **before** the channel split is added (§2.1; the report's question 2).                                                                      |
+| `animateStyle`          | It plays through the registry: it takes a motion, `atEnd`, `events` and `atOnce`; a kept frame is a held animation, not an inline write (§5).                                  |
+| The core's callers      | The eighteen files of `packages/core/src/lib/dom` that call `animateStyle`, migrated (§6).                                                                                     |
+| `press`, one owner      | `@udixio/motion` owns it; core's copy is deleted (§3.6; the report's question 1).                                                                                              |
+| `disappear`             | Gone from the docs and refused by the new entry points; it stays in the type and in the old entry points until the end of step 5/8 (§3.7).                                     |
+| The layout engine       | A percentage of `translate` is read as pixels; development warns when a motion writes `transform` on an element that has a layout (§3.8).                                      |
+| Tests of a timing       | An oracle that owes nothing to the code under test, for every trigger (§3.9; the report's question 3).                                                                         |
+| The compositor          | S 8/10 automated in Chromium, with its controls (§3.10; the report's question 4).                                                                                              |
+| Measures                | The run-time cost of spring sampling; the weight of every entry; the two reference pages, measured by a script of the repository (§3.11).                                      |
+| The budget audit        | The list the step 3/8 spec's §6.6 (e) asks for, for the maintainer (§3.12).                                                                                                    |
+| Docs and a fixture page | §8.                                                                                                                                                                            |
+
+### 1.2 Not in the step
+
+| Left out                                                                                                                                                                                                     | Step                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| `change`, `inView`, `focus`, app `states`, `pointer`, `loop` and the preset `spin`; the new writing of `layout`; `hold: false`; `stagger`, `split`, `shared`; `reserveMotion` by channel; Angular and Svelte | 5/8                    |
+| Every removal of the old model: `verb` and `disappear` in the type, `kind`, the old presets, the `slots.ts` import of the registry, the engine loaded with the main entry                                    | the end of 5/8         |
+| The snackbar rebuilt on a motion and the `presence` trigger (the plan's acceptance)                                                                                                                          | 5/8                    |
+| The core's controllers moved from `transform` strings to the shorthands (the model, §3.1.1: "as they are touched"): `circular-progress`, `menu-motion`, `snackbar`                                           | 5/8, with the snackbar |
+| The handle's `speed`, `progress`, `finish()`; sequences; the presence group; derived values                                                                                                                  | 6/8                    |
+| The reduced-motion gap and the repeated captions of the step 3/8 demo (the report, §10, point 8)                                                                                                             | with the maintainer    |
+
+### 1.3 Deviations from the model
+
+Each is carried into the model spec when this one is accepted [Design].
+
+1. **Eighteen files call `animateStyle`, not nineteen.** `progress-loop.ts` names it in a comment only; the eighteen
+   others hold 36 calls [Doc: grep, 2026-12-01].
+2. **"They compile and behave unchanged" (the model, §7.1) is not true of a kept frame that is held.** Every caller but
+   the two loops writes, inline, a property it also animates: to set a state at once, or to give a property back to
+   the stylesheet. A held frame hides such a write. The callers are migrated (§6), and `AnimateStyleOptions` gains
+   `atOnce`, which the model does not have (§5.1).
+3. **`animateStyle` takes the default timing of every motion** (§5.1), not today's `spring.default.spatial` for every
+   property: the model's §3.1.3 is "one rule", and all the core's calls give a timing [Doc: 35 of the 36 calls show a
+   `timing` within twelve lines; the migration reads the last one].
+4. **`press` moves now**, not at step 5/8 (the model, §7.1): it is one definition owned twice, and nothing waits for
+   the other triggers.
+5. **In split mode nothing is written inline.** The step 3/8 spec's §4.2 writes `translate: var(…) var(…)` and the
+   resting axis in the `style` attribute; its own gate 1/3 later ruled that the registry never writes it. The bridge and
+   the resting axis are holds (§4.2), on fact F 3/5.
+6. **`channel-split.ts` is part of the engine, not a module loaded on first need** (the step 3/8 spec, §4.2 and §6.2,
+   written under the budget). A split must be entered in the task that needs it (S 4/10); a load would cover the first
+   two-axis moment for some frames, and the weight policy keeps no behaviour behind a load for a figure (§6.6).
+7. **The step 3/8 case C1 changes its expectation**: a hover on `x` during the entry of `rise` is no longer covered
+   (§7.2, case A1).
+
+---
+
+## 2. Files
+
+| Module (`packages/motion/src` unless said)                                          | Holds                                                                                                                             | Entry             |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `claims/*.ts` (§2.1); `claims.ts` stays as their one door                           | The registry, one responsibility per file                                                                                         | `engine`          |
+| `channel-split.ts` (new)                                                            | The four axis properties, their registration, the keyframes of an axis, the bridge (§4.3). It imports nothing of the registry     | `engine`          |
+| `claims/split.ts` (new)                                                             | When a property of an element splits and merges, and what the registry does then (§4.2)                                           | `engine`          |
+| `spring-easing.ts` (new)                                                            | `springEasing`: the duration and the `linear()` easing of a free spring (§3.2)                                                    | `engine`          |
+| `keyframes.ts`, `svg-fields.ts`, `read-motion.ts`                                   | `easing` per keyframe, `draw` and `along`, the length of a shape (§3.1, §3.3)                                                     | `core` / `engine` |
+| `define-motion.ts`, `tokens.ts`, `timing-plan.ts`, `timing-routing.ts`, `player.ts` | The complete spec and its validation; `Timing` with `SpringParams`; the groups of `timingBy`; `iterations` and `alternate` (§3.1) | `core` / `engine` |
+| `animate.ts`, `animate-entry.ts`, `claim-bridge.ts`                                 | `animateStyle` on the registry (§5)                                                                                               | `animate`         |
+| `press.ts`, `index.ts`, `state-entry.ts`; core's `press.ts` and its spec deleted    | One `press` (§3.6)                                                                                                                | main              |
+| `state-tween.ts`                                                                    | The four axis properties among the properties a spring tween moves (§4.4)                                                         | `states`          |
+| `flip.ts`, `layout/measure.ts`, `layout/plan.ts`                                    | `%` and the `transform` warning (§3.8)                                                                                            | `layout`          |
+| `presets.ts`                                                                        | `trace`                                                                                                                           | `presets`         |
+| `test-utils/oracle.ts`, `test-utils/compositor.ts` (new)                            | The timing oracle (§3.9); the Chromium trace reader (§3.10)                                                                       | tests only        |
+| `scripts/page-weight.mjs`, `bench/step4-run.mjs` (new)                              | The two reference pages; the measures of §7.5                                                                                     | not shipped       |
+| `packages/core/src/lib/dom`: the eighteen callers and their browser specs           | §6                                                                                                                                | `@udixio/core`    |
+
+### 2.1 `claims.ts`, split by responsibility, before anything else touches it
+
+`claims.ts` is 2 499 lines [Doc]. It is cut into the files below, and `claims.ts` becomes the file that re-exports what it
+exports today, so that no import changes anywhere [Design]. The functions are named as the file has them today
+[Doc: its outline]; the implementer may move one to the neighbour module when a cycle would appear, and says so in the
+commit.
+
+| File                  | Responsibility                                                      | Functions of today                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claims/types.ts`     | The public types                                                    | `ClaimSource`, `ClaimView`, `ClaimOutcome`, `SettleListener`, `ClaimListeners`, `HeldClaim`, `PlayedClaim`, `DrivenClaim`, `SettledVelocities`, `ClaimRegistry`  |
+| `claims/order.ts`     | Who is above whom, pure                                             | `ClaimEntry`, `compareClaims`, `HandBackAim`, `handBackAim`                                                                                                      |
+| `claims/state.ts`     | The state of one registry, its queue of notifications, its stacks   | `RegistryState`, `ClaimRecord`, `Visible`, `DriverRun`, `working`, `drain`, `pendingOutcome`, `recordOf`, `channelsOn`, `channelSetOf`, `stackOn`, `topOn`       |
+| `claims/frames.ts`    | What a channel shows and from which base                            | `lastFrameOf`, `baseFrame`, `keptFrameOf`, `frameUnder`, `shownFrameOn`, `holdKeyframeOn`, `completedFrames`, `baseAt`, `driverBase`, `rebaseOn`, the stale axis |
+| `claims/visible.ts`   | The one animation of a property: start, replace, stop, cancel, lost | `startOn`, `replaceVisible`, `stopVisible`, `cancelVisible`, `settleReplaced`, `persistTransition`, `onTransitionEnd`, `lostOn`, `lostVisibleOn`                 |
+| `claims/hand-back.ts` | The return of a channel to what is under it                         | `returnPlan`, `returnOn`, `giveBack`, `releaseOn`, `releaseClaimOn`, `settleExit`, `changeAtOnce`, `changesAtOnce`                                               |
+| `claims/kept.ts`      | Kept frames                                                         | `keepOn`, `dropKept`, `releaseKept`, `dropKeptOn`, `releaseKeptOn`                                                                                               |
+| `claims/hold.ts`      | The state contract                                                  | `holdOn`, `releaseHeldOn`, `holdAgainAbove`, `holdAgainAboveOn`, `isStateClaim`, `tweenUse`, `velocityOfPlay`                                                    |
+| `claims/play.ts`      | The event contract                                                  | `playOn`, `coverEvent`, `endEvent`, `endEventOn`, `handleOf`, `runningOf`                                                                                        |
+| `claims/drive.ts`     | The driver contract                                                 | `startRunOn`, `stopRunOn`, `seekRunOn`, `lostRunOn`, `liftAboveDriver`, `driveOn`, `driveClaimOn`                                                                |
+| `claims/external.ts`  | Claims that something else animates (legacy bindings, layout)       | `externalRecordOf`, `externalOn`, `releaseExternalOn`, `releaseExternalClaimOn`, `swapFinishedOn`, `flyingOn`                                                    |
+| `claims/reports.ts`   | The development reports                                             | `reportAway`, `endsAwayFromRest`, `reportUnshown`, `reportOutside`, `sourceName`, `listOn`, `unlistOn`                                                           |
+| `claims/registry.ts`  | The registry of an element, assembled from the others               | `registryOf`, `claimsOf`, `settleClaims`, `settleOn`, `forgetOn`, `leave`, `viewsOf`                                                                             |
+
+- **A pure move.** No behaviour, no name, no export of an entry changes. The proof is that `claims.spec.ts`,
+  `claims.browser.spec.ts`, `claim-bridge.spec.ts`, `coexistence.browser.spec.ts`, `layout-held-state.browser.spec.ts` and
+  the four specs of `triggers/` pass **unedited**, in the three engines (§7, cases R1 to R3).
+- **Dependencies go one way**: `types` and `order`, then `state`, `frames`, `visible`, then `kept` and `hand-back`, then
+  `hold`, `play`, `drive` and `external`, then `registry`; `reports` is imported by any of them and imports `types`
+  and `state` only. The build shows no circular-dependency warning.
+- No file of the folder is above 400 lines; one that would be is cut again along the same line, and the commit says how.
+- It is the first task of the step, alone on these files; a review follows it (it carries the registry).
+- **`channel-split.ts` is written after it, never inside `claims/`**: the mechanism (properties, keyframes) is one
+  module, the registry's use of it (`claims/split.ts`) another.
+
+---
+
+## 3. The motion, complete, and the smaller decisions
+
+### 3.1 The spec
+
+```ts
+// keyframes.ts
+type StyleKeyframe = Record<string, string | number | null> & {
+  offset?: number;
+  /** The easing from this keyframe to the next: an easing token or a CSS easing. Curve timings only. */
+  easing?: EasingToken | (string & {});
+};
+
+// tokens.ts
+type Timing = SpringRef | SpringParams | CurveTiming;
+
+// define-motion.ts: VerblessSpec gains three keys
+interface VerblessSpec {
+  keyframes: StyleKeyframe | readonly StyleKeyframe[];
+  timing?: Timing;
+  timingBy?: Readonly<Record<string, Timing>>;
+  delay?: number;
+  iterations?: number;
+  alternate?: boolean;
+  reduced?: ReducedForm;
+}
+
+// timing-plan.ts
+interface TimingGroup {
+  readonly channels: ReadonlySet<Channel>;
+  readonly timing: Timing;
+}
+function planTiming(
+  frames: readonly StyleKeyframe[],
+  request: {
+    contract: Contract;
+    exit?: boolean;
+    timing?: Timing;
+    timingBy?: Readonly<Record<string, Timing>>;
+    delay?: number;
+    scale: number;
+  },
+): TimingPlan;
+```
+
+- **`timingBy`** [Design]. Its keys are keyframe keys: a CSS property in camelCase, a custom property, or a shorthand.
+  `translate` names `x` and `y`, `scale` names `scaleX` and `scaleY`, `draw` names its two properties (§3.3); when
+  `scale` and `scaleX` are both given, the narrower wins. A key that no keyframe writes is a validation error
+  (`/timingBy/<key>: unknown-key`). A channel takes the timing of its `timingBy` key, else `timing`, else the default of
+  the model's §3.1.3; **channels with the same timing are one group**, compared by content, so `rise` is still two
+  animations and `{ opacity, y }` with one `timing` is one (the model, §3.9). An exit without a `timing` keeps its
+  `timingBy` and takes `EXIT_SPRING` for the rest.
+- **`x` and `y` with two timings** are two groups on one property: the play asks for the split (§4.1, (b)).
+- **`easing` per keyframe** is WAAPI's own and applies to every property of the keyframe. It is allowed only when the
+  spec has a curve `timing` and every `timingBy` entry is a curve; otherwise validation fails
+  (`/keyframes/<i>/easing: spring-timing`): the spring is the easing (the model, §3.1). A token is resolved by one new
+  export of `tokens.ts`, `easingValue(easing: string): string` (an `easing.*` token gives its CSS value, anything else
+  is returned as written). `easing` joins `offset` among the keys that are not properties.
+- **`offset`** is accepted by every trigger from this step (the development refusal of step 3/8 goes).
+- **`iterations`** is a finite number above 0 in a spec; `Infinity` is a validation error until the `loop` trigger
+  exists (`/iterations: needs-loop`). `animateStyle`'s own option keeps `Infinity` (§5.1). **`alternate`** is a boolean.
+  They map to `iterations` and `direction: 'alternate'` of the effect; the scale multiplies the duration of one iteration
+  and the delay, and `MotionHandle.duration` stays one iteration, as today [Doc: `animate.ts`].
+- **The end frame of a play** is the keyframe it ends on: the first one when `alternate` is true and `iterations` is
+  even, the last one otherwise. `atEnd: 'keep'`, the "ends away from rest" report and the reduced form `end` all read
+  this one function, `endFrameOf(frames, { iterations, alternate })`, exported from `keyframes.ts`.
+- **Under a state or a driver**, `iterations` and `alternate` are not read (a state holds its last keyframe, a driver is
+  sought); development reports it once per motion.
+- **Backwards** (an exit that replays its entry; the model, §3.3): the list is reversed, an `offset` becomes
+  `1 - offset`, and the `easing` written on keyframe `i` is carried by keyframe `i + 1`, which starts the same interval
+  in the reversed list. `timingBy`, `delay`, `iterations` and `alternate` are kept.
+
+### 3.2 A free spring, and what sampling it costs
+
+```ts
+// spring-easing.ts
+/** The largest gap, in parts of the travel, between the easing and the spring it draws. */
+export const SPRING_EASING_TOLERANCE = 0.002;
+/** How many free springs keep their easing: the least recently used goes first. */
+export const SPRING_EASING_CACHE = 32;
+export function springEasing(params: SpringParams): {
+  duration: number;
+  easing: string;
+};
+```
+
+- **The duration** is `springSettleTime(params, 1, 0, epsilon)`, with the epsilon the generator of the tokens uses, moved
+  to one exported constant that `scripts/generate-springs.mjs` and `spring-easing.ts` both read [Hyp: 0.001, read back
+  from `spring-data.generated.ts`, where a critically damped spring of stiffness 3 800 lasts 150 ms; the implementer takes
+  the value from the script].
+- **The easing** is `linear()` over evenly spaced values of `sampleSpring`, the one sampler [Doc: `spring-samples.ts`].
+  Their number is not a constant: the gap between a chord and the curve is at most `stiffness × step² / 8` for a unit
+  travel (the largest acceleration of a spring released at rest is its stiffness), so the step is
+  `√(8 × SPRING_EASING_TOLERANCE / stiffness)` seconds and the count is `⌈duration / step⌉`, at least `MIN_SAMPLES`
+  [Design]. About 75 stops for the stiffest token [Hyp: arithmetic; §7.5 measures it].
+- **Valid params**: `stiffness` finite and above 0, `dampingRatio` above 0 and at most 1 (`spring.ts` throws above 1
+  [Doc]). Anything else is a validation error in development and, at run time, a timing that cannot be played: the end
+  is written at once and reported, as today for a timing with no route [Doc: `animate.ts`].
+- **No fallback curve.** A token has a `cubic-bezier` for an engine without `linear()`; a free spring has none, and one
+  invented at run time would be a second spring model. Where the probe refuses `linear()`, a free spring cannot be
+  played (same path as above). `linear()` is Baseline widely available [Doc: MDN; the model, §3.1].
+- `resolveWaapiTiming` routes a `SpringParams` through `springEasing`; the state tween and the layout flight sample the
+  params directly, as they sample a token's [Doc: `state-tween.ts`, `spring-samples.ts`]. The cache is keyed by
+  `stiffness|dampingRatio` and bounded, since an inline spec may compute its params at each render (the model, §3.1).
+- **Measured first** [Test], by `bench/step4-run.mjs` and `size-report.json` (§7.5): the bytes `spring-easing.ts` adds to
+  `engine` and `animate`; the time of one uncached `springEasing` call, the length of its string and its number of
+  stops, for the six token params and for three free springs, in the three engines. Reported, not judged: no figure
+  changes this design (§3.11).
+
+### 3.3 `draw`, `along` and `trace`
+
+- **`along`** writes `offset-distance: <along × 100>%`; its channel is `offset-distance`, already spatial
+  [Doc: `SPATIAL_PROPERTIES`].
+- **`draw`** writes `stroke-dasharray: <L>` and `stroke-dashoffset: <L × (1 − draw)>`, and claims those two channels;
+  it is an effect (the model, §3.1.3). `L` is the length of the shape, read once when the claim's first animation is
+  created, as the axis base is: the element's `pathLength` attribute when it has one, else `getTotalLength()`
+  [Design]. One new function of `svg-fields.ts`, `shapeLength(element): number | undefined` (undefined for an element
+  that is no path or basic shape: `canDraw` [Doc]); `toWaapiKeyframes` takes it as a fourth argument,
+  `shape?: { length: number }`. Without it a `draw` is skipped and development warns once per element, as today.
+- **Why not today's `pathLength="1"`** [Design]: the old path writes an attribute on the element and counts its owners
+  to give it back (`prepareDraw`, `releaseDraw` [Doc]). With a measured length nothing is written on the element and
+  nothing is owned: when the channels are released, the author's stroke, dashed or not, is back by the ordinary rule
+  of §3.5 of the model, and a kept `draw: 1` is an ordinary kept frame. Its cost: a shape whose geometry changes while
+  it is drawn keeps the length it had, until the next play. `vector-effect: non-scaling-stroke` is a documented limit
+  [Hyp: its dashes are in screen units; case M5 records what the three engines show].
+- The old path keeps `prepareDraw` until the end of step 5/8. `read-motion.ts` no longer skips `draw` and `along`
+  (`SKIPPED_FIELDS`, `withoutSkippedFields` and their report go); `NOT_READ` of `keyframes.ts` becomes `offset` and
+  `easing`.
+- **`trace`**: `defineMotion('trace', { keyframes: [{ draw: 0 }, { draw: 1 }] })`, beside the old `draw` preset, which
+  goes at the end of step 5/8 (the model, §2.5).
+
+### 3.4 The scale in a cascade and a sequence
+
+The step 3/8 report (§6.3) measured that `stagger` and `sequence` multiply their delays, their offsets and their
+durations by the scale, and left the answer to this step. It is the rule of the model's §3.1.2, already: **nothing
+changes** [Test: the report]. The model's §7.8 row "to check in the code" is closed.
+
+### 3.5 The `atOnce` of a hold, per channel
+
+`ClaimRegistry.hold` and `HeldClaim.release` take `atOnce` per channel; "all or nothing per property" was the rule until
+this step [Doc: `claims.ts`]. On a split property each named channel changes at once and the other animates; on a whole
+property the rule of today stays, since one animation writes it.
+
+### 3.6 `press` has one owner
+
+- `@udixio/motion` owns it and exports it from the **main entry**, where the model's §4 lists it; `state-entry.ts` stops
+  re-exporting it (one path), and `triggers/press.ts` keeps importing the module [Design].
+- `packages/core/src/lib/dom/press.ts` and `press.browser.spec.ts` are deleted; `index.ts` of that folder loses the
+  line; `state-layer.ts` imports `press` from `@udixio/motion`. The two files differ only by motion's `keyboard` option,
+  its `MotionElement` parameter and formatting [Doc: diff, 2026-12-01]. A case of core's spec that motion's
+  `press.browser.spec.ts` lacks is moved there first; none is dropped.
+- `@udixio/core` no longer exports `press` or `PressStart`: a breaking change of an unpublished surface. `apps/doc` and
+  the three adapters are grepped for both names.
+
+### 3.7 `disappear`, out of sight
+
+- **The presets**: none has the verb [Doc: `presets.ts`]; nothing to remove.
+- **The new entry points refuse it** [Design]. Today `readMotion` reads a spec with a verb and ignores the verb, so
+  `presence: someDisappearMotion` would play an exit forwards as an entry. `UnreadMotion.reason` gains `'disappear'`:
+  `attach`, the new attributes of `connectMotion`, React's trigger props and `animateStyle` leave the element at rest and
+  development reports once per motion: "a disappear motion is the old writing: define its keyframes without a verb and
+  give them to presence as { exit }". The `exit` slot refuses it too: one rule.
+- **The old entry points** (`motion()`, `data-motion`, `name`, `udxMotion`, Svelte's `motion('…')`) play it as today,
+  and the type keeps it, until the end of step 5/8 (the model, §7.7).
+- **The docs** no longer name it (§8). The generated files that describe the type (`motion-api.json`,
+  `motion-manifest.json`, the MCP's bundled copy) keep it: they are facts.
+
+### 3.8 The layout engine: `%`, and the `transform` warning
+
+- `flip.ts` reads a percentage of `translate` as 0 [Doc: `offset`, line 84]. `parseOwnTransform(translate, scale, box)`
+  takes the element's border box, measured in the read that calls it, and resolves a percentage against its width (the
+  first value) or its height (the second) (the model, §3.1.1). Its callers (`layout/measure.ts`, `layout/plan.ts`,
+  `layout.ts`) pass the box they already hold [Hyp: each has it; a caller that has none measures it in the same read].
+- Development warns once per element when a play of the new model writes `transform` on an element that has a layout
+  binding: "the layout corrects translate and scale, not transform: use the shorthands".
+
+### 3.9 Which test checks a timing
+
+The twin tests of step 3/8 build their reference with `planTiming` and `resolveWaapiTiming` (`stateTimingOf` [Doc]): two
+twins that share a wrong timing agree. They stay, for what they prove: no discontinuity. **A timing is proved by an
+oracle** [Design]:
+
+```ts
+// test-utils/oracle.ts
+/** The value a spring gives at `ms` of real time, from its params written in the test, at a scale. */
+export function springOracle(
+  params: SpringParams,
+  span: { from: number; to: number },
+  scale?: number,
+): (ms: number) => number;
+/** The value a curve gives at `ms`, from its duration and its cubic-bezier points written in the test. */
+export function curveOracle(
+  curve: {
+    duration: number;
+    points: readonly [number, number, number, number];
+  },
+  span: { from: number; to: number },
+  scale?: number,
+): (ms: number) => number;
+/** Pauses the animation of `property` on the element, seeks it to each instant, and compares the computed value with the oracle. */
+export function expectFollows(
+  element: Element,
+  property: string,
+  oracle: (ms: number) => number,
+  instants: readonly number[],
+  tolerance: number,
+): void;
+```
+
+- The oracle imports `springOffset` (the formula) and nothing that plans or routes a timing. **The params, the duration
+  and the scale are literals in the test**, copied from `scripts/spring-source.json`: a token that changes makes the
+  test fail, which is intended.
+- The animation is found with `element.getAnimations()` and its effect's keyframes, paused, and sought with
+  `currentTime`: no real time. The tolerance is `NO_JUMP`'s (1 px, 0.004 of a scale), plus `SPRING_EASING_TOLERANCE` for
+  a spring.
+- Every trigger has at least one oracle case (§7.2, O1 to O7); a new trigger of step 5/8 arrives with its own.
+
+### 3.10 The compositor, automated
+
+S 8/10 was a manual read in DevTools and was not done [Doc: the report, §3]. It becomes `compositor.browser.spec.ts`,
+which runs in Chromium only (the other engines skip it by name) [Design]:
+
+- **The reader**, `test-utils/compositor.ts`: a CDP session (`cdp()` of `vitest/browser` [Hyp: Vitest 4 with the
+  Playwright provider]) records a trace with the animation categories, and returns, for each animation started during
+  the record, whether it ran on the compositor and the failure reason when it did not [Hyp: the `Animation` trace events
+  carry `compositeFailed` and `unsupportedProperties`, which is what DevTools shows].
+- **It calibrates itself**: two controls run first, a plain `opacity` animation (expected composited) and a plain
+  `width` animation (expected not). If the reader does not tell them apart, the second method is tried (`LayerTree`:
+  the compositing reasons of the element's layer), with the same controls. If both fail, the file reports
+  "no reading" instead of passing, the check stays manual, and the controller does it once by hand with the procedure
+  of the step 3/8 spec's §4.4. No case below is judged without its controls.
+- **The cases** are K1 to K6 of §7.2. They record; only the controls, K4 and K6 can fail.
+- "Holds stay off the main thread" is K4: with one held element and nothing else moving, two seconds of trace show no
+  more main-thread animation frames than the same page without the hold, within two.
+
+### 3.11 Weight
+
+The policy of the step 3/8 spec's §6.6 applies unchanged: measured, reported, never a limit.
+
+- **A known move, said in advance** [Test]: `@udixio/motion/animate` imports the registry and the player statically
+  (§5.3), so every page with a Udixio component that animates loads them, where today it loads 10.0 kB
+  [Doc: the report, §5.1]. The figure is in `size-report.json` at the commit that moves `animateStyle`; its message
+  names it.
+- **The reference pages become a script of the repository**, `scripts/page-weight.mjs`: the React page "presence +
+  hover" and the plain JavaScript page "attach + engine + states", bundled as
+  `docs/superpowers/reports/2026-11-29-motion-weight-comparison.md` describes (esbuild, minified, tree-shaken, gzip,
+  React external; the static load, and the sum of the chunks). The script of that report was kept outside the
+  repository [Doc: its last line], so its 42.3 kB cannot be reproduced. Both pages are measured at the first commit of
+  the step and at its last; the report gives both beside Motion's 34.3 kB and 28.1 kB.
+- The step's report has the table of the step 3/8 spec's §6.6 (f).
+
+### 3.12 The budget audit
+
+A reading task, with no code [Design; the step 3/8 spec, §6.6 (e)]. Its output is
+`docs/superpowers/reports/2026-12-01-motion-budget-audit.md`: one row per commit of `packages/motion` whose message or
+diff cites a budget, a ceiling, a limit or a weight in kB (`git log -i --grep` on those words, and `-S` on `budget` and
+`limit` in `.size-limit`; about sixty commits by a first grep [Doc: 2026-12-01]), with: what it changed; whether a
+behaviour, a message or a clearer structure was given up; what restoring it would take. Rows that only moved a figure
+are listed in one line. Known candidates: `045b79d9` (the deferred presence keeps its state in fewer values),
+`aaf1be07` (definitions validated in development only), `ed122722` and `ef8941f1` (loaded on demand), `e1c18883` and
+`6eec8163` (the engine entry; `defineTrigger` and `readMotion` out of the main entry). Nothing is undone without the
+maintainer (§10, question 3).
+
+---
+
+## 4. The split per axis
+
+### 4.1 When a property splits, and when it merges
+
+The decision of the step 3/8 spec's §4.2 stands: **a property is animated whole as long as one claim needs it, and
+split per axis only while two need its two axes** [Design]. A property of an element (`translate` or `scale`) is split
+when, in one task:
+
+- (a) the top claim of one of its channels and the top claim of the other are two claims; or
+- (b) one play has its two channels in two timing groups (`timingBy`, §3.1); or
+- (c) a claim must hold, keep or hand back one channel while another claim is the top of the other.
+
+It merges, in one task, when one claim at most is left on the property and it has one timing group there: a transition
+that runs is replaced by its whole twin with the same `startTime`, as it was split (S 4/10, read the other way).
+
+- **A legacy claim holds both channels and is never split** (the step 3/8 spec, §5.1); a claim on the other axis of a
+  property a legacy binding animates is covered, as today.
+- **Without `CSS.registerProperty`** nothing splits: the covering of step 3/8 stays (the higher claim holds the
+  property), and development reports it once per document.
+- **The third value** of a `translate` or a `scale` (`base.z`, `base.scaleZ` [Doc: `axis-base.ts`]) is not a channel:
+  the bridge carries it as it was read when the split began.
+- **Not "split always"**, whatever F 1/5 shows [Design]. Split everywhere would put a bridge on every animated element
+  and make the costs below permanent, for no user-visible gain; so the compositor read confirms or corrects a
+  sentence of the docs, and gates nothing.
+
+**Costs, accepted** (those of the step 3/8 spec's §4.2, re-read):
+
+- While it is split, a property is animated on the main thread [Hyp, fact 8; F 1/5 records it].
+- The axis at rest holds the value read when the split began, until the merge: a breakpoint that changes the rest
+  `translate` of a split element is seen at the merge.
+- A CSS transition of the author on a split property: F 4/5.
+
+### 4.2 The mechanism
+
+The four registered custom properties of the step 3/8 spec's §4.2, unchanged: `--udx-motion-axis-x` and
+`--udx-motion-axis-y` (`<length-percentage>`, `0px`), `--udx-motion-axis-scale-x` and `--udx-motion-axis-scale-y`
+(`<number>`, `1`), `inherits: false`, registered the first time a property splits in a window; an
+`InvalidModificationError` is another copy of the package and is ignored [Test: S 6/10].
+
+- **The bridge is a hold** [Design, on F 3/5]: one zero-duration filling animation, persisted, whose keyframe is
+  `translate: var(--udx-motion-axis-x) var(--udx-motion-axis-y)` (or the `scale` pair), made by `holdKeyframe`. It
+  stays for as long as the property is split and is cancelled at the merge.
+- **The axis at rest is a hold too**: its custom property holds the value read from the computed style when the split
+  began. Nothing is written in the `style` attribute (§1.3, deviation 5).
+- **Entering**, in one task: read the axis base; register the properties; for each registry animation that runs on the
+  property, create its twin on the custom properties (same keyframes, each axis on its property, same timing, same
+  `startTime`) and cancel the original; create the holds of the axes that are held, kept or at rest; create the bridge
+  last, so that it is above them. [Test: S 4/10 passed in the three engines with an inline bridge; A2 repeats it with
+  the hold.]
+- **While split**, each axis is an ordinary one-channel property: every rule of the registry applies to its custom
+  property, the live end keyframe and the driver included [Test: S 3/10 (b)]. `claims()` already lists a view per
+  channel [Doc: `ClaimView`]; `top` is now true per axis.
+- **In whole mode** nothing changes: the axis a motion does not name keeps the value read when the claim's first
+  animation was created.
+
+### 4.3 Interfaces
+
+```ts
+// channel-split.ts: the mechanism; it imports keyframes.ts and axis-base.ts only
+export type AxisChannel = 'x' | 'y' | 'scaleX' | 'scaleY';
+export type SplitProperty = 'translate' | 'scale';
+export interface AxisProperty {
+  readonly name: `--udx-motion-axis-${string}`;
+  readonly property: SplitProperty;
+  readonly syntax: '<length-percentage>' | '<number>';
+  readonly initialValue: string;
+}
+export const AXIS_PROPERTIES: Readonly<Record<AxisChannel, AxisProperty>>;
+/** Registers the four properties in a window, once. False when the window cannot register a property. */
+export function registerAxisProperties(
+  view: Window & typeof globalThis,
+): boolean;
+/** WAAPI keyframes that write a split property, rewritten to write its axis properties. Pure. */
+export function axisKeyframes(
+  keyframes: readonly Keyframe[],
+  property: SplitProperty,
+): Keyframe[];
+/** The keyframe of the bridge of a property, with the third value of the base when it has one. Pure. */
+export function bridgeKeyframe(
+  property: SplitProperty,
+  base: AxisBase,
+): Keyframe;
+/** What is on top of a channel: the claim, and its timing group there. */
+export interface ChannelTop {
+  readonly claim: object;
+  readonly group: object;
+}
+/** Whether the two channels of a property need the split: both have a top, and the claims or the groups differ. Pure. */
+export function splitNeeded(
+  tops: readonly [ChannelTop | undefined, ChannelTop | undefined],
+): boolean;
+```
+
+- `claims/split.ts` is the registry's side: it keeps, in `RegistryState`, the set of split properties of the element,
+  calls `splitNeeded` whenever a claim starts, stops or is covered on a channel of `translate` or `scale`, and enters or
+  merges. The other files of `claims/` ask it one question, "is this property split", and take the channel as their
+  unit of covering when it is.
+- `ClaimRegistry` keeps its five methods and their signatures; only the sentences "until step 4/8" leave their
+  comments. The `engine` entry exports everything of `channel-split.ts`, and `springEasing`.
+- The reserved prefix `axis-` for trigger names is already in place [Doc: the step 3/8 spec, §4.2].
+
+### 4.4 The spring of a held state on a split axis
+
+The state tween moves the components of `translate`, `scale`, `rotate` and `opacity` and declines any other property
+[Doc: `state-tween.ts`, `SPRING_PROPERTIES`]. On a split property its request carries an axis property, so it would
+decline, and a hover on `y` beside a presence on `x` would lose its velocity. `SPRING_PROPERTIES` gains the four axis
+properties, one component each, with the unit rule of their syntax [Design]. Their live end (an offset added to what
+is under) is F 5/5; if an engine fails it, the tween declines the live ends of an axis property, as it does for
+`rotate` and `opacity`, and the registry plays its own path there.
+
+### 4.5 The facts to establish first (gate 1/2)
+
+Added to `engine-facts.browser.spec.ts` (F 3/5 to F 5/5, the three engines; DOM and WAAPI only, no code of the
+package) and to `compositor.browser.spec.ts` (F 1/5 and F 2/5, Chromium). Tolerances: those of the spike.
+
+| Fact  | What is read                                                                                                                                                                                                         | What it decides                                                                                                                                                                                                                                            |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F 1/5 | S 8/10 (a): a whole `translate` animation, then the same in split mode: composited or not, with the reason.                                                                                                          | Nothing in the code (§4.1). It turns fact 8 into [Test] and writes the docs' sentence on split mode. If a whole `translate` played by the registry is **not** composited, it is a defect of its own, reported to the designer with the reason.             |
+| F 2/5 | S 8/10 (b): one hundred elements, each held by a zero-duration filling hold of `scale`, at rest for two seconds: the number of compositor layers, against the same page without the holds.                           | Nothing by itself: a hold is a finished animation and should promote no layer [Hyp]. If the count grows with the holds, the figure goes to the maintainer with question 1 of §10; the design stays as written until he answers.                            |
+| F 3/5 | A filling hold whose keyframe is `translate: var(--udx-motion-axis-x) var(--udx-motion-axis-y)`, above two animations of the axis properties sought to 25, 50 and 75 %; the same for `scale`, and with a percentage. | Pass in the three engines: the bridge is a hold. Fail in one: the bridge is written inline in every engine (one behaviour), with the inline value removed at the merge; the registry's invariant "nothing inline" then has this one exception, said in §8. |
+| F 4/5 | The element has `transition: translate 200ms` (then Tailwind's `transition`, then `all`). In split mode an axis animates for 300 ms: the `transitionrun` events are counted, and the value is read at each frame.    | None counted and no frame off its reference: nothing. Otherwise: when a property splits on an element whose computed `transition-property` covers it with a duration above 0, development reports the element once, and the Troubleshooting page says why. |
+| F 5/5 | `composite: 'add'` on a registered `<length-percentage>` property (`10px` on an underlying `5px`, then on `50%`) and on a `<number>` one (`0.5` on `2`).                                                             | The three sums are written down. Where the sum is the arithmetic one, the tween plays the live end of an axis (§4.4); elsewhere it declines it.                                                                                                            |
+
+S 2/10 and S 4/10, which waited for this step [Doc: the step 3/8 spec, §4.4], join the file as they were written.
+
+---
+
+## 5. `animateStyle` on the registry
+
+### 5.1 The surface
+
+```ts
+// animate.ts, exported by @udixio/motion/animate
+export function animateStyle(
+  element: MotionElement,
+  what: StyleKeyframe | readonly StyleKeyframe[] | MotionSource,
+  options?: AnimateStyleOptions,
+): MotionHandle;
+
+export interface AnimateStyleOptions {
+  timing?: Timing;
+  timingBy?: Readonly<Record<string, Timing>>;
+  delay?: number;
+  /** Infinity is allowed here: the loop of a component. */
+  iterations?: number;
+  alternate?: boolean;
+  /** Start from the element's current values; true by default for a single keyframe. */
+  carry?: boolean;
+  reduced?: ReducedForm;
+  /** What the play leaves at its end; 'keep' by default. */
+  atEnd?: 'release' | 'keep';
+  /** Whether motion-start and motion-end are dispatched; false by default. */
+  events?: boolean;
+  /** Go to the end frame now, with no motion; false by default. */
+  atOnce?: boolean;
+}
+```
+
+- **A motion or keyframes.** A string is a motion name; an object with `name` and `spec` is a `MotionRef`; an object
+  with a `keyframes` key is a spec (no CSS property has that name); anything else is keyframes. An option wins over the
+  same key of the motion. A name that is not defined yet waits for its definition and touches nothing, as
+  `Attachment.play` does [Doc: `attachment.ts`, `playWhenDefined`]. A motion the new model cannot play (§3.7, a layout)
+  plays nothing and is reported once.
+- **It is a manual play**: an event at level 8, named by the component that reserves the element (`ownerOf`), else
+  `animateStyle`. Among events the last started holds a channel. So a call no longer cancels **the whole** of an
+  earlier call that shares one property with it [Doc: `animate.ts`, `interrupt`]: the earlier one keeps its other
+  channels. No core caller relies on the old rule: each of them replays the same set of properties [Doc: the calls].
+- **The default timing** is the event default of the model's §3.1.3, per property (§1.3, deviation 3).
+- **`reduced`** takes every reduced form (`ReducedForm`, one type); its default stays `end`, and `start` for an
+  infinite play [Doc: `animate.ts`]. `--udx-motion-scale` multiplies the duration and the delay; 0, the policy and
+  `--udx-motion: none` give the reduced form at once, kept as `atEnd` says.
+- **`carry`** maps to the player's `from: 'current'`; with several keyframes and `carry: true` the first keyframe takes
+  the element's current values, read before anything is replaced [Doc: `carriedFrames`; `playPlan`'s `carried`].
+- **`atOnce`** [Design]: the play is the end frame (§3.1), now, as a reduced `end` is, whatever `reduced` says. Its
+  handle is settled, `'finished'`. It is what a component uses to set a state with no motion (§6); it is the word the
+  registry already has for a channel that changes with no transition [Doc: `ClaimRegistry.hold`].
+- **A handle.** `cancel()` before the end stops the play and leaves nothing of it: what is under shows, a kept frame
+  included. After the end it does nothing. `reverse()` ends on the first keyframe, which `keep` then keeps; a single
+  keyframe reversed to its start keeps nothing [Doc: `follow`].
+- **`events: true`** dispatches `motion-start` and `motion-end` with the trigger `manual`, under reduced motion too.
+
+### 5.2 What a kept frame is
+
+- **A held animation at level 2**, one per property, made by the registry (`play` with `'keep'`): nothing is written in
+  the `style` attribute [Doc: the model, §3.5; `holdKeyframe`]. Without `Element.prototype.animate` (jsdom) the hold is
+  inline, as every hold is there [Doc: `player.ts`, `inlineHold`], so the adapters' unit suites read what they read
+  today.
+- **`null` and an `auto` size keep nothing, and remove the kept frame of their channel**: what is under shows (the
+  stylesheet, or an inline value). An `auto` width, height, inline-size or block-size is measured to pixels for the
+  play, as today; the measure moves from `animate.ts` to `player.ts` (`measuredKeyframes(element, keyframes)`), so that
+  any motion may end on `auto`.
+- **Two things remove a frame `animateStyle` kept**: a new `keep` on the channel, and a `null` (or an `auto` size). The
+  model's third, the detach of the binding, does not exist here: `animateStyle` has no attachment, so a component
+  clears what it kept when it is destroyed (§6.1, R-d).
+- **What a caller must know** [Design]: a property it animates is the registry's. An inline write on it is not seen
+  while a frame is kept, and `element.style` no longer holds the end of a motion. §6 is the migration.
+
+### 5.3 How it reaches the registry
+
+- `animate.ts` imports the registry, the reader, the timing plan and the player **statically**: `animateStyle` is
+  synchronous and its handle is not deferred. The package is built with shared chunks, so `dist/animate.js` and
+  `dist/engine.js` import one chunk of `claims/*` [Doc: `vite.config.mts`, the `entry` map]. It must be one: the
+  registries of `claims.ts` are a `WeakMap` of the module, not a slot of `globalThis` [Doc]. A test reads the static
+  imports of both built entries with `scripts/dist-closure.mjs` and asserts that they reach the same registry chunk
+  (case S12).
+- **The legacy claims.** The engine entry adopts the claims the core kept, as it lands
+  [Doc: `engine-entry.ts`, `adoptLegacyClaims`]. `animateStyle` may now make a claim before that. One function of
+  `claim-bridge.ts`, `ensureLegacyClaims(): void`, adopts them once and silently; the engine entry and the first
+  `animateStyle` both call it, so the registry lists every legacy claim before any claim of the new model (the step 3/8
+  spec, §5.1).
+- `animate.ts` keeps `ownerOf` from `slots.ts` (the name of the reserving component) and loses `running`,
+  `listRunning`, `checkSources` and `interrupt`: the registry lists and reports its claims. The reservation by channel is
+  step 5/8.
+- `follow`, `writeFrame`, `carriedFrames`, `waapiKeyframe` and `reducedFrame` are removed: the one read path of the
+  model's §3.1 is then true of `animateStyle` too.
+
+---
+
+## 6. The eighteen callers
+
+Read call by call on 2026-12-01 [Doc]. **No caller reads `element.style` to learn where a motion ended** (the two that
+read it, `fab-menu` and `split-button`, fall back to the computed style, and `tabs` reads the computed style): the
+difference the model feared (§7.1) is in the **writes**.
+
+### 6.1 The rules
+
+| Rule | Today                                                                                                                                           | After                                                                                                                                                                      |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R-a  | A value set at once on a property the controller also animates (at creation, on a first apply, when `instant` or reduced): `el.style.p = value` | `animateStyle(el, { p: value }, { atOnce: true })`. No inline write of `p` is left in the controller.                                                                      |
+| R-b  | A property given back to the stylesheet: `el.style.p = ''`                                                                                      | `animateStyle(el, { p: null }, { atOnce: true })`; or, when it happens at the end of a motion that ends on rest, `atEnd: 'release'` on that motion and no `finished.then`. |
+| R-c  | A size set to `auto` at once                                                                                                                    | `animateStyle(el, { p: 'auto' }, { atOnce: true })`: it removes the kept frame, and the stylesheet's `auto` applies.                                                       |
+| R-d  | `destroy()` restores the inline values it found                                                                                                 | First R-b for every property the controller animated, then the same inline restore as today.                                                                               |
+| R-e  | A read of `el.style.p` for an animated `p`                                                                                                      | `getComputedStyle(el)`.                                                                                                                                                    |
+| R-f  | An inline write of a property the controller never gives to `animateStyle`                                                                      | Unchanged.                                                                                                                                                                 |
+
+- `motion?.cancel()` before an at-once write stays where it is: it settles the handle the controller tracks.
+- The controllers keep their own checks of `motionPolicy.reduced` and `reducedMotion()`: they gate more than the
+  write. Nothing else of a controller changes: no timing, no keyframe, no order of calls.
+- **The mechanism does not show in a controller.** If the maintainer chooses inline kept frames for `animateStyle`
+  (§10, question 1), the registry's keeper changes and these eighteen files do not.
+
+### 6.2 File by file
+
+| File                      | Calls | Animated                                                                 | What changes                                                                                                                                                                                                                                                                                                              |
+| ------------------------- | ----- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `circular-progress.ts`    | 2     | `transform`; `strokeDasharray`, `transform` (loops)                      | The loops never end and a cancel leaves nothing. After its cancels, `stop` clears what a reduced call may have kept (R-b, for the loops' properties); `staticFrame` keeps its inline writes through `progress-owned-styles.ts`, since nothing is held over them then.                                                     |
+| `linear-indeterminate.ts` | 3     | `width`, `marginLeft`, `marginRight` (loops)                             | As above.                                                                                                                                                                                                                                                                                                                 |
+| `date-picker.ts`          | 2     | `translate`, `opacity`                                                   | `settle`: R-b. Both calls take `atEnd: 'release'` (they end on rest) and the clearing `finished.then` goes.                                                                                                                                                                                                               |
+| `fab.ts`                  | 2     | `width`, `opacity`                                                       | `applyRestingState`: R-a for `0px` and the opacity, R-c for `auto`.                                                                                                                                                                                                                                                       |
+| `fab-menu.ts`             | 3     | trigger `width`, `height`, `borderRadius`; actions `clipPath`, `opacity` | Trigger: the instant branch and the `finished.then` use R-b for the size and R-a for the radius. Actions: `setActionStyles` uses R-a and R-b for `clipPath` and `opacity` and keeps `overflow` inline; the `clipPath = ''` at the end of an opening is R-b; `destroy`: R-d. `panel.style.opacity` is never animated: R-f. |
+| `menu-motion.ts`          | 2     | `opacity`, `transform`                                                   | `writeFrame`: R-a. `settleOpen`: the two opening calls take `atEnd: 'release'`, and the reduced branch uses R-b. `destroy`: R-d. `transformOrigin` and `pointerEvents`: R-f.                                                                                                                                              |
+| `navigation-rail-item.ts` | 2     | `width` or `height`, `opacity`                                           | The reduced and first-apply branch: R-a, R-c. `flexShrink`: R-f.                                                                                                                                                                                                                                                          |
+| `navigation-rail.ts`      | 1     | `minWidth`, `maxWidth`                                                   | `writeRest`: R-a. The inline rest the adapters render stays under the kept frame.                                                                                                                                                                                                                                         |
+| `search.ts`               | 2     | `height`, `opacity`                                                      | `applyInstantState`: R-a, R-c; the no-box branch's `height = ''`: R-b. `destroy`: R-d. `hidden`: unchanged.                                                                                                                                                                                                               |
+| `side-sheet.ts`           | 2     | container `width`; overlay `opacity`                                     | The instant branch: R-a (`0px`, the opacity) and R-b (`''`). `minWidth` and `visibility`: R-f.                                                                                                                                                                                                                            |
+| `slider.ts`               | 1     | `scale`                                                                  | `settle`: R-a.                                                                                                                                                                                                                                                                                                            |
+| `snackbar.ts`             | 2     | `opacity`, `transform`                                                   | Creation and the reduced branch: R-a. `destroy`: R-d. `height` and `transformOrigin`: R-f. Its rebuild on `presence` is step 5/8.                                                                                                                                                                                         |
+| `split-button.ts`         | 2     | two corner radii per button; the chevron's `rotate`                      | `applyRadius`: R-a. `getInlineRadius`: R-e. The chevron at creation and when instant: R-a.                                                                                                                                                                                                                                |
+| `state-layer.ts`          | 3     | `borderRadius`; the ripple's radius property and `opacity`               | The trigger's radius at once: R-a; its restore (no shape, `destroy`): R-d. The layer's radius: R-f. The ripples are created, animated and removed: no change. `press` comes from `@udixio/motion` (§3.6).                                                                                                                 |
+| `switch.ts`               | 1     | `translate`                                                              | The two reduced writes: R-a.                                                                                                                                                                                                                                                                                              |
+| `tabs.ts`                 | 3     | indicator `translate`, `width`; panel `translate`, `opacity`             | `freeze`: the computed values, read first, then R-a. The first-apply and reduced branch: R-a. The indicator's `opacity` and `transform`: R-f. The panel: R-b when reduced, and `atEnd: 'release'` on its two calls in place of the `finished.then`.                                                                       |
+| `text-field.ts`           | 1     | `width`                                                                  | The reduced branch: R-a (`0px`), R-b (`''`).                                                                                                                                                                                                                                                                              |
+| `tooltip.ts`              | 2     | `height`, `opacity`                                                      | The instant branch: R-a. `settleOpen`: R-c for the height. `overflow` and `pointerEvents`: R-f.                                                                                                                                                                                                                           |
+
+### 6.3 Their tests
+
+- The eighteen browser specs of that folder hold about 170 assertions on `element.style` [Doc: grep]. **An assertion on
+  `el.style.p` for an animated `p` becomes the same assertion on `getComputedStyle(el)`**; "no inline value at rest"
+  becomes "the computed value is the stylesheet's, and no animation of `el.getAnimations()` writes `p`". No assertion
+  is dropped or loosened; an assertion on a property of R-f is not touched. A test that cannot be carried over this way
+  stops its task, with the assertion.
+- One sentence is added to each spec's last test: after the scenario, the element's `style` attribute holds none of
+  the properties of the "Animated" column.
+- The unit suites of the three adapters run in jsdom, where a hold is inline: they pass **unedited** (case C3). One
+  that fails is a finding, not a test to rewrite.
+- Other callers, read by the task that reaches them for an inline write on an animated property: the six files of
+  `apps/doc` that call `animateStyle` (`Collapsible.tsx`, `scenes/springs.ts`, `root/previews.ts`, the three
+  `motion-animate-player` examples).
+
+---
+
+## 7. Acceptance
+
+The conventions of the step 3/8 spec's §7 hold: real pointer and keyboard events; values read with `getComputedStyle`;
+`expectNoJump` against a twin for a discontinuity; no test depends on real time (a transition is paused and sought, or
+the scale is 4). Browser files run one at a time. "3" in the engine column is Chromium, Firefox and WebKit. A timing is
+proved by the oracle of §3.9, never by a twin.
+
+### 7.1 Unit (node)
+
+| #   | Subject                      | Assertions                                                                                                                                                                                                                                                                                       | Test file               |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| U1  | The complete spec            | `timingBy`, `iterations`, `alternate`, a keyframe `easing` and a free spring validate; each error of §3.1 and §3.2 is returned with its path and code; a canonical copy sorts and freezes the new keys.                                                                                          | `define-motion.spec.ts` |
+| U2  | The timing plan              | A `timingBy` key overrides `timing` and the default; `translate` names two channels and `scaleX` wins over `scale`; equal timings are one group; `x` and `y` with two timings are two groups; an exit keeps its `timingBy`; the scale multiplies durations and delays.                           | `timing-plan.spec.ts`   |
+| U3  | `springEasing`               | For the six token params: every stop is within `SPRING_EASING_TOLERANCE` of `springOffset`, and the easing read at 20 instants is within 0.005 of the token's generated easing; the first stop is 0 and the last 1; invalid params throw; the cache never holds more than `SPRING_EASING_CACHE`. | `spring-easing.spec.ts` |
+| U4  | The reader                   | `draw` with a length of 200 gives `200` and `200 × (1 − draw)`; without a shape it is skipped; `along: 0.5` gives `50%`; `offset` and a resolved `easing` pass through; `channelsOf` lists the two dash channels and `offset-distance`.                                                          | `keyframes.spec.ts`     |
+| U5  | Backwards, and the end frame | The reversed list of a motion with offsets and easings (§3.1); `endFrameOf` for the four pairs of `alternate` and an odd or even `iterations`.                                                                                                                                                   | `keyframes.spec.ts`     |
+| U6  | The split, pure              | `axisKeyframes` for one axis, both, a percentage, a three-value base; `bridgeKeyframe` for both properties; `splitNeeded` for none, one, the same claim and group, two claims, one claim with two groups.                                                                                        | `channel-split.spec.ts` |
+| U7  | `readMotion`                 | A `disappear` spec, named or inline, is an `UnreadMotion` with the reason `'disappear'`; a legacy `draw` motion is read with its `draw`.                                                                                                                                                         | `verbless.spec.ts`      |
+| U8  | `parseOwnTransform`          | `50% 10px` on a box of 200 by 100 is 100 and 10; `0 -100%` is 0 and −100; pixels are unchanged.                                                                                                                                                                                                  | `flip.spec.ts`          |
+| R1  | The split of `claims.ts`     | `claims.spec.ts` and `claim-bridge.spec.ts` pass, unedited.                                                                                                                                                                                                                                      | those files             |
+
+### 7.2 Browser
+
+| #     | Case                                                                                                                                | Expected                                                                                                                                                                                                                                                                                                 | Test file                                                                     | Engines     |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------- |
+| R2    | The registry after its split                                                                                                        | The seven browser specs named in §2.1 pass, unedited.                                                                                                                                                                                                                                                    | those files                                                                   | 3           |
+| R3    | The build after its split                                                                                                           | No circular-dependency warning; no file of `claims/` above 400 lines.                                                                                                                                                                                                                                    | `scripts/package-exports.test.mjs`                                            | node        |
+| F1–F5 | The facts of §4.5                                                                                                                   | As §4.5 says; F 1/5 and F 2/5 record.                                                                                                                                                                                                                                                                    | `engine-facts`, `compositor.browser.spec.ts`                                  | 3; Chromium |
+| K0    | The compositor reader's controls                                                                                                    | `opacity` is read composited, `width` not.                                                                                                                                                                                                                                                               | `compositor.browser.spec.ts`                                                  | Chromium    |
+| K1    | An entry of `rise` played by the registry                                                                                           | Recorded: composited or not, per animation.                                                                                                                                                                                                                                                              | same                                                                          | Chromium    |
+| K2    | The same entry while a hover holds the other axis (split)                                                                           | Recorded (F 1/5).                                                                                                                                                                                                                                                                                        | same                                                                          | Chromium    |
+| K3    | A hover transition played by the state tween (sampled keyframes)                                                                    | Recorded.                                                                                                                                                                                                                                                                                                | same                                                                          | Chromium    |
+| K4    | One element held by `hover`, at rest for two seconds                                                                                | No more main-thread animation frames than the same page without the hold, within two.                                                                                                                                                                                                                    | same                                                                          | Chromium    |
+| K5    | One hundred frames kept by `animateStyle`                                                                                           | Recorded: the layer count against the page without them (F 2/5).                                                                                                                                                                                                                                         | same                                                                          | Chromium    |
+| K6    | A state released to rest                                                                                                            | Once it has ended, `getAnimations()` is empty and the element has no layer of its own that it had not before.                                                                                                                                                                                            | same                                                                          | Chromium    |
+| O1    | `hover` on `{ scale: 1.04 }`                                                                                                        | Follows `springOracle` of `spring.fast.spatial`'s params at 25, 50, 75 and 100 %, at a scale of 1, 0.5 and 4.                                                                                                                                                                                            | `timing-oracle.browser.spec.ts`                                               | 3           |
+| O2    | `press` on `dip`, started at rest                                                                                                   | As O1.                                                                                                                                                                                                                                                                                                   | same                                                                          | 3           |
+| O3    | The entry of `rise`                                                                                                                 | `y` follows `spring.default.spatial`, `opacity` follows `spring.default.effects`.                                                                                                                                                                                                                        | same                                                                          | 3           |
+| O4    | The exit of `presence: 'rise'`                                                                                                      | Both properties follow `spring.default.effects`, backwards.                                                                                                                                                                                                                                              | same                                                                          | 3           |
+| O5    | `scroll` on `parallax`, sought                                                                                                      | `y` is linear in the progress: 48, 0, −48 at 0, 50 and 100 %.                                                                                                                                                                                                                                            | same                                                                          | 3           |
+| O6    | `animateStyle(el, { x: 100 })` with a curve, then with no timing                                                                    | Follows `curveOracle`; then `spring.default.spatial`.                                                                                                                                                                                                                                                    | same                                                                          | 3           |
+| O7    | A delay of 100 ms at a scale of 2                                                                                                   | The first keyframe is read until 200 ms, then the oracle shifted by 200 ms.                                                                                                                                                                                                                              | same                                                                          | 3           |
+| M1    | `{ opacity, y }` with `timingBy: { opacity: <curve 100 ms> }`                                                                       | Two animations; each property follows its own oracle.                                                                                                                                                                                                                                                    | `motion-complete.browser.spec.ts`                                             | 3           |
+| M2    | Three keyframes with offsets 0, 0.2, 1 and an `easing` on the second, a curve timing                                                | The value at 10, 20, 60 and 100 % is the oracle's, interval by interval.                                                                                                                                                                                                                                 | same                                                                          | 3           |
+| M3    | `iterations: 3, alternate: true`, then `iterations: 2`                                                                              | Three passes, the second backwards; `keep` keeps the last keyframe after three and the first after two; `release` after two reports nothing when the first keyframe is rest.                                                                                                                             | same                                                                          | 3           |
+| M4    | A free spring `{ stiffness: 300, dampingRatio: 0.6 }` on `x`                                                                        | Follows `springOracle` of those params; it overshoots once before 100 %.                                                                                                                                                                                                                                 | same                                                                          | 3           |
+| M5    | `presence: 'trace'` on a `path`, a `circle` and a path with `pathLength="100"`; then on a `div`                                     | The ratio of the dash offset to the dash length is `1 − draw` within 0.005 at 0, 50 and 100 %; at the end the computed dash is the author's (a dashed stroke comes back); no attribute of the shape changed. The `div` keeps its stroke and development warns once. With `non-scaling-stroke`: recorded. | same                                                                          | 3           |
+| M6    | `along` from 0 to 1 on an element with an `offset-path`                                                                             | `offset-distance` goes from 0 % to 100 % on the spatial spring.                                                                                                                                                                                                                                          | same                                                                          | 3           |
+| M7    | `scroll: 'trace'`                                                                                                                   | The dash follows the scroll progress; S 3/10's rule for a hover above it holds.                                                                                                                                                                                                                          | same                                                                          | 3           |
+| A1    | "Never meet": during the entry of `{ keyframes: [{ x: 40 }, { x: 0 }] }`, a hover on `{ y: -4 }` starts, then stops                 | `x` stays within 1 px of a reference entry with no hover, at every frame; `y` follows the hover's oracle and its return; neither jumps. It replaces the step 3/8 case C1.                                                                                                                                | `channel-split.browser.spec.ts`                                               | 3           |
+| A2    | The same, with the hover started when the entry is at 40 %                                                                          | The value read just before and just after the split, in that task, differs by less than 0.5 px; the next ten frames are within 1 px of the reference.                                                                                                                                                    | same                                                                          | 3           |
+| A3    | After A1 has ended                                                                                                                  | `getAnimations()` is empty; the computed `translate` is the stylesheet's; the `style` attribute is what it was before the test, at every frame of the test.                                                                                                                                              | same                                                                          | 3           |
+| A4    | `hover: { scaleX: 1.1 }` and `press: { scaleY: 0.9 }`; and a rest of `translate: -50% 0` with a hover on `y` beside an entry on `x` | Each axis has its own value at each read; the percentage is kept on its axis.                                                                                                                                                                                                                            | same                                                                          | 3           |
+| A5    | One play, `{ x: 100, y: 50 }` with `timingBy: { x: <curve 100 ms>, y: <curve 400 ms> }`                                             | Each axis follows its own oracle; one bridge; merged at the end.                                                                                                                                                                                                                                         | same                                                                          | 3           |
+| A6    | A1 with the hover left at 40 % of its transition                                                                                    | `y` returns with its velocity: within `NO_JUMP` of a twin hover played alone and left at the same value (the step 3/8 measure, §6.1 of its report, on an axis).                                                                                                                                          | same                                                                          | 3           |
+| A7    | `scroll` on `{ y }` and a hover on `{ x: 8 }`                                                                                       | `y` follows the scroll while the hover holds and returns.                                                                                                                                                                                                                                                | same                                                                          | 3           |
+| A8    | A legacy `appear` on `y` and a new hover on `x`                                                                                     | No split: the hover is covered until the legacy play ends, as at step 3/8.                                                                                                                                                                                                                               | `coexistence.browser.spec.ts`                                                 | 3           |
+| A9    | A layout flight that starts on a split element, and a split that starts during a flight                                             | Neither jumps nor loses a state; the step 3/8 cases L1 to L4 pass unedited.                                                                                                                                                                                                                              | `layout-held-state.browser.spec.ts`                                           | 3           |
+| A10   | `CSS.registerProperty` replaced by a function that throws (a browser API, not a module of the repository)                           | Nothing splits; the higher claim holds the property; one report.                                                                                                                                                                                                                                         | `channel-split.browser.spec.ts`                                               | 3           |
+| A11   | An element with `transition: translate 200ms`, split                                                                                | What F 4/5 decided: no `transitionrun`, or the report once.                                                                                                                                                                                                                                              | same                                                                          | 3           |
+| A12   | A hold of `{ x: 8, y: 4 }` released with `atOnce: ['x']` on a split property                                                        | `x` is at rest in the next frame; `y` animates back.                                                                                                                                                                                                                                                     | `claims.browser.spec.ts`                                                      | 3           |
+| S1    | The tests of `animate.browser.spec.ts`                                                                                              | Pass, with the reads of `element.style` carried to the computed style by the rule of §6.3.                                                                                                                                                                                                               | that file                                                                     | 3           |
+| S2    | `animateStyle(el, { scale: 1.04 })` on an element with `transition: scale 200ms`                                                    | At its end and for twenty frames: the value is 1.04, no `transitionrun`, one finished persisted animation, an unchanged `style` attribute.                                                                                                                                                               | same                                                                          | 3           |
+| S3    | `atEnd: 'release'` ending on rest; then ending away from it                                                                         | Nothing is left; then the value jumps to rest and development reports the element once.                                                                                                                                                                                                                  | same                                                                          | 3           |
+| S4    | `atOnce`; `{ p: null }`; `{ height: 'auto' }` after a kept `0px`                                                                    | The end frame is read in the same task and the handle is settled; a `null` and an `auto` remove the kept frame and what is under shows.                                                                                                                                                                  | same                                                                          | 3           |
+| S5    | A name, a `MotionRef`, an inline spec; a name defined 50 ms later; a `disappear` motion                                             | The first three play alike; the fourth plays when defined; the fifth plays nothing, with one report.                                                                                                                                                                                                     | same                                                                          | 3           |
+| S6    | `events: true`, then the default                                                                                                    | `motion-start` and `motion-end` with the trigger `manual`, under the reduced policy too; then none.                                                                                                                                                                                                      | same                                                                          | 3           |
+| S7    | `animateStyle(el, { x: 100 })`, then a manual `shake` with `release`; and a hover on `scale` during an `animateStyle` on `scale`    | The shake ends at 100 px (the model, §3.5); the hover is covered while the event runs and holds above the kept frame afterwards.                                                                                                                                                                         | same                                                                          | 3           |
+| S8    | A call on `{ translate, width }`, then one on `{ width }`                                                                           | The first keeps moving `translate`; its handle settles `'finished'` when `translate` ends.                                                                                                                                                                                                               | same                                                                          | 3           |
+| S9    | The reduced policy, `--udx-motion: none` and a scale of 0, for `end`, `start`, `none` and a keyframe                                | The form is shown at once and kept or released as `atEnd` says; an infinite play shows `start`.                                                                                                                                                                                                          | same                                                                          | 3           |
+| S10   | A legacy loop on `scale`, then `animateStyle` on `scale`, in a page where the engine entry never loads                              | `claims()` lists the legacy claim and the event above it.                                                                                                                                                                                                                                                | `coexistence.cold.browser.spec.ts`                                            | 3           |
+| S11   | `iterations: Infinity` cancelled                                                                                                    | Nothing is left on the element.                                                                                                                                                                                                                                                                          | `animate.browser.spec.ts`                                                     | 3           |
+| S12   | The built `animate` and `engine` entries                                                                                            | Both reach the same registry chunk (§5.3).                                                                                                                                                                                                                                                               | `scripts/package-exports.test.mjs`                                            | node        |
+| C1    | Each of the eighteen controllers                                                                                                    | Its browser spec passes, migrated by §6.3, with the sentence on the `style` attribute.                                                                                                                                                                                                                   | `packages/core/src/lib/dom/*.browser.spec.ts`                                 | 3           |
+| C2    | Each controller, under a state set at once and then animated, and animated and then set at once                                     | The second value is the one shown (the defect a hidden inline write would cause): one test added per controller that has an at-once branch.                                                                                                                                                              | same                                                                          | 3           |
+| C3    | The unit suites of `ui-react`, `ui-angular` and `ui-svelte`                                                                         | Pass, unedited.                                                                                                                                                                                                                                                                                          | those suites                                                                  | jsdom       |
+| C4    | The docs' browser tests that use a component                                                                                        | Pass: `animation`, `components-box`, `pages`, `recipes`, `motion`, one file at a time.                                                                                                                                                                                                                   | `apps/doc/tests`                                                              | 3           |
+| C5    | The eighteen components on `fixtures/components`, looked at in a browser                                                            | Light, dark and reduced motion; each one opened, closed, interrupted half-way and resized. Screenshots in the step's report.                                                                                                                                                                             | by hand, with Playwright                                                      | Chromium    |
+| P1    | `press`                                                                                                                             | One definition in the repository; motion's spec holds every case of core's; `state-layer.browser.spec.ts` passes.                                                                                                                                                                                        | `press.browser.spec.ts`                                                       | 3           |
+| D1    | A `disappear` motion given to `attach`, to `data-motion-presence` and to React's `presence`                                         | The element stays at rest; one report; the same motion on `data-motion` still plays its exit.                                                                                                                                                                                                            | `attach.browser.spec.ts`, `connect-triggers.browser.spec.ts`, the React suite | 3           |
+| Y1    | A layout flight of an element whose rest is `translate: -50% 0`                                                                     | The flight starts where the element is, within 1 px, and ends at its rest.                                                                                                                                                                                                                               | `layout.browser.spec.ts`                                                      | 3           |
+| Y2    | A new-model motion that writes `transform` on an element with a layout binding                                                      | One warning per element.                                                                                                                                                                                                                                                                                 | same                                                                          | 3           |
+
+### 7.3 Types
+
+| #   | Subject        | Check                                                                                                                                       | Test file                                                 |
+| --- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| T1  | The spec       | `timingBy`, `iterations`, `alternate`, a keyframe `easing` and a `SpringParams` timing compile; a spec with a verb and `timingBy` does not. | `manifest-types.spec.ts`                                  |
+| T2  | `animateStyle` | It takes keyframes, a name, a ref and a spec; `atEnd: 'hold'` and `reduced: 'instant'` do not compile.                                      | same                                                      |
+| T3  | `press`        | `import { press } from '@udixio/motion'` compiles; from `@udixio/core` and from `@udixio/motion/states` it does not.                        | same; `packages/ui-react/src/tests/Motion.types.spec.tsx` |
+
+### 7.4 Docs
+
+| #   | Check                                                                                                                                                                                          | Test file                                                                     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| D2  | No source that teaches names `disappear`: the pages and components of `apps/doc/src`, its examples, the glossary, `packages/motion/README.md`. The generated files of §3.7 are the allow-list. | `apps/doc/tests/motion-page-claims.browser.test.mjs` or a node test beside it |
+| D3  | The fixture page of §8.2 shows its five figures, each with a curve after its replay, and a replacement sentence under reduced motion.                                                          | `apps/doc/tests/motion-step4.browser.test.mjs`                                |
+| D4  | Every example added exists in the four frameworks or shows "Arrives with step 5/8" where §8 says so.                                                                                           | `apps/doc/tests/motion-examples.test.mjs`                                     |
+
+### 7.5 The measures, reported and not judged
+
+Run once, in series, by `node bench/step4-run.mjs` in the three engines, on an idle machine; the figures go in the step's
+report. No threshold.
+
+- **Spring sampling** (§3.2): for the six token params and three free springs, the time of one uncached `springEasing`
+  call (the median of 1 000), the number of stops, the length of the string, and the largest gap to the analytic spring.
+- **A page of kept frames**: the time of 200 `animateStyle(el, frame, { atOnce: true })` calls on 200 elements, on the
+  registry and on the commit before §5; the number of animations `document.getAnimations()` then lists.
+- **The split**: the script time of entering and of merging, on one element and on 100 in one task.
+- **The weight** (§3.11): `size-report.json` at the first and the last commit; the two reference pages.
+
+---
+
+## 8. Doc impact
+
+### 8.1 With the code: what is fact
+
+| Where                                                             | What                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The API page (`scripts/motion-api.groups.mjs`, `motion-api.json`) | The new exports in their groups: the spec's new keys, `springEasing`, `easingValue`, `endFrameOf`, the exports of `channel-split.ts`, `AnimateStyleOptions`, `press` under the main entry. Regenerated.                                                                                             |
+| The Glossary (`motion-glossary.ts`)                               | "channel" says that `translate` and `scale` have two, which run side by side; "kept frame" says that `animateStyle` leaves one, and how to remove it; new words: split, bridge, free spring, end frame. No entry names `disappear`: "verb" lists six and says that an exit is `presence: { exit }`. |
+| The Glossary and the README, at "kept frame"                      | The three sentences of the step 3/8 spec's §8 on the cost of a hold now cover `animateStyle`. One more: "While two motions share `translate` or `scale`, that property is animated on the main thread", worded by F 1/5.                                                                            |
+| Loading and weight                                                | The figures (the page reads `size-report.json`); one sentence: a page with a Udixio component loads the registry with `@udixio/motion/animate`.                                                                                                                                                     |
+| `packages/motion/README.md`                                       | The section of the new model gains the complete spec, the two-axis rule and `animateStyle`'s options; the section on `animateStyle` says "kept", not "written inline"; no `disappear`.                                                                                                              |
+| `MotionOptions.astro`                                             | Its `disappear` block goes; the sentence on the timing of an exit stays under the presence options.                                                                                                                                                                                                 |
+| The manifest and the MCP's bundled copy                           | Fields added only: the spec's new keys, `trace`, the axis properties among the reserved names. Version 1 stays. Both regenerated.                                                                                                                                                                   |
+| Roadmap page                                                      | Step 4/8 done, and what it covers.                                                                                                                                                                                                                                                                  |
+| `docs/component-authoring.md`                                     | The rules R-a to R-f of §6.1, as the way a controller sets and clears what it animates.                                                                                                                                                                                                             |
+
+### 8.2 Pages that teach, and the fixture
+
+Each example exists in HTML and React; Angular and Svelte show "Arrives with step 5/8" in its place where the example
+needs a trigger of the new model, as the Hover and press page does [Doc: the step 3/8 spec, §8]. `animateStyle` is the
+same call in the four frameworks, so its examples are complete.
+
+| Page                                       | What                                                                                                                                                                                                                        |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How it works (`_how-it-works.astro`)       | A section "A motion, complete": `timingBy`, `iterations` and `alternate`, `offset` and `easing`, one example each. Its `disappear` sample and its three sentences that name the verb are rewritten on `presence: { exit }`. |
+| Presence (`_presence.astro`)               | "An exit only" replaces the paragraph on `disappear`: `presence: { exit }`.                                                                                                                                                 |
+| Tokens (`_tokens.astro`)                   | "A spring of your own": `{ stiffness, dampingRatio }`, beside `SpringTrace`, with one more curve for the free spring; the sentence on `linear()`.                                                                           |
+| SVG (`_svg.astro`)                         | `trace` under `presence` and under `scroll`; `along`; the limit of §3.3.                                                                                                                                                    |
+| Presets (`_presets.astro`)                 | `trace` joins `grow` and `dip`.                                                                                                                                                                                             |
+| Hover and press (`_hover-press.astro`)     | "Two motions, two axes": the entry on `x` and the hover on `y`, with two `ElementTrace` figures.                                                                                                                            |
+| Animate now (`_animate.astro`)             | A motion by name; `atEnd`; `atOnce`; `events`; what a kept frame is and how to clear it.                                                                                                                                    |
+| Troubleshooting (`_troubleshooting.astro`) | "My inline style is ignored after `animateStyle`": the kept frame, `null`, `atEnd: 'release'`. The F 4/5 sentence, if it is needed.                                                                                         |
+
+**The fixture**, `apps/doc/src/pages/motion/fixtures/step4.astro`, out of the navigation, the search index and the
+sitemap as `step3-slice.astro` is, built from Udixio components and theme tokens (`apps/doc/AGENTS.md`). Wherever a
+rate matters it shows a `ProgressTrace`, fed by `ElementTrace` [Doc: both exist; the maintainer asked for these
+figures]:
+
+1. **Two axes**: one card, its entry on `x` and a hover on `y`; two traces under it, one per axis, with a mark where
+   the hover starts and stops. The `x` curve must not move at the marks.
+2. **`timingBy`**: `{ opacity, y }`, the opacity on a 100 ms curve; two traces on one time axis.
+3. **Keyframes**: three keyframes with offsets and one `easing`; one trace, with marks at the offsets.
+4. **`iterations` and `alternate`**: one trace of three passes.
+5. **A free spring** beside `spring.default.spatial`: two traces, and two sliders (`Slider`) for `stiffness` and
+   `dampingRatio`.
+
+Each has a `ReplayButton` and the replacement sentence under reduced motion. `ElementTrace` records from a pointer
+enter, a focus or a press today [Doc: its comment]; it gains one prop, `start: 'interaction' | 'replay'`, so that a
+figure can record from its replay [Design].
+
+---
+
+## 9. Order and gates
+
+The planner sizes the tasks; this is the order the decisions impose. Tests are written with each task; the controller
+runs the heavy suites in series after each group, one browser file at a time (`AGENTS.md`).
+
+| Group | What                                                                                                                                                                                                                                                                                                                                                        | Depends on      | In parallel inside the group (disjoint files)                                                                                |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| A     | (1) `claims.ts` split (§2.1). (2) The facts F 1/5 to F 5/5 and the compositor reader with K0 (§3.10, §4.5). (3) The oracle and O1 to O5, O7 on today's code (§3.9). (4) `press` (§3.6). (5) The budget audit (§3.12). (6) `page-weight.mjs` and the first measures.                                                                                         | —               | All six: (1) `claims*`; (2) and (3) new files and `engine-facts`; (4) core and three files of motion; (5) and (6) no source. |
+| —     | **Gate 1/2**: R1 to R3 green; the verdict of the five facts written in the report with what each decided (§4.5); the audit and the first weights sent to the maintainer with the questions of §10. The work does not wait for his answers: each has a default, and §6.1 keeps question 1 cheap to reverse.                                                  | A               |                                                                                                                              |
+| B     | The motion: (1) the types and the validation (§3.1). (2) `spring-easing.ts` and the routing (§3.2). (3) The reader: `draw`, `along`, `easing`, `trace` (§3.3). (4) `timingBy` in the plan, `iterations` and `alternate` in the player, `endFrameOf`, backwards.                                                                                             | A (3)           | (2) and (3) after (1); (4) after (1).                                                                                        |
+| C     | The split: `channel-split.ts`, then `claims/split.ts`, `atOnce` per channel, the tween's axis properties (§4).                                                                                                                                                                                                                                              | A (1, 2), B (4) | Alone on `claims/`.                                                                                                          |
+| D     | `animateStyle` on the registry (§5), with S1 to S12.                                                                                                                                                                                                                                                                                                        | B               | Beside C: it touches `animate.ts`, `claim-bridge.ts` and `player.ts`'s measure, not `claims/`.                               |
+| E     | The eighteen callers (§6), in four batches of files: the at-once ones (`fab`, `text-field`, `navigation-rail-item`, `navigation-rail`, `switch`, `slider`, `split-button`, `state-layer`); those that release (`date-picker`, `tabs`, `menu-motion`, `fab-menu`); the surfaces (`snackbar`, `search`, `side-sheet`, `tooltip`); the loops. Then C3, C4, C5. | D               | The four batches; one controller and its spec are one task.                                                                  |
+| F     | `disappear` (§3.7); the layout's `%` and warning (§3.8); the docs of §8.1.                                                                                                                                                                                                                                                                                  | B (3)           | Beside C, D and E.                                                                                                           |
+| G     | The pages of §8.2 and the fixture; the measures of §7.5; the weight; the step's report. **Gate 2/2**: the maintainer looks at the fixture and at the eighteen components.                                                                                                                                                                                   | C, E, F         |                                                                                                                              |
+
+- Reviews go to the tasks that carry logic or an interface: A (1), B (4), C, D, and one controller per batch of E. The
+  others are covered by the final review.
+- A fact that fails its expected reading (§4.5) is applied as its row says, and the task that depends on it starts from
+  that row; only a registry `translate` that is not composited in whole mode goes back to the designer.
+- The step 3/8 tests that change their expectation are named: case C1 (A1), the `atOnce` test "all or nothing per
+  property" (A12), and the reader's "draw and along are skipped" test (U7). No other test of step 3/8 is edited.
+
+---
+
+## 10. Questions only the maintainer can settle
+
+Each has a default, which is applied if he has not answered when the work reaches it.
+
+1. **The end state of the library's own components becomes a held animation** (§5.2, §6). It is the model's rule, and
+   `AGENTS.md` asks that he be consulted before the mechanism of an animation is replaced: eighteen controllers stop
+   writing their end state in the `style` attribute, and each keeps finished animations on its element instead (one
+   per property, for as long as the component lives). Gain: one rule for everything that holds a value, and a CSS
+   transition of the page never replays under a component in Firefox and WebKit [Test: S 10/10]. Cost: `element.style`
+   no longer shows a component's state, and F 2/5 and K5 say what a page of them costs. **Recommended: yes**, as
+   written. If no: `animateStyle` alone keeps inline; the controllers do not change (§6.1).
+2. **The Angular and Svelte reading of "An exit only"** shows "Arrives with step 5/8" for one step, since `disappear`
+   leaves the docs before those adapters have `presence: { exit }` (§8.2). **Recommended: yes.** If no: the paragraph on
+   `disappear` stays in those two readings until step 5/8, and case D2 allows it there.
+3. **The budget audit** (§3.12): which of the choices made for a figure come back. It arrives at gate 1/2 with a
+   proposal per row. **Recommended in advance**: restore every behaviour that was given up; leave a structure that
+   also has a reason of design.
+4. **Prettier's width** (the step 3/8 report, §10, point 9): `.prettierrc` sets no `printWidth`, and the motion files
+   are written at 120 columns. **Recommended**: `printWidth: 120`, in a `chore` commit of its own, before group B.
+
+For his information, with no answer needed: every page with a Udixio component that animates will load the registry
+(§3.11); the figure comes at gate 1/2.
+
+---
+
+## 11. Decisions of this spec, in one list
+
+- **Scope**: the complete motion, the split per axis, `animateStyle` on the registry with its eighteen callers,
+  `press` with one owner, `disappear` out of the docs and of the new entry points. No new trigger, no adapter, no
+  removal of the old model.
+- **`claims.ts`** is cut into thirteen files by responsibility, as a pure move proved by unedited tests, before the
+  split is written; the split's mechanism and the registry's use of it are two modules.
+- **The motion**: `timingBy` by keyframe key, grouped by equal timing; a keyframe `easing` only with curve timings;
+  `iterations` finite in a spec; one `endFrameOf`; "backwards" moves each easing to the keyframe that starts its
+  interval.
+- **A free spring** is a `linear()` easing sampled at run time by the one sampler, at a step derived from a tolerance
+  and its stiffness, cached and bounded; it has no fallback curve. Its cost is measured and reported.
+- **`draw`** is a dash measured from the shape's length: nothing is written on the element, nothing is owned.
+- **The split**: on demand, never always; four registered properties; the bridge and the resting axis are holds, so
+  nothing is inline; a legacy claim is never split; the state tween learns the axis properties; `atOnce` is per
+  channel. Five facts come first, each with what it decides written in advance; the compositor read gates nothing.
+- **`animateStyle`** is a manual play at level 8: it takes a motion, `atEnd` (`keep`), `events` (false) and `atOnce`;
+  its default timing is the model's; a kept frame is a hold; it imports the registry statically and adopts the legacy
+  claims itself.
+- **The callers** follow six rules: a controller sets, clears and gives back what it animates through `animateStyle`,
+  never through `element.style`. Their tests read the computed style.
+- **`press`** is exported by the main entry of `@udixio/motion` only.
+- **`disappear`**: an `UnreadMotion` for the new entry points; unnamed in the docs; untouched in the type and the old
+  entry points.
+- **A timing is tested against an oracle** written from literals; twins prove continuity only.
+- **The compositor check** is a Chromium test that calibrates itself on two controls, or says that it could not read.
+- **Weight** is measured and reported; the reference pages become a script of the repository.
