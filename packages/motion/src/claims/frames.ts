@@ -1,8 +1,4 @@
-import {
-  NEUTRAL_AXIS_BASE,
-  readAxisBase,
-  type AxisBase,
-} from '../axis-base.js';
+import { NEUTRAL_AXIS_BASE, type AxisBase } from '../axis-base.js';
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
 import { splitKeyframes } from '../channel-split.js';
 import {
@@ -21,6 +17,7 @@ import {
 import { valuesNow, type CarriedValues } from '../player.js';
 import { shapeLength } from '../svg-fields.js';
 import { compareClaims } from './order.js';
+import { shownAxisBase } from './split-bridge.js';
 import { keyOf, type ClaimRecord, type RegistryState } from './state.js';
 import {
   channelsOn,
@@ -241,7 +238,7 @@ export function baseAt(
   );
   if (axes.length === 0) return claim.base ?? NEUTRAL_AXIS_BASE;
   if (claim.base === undefined || !claim.based.has(property)) {
-    const shown = readAxisBase(state.element);
+    const shown = shownAxisBase(state);
     let base = claim.base ?? shown;
     for (const channel of axes) base = withAxis(base, shown, channel);
     claim.base = base;
@@ -297,7 +294,7 @@ export function rebaseOn(
 ): void {
   const axes = channels.filter((channel) => AXIS.has(channel));
   if (axes.length === 0) return;
-  const shown = readAxisBase(state.element);
+  const shown = shownAxisBase(state);
   for (const claim of state.claims)
     for (const channel of axes)
       if (

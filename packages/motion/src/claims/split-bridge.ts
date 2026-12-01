@@ -2,11 +2,12 @@
 // back through `var()`, made again whenever an axis changed, since a browser may compute it once. The holds at rest keep each axis at
 // its underlying value, what it shows with nothing of the registry on it. One frame callback per window serves every split property
 // while an axis moves, and stops when none does.
-import type { AxisBase } from '../axis-base.js';
+import { readAxisBase, type AxisBase } from '../axis-base.js';
 import {
   AXIS_PROPERTIES,
   axesOf,
   bridgeKeyframe,
+  type AxisChannel,
   type SplitProperty,
 } from '../channel-split.js';
 import type { MotionElement } from '../contract.js';
@@ -50,6 +51,20 @@ function holdsOf(
   property: SplitProperty,
 ): Holds | undefined {
   return HOLDS.get(state)?.get(property);
+}
+
+/**
+ * Whether the bridge of a split property is open: made, and not cancelled yet. While it is open, the computed style of the element
+ * reads its axes through the bridge.
+ * @param state - The registry of the element.
+ * @param property - The property.
+ * @returns Whether its bridge is made.
+ */
+export function bridgeOpen(
+  state: RegistryState,
+  property: SplitProperty,
+): boolean {
+  return holdsOf(state, property)?.bridge !== undefined;
 }
 
 /**
@@ -243,4 +258,30 @@ export function splitBaseOf(
   property: SplitProperty,
 ): AxisBase | undefined {
   return holdsOf(state, property)?.base;
+}
+
+/**
+ * The axis base the element shows now: readAxisBase, except that each axis of a property whose bridge is open is read from its own
+ * custom property. Firefox and WebKit freeze the computed value of a held var() bridge (F 3/5 (e), spec §4.6), so while a bridge is open
+ * the computed translate or scale may lag the axes; the custom properties of the axes are always current.
+ * @param state - The registry of the element.
+ * @returns The axis base, as the element shows its axes.
+ */
+export function shownAxisBase(state: RegistryState): AxisBase {
+  const shown = readAxisBase(state.element);
+  const translate = bridgeOpen(state, 'translate');
+  const scale = bridgeOpen(state, 'scale');
+  if (!translate && !scale) return shown;
+  const view = state.element.ownerDocument.defaultView ?? window;
+  const style = view.getComputedStyle(state.element);
+  const axis = (channel: AxisChannel): string =>
+    style.getPropertyValue(AXIS_PROPERTIES[channel].name).trim();
+  return {
+    ...shown,
+    ...(translate && { x: axis('x'), y: axis('y') }),
+    ...(scale && {
+      scaleX: Number(axis('scaleX')),
+      scaleY: Number(axis('scaleY')),
+    }),
+  };
 }

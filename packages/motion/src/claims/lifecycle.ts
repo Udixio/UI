@@ -380,7 +380,7 @@ function endEventOn(state: RegistryState, claim: ClaimRecord): void {
   if (
     __MOTION_CHECKS__ &&
     claim.atEnd === 'release' &&
-    endsAwayFromRest(state.element, claim, shown)
+    endsAwayFromRest(state, claim, shown)
   )
     reportAway(state.element, claim.source);
 }

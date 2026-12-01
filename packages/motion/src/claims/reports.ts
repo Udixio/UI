@@ -1,4 +1,3 @@
-import { readAxisBase } from '../axis-base.js';
 import type { MotionElement } from '../contract.js';
 import {
   channelFrame,
@@ -14,7 +13,8 @@ import {
   type RunningStyle,
 } from '../slots.js';
 import type { ClaimSource } from './types.js';
-import type { ClaimRecord } from './state.js';
+import type { ClaimRecord, RegistryState } from './state.js';
+import { shownAxisBase } from './split-bridge.js';
 import { lastFrameOf, AXIS } from './stacks.js';
 
 /** The name a listing gives to the animation of a claim, or to a return to rest. */
@@ -57,17 +57,17 @@ const UNITLESS_CHANNELS: ReadonlySet<Channel> = new Set([
 const reportedAway = new WeakSet<MotionElement>();
 
 function underValueOf(
-  element: MotionElement,
+  state: RegistryState,
   channel: Channel,
 ): number | undefined {
   if (AXIS.has(channel)) {
-    const base = readAxisBase(element);
+    const base = shownAxisBase(state);
     if (channel === 'scaleX') return base.scaleX;
     if (channel === 'scaleY') return base.scaleY;
     const length = channel === 'x' ? base.x : base.y;
     return length.endsWith('px') ? Number.parseFloat(length) : undefined;
   }
-  const computed = valuesNow(element, [channel])[channel].trim();
+  const computed = valuesNow(state.element, [channel])[channel].trim();
   if (computed === 'none') return UNITLESS_CHANNELS.has(channel) ? 1 : 0;
   const value = Number.parseFloat(computed);
   return Number.isNaN(value) ? undefined : value;
@@ -78,13 +78,13 @@ function underValueOf(
  * its end frame is read against the value under it: a string is never away. A list whose last keyframe is at `offset: 0` has no end
  * keyframe, and a play that ends on it ends on what is under. The tolerance is the spike's: 0.5 px (or degrees), 0.005 for a unit-less
  * value.
- * @param element - The element the event played on.
+ * @param state - The registry of the element the event played on.
  * @param claim - The event, which has released.
  * @param shown - The channels it showed at its end.
  * @returns Whether a numeric channel ends away from what is under it.
  */
 export function endsAwayFromRest(
-  element: MotionElement,
+  state: RegistryState,
   claim: ClaimRecord,
   shown: ReadonlySet<Channel>,
 ): boolean {
@@ -95,7 +95,7 @@ export function endsAwayFromRest(
     if (!shown.has(channel)) return false;
     const wanted = channelFrame(last, channel)[channel];
     if (typeof wanted !== 'number') return false;
-    const under = underValueOf(element, channel);
+    const under = underValueOf(state, channel);
     const tolerance = UNITLESS_CHANNELS.has(channel) ? 0.005 : 0.5;
     return under !== undefined && Math.abs(wanted - under) > tolerance;
   });
