@@ -69,8 +69,12 @@ export function axisChannelOf(name: string): AxisChannel | undefined {
   return AXIS_CHANNEL_BY_NAME.get(name);
 }
 
-/** The windows whose four axis properties are registered: each is asked once. */
-const registeredWindows = new WeakSet<object>();
+/** The answer of each window to the registration of the four axis properties, failure included: a window is asked once. */
+const registrations = new WeakMap<object, boolean>();
+
+/** The report of a window that refuses the axis properties: made once per window, in development. */
+const REFUSED =
+  '[@udixio/motion] this window cannot register the custom properties of a split (CSS.registerProperty): nothing splits in it, and a claim on top of a property holds it whole.';
 
 /** Whether an error is the one a window raises for a property it already has, as another copy of the package registered it. */
 const isAlreadyRegistered = (error: unknown): boolean =>
@@ -96,20 +100,22 @@ function registerOne(css: typeof CSS, axis: AxisProperty): boolean {
 
 /**
  * Registers the four axis properties in a window, once. Another copy of the package may have registered them already, which
- * the window reports as an `InvalidModificationError`: that is not a failure.
+ * the window reports as an `InvalidModificationError`: that is not a failure. The answer is kept for the window, failure
+ * included, so that a window is asked once and reported once in development.
  * @param view - The window, or a stand-in for it with its `CSS` namespace.
  * @returns False when the window has no `CSS.registerProperty` or refuses one of the properties, so that nothing splits in it.
  */
 export function registerAxisProperties(
   view: Window & typeof globalThis,
 ): boolean {
-  if (registeredWindows.has(view)) return true;
+  const known = registrations.get(view);
+  if (known !== undefined) return known;
   const css = (view as Partial<typeof globalThis>).CSS;
-  if (typeof css?.registerProperty !== 'function') return false;
-  const registered = Object.values(AXIS_PROPERTIES).every((axis) =>
-    registerOne(css, axis),
-  );
-  if (registered) registeredWindows.add(view);
+  const registered =
+    typeof css?.registerProperty === 'function' &&
+    Object.values(AXIS_PROPERTIES).every((axis) => registerOne(css, axis));
+  registrations.set(view, registered);
+  if (!registered && __MOTION_CHECKS__) console.warn(REFUSED);
   return registered;
 }
 

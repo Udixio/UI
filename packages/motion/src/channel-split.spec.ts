@@ -104,7 +104,7 @@ describe('registerAxisProperties', () => {
     expect(registerAxisProperties(windowWith(refused))).toBe(false);
   });
 
-  it('takes a window that refuses a later property as not registered, and asks it again once it accepts', () => {
+  it('takes a window that refuses a later property as not registered, and keeps that answer: the window is asked once', () => {
     let refuse = true;
     const registerProperty = vi.fn((definition: { name: string }) => {
       if (refuse && definition.name === '--udx-motion-axis-scale-x')
@@ -113,8 +113,25 @@ describe('registerAxisProperties', () => {
     const view = windowWith(registerProperty);
     expect(registerAxisProperties(view)).toBe(false);
     refuse = false;
-    expect(registerAxisProperties(view)).toBe(true);
-    expect(registerProperty).toHaveBeenCalledTimes(7);
+    expect(registerAxisProperties(view)).toBe(false);
+    expect(registerProperty).toHaveBeenCalledTimes(3);
+  });
+
+  it('reports a window that refuses the properties once, and asks it once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const registerProperty = vi.fn(() => {
+        throw new TypeError('not supported');
+      });
+      const view = windowWith(registerProperty);
+      expect(registerAxisProperties(view)).toBe(false);
+      expect(registerAxisProperties(view)).toBe(false);
+      expect(registerProperty).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toContain('CSS.registerProperty');
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('takes a thrown value with no name as a window that cannot register', () => {
