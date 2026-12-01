@@ -866,6 +866,35 @@ describe('a play that repeats over what it interrupts (ruling 14)', () => {
     // 50 ms into the second pass, which plays from 1 to 0.2 over 400 ms: 1 - 0.8 × 50 / 400.
     expect(Number(getComputedStyle(el).opacity)).toBeCloseTo(0.9, 2);
   });
+
+  it('a paused pair resumes where it was sought: no pass starts again, and finished resolves on time', async () => {
+    const el = element();
+    const attachment = attached(attach(el, {}));
+    interrupted(el, attachment);
+    const handle = attachment.play(
+      {
+        keyframes: [{ opacity: 1 }, { opacity: 0.2 }],
+        timing: { duration: 400, easing: 'linear' },
+        iterations: 2,
+      },
+      { atEnd: 'release' },
+    );
+    handle.pause();
+    // 200 ms into the second pass: the first pass is paused past its own end.
+    handle.seek(600);
+    handle.play();
+    // The first pass is finished, not played again: the second one alone is left, and it is 200 ms in.
+    expect(el.getAnimations().length).toBe(1);
+    expect(
+      el
+        .getAnimations()
+        .every((animation) => Number(animation.currentTime) > 0),
+    ).toBe(true);
+    const sought = performance.now();
+    await handle.finished;
+    // 200 ms are left of the second pass; a replay of the first one would take 400 ms.
+    expect(performance.now() - sought).toBeLessThan(300);
+  });
 });
 
 describe('the end of a play: its handle, a seek past its first pass, and a reduced jump (spec §3.1, ruling 14 (2))', () => {

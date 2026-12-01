@@ -189,8 +189,9 @@ export function holdKeyframe(
 
 /**
  * The first keyframes of a play that starts from values of its own: the first keyframe holds, for each key it does not write, the
- * value the play starts from, so that a key it writes keeps its own. A list of one keyframe gets its start in front of it, since a
- * single keyframe is the end (as `from: 'current'` gives it), and a first keyframe at an offset other than 0 gets it at offset 0.
+ * value the play starts from, so that a key it writes keeps its own, and a first keyframe at an offset other than 0 gets the start at
+ * offset 0. `start` is only given with the completed frames of a claim (`completedFrames`), which keep the frames of the claim: a claim
+ * that has a start has at least two keyframes, and so has the list here. A list of one keyframe is not reached.
  * @param keyframes - The keyframes the play plays, as WAAPI reads them.
  * @param start - The values the play starts from, by key; undefined for none.
  * @returns The keyframes, with the start in them.
@@ -201,11 +202,6 @@ function startingFrom(
 ): Keyframe[] {
   if (start === undefined) return keyframes;
   const [first, ...rest] = keyframes;
-  if (rest.length === 0)
-    return [
-      { offset: 0, ...start },
-      { ...first, offset: 1 },
-    ];
   if (first.offset !== undefined && first.offset !== 0)
     return [{ offset: 0, ...start }, ...keyframes];
   return [{ ...start, ...first }, ...rest];
@@ -234,10 +230,23 @@ function finishedOf(
 }
 
 /**
+ * The time an animation's effect ends at, as the browser computes it: its delay and every iteration. A zero-length iteration takes no
+ * time, and an effect with no end is infinite.
+ * @param animation - The animation.
+ * @returns The end of its effect, in milliseconds of its own time.
+ */
+function effectEndOf(animation: Animation): number {
+  return Number(animation.effect?.getComputedTiming().endTime ?? Infinity);
+}
+
+/**
  * The handle of the animations of one timing group: its one animation, or its first pass and its other passes. Its `delay` and its
  * `duration` are those of one iteration, and its `end` is the whole play's: its delay and every iteration. Its `seek` reaches every
- * animation of the group, `currentTime` is the last one's, and its `finished` is the outcome of finishedOf. `play`, `pause` and
- * `reverse` reach the animations still in effect: a pass that has finished is not restarted, and a cancelled one is not revived.
+ * animation of the group, each clamped to its own effect end, so that a pass sought past its end stays there; `currentTime` is the
+ * last one's, and its `finished` is the outcome of finishedOf. `play` and `pause` reach the animations still in effect: one whose
+ * current time is at its own end is not restarted, so a pass paused there is finished by `play` (which settles its `finished`), and
+ * a cancelled one is not revived. `reverse` is not supported on a pair (a first pass apart from the other passes): no caller reaches
+ * it, since the claim handle's `reverse` is a no-op.
  */
 function handleOf(
   animations: readonly Animation[],
@@ -250,8 +259,12 @@ function handleOf(
   // A zero-length iteration takes no time, however many it repeats.
   const end = duration === 0 ? delay : delay + duration * iterations;
   const last = animations[animations.length - 1];
+  const atEnd = (animation: Animation): boolean =>
+    Number(animation.currentTime) >= effectEndOf(animation);
   const inEffect = (animation: Animation): boolean =>
-    animation.playState !== 'finished' && animation.playState !== 'idle';
+    animation.playState !== 'finished' &&
+    animation.playState !== 'idle' &&
+    !atEnd(animation);
   return {
     backend: 'waapi',
     delay,
@@ -263,8 +276,11 @@ function handleOf(
     finished: finishedOf(animations),
     velocity: { value: 0, source: 'unavailable' },
     play: () => {
-      for (const animation of animations)
-        if (inEffect(animation)) animation.play();
+      for (const animation of animations) {
+        if (animation.playState === 'paused' && atEnd(animation))
+          animation.finish();
+        else if (inEffect(animation)) animation.play();
+      }
     },
     pause: () => {
       for (const animation of animations)
@@ -277,7 +293,7 @@ function handleOf(
     seek: (timeMs) => {
       for (const animation of animations)
         if (animation.playState !== 'idle')
-          animation.currentTime = Math.min(timeMs, end);
+          animation.currentTime = Math.min(timeMs, effectEndOf(animation));
     },
     cancel: () => {
       frozen ??= Number(last.currentTime);
