@@ -411,4 +411,20 @@ describe('the manifest of the new model', () => {
   it('lists the spatial properties', () => {
     expect(json.spatialProperties).toEqual([...SPATIAL_PROPERTIES]);
   });
+
+  it('the runtime manifest lists the triggers, the claim levels and the spatial properties as the JSON does', () => {
+    expect(motionManifest.triggers).toEqual(json.triggers);
+    expect(motionManifest.claimLevels).toEqual(json.claimLevels);
+    expect(motionManifest.spatialProperties).toEqual(json.spatialProperties);
+  });
+
+  it('the runtime manifest holds frozen copies: the tables it reads are not frozen by it', () => {
+    expect(Object.isFrozen(motionManifest.claimLevels)).toBe(true);
+    expect(motionManifest.claimLevels).not.toBe(CLAIM_LEVELS);
+    expect(Object.isFrozen(motionManifest.triggers[0])).toBe(true);
+    expect(motionManifest.triggers[0].options).not.toBe(
+      BUILT_IN_FACTS.presence.options,
+    );
+    expect(Object.isFrozen(BUILT_IN_FACTS.presence.options)).toBe(false);
+  });
 });

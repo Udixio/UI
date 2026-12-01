@@ -21,7 +21,7 @@ A reduced form is one of four words, or a keyframe that is shown at once (`Reduc
 - `start` shows the first keyframe at once. Under a state it is `none`.
 - `none` writes nothing.
 
-Each built-in trigger has a default, which its `reduced` option overrides. `BUILT_IN_FACTS` in `src/trigger.ts` holds them:
+Each built-in trigger has a default, which its `reduced` option overrides. `BUILT_IN_FACTS` in `src/built-in-triggers.ts` holds them:
 
 | Trigger    | Contract | Default form |
 | ---------- | -------- | ------------ |

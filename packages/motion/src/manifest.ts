@@ -1,4 +1,10 @@
 import { curveData } from './curve-data.generated.js';
+import {
+  BUILT_IN_FACTS,
+  BUILT_IN_TRIGGERS,
+  CLAIM_LEVELS,
+} from './built-in-triggers.js';
+import { SPATIAL_PROPERTIES } from './spatial-properties.js';
 import type { CurveTiming, DurationToken, EasingToken } from './tokens.js';
 
 /** Motion names and shared identities are kebab-case. */
@@ -10,6 +16,14 @@ function freezeDeep<T>(value: T): T {
     Object.freeze(value);
   }
   return value;
+}
+
+/** The built-in triggers of the markup, in the order of `BUILT_IN_TRIGGERS`, each with a copy of its facts. */
+function builtInTriggers() {
+  return BUILT_IN_TRIGGERS.map((name) => {
+    const { contract, level, options, reduced } = BUILT_IN_FACTS[name];
+    return { name, contract, level, options: [...options], reduced };
+  });
 }
 
 /** Experimental JSON contract; it does not register or execute motion. */
@@ -190,6 +204,10 @@ export const motionManifest = freezeDeep({
     exhaustive: false,
     source: '§8.1',
   },
+  // The facts of the new model, copied: the runtime reads the tables they come from in their own modules.
+  triggers: builtInTriggers(),
+  claimLevels: { ...CLAIM_LEVELS },
+  spatialProperties: [...SPATIAL_PROPERTIES],
 } as const);
 type Domain<K extends keyof typeof motionManifest.domains> =
   (typeof motionManifest.domains)[K][number];

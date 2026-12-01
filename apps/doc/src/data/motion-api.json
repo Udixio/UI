@@ -3388,7 +3388,7 @@
         "@udixio/motion/engine"
       ],
       "name": "BUILT_IN_FACTS",
-      "source": "packages/motion/src/trigger.ts",
+      "source": "packages/motion/src/built-in-triggers.ts",
       "kind": "constant",
       "signatures": [
         "const BUILT_IN_FACTS: Readonly<Record<BuiltInTrigger | 'manual', TriggerFacts>>"
@@ -14449,7 +14449,7 @@
         "@udixio/motion/engine"
       ],
       "name": "SPATIAL_PROPERTIES",
-      "source": "packages/motion/src/keyframes.ts",
+      "source": "packages/motion/src/spatial-properties.ts",
       "kind": "constant",
       "signatures": [
         "const SPATIAL_PROPERTIES: ReadonlySet<string>"
@@ -16844,7 +16844,7 @@
         "@udixio/motion"
       ],
       "name": "TriggerFacts",
-      "source": "packages/motion/src/trigger.ts",
+      "source": "packages/motion/src/built-in-triggers.ts",
       "kind": "interface",
       "signatures": [
         "interface TriggerFacts"
@@ -16852,7 +16852,7 @@
       "members": [
         {
           "name": "contract",
-          "type": "Trigger['contract']",
+          "type": "TriggerContract",
           "optional": false,
           "readonly": true,
           "default": null,
