@@ -878,6 +878,8 @@ runs the heavy suites in series after each group, one browser file at a time (`A
 
 Each has a default, which is applied if he has not answered when the work reaches it.
 
+**Answered on 2026-12-01**: "oui ca me convient" to the four recommendations below — all four apply as recommended.
+
 1. **The end state of the library's own components becomes a held animation** (§5.2, §6). It is the model's rule, and
    `AGENTS.md` asks that he be consulted before the mechanism of an animation is replaced: eighteen controllers stop
    writing their end state in the `style` attribute, and each keeps finished animations on its element instead (one
