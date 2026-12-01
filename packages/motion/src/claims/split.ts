@@ -347,6 +347,19 @@ function mergeSplit(state: RegistryState, property: SplitProperty): void {
 }
 
 /**
+ * Whether a transition of an axis is a pair of animations, a play that repeats with its first pass apart. The merge makes one
+ * animation of a transition, so it waits while a pair runs.
+ * @param state - The registry of the element.
+ * @param property - The property.
+ * @returns Whether one of its axes runs a pair.
+ */
+function pairsOn(state: RegistryState, property: SplitProperty): boolean {
+  return axisNamesOf(property).some(
+    (name) => (state.visible.get(name)?.transition?.animations.length ?? 0) > 1,
+  );
+}
+
+/**
  * Enters or merges the split of a property, as its claims say (spec §4.1): the axes split when the claims on top of them differ, and
  * merge when one claim at most is left. A property that something else animates does not split, and a return to rest that runs on an
  * axis holds the merge until it is over.
@@ -364,7 +377,8 @@ export function reconsider(
       channelTop(topOfChannel(state, second)),
     ]) && !animatedElsewhere(state, property);
   if (state.split.has(property)) {
-    if (!needed && !returnsOn(state, property)) mergeSplit(state, property);
+    if (!needed && !returnsOn(state, property) && !pairsOn(state, property))
+      mergeSplit(state, property);
   } else if (needed) enterSplit(state, property);
 }
 
