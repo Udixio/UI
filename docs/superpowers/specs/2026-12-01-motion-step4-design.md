@@ -1165,3 +1165,21 @@ also written where it applies: in the sections named here, and in the plan's tas
 7. **`cssTiming` writes a free spring as its sampled `linear()`** [Design] (§3.2), asked while the types were written.
    It neither throws nor narrows its parameter: a CSS transition accepts `linear()`, the one sampler already gives the
    string, and a timing the model accepts must not break the components that move by a transition.
+
+Three more were asked at gate 1/2 by the budget audit (§3.12) and are applied by the plan's Task 44/54.
+
+8. **A definition is checked in every build, whole** [Design] [Doc: `aaf1be07`]. "Development only" was a `perf` commit
+   for two size lines; case U6 of the step 3/8 spec recorded it afterwards, and this ruling supersedes its words "in development". The
+   rule: a refusal is the same in every build, and development adds reports. Every other refusal of the package (a
+   name, a reserved word, a second definition, a trigger's name) already throws in production, an invalid spec left
+   unchecked fails later with an error that names nothing, and a plain page, which has no `process`, never had the
+   check. No subset: one grammar has one validator. Values, gestures and sequences, written on the same rule, follow.
+9. **The runtime manifest reads its facts from modules with no runtime import; `NAME_PATTERN` stays in `manifest.ts`**
+   [Design] [Doc: `026c03c0`]. `BUILT_IN_FACTS` and `TriggerFacts` move to `built-in-triggers.ts`, `SPATIAL_PROPERTIES`
+   to a leaf `spatial-properties.ts`, and `trigger.ts` and `keyframes.ts` re-export them. Moving `NAME_PATTERN` would
+   break the cycle and still make the manifest, a contract of data, import the registry of defined triggers, which is
+   the engine entry's until step 5/8.
+10. **A lazy entry of the old bindings that does not load is reported in development, once per entry** [Design]. The
+    text, the continuous and the layout loads of `bind.ts` are the three that swallow a failure every other loader
+    reports. What the element does is unchanged, and an exit that plays whole while the text entry is still loading is
+    the wait of a lazy entry, not a failure: it is not reported.

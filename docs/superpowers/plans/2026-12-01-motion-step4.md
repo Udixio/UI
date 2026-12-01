@@ -995,13 +995,212 @@ Implementer: Haiku, effort `high`, for Steps 1 and 2. The orchestrator runs Step
 
 ### Task 44/54: what the budget audit restores (spec §3.12, §10 question 3) — group F, after gate 1/2
 
-Written at gate 1/2 (M10): one part per audit row the maintainer's answer restores ("restore every behaviour that was given
-up; leave a structure that also has a reason of design"), numbered "part n/total", each with Files, Interfaces, a failing
-test, run, implement, run and commit, an implementer (Haiku, effort by difficulty: the audit was Opus's, the restorations
-are implementation; ruling 5) and a Sonnet review when it carries logic
-or an interface. A part that touches a shared file or a file of groups C to E waits for that group. A row whose restoration
-is itself a design decision goes to the designer first. If the audit restores nothing, this task is closed with that
-sentence in the report.
+Written at gate 1/2 (M10) from the audit (`docs/superpowers/reports/2026-12-01-motion-budget-audit.md`, rows 2 and 3, and its
+review notes) and the maintainer's answer of 2026-12-01 ("restore every behaviour that was given up; leave a structure that
+also has a reason of design"). The designer's rulings 8 to 10 (end of plan; spec §12) settle the three open points; the
+parts below apply them. Four parts, in three lanes: **[1/4 → 2/4]** after group B, **3/4** after group B and before Task
+53/54, **4/4** from gate 1/2. Every other row of the audit is left as the audit proposes. The weight each part adds is
+measured and named in its commit, and judged by nobody.
+
+| Part | Restores                                                                            | Source                                      | Waits for                              |
+| ---- | ----------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------- |
+| 1/4  | An invalid motion definition is refused in every build                              | Audit row 2, `aaf1be07`; ruling 8           | Group B (`define-motion.ts`)           |
+| 2/4  | A value, a gesture and a sequence are refused the same way                          | Ruling 8 (the rule copied "as a motion is") | Part 1/4                               |
+| 3/4  | The runtime `motionManifest` carries `triggers`, `claimLevels`, `spatialProperties` | Audit row 3, `026c03c0`; ruling 9           | Group B (`keyframes.ts`); before 53/54 |
+| 4/4  | Development reports a lazy entry of the old bindings that did not load              | The audit's review note; ruling 10          | Nothing                                |
+
+#### Part 1/4: an invalid motion definition is refused in every build (audit row 2; ruling 8) — after 16/54
+
+Implementer: Haiku, effort `high`. Review: Sonnet.
+
+**Files:**
+
+- Modify: `packages/motion/src/define-motion.ts` **[shared]**, `src/define-motion.spec.ts`, `src/read-motion.ts` (its TSDoc
+  only), `scripts/package-exports.test.mjs` **[shared]**, `scripts/plain-page.test.mjs`, `packages/motion/README.md`
+  **[shared]** (the sentences near "A form an API does not take is refused by the validator" and "A page has no
+  `process`"), `apps/doc/src/pages/motion/_presets.astro` (the "production build trusts the definition" item),
+  `apps/doc/src/pages/motion/_troubleshooting.astro` (section `development-checks`);
+  `apps/doc/src/data/motion-api.json` **[shared]** only if `node scripts/motion-api.mjs --check` says it is stale
+
+**Interfaces:**
+
+- Produces (`define-motion.ts`): `checkSpec(spec: unknown): void` runs `validateVerblessSpec` or the manifest's validator
+  **in every build** and throws the `TypeError` it throws today (`Invalid motion spec: <path>: <code>; …`, unchanged). It no
+  longer reads `__MOTION_CHECKS__`. `validateMotionSpec`, `defineMotion` and the inline read of `readMotion` follow, with no
+  change of their own; so do the steps of a sequence, which go through `validateMotionSpec`.
+- The rule, for every TSDoc and doc sentence this part rewrites: **a definition is refused the same way in every build; what
+  development adds is reports** (`console.error` or `console.warn`: a misspelt name, a skipped field, a reserved kind). No
+  other `__MOTION_CHECKS__` site changes: each of them reports, none refuses.
+- The whole validator comes back, not a subset: one grammar has one validator.
+- An inline spec is validated at each read, as development does today; nothing is cached by identity. Its cost is measured
+  by Task 52/54 (one line of its report), with no threshold.
+
+- [ ] **Step 1: Write the failing tests.** `define-motion.spec.ts`: the test "does not validate in production and returns
+      the frozen canonical copy" becomes `a production build refuses an invalid spec as development does` (with
+      `NODE_ENV` set to `production` as the test sets it today: a spec with a verb and an unknown frame field throws
+      `TypeError` with its path and code; a spec without a verb and with `keyframes: []` throws `/spec/keyframes: empty`; a
+      valid spec still returns the one canonical frozen copy); add
+      `defineMotion registers nothing when its spec is refused in production` (`definedMotions()` is unchanged after the
+      throw). `package-exports.test.mjs`:
+      `the built package refuses an invalid definition when NODE_ENV is production, from ESM and CommonJS` (`dist/index.js`
+      and its CommonJS twin; the environment is set around the call and restored). `plain-page.test.mjs`: the page's script
+      also defines an invalid motion inside a `try` and stores the caught message on `window`; the test asserts a
+      `TypeError` message that starts with `Invalid motion spec:`, in each engine it runs.
+- [ ] **Step 2: Run** `npx vitest run --project unit src/define-motion.spec.ts`: FAIL (nothing throws in production). The
+      two `scripts/` tests need a `dist/`: they are the orchestrator's, after its build.
+- [ ] **Step 3: Implement**: remove the guard of `checkSpec`; rewrite the TSDoc of `checkSpec`, `validateMotionSpec`,
+      `defineMotion` and `readMotion` ("validated in development only", "a production build trusts the definition" go). The
+      docs: the README says that a spec is validated in every build and that a plain page lacks only the reports;
+      `_presets.astro` and `_troubleshooting.astro` say the same (the development checks are the reports, not the
+      validation). No page tells a reader to "check in development first" for a definition any more.
+- [ ] **Step 4: Run**: the unit file PASS; `npx tsc --noEmit -p tsconfig.spec.json`: no new error;
+      `grep -rn "trusts the definition\|validated in development only" packages/motion/src packages/motion/README.md`: only
+      the lines Part 2/4 owns (values, gestures, sequences); `cd apps/doc && node scripts/motion-api.mjs --check`, and
+      regenerate if stale.
+- [ ] **Step 5: Commit** `fix(motion): an invalid motion definition is refused in every build`. The orchestrator then
+      builds, runs the two `scripts/` tests and `node scripts/size-report.mjs`, and commits the report naming the entries
+      that moved (the main entry and `presets` gain the validator: about 1 kB each when `aaf1be07` removed it).
+
+#### Part 2/4: a value, a gesture and a sequence are refused in every build (ruling 8) — after part 1/4
+
+Implementer: Haiku, effort `high`. Review: none (final review): the same change, three times.
+
+**Files:**
+
+- Modify: `packages/motion/src/value.ts`, `src/value.spec.ts`, `src/gesture.ts`, `src/gesture.spec.ts`, `src/sequence.ts`,
+  `src/sequence.spec.ts`, `packages/motion/README.md` **[shared]** ("A sequence is validated in development only, as a
+  motion is" and "A gesture's spec is validated in development only, as a motion is"),
+  `apps/doc/src/pages/motion/_gestures.astro`, `_sequences.astro`, `limits.astro` (its two items on the validator)
+
+**Interfaces:**
+
+- Produces: `validateValueSpec`, `validateGestureSpec` and the canonical copy of a sequence (`canonicalOf` in
+  `sequence.ts`) throw their `TypeError` in every build, messages unchanged (`Invalid value spec: …`,
+  `Invalid gesture spec: …`, `Invalid sequence spec: …`). These three were written after `aaf1be07` on its rule ("as a
+  motion is"): they follow it back. Their names were always checked and still are.
+
+- [ ] **Step 1: Write the failing tests.** `value.spec.ts` and `gesture.spec.ts`: "does not check the spec in production,
+      and still names the …" becomes `a production build refuses an invalid spec, and still checks the name` (the same
+      invalid spec the test passes today now throws its `TypeError`). `sequence.spec.ts`: add
+      `a production build refuses an invalid sequence` (a step whose name is not kebab-case, with `NODE_ENV` set to
+      `production` and restored).
+- [ ] **Step 2: Run** `npx vitest run --project unit src/value.spec.ts src/gesture.spec.ts src/sequence.spec.ts`: FAIL.
+- [ ] **Step 3: Implement**: remove the three guards and rewrite their TSDoc; the README and the three pages state the
+      rule of Part 1/4 (`limits.astro` loses both items: neither is a limit any more).
+- [ ] **Step 4: Run**: PASS; `tsc`: no new error;
+      `grep -rn "development only\|trusts" packages/motion/src packages/motion/README.md apps/doc/src/pages/motion` finds no
+      sentence about a definition's validation.
+- [ ] **Step 5: Commit** `fix(motion): a value, a gesture and a sequence are refused in every build`; the orchestrator's
+      size report names `value`, `gesture` and `sequence`.
+
+#### Part 3/4: the runtime manifest carries the facts of the new model (audit row 3; ruling 9) — after 16/54, before 53/54
+
+Implementer: Haiku, effort `high`. Review: Sonnet (it moves two tables between modules).
+
+**Files:**
+
+- Create: `packages/motion/src/spatial-properties.ts`
+- Modify: `packages/motion/src/built-in-triggers.ts`, `src/trigger.ts`, `src/keyframes.ts` **[shared]**,
+  `src/manifest.ts` **[shared]**, `src/manifest.spec.ts`, `scripts/generate-motion-manifest.mjs`,
+  `motion-manifest.json` **[shared]** (regenerated), `scripts/package-exports.test.mjs` **[shared]**,
+  `packages/mcp/src/bundled/` (regenerated with `packages/mcp/scripts/snapshot.ts`)
+
+**Interfaces:**
+
+- **Where the tables live (ruling 9).** `NAME_PATTERN` stays in `manifest.ts`. The data moves below the manifest, into
+  modules with no runtime import, and the modules that owned it re-export it, so no import path and no public export
+  changes:
+  - `built-in-triggers.ts` gains `export type TriggerContract = 'event' | 'state' | 'driver'`, the interface
+    `TriggerFacts` (as it is in `trigger.ts`, its `contract` typed `TriggerContract`) and the table `BUILT_IN_FACTS`, moved
+    as they are. Its one import is `import type { ReducedForm } from './reduced-form.js'`, erased at build; its header
+    says "no runtime import". `trigger.ts` keeps `export { BUILT_IN_FACTS, type TriggerFacts } from './built-in-triggers.js'`
+    and imports them for its own use.
+  - `spatial-properties.ts` (no import) holds `SPATIAL_PROPERTIES` with the three helpers only it uses (`SIDES`,
+    `LOGICAL_SIDES`, `boxLonghands`), moved as they are. `keyframes.ts` keeps
+    `export { SPATIAL_PROPERTIES } from './spatial-properties.js'`.
+- Produces (`manifest.ts`): `motionManifest` gains, after `reserved`, the three fields in the shape the JSON has today:
+  `triggers: { name, contract, level, options, reduced }[]` in the order of `BUILT_IN_TRIGGERS` (`manual` and `module` are
+  not in it), `claimLevels` (a copy of `CLAIM_LEVELS`) and `spatialProperties` (a list, in the set's order). Each is a
+  **copy**: `freezeDeep` freezes what the manifest holds, never a table another module owns. `manifest.ts` imports
+  `built-in-triggers.ts` and `spatial-properties.ts` and nothing else new: neither `trigger.ts` nor `keyframes.ts`.
+- Produces (`generate-motion-manifest.mjs`): the three fields are written from `motionManifest` (the spread already there);
+  the generator no longer imports `trigger.ts` or `keyframes.ts`, and compiles the two leaf modules `manifest.ts` now
+  imports. In the JSON the three keys move up beside the manifest's own; their content is unchanged, and version 1 stays.
+
+- [ ] **Step 1: Write the failing tests.** `manifest.spec.ts`, in "the manifest of the new model":
+      `the runtime manifest lists the triggers, the claim levels and the spatial properties as the JSON does`
+      (`motionManifest.triggers`, `.claimLevels` and `.spatialProperties` each `toEqual` the JSON's);
+      `the runtime manifest holds frozen copies: the tables it reads are not frozen by it` (`motionManifest.claimLevels` is
+      frozen and is not `CLAIM_LEVELS`; `motionManifest.triggers[0].options` is not the `options` of `BUILT_IN_FACTS`). The
+      three existing tests of that block stay unedited. `package-exports.test.mjs`:
+      `the manifest entry loads neither the trigger registry nor the keyframe reader` (no file of
+      `closureOf(dist, 'manifest.js')` contains the messages `Trigger name` of `assertTriggerName` or
+      `is already defined`, which only the registries hold).
+- [ ] **Step 2: Run** `npx vitest run --project unit src/manifest.spec.ts`: FAIL (the fields are undefined).
+- [ ] **Step 3: Implement** in this order: the two moves with their re-exports (run `src/trigger.spec.ts`,
+      `src/keyframes.spec.ts`, `src/timing-plan.spec.ts` and `src/engine-entry.spec.ts`: PASS, unedited, which proves the
+      move); the three fields; the generator; then `node scripts/generate-motion-manifest.mjs` and the MCP snapshot.
+- [ ] **Step 4: Run**: `manifest.spec.ts` PASS; `node scripts/generate-motion-manifest.mjs --check`: exit 0;
+      `git diff --stat -- motion-manifest.json` shows moved lines only (the same count added and removed);
+      `npx tsc --noEmit -p tsconfig.spec.json`: no new error; the build prints no circular-dependency warning that names
+      `manifest` (the orchestrator's build, with the `package-exports` test).
+- [ ] **Step 5: Commit** `refactor(motion): the runtime manifest carries the triggers, the claim levels and the spatial properties`.
+      The orchestrator's size report names `manifest`, `layout` and `continuous` (the chunk they share grows by the three
+      fields). Task 53/54 then adds its own fields to this `manifest.ts`.
+
+#### Part 4/4: development reports a lazy entry of the old bindings that did not load (the audit's review note; ruling 10) — from gate 1/2
+
+Implementer: Haiku, effort `high`. Review: Sonnet.
+
+**Files:**
+
+- Create: `packages/motion/src/load-report.ts`, `src/load-report.spec.ts`,
+  `src/bind-load-failure.cold.browser.spec.ts`
+- Modify: `packages/motion/src/bind.ts` (the three sites that swallow a failed load: the two `loadText()` calls, the
+  `loadLayoutEngine()` of the layout binding, the `loadContinuous()` of `createContinuousBinding`),
+  `packages/motion/README.md` **[shared]** (one sentence in each of the three sections: text, layout, scrub and loop)
+
+**Interfaces:**
+
+- Produces (`load-report.ts`, no import of the loaders):
+
+  ```ts
+  /** A lazy entry the old bindings load on first use. */
+  export type LazyEntry = 'text' | 'continuous' | 'layout';
+  /** Warns, once per entry and page, that a lazy entry did not load, with what its motions do meanwhile. */
+  export function reportLoadFailure(entry: LazyEntry, error: unknown): void;
+  ```
+
+  It calls `console.warn(message, error)`, as `attach.ts` does for the engine, with these sentences verbatim:
+  - `[@udixio/motion] The text entry did not load: a split motion plays its element whole, and the next bind tries again.`
+  - `[@udixio/motion] The continuous entry did not load: a scrub or a loop stays in its stylesheet state, and the next bind tries again.`
+  - `[@udixio/motion] The layout entry did not load: a layout motion is not followed, and the next bind tries again.`
+
+- Consumes: the mode `motion()` already computes (`options.development ?? __MOTION_CHECKS__`), handed to the three sites;
+  `bind.ts` calls the report only when it is on, as it calls `reportTaken`. Production says nothing.
+- **What does not change**: what the element does (a text plays whole, a scrub or a loop keeps its stylesheet state, a
+  layout is not followed), the retry at the next bind, and an exit asked **while** the text entry loads, which plays
+  whole so that a removal is never delayed: that is the wait of a lazy entry (step 3/8 spec, §6.6 (b)), not a failure, and
+  is not reported. The reports of `attach.ts` and `connect.ts` keep their wording, which their tests pin.
+
+- [ ] **Step 1: Write the failing tests.** `load-report.spec.ts` (unit, a spy on `console.warn` only):
+      `each entry is reported with its sentence and the error`; `an entry is reported once, however often it fails`;
+      `two entries are reported apart`. `bind-load-failure.cold.browser.spec.ts`, written as
+      `feature-loader.cold-drivers.browser.spec.ts` is (the file imports none of the three entries; a load fails through
+      `watchLoads(pattern, 'all')` of `src/test-utils/module-loads.ts`, the network, never through a mock of
+      `feature-loader.js`): `a split entry whose text entry does not load plays whole, and development says so once` (two
+      elements bound: one warning; the element ends at `opacity: 1` with no `[data-udx-split]`);
+      `a scrub whose continuous entry does not load stays in its stylesheet state, and development says so`;
+      `a layout motion whose layout entry does not load is not followed, and development says so`;
+      `production says nothing` (the same three binds with `{ development: false }`: no warning);
+      `a later bind loads the entry once the network is back` (`restoreLoads`, then a bind: the motion plays).
+- [ ] **Step 2: Run** `npx vitest run --project unit src/load-report.spec.ts` and
+      `MOTION_BROWSERS=chromium npx vitest run --project browser src/bind-load-failure.cold.browser.spec.ts`: FAIL (no
+      module; no warning).
+- [ ] **Step 3: Implement** the module and the three sites; write the three README sentences (what the element does when
+      its entry does not load, and that development says so). `split-load-failure.browser.spec.ts` stays unedited.
+- [ ] **Step 4: Run**: both PASS; `src/split-load-failure.browser.spec.ts` in Chromium: PASS; `tsc`: no new error.
+- [ ] **Step 5: Commit** `feat(motion): development reports a text, continuous or layout entry that did not load`.
 
 ### Task 45/54: the new entry points refuse a `disappear` motion (spec §3.7) — group F, after 13/54
 
@@ -1191,7 +1390,8 @@ Implementer: Haiku, effort `high`, writes the script. The orchestrator runs it. 
       the length of the string, the largest gap to the analytic spring); a page of kept frames (the time of 200
       `animateStyle(el, frame, { atOnce: true })` calls on 200 elements, and the number of animations
       `document.getAnimations()` then lists); the split (the script time of entering and of merging, on one element and on
-      100 in one task).
+      100 in one task); the check of a definition (ruling 8: the median of 1 000 `readMotion` of an inline spec of two
+      keyframes, and of 1 000 `validateMotionSpec` of it).
 - [ ] **Step 2: Check** `node --check bench/step4-run.mjs`; **commit** `chore(motion): the step 4/8 measures`.
 - [ ] **Step 3 (orchestrator):** run it once, in series, on an idle machine; run the kept-frames measure again on the commit
       before Task 23/54 (a worktree at that commit) for the "before" figure. No threshold.
@@ -1277,5 +1477,27 @@ The six questions this plan ended on are ruled in spec §12 and written into the
    transition plays the timing the model accepts; neither a `RangeError` nor a narrower parameter (Task 12/54; until it
    lands, Task 11/54's `RangeError` stands).
 
-For the maintainer: none new. His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
+8. **Whether a definition is checked in production** (audit row 2, `aaf1be07`). **It is, whole, in every build**
+   [Design] [Doc]: "development only" was not a choice of design. The commit is a `perf` that names its two size lines, and
+   case U6 of the step 3/8 spec wrote the rule down after it. The rule that holds is: **a refusal is the same in every
+   build; development adds reports**. Every other refusal of the package already throws in production (a name, a reserved
+   word, a second definition under one name, a trigger's name); the spec was the one refusal a build could switch off, so
+   production ran a path development never runs, and an invalid spec there fails later with an error that names nothing, or
+   plays wrong. A plain page has no `process` and so never had the check, where there is no TypeScript either. No cheap
+   subset: one grammar has one validator, and what a subset leaves unchecked stays undefined. Values, gestures and sequences
+   took the rule "as a motion is" and follow it back (Task 44/54, parts 1/4 and 2/4). This ruling supersedes the words "in development" of U6.
+9. **Where `BUILT_IN_FACTS` or `NAME_PATTERN` live** (audit row 3, `026c03c0`). **The data moves below the manifest;
+   `NAME_PATTERN` stays** [Design] [Doc]: `BUILT_IN_FACTS` and `TriggerFacts` go to `built-in-triggers.ts`, which already
+   holds `BUILT_IN_TRIGGERS` and `CLAIM_LEVELS` and has no runtime import, and `SPATIAL_PROPERTIES` goes to a leaf
+   `spatial-properties.ts`; `trigger.ts` and `keyframes.ts` re-export them. Moving `NAME_PATTERN` instead would break the
+   cycle and still make the manifest import `trigger.ts`, the registry of defined triggers, which belongs to the engine
+   entry until step 5/8 (audit row 10): a contract of data must import data only (Task 44/54, part 3/4).
+10. **Whether a failed lazy load is reported** (the audit's review note). **Yes, in development, once per entry**
+    [Design] [Doc]: the engine, the states, the drivers, the values, the sequences, the gestures and the triggers already
+    report a load that fails (`attach.ts`, `connect.ts`); the text, the continuous and the layout entries of `bind.ts` are
+    the three that swallow it. It is a report, so it is development's (ruling 8), and it changes nothing an element does.
+    An exit that plays whole while the text entry is still loading stays as it is and is not reported: a removal is never
+    delayed for a load (Task 44/54, part 4/4).
+
+For the maintainer: none new (rulings 8 to 10 apply his answer to question 3 and are told to him with the parts of Task 44/54). His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
 gate 1/2, the fixture and the eighteen components at gate 2/2.
