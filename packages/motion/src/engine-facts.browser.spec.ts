@@ -825,6 +825,105 @@ describe('F 3/5 the bridge of a split property, made once and made again', () =>
   );
 });
 
+/** Where a per-frame refresh of a bridge runs (F 3/5 (e)): in a frame callback, or in the finish event of a one-millisecond ticker. */
+type RefreshPhase = 'frame-callback' | 'ticker';
+
+/**
+ * Runs an axis from 0 to 200 px in 500 ms under a bridge refreshed once per frame, in the given phase, and reads the bridged element in
+ * a frame callback registered before the refresh starts, as a page that already samples the element does. Resolves the number of
+ * frames read, and how many of them show the bridge away from its axis.
+ */
+async function sampleRefreshed(
+  phase: RefreshPhase,
+): Promise<{ frames: number; off: number }> {
+  const element = box();
+  const bridge: Bridge = {
+    element,
+    keyframe: {
+      translate: 'var(--udx-motion-axis-x) var(--udx-motion-axis-y)',
+    } as Keyframe,
+    axis: '--udx-motion-axis-x',
+  };
+  let running = true;
+  let frames = 0;
+  let off = 0;
+  const reader = (): void => {
+    if (!running) return;
+    const shown = translateOf(read(element, 'translate'))[0];
+    const axis = parseFloat(read(element, '--udx-motion-axis-x'));
+    frames++;
+    if (Math.abs(shown - axis) > TRANSLATE_TOLERANCE) off++;
+    requestAnimationFrame(reader);
+  };
+  requestAnimationFrame(reader);
+  await nextFrame();
+  const axis = element.animate(
+    [{ '--udx-motion-axis-x': '0px' }, { '--udx-motion-axis-x': '200px' }],
+    { duration: 500, easing: 'linear', fill: 'forwards' },
+  );
+  let hold = makeHold(bridge);
+  const refresh = (): void => {
+    if (!running) return;
+    hold = refreshHold(bridge, hold, true);
+    if (phase === 'frame-callback') requestAnimationFrame(refresh);
+    else tick();
+  };
+  // A ticker with no target, started at the timeline's current time, finishes at the next frame, in the step that updates the
+  // animations and sends their events: before the frame callbacks of the page.
+  const tick = (): void => {
+    const ticker = new Animation(
+      new KeyframeEffect(null, [], { duration: 1 }),
+      document.timeline,
+    );
+    ticker.startTime = document.timeline.currentTime;
+    ticker.onfinish = refresh;
+  };
+  if (phase === 'frame-callback') requestAnimationFrame(refresh);
+  else tick();
+  await axis.finished;
+  running = false;
+  hold.cancel();
+  axis.cancel();
+  return { frames, off };
+}
+
+/** The frames a page's frame callback reads off its bridge, per engine (F 3/5 (e)): a frozen bridge refreshed in a later callback lags. */
+const READ_BEFORE_FRAME_REFRESH: Readonly<Record<string, 'none' | 'most'>> = {
+  chromium: 'none',
+  firefox: 'most',
+  webkit: 'most',
+};
+
+/**
+ * Fact: a bridge made again once per frame is read right by a frame callback of the page that was registered before the refresh only
+ * when the refresh runs before the frame callbacks. (e) Refreshed in a frame callback of its own, it is one frame late in Firefox and
+ * WebKit for every callback that runs before it, and follows in Chromium, whose bridge follows anyway (F 3/5 (a)). Refreshed in the
+ * finish event of a one-millisecond ticker with no target, which the engines send when they update the animations, before the frame
+ * callbacks, it follows in the three engines. Rule: the per-frame refresh of spec section 4.2 runs in the step that updates the
+ * animations, so that what a page reads in its own frame callback is what is shown.
+ */
+describe('F 3/5 (e) where the per-frame refresh of a bridge runs', () => {
+  it('(e) in a frame callback, a callback registered before it reads the frame before in Firefox and WebKit', async () => {
+    registerAxes();
+    const { frames, off } = await sampleRefreshed('frame-callback');
+    record('F 3/5', '(e) refreshed in a frame callback', { frames, off });
+    expect(frames).toBeGreaterThan(5);
+    if (READ_BEFORE_FRAME_REFRESH[engine()] === 'none') expect(off).toBe(0);
+    else expect(off).toBeGreaterThan(frames / 2);
+  });
+
+  it('(e) in the finish event of a ticker, every frame callback reads the bridge on its axis, in the three engines', async () => {
+    registerAxes();
+    const { frames, off } = await sampleRefreshed('ticker');
+    record('F 3/5', '(e) refreshed in the finish event of a ticker', {
+      frames,
+      off,
+    });
+    expect(frames).toBeGreaterThan(5);
+    expect(off).toBe(0);
+  });
+});
+
 /**
  * Fact: a one-keyframe hold at offset 0 with no end keyframe follows the value under it at every read, and at its end it reads the
  * underlying value, not the held one. Rule: LIVE_END is true in the three engines, so a release reaches what is under the hold.
