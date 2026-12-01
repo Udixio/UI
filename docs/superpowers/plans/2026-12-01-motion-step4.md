@@ -486,7 +486,8 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 - [ ] **Step 2: Run** `npx vitest run --project unit src/define-motion.spec.ts src/tokens.spec.ts` and `tsc`: FAIL.
 - [ ] **Step 3: Implement.** Every place that names `SpringRef | CurveTiming` takes `Timing` (`grep -rn "SpringRef | CurveTiming" src`);
       a `SpringParams` that reaches `resolveWaapiTiming` before Task 12/54 lands is "a timing that cannot be played", as
-      today for a timing with no route.
+      today for a timing with no route. `cssTiming` takes `Timing` too; its `RangeError` for a `SpringParams` is
+      temporary and Task 12/54 replaces it (ruling 7).
 - [ ] **Step 4: Run**: PASS; `tsc`: no new error. **Commit** `feat(motion): a spec takes timingBy, iterations, alternate, a keyframe easing and a free spring`.
 
 ### Task 12/54: `springEasing` and its routing (spec §3.2) — group B, after 11/54, ∥ 13/54
@@ -497,8 +498,8 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 
 - Create: `packages/motion/src/spring-easing.ts`, `src/spring-easing.spec.ts`, `packages/motion/scripts/spring-settle.json`
 - Modify: `src/timing-plan.ts` (`resolveWaapiTiming` only) **[shared]**, `src/timing-routing.ts`, `src/timing-routing.spec.ts`,
-  `src/state-tween.ts` and `src/spring-samples.ts` (they take `SpringParams` where they take a token's), `src/engine-entry.ts`
-  **[shared]**, `scripts/generate-springs.mjs` and `src/spring-data.generated.ts` (regenerated: one export added; ruling 4)
+  `src/state-tween.ts` and `src/spring-samples.ts` (they take `SpringParams` where they take a token's),
+  `src/css-timing.ts`, `src/css-timing.spec.ts`, `src/engine-entry.ts` **[shared]**, `scripts/generate-springs.mjs` and `src/spring-data.generated.ts` (regenerated: one export added; ruling 4)
 
 **Interfaces:**
 
@@ -509,6 +510,9 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
   No `.ts` module is imported by the script (CI runs Node 22), and `spring-source.json` keeps its shape.
 - `resolveWaapiTiming` routes a `SpringParams` through `springEasing`; where the probe refuses `linear()` it returns `null`
   (no fallback curve). `springEasing` throws on invalid params.
+- `cssTiming(timing: Timing)` (ruling 7; spec §3.2): for a `SpringParams` it returns the `duration` of
+  `springEasing(params)` as a string in `ms` and its `easing` as written. No probe, no fallback, no `RangeError` of its
+  own: invalid params throw from `springEasing`. A token and a curve are unchanged.
 
 - [ ] **Step 1: Write the failing tests** (U3): for the six token params (literals from `scripts/spring-source.json`) every
       stop is within `SPRING_EASING_TOLERANCE` of `springOffset`, and the easing read at 20 instants **of real time** is within 0.005 of the
@@ -517,6 +521,8 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       more stops per second); `invalid params throw` (0, negative, `NaN`, a ratio above 1); `the cache holds at most SPRING_EASING_CACHE and drops the least recently used`
       (observed through identity of the returned object, not through a private map). `timing-routing.spec.ts`:
       `a free spring is routed to a linear() easing with its settle duration`; `without linear() a free spring has no route`.
+      `css-timing.spec.ts`: `a free spring gives its settle duration in ms and the linear() easing of springEasing`;
+      `invalid free spring params throw`; the test of Task 11/54 that expects a `RangeError` for a valid free spring goes.
 - [ ] **Step 2: Run** `npx vitest run --project unit src/spring-easing.spec.ts src/timing-routing.spec.ts`: FAIL.
 - [ ] **Step 3: Implement**; `node scripts/generate-springs.mjs --check` stays green: `springData` and the generated CSS
       must not move, and the generated module gains the one export.
@@ -1265,6 +1271,11 @@ The six questions this plan ended on are ruled in spec §12 and written into the
    [Design]: the figures are reported at the gates, page against page; only a defect a user sees, or a frame-time
    difference larger than the spread between two runs without the holds, goes back to him through the designer (Tasks
    4/54, 10/54 and 48/54).
+
+7. **What `cssTiming` does with a free spring** (asked by Task 11/54's implementer). **It writes the sampled `linear()`**
+   [Design]: `springEasing`'s duration and easing, with no probe and no fallback, so a component that moves by a CSS
+   transition plays the timing the model accepts; neither a `RangeError` nor a narrower parameter (Task 12/54; until it
+   lands, Task 11/54's `RangeError` stands).
 
 For the maintainer: none new. His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
 gate 1/2, the fixture and the eighteen components at gate 2/2.

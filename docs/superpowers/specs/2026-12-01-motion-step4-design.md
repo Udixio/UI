@@ -278,6 +278,14 @@ export function springEasing(params: SpringParams): {
 - `resolveWaapiTiming` routes a `SpringParams` through `springEasing`; the state tween and the layout flight sample the
   params directly, as they sample a token's [Doc: `state-tween.ts`, `spring-samples.ts`]. The cache is keyed by
   `stiffness|dampingRatio` and bounded, since an inline spec may compute its params at each render (the model, §3.1).
+- **In a CSS transition, the same easing** [Design; §12, ruling 7]. `cssTiming` takes a `Timing`: for a free spring it
+  returns `springEasing(params)`, its duration in milliseconds and its `linear()` string, so a component whose
+  `motion.timing` is a free spring moves on that spring whether the core plays it through the registry or through a CSS
+  transition. Not a `RangeError`: the timing is valid, and a component would throw at render, on the server too. Not a
+  narrower parameter: each caller in the core would have to refuse or replace a timing the model accepts. `cssTiming`
+  stays pure (`springEasing` reads no document, and its cache is bounded), probes nothing and invents no curve: where
+  the engine has no `linear()`, the declaration is invalid CSS and the browser drops it. Invalid params throw, as an
+  unknown spring reference does.
 - **Measured first** [Test], by `bench/step4-run.mjs` and `size-report.json` (§7.5): the bytes `spring-easing.ts` adds to
   `engine` and `animate`; the time of one uncached `springEasing` call, the length of its string and its number of
   stops, for the six token params and for three free springs, in the three engines. Reported, not judged: no figure
@@ -1107,7 +1115,8 @@ For his information, with no answer needed: every page with a Udixio component t
   `iterations` finite in a spec; one `endFrameOf`; "backwards" moves each easing to the keyframe that starts its
   interval.
 - **A free spring** is a `linear()` easing sampled at run time by the one sampler, at a step derived from a tolerance
-  and its stiffness, cached and bounded; it has no fallback curve. Its cost is measured and reported.
+  and its stiffness, cached and bounded; it has no fallback curve. `cssTiming` writes that same easing for a CSS
+  transition. Its cost is measured and reported.
 - **`draw`** is a dash measured from the shape's length: nothing is written on the element, nothing is owned.
 - **The split**: on demand, never always; four registered properties; the bridge and the resting axis are holds, so
   nothing is inline; the bridge is made again whenever an axis under it changes, in every engine, since two of them
@@ -1153,3 +1162,6 @@ also written where it applies: in the sections named here, and in the plan's tas
    the designer: a figure that changes what a user sees (a defect on screen that the holds cause), and a frame-time
    regression that is measured, which means larger than the difference between two runs of the page without the
    holds. §6.1 keeps the reversal cheap: the registry's keeper changes, and the controllers do not.
+7. **`cssTiming` writes a free spring as its sampled `linear()`** [Design] (§3.2), asked while the types were written.
+   It neither throws nor narrows its parameter: a CSS transition accepts `linear()`, the one sampler already gives the
+   string, and a timing the model accepts must not break the components that move by a transition.
