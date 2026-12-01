@@ -1012,11 +1012,7 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 **Interfaces:**
 
 - Consumes: Task 17/54; `holdKeyframe` of `player.ts`; the verdict's `BRIDGE` (`'refreshed-hold'`).
-- Produces: `ClaimRegistry` keeps its seven methods and their signatures (spec §4.3). `claims/split.ts` exports, to the other files of
-  `claims/` only: `isSplit(state, property): boolean`, `reconsider(state, property): void` (calls `splitNeeded`, enters or
-  merges in the same task). Entering follows the order of spec §4.2: read the base, register, twin each running animation
-  with the same `startTime` and cancel the original, create the holds of the held, kept and resting axes, create the bridge
-  last. `claims()` reports `top` per axis.
+- Produces: `ClaimRegistry` keeps its seven methods and their signatures (spec §4.3). `isSplit(state, property): boolean` lives in `claims/state.ts`, since `keyOf` reads it and `split.ts` imports `state.ts` (an import cycle otherwise). `claims/split.ts` exports, to the other files of `claims/` only, `reconsiderSplits(state): void` (both properties enter or merge in the task, without refreshing the bridges: `hold.ts` and `play.ts` call it) and `reconcileSplits(state): void` (the same, then `refreshBridges`: the registry's `reconcile`); `reconsider` is not exported. Entering follows the order of spec §4.2 (the holds at rest, the twins, the bridge, the arrivals, the original retired last) and undoes itself when an animation throws (`claims/split-undo.ts`). `claims()` reports `top` per axis.
 - Produces, to the files of `claims/` only, from `claims/split-bridge.ts`: `openBridge(state, property): void`,
   `refreshBridge(state, property): void` (in the task of an operation that changed an axis: one computed read, then the
   bridge made again), `closeBridge(state, property): void`. The module holds one frame callback per window: in a frame it

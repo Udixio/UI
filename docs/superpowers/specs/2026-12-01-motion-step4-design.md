@@ -628,7 +628,7 @@ The four registered custom properties of the step 3/8 spec's §4.2, unchanged: `
     release, a seek, a cancel), so that a read in that task is right;
   - in each frame while an axis of the property has a running animation or a driver whose time changed since the last
     refresh, and in one more frame after the last one ends. One frame callback per window serves every split
-    property, and stops when none moves.
+    property, and stops when none moves. A registry whose element is no longer connected is left out of the frame: no bridge is made and no frame is asked for, and the next call that refreshes its bridges serves it again.
 
   A refresh first reads the computed style once (Firefox computes the new keyframe from the axes as they were at the
   last style flush [Test: F 3/5 (c)]), then makes every bridge that is due. An axis at rest costs nothing.
@@ -645,11 +645,16 @@ The four registered custom properties of the step 3/8 spec's §4.2, unchanged: `
   per axis. How many animations a split property carries, and in which order `getAnimations()` lists them, is the
   mechanism: it is five today and no test outside `channel-split.browser.spec.ts` reads it. A whole property is
   unchanged: one hold, or one transition, per property.
-- **Entering**, in one task: read the axis base; register the properties; create the hold of each axis's underlying
-  value; for each registry animation that runs on the property, create its twin on the custom properties (same
-  keyframes, each axis on its property, same timing, same `startTime`) and cancel the original; create the holds of
-  the axes that are held or kept; create the bridge last, so that it is above them. [Test: S 4/10 passed in the three engines with an inline bridge; A2 repeats it with
-  the refreshed hold.]
+- **Entering**, in one task, in this order: read the axis base; register the properties; create the hold of each axis's
+  underlying value, before any twin, since a hold made after a twin on its axis would hide it; key the claims by axis; for
+  the transition or the hold of the property that is shown, create its twin on each axis that its top claim is on top of
+  (same keyframes, same timing, same clock, so the same progress) and give the twin the claim's start; create the bridge;
+  create the holds, or the transitions from the values shown, of the axes that were covered (they read their base through
+  the bridge, which shows their rest: no twin is on such an axis); cancel the original last. The bridge comes before the
+  arrivals, and the original after them, so that a failure of an animation before the cancel can still be undone: the holds
+  at rest, the twins, the bridge and the arrivals are cancelled, the claims get their keys and fields back, and the property
+  shows what it showed (`claims/split-undo.ts`). [Test: S 4/10 passed in the three engines with an inline bridge; A2 repeats
+  it with the refreshed hold; the throwing-animate cases of `channel-split.browser.spec.ts`.]
 - **While split**, each axis is an ordinary one-channel property: every rule of the registry applies to its custom
   property, the live end keyframe and the driver included [Test: S 3/10 (b)]. `claims()` already lists a view per
   channel [Doc: `ClaimView`]; `top` is now true per axis.
