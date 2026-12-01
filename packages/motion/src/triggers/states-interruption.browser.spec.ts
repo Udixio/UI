@@ -14,7 +14,7 @@ import { defineMotion } from '../define-motion.js';
 import '../engine-entry.js';
 import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
 import { stateTween } from '../player.js';
-import { expectNoJump, jumpStats, type Sample } from '../test-utils/no-jump.js';
+import { expectNoJump, type Sample } from '../test-utils/no-jump.js';
 import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
 import type { Timing } from '../tokens.js';
 
@@ -642,6 +642,25 @@ describe('C1 and C2: two claims on the two axes of one property (spec §7.2)', (
     attached(attach(el, { presence: 'ix-rise', hover: 'ix-right' }));
     attached(attach(twin, { presence: 'ix-rise' }));
     expect(getBinding(el, 'hover')).toBeDefined();
+    // The reference of the x of the hover: a hover of its own on a third element, started by the pointer event that starts the hover of
+    // el, so that both hovers start in the same task and are read in the same frames.
+    const refX = element();
+    attached(attach(refX, { hover: 'ix-right' }));
+    expect(await bound(refX, 'hover')).toBe(true);
+    el.addEventListener('pointerenter', (event) =>
+      refX.dispatchEvent(
+        new PointerEvent('pointerenter', {
+          pointerType: (event as PointerEvent).pointerType,
+        }),
+      ),
+    );
+    el.addEventListener('pointerleave', (event) =>
+      refX.dispatchEvent(
+        new PointerEvent('pointerleave', {
+          pointerType: (event as PointerEvent).pointerType,
+        }),
+      ),
+    );
     // The entry of the twin is the reference of the entry of el; the x transition after it is the reference of the hover.
     el.addEventListener('motion-end', (event) => {
       const { trigger, phase, outcome } = event.detail;
@@ -658,6 +677,7 @@ describe('C1 and C2: two claims on the two axes of one property (spec §7.2)', (
         y,
         opacity: Number(getComputedStyle(target).opacity),
         phase: target.dataset.motionPhase ?? '',
+        refX: translatePx(refX)[0],
       };
     };
     let phaseAtHover = '';
@@ -699,9 +719,12 @@ describe('C1 and C2: two claims on the two axes of one property (spec §7.2)', (
         Math.abs(sample.value.opacity - reference[index].value.opacity),
       ).toBeLessThanOrEqual(0.02),
     );
-    expect(
-      jumpStats(samplesOf(samples, (value) => value.x)).maxMove,
-    ).toBeLessThan(2);
+    // The x of el is the x of the hover alone, frame by frame: the reference is refX, read in the same frames.
+    expectNoJump(
+      samplesOf(samples, (value) => value.x),
+      'px',
+      samplesOf(samples, (value) => value.refX),
+    );
     expect(translatePx(el)[0]).toBeCloseTo(8, 0);
 
     await userEvent.unhover(el);
