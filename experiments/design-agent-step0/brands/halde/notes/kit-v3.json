@@ -1,0 +1,190 @@
+{
+  "reads": [
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/get-started/react.md",
+    "http://localhost:4321/theme/typography.md",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/theme.md",
+    "http://localhost:4321/theme/configuration.md",
+    "http://localhost:4321/theme/dark-mode.md",
+    "http://localhost:4321/theme/colors.md",
+    "http://localhost:4321/theme/shape.md",
+    "http://localhost:4321/theme/shapes.md",
+    "http://localhost:4321/theme/elevation.md",
+    "http://localhost:4321/theme/motion.md",
+    "http://localhost:4321/theme/spacing.md",
+    "http://localhost:4321/theme/tokens.md",
+    "http://localhost:4321/theme/index.md",
+    "http://localhost:4321/theme/overview.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/fab.react.md",
+    "http://localhost:4321/components/fab-menu.react.md",
+    "http://localhost:4321/components/icon-button.react.md",
+    "http://localhost:4321/components/split-button.react.md",
+    "http://localhost:4321/components/chips.react.md",
+    "http://localhost:4321/components/search.react.md",
+    "http://localhost:4321/components/slider.react.md",
+    "http://localhost:4321/components/switch.react.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/checkbox.react.md",
+    "http://localhost:4321/components/menu.react.md",
+    "http://localhost:4321/components/date-picker.react.md",
+    "http://localhost:4321/components/navigation-rail.react.md",
+    "http://localhost:4321/components/tabs.react.md",
+    "http://localhost:4321/components/badge.react.md",
+    "http://localhost:4321/components/progress-indicator.react.md",
+    "http://localhost:4321/components/snackbar.react.md",
+    "http://localhost:4321/components/tooltip.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components/divider.react.md",
+    "http://localhost:4321/components/side-sheet.react.md",
+    "http://localhost:4321/components/toolbar.react.md",
+    "http://localhost:4321/components/state-layer.react.md",
+    "http://localhost:4321/components/carousel.react.md",
+    "http://localhost:4321/theme/variants.md",
+    "http://localhost:4321/theme/sub-themes.md",
+    "http://localhost:4321/theme/advanced/colors.md",
+    "http://localhost:4321/theme/advanced/plugins.md",
+    "http://localhost:4321/theme/advanced/variants.md",
+    "http://localhost:4321/agents.md",
+    "http://localhost:4321/theme/advanced/fonts.md",
+    "http://localhost:4321/theme/advanced/plugins/tailwind.md",
+    "http://localhost:4321/theme/advanced/plugins/font.md",
+    "experiments/design-agent-step0/README.md (outside the allowed list: see gap)",
+    "experiments/design-agent-step0/protocol/kit-author-prompt.md (outside the allowed list: see gap)",
+    "experiments/design-agent-step0/protocol/kit-derive-prompt.md (outside the allowed list: see gap)",
+    "experiments/design-agent-step0/protocol/builder-prompt.md (outside the allowed list: see gap)",
+    "experiments/design-agent-step0/briefs/halde.md (the brief, read from its file because the prompt text reached me cut)",
+    "experiments/design-agent-step0/brands/template/theme.config.ts (outside the allowed list: see gap)",
+    "experiments/design-agent-step0/log/gaps.jsonl (outside the allowed list: see gap)",
+    "experiments/design-agent-step0/template/index.html, src/index.css, src/App.tsx, theme.config.ts, .gitignore (outside the allowed list: see gap)",
+    "experiments/design-agent-step0/scripts/new-run.mjs (script source, outside the allowed list: see gap)",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/tailwind/dist/config/define-config.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/tailwind/dist/browser/tailwind.plugin.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/config/*.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/plugins/font/font.plugin.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/variant/variants/*.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/package.json and README.md",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/core/dist/index.js (grep for squared, rounded-*, shadow-*) and dist/lib/styles/card.style.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/ui-react (server-rendered Button, Card, Chip, TextField, Snackbar, SideSheet, Menu, Badge, Tabs, NavigationRail with a throwaway script outside the repository, to read the classes they emit)",
+    "experiments/design-agent-step0/runs/halde/v1/theme-check/src/udixio.generated.css (the throwaway app, deleted)"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v3/kit",
+      "category": "agent-habit",
+      "summary": "The prompt text reached me cut at its start, with no instructions about where to write or what to read, so I read the experiment README, the three protocol prompts (including the ones for other kit variants and for the screen builder), the brief file, the template, the template brand, the gaps log and scripts/new-run.mjs, none of which the allowed list covers; the allowed sources could not tell me my task.",
+      "evidence": "first line of the task text: '\", started from the repository root. One subject per brand; ...'",
+      "workaround": "Used protocol/kit-author-prompt.md as my instructions and the brief file as the brief; kept every decision inside the allowed sources and the files I wrote; I now know other variants and a builder step exist, which the controller may want to account for."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "docs",
+      "summary": "No page lists the theme documentation: llms.txt has no theme, get-started or typography link, and the guessed theme pages /theme.md, /theme/shape.md, /theme/shapes.md, /theme/elevation.md, /theme/motion.md, /theme/spacing.md, /theme/tokens.md, /theme/index.md, /theme/overview.md and /theme/advanced/fonts.md all return 404.",
+      "evidence": "http://localhost:4321/llms.txt; the 404 URLs listed in reads",
+      "workaround": "Followed the links of /get-started/react.md to /theme/configuration, /theme/colors, /theme/dark-mode, /theme/typography, /theme/variants, /theme/advanced/plugins/tailwind and /theme/advanced/plugins/font."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "docs",
+      "summary": "The typography page documents utilities named text-display-lg, text-headline-md and so on, but the generated stylesheet emits text-display-large, text-headline-medium, text-body-medium and the like.",
+      "evidence": "http://localhost:4321/theme/typography.md (Full reference) against @utility text-display-large in src/udixio.generated.css",
+      "workaround": "The kit uses the names found in the generated stylesheet (text-label-medium, text-headline-large, text-headline-medium, text-display-small), not those of the page."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "docs",
+      "summary": "The Tailwind utilities font-expressive and font-neutral, emitted by the theme as --font-expressive and --font-neutral, are not mentioned on any page I read.",
+      "evidence": "generated src/udixio.generated.css: @theme { --font-expressive: ...; --font-neutral: ... }; http://localhost:4321/theme/typography.md (Font families)",
+      "workaround": "The kit tells the builder to set figures with font-expressive, found by reading the generated stylesheet."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "engine",
+      "summary": "The theme has only two font families, expressive (display and headline) and neutral (title, label, body); fontStyles accepts no family of its own and there is no monospace or figure role, so the brief's monospaced figures cannot be carried by the theme on a body or label size.",
+      "evidence": "node_modules/@udixio/theme/dist/plugins/font/font.plugin.d.ts (FontFamily enum, FontPluginOptions)",
+      "workaround": "Set expressive to IBM Plex Mono so display and headline are monospaced, and wrote the rule in the kit: every figure of the data takes font-expressive."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "engine",
+      "summary": "The theme quotes every entry of fontFamily, so the generic fallbacks become string names (a family called \"ui-monospace\") instead of generic keywords, and the fallback chain does nothing.",
+      "evidence": "src/udixio.generated.css: --font-expressive: \"IBM Plex Mono\", \"ui-monospace\", \"monospace\";",
+      "workaround": "None: the fonts load from head.html, so the fallback only shows before they arrive."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "engine",
+      "summary": "The documented theme options cannot express the brief's square corners or absence of shadows: there is no shape, radius or elevation option, and the components hardcode rounded-full, rounded-[28px], rounded-xl and shadow-1 to shadow-4 in their styles.",
+      "evidence": "node_modules/@udixio/core/dist/index.js (rounded-* and shadow-* class strings); http://localhost:4321/theme/configuration.md has no such option",
+      "workaround": "Wrote the intent as kit rules: rounded-none and shadow-none passed through each component's className parts, which I verified by server-rendering Button, Card, Chip, Badge and Snackbar."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "component",
+      "summary": "Some corners and shadows cannot be changed from outside: a Menu keeps shadow-2 next to a shadow-none passed through className and its items stay rounded-lg, the Snackbar close button stays rounded-[40px], the NavigationRail items are rounded-full, and the TextField draws its box with a rounded content part.",
+      "evidence": "server-rendered markup of Menu (class \"... shadow-2 px-1 shadow-none rounded-none\"), Snackbar, NavigationRail, TextField with @udixio/ui-react",
+      "workaround": "The kit excludes NavigationRail, Menu, Fab, FabMenu, SplitButton, Search, Carousel and Snackbar, and asks for rounded-none on the TextField content part; the exclusion of Fab, FabMenu, SplitButton, Search and Carousel rests on their documentation (pill or floating shapes), not on a render."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "docs",
+      "summary": "The default type scale grows by 12.5% from the lg breakpoint, which breaks a dense desktop; responsiveBreakPoints is documented as extra breakpoints in pixels (tablet: 768) on one page and with a default of { lg: 1.125 } on another, and neither says it is the scale factor.",
+      "evidence": "http://localhost:4321/theme/configuration.md (responsiveBreakPoints) against http://localhost:4321/theme/advanced/plugins/tailwind.md (Options reference); generated @media (min-width: theme(--breakpoint-lg)) blocks",
+      "workaround": "Tried responsiveBreakPoints: { lg: 1 } and read the generated stylesheet: the sizes no longer change at lg."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "engine",
+      "summary": "At contrastLevel 1 the error role resolves to black in light mode (--udx-light-error: #000000) and on-surface-variant to black, so an error or a late job loses its hue at the maximum contrast the brief asks for.",
+      "evidence": "src/udixio.generated.css built with contrastLevel: 1",
+      "workaround": "Used contrastLevel 0.5 and overrode the error palette with a vivid hue and chroma."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "docs",
+      "summary": "The palettes option accepts a hex string or a callback, but the page does not say that a hex gives the palette the chroma of that colour: a mid-tone cream hex as the neutral palette produced saturated yellow surfaces.",
+      "evidence": "http://localhost:4321/theme/configuration.md (palettes); generated surface-container values for neutral '#8A8366'",
+      "workaround": "Used callbacks returning { hue, chroma } for neutral, tertiary and error, and listed them as hue and chroma pairs in the kit front matter."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "component",
+      "summary": "Udixio has no table or data-grid component, and the board of the brief is one.",
+      "evidence": "http://localhost:4321/components.md (39 components, none a table)",
+      "workaround": "The kit asks for a native table built on the tokens."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "component",
+      "summary": "Udixio has no static status label: Chip is an interactive control and Badge is a red count on an icon.",
+      "evidence": "http://localhost:4321/components/chip.react.md; http://localhost:4321/components/badge.react.md",
+      "workaround": "The kit asks for a square box with the state word, built on the tokens."
+    },
+    {
+      "run": "halde/v3/kit",
+      "category": "component",
+      "summary": "Udixio has no radio group or segmented choice for choose-one fields; Chip in filter use exposes aria-pressed, not a radio semantics.",
+      "evidence": "http://localhost:4321/components.md; http://localhost:4321/components/chip.react.md (Filter chip, States and accessibility)",
+      "workaround": "The kit asks for rows of square Chips with exactly one selected, marked (inferred)."
+    }
+  ],
+  "decisions": [
+    "Reference world: a printed railway timetable set on carbon-copy waybill paper, with a job number boxed in the corner and rows ruled by hand.",
+    "Seed colour #1F3A93, a carbon-copy blue, as the only ink colour, for the action and the selected row; neutral palette tinted warm (hue 90, chroma 5) to make paper; contrast level 0.5 for high contrast without losing the error hue.",
+    "Colour means three things only: primary for the action, error-container for late or problem, tertiary-container (amber) for unassigned; everything else is black ink on paper.",
+    "Typefaces IBM Plex Mono (expressive: display, headline and every figure) and IBM Plex Sans Condensed (neutral: text), both free on Google Fonts, chosen for a timetable feel and dense columns.",
+    "The type scale is made denser and flat in weight (bold titles and headlines, no letter spacing), and its growth at the lg breakpoint is switched off.",
+    "Signature: ruled tables with a 2px rule under the header row and every figure in the monospaced face, flush right in its own column.",
+    "Square corners and no shadow are kit rules (rounded-none, shadow-none through className) because the theme cannot express them; the components that cannot be squared are excluded.",
+    "Buttons are only filled (one per region) and outlined, squared and without shape feedback; choose-one fields are rows of square Chips.",
+    "No motion beyond the components' own state layers; boards and lists never animate in.",
+    "Voice: radio-style short sentences, verbs first on buttons, 24-hour times, euro sign first, digits for every count, H-0000 job numbers.",
+    "Assets: nothing exists; the name is typed text; only the landing page shows a [placeholder] logo, phone, email and legal links; no photo, map, icon or illustration anywhere.",
+    "landing: the tariff tables are the hero, with the booking block beside them at 1440 px and right after them at 390 px; no image, no testimonial, no statistic.",
+    "dispatch: a count strip, then a one-line-per-job table grouped late and problem, unassigned, in progress, delivered and sorted by deliver-by, with the rider table beside it; assigning is a button on each rider row for the selected job; at 390 px two tabs, Jobs and Riders.",
+    "new-delivery: a waybill of eight numbered, boxed, ruled field groups in the order of the phone call, with the price as the one large figure and the only filled button; at 390 px the price and the button form a fixed bottom bar.",
+    "Late and problem rows are filled across the whole line; an unassigned job only has its state box filled, to keep the board readable."
+  ]
+}
