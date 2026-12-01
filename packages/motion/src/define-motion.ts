@@ -12,6 +12,11 @@ import {
   type MotionValidationCode,
 } from './manifest.js';
 import type { ReducedForm } from './reduced-form.js';
+import {
+  isSpringParams,
+  isValidSpringParams,
+  type SpringParams,
+} from './spring.js';
 import type { Timing } from './tokens.js';
 
 /** A motion spec with a verb: the old model, as `validateMotionDocument` accepts it. */
@@ -243,39 +248,27 @@ type VerblessIssueCode =
 /** Records a problem of a spec without a verb at its path. */
 type IssueAdder = (path: string, code: VerblessIssueCode) => void;
 
-/** Whether a timing is a free spring: an object with a `stiffness` or a `dampingRatio`, which a curve does not have. */
-function isSpringParamsInput(value: unknown): value is Record<string, unknown> {
-  return isRecord(value) && ('stiffness' in value || 'dampingRatio' in value);
-}
-
 /** Whether a timing is a curve: an object that is not a free spring. Its parts are checked by `timingIssues`. */
 function isCurveInput(value: unknown): boolean {
-  return isRecord(value) && !isSpringParamsInput(value);
+  return isRecord(value) && !isSpringParams(value);
 }
 
-/** Adds the issues of a free spring's params at `path`: `stiffness` finite and above 0, `dampingRatio` above 0 and at most 1. */
+/** Adds the issues of a free spring's params at `path`: a key that is not `stiffness` or `dampingRatio`, and params that `isValidSpringParams` refuses (spec §3.2). */
 function springParamsIssues(
-  params: Record<string, unknown>,
+  params: Record<string, unknown> & SpringParams,
   path: string,
   add: IssueAdder,
 ): void {
   for (const key of setKeys(params))
     if (!SPRING_PARAM_KEYS.includes(key))
       add(`${path}/${key}`, 'unknown_field');
-  const { stiffness, dampingRatio } = params;
-  const valid =
-    typeof stiffness === 'number' &&
-    Number.isFinite(stiffness) &&
-    stiffness > 0 &&
-    typeof dampingRatio === 'number' &&
-    dampingRatio > 0 &&
-    dampingRatio <= 1;
-  if (!valid) add(path, 'invalid_value');
+  if (!isValidSpringParams(params)) add(path, 'invalid_value');
 }
 
 /** Adds the issues of a timing of a spec without a verb at `path`: a spring token, a free spring or a curve. */
 function timingIssuesAt(timing: unknown, path: string, add: IssueAdder): void {
-  if (isSpringParamsInput(timing)) springParamsIssues(timing, path, add);
+  if (isRecord(timing) && isSpringParams(timing))
+    springParamsIssues(timing, path, add);
   else
     for (const issue of timingIssues(timing, ['spring', 'curve']))
       add(`${path}${issue.path}`, issue.code);

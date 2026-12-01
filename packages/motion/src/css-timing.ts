@@ -9,7 +9,7 @@ const KINDS: readonly string[] = ['spatial', 'effects'];
 /**
  * The CSS `transition-duration` and `transition-timing-function` of a motion timing, for a stylesheet. A spring token names the
  * `--udx-motion-spring-*` custom properties of `motion.css`, with the official cubic-bezier fallback of the expressive scheme when the
- * stylesheet is absent. A free spring is its settle time in milliseconds and its `linear()` easing, as `springEasing` gives them, so that a
+ * stylesheet is absent. A free spring is its settle time in milliseconds, rounded to 3 decimals, and its `linear()` easing, as `springEasing` gives them, so that a
  * component moves on the spring the model accepts. A curve is its duration in milliseconds and its CSS easing. Pure: it reads no document,
  * so it is safe on the server.
  * @param timing - A spring token, a free spring (invalid params throw), or a curve (each part a token, or milliseconds and a CSS easing).
@@ -31,7 +31,10 @@ export function cssTiming(timing: Timing): { duration: string; easing: string } 
   }
   if (isSpringParams(timing)) {
     const spring = springEasing(timing);
-    return { duration: `${spring.duration * 1000}ms`, easing: spring.easing };
+    return {
+      duration: `${Number((spring.duration * 1000).toFixed(3))}ms`,
+      easing: spring.easing,
+    };
   }
   const curve = resolveCurve(timing);
   return { duration: `${curve.duration}ms`, easing: curve.easing };

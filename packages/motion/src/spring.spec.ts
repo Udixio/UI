@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { springOffset, springSettleTime, springVelocity } from './spring.js';
+import {
+  isValidSpringParams,
+  MAX_SETTLE_TIME,
+  MAX_STIFFNESS,
+  MIN_DAMPING_RATIO,
+  springOffset,
+  springSettleTime,
+  springVelocity,
+} from './spring.js';
+import { springSettleEpsilon } from './spring-data.generated.js';
 import type { SpringParams } from './spring.js';
 import type { SpringRef } from './motion-spec.js';
 import { resolveSpring, springParams } from './tokens.js';
@@ -130,5 +139,66 @@ describe('springParams', () => {
   it('refuses unknown references', () => {
     const unknownRef: string = 'spring.huge.spatial';
     expect(() => springParams(unknownRef as SpringRef, 'expressive')).toThrow(RangeError);
+  });
+});
+
+describe('isValidSpringParams (spec §3.2, ruling 12)', () => {
+  it('a spring is valid inside the three bounds', () => {
+    const tokens = refs.map((ref) => springParams(ref, 'expressive'));
+    for (const params of [
+      ...tokens,
+      { stiffness: 50, dampingRatio: 0.2 },
+      { stiffness: 100000, dampingRatio: 1 },
+      { stiffness: 4, dampingRatio: 1 },
+    ])
+      expect(isValidSpringParams(params)).toBe(true);
+  });
+
+  it('a damping under MIN_DAMPING_RATIO is refused', () => {
+    expect(isValidSpringParams({ stiffness: 800, dampingRatio: 0.19 })).toBe(
+      false,
+    );
+  });
+
+  it('a stiffness above MAX_STIFFNESS is refused', () => {
+    expect(isValidSpringParams({ stiffness: 100001, dampingRatio: 1 })).toBe(
+      false,
+    );
+  });
+
+  it('a spring that has not settled at MAX_SETTLE_TIME is refused, and one that has is accepted', () => {
+    for (const params of [
+      { stiffness: 47, dampingRatio: 0.2 },
+      { stiffness: 3, dampingRatio: 1 },
+      { stiffness: 10, dampingRatio: 0.3 },
+    ])
+      expect(isValidSpringParams(params)).toBe(false);
+    for (const params of [
+      { stiffness: 49, dampingRatio: 0.2 },
+      { stiffness: 20, dampingRatio: 1 },
+    ])
+      expect(isValidSpringParams(params)).toBe(true);
+  });
+
+  it('a missing or non-finite param is refused', () => {
+    const values: unknown[] = [
+      { stiffness: 800 },
+      { stiffness: Number.NaN, dampingRatio: 0.6 },
+      { stiffness: Number.POSITIVE_INFINITY, dampingRatio: 0.6 },
+      { stiffness: '800', dampingRatio: 0.6 },
+    ];
+    for (const value of values)
+      expect(isValidSpringParams(value as SpringParams)).toBe(false);
+  });
+
+  it("a valid spring's settle time is under MAX_SETTLE_TIME", () => {
+    for (const dampingRatio of [MIN_DAMPING_RATIO, 0.35, 0.6, 0.9, 1])
+      for (const stiffness of [50, 400, 3800, MAX_STIFFNESS]) {
+        const params = { stiffness, dampingRatio };
+        expect(isValidSpringParams(params)).toBe(true);
+        expect(
+          springSettleTime(params, 1, 0, springSettleEpsilon),
+        ).toBeLessThan(MAX_SETTLE_TIME);
+      }
   });
 });

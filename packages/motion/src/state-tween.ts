@@ -5,6 +5,7 @@
 import type { MotionElement, MotionHandle } from './contract.js';
 import type { StateTween } from './player.js';
 import {
+  isValidSpringParams,
   springSettleTime,
   springVelocity,
   type SpringParams,
@@ -301,13 +302,16 @@ type HandleVelocity = {
 /**
  * The spring of a held state (spec §9.2): a WAAPI animation whose keyframes are the springs of the properties sampled from the values the
  * element shows, with the velocity of the transition it replaces. A live end is added to what is under; the other ends are absolute. It
- * declines (undefined) whatever is not a spring's (see springEndsOf), a scale of 0 or less, and a value that is not finite.
+ * declines (undefined) whatever is not a spring's (see springEndsOf), a scale of 0 or less, a value that is not finite, and a free spring
+ * that `isValidSpringParams` refuses.
  * @param request - The transition the registry asks for.
  * @returns The handle of the animation, or undefined to decline.
  */
 export const springStateTween: StateTween = (request) => {
   const { element, keyframes, timing, delay, scale, interrupted } = request;
   if (!isSpringTiming(timing) || typeof element.animate !== 'function')
+    return undefined;
+  if (typeof timing !== 'string' && !isValidSpringParams(timing))
     return undefined;
   if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(delay))
     return undefined;

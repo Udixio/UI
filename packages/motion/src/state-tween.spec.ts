@@ -239,6 +239,21 @@ describe('springStateTween declines without touching the element (spec §9.2)', 
     expect(free.mock.calls).toEqual(token.mock.calls);
   });
 
+  it('an invalid free spring is declined', () => {
+    for (const timing of [
+      { stiffness: 800, dampingRatio: 1.5 },
+      { stiffness: 0, dampingRatio: 0.6 },
+      { stiffness: Number.NaN, dampingRatio: 0.6 },
+      { stiffness: 800, dampingRatio: 0.1 },
+    ]) {
+      const element = plain({ animate: vi.fn() });
+      expect(springStateTween(request({ element, timing }))).toBeUndefined();
+      expect(
+        (element as unknown as { animate: ReturnType<typeof vi.fn> }).animate,
+      ).not.toHaveBeenCalled();
+    }
+  });
+
   it('declines a scale of 0, a scale that is NaN, and a delay that is NaN', () => {
     for (const overrides of [
       { scale: 0 },

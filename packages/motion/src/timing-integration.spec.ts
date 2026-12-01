@@ -224,3 +224,46 @@ it('throws on an object that is neither a free spring nor a curve: a malformed c
   ).toThrow(new TypeError('Invalid curve timing'));
   expect(provider.animate).not.toHaveBeenCalled();
 });
+it('a free spring with one param is unavailable (support-refused, source linear), as one with a stiffness of 0 is', () => {
+  const { input, provider } = setup();
+  const unavailable = {
+    status: 'unavailable',
+    reason: 'support-refused',
+    source: 'linear',
+  };
+  expect(
+    startRoutedMotion(
+      { ...input, timing: { stiffness: 800 } as never },
+      provider,
+      () => 'supported',
+    ),
+  ).toEqual(unavailable);
+  expect(
+    startRoutedMotion(
+      { ...input, timing: { dampingRatio: 0.6 } as never },
+      provider,
+      () => 'supported',
+    ),
+  ).toEqual(unavailable);
+  expect(
+    startRoutedMotion(
+      { ...input, timing: { stiffness: 0, dampingRatio: 0.6 } },
+      provider,
+      () => 'supported',
+    ),
+  ).toEqual(unavailable);
+  expect(provider.animate).not.toHaveBeenCalled();
+});
+it('an accessor on a param of a free spring still throws', () => {
+  const { input, provider } = setup();
+  const timing = {
+    get stiffness() {
+      return 800;
+    },
+    dampingRatio: 0.6,
+  };
+  expect(() =>
+    startRoutedMotion({ ...input, timing }, provider, () => 'supported'),
+  ).toThrow(TypeError);
+  expect(provider.animate).not.toHaveBeenCalled();
+});

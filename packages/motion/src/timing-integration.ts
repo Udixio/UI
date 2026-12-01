@@ -94,10 +94,10 @@ export function startRoutedMotion(input: Input, provider: MotionProvider, evalua
       resolveSpring(rawTiming as SpringRef, { scheme, support: { linear: true, fallback: false } });
       timing = rawTiming as SpringRef;
     } else if (isSpringParams(rawTiming)) {
-      // A free spring: its params are copied as data, and the route checks them.
+      // A free spring: its params are copied as data, and the route checks them: a missing param is an invalid one.
       timing = {
-        dampingRatio: own(rawTiming, 'dampingRatio'),
-        stiffness: own(rawTiming, 'stiffness'),
+        dampingRatio: own(rawTiming, 'dampingRatio', true),
+        stiffness: own(rawTiming, 'stiffness', true),
       } as SpringParams;
     } else {
       // A curve, or any other value: resolveCurve refuses what is not one.

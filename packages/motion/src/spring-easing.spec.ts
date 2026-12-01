@@ -6,7 +6,12 @@ import {
   SPRING_EASING_TOLERANCE,
   springEasing,
 } from './spring-easing.js';
-import type { SpringParams } from './spring.js';
+import {
+  MAX_SETTLE_TIME,
+  MAX_STIFFNESS,
+  MIN_DAMPING_RATIO,
+  type SpringParams,
+} from './spring.js';
 import { springOracle } from './test-utils/oracle.js';
 
 /** A stop of a `linear()` easing: its value, and its position as a fraction of the duration. */
@@ -181,5 +186,83 @@ describe('springEasing (spec §3.2)', () => {
     springEasing(spring(5000 + SPRING_EASING_CACHE));
     expect(springEasing(spring(5000))).toBe(first);
     expect(springEasing(spring(5001))).not.toBe(others.get(5001));
+  });
+
+  it('the easing is within the tolerance between its stops, the end included', () => {
+    const springs: SpringParams[] = [
+      ...TOKENS.map(({ params }) => params),
+      { dampingRatio: 0.2, stiffness: 50 },
+      { dampingRatio: 0.2, stiffness: 100000 },
+      { dampingRatio: 1, stiffness: 100000 },
+      { dampingRatio: 1, stiffness: 4 },
+      { dampingRatio: 0.6, stiffness: 800 },
+    ];
+    let worst = 0;
+    for (const params of springs) {
+      const { duration, easing } = springEasing(params);
+      const oracle = springOracle(params, { from: 0, to: 1 });
+      const stops = stopsOf(easing);
+      const instants: number[] = [];
+      for (let index = 1; index < stops.length; index++) {
+        const from = stops[index - 1] as Stop;
+        const to = stops[index] as Stop;
+        for (let k = 1; k <= 24; k++)
+          instants.push(
+            duration * 1000 * (from.at + ((to.at - from.at) * k) / 25),
+          );
+      }
+      for (let back = 1; back <= 24; back++)
+        instants.push(Math.max(0, duration * 1000 - back));
+      for (const ms of instants)
+        worst = Math.max(
+          worst,
+          Math.abs(readEasing(easing, duration * 1000, ms) - oracle(ms)),
+        );
+    }
+    expect(worst).toBeLessThanOrEqual(SPRING_EASING_TOLERANCE);
+  });
+
+  it('the settle epsilon is at most half the tolerance', () => {
+    expect(springSettleEpsilon).toBeLessThanOrEqual(
+      SPRING_EASING_TOLERANCE / 2,
+    );
+  });
+
+  it('the number of stops does not depend on the stiffness', () => {
+    for (const stiffness of [50, 5000, 100000])
+      expect(
+        stopsOf(springEasing({ dampingRatio: 0.2, stiffness }).easing),
+      ).toHaveLength(275);
+  });
+
+  it('no valid spring has more than 275 stops, nor two stops at one position', () => {
+    let most = 0;
+    let ordered = true;
+    for (let step = 0; step <= 32; step++)
+      for (let index = 0; index <= 40; index++) {
+        const params = {
+          dampingRatio: 0.2 + (0.8 * step) / 32,
+          stiffness: 50 * 2000 ** (index / 40),
+        };
+        const stops = stopsOf(springEasing(params).easing);
+        most = Math.max(most, stops.length);
+        for (let i = 1; i < stops.length; i++)
+          if ((stops[i] as Stop).at <= (stops[i - 1] as Stop).at)
+            ordered = false;
+      }
+    expect(most).toBeLessThanOrEqual(275);
+    expect(ordered).toBe(true);
+  });
+
+  it('the three bounds throw a RangeError that names them', () => {
+    for (const params of [
+      { dampingRatio: 0.19, stiffness: 800 },
+      { dampingRatio: 0.6, stiffness: 100001 },
+      { dampingRatio: 0.3, stiffness: 10 },
+    ]) {
+      expect(() => springEasing(params)).toThrow(RangeError);
+      for (const bound of [MIN_DAMPING_RATIO, MAX_STIFFNESS, MAX_SETTLE_TIME])
+        expect(() => springEasing(params)).toThrow(String(bound));
+    }
   });
 });

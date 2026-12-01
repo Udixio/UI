@@ -7,6 +7,7 @@ import {
   type StyleKeyframe,
 } from './keyframes.js';
 import type { SpringRef } from './motion-spec.js';
+import { isSpringParams } from './spring.js';
 import {
   routeTimingWithEvaluator,
   type TimingSupport,
@@ -126,7 +127,12 @@ export function resolveWaapiTiming(
   timing: Timing,
   scheme: MotionScheme,
 ): { duration: number; easing: string } | null {
-  const key = `${scheme}|${typeof timing === 'string' ? timing : JSON.stringify(timing)}`;
+  const key =
+    typeof timing === 'string'
+      ? `${scheme}|${timing}`
+      : isSpringParams(timing)
+        ? `${scheme}|${timing.stiffness}|${timing.dampingRatio}`
+        : `${scheme}|${JSON.stringify(timing)}`;
   const cached = waapiTimings.get(key);
   if (cached !== undefined) return cached;
   const route = routeTimingWithEvaluator(
