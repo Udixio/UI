@@ -737,7 +737,8 @@ the start of its path unless the CSS says otherwise: set `offset-distance: 100%`
 (it enters and leaves), an emphasis, a layout motion, a view motion (`reveal` or `scrub`)
 and a loop. Of two names of one kind, the first listed is bound, whatever the order in which
 they are defined; the other is ignored, and `connectMotion({ development: true })` reports it
-once per element. To combine two effects, define one motion whose keyframes do both.
+once per element and reason: several names left out for the same reason make one report, which names the first, and a
+name left out for another reason makes its own. To combine two effects, define one motion whose keyframes do both.
 
 ```html
 <section data-motion="slide">Enters when inserted</section>
@@ -818,7 +819,9 @@ A list is not a series of `motion()` calls. `motionsWhenDefined(element, sources
 `connectMotion()` binds the names of `data-motion`, and the framework adapters bind theirs with it: each source is
 bound now, or once its name is defined (as `motionWhenDefined()` does for one), and of the sources of a kind the first
 listed is bound, whatever the order in which the names are defined. The others have no `binding`, their calls do nothing,
-and `development: true` reports them once per element. It returns one motion per source, in order.
+and `development: true` reports them once per element and reason: the sources left out for the same reason make one
+report, which names the first, and a source left out for another reason makes its own. It returns one motion per source,
+in order.
 
 `setPresentByHidden(element, present, motions)` is the rule of `connectMotion()` for an element that stays in the DOM:
 `false` sets `hidden` and plays the exit of `motions` (bindings of `motion()`, or motions of `motionWhenDefined()`), the

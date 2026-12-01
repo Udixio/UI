@@ -1183,3 +1183,21 @@ Three more were asked at gate 1/2 by the budget audit (§3.12) and are applied b
     text, the continuous and the layout loads of `bind.ts` are the three that swallow a failure every other loader
     reports. What the element does is unchanged, and an exit that plays whole while the text entry is still loading is
     the wait of a lazy entry, not a failure: it is not reported.
+
+One more was asked after the step 3/8 final review, which found that a report made once per element hides a second,
+different problem on the same element.
+
+11. **A motion left out is reported once per element and reason** [Design]. `14f51ae5` keyed the report by element and
+    message, and the README, `motion()`'s TSDoc and test 4 of the framework-urls plan said once per element: neither
+    is the rule. A reason is a category of `reportIgnored`, named by its caller and not read from the text: a second
+    name of a kind in a list, a name given under a key of another kind, a kind a component reserves, an element with no
+    box to give, a legacy kind a trigger takes. Several motions left out of one element for the same reason make one
+    report, which names the first: the fix is the same for each, and a list of five names must not print four lines.
+    A motion left out for another reason makes its own report, because it is another fix, and the developer who reads
+    one line must not conclude that the element has one problem. The message is not the key: it carries the names, so
+    it would print one line per name, and a change of wording would change what is reported. `reportIgnored` takes
+    the reason as a parameter and keeps the reasons reported for each element. The case of `bind.browser.spec.ts`
+    (slide and shake left out of one list, one report naming slide) and test 4 of the framework-urls plan (two wrong
+    sources on one element, one report) both hold as written, each being one reason; `ignored-report.spec.ts`
+    asserts one report for two messages of one reason and two for two reasons. `7e6b19e9`, which restores once per
+    element, is not merged.
