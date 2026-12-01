@@ -1265,6 +1265,8 @@ Run the tests with:
 npx nx test @udixio/motion
 ```
 
+Measure the weight of the two reference pages of the 2026-11-29 comparison from the built output (after `npx vite build`) with `node scripts/page-weight.mjs`, which prints a table, or with `--json`. The figures are reported, never a limit.
+
 ### Experimental M3 spring tokens
 
 `defineTokens()` returns the expressive scheme; `defineTokens({ scheme: 'standard' })`
