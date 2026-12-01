@@ -247,6 +247,16 @@ export function springEasing(params: SpringParams): {
   duration: number;
   easing: string;
 };
+
+// spring.ts
+/** The longest a spring may take to settle, in seconds of its own time. */
+export const MAX_SETTLE_TIME = 5;
+/** The least damping of a free spring: under it a spring is a ringing, with a stop count that has no end. */
+export const MIN_DAMPING_RATIO = 0.2;
+/** The largest stiffness of a free spring: above it a spring settles in under two frames. */
+export const MAX_STIFFNESS = 100_000;
+/** Whether the params are a spring the model plays (the four conditions below). */
+export function isValidSpringParams(params: SpringParams): boolean;
 ```
 
 - **The duration** is `springSettleTime(params, 1, 0, epsilon)`, with the epsilon the generator of the tokens uses: 0.001
@@ -268,24 +278,86 @@ export function springEasing(params: SpringParams): {
   Their number is not a constant: the gap between a chord and the curve is at most `stiffness × step² / 8` for a unit
   travel (the largest acceleration of a spring released at rest is its stiffness), so the step is
   `√(8 × SPRING_EASING_TOLERANCE / stiffness)` seconds and the count is `⌈duration / step⌉`, at least `MIN_SAMPLES`
-  [Design]. About 75 stops for the stiffest token [Hyp: arithmetic; §7.5 measures it].
-- **Valid params**: `stiffness` finite and above 0, `dampingRatio` above 0 and at most 1 (`spring.ts` throws above 1
-  [Doc]). Anything else is a validation error in development and, at run time, a timing that cannot be played: the end
-  is written at once and reported, as today for a timing with no route [Doc: `animate.ts`].
+  [Design]. 74 intervals for the stiffest token [Test: `chk-bounds.mts`, 2026-12-01].
+- **Valid params: the spring the model plays** [Design; §12, ruling 12]. `isValidSpringParams` of `spring.ts` is the one
+  predicate, and it holds four conditions, each with the defect it removes:
+  1. `stiffness` and `dampingRatio` are finite numbers, `stiffness` above 0 and `dampingRatio` at most 1 (`spring.ts`
+     throws above 1 [Doc]).
+  2. **The spring settles within `MAX_SETTLE_TIME`**: the envelope of a unit travel released at rest is within
+     `springSettleEpsilon` at 5 s, read from the bound `springSettleTime` uses, so the two cannot disagree. Until this
+     ruling `springSettleTime` cut the duration at 5 s and the last stop was written at 1 while the spring was
+     elsewhere: a jump of 0.04 to 0.85 of the travel at the end [Test: the Task 12/54 review, `chk.mts`;
+     `{ stiffness: 10, dampingRatio: 0.2 }` 0.04, `{ 10, 0.01 }` 0.85]. The condition is on the settle time, not a floor
+     on the stiffness, because the settle time is the cause: a floor would refuse a soft spring that settles (a
+     stiffness of 20 at a damping of 1 settles in 2.1 s) and a floor low enough for it would let a ringing one
+     through. The least stiffness that settles is 48 at a damping of 0.2, 21.5 at 0.3, 8 at 0.5 and 3.4 from 0.8 to 1
+     [Test: `bounds.mts`]: **a stiffness of 50 or more settles at every accepted damping**, which is what the docs say.
+  3. **`dampingRatio` is at least `MIN_DAMPING_RATIO`, 0.2.** Once a spring settles within the cap, its count does not
+     depend on its stiffness: the duration is `ln(radius / epsilon) / (dampingRatio × √stiffness)` and the step is
+     `√(8 × tolerance / stiffness)`, so the count is about `55 / dampingRatio` [Hyp: arithmetic] [Test: the same 275 stops
+     from a stiffness of 50 to 100 000 000 at a damping of 0.2]. A floor on the damping is therefore the cap on the
+     count, written in the unit the author writes: 275 stops and 5 122 characters at 0.2, where 0.001 gave 39 530 stops
+     and 738 KB [Test]. 0.2 is about five overshoots before rest (`1.1 / dampingRatio` periods [Hyp: arithmetic]); the
+     tokens go from 0.6 to 1 [Doc: `spring-source.json`], and 0.2 is the bounciest named spring of Jetpack Compose,
+     `Spring.DampingRatioHighBouncy` [Doc: developer.android.com, `androidx.compose.animation.core.Spring`, read
+     2026-12-01]. Under it a motion is a ringing, which is written as keyframes.
+  4. **`stiffness` is at most `MAX_STIFFNESS`, 100 000.** At that stiffness a critically damped spring settles in 30 ms
+     [Test: `grid.mts`], under two frames of a 60 Hz screen: above it a spring is a cut, written as a duration. It also
+     keeps the count out of a second defect: the critically damped branch of `springSettleTime` measures in whole
+     milliseconds, so above a stiffness of about 10⁸ the duration stops shrinking while the step still does, and the
+     count grows with `√stiffness` again [Hyp: arithmetic]. The stiffest token is 3 800.
+- **Nothing else bounds the count** [Design]. No floor on the step and no cap on the count: either would draw a valid
+  spring outside its tolerance, and the four conditions already bound both. Over 3 049 valid springs (a damping from
+  0.2 to 1, a stiffness from the least that settles to 100 000) the largest easing has 275 stops and 5 122 characters,
+  an uncached call takes 0.1 to 0.3 ms, and the 4 decimals of a stop's position never write two stops at one position
+  (the review saw that from 100 000 stops) [Test: `grid.mts`]. The cache, bounded in entries, is thereby bounded in
+  size: 32 easings of at most 5 KB.
+- **The tolerance holds from the first stop to the last** [Design; §12, ruling 12]. `SPRING_EASING_TOLERANCE` is the
+  whole promise: not the tolerance plus the epsilon, and no second constant for the step. The two errors do not add.
+  The chord error is proportional to the acceleration, which is the stiffness at the release only; in the last chord it
+  is under a hundredth of the tolerance, since the envelope there is the epsilon [Hyp: arithmetic]. The last stop,
+  written at 1 while the spring is within the epsilon of it, adds at most the epsilon, there only. The end is therefore
+  within the tolerance as long as **the settle epsilon is at most half the tolerance**, an invariant
+  `spring-easing.spec.ts` asserts on the two constants. Measured between the stops, at 24 instants per chord: the
+  largest gap over the 3 049 springs is 0.001943, in the first chord of `{ stiffness: 56, dampingRatio: 0.2 }`, and the
+  gap at the end is at most 0.001 [Test: `grid.mts`, `chk-bounds.mts`]. The 0.0024 to 0.0029 of the review were at a
+  damping of 0.001, where a position rounded to 4 decimals moves a stop by more than the tolerance; no valid spring is
+  that steep. U3 reads the easing between its stops, not at them.
+- **No end treatment** [Design]. A spring that has not settled at the cap is refused, not played with a blend to its
+  target: a blend is a curve this package would invent, which is what "no fallback curve" refuses below. Since a
+  valid spring settles within the cap, `springEasing` never meets the cut of `springSettleTime`.
+- **A refusal is the same in every build, and never a throw at run time** [Design; §12, rulings 8 and 12]. Params that
+  are not valid are a validation error of the definition (`/timing` or `/timingBy/<key>`: `invalid_value`), thrown by
+  `defineMotion` in every build; `define-motion.ts` imports `isSpringParams` and `isValidSpringParams` from `spring.ts`
+  and keeps no copy of either. Where no definition is read (an inline spec, an option of `animateStyle`, params computed
+  at each render), such a timing cannot be played: it has no route, the end is written at once and development reports
+  it, as today for a timing with no route [Doc: `animate.ts`]. Every door refuses alike:
+  `routeTimingWithEvaluator` and `routeTiming` return `refused` (`routeTiming` takes a free spring from this ruling and
+  reads `support.linear` only: one grammar must not have a door that sends a spring to `resolveCurve`);
+  `springStateTween` declines, so the registry falls to the route, which refuses; the layout flight asks the route
+  first [Doc: `layout/flight.ts`]; `startRoutedMotion` reads the two params as optional data, so `{ stiffness: 800 }`
+  alone is refused as `{ stiffness: 0 }` is, and does not throw a `TypeError`: a missing param is an invalid param, and
+  what a render computes must not break the page for one of the two and not the other. Only the two functions an
+  author calls by name throw a `RangeError` that states the ranges from the constants: `springEasing` and `cssTiming`.
 - **No fallback curve.** A token has a `cubic-bezier` for an engine without `linear()`; a free spring has none, and one
   invented at run time would be a second spring model. Where the probe refuses `linear()`, a free spring cannot be
   played (same path as above). `linear()` is Baseline widely available [Doc: MDN; the model, §3.1].
 - `resolveWaapiTiming` routes a `SpringParams` through `springEasing`; the state tween and the layout flight sample the
   params directly, as they sample a token's [Doc: `state-tween.ts`, `spring-samples.ts`]. The cache is keyed by
   `stiffness|dampingRatio` and bounded, since an inline spec may compute its params at each render (the model, §3.1).
+  The cache of routes of `resolveWaapiTiming` keys a free spring the same way, `scheme|stiffness|dampingRatio`, not by
+  `JSON.stringify`: two objects with the same params in another key order are one spring and one entry [Design; §12,
+  ruling 12].
 - **In a CSS transition, the same easing** [Design; §12, ruling 7]. `cssTiming` takes a `Timing`: for a free spring it
-  returns `springEasing(params)`, its duration in milliseconds and its `linear()` string, so a component whose
+  returns `springEasing(params)`, its duration in milliseconds rounded to 3 decimals and its `linear()` string, so a component whose
   `motion.timing` is a free spring moves on that spring whether the core plays it through the registry or through a CSS
   transition. Not a `RangeError`: the timing is valid, and a component would throw at render, on the server too. Not a
   narrower parameter: each caller in the core would have to refuse or replace a timing the model accepts. `cssTiming`
   stays pure (`springEasing` reads no document, and its cache is bounded), probes nothing and invents no curve: where
   the engine has no `linear()`, the declaration is invalid CSS and the browser drops it. Invalid params throw, as an
-  unknown spring reference does.
+  unknown spring reference does. The rounding removes the noise of a float from the declaration (`420.1922432381472ms`
+  [Test]) and moves no instant by more than half a microsecond; a whole millisecond would stretch a 27 ms spring by 2 %,
+  which is outside the tolerance [Hyp: arithmetic] (§12, ruling 12).
 - **Measured first** [Test], by `bench/step4-run.mjs` and `size-report.json` (§7.5): the bytes `spring-easing.ts` adds to
   `engine` and `animate`; the time of one uncached `springEasing` call, the length of its string and its number of
   stops, for the six token params and for three free springs, in the three engines. Reported, not judged: no figure
@@ -890,17 +962,17 @@ proved by the oracle of §3.9, never by a twin.
 
 ### 7.1 Unit (node)
 
-| #   | Subject                      | Assertions                                                                                                                                                                                                                                                                                       | Test file               |
-| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| U1  | The complete spec            | `timingBy`, `iterations`, `alternate`, a keyframe `easing` and a free spring validate; each error of §3.1 and §3.2 is returned with its path and code; a canonical copy sorts and freezes the new keys.                                                                                          | `define-motion.spec.ts` |
-| U2  | The timing plan              | A `timingBy` key overrides `timing` and the default; `translate` names two channels and `scaleX` wins over `scale`; equal timings are one group; `x` and `y` with two timings are two groups; an exit keeps its `timingBy`; the scale multiplies durations and delays.                           | `timing-plan.spec.ts`   |
-| U3  | `springEasing`               | For the six token params: every stop is within `SPRING_EASING_TOLERANCE` of `springOffset`, and the easing read at 20 instants is within 0.005 of the token's generated easing; the first stop is 0 and the last 1; invalid params throw; the cache never holds more than `SPRING_EASING_CACHE`. | `spring-easing.spec.ts` |
-| U4  | The reader                   | `draw` with a length of 200 gives `200` and `200 × (1 − draw)`; without a shape it is skipped; `along: 0.5` gives `50%`; `offset` and a resolved `easing` pass through; `channelsOf` lists the two dash channels and `offset-distance`.                                                          | `keyframes.spec.ts`     |
-| U5  | Backwards, and the end frame | The reversed list of a motion with offsets and easings (§3.1); `endFrameOf` for the four pairs of `alternate` and an odd or even `iterations`.                                                                                                                                                   | `keyframes.spec.ts`     |
-| U6  | The split, pure              | `axisKeyframes` for one axis, both, a percentage, a three-value base; `bridgeKeyframe` for both properties; `splitNeeded` for none, one, the same claim and group, two claims, one claim with two groups.                                                                                        | `channel-split.spec.ts` |
-| U7  | `readMotion`                 | A `disappear` spec, named or inline, is an `UnreadMotion` with the reason `'disappear'`; a legacy `draw` motion is read with its `draw`.                                                                                                                                                         | `verbless.spec.ts`      |
-| U8  | `parseOwnTransform`          | `50% 10px` on a box of 200 by 100 is 100 and 10; `0 -100%` is 0 and −100; pixels are unchanged.                                                                                                                                                                                                  | `flip.spec.ts`          |
-| R1  | The split of `claims.ts`     | `claims.spec.ts` and `claim-bridge.spec.ts` pass, unedited.                                                                                                                                                                                                                                      | those files             |
+| #   | Subject                      | Assertions                                                                                                                                                                                                                                                                                                                                                                                                                                               | Test file               |
+| --- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| U1  | The complete spec            | `timingBy`, `iterations`, `alternate`, a keyframe `easing` and a free spring validate; each error of §3.1 and §3.2 is returned with its path and code; a canonical copy sorts and freezes the new keys.                                                                                                                                                                                                                                                  | `define-motion.spec.ts` |
+| U2  | The timing plan              | A `timingBy` key overrides `timing` and the default; `translate` names two channels and `scaleX` wins over `scale`; equal timings are one group; `x` and `y` with two timings are two groups; an exit keeps its `timingBy`; the scale multiplies durations and delays.                                                                                                                                                                                   | `timing-plan.spec.ts`   |
+| U3  | `springEasing`               | For the six token params and the corners of the valid params (§3.2): the easing read between its stops is within `SPRING_EASING_TOLERANCE` of `springOffset`, the end included, and the easing read at 20 instants is within 0.005 of the token's generated easing; the first stop is 0 and the last 1; no valid spring has more than 275 stops; invalid params throw, the three bounds included; the cache never holds more than `SPRING_EASING_CACHE`. | `spring-easing.spec.ts` |
+| U4  | The reader                   | `draw` with a length of 200 gives `200` and `200 × (1 − draw)`; without a shape it is skipped; `along: 0.5` gives `50%`; `offset` and a resolved `easing` pass through; `channelsOf` lists the two dash channels and `offset-distance`.                                                                                                                                                                                                                  | `keyframes.spec.ts`     |
+| U5  | Backwards, and the end frame | The reversed list of a motion with offsets and easings (§3.1); `endFrameOf` for the four pairs of `alternate` and an odd or even `iterations`.                                                                                                                                                                                                                                                                                                           | `keyframes.spec.ts`     |
+| U6  | The split, pure              | `axisKeyframes` for one axis, both, a percentage, a three-value base; `bridgeKeyframe` for both properties; `splitNeeded` for none, one, the same claim and group, two claims, one claim with two groups.                                                                                                                                                                                                                                                | `channel-split.spec.ts` |
+| U7  | `readMotion`                 | A `disappear` spec, named or inline, is an `UnreadMotion` with the reason `'disappear'`; a legacy `draw` motion is read with its `draw`.                                                                                                                                                                                                                                                                                                                 | `verbless.spec.ts`      |
+| U8  | `parseOwnTransform`          | `50% 10px` on a box of 200 by 100 is 100 and 10; `0 -100%` is 0 and −100; pixels are unchanged.                                                                                                                                                                                                                                                                                                                                                          | `flip.spec.ts`          |
+| R1  | The split of `claims.ts`     | `claims.spec.ts` and `claim-bridge.spec.ts` pass, unedited.                                                                                                                                                                                                                                                                                                                                                                                              | those files             |
 
 ### 7.2 Browser
 
@@ -1116,7 +1188,10 @@ For his information, with no answer needed: every page with a Udixio component t
   interval.
 - **A free spring** is a `linear()` easing sampled at run time by the one sampler, at a step derived from a tolerance
   and its stiffness, cached and bounded; it has no fallback curve. `cssTiming` writes that same easing for a CSS
-  transition. Its cost is measured and reported.
+  transition. Its cost is measured and reported. The spring the model plays settles within 5 s, has a damping from 0.2
+  to 1 and a stiffness of at most 100 000: one predicate, read by every door, bounds the easing at 275 stops and keeps
+  it within the tolerance to its last stop; anything else is refused, at the definition in every build and without a
+  throw at run time.
 - **`draw`** is a dash measured from the shape's length: nothing is written on the element, nothing is owned.
 - **The split**: on demand, never always; four registered properties; the bridge and the resting axis are holds, so
   nothing is inline; the bridge is made again whenever an axis under it changes, in every engine, since two of them
@@ -1201,3 +1276,34 @@ different problem on the same element.
     sources on one element, one report) both hold as written, each being one reason; `ignored-report.spec.ts`
     asserts one report for two messages of one reason and two for two reasons. `7e6b19e9`, which restores once per
     element, is not merged.
+
+One more was asked by the review of Task 12/54, which measured an easing with no bound on its size and an end outside
+its tolerance (`chk.mts`, `chk2.mts`; the designer's own measures are `bounds.mts`, `chk-bounds.mts` and `grid.mts`, in
+the session's scratchpad, and the fix round writes them as tests).
+
+12. **A free spring is played only if it settles within 5 s, with a damping of at least 0.2 and a stiffness of at most
+    100 000; anything else is refused** [Design] [Test] (§3.2). Three defects had one cause each, and the predicate
+    removes the causes rather than treating the easing:
+    - **(A) The count had no bound** (39 530 stops and 738 KB at a damping of 0.001). A settled spring's count is about
+      `55 / dampingRatio` whatever its stiffness, so the floor on the damping, `MIN_DAMPING_RATIO`, is the cap on the
+      count: 275 stops, 5 KB. No floor on the step and no cap on the count: both draw a valid spring outside its
+      tolerance. The ceiling on the stiffness, `MAX_STIFFNESS`, is where a spring becomes a cut (30 ms critically
+      damped), and keeps the millisecond resolution of the critically damped settle time out of the count.
+    - **(B) The end jumped** (up to 0.85 of the travel) because the 5 s cut of `springSettleTime` ended a spring that
+      was still moving. A spring that has not settled at `MAX_SETTLE_TIME` is refused; there is no end treatment, which
+      would be an invented curve. The gap of 0.0024 to 0.0029 belonged to the same refused springs: inside the bounds
+      the tolerance holds to the last stop with the step unchanged (largest gap 0.001943 over 3 049 springs), because
+      the chord error and the epsilon of the last stop are spent at the two ends of the curve and do not add. The
+      invariant is that the epsilon is at most half the tolerance.
+    - **The ranges** are the ones of a UI spring, each with an engine's reason and not a taste: the tokens are inside
+      (damping 0.6 to 1, stiffness 200 to 3 800), a soft spring that settles is accepted whatever its stiffness, and
+      the three constants are data of `spring.ts` that one line moves.
+    - **Refused where** (ruling 8): by `defineMotion` in every build, as `invalid_value`; at run time by having no
+      route, the end written at once and reported, never by a throw. `springEasing` and `cssTiming`, called by name,
+      throw a `RangeError`.
+    - **Settled with it**: (C) `springStateTween` declines an invalid spring; (D) `define-motion.ts` imports the two
+      predicates of `spring.ts`; (E) the route cache keys a free spring by `scheme|stiffness|dampingRatio`; (F)
+      `routeTiming` routes a free spring, on `support.linear` alone; (G) `startRoutedMotion` refuses
+      `{ stiffness }` alone as it refuses `{ stiffness: 0 }`; (H) `cssTiming` rounds its milliseconds to 3 decimals.
+    - **Not changed**: `springSettleTime` keeps its cut at `MAX_SETTLE_TIME` for a travel that carries a velocity (the
+      state tween, the layout flight), where the time depends on the gesture and not on the params alone.
