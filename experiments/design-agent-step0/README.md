@@ -24,7 +24,7 @@ node scripts/verify-install.mjs             # fails unless every @udixio/* is fr
 node scripts/new-run.mjs <brand> <variant> <screen>
 node scripts/specimen.mjs <brand>           # build and capture the brand's specimen page
 node scripts/check-run.mjs <runDir>        # writes <runDir>/check.json, counts per rule
-node --test scripts/*.test.mjs              # tests of the scripts
+node --test --test-concurrency=1 scripts/*.test.mjs  # one file at a time: the browser tests share port 5199
 ```
 
 A run is built with `npx vite build` inside its directory.
