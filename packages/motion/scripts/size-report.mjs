@@ -57,7 +57,10 @@ function measureEntries() {
     if (typeof error.stdout !== 'string' || !error.stdout.trim()) throw error;
     stdout = error.stdout;
   }
-  return Object.fromEntries(JSON.parse(stdout).map(({ name, size }) => [name, size]));
+  const result = JSON.parse(stdout);
+  // size-limit prints `{ "error": … }` instead of the lines when it cannot run, for one when its config throws.
+  if (!Array.isArray(result)) throw new Error(`size-limit failed: ${result.error ?? stdout}`);
+  return Object.fromEntries(result.map(({ name, size }) => [name, size]));
 }
 
 /** The gzipped size, in bytes, of one adapter's motion part: an esbuild bundle of its files, as one module. */
