@@ -1,4 +1,4 @@
-import { composeHandles } from '../compose.js';
+import { composeHandles, endOf } from '../compose.js';
 import type { MotionHandle } from '../contract.js';
 import type { Channel } from '../keyframes.js';
 import { playPlan } from '../player.js';
@@ -88,6 +88,9 @@ export function handleOf(
     },
     get duration() {
       return span.duration;
+    },
+    get end() {
+      return endOf(span);
     },
     get currentTime() {
       return span.currentTime;

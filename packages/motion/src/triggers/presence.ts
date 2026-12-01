@@ -17,6 +17,7 @@ import {
   type PlayPart,
 } from '../attachment.js';
 import { CLAIM_LEVELS } from '../claims.js';
+import { seekToEnd } from '../compose.js';
 import type { MotionHandle } from '../contract.js';
 import type { MotionReading } from '../define-motion.js';
 import { backwardsOf, readKeyframes } from '../keyframes.js';
@@ -61,8 +62,7 @@ export function presenceTrigger(first: PresenceRuntime): TriggerBinding {
   let held: MotionHandle | null = null;
   const stopWatchingPolicy = first.onReducedChange(() => {
     // The policy turning reduced seeks a play in progress to its end (spec §3.8).
-    if (handle !== null && current.reducedCause() !== null)
-      handle.seek(handle.delay + handle.duration);
+    if (handle !== null && current.reducedCause() !== null) seekToEnd(handle);
   });
 
   /** The reading an exit plays: the one it names, else the entry played backwards; undefined when the element leaves at once. */

@@ -326,6 +326,8 @@ export const GROUPS = [
         symbols: {
           MotionHandle: 'animate',
           composeHandles: 'animate',
+          endOf: 'animate',
+          seekToEnd: 'animate',
           deferredHandle: null,
           settledHandle: null,
         },

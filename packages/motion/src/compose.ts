@@ -20,10 +20,29 @@ export function settledHandle(): MotionHandle {
 }
 
 /**
- * One handle that drives all the given handles together, on their common timeline: `delay` is the earliest child
- * delay, `duration` runs from there to the latest end of the children, and `seek` takes the delay-inclusive time of
- * the children, as `currentTime` does. Each child is clamped to its own end, delay included, so that a handle's end
- * is `delay + duration`, for a leaf and for a composition alike.
+ * The milliseconds at which a motion ends, its delay and every iteration included: the `end` of its handle when it has one, else its
+ * delay and its duration. `Infinity` for a play that never ends.
+ * @param handle - The handle of the motion.
+ * @returns The end of the motion.
+ */
+export function endOf(handle: MotionHandle): number {
+  return handle.end ?? handle.delay + handle.duration;
+}
+
+/**
+ * Moves a motion to its end. A motion that never ends has no end to move to, and stays where it is.
+ * @param handle - The handle of the motion.
+ */
+export function seekToEnd(handle: MotionHandle): void {
+  const end = endOf(handle);
+  if (Number.isFinite(end)) handle.seek(end);
+}
+
+/**
+ * One handle that drives all the given handles together, on their common timeline: `delay` is the earliest child delay, `duration` runs
+ * from there to the latest end of the children's first iterations, and `seek` takes the delay-inclusive time of the children, as
+ * `currentTime` does. Each child is clamped to its own end (`endOf`), so that a composition reaches every iteration of its children, and
+ * its `end` is the latest end of them.
  */
 export function composeHandles(handles: MotionHandle[]): MotionHandle {
   if (handles.length === 0) return settledHandle();
@@ -36,6 +55,9 @@ export function composeHandles(handles: MotionHandle[]): MotionHandle {
     get currentTime() {
       return Math.max(...handles.map(handle => handle.currentTime));
     },
+    get end() {
+      return Math.max(...handles.map(handle => endOf(handle)));
+    },
     finished: Promise.all(handles.map(handle => handle.finished)).then(
       results => (results.includes('cancelled') ? 'cancelled' : 'finished'),
     ),
@@ -44,7 +66,7 @@ export function composeHandles(handles: MotionHandle[]): MotionHandle {
     pause: () => handles.forEach(handle => handle.pause()),
     reverse: () => handles.forEach(handle => handle.reverse()),
     seek: timeMs =>
-      handles.forEach(handle => handle.seek(Math.min(timeMs, handle.delay + handle.duration))),
+      handles.forEach(handle => handle.seek(Math.min(timeMs, endOf(handle)))),
     cancel: () => handles.forEach(handle => handle.cancel()),
   };
 }
@@ -69,6 +91,9 @@ export function deferredHandle(onCancel?: () => void): { handle: MotionHandle; r
     },
     get duration() {
       return real?.duration ?? 0;
+    },
+    get end() {
+      return real === undefined ? 0 : endOf(real);
     },
     get currentTime() {
       return real?.currentTime ?? 0;

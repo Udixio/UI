@@ -557,6 +557,52 @@ describe('draw, along and trace, played (spec §3.3, M5 to M7)', () => {
   });
 });
 
+describe('the end of a play: its handle, a seek past its first pass, and a reduced jump (spec §3.1, ruling 14 (2))', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.documentElement.removeAttribute('data-motion-policy');
+  });
+
+  it('a handle ends after every iteration, and a seek past the first one lands in the second', () => {
+    const el = element();
+    const handle = attached(attach(el, {})).play(
+      {
+        keyframes: [{ opacity: 0 }, { opacity: 1 }],
+        timing: { duration: 400, easing: 'linear' },
+        iterations: 2,
+        alternate: true,
+      },
+      { atEnd: 'keep' },
+    );
+    // Two passes of 400 ms: the duration of the handle is one of them, and its end is both.
+    expect(handle.duration).toBe(400);
+    expect(handle.end).toBe(800);
+    handle.pause();
+    // 600 ms is the middle of the second pass, which plays back from 1 to 0: the middle of a linear curve, 0.5.
+    handle.seek(600);
+    expect(Number(getComputedStyle(el).opacity)).toBeCloseTo(0.5, 2);
+  });
+
+  it('the policy turning reduced ends a play that alternates on its end frame: the element shows the first keyframe, and the play is over', async () => {
+    defineMotion('complete-pulse-entry', {
+      keyframes: [{ opacity: 1 }, { opacity: 0.2 }],
+      iterations: 2,
+      alternate: true,
+    });
+    const el = element();
+    attached(attach(el, { presence: 'complete-pulse-entry' }));
+    const entry = getBinding(el, 'presence')?.handle;
+    expect(entry).toBeDefined();
+    await frames(2);
+    expect(Number(getComputedStyle(el).opacity)).toBeLessThan(1);
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await frames(1);
+    // The end frame is the first keyframe, which is the element's own opacity once the entry releases.
+    expect(Number(getComputedStyle(el).opacity)).toBeCloseTo(1, 3);
+    expect(await entry?.finished).toBe('finished');
+  });
+});
+
 /** Lets `count` animation frames pass, so that the browser has run what it had to. */
 async function frames(count: number): Promise<void> {
   for (let frame = 0; frame < count; frame++)

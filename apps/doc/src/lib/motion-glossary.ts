@@ -143,7 +143,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'handle',
     aliases: ['handles'],
     definition:
-      'The control of one motion while it plays: `pause()`, `play()`, `reverse()`, `seek()` and `cancel()`, its `duration` and `currentTime`, and `finished`, a promise that resolves to `\'finished\'` or `\'cancelled\'` and never rejects. A binding gives the handle of its last play as `handle`.',
+      'The control of one motion while it plays: `pause()`, `play()`, `reverse()`, `seek()` and `cancel()`, its `duration` (one iteration), its `end` (every iteration included) and its `currentTime`, and `finished`, a promise that resolves to `\'finished\'` or `\'cancelled\'` and never rejects. A binding gives the handle of its last play as `handle`.',
     see: { label: 'API', href: '/motion/api' },
   },
   {

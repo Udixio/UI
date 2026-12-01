@@ -185,8 +185,8 @@ export function holdKeyframe(
 }
 
 /**
- * The handle of one WAAPI animation of a play, with the delay and the duration of one iteration the plan gives it. Its `seek` reaches
- * the whole play, every iteration, and its `finished` never rejects.
+ * The handle of one WAAPI animation of a play, with the delay and the duration of one iteration the plan gives it, and the end of the
+ * whole play: its delay and every iteration. Its `seek` reaches the whole play, and its `finished` never rejects.
  */
 function handleOf(
   animation: Animation,
@@ -196,10 +196,13 @@ function handleOf(
 ): MotionHandle {
   // The time the handle had when it was cancelled: a cancelled animation has no current time.
   let frozen: number | undefined;
+  // A zero-length iteration takes no time, however many it repeats.
+  const end = duration === 0 ? delay : delay + duration * iterations;
   return {
     backend: 'waapi',
     delay,
     duration,
+    end,
     get currentTime() {
       return frozen ?? Number(animation.currentTime);
     },
@@ -212,7 +215,7 @@ function handleOf(
     pause: () => animation.pause(),
     reverse: () => animation.reverse(),
     seek: (timeMs) => {
-      animation.currentTime = Math.min(timeMs, delay + duration * iterations);
+      animation.currentTime = Math.min(timeMs, end);
     },
     cancel: () => {
       frozen ??= Number(animation.currentTime);

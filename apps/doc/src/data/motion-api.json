@@ -58,6 +58,7 @@
         "DurationToken",
         "EasingToken",
         "endFrameOf",
+        "endOf",
         "EngineApi",
         "engineModule",
         "EventTrigger",
@@ -186,6 +187,7 @@
         "schemeOf",
         "ScrollCommon",
         "ScrollOptions",
+        "seekToEnd",
         "SequenceApi",
         "SequenceBinding",
         "SequenceRef",
@@ -1020,6 +1022,8 @@
           "symbols": [
             "api-MotionHandle",
             "api-composeHandles",
+            "api-endOf",
+            "api-seekToEnd",
             "api-deferredHandle",
             "api-settledHandle"
           ]
@@ -4194,7 +4198,7 @@
         "type": "MotionHandle",
         "description": ""
       },
-      "description": "One handle that drives all the given handles together, on their common timeline: `delay` is the earliest child\ndelay, `duration` runs from there to the latest end of the children, and `seek` takes the delay-inclusive time of\nthe children, as `currentTime` does. Each child is clamped to its own end, delay included, so that a handle's end\nis `delay + duration`, for a leaf and for a composition alike.",
+      "description": "One handle that drives all the given handles together, on their common timeline: `delay` is the earliest child delay, `duration` runs\nfrom there to the latest end of the children's first iterations, and `seek` takes the delay-inclusive time of the children, as\n`currentTime` does. Each child is clamped to its own end (`endOf`), so that a composition reaches every iteration of its children, and\nits `end` is the latest end of them.",
       "tags": {},
       "examples": [],
       "group": "play",
@@ -5600,6 +5604,38 @@
       "examples": [],
       "group": "model",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-endOf": {
+      "id": "api-endOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "endOf",
+      "source": "packages/motion/src/compose.ts",
+      "kind": "function",
+      "signatures": [
+        "endOf(handle: MotionHandle): number"
+      ],
+      "params": [
+        {
+          "name": "handle",
+          "type": "MotionHandle",
+          "optional": false,
+          "default": null,
+          "description": "The handle of the motion."
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "The end of the motion."
+      },
+      "description": "The milliseconds at which a motion ends, its delay and every iteration included: the `end` of its handle when it has one, else its\ndelay and its duration. `Infinity` for a play that never ends.",
+      "tags": {},
+      "examples": [],
+      "group": "play",
+      "need": "/motion/animate",
       "tier": "advanced"
     },
     "api-EngineApi": {
@@ -8556,7 +8592,15 @@
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "Milliseconds the motion lasts, without its delay."
+          "description": "Milliseconds one iteration of the motion lasts, without its delay. `end` gives the whole play."
+        },
+        {
+          "name": "end",
+          "type": "number",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Milliseconds at which the motion ends, its delay and every iteration included; `Infinity` when it never ends. Absent: `delay + duration`."
         },
         {
           "name": "currentTime",
@@ -13765,6 +13809,38 @@
       "examples": [],
       "group": "triggers",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-seekToEnd": {
+      "id": "api-seekToEnd",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "seekToEnd",
+      "source": "packages/motion/src/compose.ts",
+      "kind": "function",
+      "signatures": [
+        "seekToEnd(handle: MotionHandle): void"
+      ],
+      "params": [
+        {
+          "name": "handle",
+          "type": "MotionHandle",
+          "optional": false,
+          "default": null,
+          "description": "The handle of the motion."
+        }
+      ],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Moves a motion to its end. A motion that never ends has no end to move to, and stays where it is.",
+      "tags": {},
+      "examples": [],
+      "group": "play",
+      "need": "/motion/animate",
       "tier": "advanced"
     },
     "api-sequence": {

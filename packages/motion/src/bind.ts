@@ -1,4 +1,4 @@
-import { deferredHandle, settledHandle } from './compose.js';
+import { deferredHandle, seekToEnd, settledHandle } from './compose.js';
 import type { MotionElement, MotionHandle, VisualFrame } from './contract.js';
 import {
   definedMotions,
@@ -1016,8 +1016,7 @@ function createRevealBinding(
 
   // Under reduced motion, a reveal that runs jumps to its end, as a presence motion does.
   const stopPolicy = runtime.policy.subscribe(() => {
-    if (handle && runtime.policy.reduced)
-      handle.seek(handle.delay + handle.duration);
+    if (handle && runtime.policy.reduced) seekToEnd(handle);
   });
 
   const binding: MotionBinding = {
@@ -1344,8 +1343,7 @@ function createBinding(
 
   // Under reduced motion, the running animation jumps to its end.
   const stopPolicy = runtime.policy.subscribe(() => {
-    if (handle && runtime.policy.reduced)
-      handle.seek(handle.delay + handle.duration);
+    if (handle && runtime.policy.reduced) seekToEnd(handle);
   });
 
   function destroy() {

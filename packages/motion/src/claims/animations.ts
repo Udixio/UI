@@ -1,4 +1,4 @@
-import { composeHandles } from '../compose.js';
+import { composeHandles, endOf, seekToEnd } from '../compose.js';
 import type { MotionHandle } from '../contract.js';
 import {
   stateTween,
@@ -56,9 +56,7 @@ export function endedPlay(played: PlayedAnimations): boolean {
     return played.animations.every(
       (animation) => animation.playState === 'finished',
     );
-  return (
-    played.handle.currentTime >= played.handle.delay + played.handle.duration
-  );
+  return played.handle.currentTime >= endOf(played.handle);
 }
 
 /** Whether a transition runs or is paused: the commands of a claim reach it while it does. */
@@ -73,7 +71,7 @@ export function finishPlay(played: PlayedAnimations): void {
     for (const animation of played.animations) animation.finish();
     return;
   }
-  played.handle.seek(played.handle.delay + played.handle.duration);
+  seekToEnd(played.handle);
 }
 
 /**

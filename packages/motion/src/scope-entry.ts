@@ -1,6 +1,8 @@
 // The public entry `@udixio/motion/scope`: the teardown of a section of the page and the report of its motions. The main
 // entry holds neither; importing this entry is what loads them, and in development it exposes `inspect` on the page.
 import { getMotions, nameOf, type MotionBinding } from './bind.js';
+import { endOf } from './compose.js';
+import type { MotionHandle } from './contract.js';
 import { definedMotions, type MotionKind, type LegacySpec } from './define-motion.js';
 import { attachmentsOf, triggerNamesOf } from './attach.js';
 import { stopScanning } from './connect.js';
@@ -51,8 +53,8 @@ export interface MotionInspectionBinding {
 }
 
 /** Whether a handle is still within its motion: its time has not reached its end. */
-function playing(handle: { readonly currentTime: number; readonly delay: number; readonly duration: number } | null): boolean {
-  return handle !== null && handle.currentTime < handle.delay + handle.duration;
+function playing(handle: MotionHandle | null): boolean {
+  return handle !== null && handle.currentTime < endOf(handle);
 }
 
 function stateOf(binding: MotionBinding): MotionInspectionBinding['state'] {

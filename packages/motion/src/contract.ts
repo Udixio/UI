@@ -38,8 +38,10 @@ export interface MotionHandle {
   readonly backend: MotionBackend;
   /** Milliseconds before the motion starts; 0 when it has none. `duration` does not include it. */
   readonly delay: number;
-  /** Milliseconds the motion lasts, without its delay. */
+  /** Milliseconds one iteration of the motion lasts, without its delay. `end` gives the whole play. */
   readonly duration: number;
+  /** Milliseconds at which the motion ends, its delay and every iteration included; `Infinity` when it never ends. Absent: `delay + duration`. */
+  readonly end?: number;
   /** Milliseconds elapsed in the animation, delay included; frozen once settled. */
   readonly currentTime: number;
   /** Resolves to `'finished'` when the motion ends, or `'cancelled'`; never rejects. */

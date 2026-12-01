@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MotionBackend, MotionHandle } from './contract.js';
-import { composeHandles, deferredHandle, settledHandle, splitFrames } from './compose.js';
+import {
+  composeHandles,
+  deferredHandle,
+  endOf,
+  seekToEnd,
+  settledHandle,
+  splitFrames,
+} from './compose.js';
 
 type Fake = MotionHandle & { resolve(result: 'finished' | 'cancelled'): void };
 
@@ -200,5 +207,41 @@ describe('deferredHandle', () => {
     expect(real.play).toHaveBeenCalledOnce();
     real.resolve('finished');
     await expect(deferred.handle.finished).resolves.toBe('finished');
+  });
+});
+
+describe('endOf and seekToEnd', () => {
+  it('the end of a handle is its own when it has one, else its delay and its duration', () => {
+    expect(endOf({ ...fakeHandle(100, 'waapi', 50), end: 400 })).toBe(400);
+    expect(endOf(fakeHandle(100, 'waapi', 50))).toBe(150);
+  });
+
+  it('seekToEnd seeks a handle to its end, and does nothing for a play that never ends', () => {
+    const repeating = { ...fakeHandle(100), end: 300 };
+    seekToEnd(repeating);
+    expect(repeating.seek).toHaveBeenLastCalledWith(300);
+    const forever = { ...fakeHandle(100), end: Infinity };
+    seekToEnd(forever);
+    expect(forever.seek).not.toHaveBeenCalled();
+  });
+
+  it('a composition ends with the last of its children, and a seek reaches past the first iteration of a child that repeats', () => {
+    const repeating = { ...fakeHandle(100), end: 300 };
+    const late = fakeHandle(120, 'waapi', 250);
+    const composed = composeHandles([repeating, late]);
+    expect(endOf(composed)).toBe(370);
+    composed.seek(250);
+    expect(repeating.seek).toHaveBeenLastCalledWith(250);
+    composed.seek(900);
+    // Each child is clamped to its own end: the repeating one at 300, the late one at 370.
+    expect(repeating.seek).toHaveBeenLastCalledWith(300);
+    expect(late.seek).toHaveBeenLastCalledWith(370);
+  });
+
+  it('a deferred handle ends where its real handle ends, and at 0 before it has one', () => {
+    const deferred = deferredHandle();
+    expect(endOf(deferred.handle)).toBe(0);
+    deferred.resolve({ ...fakeHandle(100, 'waapi', 50), end: 400 });
+    expect(endOf(deferred.handle)).toBe(400);
   });
 });

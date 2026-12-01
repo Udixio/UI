@@ -24,7 +24,14 @@ export type { Of, Triggers, PresenceOptions, ScrollOptions, ScrollCommon, ViewRa
 export { resolveValue, onValueDefined } from './registries.js';
 export type { ValueSpec, ValueRef, ValueSource, ValueAxis, ValueFormat, ValueUnit } from './value.js';
 export { getMotionRuntime, retainMotionRuntime } from './runtime.js';
-export { composeHandles, deferredHandle, settledHandle, splitFrames } from './compose.js';
+export {
+  composeHandles,
+  deferredHandle,
+  endOf,
+  seekToEnd,
+  settledHandle,
+  splitFrames,
+} from './compose.js';
 export { playMotion, playFrames, applyFrame, releaseFrame, paintFrame, applyRestingFrame, releaseOwned, restingFields, distanceScaleOf } from './play.js';
 export { resolveWaapiTiming, waapiSupport } from './timing-plan.js';
 export type { Contract, TimingGroup, TimingPlan } from './timing-plan.js';

@@ -1,4 +1,4 @@
-import { composeHandles, settledHandle } from './compose.js';
+import { composeHandles, endOf, seekToEnd, settledHandle } from './compose.js';
 import type { MotionHandle, VisualFrame } from './contract.js';
 import { assertName, kindOf, validateMotionSpec, type LegacySpec } from './define-motion.js';
 import { provideSequences } from './feature-loader.js';
@@ -263,7 +263,7 @@ function playTimeline(root: HTMLElement, ref: SequenceRef, runtime: MotionRuntim
       const delay = start + offsets[position];
       const handle = playMotion(element, motion, { direction: 'forward', carry: false, runtime, development, delay });
       handles.push(handle);
-      end = Math.max(end, delay + handle.duration);
+      end = Math.max(end, endOf(handle));
     });
     starts.push(start);
     ends.push(end);
@@ -296,7 +296,7 @@ export function sequence(root: HTMLElement, source: SequenceRef | string, option
   let unwatch: (() => void) | undefined;
   // Under reduced motion, a sequence that runs jumps to its end, as a reveal or a presence motion does.
   const stopPolicy = runtime.policy.subscribe(() => {
-    if (current && runtime.policy.reduced) current.seek(current.delay + current.duration);
+    if (current && runtime.policy.reduced) seekToEnd(current);
   });
 
   function stopWatching() {
