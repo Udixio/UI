@@ -1,3 +1,4 @@
+import { press } from '@udixio/motion';
 import {
   animateStyle,
   cssTiming,
@@ -8,7 +9,6 @@ import {
 import { motionPolicy } from '@udixio/motion/policy';
 import type { ComponentMotion } from '../interfaces/motion.interface.js';
 import type { StateLayerShapeMotion } from '../interfaces/state-layer.interface.js';
-import { press } from './press.js';
 
 export interface StateLayerControllerOptions {
   trigger: HTMLElement;

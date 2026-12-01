@@ -7,6 +7,9 @@ import type { Verb, SpringRef, ReducedRender } from './motion-spec.js';
 import type { SequenceStep } from './sequence.js';
 import { defineTrigger, readMotion } from './engine-entry.js';
 import { attach } from './attach.js';
+import { press as mainPress } from './index.js';
+// @ts-expect-error press is exported by the main entry only, not by the states entry (spec §3.6)
+import type { press as statesPress } from './state-entry.js';
 it('derives public domains and visual fields from the manifest', () => {
   expectTypeOf<Verb>().toEqualTypeOf<
     (typeof motionManifest.domains.verbs)[number]
@@ -117,6 +120,10 @@ it('types the three trigger contracts, and refuses a contract outside them and a
     defineTrigger('my-progress', { contract: 'state', watch: (element, set: (progress: number) => void) => { set(0.5); return () => {}; } });
   };
   void typed;
+});
+
+it('exports press from the main entry, and not from the states entry', () => {
+  expectTypeOf(mainPress).toBeFunction();
 });
 
 it('types the attach triggers, and refuses the options they do not take', () => {
