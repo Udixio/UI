@@ -60,8 +60,11 @@ export function curveOracle(
   };
 }
 
-/** The animation of `property` on the element: the only one that animates it, found through its keyframes. */
-function animationOf(element: Element, property: string): Animation {
+/**
+ * The animation of `property` on the element: the only one that animates it, found through its keyframes. Throws when there are
+ * zero of them, or more than one.
+ */
+export function animationOf(element: Element, property: string): Animation {
   const camel = property.replace(/-([a-z])/g, (_, letter: string) =>
     letter.toUpperCase(),
   );

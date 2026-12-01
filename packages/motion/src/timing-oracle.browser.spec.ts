@@ -2,28 +2,53 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { animateStyle } from './animate.js';
 import { attach, getBinding, type Attachment } from './attach.js';
+import type { MotionHandle } from './contract.js';
 import { defineMotion } from './define-motion.js';
 import { driversModule } from './feature-loader.js';
 import './engine-entry.js';
 import { dip, parallax, rise } from './presets.js';
 import type { SpringParams } from './spring.js';
-import { NO_JUMP } from './test-utils/no-jump.js';
 import {
+  animationOf,
   curveOracle,
   expectFollows,
   springOracle,
 } from './test-utils/oracle.js';
 
-// The params are literals copied from scripts/spring-source.json, never read from the code under test. A spring token is a row
-// of its scheme (expressive for spatial, effects for effects) at the index of its speed (fast 0, default 1, slow 2).
+// The params and the durations are literals, never read from the code under test. The params are those of
+// scripts/spring-source.json: a spring token is a row of its scheme (expressive for spatial, effects for effects) at the index of its
+// speed (fast 0, default 1, slow 2).
 /** spring.fast.spatial: expressive, index 0. */
 const FAST_SPATIAL: SpringParams = { dampingRatio: 0.6, stiffness: 800 };
 /** spring.default.spatial: expressive, index 1. */
 const DEFAULT_SPATIAL: SpringParams = { dampingRatio: 0.8, stiffness: 380 };
 /** spring.default.effects: effects, index 1. */
 const DEFAULT_EFFECTS: SpringParams = { dampingRatio: 1, stiffness: 1600 };
-/** The error a spring's linear() easing may have, as a share of the span it moves (spec §3.2, SPRING_EASING_TOLERANCE). */
+
+// The durations are what each trigger plays, as literals that the animation must show (`expectDuration`). A token route (a presence
+// entry or exit, animateStyle) plays the token's settle time, the `linear.duration` of spring-data.generated.ts, which a browser that
+// supports linear() takes (tokens.spec.ts pins the same values). The fallbacks of spring-source.json, 350, 500 and 200 ms, are the
+// cubic-bezier of a browser without linear(), which none of the three engines of this suite plays.
+/** spring.default.spatial, a token route: its settle time, 435 ms at a scale of 1. */
+const DEFAULT_SPATIAL_MS = 435;
+/** spring.default.effects, a token route: its settle time, 231 ms at a scale of 1. */
+const DEFAULT_EFFECTS_MS = 231;
+// A state (the hover and the press) does not play its token: its tween sizes a free spring by its travel (state-tween.ts, `springSettleTime`
+// over the 0.04 of the scale, read to 0.001). The ratio of radius to epsilon is 1.25 × 0.04 / 0.001 = 50, so the settle time is
+// ln(50) / (0.6 × √800) s: 230.518 ms at a scale of 1, not the 360 ms of the token.
+/** spring.fast.spatial over the 0.04 of a hover or a press, a state: 230.518 ms at a scale of 1. */
+const FAST_TRAVEL_MS = 230.518;
+
+/** The error a spring's linear() easing may have, as a share of the span it moves (spec §3.2). Local to this file for now. */
 const SPRING_EASING_TOLERANCE = 0.002;
+/** What a value loses when the browser reads it back, rounded to a few decimals: added to the easing error of a case. */
+const READ_MARGIN = 5e-4;
+
+/**
+ * Whether this browser has a native scroll timeline, which a scroll driver is. Firefox has none in this build (claims.browser.spec.ts): there
+ * the driver is an animation of its own length, the 1 s of DRIVER_TIMING, which the progress seeks in milliseconds.
+ */
+const HAS_SCROLL_TIMELINE = 'ScrollTimeline' in window;
 
 /** The scale a hover reaches (O1). */
 const HOVER_SCALE = 1.04;
@@ -67,35 +92,45 @@ async function until(done: () => boolean, cap = 300): Promise<boolean> {
 const bound = (el: Element, name: string): Promise<boolean> =>
   until(() => getBinding(el, name) !== undefined);
 
+/** Frames until the trigger of `name` on the element has a handle: the play it started, or played last. */
+const playing = (el: Element, name: string): Promise<boolean> =>
+  until(() => {
+    const binding = getBinding(el, name);
+    return binding !== undefined && binding.handle !== null;
+  });
+
+/** The handle of the trigger of `name` on the element. Throws when there is none: a test reads it once `playing` has resolved true. */
+function handleOf(el: Element, name: string): MotionHandle {
+  const binding = getBinding(el, name);
+  if (binding === undefined || binding.handle === null)
+    throw new Error(`The trigger ${name} has no play on the element`);
+  return binding.handle;
+}
+
 /** The instants of a case: the shares of a duration, in milliseconds of the animation's own time. */
 const instantsOf = (duration: number): number[] =>
   SHARES.map((share) => share * duration);
 
 /**
- * The duration of the one animation of `property` on the element, read from its effect. It only chooses where a case reads: the
- * values it reads are the oracle's.
+ * The one animation of `property` on the element lasts `duration` ms: the literal, times the scale of the case. The literal is rounded
+ * (a state's settle time to 0.001 ms), so the check allows 0.005 ms.
  */
-function durationOf(el: Element, property: string): number {
-  const found = el.getAnimations().filter((animation) => {
-    const effect = animation.effect as KeyframeEffect | null;
-    return (effect?.getKeyframes() ?? []).some(
-      (frame) => frame[property] !== undefined,
-    );
-  });
-  if (found.length !== 1)
-    throw new Error(
-      `Expected one animation of ${property}, found ${found.length}`,
-    );
-  return Number(found[0].effect?.getComputedTiming().duration);
+function expectDuration(el: Element, property: string, duration: number): void {
+  expect(
+    Number(animationOf(el, property).effect?.getComputedTiming().duration),
+  ).toBeCloseTo(duration, 2);
 }
 
-/** The tolerance of a case: NO_JUMP's for its unit, plus the easing's own error as a share of the span. */
+/**
+ * The tolerance of a case: the easing error of its spring over the span it moves, and the read margin. NO_JUMP's reference is not
+ * added: it bounds the frames of a twin, and on an analytic oracle it would hide the overshoot of the spring itself (0.0038 on the
+ * 0.04 of a hover). A linear curve has no easing error: its case passes 0 as the easing error.
+ */
 function toleranceOf(
-  unit: 'px' | 'scale',
   span: { from: number; to: number },
+  easingError = SPRING_EASING_TOLERANCE,
 ): number {
-  const base = unit === 'px' ? NO_JUMP.referencePx : NO_JUMP.referenceScale;
-  return base + SPRING_EASING_TOLERANCE * Math.abs(span.to - span.from);
+  return easingError * Math.abs(span.to - span.from) + READ_MARGIN;
 }
 
 /** The x and the y of a computed translate: `none`, and a missing component, are 0. */
@@ -105,7 +140,7 @@ function axesOf(computed: string): { x: number; y: number } {
   return { x: Number.parseFloat(x), y: Number.parseFloat(y) };
 }
 
-/** The scale of a computed value: `none` is the identity, 1. */
+/** The y of a computed translate (see axesOf). */
 const yOf = (computed: string): number => axesOf(computed).y;
 
 /** The scale of a computed value: `none` is the identity, 1. */
@@ -142,12 +177,13 @@ describe('the timing of every trigger, against the oracle (spec §7.2, O1 to O7)
       await userEvent.hover(el);
       expect(await until(() => el.getAnimations().length > 0)).toBe(true);
       const span = { from: 1, to: HOVER_SCALE };
+      expectDuration(el, 'scale', FAST_TRAVEL_MS * scale);
       expectFollows(
         el,
         'scale',
         springOracle(FAST_SPATIAL, span, scale),
-        instantsOf(durationOf(el, 'scale')),
-        toleranceOf('scale', span),
+        instantsOf(FAST_TRAVEL_MS * scale),
+        toleranceOf(span),
       );
     });
   }
@@ -160,12 +196,13 @@ describe('the timing of every trigger, against the oracle (spec §7.2, O1 to O7)
     const pressing = userEvent.click(el, { delay: 1200 }).then(() => undefined);
     expect(await until(() => el.getAnimations().length > 0)).toBe(true);
     const span = { from: 1, to: 0.96 };
+    expectDuration(el, 'scale', FAST_TRAVEL_MS);
     expectFollows(
       el,
       'scale',
       springOracle(FAST_SPATIAL, span),
-      instantsOf(durationOf(el, 'scale')),
-      toleranceOf('scale', span),
+      instantsOf(FAST_TRAVEL_MS),
+      toleranceOf(span),
     );
     await pressing;
   });
@@ -175,66 +212,77 @@ describe('the timing of every trigger, against the oracle (spec §7.2, O1 to O7)
     attached(attach(el, { presence: rise }));
     expect(await until(() => el.getAnimations().length >= 2)).toBe(true);
     const ySpan = { from: 24, to: 0 };
+    expectDuration(el, 'translate', DEFAULT_SPATIAL_MS);
     expectFollows(
       el,
       'translate',
       springOracle(DEFAULT_SPATIAL, ySpan),
-      instantsOf(durationOf(el, 'translate')),
-      toleranceOf('px', ySpan),
+      instantsOf(DEFAULT_SPATIAL_MS),
+      toleranceOf(ySpan),
       yOf,
     );
     const opacitySpan = { from: 0, to: 1 };
+    expectDuration(el, 'opacity', DEFAULT_EFFECTS_MS);
     expectFollows(
       el,
       'opacity',
       springOracle(DEFAULT_EFFECTS, opacitySpan),
-      instantsOf(durationOf(el, 'opacity')),
-      toleranceOf('scale', opacitySpan),
+      instantsOf(DEFAULT_EFFECTS_MS),
+      toleranceOf(opacitySpan),
     );
   });
 
   it('O4: the exit of presence rise, backwards: both properties follow spring.default.effects', async () => {
     const el = element();
     const att = attached(attach(el, { presence: rise }));
-    await getBinding(el, 'presence')?.handle?.finished;
+    // The exit starts from rest, so the entry is over first.
+    expect(await playing(el, 'presence')).toBe(true);
+    await handleOf(el, 'presence').finished;
     // The exit is not awaited: it is paused at each instant of the case, and the detach after the test ends it.
     void att.setPresent(false);
     expect(await until(() => el.getAnimations().length > 0)).toBe(true);
     const ySpan = { from: 0, to: 24 };
+    expectDuration(el, 'translate', DEFAULT_EFFECTS_MS);
     expectFollows(
       el,
       'translate',
       springOracle(DEFAULT_EFFECTS, ySpan),
-      instantsOf(durationOf(el, 'translate')),
-      toleranceOf('px', ySpan),
+      instantsOf(DEFAULT_EFFECTS_MS),
+      toleranceOf(ySpan),
       yOf,
     );
     const opacitySpan = { from: 1, to: 0 };
+    expectDuration(el, 'opacity', DEFAULT_EFFECTS_MS);
     expectFollows(
       el,
       'opacity',
       springOracle(DEFAULT_EFFECTS, opacitySpan),
-      instantsOf(durationOf(el, 'opacity')),
-      toleranceOf('scale', opacitySpan),
+      instantsOf(DEFAULT_EFFECTS_MS),
+      toleranceOf(opacitySpan),
     );
   });
 
-  it('O5: a scroll on parallax, sought: y is linear in the progress, 48, 0 and -48 at 0, 50 and 100 %', async () => {
+  it('O5: a scroll on parallax, sought: y is linear in the progress, 48 to -48 px, at 0, 25, 50, 75 and 100 %', async () => {
     const el = element();
     attached(attach(el, { scroll: { motion: parallax, range: 'cover' } }));
     expect(await until(() => driversModule() !== undefined)).toBe(true);
     expect(await until(() => el.getAnimations().length > 0)).toBe(true);
-    // The timeline is the progress: the case seeks the animation to its own 0, 50 and 100 %. A progress has no duration, so it is
-    // sought as a percentage, not in milliseconds as expectFollows does.
+    // The drift is the one animation of the element: the progress seeks it.
+    expect(el.getAnimations()).toHaveLength(1);
     const [animation] = el.getAnimations();
     animation.pause();
     const span = { from: 48, to: -48 };
     const linear = curveOracle({ duration: 1000, points: [0, 0, 1, 1] }, span);
-    for (const share of [0, 0.5, 1]) {
-      animation.currentTime = CSS.percent(share * 100);
+    const tolerance = toleranceOf(span, 0);
+    // The progress seeks the animation to its own 0, 25, 50, 75 and 100 %: as a percentage of the native timeline, or in the 1 s of the
+    // driver where there is none. A progress has no duration, so it is not sought in the milliseconds of expectFollows.
+    for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+      animation.currentTime = HAS_SCROLL_TIMELINE
+        ? CSS.percent(share * 100)
+        : share * 1000;
       expect(
         Math.abs(yOf(getComputedStyle(el).translate) - linear(share * 1000)),
-      ).toBeLessThanOrEqual(toleranceOf('px', span));
+      ).toBeLessThanOrEqual(tolerance);
     }
   });
 
@@ -246,16 +294,17 @@ describe('the timing of every trigger, against the oracle (spec §7.2, O1 to O7)
     const span = { from: 1, to: 0.5 };
     const oracle = springOracle(DEFAULT_SPATIAL, span, 2);
     // The delay is multiplied by the scale: 100 ms at a scale of 2 is 200 ms of the animation's own time.
-    const delay = 200;
+    const delay = 100 * 2;
     const shifted = (ms: number) =>
       ms < delay ? span.from : oracle(ms - delay);
-    const duration = durationOf(el, 'scale');
+    const duration = DEFAULT_SPATIAL_MS * 2;
+    expectDuration(el, 'scale', duration);
     expectFollows(
       el,
       'scale',
       shifted,
       [0, 100, 199, ...instantsOf(duration).map((ms) => ms + delay)],
-      toleranceOf('scale', span),
+      toleranceOf(span),
       scaleOf,
     );
   });
