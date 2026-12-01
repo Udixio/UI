@@ -123,3 +123,127 @@ test('the CLI writes check.json and prints a count per rule', async (t) => {
   assert.match(stdout, /^arbitrary-radius: 1$/m);
   assert.match(stdout, /^literal-color: 0$/m);
 });
+
+test('UI prose and a bare motion word outside a class list are not motion classes', async (t) => {
+  const root = await runWith(t, {
+    'App.tsx': [
+      'export const Copy = (',
+      '  <Field label="duration" hint="Ease of use" title="Smooth transition" />',
+      ');',
+      'export const Tag = <div className="animate" />;',
+      '',
+    ].join('\n'),
+  });
+  assert.deepEqual(await checkRun(root), []);
+});
+
+test('a bare transition is a motion class inside a class list', async (t) => {
+  const root = await runWith(t, {
+    'App.tsx': [
+      'export const A = <div className="transition text-primary" />;',
+      'export const B = <div className={cn("text-primary", "transition")} />;',
+      '',
+    ].join('\n'),
+  });
+  assert.deepEqual(
+    (await checkRun(root)).map((f) => [f.rule, f.line]),
+    [
+      ['raw-transition', 1],
+      ['raw-transition', 2],
+    ],
+  );
+});
+
+test('a hash in an href or an HTML entity is not a colour', async (t) => {
+  const root = await runWith(t, {
+    'App.tsx': [
+      'export const Top = <a href="#add">Top</a>;',
+      'export const Mark = <p>&#169; 2026</p>;',
+      '',
+    ].join('\n'),
+  });
+  assert.deepEqual(await checkRun(root), []);
+});
+
+test('CSS transition and animation longhands are raw transitions', async (t) => {
+  const root = await runWith(t, {
+    'index.css': [
+      '.card {',
+      '  transition-duration: 200ms;',
+      '  animation-name: spin;',
+      '}',
+      '',
+    ].join('\n'),
+  });
+  assert.deepEqual(
+    (await checkRun(root)).map((f) => [f.rule, f.line]),
+    [
+      ['raw-transition', 2],
+      ['raw-transition', 3],
+    ],
+  );
+});
+
+test('a text button is found past a multi-line tag with an arrow handler', async (t) => {
+  const root = await runWith(t, {
+    'App.tsx': [
+      'import { Button } from "@udixio/ui-react";',
+      '',
+      'export function Actions({ close }) {',
+      '  return (',
+      '    <div>',
+      '      <Button',
+      '        label="Confirm"',
+      '        variant="filled"',
+      '      />',
+      '      <Button',
+      '        label="Cancel"',
+      '        onClick={() =>',
+      '          close()',
+      '        }',
+      '        variant="text"',
+      '      />',
+      '    </div>',
+      '  );',
+      '}',
+      '',
+    ].join('\n'),
+  });
+  assert.deepEqual(
+    (await checkRun(root)).map((f) => [f.rule, f.line]),
+    [['text-button-as-secondary', 10]],
+  );
+});
+
+test('a Button without a variant counts as filled', async (t) => {
+  const root = await runWith(t, {
+    'App.tsx': [
+      'export const Pair = (',
+      '  <div>',
+      '    <Button label="Save" />',
+      '    <Button label="Cancel" variant="text" />',
+      '  </div>',
+      ');',
+      '',
+    ].join('\n'),
+  });
+  assert.deepEqual(
+    (await checkRun(root)).map((f) => [f.rule, f.line]),
+    [['text-button-as-secondary', 4]],
+  );
+});
+
+test('a Button whose variant is an expression is not judged', async (t) => {
+  const root = await runWith(t, {
+    'App.tsx': [
+      'export const Pair = (',
+      '  <div>',
+      '    <Button label="Save" variant={variant} />',
+      '    <Button label="Cancel" variant="text" />',
+      '  </div>',
+      ');',
+      '',
+    ].join('\n'),
+  });
+  assert.deepEqual(await checkRun(root), []);
+});

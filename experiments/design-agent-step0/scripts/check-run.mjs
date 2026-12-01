@@ -39,16 +39,20 @@ const FOREIGN_PREFIXES = [
 ];
 
 const COLOR_LITERAL =
-  /(?<![\w-])(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})(?![\w-])|(?:rgba?|hsla?|oklch)\()/gi;
+  /(?<![\w-])(?<!&)(?<!(?:href|src|id|name|to|key|aria-[\w-]+)\s*=\s*["'])(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})(?![\w-])|(?:rgba?|hsla?|oklch)\()/gi;
 const ARBITRARY_COLOR =
   /(?<!\w)(?:bg|text|border|fill|stroke|ring|outline|from|via|to)-\[(?:#|rgb|hsl|oklch|color:)/g;
 const ARBITRARY_RADIUS = /(?<!\w)rounded(?:-[a-z]+)?-\[/g;
 const ARBITRARY_SHADOW = /(?<!\w)shadow-\[/g;
-const CSS_MOTION = /(?<![\w-])(?:transition|animation)\s*:|@keyframes\b/g;
-// Tailwind classes inside a quoted string: transition, animate-*, duration-*, ease-*.
-const MOTION_CLASS =
-  /(?<![\w/.-])(?:transition|animate|duration|ease)(?:-[\w[\].%/-]+)?(?![\w-])/g;
-const QUOTED = /(["'`])([^"'`\n]*)\1/g;
+const CSS_MOTION =
+  /(?<![\w-])(?:transition|animation)(?:-[a-z-]+)?\s*:|@keyframes\b/g;
+// A whitespace-delimited class token: transition with or without a suffix, and animate-,
+// duration- and ease- only with a suffix. A bare transition counts only inside a class list.
+const MOTION_TOKEN = /^(?:transition-\S+|(?:animate|duration|ease)-\S+)$/;
+// Quoted strings on one line. The backtick is written \x60 so no template literal is needed.
+const QUOTED = /(["'\x60])([^"'\x60\n]*)\1/g;
+const CLASS_ATTRIBUTE = /(?<![\w-])(?:className|class)=(?=["'\x60{])/g;
+const CLASS_CALL = /(?<![\w$.])(?:cn|clsx|cva)\(/g;
 const VISUAL_STYLE_KEY =
   /(?<![\w$-])['"]?(?:color|background[\w-]*|border[\w-]*(?:color|radius)|box-?shadow|font-?family)['"]?\s*:/gi;
 const NUMERIC_TIMING = /(?<![\w$])(?:timing|duration)\s*:\s*\d/g;
@@ -64,14 +68,15 @@ function matchLines(text, pattern) {
   return [...text.matchAll(pattern)].map((match) => lineOf(text, match.index));
 }
 
-// The text between the braces opened at index open, or null when they never close.
-// Braces inside string literals are counted too, so a string holding a brace can end a block early.
-function balancedBody(text, open) {
+// The range between the brackets opened at index open: start is the index after the opening
+// bracket, end the index of the closing one. Null when they never close. Brackets inside string
+// literals are counted too, so a string holding one can end a block early.
+function balancedRange(text, open, openChar = '{', closeChar = '}') {
   let depth = 0;
   for (let i = open; i < text.length; i++) {
-    if (text[i] === '{') depth++;
-    else if (text[i] === '}' && --depth === 0)
-      return { start: open + 1, body: text.slice(open + 1, i) };
+    if (text[i] === openChar) depth++;
+    else if (text[i] === closeChar && --depth === 0)
+      return { start: open + 1, end: i };
   }
   return null;
 }
@@ -79,22 +84,59 @@ function balancedBody(text, open) {
 // Lines where the pattern matches inside the {...} of a JSX attribute such as style={{...}}.
 function attributeMatches(text, attribute, pattern) {
   const lines = [];
-  const opening = new RegExp(`(?<![\\w$-])${attribute}=\\{`, 'g');
+  const opening = new RegExp('(?<![\\w$-])' + attribute + '=\\{', 'g');
   for (const open of text.matchAll(opening)) {
-    const braces = balancedBody(text, open.index + open[0].length - 1);
+    const braces = balancedRange(text, open.index + open[0].length - 1);
     if (!braces) continue;
-    for (const hit of braces.body.matchAll(pattern))
+    const body = text.slice(braces.start, braces.end);
+    for (const hit of body.matchAll(pattern))
       lines.push(lineOf(text, braces.start + hit.index));
   }
   return lines;
 }
 
+// Character ranges that hold class names: the value of a className or class attribute, and the
+// arguments of a cn(), clsx() or cva() call.
+function classListRanges(text) {
+  const ranges = [];
+  for (const attribute of text.matchAll(CLASS_ATTRIBUTE)) {
+    const value = attribute.index + attribute[0].length;
+    if (text[value] === '{') {
+      const braces = balancedRange(text, value);
+      if (braces) ranges.push([braces.start, braces.end]);
+    } else {
+      const close = text.indexOf(text[value], value + 1);
+      if (close !== -1) ranges.push([value + 1, close]);
+    }
+  }
+  for (const call of text.matchAll(CLASS_CALL)) {
+    const parens = balancedRange(
+      text,
+      call.index + call[0].length - 1,
+      '(',
+      ')',
+    );
+    if (parens) ranges.push([parens.start, parens.end]);
+  }
+  return ranges;
+}
+
+// Motion classes in quoted strings: a token that matches MOTION_TOKEN, and a bare transition
+// only when the string is a class list.
 function motionClassLines(text) {
+  const classLists = classListRanges(text);
   const lines = [];
   for (const quoted of text.matchAll(QUOTED)) {
     const start = quoted.index + 1;
-    for (const token of quoted[2].matchAll(MOTION_CLASS))
-      lines.push(lineOf(text, start + token.index));
+    const inClassList = classLists.some(
+      ([from, to]) => start >= from && start < to,
+    );
+    for (const token of quoted[2].matchAll(/\S+/g)) {
+      const isMotion =
+        MOTION_TOKEN.test(token[0]) ||
+        (inClassList && token[0] === 'transition');
+      if (isMotion) lines.push(lineOf(text, start + token.index));
+    }
   }
   return lines;
 }
@@ -124,19 +166,37 @@ function parentLine(lines, index) {
   return -1;
 }
 
-// The variant of the Button opened at index: its literal value, 'filled' when none is
-// given (the default), or undefined when the variant is an expression this check cannot read.
-function buttonVariant(lines, index) {
-  let tag = '';
-  for (let j = index; j < lines.length; j++) {
-    tag += `${lines[j]}\n`;
-    if (/>\s*$/.test(lines[j])) break;
+// The opening tag that starts at index start, up to the '>' that closes it. A '>' closes the tag
+// only outside braces and quotes, and not when it is the '>' of an arrow function.
+function openingTag(text, start) {
+  let depth = 0;
+  let quote = null;
+  for (let i = start; i < text.length; i++) {
+    const char = text[i];
+    if (quote) {
+      if (char === quote) quote = null;
+    } else if (char === '"' || char === "'" || char === '\x60') {
+      quote = char;
+    } else if (char === '{') {
+      depth++;
+    } else if (char === '}') {
+      depth--;
+    } else if (char === '>' && depth === 0 && text[i - 1] !== '=') {
+      return text.slice(start, i + 1);
+    }
   }
+  return text.slice(start);
+}
+
+// The variant of the Button whose tag starts at index start: its literal value, 'filled' when none
+// is given (the default), or undefined when the variant is an expression this check cannot read.
+function buttonVariant(text, start) {
+  const tag = openingTag(text, start);
   const literal = tag.match(
-    /\bvariant\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*"([^"]*)"\s*\}|\{\s*'([^']*)'\s*\})/,
+    /(?<![\w-])variant\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*"([^"]*)"\s*\}|\{\s*'([^']*)'\s*\})/,
   );
   if (literal) return literal[1] ?? literal[2] ?? literal[3] ?? literal[4];
-  if (/\bvariant\s*=/.test(tag)) return undefined;
+  if (/(?<![\w-])variant\s*=/.test(tag)) return undefined;
   return 'filled';
 }
 
@@ -145,14 +205,14 @@ function buttonVariant(lines, index) {
 function textButtonLines(text) {
   const lines = text.split('\n');
   const siblings = new Map();
-  lines.forEach((line, index) => {
-    if (!/<Button\b/.test(line)) return;
-    const variant = buttonVariant(lines, index);
-    if (variant === undefined) return;
+  for (const opening of text.matchAll(/<Button\b/g)) {
+    const variant = buttonVariant(text, opening.index);
+    if (variant === undefined) continue;
+    const index = lineOf(text, opening.index) - 1;
     const parent = parentLine(lines, index);
     if (!siblings.has(parent)) siblings.set(parent, []);
     siblings.get(parent).push({ line: index + 1, variant });
-  });
+  }
   const flagged = [];
   for (const group of siblings.values()) {
     if (!group.some((button) => button.variant === 'filled')) continue;
