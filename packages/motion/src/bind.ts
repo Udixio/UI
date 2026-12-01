@@ -36,6 +36,7 @@ import {
 } from './presence-state.js';
 import { claimLegacy } from './legacy-claims.js';
 import { reportTaken } from './ignored-report.js';
+import { reportLoadFailure } from './load-report.js';
 import { takenKinds } from './kind-bindings.js';
 import { playedSpec } from './named-motion.js';
 import { NAME_PATTERN } from './manifest.js';
@@ -348,15 +349,18 @@ export function motion(
     throw new TypeError(LAYOUT_ON_SVG);
   held?.destroy();
   // A split definition needs the text module: it loads now, and a failure leaves the element to animate whole.
-  if (spec.split !== undefined) void loadText().catch(() => undefined);
+  if (spec.split !== undefined)
+    void loadText().catch((error: unknown) => {
+      if (development) reportLoadFailure('text', error);
+    });
   const binding =
     spec.verb === 'layout'
-      ? createLayoutBinding(target, spec, options)
+      ? createLayoutBinding(target, spec, options, development)
       : spec.verb === 'reveal'
-        ? createRevealBinding(target, spec, options, name)
+        ? createRevealBinding(target, spec, options, name, development)
         : spec.verb === 'scrub' || spec.verb === 'loop'
-          ? createContinuousBinding(target, spec, options)
-          : createBinding(host, target, spec, options, name);
+          ? createContinuousBinding(target, spec, options, development)
+          : createBinding(host, target, spec, options, name, development);
   register(target, binding);
   if (target !== host) bindings.set(host, bindings.get(target)!);
   if (name !== undefined) names.set(binding, name);
@@ -669,6 +673,7 @@ function createLayoutBinding(
   target: MotionElement,
   spec: Readonly<LegacySpec>,
   options: BindOptions,
+  loadReports: boolean,
 ): MotionBinding {
   if (!isHtmlElement(target)) throw new TypeError(LAYOUT_ON_SVG);
   const shared = options.shared ?? spec.shared;
@@ -695,7 +700,9 @@ function createLayoutBinding(
         if (!destroyed)
           tracking = layoutEngine()?.trackLayout(target, spec, trackOptions);
       },
-      () => {},
+      (error: unknown) => {
+        if (loadReports) reportLoadFailure('layout', error);
+      },
     );
   }
   // Under reduced motion, a move in flight stops where the layout puts the element.
@@ -755,13 +762,16 @@ function playEntry(
   target: MotionElement,
   spec: Readonly<KeyframedSpec>,
   options: Parameters<typeof playMotion>[2],
+  loadReports: boolean,
 ): MotionHandle {
   if (textModule()) return playLoaded(target, spec, options);
   const pending = deferredHandle();
   paintFrame(target, spec.keyframes[0], kindOf(spec.verb));
   // A failed load leaves the module unloaded, so the entry plays the element whole.
   void loadText()
-    .catch(() => undefined)
+    .catch((error: unknown) => {
+      if (loadReports) reportLoadFailure('text', error);
+    })
     .then(() => {
       if (!pending.cancelled)
         pending.resolve(playLoaded(target, spec, options));
@@ -879,7 +889,8 @@ function createRevealBinding(
   target: MotionElement,
   spec: Readonly<Extract<LegacySpec, { verb: 'reveal' }>>,
   options: BindOptions,
-  name?: string,
+  name: string | undefined,
+  loadReports: boolean,
 ): MotionBinding {
   const development = options.development ?? false;
   const runtime = getMotionRuntime();
@@ -943,12 +954,12 @@ function createRevealBinding(
       });
     const playing =
       active.split !== undefined
-        ? playEntry(target, active, {
-            direction: 'forward',
-            carry: false,
-            runtime,
-            development,
-          })
+        ? playEntry(
+            target,
+            active,
+            { direction: 'forward', carry: false, runtime, development },
+            loadReports,
+          )
         : active.stagger === undefined
           ? play(0)
           : staggered(
@@ -1052,6 +1063,7 @@ function createContinuousBinding(
   target: MotionElement,
   spec: Readonly<Extract<LegacySpec, { verb: 'scrub' | 'loop' }>>,
   options: BindOptions,
+  loadReports: boolean,
 ): MotionBinding {
   let inner: MotionBinding | undefined;
   let requested: 'play' | 'pause' | undefined;
@@ -1074,7 +1086,9 @@ function createContinuousBinding(
         const api = continuousModule();
         if (api && !destroyed) bindWith(api);
       },
-      () => {},
+      (error: unknown) => {
+        if (loadReports) reportLoadFailure('continuous', error);
+      },
     );
   }
 
@@ -1128,7 +1142,8 @@ function createBinding(
   target: MotionElement,
   spec: Readonly<KeyframedSpec>,
   options: BindOptions,
-  name?: string,
+  name: string | undefined,
+  loadReports: boolean,
 ): MotionBinding {
   const development = options.development ?? false;
   const runtime = getMotionRuntime();
@@ -1209,7 +1224,7 @@ function createBinding(
     if (active.split !== undefined) {
       const options = { direction, carry, runtime, development };
       return phase === 'enter'
-        ? playEntry(target, active, options)
+        ? playEntry(target, active, options, loadReports)
         : playLoaded(target, active, options);
     }
     if (active.stagger === undefined)
