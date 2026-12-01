@@ -6,37 +6,37 @@ describe('reportIgnored', () => {
     vi.restoreAllMocks();
   });
 
-  it('reports a message once on the same element', () => {
+  it('reports one reason once on the same element, whatever its messages', () => {
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
     const target = {} as Element;
-    reportIgnored(target, '"a" ignored: first reason.');
-    reportIgnored(target, '"a" ignored: first reason.');
+    reportIgnored(target, 'second-name-of-kind', '"a" ignored: first name.');
+    reportIgnored(target, 'second-name-of-kind', '"b" ignored: second name.');
     expect(error.mock.calls).toEqual([
-      ['[@udixio/motion] "a" ignored: first reason.'],
+      ['[@udixio/motion] "a" ignored: first name.'],
     ]);
   });
 
-  it('reports a different message on the same element', () => {
+  it('reports two reasons on the same element', () => {
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
     const target = {} as Element;
-    reportIgnored(target, 'first reason.');
-    reportIgnored(target, 'second reason.');
+    reportIgnored(target, 'second-name-of-kind', 'first reason.');
+    reportIgnored(target, 'no-box', 'second reason.');
     expect(error.mock.calls).toEqual([
       ['[@udixio/motion] first reason.'],
       ['[@udixio/motion] second reason.'],
     ]);
   });
 
-  it('reports the same message on another element', () => {
+  it('reports the same reason on another element', () => {
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    reportIgnored({} as Element, 'same reason.');
-    reportIgnored({} as Element, 'same reason.');
+    reportIgnored({} as Element, 'reserved-kind', 'same reason.');
+    reportIgnored({} as Element, 'reserved-kind', 'same reason.');
     expect(error).toHaveBeenCalledTimes(2);
   });
 });

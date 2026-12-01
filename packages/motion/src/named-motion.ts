@@ -1,4 +1,5 @@
 import { isVerbless, kindOf, resolveMotion, type LegacySpec } from './define-motion.js';
+import { reportIgnored } from './ignored-report.js';
 
 /** The values each element was warned about, so that a bad `--udx-motion` is reported once per element and value. */
 const warned = new WeakMap<Element, Set<string>>();
@@ -21,13 +22,22 @@ function warn(target: Element, value: string, reason: string): void {
  * The definition a trigger of `bound` plays on `target`. `--udx-motion` may name a defined motion of the same kind as `bound`
  * (in Tailwind, `md:[--udx-motion:rise]`): that motion replaces the bound one for this play, and the binding's own triggers
  * stay the same. `none` names no motion and is left to the play, which turns the motion off. Another kind, or a name that is
- * not defined, is ignored, and reported once per element and value in development.
+ * not defined, is ignored: in development, a name of another kind is reported once per element and reason, and a name that is not
+ * defined once per element and value.
  */
 export function playedSpec<S extends Readonly<LegacySpec>>(target: Element, bound: S, development: boolean): S {
   const value = (target.ownerDocument.defaultView ?? window).getComputedStyle(target).getPropertyValue('--udx-motion').trim();
   if (value === '' || value === 'none') return bound;
   const ref = resolveMotion(value);
   if (ref && !isVerbless(ref.spec) && sameFamily(ref.spec, bound)) return ref.spec as S;
-  if (development) warn(target, value, ref ? 'names a motion of another kind' : 'names no defined motion');
+  if (development) {
+    if (ref)
+      reportIgnored(
+        target,
+        'name-under-other-kind-key',
+        `--udx-motion "${value}" names a motion of another kind: the motion of the element is played instead.`,
+      );
+    else warn(target, value, 'names no defined motion');
+  }
   return bound;
 }
