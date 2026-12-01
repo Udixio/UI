@@ -153,3 +153,15 @@ Notes from the review (2026-12-01), with no reversed row:
 - The two rows above, each with its question for the designer (section 7).
 - The discrepancies of section 6, for the spec's owner to correct or confirm.
 - Nothing is merged or pushed by this report. The verdict is the maintainer's (plan Task 10/54, Step 7).
+
+## Group B checks (2026-12-01)
+
+Run serially by the orchestrator on `feat/anime` at d6fe9020, then the pair-handle fix (c48d903d) re-run in three engines.
+
+- Builds: motion (production and development), core, ui-react, ui-svelte, ui-angular: green. `tsc` spec: 0 errors. Unit: 928/928.
+- Browser, one file at a time, Chromium, Firefox and WebKit: motion-complete 34, claims 100 (Firefox 98 + 2 skipped, as before), timing-oracle 8, triggers/presence 34, triggers/states 37, triggers/states-interruption, sequence, player, svg, attach, attach-play, keyframes, engine-facts, coexistence, animate 24, state-tween 21: all green.
+- `motion-api.mjs --check`: green.
+- The size tooling broke on a chunk imported with `../` from a subfolder of `dist/` (`svg-fields` became shared); fixed at its cause in `dist-closure.mjs` (9ec732e8), with a test.
+- Weight (an alert, never a limit). Entries that moved since gate 1/2: core 26 777 → 28 852, engine 16 568 → 18 277, core-new 26 835 → 29 989, states 3 496 → 2 889, layout 14 392 → 15 110, sequence 13 907 → 15 001, text 11 987 → 13 006, svg 19 877 → 20 766, animate 10 036 → 11 049, presets 2 524 → 2 919, value, gesture, continuous and scope by less than 300 B. Page weight after the first animation: React presence and hover 43 936 → 47 209 B, plain attach and states 35 595 → 38 685 B. The growth is the motion group B adds: free spring sampling, `timingBy`, iterations and alternate, the end frame, draw and along with the shape, the first pass apart (ruling 14).
+- Rulings added during group B: 12 (bounds of a free spring), 13 (backwards delay, whole iterations, end frame as written, `timingBy` ties), 14 (the first pass apart; approved by the maintainer), 15 (a shape with no dash is drawn whole).
+- Open for the look pass of gate 2/2: the draw on the doc site in light and dark; ruling 15's limit (an author's `stroke-dashoffset` on a shape with no dash); whether a dashed shape shows the half-way dash jump.
