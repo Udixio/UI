@@ -476,7 +476,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
   errors, each with its path and code: `/timingBy/<key>: unknown-key`; `/keyframes/<i>/easing: spring-timing`;
   `/iterations: needs-loop` for `Infinity`, and the existing code for a number that is not finite and above 0;
   `/timing` and `/timingBy/<key>` for invalid `SpringParams` (`stiffness` finite and above 0, `dampingRatio` above 0 and at
-  most 1). The canonical copy sorts and freezes the new keys.
+  most 1; the fix round of Task 12/54 narrows them to the one predicate of `spring.ts`, ruling 12). The canonical copy sorts and freezes the new keys.
 
 - [ ] **Step 1: Write the failing tests** (U1, T1). `define-motion.spec.ts`: one test per accepted key and one per error
       above, each asserting path and code; `scale and scaleX in timingBy both validate when a keyframe writes scaleX`;
@@ -527,6 +527,85 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 - [ ] **Step 3: Implement**; `node scripts/generate-springs.mjs --check` stays green: `springData` and the generated CSS
       must not move, and the generated module gains the one export.
 - [ ] **Step 4: Run**: PASS; `tsc`. **Commit** `feat(motion): a free spring is a linear() easing sampled within a tolerance`.
+
+#### Fix round of Task 12/54: the bounds of a free spring (spec §3.2; ruling 12) — after 12/54, before 14/54
+
+Implementer: Haiku, effort `max`. Review: Sonnet. Asked by the review of Task 12/54, which measured an easing of 39 530
+stops and an end 0.85 of the travel away from the spring. The decisions are the designer's (spec §3.2 and §12, ruling 12):
+the implementer sets no bound of its own, and a figure below that a test contradicts goes back to the designer.
+
+**Files:**
+
+- Modify: `packages/motion/src/spring.ts`, `src/spring.spec.ts`, `src/spring-easing.ts`, `src/spring-easing.spec.ts`,
+  `src/define-motion.ts`, `src/define-motion.spec.ts`, `src/state-tween.ts`, `src/state-tween.spec.ts`,
+  `src/timing-plan.ts` (`resolveWaapiTiming`'s key only) **[shared]**, `src/timing-plan.spec.ts`, `src/timing-routing.ts`,
+  `src/timing-routing.spec.ts`, `src/timing-integration.ts`, `src/timing-integration.spec.ts`, `src/css-timing.ts`,
+  `src/css-timing.spec.ts`
+- Create: none.
+
+**Interfaces:**
+
+- Produces (`spring.ts`): `export const MAX_SETTLE_TIME = 5` (today's private `maxSettleTime`, renamed and exported),
+  `export const MIN_DAMPING_RATIO = 0.2`, `export const MAX_STIFFNESS = 100_000`. `isValidSpringParams(params)` keeps its
+  signature and holds four conditions: both params are finite numbers; `0 < stiffness <= MAX_STIFFNESS`;
+  `MIN_DAMPING_RATIO <= dampingRatio <= 1`; the envelope of a unit travel released at rest is within `springSettleEpsilon`
+  (imported from `spring-data.generated.ts`) at `MAX_SETTLE_TIME`. The envelope is one private function that
+  `springSettleTime` reads too, so the predicate and the settle time cannot disagree. `springSettleTime` keeps its
+  signature, its results and its cut at `MAX_SETTLE_TIME`.
+- `springEasing` is unchanged in what it computes (the step, the count, the digits, the cache): the predicate is what
+  changed. Its `RangeError` states the ranges from the three constants.
+- `routeTiming` gains a third pair, `[timing: SpringParams, options: SpringOptions]`: it reads `support.linear` only and
+  goes through the `freeSpringRoute` of `routeTimingWithEvaluator`; invalid params give `refused`.
+- `cssTiming`: the duration of a free spring is `Number((seconds * 1000).toFixed(3))`, in `ms`.
+- No new export of an entry: the three constants are read by the package and its tests. If `size-limit` moves because
+  `spring.ts` now imports the generated module, the figure is reported, not acted on.
+
+- [ ] **Step 1: Write the failing tests.** Every literal below is measured (spec §3.2).
+  - `spring.spec.ts`: `a spring is valid inside the three bounds` (the six token params; `{ stiffness: 50, dampingRatio: 0.2 }`;
+    `{ 100000, 1 }`; `{ 4, 1 }`); `a damping under MIN_DAMPING_RATIO is refused` (`{ 800, 0.19 }`);
+    `a stiffness above MAX_STIFFNESS is refused` (`{ 100001, 1 }`); `a spring that has not settled at MAX_SETTLE_TIME is refused`
+    (`{ 47, 0.2 }`, `{ 3, 1 }`, `{ 10, 0.3 }`) `and one that has is accepted` (`{ 49, 0.2 }`, `{ 20, 1 }`);
+    `a missing or non-finite param is refused` (`{ stiffness: 800 }`, `NaN`, `Infinity`, a string);
+    `a valid spring's settle time is under MAX_SETTLE_TIME` (over a grid of valid params, `springSettleTime(p, 1, 0, springSettleEpsilon) < 5`).
+  - `spring-easing.spec.ts` (U3): `the easing is within the tolerance between its stops, the end included`: for the six token
+    params and `{ 50, 0.2 }`, `{ 100000, 0.2 }`, `{ 100000, 1 }`, `{ 4, 1 }`, `{ 800, 0.6 }`, the easing parsed from its string and
+    read at 24 instants per chord, and at its last 24 instants, is within `SPRING_EASING_TOLERANCE` of `springOffset` (the
+    existing test reads the stops only, where the gap is zero by construction);
+    `the settle epsilon is at most half the tolerance`; `the number of stops does not depend on the stiffness` (275 stops for
+    `{ 50, 0.2 }`, `{ 5000, 0.2 }` and `{ 100000, 0.2 }`); `no valid spring has more than 275 stops` (a grid of damping 0.2 to 1
+    and stiffness 50 to 100 000) `nor two stops at one position`; `the three bounds throw a RangeError that names them`.
+  - `define-motion.spec.ts`: `/timing: invalid_value` and `/timingBy/<key>: invalid_value` for a damping of 0.1, a stiffness
+    of 200 000 and `{ stiffness: 10, dampingRatio: 0.3 }`; `{ stiffness: 50, dampingRatio: 0.2 }` validates.
+  - `state-tween.spec.ts`: `an invalid free spring is declined` (a damping of 1.5, a stiffness of 0, `NaN`, a damping of
+    0.1: `springStateTween` returns `undefined`, `element.animate` is not called, nothing is thrown).
+  - `timing-plan.spec.ts`: `two free springs with the same params in another key order are one cached route` (identity of
+    the returned object); `a free spring and a curve never share a key`.
+  - `timing-routing.spec.ts`: `routeTiming routes a free spring to its linear() easing when linear is supported`,
+    `returns unknown or refused as support.linear says, and never reads support.fallback`, `refuses invalid params`;
+    `routeTimingWithEvaluator refuses a damping of 0.1 without calling the evaluator`.
+  - `timing-integration.spec.ts`: `a free spring with one param is unavailable (support-refused, source linear), as one with a stiffness of 0 is`:
+    no `TypeError`, the provider is not called. An accessor on a param still throws (data properties only).
+  - `css-timing.spec.ts`: `a free spring's duration has at most 3 decimals` (`{ 800, 0.6 }` gives `420.192ms`);
+    `a damping of 0.1 throws a RangeError`.
+- [ ] **Step 2: Run** `npx vitest run --project unit src/spring.spec.ts src/spring-easing.spec.ts src/define-motion.spec.ts src/state-tween.spec.ts src/timing-plan.spec.ts src/timing-routing.spec.ts src/timing-integration.spec.ts src/css-timing.spec.ts`: FAIL.
+- [ ] **Step 3: Implement**, in this order, each with its tests green before the next:
+  1. `spring.ts`: the three constants, the envelope, the predicate.
+  2. `spring-easing.ts`: the message of the `RangeError`; the TSDoc says what a valid spring is by naming the predicate.
+  3. `define-motion.ts`: `isSpringParamsInput` and the copy of the validity inside `springParamsIssues` go;
+     `isSpringParams` and `isValidSpringParams` of `spring.ts` are imported. The unknown-key check stays.
+  4. `state-tween.ts`: `springStateTween` declines a free spring that `isValidSpringParams` refuses, before it reads an end.
+  5. `timing-plan.ts`: the key of a free spring is `scheme|stiffness|dampingRatio`; a token and a curve keep theirs.
+  6. `timing-routing.ts`: the third pair of `routeTiming`.
+  7. `timing-integration.ts`: the two params are read with `own(rawTiming, key, true)`.
+  8. `css-timing.ts`: the rounding.
+- [ ] **Step 4: Run**: PASS; `tsc`: no new error; `node scripts/generate-springs.mjs --check`: green;
+      `grep -rn "above 0 and at most 1" packages/motion/src packages/motion/README.md`: every TSDoc and sentence that states
+      the old ranges names the new ones. M4 of spec §7.2 (`{ stiffness: 300, dampingRatio: 0.6 }`) is inside the bounds
+      and is not touched. **Commit** `fix(motion): a free spring is played inside bounds that settle it and bound its easing`.
+
+The docs that teach a free spring (Task 50/54, "A spring of your own", and its two sliders) state the ranges as the
+predicate does: a damping from 0.2 to 1, a stiffness of at most 100 000, and "a stiffness of 50 or more always settles
+in time"; the sliders stay inside them.
 
 ### Task 13/54: the reader: `easing`, `draw`, `along`, `trace`, and a `disappear` spec is unread (spec §3.3, §3.7) — group B, after 11/54, ∥ 12/54
 
@@ -1498,6 +1577,18 @@ The six questions this plan ended on are ruled in spec §12 and written into the
     the three that swallow it. It is a report, so it is development's (ruling 8), and it changes nothing an element does.
     An exit that plays whole while the text entry is still loading stays as it is and is not reported: a removal is never
     delayed for a load (Task 44/54, part 4/4).
+
+11. **What bounds a free spring that is played** (the review of Task 12/54: 39 530 stops for a damping of 0.001, and an end
+    0.85 of the travel away when the 5 s cut ends a spring that still moves). **It settles within 5 s, its damping is at
+    least 0.2 and its stiffness at most 100 000; anything else is refused** [Design] [Test]: by `defineMotion` in every
+    build (ruling 8), and at run time by having no route, never by a throw. A settled spring has about `55 / dampingRatio`
+    stops whatever its stiffness, so the floor on the damping is the cap on the count (275 stops, 5 KB); no floor on the
+    step, no cap on the count and no end treatment, which would each draw something other than the spring. Inside the
+    bounds the tolerance holds to the last stop with the step unchanged (0.001943 at most over 3 049 springs), since the
+    epsilon is at most half of it. With it: `springStateTween` declines an invalid spring, `define-motion.ts` imports the
+    predicates of `spring.ts`, the route cache keys a free spring by `scheme|stiffness|dampingRatio`, `routeTiming` routes
+    one, `startRoutedMotion` refuses `{ stiffness }` alone, `cssTiming` rounds to 3 decimals (the fix round of Task 12/54).
+    Ruling 11 of spec §12 (the ignored report) is applied outside this plan.
 
 For the maintainer: none new (rulings 8 to 10 apply his answer to question 3 and are told to him with the parts of Task 44/54). His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
 gate 1/2, the fixture and the eighteen components at gate 2/2.
