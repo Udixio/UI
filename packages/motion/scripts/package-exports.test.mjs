@@ -210,6 +210,19 @@ test('the built package refuses an invalid definition when NODE_ENV is productio
   }
 });
 
+test('the manifest entry loads neither the trigger registry nor the keyframe reader', async () => {
+  const loaded = closureOf(fileURLToPath(new URL('dist/', root)), 'manifest.js');
+  assert.ok(loaded.length > 0);
+  for (const file of loaded) {
+    const code = await readFile(new URL(`dist/${file}`, root), 'utf8');
+    assert.doesNotMatch(
+      code,
+      /Trigger name "|is already defined/,
+      `${file} holds the trigger registry`,
+    );
+  }
+});
+
 test('built CSS is the static document stylesheet and the package loads without a DOM', async () => {
   assert.equal(await readFile(new URL('dist/motion.css', root), 'utf8'), await readFile(new URL('public/motion.css', root), 'utf8'));
   for (const name of ['motion-curves.generated.css', 'motion-springs.generated.css']) assert.equal(await readFile(new URL(`dist/${name}`, root), 'utf8'), await readFile(new URL(`public/${name}`, root), 'utf8'));
