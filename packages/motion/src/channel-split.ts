@@ -1,0 +1,185 @@
+import { parseAxisBase, type AxisBase } from './axis-base.js';
+
+/** One axis of a split property: the x and the y of `translate`, the scaleX and the scaleY of `scale`. */
+export type AxisChannel = 'x' | 'y' | 'scaleX' | 'scaleY';
+
+/** A property that a split divides into its two axes: `translate` or `scale`. */
+export type SplitProperty = 'translate' | 'scale';
+
+/** A registered custom property that carries one axis of a split property. */
+export interface AxisProperty {
+  readonly name: `--udx-motion-axis-${string}`;
+  readonly property: SplitProperty;
+  readonly syntax: '<length-percentage>' | '<number>';
+  readonly initialValue: string;
+}
+
+/** The four custom properties that carry the axes of a split, by axis. None inherits. */
+export const AXIS_PROPERTIES: Readonly<Record<AxisChannel, AxisProperty>> = {
+  x: {
+    name: '--udx-motion-axis-x',
+    property: 'translate',
+    syntax: '<length-percentage>',
+    initialValue: '0px',
+  },
+  y: {
+    name: '--udx-motion-axis-y',
+    property: 'translate',
+    syntax: '<length-percentage>',
+    initialValue: '0px',
+  },
+  scaleX: {
+    name: '--udx-motion-axis-scale-x',
+    property: 'scale',
+    syntax: '<number>',
+    initialValue: '1',
+  },
+  scaleY: {
+    name: '--udx-motion-axis-scale-y',
+    property: 'scale',
+    syntax: '<number>',
+    initialValue: '1',
+  },
+};
+
+/** The two axes of each split property, in the order their values are written. */
+const AXES_OF: Readonly<
+  Record<SplitProperty, readonly [AxisChannel, AxisChannel]>
+> = {
+  translate: ['x', 'y'],
+  scale: ['scaleX', 'scaleY'],
+};
+
+/** The windows whose four axis properties are registered: each is asked once. */
+const registeredWindows = new WeakSet<object>();
+
+/** Whether an error is the one a window raises for a property it already has, as another copy of the package registered it. */
+const isAlreadyRegistered = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'name' in error &&
+  error.name === 'InvalidModificationError';
+
+/** Registers one axis property: true when the window has it, false when the window refuses it. */
+function registerOne(css: typeof CSS, axis: AxisProperty): boolean {
+  try {
+    css.registerProperty({
+      name: axis.name,
+      syntax: axis.syntax,
+      inherits: false,
+      initialValue: axis.initialValue,
+    });
+    return true;
+  } catch (error) {
+    return isAlreadyRegistered(error);
+  }
+}
+
+/**
+ * Registers the four axis properties in a window, once. Another copy of the package may have registered them already, which
+ * the window reports as an `InvalidModificationError`: that is not a failure.
+ * @param view - The window, or a stand-in for it with its `CSS` namespace.
+ * @returns False when the window has no `CSS.registerProperty` or refuses one of the properties, so that nothing splits in it.
+ */
+export function registerAxisProperties(
+  view: Window & typeof globalThis,
+): boolean {
+  if (registeredWindows.has(view)) return true;
+  const css = (view as Partial<typeof globalThis>).CSS;
+  if (typeof css?.registerProperty !== 'function') return false;
+  const registered = Object.values(AXIS_PROPERTIES).every((axis) =>
+    registerOne(css, axis),
+  );
+  if (registered) registeredWindows.add(view);
+  return registered;
+}
+
+/** The values of the two axes that one value of a split property names, read as CSS reads them. */
+function axesValuesOf(
+  property: SplitProperty,
+  value: string | number,
+): [string, string] {
+  if (property === 'translate') {
+    const { x, y } = parseAxisBase(
+      typeof value === 'number' ? `${value}px` : value,
+      'none',
+    );
+    return [x, y];
+  }
+  const { scaleX, scaleY } = parseAxisBase('none', String(value));
+  return [String(scaleX), String(scaleY)];
+}
+
+/**
+ * WAAPI keyframes that write a split property, rewritten to write its axis properties. The first value of a frame's
+ * `translate` (or `scale`) is the x (or scaleX) axis and the second the y (or scaleY) one, as CSS reads them: a translate
+ * with one value has a y of `0px`. A third value is not a channel, the bridge carries it. `null` keeps both axes at the
+ * underlying value. The other keys of a frame are kept, and a frame that does not name the property is copied as it is.
+ * Pure.
+ * @param keyframes - The keyframes of the property.
+ * @param property - The property that splits.
+ * @returns The keyframes that write the axis properties.
+ */
+export function axisKeyframes(
+  keyframes: readonly Keyframe[],
+  property: SplitProperty,
+): Keyframe[] {
+  const [first, second] = AXES_OF[property];
+  return keyframes.map((keyframe) => {
+    const { [property]: value, ...rest } = keyframe;
+    if (value === undefined) return { ...keyframe };
+    const axes: readonly [string | null, string | null] =
+      value === null ? [null, null] : axesValuesOf(property, value);
+    return {
+      ...rest,
+      [AXIS_PROPERTIES[first].name]: axes[0],
+      [AXIS_PROPERTIES[second].name]: axes[1],
+    };
+  });
+}
+
+/** The third value of a base, which the bridge carries: the `z` of a translate, the `scaleZ` of a scale. */
+const thirdValueOf = (
+  property: SplitProperty,
+  base: AxisBase,
+): string | undefined =>
+  property === 'translate' ? base.z : base.scaleZ?.toString();
+
+/**
+ * The keyframe of the bridge of a split property: its two axis properties read back through `var()`, with the third value of
+ * the base when it has one. The bridge is a hold that the registry makes again when an axis changes (spec §4.2). Pure.
+ * @param property - The property that splits.
+ * @param base - The axis base the split began from.
+ * @returns A keyframe that writes the property from its axes.
+ */
+export function bridgeKeyframe(
+  property: SplitProperty,
+  base: AxisBase,
+): Keyframe {
+  const [first, second] = AXES_OF[property];
+  const parts = [first, second].map(
+    (axis) => `var(${AXIS_PROPERTIES[axis].name})`,
+  );
+  const third = thirdValueOf(property, base);
+  if (third !== undefined) parts.push(third);
+  return { [property]: parts.join(' ') };
+}
+
+/** What is on top of a channel: its claim, and the timing group the claim has there. */
+export interface ChannelTop {
+  readonly claim: object;
+  readonly group: object;
+}
+
+/**
+ * Whether the two channels of a property need the split: both have a top, and the claims or the groups of the two differ. Pure.
+ * @param tops - The top of the x (or scaleX) channel, then the top of the y (or scaleY) one.
+ * @returns Whether the property splits.
+ */
+export function splitNeeded(
+  tops: readonly [ChannelTop | undefined, ChannelTop | undefined],
+): boolean {
+  const [first, second] = tops;
+  if (first === undefined || second === undefined) return false;
+  return first.claim !== second.claim || first.group !== second.group;
+}
