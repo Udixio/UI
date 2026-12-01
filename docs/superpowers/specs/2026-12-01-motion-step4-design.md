@@ -411,6 +411,11 @@ export function isValidSpringParams(params: SpringParams): boolean;
   `easing`.
 - **`trace`**: `defineMotion('trace', { keyframes: [{ draw: 0 }, { draw: 1 }] })`, beside the old `draw` preset, which
   goes at the end of step 5/8 (the model, §2.5).
+- **A shape with no dash is drawn whole** (ruling 15) [Design] [Test]. Its dash reads as its length, so that a draw from
+  rest, or one released half-way, starts and ends on a length and never on `none`: WAAPI interpolates `none` to a length
+  at half-way, which shows the whole stroke for half of the transition and then jumps. A play starts on the dash the element
+  shows, and `none` there is the length of the shape; a release that ends on what is under it ends the dash on the length,
+  its offset staying live. A dash the author gives is played as it is.
 
 ### 3.4 The scale in a cascade and a sequence
 
@@ -1468,3 +1473,19 @@ ends on the values read when it started, and by four smaller findings of the sam
       on it ends on what is under. `endsAwayFromRest` read that marker on the end frame, which is the first keyframe
       when the play comes back: `[{ opacity: 0.5, offset: 0 }, { opacity: 1 }]`, twice and alternating, was never
       reported. The test is: the end frame is the last keyframe of the list, and that one is at `offset: 0`.
+
+One more was asked by the review of Task 16/54, which measured a partial draw from rest on a shape with no dash: its dasharray
+flipped from `none` to a length at half-way, so the stroke showed whole for half of the transition and then jumped, and the
+return mirrored it.
+
+15. **A shape with no dash is a shape drawn whole: its dasharray reads as its length and its dashoffset as 0** [Design]
+    [Test] (§3.3).
+    - **The start and the live end.** A play starts on the dash the element shows before it: when that is `none`, the start
+      is the length of the shape, given as a keyframe of its own when the first keyframe does not set the dash at offset 0.
+      A release that ends on what is under it ends the dasharray on the length; its dashoffset stays live, and ends on what
+      is under it.
+    - **A known limit, not fixed here** [Hyp]. Each property is played by an animation of its own, and the dashoffset's
+      cannot see the dash: it starts on the offset the element shows, which is 0 unless the author sets one on a shape with
+      no dash. Such an offset starts the draw off the whole stroke. The maintainer decides whether it is worth more code.
+    - **Settled with it.** `shapeOf` keeps a length above zero only: a zero length is measured again at the next read of the
+      claim, and is not kept.

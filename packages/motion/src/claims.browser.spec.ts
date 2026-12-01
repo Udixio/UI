@@ -119,7 +119,7 @@ const framesFor = (duration: number): number =>
   Math.ceil(duration / FRAME_MS) + TAIL_FRAMES;
 
 describe('the registry of claims, in the browser', () => {
-  let mounted: HTMLElement[] = [];
+  let mounted: Element[] = [];
 
   afterEach(() => {
     for (const element of mounted) {
@@ -1270,6 +1270,41 @@ describe('the registry of claims, in the browser', () => {
     expectNoJump(samples, 'px', reference);
     expect(await exit.handle.finished).toBe('finished');
     expect(translateXOf(element)).toBeCloseTo(100, 3);
+  });
+
+  it('a state on border-radius released half-way returns from the radius shown, with no jump', () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const frames = [{ borderRadius: '40px' }];
+    const hover = claims.hold(HOVER, frames, planOf(frames));
+    hover.handle.pause();
+    hover.handle.seek(hover.handle.duration * 0.5);
+    const shown = parseFloat(getComputedStyle(element).borderRadius);
+    expect(shown).toBeGreaterThan(0);
+    hover.release();
+    // The return starts on the value the transition showed: one that read what is under would start at 0.
+    expect(parseFloat(getComputedStyle(element).borderRadius)).toBeCloseTo(
+      shown,
+      3,
+    );
+  });
+
+  it('a claim that starts on a shape with no length measures it again when it is released: a zero length is not kept', () => {
+    const namespace = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(namespace, 'svg');
+    const path = document.createElementNS(namespace, 'path');
+    path.setAttribute('d', 'M 10 10');
+    svg.append(path);
+    document.body.append(svg);
+    mounted.push(svg);
+    const frames = [{ draw: 0.5 }];
+    const hover = claimsOf(path).hold(HOVER, frames, planOf(frames));
+    path.setAttribute('d', 'M 10 10 L 290 10');
+    hover.release();
+    expect(parseFloat(getComputedStyle(path).strokeDasharray)).toBeCloseTo(
+      280,
+      3,
+    );
   });
 
   it('a property the first keyframe leaves out starts from the value shown, under a hold', async () => {

@@ -96,8 +96,8 @@ export interface ClaimRecord extends ClaimEntry {
   /** The properties whose first animation the claim has created: the base of any other is read when the claim arrives. */
   readonly based: Set<string>;
   /**
-   * The length its `draw` is measured against, as `shapeOf` reads it: undefined until the claim's first animation is created, and for an
-   * element that is no path or basic shape.
+   * The length its `draw` is measured against, as `shapeOf` reads it: undefined until the claim's first animation is created, for an
+   * element that is no path or basic shape, and while the shape has no length (a zero length is not kept).
    */
   shape?: { readonly length: number };
   /** The channels it writes, by the property they write. */

@@ -342,6 +342,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg' as const;
 const PATH = { d: 'M 10 10 L 190 10 L 190 110' };
 /** A circle of radius 50. */
 const CIRCLE = { cx: '100', cy: '100', r: '50' };
+/** A closed square of 280 px: filled, so that a pointer over its middle hits it. */
+const SQUARE = { d: 'M 10 10 H 80 V 80 H 10 Z' };
 
 /** A shape, in an svg of its own under the root of the test, with its attributes. */
 function shape(
@@ -397,6 +399,28 @@ function dashRatioOf(el: Element): (computed: string) => number {
 const offsetOf = (el: Element): number =>
   Number.parseFloat(getComputedStyle(el).strokeDashoffset);
 
+/** Pauses every animation of the element and seeks each of them to `ms` of its own time: one instant of each property it animates. */
+function seekAll(el: Element, ms: number): void {
+  for (const animation of el.getAnimations()) {
+    animation.pause();
+    animation.currentTime = ms;
+  }
+}
+
+/**
+ * The share of a shape drawn as it shows now: 1 − offset ÷ dash. A shape with no dash shows its whole stroke, which reads as 1, so a
+ * test that must tell a whole stroke from a share reads the dash too.
+ */
+function drawnOf(el: Element): number {
+  const style = getComputedStyle(el);
+  if (style.strokeDasharray === 'none') return 1;
+  return (
+    1 -
+    Number.parseFloat(style.strokeDashoffset) /
+      Number.parseFloat(style.strokeDasharray)
+  );
+}
+
 describe('draw, along and trace, played (spec §3.3, M5 to M7)', () => {
   /** The draw of a presence entry: the effects spring, which a trace plays at its settle time. */
   const draw = springOracle(DEFAULT_EFFECTS, { from: 0, to: 1 });
@@ -444,9 +468,8 @@ describe('draw, along and trace, played (spec §3.3, M5 to M7)', () => {
     });
     attached(attach(el, { presence: 'trace' }));
     expect(await until(() => el.getAnimations().length > 0)).toBe(true);
-    const [animation] = el.getAnimations();
-    animation.pause();
-    animation.currentTime = DEFAULT_EFFECTS_MS / 2;
+    // The dash and the offset are two animations: both are sought to the same instant, so that the offset recorded is that instant's.
+    seekAll(el, DEFAULT_EFFECTS_MS / 2);
     const style = getComputedStyle(el);
     console.info(
       JSON.stringify({
@@ -455,6 +478,53 @@ describe('draw, along and trace, played (spec §3.3, M5 to M7)', () => {
         dashoffset: style.strokeDashoffset,
       }),
     );
+  });
+
+  it('a hover that draws a shape with no dash from rest starts on its whole stroke, and draws down with no full stroke in between (ruling 15)', async () => {
+    defineMotion('no-dash-draw-in', { keyframes: { draw: 0.5 } });
+    const path = shape('path', SQUARE);
+    attached(attach(path, { hover: 'no-dash-draw-in' }));
+    expect(await until(() => getBinding(path, 'hover') !== undefined)).toBe(
+      true,
+    );
+    await userEvent.hover(path);
+    expect(await until(() => path.getAnimations().length > 0)).toBe(true);
+    const duration = durationOf(path, 'stroke-dashoffset');
+    const drawn = [0, 0.25, 0.45, 0.55, 0.75, 1].map((share) => {
+      seekAll(path, share * duration);
+      // A whole stroke is a dash of `none`, which WAAPI would flip to a length at half-way: no instant of the transition shows it.
+      expect(getComputedStyle(path).strokeDasharray).not.toBe('none');
+      return drawnOf(path);
+    });
+    expect(drawn[0]).toBeCloseTo(1, 3);
+    expect(drawn[drawn.length - 1]).toBeCloseTo(0.5, 2);
+    for (let i = 1; i < drawn.length; i++)
+      expect(drawn[i]).toBeLessThanOrEqual(drawn[i - 1] + 1e-6);
+  });
+
+  it('released half-way, a shape with no dash returns to its whole stroke with no jump, and no full stroke on the way (ruling 15)', async () => {
+    defineMotion('no-dash-draw-out', { keyframes: { draw: 0.5 } });
+    const path = shape('path', SQUARE);
+    attached(attach(path, { hover: 'no-dash-draw-out' }));
+    expect(await until(() => getBinding(path, 'hover') !== undefined)).toBe(
+      true,
+    );
+    await userEvent.hover(path);
+    expect(await until(() => path.getAnimations().length > 0)).toBe(true);
+    seekAll(path, durationOf(path, 'stroke-dashoffset') / 2);
+    const shown = drawnOf(path);
+    await userEvent.unhover(path);
+    expect(await until(() => path.getAnimations().length > 0)).toBe(true);
+    const back = durationOf(path, 'stroke-dashoffset');
+    const returned = [0, 0.25, 0.5, 0.75, 1].map((share) => {
+      seekAll(path, share * back);
+      expect(getComputedStyle(path).strokeDasharray).not.toBe('none');
+      return drawnOf(path);
+    });
+    expect(returned[0]).toBeCloseTo(shown, 2);
+    expect(returned[returned.length - 1]).toBeCloseTo(1, 3);
+    for (let i = 1; i < returned.length; i++)
+      expect(returned[i]).toBeGreaterThanOrEqual(returned[i - 1] - 1e-6);
   });
 
   it('M5: on a div, trace keeps the stroke it has, and development warns once', async () => {
