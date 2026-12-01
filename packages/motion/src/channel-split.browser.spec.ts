@@ -9,10 +9,11 @@ import {
 } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from './attach.js';
+import { AXIS_PROPERTIES } from './channel-split.js';
 import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
 import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
-import { readKeyframes } from './keyframes.js';
+import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { planTiming } from './timing-plan.js';
 import { expectNoJump, jumpStats, type Sample } from './test-utils/no-jump.js';
 
@@ -25,6 +26,8 @@ defineMotion('sp-wide', { keyframes: { scaleX: 1.1 } });
 defineMotion('sp-narrow', { keyframes: { scaleY: 0.9 } });
 
 const HOVER: ClaimSource = { level: CLAIM_LEVELS.hover, name: 'hover' };
+const EVENT: ClaimSource = { level: CLAIM_LEVELS.event, name: 'event' };
+const SCROLL: ClaimSource = { level: CLAIM_LEVELS.driver, name: 'scroll' };
 
 // A rest of translate that is a percentage on x, as a stylesheet writes it; the element is 200 px wide, so its x rests at -100 px.
 const CSS = `
@@ -399,5 +402,114 @@ describe('the split keeps what it must (spec §4.2, §7.2)', () => {
     } finally {
       window.requestAnimationFrame = original;
     }
+  });
+});
+
+/** The timing plan of frames that a claim of the given contract plays, at the scale of a test. */
+const planFor = (
+  frames: readonly StyleKeyframe[],
+  contract: 'state' | 'event',
+) => planTiming(readKeyframes(frames), { contract, scale: 1 });
+
+/** Whether an animation of the element writes one of its axis properties: a split's animations do, a whole property's never do. */
+const writesAnAxis = (el: Element): boolean =>
+  el.getAnimations().some((animation) => {
+    if (!(animation.effect instanceof KeyframeEffect)) return false;
+    return animation.effect
+      .getKeyframes()
+      .some((frame) =>
+        Object.values(AXIS_PROPERTIES).some((axis) => axis.name in frame),
+      );
+  });
+
+/** Counts the frames the registry asks the window for while `act` runs: the test's own frames are not requested through it. */
+async function frameRequestsDuring(act: () => Promise<void>): Promise<number> {
+  let requests = 0;
+  const original = window.requestAnimationFrame;
+  window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+    requests += 1;
+    return realFrame(callback);
+  };
+  try {
+    await act();
+  } finally {
+    window.requestAnimationFrame = original;
+  }
+  return requests;
+}
+
+/** The px translate of the element at each animation frame, until `settled` resolves, and at most `cap` frames. */
+async function traceUntil(
+  el: HTMLElement,
+  settled: Promise<unknown>,
+  cap = 600,
+): Promise<[number, number][]> {
+  let done = false;
+  void settled.then(() => {
+    done = true;
+  });
+  const trace: [number, number][] = [];
+  for (let frame = 0; frame < cap && !done; frame++) {
+    await nextFrame();
+    trace.push(translatePx(el));
+  }
+  return trace;
+}
+
+describe('kept frames and drivers beside a split (spec §4.1 (a))', () => {
+  it('two kept frames on the two axes do not split', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const first = [{ x: 100 }];
+    const keptX = claims.play(EVENT, first, planFor(first, 'event'), 'keep');
+    expect(await keptX.handle.finished).toBe('finished');
+    const second = [{ y: 20 }];
+    const keptY = claims.play(EVENT, second, planFor(second, 'event'), 'keep');
+    expect(await keptY.handle.finished).toBe('finished');
+    const [x, y] = translatePx(el);
+    expect(x).toBeCloseTo(100, 3);
+    expect(y).toBeCloseTo(20, 3);
+    expect(writesAnAxis(el)).toBe(false);
+    // Once the plays have ended, no frame is requested in two frames: a split would keep one for its bridge.
+    expect(await frameRequestsDuring(() => frames(2))).toBe(0);
+  });
+
+  it('a kept frame beside a hover on the other axis splits, and merges when the hover has left', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const kept = [{ x: 100 }];
+    const keptX = claims.play(EVENT, kept, planFor(kept, 'event'), 'keep');
+    expect(await keptX.handle.finished).toBe('finished');
+    const hover = claims.hold(
+      HOVER,
+      [{ y: 30 }],
+      planFor([{ y: 30 }], 'state'),
+    );
+    const arrival = await traceUntil(el, hover.handle.finished);
+    expect(await hover.handle.finished).toBe('finished');
+    expect(translatePx(el)[1]).toBeCloseTo(30, 3);
+    const back = hover.release();
+    const ret = await traceUntil(el, back.finished);
+    expect(await back.finished).toBe('finished');
+    // The kept frame holds x at 100 while y moves, on the way there and on the way back.
+    for (const [x] of [...arrival, ...ret])
+      expect(Math.abs(x - 100)).toBeLessThan(0.5);
+    expect(translatePx(el)[1]).toBeCloseTo(0, 3);
+    expect(writesAnAxis(el)).toBe(false);
+  });
+
+  it('a property a driver is on does not split', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const held = claims.hold(HOVER, [{ y: 10 }], planFor([{ y: 10 }], 'state'));
+    expect(await held.handle.finished).toBe('finished');
+    const driver = claims.drive(SCROLL, [{ x: 0 }, { x: 100 }], null);
+    driver.seek(0.5);
+    expect(writesAnAxis(el)).toBe(false);
+    expect(await held.release().finished).toBe('finished');
+    const [x, y] = translatePx(el);
+    expect(x).toBeCloseTo(50, 0);
+    expect(y).toBeCloseTo(0, 1);
+    driver.stop();
   });
 });

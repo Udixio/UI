@@ -383,21 +383,30 @@ describe('the registry of claims, in the browser', () => {
     expect(scaleOf(element)).toBeCloseTo(1.04, 3);
   });
 
-  it('a covered axis waits for its property until step 4/8', async () => {
+  it('a hover on x beside a press held on y runs: each axis shows its claim', async () => {
     const element = mount();
     const claims = claimsOf(element);
     const press = claims.hold(PRESS, [{ y: 10 }], planOf([{ y: 10 }]));
     expect(await press.handle.finished).toBe('finished');
-    const before = element.getAnimations().length;
-    expect(before).toBe(1);
 
     const hover = claims.hold(HOVER, [{ x: 8 }], planOf([{ x: 8 }]));
-    expect(await hover.handle.finished).toBe('cancelled');
-    const { samples, counts } = await readFrames(element, 10, () =>
-      translateYOf(element),
-    );
-    expect(counts.every((count) => count === before)).toBe(true);
+    const xs: number[] = [];
+    const { samples } = await readFrames(element, 10, () => {
+      xs.push(translateXOf(element));
+      return translateYOf(element);
+    });
     for (const sample of samples) expect(sample.value).toBeCloseTo(10, 3);
+    expect(Math.max(...xs)).toBeGreaterThan(0);
+    expect(await hover.handle.finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(8, 3);
+    expect(translateYOf(element)).toBeCloseTo(10, 3);
+    expect(topSourcesOf(claims).sort()).toEqual(['hover', 'press']);
+
+    expect(await hover.release().finished).toBe('finished');
+    expect(await press.release().finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(0, 3);
+    expect(translateYOf(element)).toBeCloseTo(0, 3);
+    expect(element.getAnimations()).toHaveLength(0);
   });
 
   it('a hold at once is seen in the calling task, and a release at once leaves nothing', async () => {

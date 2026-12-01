@@ -1,7 +1,7 @@
 // The bridge of a split property (spec §4.2) and the holds that keep its axes at rest. The bridge is a hold that reads the two axes
 // back through `var()`, made again whenever an axis changed, since a browser may compute it once. The holds at rest keep each axis at
-// the value the property had when the split began. One frame callback per window serves every split property while an axis moves, and
-// stops when none does.
+// its underlying value, what it shows with nothing of the registry on it. One frame callback per window serves every split property
+// while an axis moves, and stops when none does.
 import type { AxisBase } from '../axis-base.js';
 import {
   AXIS_PROPERTIES,
@@ -51,11 +51,11 @@ function holdsOf(
 }
 
 /**
- * Holds each axis of a split property at the value it has now, which the split begins from. It is made before the holds and the
- * transitions of the claims, which are then above it; the bridge comes last (`openBridge`).
+ * Holds each axis of a split property at its underlying value (spec §4.2). It is made before the holds and the transitions of the
+ * claims, which are then above it; the bridge comes last (`openBridge`).
  * @param state - The registry of the element.
  * @param property - The property that splits.
- * @param base - The axis base the split begins from.
+ * @param base - The axis base the axes rest on: the underlying value of each axis.
  */
 export function holdAtRest(
   state: RegistryState,

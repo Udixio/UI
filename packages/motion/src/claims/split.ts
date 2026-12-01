@@ -60,16 +60,20 @@ function topOfChannel(
   );
 }
 
+/** The top of every kept frame, one object for all of them: a kept frame is data, so two of them never split a property (spec §4.1). */
+const KEPT_TOP: ChannelTop = { claim: {}, group: {} };
+
 /** The channel top of a claim, which is its own group too: a claim's timing groups are one until a play has two timings. */
 function channelTop(claim: ClaimRecord | undefined): ChannelTop | undefined {
-  return claim === undefined ? undefined : { claim, group: claim };
+  if (claim === undefined) return undefined;
+  return claim.level === CLAIM_LEVELS.kept ? KEPT_TOP : { claim, group: claim };
 }
 
 /**
- * Whether something else animates a property, such as a legacy binding: such a property does not split (spec §4.1).
+ * Whether a claim that animates by itself, a legacy binding or a driver, is on a property: such a property does not split (spec §4.1).
  * @param state - The registry of the element.
  * @param property - The property.
- * @returns Whether a claim that something else animates is on it.
+ * @returns Whether such a claim is on it.
  */
 function animatedElsewhere(
   state: RegistryState,
@@ -78,14 +82,14 @@ function animatedElsewhere(
   const names = [property, ...axisNamesOf(property)];
   return state.claims.some(
     (claim) =>
-      claim.external === true &&
+      (claim.external === true || claim.runs === true) &&
       [...claim.properties.keys()].some((key) => names.includes(key)),
   );
 }
 
 /**
- * Whether a return to rest that no claim owns runs on an axis of a property. Such a return is an animation of its own: the property
- * merges once it is over.
+ * Whether a return that no claim owns, or that a kept frame owns, runs on an axis of a property. Such a return is an animation of its
+ * own: the property merges once it is over.
  * @param state - The registry of the element.
  * @param property - The property.
  * @returns Whether one runs.
@@ -93,7 +97,10 @@ function animatedElsewhere(
 function returnsOn(state: RegistryState, property: SplitProperty): boolean {
   return axisNamesOf(property).some((name) => {
     const visible = state.visible.get(name);
-    return visible?.owner === undefined && visible?.transition !== undefined;
+    return (
+      visible?.transition !== undefined &&
+      (visible.owner === undefined || visible.owner.level === CLAIM_LEVELS.kept)
+    );
   });
 }
 
@@ -361,8 +368,8 @@ function pairsOn(state: RegistryState, property: SplitProperty): boolean {
 
 /**
  * Enters or merges the split of a property, as its claims say (spec §4.1): the axes split when the claims on top of them differ, and
- * merge when one claim at most is left. A property that something else animates does not split, and a return to rest that runs on an
- * axis holds the merge until it is over.
+ * merge when one claim at most is left. A property that something else animates does not split, and a return that no claim owns, or
+ * that a kept frame owns, holds the merge until it is over.
  * @param state - The registry of the element.
  * @param property - The property, `translate` or `scale`.
  */
