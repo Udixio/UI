@@ -226,19 +226,34 @@ function planTiming(
   (`/keyframes/<i>/easing: spring-timing`): the spring is the easing (the model, §3.1). A token is resolved by one new
   export of `tokens.ts`, `easingValue(easing: string): string` (an `easing.*` token gives its CSS value, anything else
   is returned as written). `easing` joins `offset` among the keys that are not properties.
-- **`offset`** is accepted by every trigger from this step (the development refusal of step 3/8 goes).
+- **`offset`** is accepted by every trigger from this step (the development refusal of step 3/8 goes). The offsets of a
+  list never go down: one that is lower than an offset written before it is a validation error on that keyframe
+  (`/keyframes/<i>/offset: invalid_value`); two equal offsets are a cut and are valid (§12, ruling 14).
 - **`iterations`** is a whole number above 0 in a spec, and any other number is a validation error
   (`/iterations: invalid_value`): a play ends on a keyframe, never between two (§12, ruling 13). `Infinity` is a
   validation error until the `loop` trigger exists (`/iterations: needs-loop`). `animateStyle`'s own option is a
   whole number above 0 or `Infinity` (§5.1). **`alternate`** is a boolean.
   They map to `iterations` and `direction: 'alternate'` of the effect; the scale multiplies the duration of one iteration
-  and the delay, and `MotionHandle.duration` stays one iteration, as today [Doc: `animate.ts`].
+  and the delay, and `MotionHandle.duration` stays one iteration, as today [Doc: `animate.ts`]. **`MotionHandle.end`**
+  is the time at which the whole play ends, its delay and every iteration included (`Infinity` for a play that never
+  ends); a handle without one plays its duration once. Whatever seeks a motion to its end, or asks whether it has
+  ended, reads `endOf(handle)`, never `delay + duration` (§12, ruling 14).
 - **The end frame of a play** is the keyframe it ends on: the first one when `alternate` is true and `iterations` is
   even, the last one otherwise. `atEnd: 'keep'`, the "ends away from rest" report and the reduced form `end` all read
   this one function, `endFrameOf(frames, { iterations, alternate })`, exported from `keyframes.ts` and from the main
   entry. It returns the keyframe **as written**: a channel the keyframe leaves out ends on what is under the play, and
   a `null` clears what was kept, so neither is filled with an earlier value. A play of **one keyframe** that
-  alternates back starts from the current values and ends on them: its end frame writes nothing (§12, ruling 13).
+  alternates back starts from the values shown and comes back to what is under it: its end frame writes nothing
+  (§12, rulings 13 and 14).
+- **The values read at the start belong to the first pass** [Design] (§12, ruling 14). A play that interrupts what
+  shows a property starts from the values shown, and so does a channel its first keyframe leaves out. Those values
+  are where the first iteration starts and nothing else: every later iteration plays the keyframes as written, each
+  end of the list completed against what is under the play (a channel the keyframe leaves out is the frame under it,
+  and over rest the underlying value, live). So a play that comes back to its first keyframe ends on that keyframe,
+  as written, and on what is under it for what the keyframe leaves out; a release at the end then changes nothing on
+  screen, and `keep` keeps the value already shown. A play with one iteration, or one whose first pass starts from
+  its keyframes as written, is one animation per timing group, as before; otherwise the first pass is an animation
+  of its own, followed in the same task by the animation of the other passes.
 - **Under a state or a driver**, `iterations` and `alternate` are not read (a state holds its last keyframe, a driver is
   sought); development reports it once per motion.
 - **Backwards** (an exit that replays its entry; the model, §3.3): the list is reversed, an `offset` becomes
@@ -1198,7 +1213,9 @@ For his information, with no answer needed: every page with a Udixio component t
 - **The motion**: `timingBy` by keyframe key, grouped by equal timing; a keyframe `easing` only with curve timings;
   `iterations` a whole number in a spec; one `endFrameOf`, which returns the keyframe as written; two `timingBy`
   keys never name the same channels; "backwards" moves each easing to the keyframe that starts its interval, and
-  takes no `delay` of the entry.
+  takes no `delay` of the entry. The values read when a play starts are the start of its first pass only, which is
+  an animation of its own when the play has more; the offsets of a list never go down; a handle says where its play
+  ends (`MotionHandle.end`).
 - **A free spring** is a `linear()` easing sampled at run time by the one sampler, at a step derived from a tolerance
   and its stiffness, cached and bounded; it has no fallback curve. `cssTiming` writes that same easing for a CSS
   transition. Its cost is measured and reported. The spring the model plays settles within 5 s, has a damping from 0.2
@@ -1367,3 +1384,87 @@ One more was asked by the review of Task 14/54, which read §3.1 against the mer
     - **Settled with it**: `endFrameOf` is exported from the main entry, as §8.1 lists it; a reversed `offset` is
       rounded to six decimals (`OFFSET_DECIMALS`), a millionth of the play, so that `1 - 0.7` is 0.3 in a test, in
       the manifest and after two reversals, as `along` already rounds its percentage.
+
+One more was asked by the review of Task 15/54, which found that a play which alternates back to its first keyframe
+ends on the values read when it started, and by four smaller findings of the same review.
+
+14. **The values read at the start are the first pass's only; a handle says where its play ends; offsets never go
+    down** [Design] [Doc] (§3.1).
+    - **(1) Ruling 13 is not amended: the mechanism is** [Doc: `claims/frames.ts`, `completedFrames`; `player.ts`,
+      `keyframesToPlay`; `claims/play.ts`, `from`]. Ruling 13 and Task 15/54 say that a play which comes back ends
+      each channel its first keyframe leaves out on what is under it. The code cannot: the first keyframe of the one
+      WAAPI animation is given the values read now, and `direction: 'alternate'` ends an even play on that same
+      keyframe. The review saw it for a channel the first keyframe leaves out. It is wider: a play that interrupts
+      what shows a property (`from: 'current'`, which a held state under it is enough to cause) has every value of
+      its first keyframe replaced by the value shown, so `[{ opacity: 1 }, { opacity: 0.4 }]`, twice and alternating,
+      over an opacity shown at 0.6, ends at 0.6 where its end frame says 1; `keep` then cuts to 1 and a release cuts
+      to what is under. An event started again while it plays (a second click on a shake) is that case, so it is not
+      rare. The same root makes a third pass start from the values read now, and every iteration of a play that
+      repeats without alternating.
+    - **The rule**: the values read now are a fact of the instant the play starts, so they are the start of its first
+      pass and of nothing else. Every later pass plays the keyframes as written, completed at both ends of the list
+      against what is under the play, by the rule `completedFrames` already has for the end frame (the frame under
+      it, and over rest or over what runs the underlying value, live; a `null` is never filled). A list of one
+      keyframe has a start that writes nothing, and it is completed the same way: over a held state, a pulse comes
+      back to the frame of that state, whose hold the play replaced, and not to the rest under it.
+    - **The mechanism**: when a play has more than one iteration and its first pass does not start from its keyframes
+      as written, each timing group plays **two animations, created in one task**: the first pass (the keyframes with
+      the values read now as their start, one iteration, forward, `fill: 'backwards'`), then the other passes (the
+      keyframes as written and completed, `iterations - 1`, `direction: 'alternate-reverse'` when the play
+      alternates and `'normal'` otherwise, a delay longer by one iteration, `fill: 'forwards'`). They share one
+      timeline and one start, so at any time exactly one of them is in effect and the pass changes with no frame of
+      anything else; the first one does not fill forwards, because it would then be the underlying value of the
+      second and a live end would end on it. One handle drives the pair as one animation: one clock, one `seek`, a
+      `finished` that is the second's. Every other play is one animation per group, as before, so a play on an idle
+      property with a whole first keyframe costs nothing more.
+    - **What the release does: nothing new.** The play ends on its end frame as written and on what is under it for
+      the rest, which is what a release shows and what `keep` keeps. The "ends away from rest" report keeps reading
+      the end frame as written, and is right again: a first keyframe that is away from what is under it is the
+      author's, and is reported.
+    - **Refused: a carried start that is also the end** (ruling 13 amended). It costs no code and writes the defect
+      into the rule: the end of a play would depend on what it happened to interrupt, `endFrameOf`, which the
+      reduced `end` and `keep` read, would no longer say where the play ends, and the cut at the release stays on
+      screen. **Refused: a transition at the release.** It hides the cut behind a motion nobody wrote, after the
+      iterations the author counted; it needs a timing that no spec gives, a `finished` that waits for it or does
+      not, and a second form for `keep`; and the return pass still heads for the wrong value before it is corrected.
+      **Refused: the last iteration apart.** It is the same cost as the first pass apart (one more animation per
+      group) and leaves the passes between them starting from the values read now. **Refused: one animation with
+      the passes unrolled into its keyframes.** The timing of a pass is the easing of the effect, which WAAPI mirrors
+      on a pass played backwards; unrolled, each interval needs the mirrored easing written by hand (a reversed
+      `linear()`, a flipped curve), the list grows with the iterations, and an infinite play has no list.
+    - **Not changed**: `endFrameOf`, the end frame of one keyframe that alternates back (it writes nothing: the
+      play comes back to what is under it, which §3.1 now says in those words), `MotionHandle.duration`, the
+      timing of a pass, and the axes in whole mode: the axis a keyframe does not name keeps the value read when the
+      claim's first animation was created (§4.2), in every pass.
+    - **(2) A handle says where its play ends: `MotionHandle.end`, read through `endOf`** [Doc: `compose.ts`,
+      `composeHandles`; `player.ts`, `handleOf`]. `duration` is one iteration, so `delay + duration` is the end of
+      the first pass: `composeHandles` cuts each `seek` there, and the callers that jump a play to its end under
+      reduced motion (`triggers/presence.ts`, the reveal and the play of `bind.ts`, `sequence.ts`) land on the far
+      keyframe of a play that alternates, which then plays its way back. A sequence also starts its next step after
+      the first iteration of the one before, and the inspection calls a play idle from then on. `end` is optional
+      on the contract: a handle without one plays its duration once, which every handle of a provider does today.
+      `endOf(handle)` is `handle.end ?? handle.delay + handle.duration`, and `seekToEnd(handle)` seeks there and
+      does nothing for a play that never ends; a composition ends with the last of its children and clamps each
+      child to its own end. Not `duration` made the whole play (§3.1 keeps it one iteration, and the oracle and the
+      state tween read it so), and not an `iterations` field, which a composition of two plays cannot state.
+    - **(3a) A list whose offsets go down is refused by the validator, on the keyframe that goes down**
+      (`/keyframes/<i>/offset: invalid_value`), in every build (ruling 8). Confirmed as the review recommends:
+      `element.animate` throws for it, so left unchecked it is a throw in the middle of a play, with an error that
+      names no motion. Keyframes without an offset are not compared, and equal offsets are valid. No new code: the
+      value is invalid where it stands, as an offset of 1.2 is. `backwardsOf` reverses the list and each offset
+      together, so a valid list stays valid.
+    - **(3b) Task 44/54, part 1/4, is enough, and `repeatOf` gains no fallback.** An inline spec is unchecked in a
+      production build until that part removes the guard of `checkSpec`, and that is true of every field of it: an
+      offset of 1.2 or a list that goes down throws from `element.animate` today exactly as `iterations: -1` does. A
+      fallback for one field is the cheap subset that ruling 8 refused, and it would play an invalid motion once, in
+      silence, in the one build where nothing else is checked. The no-throw rule of ruling 12 is about a value that
+      reaches the player from more than one door (a timing comes from a spec, from a component's prop and from
+      `animateStyle`); `iterations` has two doors and each has its refusal: the validator, and the `RangeError` of
+      `animateStyle`. What changes is the order: part 1/4 is no longer free to wait behind groups C to E. It lands
+      right after the fix round of Task 15/54, and nothing of the package is published before it (it is not
+      published today).
+    - **(3c) The report is silent for a live end only when the play ends on it**. A list whose last keyframe is at
+      `offset: 0` has no end keyframe (the reduced `fade` of an entry is written so), and a play that ends forward
+      on it ends on what is under. `endsAwayFromRest` read that marker on the end frame, which is the first keyframe
+      when the play comes back: `[{ opacity: 0.5, offset: 0 }, { opacity: 1 }]`, twice and alternating, was never
+      reported. The test is: the end frame is the last keyframe of the list, and that one is at `offset: 0`.

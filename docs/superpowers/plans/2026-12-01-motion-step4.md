@@ -162,7 +162,7 @@ Each is resolved here only where the code leaves one reasonable choice; the othe
 | ----- | -------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A     | [1/54 → 2/54] ∥ 3/54 ∥ 4/54 ∥ [5/54 → 6/54] ∥ 7/54 ∥ 8/54 ∥ 9/54                             | seven lanes                                 | 1 and 2 both write `claims*`. The others own new files, core's `press`, or no source. 3, 4, 6 and 7 run a browser file: two at a time.                                   |
 | —     | **Gate 1/2**: Task 10/54                                                                     | orchestrator                                | The split is written on the facts; the motion's tests on the oracle.                                                                                                     |
-| B     | 11/54 → [12/54 ∥ 13/54] → 14/54 → 15/54 → 16/54                                              | one lane, two wide once                     | See M5. 15 and 16 both write `player.ts` and `motion-complete.browser.spec.ts`.                                                                                          |
+| B     | 11/54 → [12/54 ∥ 13/54] → 14/54 → 15/54 → 16/54 → the fix round of 15/54                     | one lane, two wide once                     | See M5. 15, 16 and the fix round of 15 all write `player.ts` and `motion-complete.browser.spec.ts`; the round ends before 18/54 writes `claims/`.                        |
 | C     | 17/54 (from gate 1/2, beside B) → 18/54 → 19/54 → 20/54 → 21/54 (18 after 14/54)             | serial                                      | Alone on `claims/`. 17 is a pure new module.                                                                                                                             |
 | D     | 22/54 → 23/54 → 24/54 (after 16/54), beside C                                                | serial                                      | All three write `animate.ts` or what it calls. No file of `claims/` (ruling 2); only its fallback step would wait for 20.                                                |
 | E     | 25/54 to 42/54 in four batches, then 43/54 (after 24/54); the orchestrator's part of 43 last | two implementers at a time, any batch order | One controller and its spec are one task, on disjoint files; each runs a browser file, hence two at a time.                                                              |
@@ -738,7 +738,9 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
   read and development reports it once per motion. `endFrameOf` gives the keyframe as written (ruling 13): the frames an
   event plays are completed against it (`completedFrames`, `lastFrameOf` and `endChannelsOn` of `claims/` read the end
   frame, not the last keyframe), so a play that alternates back ends each channel its first keyframe leaves out on what
-  is under it; an end frame that writes nothing keeps nothing, reports nothing and sets nothing.
+  is under it; an end frame that writes nothing keeps nothing, reports nothing and sets nothing. **As merged
+  (`06da18c2`) it ends on the values read at its start instead: ruling 14 keeps this sentence and gives the mechanism,
+  and the fix round below applies it.**
 
 - [ ] **Step 1: Write the failing tests.** M1 (`{ opacity, y }` with `timingBy: { opacity: <curve 100 ms> }`: two animations,
       each on its oracle), M2 (offsets 0, 0.2, 1 and an `easing` on the second, a curve timing: the oracle's value at 10, 20,
@@ -775,8 +777,192 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
       3/10's rule).
 - [ ] **Step 2: Run** in Chromium: FAIL. **Step 3: Implement.** **Step 4: Run**: PASS; `tsc`.
 - [ ] **Step 5: Commit** `feat(motion): draw is a dash measured from the shape, and along an offset distance`.
-- [ ] **Step 6 (orchestrator), after group B:** the group recipe; `motion-complete`, `timing-oracle`, `player`, `presence` and
+- [ ] **Step 6 (orchestrator), after group B and the fix round of Task 15/54 below:** the group recipe; `motion-complete`, `timing-oracle`, `player`, `presence` and
       `svg` browser files in the three engines; the weight of `engine` and `animate` with what `spring-easing.ts` added.
+
+#### Fix round of Task 15/54: the first pass apart, the end of a handle, offsets in order (spec §3.1; ruling 14) — after 16/54, before 17/54 touches `claims/`
+
+Asked by the review of Task 15/54. The decisions are the designer's (spec §12, ruling 14); the implementer adds no rule
+of its own. Three parts, one lane, in this order: 1/3 and 2/3 both write `player.ts`, and 16/54 writes it too, so the
+round starts when 16/54 is merged. The orchestrator's Step 6 of Task 16/54 (the recipe of group B) runs after this round,
+not before it, and Task 44/54, part 1/4, comes next (ruling 14, (3b)).
+
+**What does not change:** `endFrameOf` and its tests; `lastFrameOf` and `endChannelsOn`; what `keep` keeps and what a
+reduced `end` sets; `MotionHandle.duration` (one iteration); the timing of a pass; `repeatOf`, which gains no fallback
+(ruling 14, (3b)); a play with one iteration, and a play on an idle property whose first keyframe is whole, which stay
+one animation per timing group (M1 to M4 pass unedited); the axes in whole mode (spec §4.2).
+
+##### Part 1/3: the values read at the start are the first pass's only
+
+Implementer: Haiku, effort `max`. Review: Sonnet.
+
+**Files:**
+
+- Modify: `packages/motion/src/claims/frames.ts`, `src/claims/start.ts`, `src/player.ts` **[shared]**,
+  `src/motion-complete.browser.spec.ts`, `src/player.spec.ts` only if a case of it reads the frames a play is given
+- Create: none.
+
+**Interfaces:**
+
+- `completedFrames(state, claim, property): { frames: MotionFrames; start: CarriedValues }` (`claims/frames.ts`).
+  `frames` are the claim's keyframes with **both ends of the list** completed against what is under the claim, by one
+  helper applied to the first keyframe and to the last: a channel of the property that the keyframe leaves out and does
+  not clear with a `null` takes the frame under it (`frameUnder`, an axis included, as the end frame is completed
+  today), and stays left out over rest or over what runs (a live end). A list of one keyframe is its own last
+  keyframe, and its first is a keyframe that writes nothing: completed the same way, it is added in front, at
+  `offset: 0`, only when the completion writes something (the hold of a state under the play is replaced by the play,
+  so WAAPI's underlying value would be the rest under that state). `start` holds the values shown now
+  (`valuesNow`, read before anything under is cancelled) for the keys of the non-axis channels the first keyframe
+  leaves out; it is empty when there is none. The values read now are no longer written into `frames[0]`. The
+  `completed` frame that the back-to-start branch computed and dropped is gone with that branch: nothing is
+  computed that is not played.
+- `playPlan` (`player.ts`) takes `options.start?: CarriedValues`: the values the first pass starts from, for keys
+  its first keyframe does not write. Its first-pass keyframes are the ones `keyframesToPlay` gives today, with
+  `start` merged under the first keyframe (a single keyframe gets its explicit start, as `from: 'current'` does).
+  - One iteration, or first-pass keyframes that are the keyframes as given (`from: 'first'`, no `start`, no
+    `liveEnd`): one animation per group, with the options of today.
+  - Otherwise two animations per group, created in this order in the calling task: the first pass
+    (`{ duration, easing, delay, fill: 'backwards', iterations: 1 }`), then the other passes on the keyframes as
+    given (`{ duration, easing, delay: delay + duration, fill: 'forwards', iterations: iterations - 1, direction }`,
+    `direction` being `'alternate-reverse'` when the plan alternates and `'normal'` otherwise). `iterations` may be
+    `Infinity`. Both are in `PlayedAnimations.animations`.
+  - `handleOf` takes the animations of one group: `currentTime` is the last one's, `play`, `pause`, `reverse`,
+    `seek` and `cancel` reach each, and `finished` is the last one's, `'cancelled'` when any was cancelled.
+- `startOn` (`claims/start.ts`) passes `frames` and `start` on. A state (`atEnd === undefined`) is unchanged.
+- The WAAPI facts the mechanism stands on: an animation that does not fill forwards shows nothing once its time is
+  past its end, and a missing property of a first keyframe is the underlying value, which a first pass that filled
+  forwards would be. The first case below asserts both: its opacity at the end is the element's own, not 0.4.
+
+- [ ] **Step 1: Write the failing tests**, in `motion-complete.browser.spec.ts`, under
+      `describe('a play that repeats over what it interrupts (ruling 14)')`. Each starts a first play with a linear
+      curve timing and `atEnd: 'release'`, pauses it and seeks it to the middle, so that the value shown is known
+      (opacity 0.6 between 1 and 0.2), then starts the play under test and reads computed styles after `seek`s of its
+      animations; no test waits for time. Replaced, the first play ends and releases, so rest is under the second:
+      "the element's own opacity" below. If `claims()` shows something else under it, the expected value is that
+      frame: say so in the report, and do not change the registry for it.
+  - `a play that alternates back ends a channel its first keyframe leaves out on what is under it`:
+    `[{ scale: 1 }, { scale: 1.1, opacity: 0.4 }]`, `iterations: 2, alternate: true`, `atEnd: 'release'`: opacity is
+    0.6 at time 0, 0.4 at the end of the first pass, the element's own opacity at the end of the play while the play
+    still fills, and the same after `finished`.
+  - `a play that interrupts and alternates back ends on its first keyframe as written, which keep keeps`:
+    `[{ opacity: 1 }, { opacity: 0.4 }]`, twice, alternating, `atEnd: 'keep'`: 0.6 at time 0, 1 at the end of the
+    play, 1 after `finished`.
+  - `one keyframe that alternates back over what it interrupts comes back to what is under it`: `{ opacity: 0.4 }`,
+    twice, alternating: 0.6 at time 0, the element's own opacity at the end, and `keep` keeps nothing.
+  - `a play that repeats without alternating starts its second iteration on its first keyframe as written`:
+    `[{ opacity: 1 }, { opacity: 0.4 }]`, `iterations: 3`: 0.6 at time 0, 1 at `delay + duration`.
+  - `over a held state, a play that comes back ends on the state's frame for what its first keyframe leaves out`: a
+    hover that holds `opacity: 0.8`, then the first case: 0.8 at the end of the play.
+  - `a play on an idle property with a whole first keyframe is one animation per group` (the M3 list, twice,
+    alternating: `getAnimations()` has one per property) `and one that interrupts is two`.
+  - `over a held state, one keyframe that alternates back comes back to the state's frame`: a hover that holds
+    `scale: 1.05`, then `{ scale: 1.1 }`, twice, alternating, `atEnd: 'release'`: the scale is 1.05 at the end of the
+    play while it still fills, and after `finished`.
+  - `pause, seek and cancel reach both animations of a group`: after `handle.pause()` and
+    `handle.seek(delay + 1.5 × duration)` the value is the oracle's for the middle of the second pass; after
+    `handle.cancel()` the element has no animation of the play.
+- [ ] **Step 2: Run** `MOTION_BROWSERS=chromium npx vitest run --project browser src/motion-complete.browser.spec.ts`:
+      the new cases FAIL (0.6 where 1 or the element's own opacity is expected), M1 to M4 PASS.
+- [ ] **Step 3: Implement**, `claims/frames.ts` first, then `player.ts`, then `start.ts`. Rewrite the TSDoc of
+      `completedFrames` and of `playPlan`: the sentence "one keyframe cannot start and end on two values" goes.
+- [ ] **Step 4: Run**: PASS; `src/player.browser.spec.ts`, `src/claims.browser.spec.ts` and
+      `src/triggers/presence.browser.spec.ts` in Chromium, unedited: PASS; `npx vitest run --project unit`: PASS;
+      `npx tsc --noEmit -p tsconfig.spec.json`: no new error. Report the bytes `engine` gains (an alert, not a limit).
+- [ ] **Step 5: Commit** `fix(motion): the values read at a play's start are its first pass's only`.
+
+##### Part 2/3: a handle says where its play ends
+
+Implementer: Haiku, effort `high`. Review: Sonnet.
+
+**Files:**
+
+- Modify: `packages/motion/src/contract.ts` **[shared]**, `src/compose.ts`, `src/compose.spec.ts`, `src/player.ts`
+  **[shared]**, `src/claims/start.ts`, `src/claims/animations.ts`, `src/triggers/presence.ts`, `src/bind.ts`
+  **[shared]**, `src/sequence.ts`, `src/scope-entry.ts`, `src/index.ts` **[shared]**,
+  `src/motion-complete.browser.spec.ts`, `src/sequence.browser.spec.ts` (or the file that holds the sequence's browser
+  cases: name it in the report); `apps/doc/src/data/motion-api.json` **[shared]** only if
+  `node scripts/motion-api.mjs --check` says it is stale
+- Create: none.
+
+**Interfaces:**
+
+- `MotionHandle.end?: number` (`contract.ts`): "Milliseconds at which the motion ends, its delay and every iteration
+  included; `Infinity` when it never ends. Absent: `delay + duration`."
+- `endOf(handle: MotionHandle): number` and `seekToEnd(handle: MotionHandle): void` (`compose.ts`, exported from the
+  main entry beside `composeHandles`): `handle.end ?? handle.delay + handle.duration`; `seekToEnd` seeks there, and
+  does nothing when the end is not finite.
+- `composeHandles`: `end` is the largest `endOf` of its children, and `seek` clamps each child to its own `endOf`;
+  `delay` and `duration` are unchanged (the span of one iteration). `deferredHandle` gives the `endOf` of its real
+  handle, 0 before it has one. The handle of a claim (`claims/start.ts`) gives its span's.
+- `handleOf` (`player.ts`): `end` is `delay + duration × iterations`, the bound its `seek` already has.
+- Every reader of `delay + duration` as an end reads `endOf` or `seekToEnd`: `triggers/presence.ts:65`,
+  `bind.ts:1020` and `:1348`, `sequence.ts:299` (the four reduced-motion jumps), `sequence.ts:266` (where a step ends),
+  `scope-entry.ts:55` (`playing`), `claims/animations.ts:60` and `:76` (a state tween, which plays once: no change of
+  behaviour). `grep -rn "delay + .*duration" packages/motion/src --include=*.ts` then finds only `compose.ts` (the
+  span and `endOf`) and the sums that place a child, not an end; anything else is reported, not edited.
+
+- [ ] **Step 1: Write the failing tests.**
+  - `compose.spec.ts`: `the end of a handle is its own when it has one, else its delay and its duration`;
+    `a composition ends with the last of its children`; `seek reaches past the first iteration of a child that repeats`
+    (a child with `delay: 0, duration: 100, end: 300`: `seek(250)` reaches it as 250, `seek(900)` as 300; the case
+    "clamps seek to the duration of each handle" stays, for children without `end`); `seekToEnd does nothing for a
+play that never ends`.
+  - `motion-complete.browser.spec.ts`: `a seek past the first iteration reaches it` (the M3 list, `iterations: 2,
+alternate: true`, through the handle of `Attachment.play`: `handle.end` is `delay + 2 × duration`, and after
+    `handle.pause(); handle.seek(handle.delay + 1.5 × handle.duration)` the opacity is the oracle's for the middle of
+    the second pass, where today it is the last keyframe's);
+    `the policy turning reduced ends a play that alternates on its end frame` (a presence entry with `iterations: 2,
+alternate: true`; the policy turns reduced while it plays: the element shows the first keyframe, and the play is
+    over).
+  - The sequence's browser file: `a step that repeats ends after its last iteration` (two steps, the first with
+    `iterations: 2`: the delay of the second is `2 × duration` of the first).
+- [ ] **Step 2: Run** the unit file, then the two browser files in Chromium, one at a time: the new cases FAIL.
+- [ ] **Step 3: Implement.** No caller keeps a sum of its own.
+- [ ] **Step 4: Run**: PASS; `npx vitest run --project unit`; `tsc`; `cd apps/doc && node scripts/motion-api.mjs --check`.
+- [ ] **Step 5: Commit** `fix(motion): a handle says where its play ends, and a seek reaches every iteration`.
+
+##### Part 3/3: offsets in order, and the report of a live end
+
+Implementer: Haiku, effort `high`. Review: covered by the review of part 1/3 (one reviewer reads the round).
+
+**Files:**
+
+- Modify: `packages/motion/src/define-motion.ts` **[shared]**, `src/define-motion.spec.ts`, `src/claims/reports.ts`,
+  `src/motion-complete.browser.spec.ts`, `packages/motion/README.md` **[shared]** and
+  `apps/doc/src/pages/motion/_presets.astro` only where they list what a keyframe's `offset` accepts (report the
+  sentence, or that there is none)
+- Create: none.
+
+**Interfaces:**
+
+- `validateVerblessSpec` (`define-motion.ts`): over the keyframes that carry a valid `offset`, in the order of the
+  list, one that is lower than the highest offset before it is `/spec/keyframes/<i>/offset: invalid_value`, on that
+  keyframe only. Keyframes without an offset are skipped; equal offsets are valid; an offset already refused by
+  `frameIssues` is not compared. No new code of `VerblessIssueCode`.
+- `endsAwayFromRest` (`claims/reports.ts`): the report is skipped for a live end only when the end frame is the last
+  keyframe of `claim.frames` and that keyframe is at `offset: 0`. Its TSDoc says so: "a list whose last keyframe is
+  at `offset: 0` has no end keyframe, and a play that ends on it ends on what is under".
+
+- [ ] **Step 1: Write the failing tests.**
+  - `define-motion.spec.ts`: `an offset lower than one before it is invalid, on its keyframe` (offsets 0, 0.6, 0.4, 1:
+    `/spec/keyframes/2/offset: invalid_value` and no other issue; 0, 0.5, 0.5, 1 validates; 0.6, none, 0.4 refuses
+    keyframe 2; `defineMotion` throws for the first list); `a list reversed for an exit keeps its offsets in order`
+    (`backwardsOf` of a valid list validates).
+  - `motion-complete.browser.spec.ts`: `a play that comes back to a first keyframe written at offset 0 is reported
+when that keyframe is away from rest` (`[{ opacity: 0.5, offset: 0 }, { opacity: 1 }]`, twice, alternating,
+    `atEnd: 'release'`: one "ends away from rest"); `a list that ends at offset 0 and plays forward is not reported`
+    (`[{ opacity: 0, offset: 0 }]`, released).
+- [ ] **Step 2: Run** the unit file and the browser file in Chromium: the new cases FAIL, but the last, which passes
+      today and guards the fix.
+- [ ] **Step 3: Implement.** `grep -rnE "offset: ?[0-9.]+" packages apps/doc/src` finds no list that goes down today
+      (2026-12-01); if it finds one, report it and do not edit it.
+- [ ] **Step 4: Run**: PASS; `tsc`; `MOTION_BROWSERS=chromium npx vitest run --project browser src/claims.browser.spec.ts`,
+      unedited: PASS.
+- [ ] **Step 5: Commit** `fix(motion): offsets that go down are refused; a play that comes back to offset 0 is reported`.
+- [ ] **Step 6 (orchestrator), after the round:** `motion-complete`, `player`, `claims`, `presence` and the sequence's
+      browser file in the three engines, one file at a time (the pass change of part 1/3 is a WAAPI fact: a failure in
+      one engine goes back to the designer, it is not worked around); the weight of `engine` and of the main entry, in
+      the ledger; then Step 6 of Task 16/54.
 
 ---
 
@@ -1026,7 +1212,8 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       when it ends), S9 (the reduced policy, `--udx-motion: none` and a scale of 0, for `end`, `start`, `none` and a
       keyframe; an infinite play shows `start`), S10 (a legacy loop on `scale` then `animateStyle` on `scale` where the
       engine entry never loads: `claims()` lists the legacy claim and the event above it), S11 (`iterations: Infinity`
-      cancelled leaves nothing; `iterations: 2.5` throws a `RangeError`, as 0 does: ruling 13), and the handle: `cancel() after the end does nothing`;
+      cancelled leaves nothing, and its handle's `end` is `Infinity`; `iterations: 2.5` throws a `RangeError`, as 0 does: ruling 13; keyframes whose
+      offsets go down throw a `TypeError` before anything is claimed, `claims()` unchanged: ruling 14), and the handle: `cancel() after the end does nothing`;
       `reverse() ends on the first keyframe, which keep keeps`; `a single keyframe reversed keeps nothing`.
 - [ ] **Step 2: Run** in Chromium: note which FAIL (some may pass on Task 23/54's work: say so). **Step 3: Implement** what
       is missing. **Step 4: Run** both files: PASS; `tsc`.
@@ -1145,7 +1332,9 @@ measured and named in its commit, and judged by nobody.
 
 #### Part 1/4: an invalid motion definition is refused in every build (audit row 2; ruling 8) — after 16/54
 
-Implementer: Haiku, effort `high`. Review: Sonnet.
+Implementer: Haiku, effort `high`. Review: Sonnet. **Order (ruling 14, (3b)): right after the fix round of Task 15/54,
+not behind groups C to E.** Until it lands an inline spec is unchecked in a production build, in every field, and no
+field gets a fallback of its own meanwhile; nothing of the package is published before it.
 
 **Files:**
 
@@ -1655,6 +1844,22 @@ The six questions this plan ended on are ruled in spec §12 and written into the
     channels are refused** (`duplicate-key`), with no order rule, since the canonical copy sorts the keys. With them:
     `endFrameOf` is exported from the main entry, and a reversed `offset` is rounded to six decimals (the fix round of
     Task 14/54; Tasks 15/54 and 24/54 carry what is theirs).
+
+13. **A play that alternates back ended on the values read at its start** (the review of Task 15/54; spec §12, ruling 14) [Design] [Doc]. **Ruling 13 stands and the mechanism changes: the values read at the start are the first
+    pass's only.** When a play has more than one iteration and its first pass does not start from its keyframes as
+    written, each timing group plays two animations created in one task, the first pass and then the others on the
+    keyframes as written, completed at both ends against what is under; any other play stays one animation. The play
+    then ends where its end frame says, so the release does nothing new. Refused: a carried start that is also the
+    end (the end would depend on what the play interrupted, and the cut stays), a transition at the release (a motion
+    nobody wrote, with no timing of its own), the last iteration apart (same cost, the middle passes still wrong), the
+    passes unrolled into one list (every easing mirrored by hand). The defect is wider than the review saw: a play
+    that interrupts what shows a property carries every value of its first keyframe, not only what it leaves out.
+    **With it**: a handle has an `end` (`endOf`, `seekToEnd`), since `delay + duration` is the end of the first
+    pass only, for a `seek`, for the reduced-motion jumps, for the next step of a sequence and for the inspection;
+    **(a)** offsets that go down are refused by the validator on the keyframe that goes down (`invalid_value`);
+    **(b)** Task 44/54, part 1/4, is enough and `repeatOf` gains no fallback, a guard for one field being the subset
+    ruling 8 refused, but that part moves up, right after this round; **(c)** `endsAwayFromRest` skips a live end
+    only when the end frame is the last keyframe and it is at `offset: 0` (the fix round of Task 15/54).
 
 For the maintainer: none new (rulings 8 to 10 apply his answer to question 3 and are told to him with the parts of Task 44/54). His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
 gate 1/2, the fixture and the eighteen components at gate 2/2.
