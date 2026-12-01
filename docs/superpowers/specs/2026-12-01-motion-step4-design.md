@@ -398,11 +398,14 @@ export function expectFollows(
 ```
 
 - The oracle imports `springOffset` (the formula) and nothing that plans or routes a timing. **The params, the duration
-  and the scale are literals in the test**, copied from `scripts/spring-source.json`: a token that changes makes the
-  test fail, which is intended.
+  and the scale are literals in the test**: the params from `scripts/spring-source.json`, the duration from the settle
+  time the generator computes (`spring-data.generated.ts`, pinned by `tokens.spec.ts`: 360, 435 and 231 ms, not the
+  fallback column of `spring-source.json`), and for a held state the free spring the state tween sizes by its travel
+  (230.518 ms for a hover of 0.04). A token that changes makes the test fail, which is intended (corrected 2026-12-01,
+  `a8b19d12`).
 - The animation is found with `element.getAnimations()` and its effect's keyframes, paused, and sought with
-  `currentTime`: no real time. The tolerance is `NO_JUMP`'s (1 px, 0.004 of a scale), plus `SPRING_EASING_TOLERANCE` for
-  a spring.
+  `currentTime`: no real time. The tolerance of a spring case is `SPRING_EASING_TOLERANCE × span + 5e-4`: `NO_JUMP`'s base hides
+  a spring's overshoot on a small travel (corrected 2026-12-01, `a8b19d12`).
 - Every trigger has at least one oracle case (§7.2, O1 to O7); a new trigger of step 5/8 arrives with its own.
 
 ### 3.10 The compositor, automated
