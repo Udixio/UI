@@ -305,6 +305,9 @@ function dashOf(
 /** The decimals an `along` keeps as a percentage: 0.29 is `29%`, not `28.999999999999996%`. */
 const ALONG_DECIMALS = 4;
 
+/** The decimals a reversed offset keeps: a millionth of the play, so that `1 - 0.7` is 0.3. */
+const OFFSET_DECIMALS = 6;
+
 /** A number rounded to a fixed number of decimals. */
 function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
@@ -378,7 +381,8 @@ export function backwardsOf(frames: readonly StyleKeyframe[]): StyleKeyframe[] {
     const frame: StyleKeyframe = { ...source };
     delete frame.offset;
     delete frame.easing;
-    if (source.offset !== undefined) frame.offset = 1 - source.offset;
+    if (source.offset !== undefined)
+      frame.offset = roundTo(1 - source.offset, OFFSET_DECIMALS);
     // The keyframe before the source in the entry starts the interval that ends on it, so its easing is carried here.
     const before = index < last ? frames[last - index - 1] : undefined;
     if (before?.easing !== undefined) frame.easing = before.easing;
@@ -388,9 +392,11 @@ export function backwardsOf(frames: readonly StyleKeyframe[]): StyleKeyframe[] {
 
 /**
  * The keyframe a play ends on: the first one when the play alternates over an even number of iterations, which brings it back
- * to its start, and the last one otherwise. A play with no `iterations` runs once.
+ * to its start, and the last one otherwise. A play with no `iterations` runs once. Whole iterations only. The keyframe is returned
+ * as written: a channel it leaves out ends on what is under the play, and a `null` clears what was kept. A single keyframe that
+ * alternates back starts from the current values and ends on them, so its end frame is `{}`, which writes nothing.
  * @param frames - The keyframes of the play.
- * @param repeat - The iterations of the play, and whether each iteration alternates.
+ * @param repeat - The whole number of iterations of the play, and whether each iteration alternates.
  * @returns The keyframe the play ends on.
  */
 export function endFrameOf(
@@ -399,5 +405,6 @@ export function endFrameOf(
 ): StyleKeyframe {
   const backToStart =
     repeat.alternate === true && (repeat.iterations ?? 1) % 2 === 0;
+  if (backToStart && frames.length === 1) return {};
   return backToStart ? frames[0] : frames[frames.length - 1];
 }

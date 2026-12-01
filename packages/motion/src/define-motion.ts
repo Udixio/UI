@@ -1,5 +1,6 @@
 import {
   channelsOf,
+  channelsOfKey,
   type MotionFrames,
   type StyleKeyframe,
 } from './keyframes.js';
@@ -244,7 +245,11 @@ function frameIssues(frame: unknown, path: string, add: (path: string, code: Mot
 
 /** A problem of a spec without a verb: a code of the manifest, or one of the three codes this model adds. */
 type VerblessIssueCode =
-  MotionValidationCode | 'unknown-key' | 'spring-timing' | 'needs-loop';
+  | MotionValidationCode
+  | 'unknown-key'
+  | 'duplicate-key'
+  | 'spring-timing'
+  | 'needs-loop';
 /** Records a problem of a spec without a verb at its path. */
 type IssueAdder = (path: string, code: VerblessIssueCode) => void;
 
@@ -324,6 +329,18 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
       add(`/spec/timingBy/${key}`, 'unknown-key');
     timingIssuesAt(timingBy[key], `/spec/timingBy/${key}`, add);
   }
+  // Two keys that name the same channels are refused on each of them: no order decides between them (spec §3.1).
+  const keysByChannels = new Map<string, string[]>();
+  for (const key of setKeys(timingBy)) {
+    const channels = [...channelsOfKey(key)].sort().join(' ');
+    keysByChannels.set(channels, [
+      ...(keysByChannels.get(channels) ?? []),
+      key,
+    ]);
+  }
+  for (const keys of keysByChannels.values())
+    if (keys.length > 1)
+      for (const key of keys) add(`/spec/timingBy/${key}`, 'duplicate-key');
   // A keyframe easing is WAAPI's own, for each keyframe: it takes a curve timing, and a curve in every timingBy entry (spec §3.1).
   const curves =
     isCurveInput(spec.timing) &&
@@ -350,7 +367,7 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
     const { iterations } = spec;
     if (typeof iterations !== 'number') add('/spec/iterations', 'type');
     else if (iterations === Infinity) add('/spec/iterations', 'needs-loop');
-    else if (!(Number.isFinite(iterations) && iterations > 0))
+    else if (!Number.isInteger(iterations) || iterations <= 0)
       add('/spec/iterations', 'invalid_value');
   }
   if (spec.alternate !== undefined && typeof spec.alternate !== 'boolean')

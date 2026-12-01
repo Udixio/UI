@@ -649,7 +649,17 @@ test('importing the engine entry hands its functions to the main entry, which ex
     assert.ok(name in engine, `the engine entry does not export ${name}`);
     assert.equal(name in main, false, `the main entry still exports ${name}`);
   }
-  for (const name of ['resolveWaapiTiming', 'waapiSupport', 'readKeyframes', 'isMotionFrames', 'readReducedWord', 'claimLegacy', 'adoptLegacyClaims', 'triggerNamesOf']) {
+  for (const name of [
+    'resolveWaapiTiming',
+    'waapiSupport',
+    'readKeyframes',
+    'isMotionFrames',
+    'endFrameOf',
+    'readReducedWord',
+    'claimLegacy',
+    'adoptLegacyClaims',
+    'triggerNamesOf',
+  ]) {
     assert.ok(name in main, `the main entry does not export ${name}`);
   }
 });

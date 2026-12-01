@@ -12,6 +12,7 @@ import {
   type StyleKeyframe,
 } from './keyframes.js';
 import { frameToKeyframe } from './providers/waapi.js';
+import { endFrameOf as endFrameOfEntry } from './index.js';
 
 describe('readKeyframes', () => {
   it('takes one keyframe or a list', () => {
@@ -279,6 +280,20 @@ describe('backwardsOf', () => {
   it('reverses a list with no offset and no easing as it is', () => {
     expect(backwardsOf([{ x: 0 }, { x: 100 }])).toEqual([{ x: 100 }, { x: 0 }]);
   });
+
+  it('a reversed offset has no float noise, and a list reversed twice has its offsets back', () => {
+    const entry: StyleKeyframe[] = [
+      { x: 0, offset: 0 },
+      { x: 1, offset: 0.1 },
+      { x: 2, offset: 0.7 },
+      { x: 3, offset: 1 },
+    ];
+    const reversed = backwardsOf(entry);
+    expect(reversed.map((frame) => frame.offset)).toEqual([0, 0.3, 0.9, 1]);
+    expect(backwardsOf(reversed).map((frame) => frame.offset)).toEqual([
+      0, 0.1, 0.7, 1,
+    ]);
+  });
 });
 
 describe('endFrameOf', () => {
@@ -304,5 +319,31 @@ describe('endFrameOf', () => {
 
   it('runs once when it has no iterations, so an alternate play ends on its last keyframe', () => {
     expect(endFrameOf(frames, { alternate: true })).toBe(frames[2]);
+  });
+
+  it('one keyframe that alternates over an even number of iterations ends on a frame that writes nothing', () => {
+    const pulse: StyleKeyframe[] = [{ scale: 1.1 }];
+    expect(endFrameOf(pulse, { alternate: true, iterations: 2 })).toEqual({});
+  });
+
+  it('one keyframe that alternates over an odd number of iterations ends on that keyframe', () => {
+    const pulse: StyleKeyframe[] = [{ scale: 1.1 }];
+    expect(endFrameOf(pulse, { alternate: true, iterations: 3 })).toBe(
+      pulse[0],
+    );
+    expect(endFrameOf(pulse, { alternate: true })).toBe(pulse[0]);
+  });
+
+  it('the end frame is the keyframe as written: a null stays, and a channel it leaves out is not filled', () => {
+    const fade: StyleKeyframe[] = [
+      { opacity: 0, y: 24 },
+      { opacity: 1, x: null },
+    ];
+    expect(endFrameOf(fade, {})).toBe(fade[1]);
+    expect(endFrameOf(fade, {})).toEqual({ opacity: 1, x: null });
+  });
+
+  it('the main entry exports endFrameOf, the same function', () => {
+    expect(endFrameOfEntry).toBe(endFrameOf);
   });
 });

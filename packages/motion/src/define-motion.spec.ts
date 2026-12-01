@@ -7,6 +7,7 @@ import {
   kindOf,
   resolveMotion,
   validateMotionSpec,
+  validateVerblessSpec,
   assertMotionName,
   assertName,
   type VerblessSpec,
@@ -621,6 +622,87 @@ describe('a motion without a verb: the complete spec', () => {
     expect(() =>
       validateMotionSpec({ keyframes, timing: 'spring.default.effects' }),
     ).toThrow('/spec/keyframes/0/easing: spring-timing');
+  });
+
+  it('refuses iterations that is not a whole number, with or without alternate, and accepts whole ones', () => {
+    for (const iterations of [1.5, 2.5]) {
+      expect(() =>
+        validateMotionSpec({ keyframes: { opacity: 0 }, iterations }),
+      ).toThrow('/spec/iterations: invalid_value');
+      expect(() =>
+        validateMotionSpec({
+          keyframes: { opacity: 0 },
+          iterations,
+          alternate: true,
+        }),
+      ).toThrow('/spec/iterations: invalid_value');
+    }
+    for (const iterations of [1, 3]) {
+      expect(() =>
+        validateMotionSpec({
+          keyframes: { opacity: 0 },
+          iterations,
+          alternate: true,
+        }),
+      ).not.toThrow();
+    }
+  });
+
+  it('refuses two timingBy keys that name the same channels, on each of them', () => {
+    expect(() =>
+      validateMotionSpec({
+        keyframes: { borderRadius: 4 },
+        timingBy: { borderRadius: curve, 'border-radius': short },
+      }),
+    ).toThrow(
+      '/spec/timingBy/borderRadius: duplicate-key; /spec/timingBy/border-radius: duplicate-key',
+    );
+    expect(() =>
+      validateMotionSpec({
+        keyframes: { along: 1 },
+        timingBy: { along: curve, offsetDistance: short },
+      }),
+    ).toThrow(
+      '/spec/timingBy/along: duplicate-key; /spec/timingBy/offsetDistance: duplicate-key',
+    );
+  });
+
+  it('reports both codes on a timingBy key that is unknown and duplicated', () => {
+    const issues = validateVerblessSpec({
+      keyframes: { x: 0 },
+      timingBy: { borderRadius: curve, 'border-radius': short },
+    });
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        '/spec/timingBy/borderRadius: unknown-key',
+        '/spec/timingBy/borderRadius: duplicate-key',
+      ]),
+    );
+  });
+
+  it('translate beside x, and scale beside scaleX, are not duplicates', () => {
+    expect(() =>
+      validateMotionSpec({
+        keyframes: { x: 0, y: 0 },
+        timingBy: { translate: curve, x: short },
+      }),
+    ).not.toThrow();
+    expect(() =>
+      validateMotionSpec({
+        keyframes: { scaleX: 1.2, scaleY: 1 },
+        timingBy: { scale: curve, scaleX: short },
+      }),
+    ).not.toThrow();
+  });
+
+  it('defineMotion refuses a spec with two such keys, so no canonical copy is made', () => {
+    expect(() =>
+      defineMotion('duplicate-timing-keys', {
+        keyframes: { borderRadius: 4 },
+        timingBy: { borderRadius: curve, 'border-radius': short },
+      } as never),
+    ).toThrow('/spec/timingBy/borderRadius: duplicate-key');
+    expect(definedMotions()).not.toContain('duplicate-timing-keys');
   });
 
   it('refuses a keyframe easing that names no easing token', () => {

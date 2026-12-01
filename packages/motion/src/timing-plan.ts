@@ -80,7 +80,8 @@ function contentOf(timing: Timing): string {
 
 /**
  * The timing of the `timingBy` key that names a channel: the key that writes the fewest channels, so that `x` wins over
- * `translate` and `scaleX` over `scale`. Undefined when no key names it.
+ * `translate` and `scaleX` over `scale`. Two keys that write the same channels are refused by validation (`duplicate-key`),
+ * so no tie reaches this rule. Undefined when no key names it.
  */
 function timingByKeyOf(
   channel: Channel,
