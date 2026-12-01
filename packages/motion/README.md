@@ -1097,7 +1097,7 @@ A held state is played by a spring, and an interrupted hover or press keeps its 
 
 While an element is moved by a layout, a state that changes moves with it, on the layout's spring; its own timing applies again once the move has ended.
 
-The engine loads at the first `attach`, or when the scanner meets a `data-motion-<trigger>` attribute.
+The engine loads at the first `attach`, or when the scanner meets a `data-motion-<trigger>` attribute. A trigger whose value is `undefined` or `null` binds nothing, as if it were left out, and development does not report it.
 
 HTML and React for now: Angular and Svelte follow with step 5 of 8. The model is recorded in `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md` of the repository.
 

@@ -119,7 +119,7 @@ export interface ManualPlayOptions {
 
 /** What `attach` returns: the handle of one element's triggers, which the caller updates and detaches. */
 export interface Attachment {
-  /** New values: a trigger whose value changed (by content) is attached again; the others are kept. */
+  /** New values: a trigger whose value changed (by content) is attached again; the others are kept. A trigger whose value is `undefined` or `null` binds nothing. */
   update(what: Attached): void;
   /** Show or hide the element; resolves when the entry or the exit has ended. Never rejects. */
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
@@ -248,7 +248,8 @@ let engineLoad: Promise<void> | undefined;
 /**
  * Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the
  * states entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands
- * binds then, and until then the element is what the stylesheet makes it.
+ * binds then, and until then the element is what the stylesheet makes it. A trigger whose value is `undefined` or `null` binds
+ * nothing, and development does not report it.
  * @param element - The element the triggers watch and animate.
  * @param what - The triggers, and whether the element is present.
  * @param options - Whether to report in development, and whether the element has no box.
@@ -259,10 +260,11 @@ export function attach(
   what: Attached,
   options: AttachOptions = {},
 ): Attachment {
+  const given = withoutNulls(what);
   const made: Made = {
     element,
     options,
-    description: what,
+    description: given,
     bound: undefined,
     detached: false,
     absent: undefined,
@@ -272,9 +274,10 @@ export function attach(
   const owner: Attachment = {
     update(next) {
       if (made.detached) return;
+      const kept = withoutNulls(next);
       const description = {
-        ...next,
-        present: next.present ?? made.description.present,
+        ...kept,
+        present: kept.present ?? made.description.present,
       };
       // The engine checks the new values first: when it throws, the description is left as it was.
       made.bound?.update(description);
@@ -329,16 +332,21 @@ export function attach(
   };
   madeOf.set(owner, made);
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
-  syncKinds(element, owner, what, options.development ?? isMotionDevelopment());
-  if (usesStates(what)) awaitEntry('states', statesModule, loadStates);
-  if (usesDrivers(what)) awaitEntry('drivers', driversModule, loadDrivers);
+  syncKinds(
+    element,
+    owner,
+    given,
+    options.development ?? isMotionDevelopment(),
+  );
+  if (usesStates(given)) awaitEntry('states', statesModule, loadStates);
+  if (usesDrivers(given)) awaitEntry('drivers', driversModule, loadDrivers);
   const engine = engineModule();
   if (engine === undefined) {
     // Absent before the engine lands: its phase and `inert` are set now, and its exit's last keyframe when the engine binds (spec §3.7).
-    if (what.present === false && what.presence !== undefined)
+    if (given.present === false && given.presence !== undefined)
       made.absent = holdAbsent(
         element,
-        restoreFocusOf(what.presence),
+        restoreFocusOf(given.presence),
         options.development ?? isMotionDevelopment(),
       );
     pending.push({ made, owner });
@@ -355,6 +363,24 @@ export function attach(
     throw error;
   }
   return owner;
+}
+
+/**
+ * The triggers as `attach` and `update` take them: a trigger whose value is `null` is no motion, as `undefined` is, so it is dropped
+ * here and nothing downstream reads it. Any other value is kept, and what cannot be played is reported where it is read.
+ * @param what - The triggers, as they are given.
+ * @returns The triggers, without the `null` values.
+ */
+function withoutNulls(what: Attached): Attached {
+  const given: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(what))
+    if (value !== null) given[key] = value;
+  const triggers = what.triggers;
+  if (triggers !== undefined && triggers !== null)
+    given.triggers = Object.fromEntries(
+      Object.entries(triggers).filter(([, value]) => value !== null),
+    );
+  return given as Attached;
 }
 
 /**

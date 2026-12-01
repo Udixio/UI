@@ -2534,7 +2534,7 @@
         "type": "Attachment",
         "description": "The attachment, to update and detach."
       },
-      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the\nstates entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands\nbinds then, and until then the element is what the stylesheet makes it.",
+      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the\nstates entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands\nbinds then, and until then the element is what the stylesheet makes it. A trigger whose value is `undefined` or `null` binds\nnothing, and development does not report it.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -2665,7 +2665,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "New values: a trigger whose value changed (by content) is attached again; the others are kept."
+          "description": "New values: a trigger whose value changed (by content) is attached again; the others are kept. A trigger whose value is `undefined` or `null` binds nothing."
         },
         {
           "name": "setPresent",
