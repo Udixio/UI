@@ -57,6 +57,7 @@
         "DriverTrigger",
         "DurationToken",
         "EasingToken",
+        "endFrameOf",
         "EngineApi",
         "engineModule",
         "EventTrigger",
@@ -1376,6 +1377,7 @@
             "api-channelsOf",
             "api-propertyOf",
             "api-readKeyframes",
+            "api-endFrameOf",
             "api-MotionFrames",
             "api-isMotionFrames",
             "api-toWaapiKeyframes",
@@ -5541,6 +5543,63 @@
       "examples": [],
       "group": "define",
       "need": "/motion/tokens",
+      "tier": "advanced"
+    },
+    "api-endFrameOf": {
+      "id": "api-endFrameOf",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "endFrameOf",
+      "source": "packages/motion/src/keyframes.ts",
+      "kind": "function",
+      "signatures": [
+        "endFrameOf(frames: readonly StyleKeyframe[], repeat: { iterations?: number; alternate?: boolean }): StyleKeyframe"
+      ],
+      "params": [
+        {
+          "name": "frames",
+          "type": "readonly StyleKeyframe[]",
+          "optional": false,
+          "default": null,
+          "description": "The keyframes of the play."
+        },
+        {
+          "name": "repeat",
+          "type": "{ iterations?: number; alternate?: boolean }",
+          "optional": false,
+          "default": null,
+          "description": "The whole number of iterations of the play, and whether each iteration alternates.",
+          "fields": [
+            {
+              "name": "iterations",
+              "type": "number",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": ""
+            },
+            {
+              "name": "alternate",
+              "type": "boolean",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": ""
+            }
+          ]
+        }
+      ],
+      "returns": {
+        "type": "StyleKeyframe",
+        "description": "The keyframe the play ends on."
+      },
+      "description": "The keyframe a play ends on: the first one when the play alternates over an even number of iterations, which brings it back\nto its start, and the last one otherwise. A play with no `iterations` runs once. Whole iterations only. The keyframe is returned\nas written: a channel it leaves out ends on what is under the play, and a `null` clears what was kept. A single keyframe that\nalternates back starts from the current values and ends on them, so its end frame is `{}`, which writes nothing.",
+      "tags": {},
+      "examples": [],
+      "group": "model",
+      "need": null,
       "tier": "advanced"
     },
     "api-EngineApi": {
@@ -10485,7 +10544,7 @@
       "source": "packages/motion/src/timing-plan.ts",
       "kind": "function",
       "signatures": [
-        "planTiming(frames: readonly StyleKeyframe[], request: { contract: Contract; exit?: boolean; timing?: Timing; delay?: number; scale: number; }): TimingPlan"
+        "planTiming(frames: readonly StyleKeyframe[], request: { contract: Contract; exit?: boolean; timing?: Timing; timingBy?: Readonly<Record<string, Timing>>; delay?: number; scale: number; }): TimingPlan"
       ],
       "params": [
         {
@@ -10497,7 +10556,7 @@
         },
         {
           "name": "request",
-          "type": "{ contract: Contract; exit?: boolean; timing?: Timing; delay?: number; scale: number; }",
+          "type": "{ contract: Contract; exit?: boolean; timing?: Timing; timingBy?: Readonly<Record<string, Timing>>; delay?: number; scale: number; }",
           "optional": false,
           "default": null,
           "description": "",
@@ -10527,6 +10586,14 @@
               "description": ""
             },
             {
+              "name": "timingBy",
+              "type": "Readonly<Record<string, Timing>>",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": ""
+            },
+            {
               "name": "delay",
               "type": "number",
               "optional": true,
@@ -10549,7 +10616,7 @@
         "type": "TimingPlan",
         "description": ""
       },
-      "description": "The groups of a play: one group when a timing is given, when the play exits, or when it is a driver; otherwise spatial\nproperties and effects take their own springs. A group has at least one channel. The delay is multiplied by the scale;\na driver has none.",
+      "description": "The groups of a play: the channels grouped by the content of their timing. A channel takes the timing of its `timingBy`\nkey, else `timing`, else the spring of an exit (`EXIT_SPRING`), else the default spring of its kind: spatial properties take\nthe first spring of their contract, the others the second, and spatial channels are listed first. A driver has one linear\ngroup. The delay is multiplied by the scale; a driver has none.",
       "tags": {},
       "examples": [],
       "group": "model",

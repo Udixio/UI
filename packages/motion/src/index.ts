@@ -34,7 +34,7 @@ export { readReducedWord } from './reduced-form.js';
 export type { ReducedForm, ReducedCause, ReducedPlan } from './reduced-form.js';
 export { timeScaleIn } from './motion-style.js';
 export { amplitudeOf } from './amplitude.js';
-export { readKeyframes, isMotionFrames } from './keyframes.js';
+export { readKeyframes, isMotionFrames, endFrameOf } from './keyframes.js';
 export type { StyleKeyframe, Channel, MotionFrames } from './keyframes.js';
 export type { AxisBase } from './axis-base.js';
 export type { PlayedAnimations, StateTween } from './player.js';

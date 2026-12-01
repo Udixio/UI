@@ -669,6 +669,7 @@ export const GROUPS = [
           channelsOf: null,
           propertyOf: null,
           readKeyframes: null,
+          endFrameOf: null,
           MotionFrames: null,
           isMotionFrames: null,
           toWaapiKeyframes: null,
