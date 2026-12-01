@@ -878,7 +878,7 @@ runs the heavy suites in series after each group, one browser file at a time (`A
 
 Each has a default, which is applied if he has not answered when the work reaches it.
 
-**Answered on 2026-12-01**: "oui ca me convient" to the four recommendations below — all four apply as recommended.
+**Answered on 2026-12-01**: "oui ca me convient" to the four recommendations below. Questions 1 to 3 apply as recommended. Question 4 was overturned by its own measure the same day [Test]: with `printWidth: 120` more files differ from Prettier than with the default 80 (motion 211 vs 147, core 146 vs 96, ui-react 93 vs 52, apps/doc 229 vs 134, theme 29 vs 4), so the width stays at its default and no chore commit is made.
 
 1. **The end state of the library's own components becomes a held animation** (§5.2, §6). It is the model's rule, and
    `AGENTS.md` asks that he be consulted before the mechanism of an animation is replaced: eighteen controllers stop
