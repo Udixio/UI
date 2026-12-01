@@ -1265,7 +1265,7 @@ Run the tests with:
 npx nx test @udixio/motion
 ```
 
-Measure the weight of the two reference pages of the 2026-11-29 comparison from the built output (after `npx vite build`) with `node scripts/page-weight.mjs`, which prints a table, or with `--json`. The figures are reported, never a limit.
+Measure the weight of the two reference pages of the 2026-11-29 comparison from the built output (after `npx vite build`) with `node scripts/page-weight.mjs`, which prints a table, or with `--json`. For each page it reports what the page loads once its first animation has run: the files its static imports reach, gzipped together (`afterFirstAnimationBytes`), and the sum of those files gzipped one by one (`chunkBytes`). A dynamic import is not followed. The figures are reported, never a limit.
 
 ### Experimental M3 spring tokens
 
