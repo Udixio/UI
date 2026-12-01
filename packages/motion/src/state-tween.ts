@@ -3,6 +3,7 @@
 // state keeps its velocity and stays a WAAPI animation. A live end (one keyframe) of translate and scale is an offset from the rest, added to
 // what is under; a live end of rotate or opacity declines to candidate A. It imports no module of the engine: the entry installs it.
 import type { MotionElement, MotionHandle } from './contract.js';
+import { AXIS_PROPERTIES, type AxisChannel } from './channel-split.js';
 import type { StateTween } from './player.js';
 import {
   isValidSpringParams,
@@ -17,8 +18,12 @@ import {
 } from './spring-samples.js';
 import { isSpringTiming, schemeOf, springParams } from './tokens.js';
 
-/** A property a spring tween moves. */
-export type SpringProperty = 'translate' | 'scale' | 'rotate' | 'opacity';
+/** The axis property of a split: one component of `translate` or of `scale`, written by the split (spec §4.2). */
+export type AxisSpringProperty = (typeof AXIS_PROPERTIES)[AxisChannel]['name'];
+
+/** A property a spring tween moves: a whole one, or the axis property of a split (spec §4.4). */
+export type SpringProperty =
+  'translate' | 'scale' | 'rotate' | 'opacity' | AxisSpringProperty;
 
 /** How a property reads: its components, its unit, the value of each component for `none` (where the keyword is valid), and whether a live end may be played. */
 interface PropertyRule {
@@ -30,7 +35,8 @@ interface PropertyRule {
 
 /**
  * The properties a spring tween moves (spec §9.2, point 1). A missing component is zero for translate, `y` is `x` and `z` is 1 for scale, and
- * the rotation and the opacity have one component. A live end is played for translate and scale only (point 4).
+ * the rotation and the opacity have one component. A live end is played for translate, scale and their axes (point 4, spec §4.4), and each
+ * axis has one component, with the unit of its syntax.
  */
 export const SPRING_PROPERTIES: Readonly<Record<SpringProperty, PropertyRule>> =
   {
@@ -38,6 +44,10 @@ export const SPRING_PROPERTIES: Readonly<Record<SpringProperty, PropertyRule>> =
     scale: { components: 3, unit: '', none: 1, live: true },
     rotate: { components: 1, unit: 'deg', none: 0, live: false },
     opacity: { components: 1, unit: '', live: false },
+    [AXIS_PROPERTIES.x.name]: { components: 1, unit: 'px', live: true },
+    [AXIS_PROPERTIES.y.name]: { components: 1, unit: 'px', live: true },
+    [AXIS_PROPERTIES.scaleX.name]: { components: 1, unit: '', live: true },
+    [AXIS_PROPERTIES.scaleY.name]: { components: 1, unit: '', live: true },
   };
 
 /** The properties in the order their components are read, and the velocity of a handle starts with. */
@@ -46,6 +56,10 @@ const KEYS: readonly SpringProperty[] = [
   'scale',
   'rotate',
   'opacity',
+  AXIS_PROPERTIES.x.name,
+  AXIS_PROPERTIES.y.name,
+  AXIS_PROPERTIES.scaleX.name,
+  AXIS_PROPERTIES.scaleY.name,
 ];
 
 /** The distance from its target, per unit, at which a spring is read to have settled: the two the layout flight uses, and the angle. */
@@ -77,7 +91,7 @@ const ANGLE_UNITS = ['deg', 'rad', 'grad', 'turn'];
 
 /** Whether a unit is one the property takes. */
 function unitIsValid(property: SpringProperty, unit: string): boolean {
-  if (property === 'scale' || property === 'opacity') return unit === '';
+  if (SPRING_PROPERTIES[property].unit === '') return unit === '';
   if (property === 'rotate') return ANGLE_UNITS.includes(unit);
   return unit !== '';
 }
@@ -132,11 +146,7 @@ export function readSpringValue(
     const amount = Number(match[1]);
     if (!Number.isFinite(amount)) return undefined;
     const tokenUnit = match[2].toLowerCase();
-    if (
-      tokenUnit === '' &&
-      amount === 0 &&
-      (property === 'translate' || property === 'rotate')
-    ) {
+    if (tokenUnit === '' && amount === 0 && rule.unit !== '') {
       numbers.push(0);
       continue;
     }
@@ -235,6 +245,42 @@ export function springEndsOf(
   return ends;
 }
 
+/**
+ * The axis properties of a whole property, by component: `translate` is its two axes, `scale` its two scale axes. A split writes each
+ * axis as a property of its own, so the velocity of a component is read from either of them (spec §4.4).
+ */
+const AXES_OF: Readonly<
+  Partial<Record<SpringProperty, readonly AxisSpringProperty[]>>
+> = {
+  translate: [AXIS_PROPERTIES.x.name, AXIS_PROPERTIES.y.name],
+  scale: [AXIS_PROPERTIES.scaleX.name, AXIS_PROPERTIES.scaleY.name],
+};
+
+/**
+ * The velocity of a component of a property, per second of its own spring time, read from the components an interrupted transition
+ * reports: under the property itself, or under the axis that the component is (`AXES_OF`), and the other way round, when a whole property
+ * is interrupted by its axes.
+ * @param components - The velocity components of the interrupted transition, by property.
+ * @param key - The property the component belongs to.
+ * @param index - The component.
+ * @returns The velocity of the component, or undefined when the transition reports none.
+ */
+function velocityComponent(
+  components: Readonly<Record<string, readonly number[]>> | undefined,
+  key: SpringProperty,
+  index: number,
+): number | undefined {
+  const own = components?.[key]?.[index];
+  if (own !== undefined) return own;
+  const axis = AXES_OF[key]?.[index];
+  if (axis !== undefined) return components?.[axis]?.[0];
+  for (const [whole, axes] of Object.entries(AXES_OF)) {
+    const at = axes?.indexOf(key as AxisSpringProperty) ?? -1;
+    if (at >= 0) return components?.[whole]?.[at];
+  }
+  return undefined;
+}
+
 /** A component of a spring tween: its span in the space its keyframes are written in, and the factor that turns its spring velocity into a velocity per second of real time. */
 export interface ComponentSpring {
   readonly span: SpringSpan;
@@ -260,13 +306,12 @@ export function startVelocities(
   const starts: Partial<Record<SpringProperty, number[]>> = {};
   for (const key of keysOf(ends)) {
     const end = ends[key] as SpringEnd;
-    const given = velocity?.components?.[key];
     const components = Array.from(
       { length: SPRING_PROPERTIES[key].components },
       (_, index) => {
-        const own = given?.[index];
         const value =
-          own ?? (key === first && index === 0 ? (velocity?.value ?? 0) : 0);
+          velocityComponent(velocity?.components, key, index) ??
+          (key === first && index === 0 ? (velocity?.value ?? 0) : 0);
         return value * scale;
       },
     );
@@ -280,16 +325,9 @@ export function startVelocities(
   return starts;
 }
 
-/** A value per component, written as the CSS value of its property. */
-function formatValue(
-  key: SpringProperty,
-  unit: string,
-  values: readonly number[],
-): string {
-  if (key === 'translate')
-    return values.map((value) => `${value}${unit}`).join(' ');
-  if (key === 'scale') return values.join(' ');
-  return `${values[0]}${key === 'rotate' ? unit : ''}`;
+/** The components of a value, each with the unit of its property, written as the CSS value: spaced for `translate` and `scale`. */
+function formatValue(unit: string, values: readonly number[]): string {
+  return values.map((value) => `${value}${unit}`).join(' ');
 }
 
 /** The velocity a handle reports: per property, per component, per second of real time. */
@@ -368,7 +406,6 @@ export const springStateTween: StateTween = (request) => {
     const frame: Record<string, string> = {};
     for (const key of keys)
       frame[key] = formatValue(
-        key,
         (ends[key] as SpringEnd).unit,
         (samples[key] ?? []).map((values) => values[index] as number),
       );
