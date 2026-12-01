@@ -55,7 +55,10 @@ defineTrigger('play-ping', {
 
 defineMotion('play-away', { keyframes: { x: 100 } });
 defineMotion('play-reflow', { verb: 'layout' });
-defineMotion('play-draw', { verb: 'emphasize', keyframes: [{ draw: 1 }] });
+defineMotion('play-easing', {
+  keyframes: [{ opacity: 0 }, { easing: 'easing.standard' }],
+  timing: { duration: 'duration.medium4', easing: 'easing.standard' },
+});
 
 let root: HTMLElement;
 const made: Attachment[] = [];
@@ -357,7 +360,7 @@ describe('attach: the manual play', () => {
     const attachment = attached(attach(el, {}));
     attachment.play('play-reflow');
     attachment.play('play-reflow');
-    attachment.play('play-draw');
+    attachment.play('play-easing');
     expect(el.getAnimations()).toHaveLength(0);
     expect(el.style.translate).toBe('');
     expect(messagesWith(warn, 'nothing to play')).toHaveLength(2);
