@@ -1,7 +1,9 @@
 // Browser captures of one run: a dev server on the run, six screenshots (desktop and mobile, light and
 // dark, plus light with reduced motion) and the checks read from the page. Run:
-// node scripts/capture.mjs <runDir>. It writes the PNGs and capture.json to shots/<brand>/<variant>/<screen>/.
+// node scripts/capture.mjs <runDir> [outDir]. It writes the PNGs and capture.json to outDir, which
+// defaults to shots/<brand>/<variant>/<screen>/, then exits 1 with one line per failure.
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,10 +19,17 @@ const PLAYWRIGHT_ENTRY = join(
   'playwright',
   'index.mjs',
 );
+if (!existsSync(PLAYWRIGHT_ENTRY))
+  throw new Error(
+    `Playwright not found at ${PLAYWRIGHT_ENTRY}: install the repository's dependencies with pnpm, or update PLAYWRIGHT_ENTRY in scripts/capture.mjs`,
+  );
 const { chromium } = await import(pathToFileURL(PLAYWRIGHT_ENTRY).href);
 
 const DEV_PORT = 5199;
 const DEV_START_TIMEOUT_MS = 60000;
+// Non-reduced captures wait for running animations to end, but never longer than this: an
+// infinite animation never ends.
+const ANIMATION_WAIT_MS = 3000;
 // The theme's dark mode is a class on the root element, set before the page loads.
 const DARK_CLASS = 'dark';
 const SURFACE_VARIABLE = '--color-surface';
@@ -54,7 +63,7 @@ const CAPTURES = [
 // Starts the run's dev server and resolves its URL; the caller stops it. vite is run with node
 // directly: through npx, the server would outlive the child that is stopped.
 function startDevServer(runDir) {
-  return new Promise((resolveUrl, reject) => {
+  return new Promise((resolveServer, reject) => {
     const child = spawn(
       process.execPath,
       [
@@ -66,26 +75,28 @@ function startDevServer(runDir) {
       { cwd: runDir, stdio: ['ignore', 'pipe', 'pipe'] },
     );
     let output = '';
-    const timer = setTimeout(() => {
-      child.kill();
-      reject(new Error(`dev server did not start in ${runDir}:\n${output}`));
-    }, DEV_START_TIMEOUT_MS);
-    const onData = (chunk) => {
-      output += chunk;
-      const match = output.match(/Local:\s+(http\S+)/);
-      if (!match) return;
-      clearTimeout(timer);
-      resolveUrl({ url: match[1], child });
-    };
-    child.stdout.on('data', onData);
-    child.stderr.on('data', onData);
-    child.on('error', reject);
-    child.on('exit', (code) => {
+    const onExit = (code) => {
       clearTimeout(timer);
       reject(
         new Error(`dev server exited with ${code} in ${runDir}:\n${output}`),
       );
-    });
+    };
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error(`dev server did not start in ${runDir}:\n${output}`));
+    }, DEV_START_TIMEOUT_MS);
+    const onOutput = (chunk) => {
+      output += chunk;
+      const match = output.match(/Local:\s+(http\S+)/);
+      if (!match) return;
+      clearTimeout(timer);
+      child.removeListener('exit', onExit);
+      resolveServer({ url: match[1], child });
+    };
+    child.stdout.on('data', onOutput);
+    child.stderr.on('data', onOutput);
+    child.on('error', reject);
+    child.on('exit', onExit);
   });
 }
 
@@ -106,6 +117,19 @@ function addDarkClass(className) {
     apply();
     observer.disconnect();
   }).observe(document, { childList: true, subtree: true });
+}
+
+// Runs in the page: resolves when the running animations have ended, or after limitMs.
+function settleAnimations(limitMs) {
+  const ended = Promise.all(
+    document
+      .getAnimations()
+      .map((animation) => animation.finished.catch(() => {})),
+  );
+  const limit = new Promise((resolveLimit) =>
+    setTimeout(resolveLimit, limitMs),
+  );
+  return Promise.race([ended, limit]);
 }
 
 async function captureOne(browser, url, outDir, capture, problems) {
@@ -129,6 +153,8 @@ async function captureOne(browser, url, outDir, capture, problems) {
   });
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
+  if (!capture.reduced)
+    await page.evaluate(settleAnimations, ANIMATION_WAIT_MS);
   const measured = await page.evaluate(
     (variable) => ({
       surface: getComputedStyle(document.documentElement)
@@ -149,11 +175,31 @@ async function captureOne(browser, url, outDir, capture, problems) {
   return measured;
 }
 
+// The reasons the captures fail, one line each: a page with no visible text, a console or page
+// error, and a dark surface equal to the light one in either viewport. measured holds each
+// capture's result by name; consoleErrors is the list the run collected.
+export function captureFailures(measured, consoleErrors) {
+  const failures = [];
+  for (const [name, result] of Object.entries(measured)) {
+    if (result.blank) failures.push(`blank: ${name} has no visible text`);
+  }
+  for (const error of consoleErrors) failures.push(`console error: ${error}`);
+  for (const viewport of Object.keys(VIEWPORTS)) {
+    const light = measured[`${viewport}-light`].surface;
+    const dark = measured[`${viewport}-dark`].surface;
+    if (light === dark)
+      failures.push(
+        `surface: ${viewport} light and dark surfaces are both "${light}"`,
+      );
+  }
+  return failures;
+}
+
 // Captures every screen of the run into outDir and returns the report of the run.
 export async function captureRun(runDir, outDir) {
   await mkdir(outDir, { recursive: true });
   const { url, child } = await startDevServer(resolve(runDir));
-  const problems = [];
+  const consoleErrors = [];
   const measured = {};
   let browser;
   try {
@@ -164,39 +210,45 @@ export async function captureRun(runDir, outDir) {
         url,
         outDir,
         capture,
-        problems,
+        consoleErrors,
       );
     }
   } finally {
     await browser?.close();
     await stopDevServer(child);
   }
-  const light = measured['desktop-light'];
-  const dark = measured['desktop-dark'];
   return {
     shots: CAPTURES.map((capture) => `${capture.name}.png`),
-    consoleErrors: problems,
+    consoleErrors,
+    failures: captureFailures(measured, consoleErrors),
     overflowX: {
       desktop: measured['desktop-light'].overflowX,
       mobile: measured['mobile-light'].overflowX,
     },
-    surfaceLight: light.surface,
-    surfaceDark: dark.surface,
+    surfaceLight: measured['desktop-light'].surface,
+    surfaceDark: measured['desktop-dark'].surface,
     blank: Object.values(measured).some((result) => result.blank),
   };
 }
 
-async function main() {
-  if (!process.argv[2]) {
-    console.error('usage: node scripts/capture.mjs <runDir>');
-    process.exit(2);
-  }
-  const runDir = resolve(process.argv[2]);
+// shots/<brand>/<variant>/<screen>/ for a run at runs/<brand>/<variant>/<screen>/.
+function defaultOutDir(runDir) {
   const screen = basename(runDir);
   const variant = basename(dirname(runDir));
   const brand = basename(dirname(dirname(runDir)));
-  const outDir = join(EXPERIMENT_ROOT, 'shots', brand, variant, screen);
+  return join(EXPERIMENT_ROOT, 'shots', brand, variant, screen);
+}
+
+async function main() {
+  const [runArg, outArg] = process.argv.slice(2);
+  if (!runArg) {
+    console.error('usage: node scripts/capture.mjs <runDir> [outDir]');
+    process.exit(2);
+  }
+  const runDir = resolve(runArg);
+  const outDir = outArg ? resolve(outArg) : defaultOutDir(runDir);
   const report = await captureRun(runDir, outDir);
+  // The report is written before the exit status, so a failing run keeps its evidence.
   await writeFile(
     join(outDir, 'capture.json'),
     `${JSON.stringify(report, null, 2)}\n`,
@@ -205,6 +257,9 @@ async function main() {
   console.log(
     `consoleErrors: ${report.consoleErrors.length}, blank: ${report.blank}, overflowX: ${JSON.stringify(report.overflowX)}`,
   );
+  for (const failure of report.failures)
+    console.error(`capture failed: ${failure}`);
+  process.exitCode = report.failures.length === 0 ? 0 : 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
