@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { curveOracle, springOracle } from './oracle.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { curveOracle, expectFollows, springOracle } from './oracle.js';
 
 // Literals copied from scripts/spring-source.json (a timing is proved against them, never against a twin).
 // spring.fast.spatial, expressive: [dampingRatio, stiffness].
@@ -80,5 +80,61 @@ describe('the oracle module', () => {
       ...source.matchAll(/^import[^;]*?from ['"]([^'"]+)['"];?$/gm),
     ].map((match) => match[1]);
     expect(specifiers).toEqual(['../spring.js']);
+  });
+});
+
+describe('expectFollows', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /**
+   * A stand-in for the browser: an element with one paused translate animation, whose computed value at each currentTime is what
+   * `computedAt` gives. The DOM is outside the repository, so it is the only thing this test replaces.
+   */
+  function elementWithTranslate(computedAt: (ms: number) => string): Element {
+    let time = 0;
+    const animation = {
+      effect: {
+        getKeyframes: () => [
+          { translate: '0px 0px' },
+          { translate: '0px 24px' },
+        ],
+      },
+      pause: () => undefined,
+      get currentTime() {
+        return time;
+      },
+      set currentTime(value: number) {
+        time = value;
+      },
+    };
+    vi.stubGlobal('getComputedStyle', () => ({
+      getPropertyValue: () => computedAt(time),
+    }));
+    return { getAnimations: () => [animation] } as unknown as Element;
+  }
+
+  it('reads a two-component property through the reader it is given: the second value is y', () => {
+    const element = elementWithTranslate((ms) => `0px ${ms * 0.1}px`);
+    const readY = (computed: string) =>
+      Number.parseFloat(computed.split(' ')[1]);
+    expect(() =>
+      expectFollows(
+        element,
+        'translate',
+        (ms) => ms * 0.1,
+        [0, 100, 200],
+        0.001,
+        readY,
+      ),
+    ).not.toThrow();
+  });
+
+  it('reads the first number of a value when no reader is given, so a y of translate is not read', () => {
+    const element = elementWithTranslate((ms) => `0px ${ms * 0.1}px`);
+    expect(() =>
+      expectFollows(element, 'translate', (ms) => ms * 0.1, [100], 0.001),
+    ).toThrow('translate at 100 ms is 0, the oracle gives 10');
   });
 });

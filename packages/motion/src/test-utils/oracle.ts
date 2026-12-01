@@ -78,10 +78,16 @@ function animationOf(element: Element, property: string): Animation {
   return found[0];
 }
 
+/** The first number of a computed value: the number of `opacity`, the x of `translate`. */
+function firstNumber(computed: string): number {
+  return parseFloat(computed);
+}
+
 /**
  * Pauses the animation of `property` on the element, seeks it to each instant, and compares the computed value with the oracle.
- * The computed value is read as its first number (the x of `translate`, the number of `opacity`). Throws at the first instant
- * whose gap is larger than `tolerance`, or when the property has no single animation.
+ * The computed value is read by `read`, the first number of it by default; a two-component property such as `translate` takes a
+ * reader of its own (the y is its second number). Throws at the first instant whose gap is larger than `tolerance`, or when the
+ * property has no single animation.
  */
 export function expectFollows(
   element: Element,
@@ -89,14 +95,13 @@ export function expectFollows(
   oracle: (ms: number) => number,
   instants: readonly number[],
   tolerance: number,
+  read: (computed: string) => number = firstNumber,
 ): void {
   const animation = animationOf(element, property);
   animation.pause();
   for (const ms of instants) {
     animation.currentTime = ms;
-    const actual = parseFloat(
-      getComputedStyle(element).getPropertyValue(property),
-    );
+    const actual = read(getComputedStyle(element).getPropertyValue(property));
     const expected = oracle(ms);
     const gap = Math.abs(actual - expected);
     if (!(gap <= tolerance))
