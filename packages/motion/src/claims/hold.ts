@@ -19,7 +19,7 @@ import { allAtOnce, flyingOn, changeAtOnce } from './at-once.js';
 import { settleClaim } from './animations.js';
 import { replaceVisible, releaseOn } from './lifecycle.js';
 import { startOn, handleOf } from './start.js';
-import { reconcileSplits } from './split.js';
+import { reconsiderSplits } from './split.js';
 
 /**
  * Starts a state: it is the top on each property it writes, or it is covered there. A covered property gets no animation, and its
@@ -64,7 +64,7 @@ export function holdOn(
     }
   };
   changeAtOnce(state, propertyChannelsOf(claim), show);
-  reconcileSplits(state);
+  reconsiderSplits(state);
   // What it replaced is queued by now, so the start of this claim follows it, and its own outcome follows the start.
   if (listeners.onStart !== undefined) state.queue.push(listeners.onStart);
   // A hold covered on every property from its start settles 'cancelled'; one shown at once, or with nothing to show, has reached its frame.

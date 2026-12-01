@@ -164,7 +164,10 @@ export interface RegistryState {
   working: boolean;
   /** The properties split into their axes now: each axis is then a property of its own in this registry (spec §4.1, §4.2). */
   readonly split: Set<SplitProperty>;
-  /** Settles the splits at the end of each outermost call: enters, merges and refreshes the bridges (`claims/split.ts`). */
+  /**
+   * Settles the splits at the end of each outermost call, and after each drain that ran a notification (see `working`): enters,
+   * merges and refreshes the bridges (`claims/split.ts`).
+   */
   readonly reconcile: () => void;
 }
 
@@ -187,10 +190,11 @@ export function keyOf(state: RegistryState, channel: Channel): string {
 }
 
 /**
- * Runs a call of the registry. The outermost call drains the notifications it queued, first in, first out, before it returns. A call made
- * while the registry works (from a notification that the drain calls, for example) does its work at once, on the registry as it is, and
- * only queues its own notifications behind those waiting. A notification that throws does not stop the others: the first error is thrown
- * once the queue is empty, and any other is reported in the console.
+ * Runs a call of the registry. The outermost call settles the registry (`reconcile`), then drains the notifications it queued, first in,
+ * first out, before it returns. A call made while the registry works (from a notification that the drain calls, for example) does its
+ * work at once, on the registry as it is, and only queues its own notifications behind those waiting: so the registry is settled again
+ * after each drain that ran a notification, until none is left. A notification that throws does not stop the others: the first error is
+ * thrown once the queue is empty, and any other is reported in the console.
  * @param state - The registry of the element.
  * @param call - The work of the call.
  * @returns What the call returns.
@@ -205,12 +209,16 @@ export function working<T>(state: RegistryState, call: () => T): T {
   } catch (error) {
     errors.push(error);
   }
-  try {
-    state.reconcile();
-  } catch (error) {
-    errors.push(error);
+  let ran = true;
+  while (ran) {
+    try {
+      state.reconcile();
+    } catch (error) {
+      errors.push(error);
+    }
+    ran = state.queue.length > 0;
+    errors.push(...drain(state.queue));
   }
-  errors.push(...drain(state.queue));
   state.working = false;
   if (errors.length > 0) {
     for (const extra of errors.slice(1)) console.error(extra);

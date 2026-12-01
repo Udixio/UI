@@ -10,6 +10,7 @@ import {
   registerAxisProperties,
   splitKeyframes,
   splitNeeded,
+  splittableScale,
   type ChannelTop,
 } from './channel-split.js';
 
@@ -382,5 +383,18 @@ describe('the axis properties, and the keyframes of a split that writes some of 
       { offset: 1, '--udx-motion-axis-scale-y': '1.5' },
     ]);
     expect(frames[1]).toEqual({ offset: 1, scale: '1.5' });
+  });
+});
+
+describe('splittableScale', () => {
+  it('names the numbers of a scale (a number, a percentage, none), and not a calc() or a var(), which a split cannot write', () => {
+    expect(splittableScale(1.5)).toBe(true);
+    expect(splittableScale('1.5 2')).toBe(true);
+    expect(splittableScale('150%')).toBe(true);
+    expect(splittableScale('none')).toBe(true);
+    expect(splittableScale('calc(1.1)')).toBe(false);
+    expect(splittableScale('calc(1 + 0.1)')).toBe(false);
+    expect(splittableScale('var(--scale)')).toBe(false);
+    expect(splittableScale('calc(1.1) 1')).toBe(false);
   });
 });

@@ -21,12 +21,14 @@ interface Holds {
   idle: number;
 }
 
+/** The split properties, in the order the bridges are made. */
+const SPLIT_PROPERTIES: readonly SplitProperty[] = ['translate', 'scale'];
 /** The holds of the split properties of each registry. */
 const HOLDS = new WeakMap<RegistryState, Map<SplitProperty, Holds>>();
 /** The registries with a split property: the frame callback serves them. */
 const SPLITS = new Set<RegistryState>();
-/** The frame each window has requested, if any. */
-const REQUESTS = new Map<Window, number>();
+/** The frame each window has requested, if any: a window that goes away takes its request with it. */
+const REQUESTS = new WeakMap<Window, number>();
 /** The current time of each animation of an axis at the last frame: a change of it is a motion. */
 const TIMES = new WeakMap<Animation, number | null>();
 
@@ -62,9 +64,14 @@ export function holdAtRest(
   property: SplitProperty,
   base: AxisBase,
 ): void {
-  const rest = restOf(property, base).map(([name, value]) =>
-    holdKeyframe(state.element, { [name]: value }),
-  );
+  const rest: { cancel(): void }[] = [];
+  try {
+    for (const [name, value] of restOf(property, base))
+      rest.push(holdKeyframe(state.element, { [name]: value }));
+  } catch (error) {
+    for (const hold of rest) hold.cancel();
+    throw error;
+  }
   let holds = HOLDS.get(state);
   if (holds === undefined) {
     holds = new Map();
@@ -110,26 +117,33 @@ function requestFrame(view: Window | null): void {
   );
 }
 
+/** The names of the custom properties that carry the axes of a split property. */
+function axisNamesOf(property: SplitProperty): string[] {
+  return axesOf(property).map((axis) => AXIS_PROPERTIES[axis].name);
+}
+
 /**
- * Whether an animation of an axis of a property runs, or moved since the last frame, which records its time.
+ * The split properties with an axis that moves: an animation of one of their axes runs, or its time changed since the last frame, which
+ * records it. Read once per element and frame, for all its properties.
  * @param element - The element of the registry.
- * @param property - The split property.
- * @returns Whether one of its axes moves.
+ * @returns The properties whose axes move.
  */
-function axesMoving(element: MotionElement, property: SplitProperty): boolean {
-  const names = axesOf(property).map((axis) => AXIS_PROPERTIES[axis].name);
-  let moving = false;
+function movingOf(element: MotionElement): Set<SplitProperty> {
+  const moving = new Set<SplitProperty>();
   for (const animation of element.getAnimations()) {
     const { effect } = animation;
     if (!(effect instanceof KeyframeEffect)) continue;
-    const targets = effect
-      .getKeyframes()
-      .some((frame) => names.some((name) => name in frame));
-    if (!targets) continue;
+    const frames = effect.getKeyframes();
+    const property = SPLIT_PROPERTIES.find((candidate) =>
+      frames.some((frame) =>
+        axisNamesOf(candidate).some((name) => name in frame),
+      ),
+    );
+    if (property === undefined) continue;
     const time =
       animation.currentTime === null ? null : Number(animation.currentTime);
     if (animation.playState === 'running' || TIMES.get(animation) !== time)
-      moving = true;
+      moving.add(property);
     TIMES.set(animation, time);
   }
   return moving;
@@ -137,24 +151,33 @@ function axesMoving(element: MotionElement, property: SplitProperty): boolean {
 
 /**
  * One frame of a window: the bridge of each split property whose axes move, or moved in the frame before, is made again, and the frame
- * is requested again while one of them still does.
+ * is requested again while one of them still does. The bridges are decided for every property of every registry first, then the styles
+ * are read once per element, then the bridges are made: a browser that computes a bridge once takes the axes as they were at that read.
+ * A registry whose element is no longer connected leaves the frame: no bridge is made and no frame is asked for, until `refreshBridges`
+ * serves it again.
  * @param view - The window.
  */
 function frame(view: Window): void {
-  let again = false;
+  const due: [RegistryState, SplitProperty][] = [];
   for (const state of SPLITS) {
     if (state.element.ownerDocument.defaultView !== view) continue;
+    if (!state.element.isConnected) {
+      SPLITS.delete(state);
+      continue;
+    }
     const holds = HOLDS.get(state);
     if (holds === undefined) continue;
+    const moving = movingOf(state.element);
     for (const [property, entry] of holds) {
-      entry.idle = axesMoving(state.element, property) ? 0 : entry.idle + 1;
-      if (entry.idle > 1) continue;
-      readStyle(state.element);
-      makeBridge(state, property);
-      again = true;
+      entry.idle = moving.has(property) ? 0 : entry.idle + 1;
+      if (entry.idle <= 1) due.push([state, property]);
     }
   }
-  if (again) requestFrame(view);
+  if (due.length === 0) return;
+  for (const element of new Set(due.map(([state]) => state.element)))
+    readStyle(element);
+  for (const [state, property] of due) makeBridge(state, property);
+  requestFrame(view);
 }
 
 /**
@@ -179,6 +202,7 @@ export function openBridge(
 export function refreshBridges(state: RegistryState): void {
   const holds = HOLDS.get(state);
   if (holds === undefined) return;
+  SPLITS.add(state);
   readStyle(state.element);
   for (const [property, entry] of holds) {
     entry.idle = 0;

@@ -513,3 +513,201 @@ describe('kept frames and drivers beside a split (spec §4.1 (a))', () => {
     driver.stop();
   });
 });
+
+describe('a registry call made from a notification (spec §4.2)', () => {
+  it('a claim started from an onSettle splits its axis in the same task: no frame passes before the split is in place', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const started: ReturnType<typeof claims.hold>[] = [];
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      readKeyframes([{ x: 8 }]),
+      planFor([{ x: 8 }], 'state'),
+      {
+        onSettle: () => {
+          started.push(
+            claims.hold(
+              HOVER,
+              readKeyframes([{ y: 10 }]),
+              planFor([{ y: 10 }], 'state'),
+            ),
+          );
+        },
+      },
+    );
+    expect(await press.handle.finished).toBe('finished');
+    // The press settled in the call that ends its transition, and the hover it started from the notification of that call is in
+    // place before the call returns: no frame passes, the axes are split and each shows its claim.
+    expect(started).toHaveLength(1);
+    expect(writesAnAxis(el)).toBe(true);
+    const tops = claims
+      .claims()
+      .filter((view) => view.top)
+      .map((view) => view.channel)
+      .sort();
+    expect(tops).toEqual(['x', 'y']);
+    expect(await started[0].handle.finished).toBe('finished');
+    expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(10, 3);
+    press.release();
+    started[0].release();
+    expect(await until(() => el.getAnimations().length === 0, 600)).toBe(true);
+    expect(writesAnAxis(el)).toBe(false);
+  });
+
+  it('a claim cancelled from an onSettle merges the split in the same task', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const hover = claims.hold(
+      HOVER,
+      readKeyframes([{ y: 10 }]),
+      planFor([{ y: 10 }], 'state'),
+    );
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      readKeyframes([{ x: 8 }]),
+      planFor([{ x: 8 }], 'state'),
+      { onSettle: () => hover.handle.cancel() },
+    );
+    // Both run on the two axes while the press runs: the property is split.
+    expect(writesAnAxis(el)).toBe(true);
+    expect(await press.handle.finished).toBe('finished');
+    // The hover is cancelled by the notification of the press's outcome: the property merges in the call that settled it, so
+    // nothing writes an axis, the press is the only claim, and the hover's axis is at rest.
+    expect(writesAnAxis(el)).toBe(false);
+    expect(
+      claims
+        .claims()
+        .filter((view) => view.top)
+        .map((view) => view.channel),
+    ).toEqual(['x']);
+    expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(0, 3);
+    press.release();
+    expect(await until(() => el.getAnimations().length === 0, 600)).toBe(true);
+  });
+});
+
+describe('the bridge asks for frames while its element is connected (spec §4.2)', () => {
+  it('a split element removed while an axis runs asks for no frame after two frames', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const hover = claims.hold(
+      HOVER,
+      readKeyframes([{ y: 10 }]),
+      planFor([{ y: 10 }], 'state'),
+    );
+    // An event on x that repeats a million times: it runs for as long as the test needs.
+    const slide = readKeyframes([{ x: 0 }, { x: 100 }]);
+    const endless = claims.play(
+      EVENT,
+      slide,
+      planTiming(slide, { contract: 'event', scale: 1, iterations: 1e6 }),
+      'release',
+    );
+    expect(writesAnAxis(el)).toBe(true);
+    expect(await frameRequestsDuring(() => frames(2))).toBeGreaterThan(0);
+    el.remove();
+    // A frame requested before the removal runs once more; no frame is asked for after it.
+    await frames(2);
+    expect(await frameRequestsDuring(() => frames(2))).toBe(0);
+    endless.handle.cancel();
+    hover.release();
+  });
+});
+
+describe('a split that fails leaves the property as it was (spec §4.2)', () => {
+  /** Makes the element's animate throw from its `from`-th call on: the returned function gives the method back. */
+  function failingFrom(el: HTMLElement, from: number): () => void {
+    const animate = el.animate.bind(el);
+    let calls = 0;
+    el.animate = ((...args: Parameters<Element['animate']>) => {
+      calls += 1;
+      if (calls >= from) throw new TypeError(`animate fails from call ${from}`);
+      return animate(...args);
+    }) as Element['animate'];
+    return () => {
+      Reflect.deleteProperty(el, 'animate');
+    };
+  }
+
+  for (const from of [2, 3, 4, 5, 6]) {
+    it(`an animate that throws from its call ${from} of a split undoes it: the property is whole, and the claims go on`, async () => {
+      const el = element();
+      const claims = claimsOf(el);
+      const hover = claims.hold(
+        HOVER,
+        readKeyframes([{ y: 10 }]),
+        planFor([{ y: 10 }], 'state'),
+      );
+      expect(await hover.handle.finished).toBe('finished');
+      const before = translatePx(el);
+      const restore = failingFrom(el, from);
+      let thrown: unknown;
+      try {
+        claims.hold(
+          { level: CLAIM_LEVELS.press, name: 'press' },
+          readKeyframes([{ x: 8 }]),
+          planFor([{ x: 8 }], 'state'),
+        );
+      } catch (error) {
+        thrown = error;
+      } finally {
+        restore();
+      }
+      // Checked in the task of the call: the failure is thrown, nothing writes an axis, the press is the only claim on top, the
+      // element has the one animation of the property it had, and it shows what it showed.
+      expect(thrown).toBeInstanceOf(TypeError);
+      expect(writesAnAxis(el)).toBe(false);
+      expect(el.getAnimations()).toHaveLength(1);
+      expect(
+        claims
+          .claims()
+          .filter((view) => view.top)
+          .map((view) => view.channel),
+      ).toEqual(['x']);
+      expect(translatePx(el)[0]).toBeCloseTo(before[0], 3);
+      expect(translatePx(el)[1]).toBeCloseTo(before[1], 3);
+      // The claims go on: the press reaches its frame, and a split enters again when the animate works.
+      expect(await until(() => translatePx(el)[0] > 7.99, 300)).toBe(true);
+      const again = claims.hold(
+        HOVER,
+        readKeyframes([{ y: 20 }]),
+        planFor([{ y: 20 }], 'state'),
+      );
+      expect(writesAnAxis(el)).toBe(true);
+      expect(await again.handle.finished).toBe('finished');
+      expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+      expect(translatePx(el)[1]).toBeCloseTo(20, 3);
+      again.release();
+      hover.release();
+    });
+  }
+});
+
+describe('a scale that names no number (spec §4.2)', () => {
+  it('a claim whose scale is a calc() declines the split: the property stays whole and the covered axis waits', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const hover = claims.hold(
+      HOVER,
+      readKeyframes([{ scaleY: 0.9 }]),
+      planFor([{ scaleY: 0.9 }], 'state'),
+    );
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      readKeyframes([{ scaleX: 'calc(1.1)' }]),
+      planFor([{ scaleX: 'calc(1.1)' }], 'state'),
+    );
+    expect(await press.handle.finished).toBe('finished');
+    // The press shows its scaleX on the whole property, and the hover on scaleY waits: nothing writes an axis.
+    expect(writesAnAxis(el)).toBe(false);
+    expect(scalePair(el)[0]).toBeCloseTo(1.1, 3);
+    expect(scalePair(el)[1]).toBeCloseTo(1, 3);
+    press.release();
+    expect(await until(() => near(scalePair(el)[1], 0.9), 300)).toBe(true);
+    expect(scalePair(el)[0]).toBeCloseTo(1, 3);
+    hover.release();
+    expect(await until(() => el.getAnimations().length === 0, 600)).toBe(true);
+  });
+});

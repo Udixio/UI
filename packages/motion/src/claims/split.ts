@@ -24,8 +24,10 @@ import {
   returnsOn,
   splitClaim,
   topOfChannel,
+  unsplittableOn,
 } from './split-keys.js';
 import { mergeSplit, pairsOn } from './split-merge.js';
+import { startOfSplit, undoSplit } from './split-undo.js';
 import { nameOf, twinVisible } from './split-twin.js';
 
 /** The properties that split, in the order the registry settles them. */
@@ -65,8 +67,8 @@ function carriedVisible(
 }
 
 /**
- * Carries the visible a property showed before the split to the axes its top claim is on top of, then drops it (spec §4.2). A visible
- * of a claim that is on top of no axis is settled as a covered one is.
+ * Carries the visible a property showed before the split to the axes its top claim is on top of (spec §4.2): each axis takes a visible
+ * of its own, and the visible of the property is not cancelled yet (`retire` does it, last).
  * @param state - The registry of the element.
  * @param property - The property that splits.
  * @param old - The visible of the property.
@@ -81,7 +83,6 @@ function carryOver(
     owner === undefined
       ? []
       : axesOf(property).filter((axis) => topOfChannel(state, axis) === owner);
-  if (owner !== undefined && axes.length === 0) settleReplaced(state, old);
   axes.forEach((axis, index) => {
     const key = nameOf(axis);
     state.visible.set(
@@ -96,6 +97,26 @@ function carryOver(
       ),
     );
   });
+}
+
+/**
+ * Retires the visible a split replaced (spec §4.2): a claim that is on top of no axis is settled as a covered one is, then the visible
+ * is cancelled. It is the last step of a split: until it runs, a failure leaves the property as it was (`undoSplit`).
+ * @param state - The registry of the element.
+ * @param property - The property that splits.
+ * @param old - The visible of the property that the twins replaced.
+ */
+function retire(
+  state: RegistryState,
+  property: SplitProperty,
+  old: Visible,
+): void {
+  const owner = old.owner;
+  if (
+    owner !== undefined &&
+    !axesOf(property).some((axis) => topOfChannel(state, axis) === owner)
+  )
+    settleReplaced(state, old);
   cancelVisible(state, old);
 }
 
@@ -156,8 +177,9 @@ function restBaseOf(
 
 /**
  * Enters the split of a property (spec §4.2), in its order: the axis base is read and the axis properties registered, the holds at rest
- * are made, the claims are keyed by axis, the transition or hold of the property is carried to its axes, the axes that were covered
- * arrive, and the bridge is made last.
+ * are made, the claims are keyed by axis, the transition or hold of the property is carried to its axes (twins with the same clock), the
+ * bridge is made, the axes that were covered arrive (they read their base through the bridge), and the original is retired last. An
+ * animation that throws before the last step undoes the split (`undoSplit`) and is thrown on.
  * @param state - The registry of the element.
  * @param property - The property that splits.
  */
@@ -172,16 +194,23 @@ function enterSplit(state: RegistryState, property: SplitProperty): void {
   // The base is read before anything changes: the axes at rest hold the value the element shows now.
   const base = readAxisBase(state.element);
   const rest = restBaseOf(state, property, base);
+  const start = startOfSplit(state, property);
   state.split.add(property);
-  holdAtRest(state, property, rest);
-  for (const claim of state.claims) splitClaim(claim, property);
-  const old = state.visible.get(property);
-  if (old !== undefined) {
-    state.visible.delete(property);
-    carryOver(state, property, old);
+  try {
+    holdAtRest(state, property, rest);
+    for (const claim of state.claims) splitClaim(claim, property);
+    const old = state.visible.get(property);
+    if (old !== undefined) {
+      state.visible.delete(property);
+      carryOver(state, property, old);
+    }
+    openBridge(state, property);
+    for (const axis of axesOf(property)) arrive(state, axis);
+    if (old !== undefined) retire(state, property, old);
+  } catch (error) {
+    undoSplit(state, property, start);
+    throw error;
   }
-  for (const axis of axesOf(property)) arrive(state, axis);
-  openBridge(state, property);
 }
 /**
  * Enters or merges the split of a property, as its claims say (spec §4.1): the axes split when the claims on top of them differ, and
@@ -196,11 +225,23 @@ function reconsider(state: RegistryState, property: SplitProperty): void {
     splitNeeded([
       channelTop(topOfChannel(state, first)),
       channelTop(topOfChannel(state, second)),
-    ]) && !animatedElsewhere(state, property);
+    ]) &&
+    !animatedElsewhere(state, property) &&
+    !unsplittableOn(state, property);
   if (state.split.has(property)) {
     if (!needed && !returnsOn(state, property) && !pairsOn(state, property))
       mergeSplit(state, property);
   } else if (needed) enterSplit(state, property);
+}
+
+/**
+ * Enters or merges the split of each property, as its claims say, without refreshing the bridges. The calls of a registry that add or
+ * remove a claim settle the splits inside themselves, so that the claims they change are keyed by axis; the outermost call refreshes the
+ * bridges (`reconcileSplits`).
+ * @param state - The registry of the element.
+ */
+export function reconsiderSplits(state: RegistryState): void {
+  for (const property of SPLITTABLE) reconsider(state, property);
 }
 
 /**
@@ -209,6 +250,6 @@ function reconsider(state: RegistryState, property: SplitProperty): void {
  * @param state - The registry of the element.
  */
 export function reconcileSplits(state: RegistryState): void {
-  for (const property of SPLITTABLE) reconsider(state, property);
+  reconsiderSplits(state);
   refreshBridges(state);
 }

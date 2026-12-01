@@ -123,6 +123,17 @@ function scaleNumberOf(token: string): number | undefined {
   return Number(match[1]) / (match[2] === '%' ? 100 : 1);
 }
 
+/**
+ * Whether a value of a scale names its numbers, so that a split can write it on its axes: a number, a percentage or `none`, as the
+ * scale or as one of its axes. A `calc()` or a `var()` names none: `splitKeyframes` drops it, so a property that holds one does not
+ * split (spec §4.2). Pure.
+ * @param value - The value of the scale, or of one of its axes.
+ * @returns Whether the split can write it.
+ */
+export function splittableScale(value: string | number): boolean {
+  return scaleNumbersOf(value) !== undefined;
+}
+
 /** The two scale numbers of a scale value: one value scales both axes, `none` is the identity, and a third value is not read. */
 function scaleNumbersOf(value: string | number): [number, number] | undefined {
   const tokens = String(value).trim().split(/\s+/);

@@ -1,7 +1,11 @@
 // The keys of a split property (spec §4.1, §4.2): the top claim of each channel, the claims re-keyed from the property to its axes and
 // back, and the tests of a split that read them. `split.ts` and `split-merge.ts` use them, and no other file does.
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
-import type { ChannelTop, SplitProperty } from '../channel-split.js';
+import {
+  splittableScale,
+  type ChannelTop,
+  type SplitProperty,
+} from '../channel-split.js';
 import type { Channel } from '../keyframes.js';
 import { keyOf, type ClaimRecord, type RegistryState } from './state.js';
 import { channelsOn, stackOn } from './stacks.js';
@@ -108,4 +112,32 @@ export function mergeClaim(claim: ClaimRecord, property: SplitProperty): void {
   if (channels.size > 0) claim.properties.set(property, channels);
   if (based) claim.based.add(property);
   if (shown) claim.shown.add(property);
+}
+
+/** The keys of a frame that hold a scale: the whole property and its two axes. */
+const SCALE_KEYS = ['scale', 'scaleX', 'scaleY'] as const;
+
+/**
+ * Whether a claim of the registry holds a scale that a split cannot write on its axes (a `calc()` or a `var()`): while it is there, the
+ * scale stays whole (spec §4.2). A translate always splits.
+ * @param state - The registry of the element.
+ * @param property - The property.
+ * @returns Whether a claim of the registry holds such a value on the property.
+ */
+export function unsplittableOn(
+  state: RegistryState,
+  property: SplitProperty,
+): boolean {
+  if (property !== 'scale') return false;
+  return state.claims.some((claim) =>
+    claim.frames.some((frame) =>
+      SCALE_KEYS.some((key) => {
+        const value = frame[key];
+        return (
+          (typeof value === 'string' || typeof value === 'number') &&
+          !splittableScale(value)
+        );
+      }),
+    ),
+  );
 }
