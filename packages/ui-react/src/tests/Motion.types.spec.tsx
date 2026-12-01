@@ -1,4 +1,9 @@
 import { createRef, type ComponentProps } from 'react';
+import { press as mainPress } from '@udixio/motion';
+// @ts-expect-error press is not a core export: it is the motion's, from its main entry (spec §3.6)
+import type { press as corePress } from '@udixio/core';
+// @ts-expect-error press is not a states-entry export: it is the motion's, from its main entry (spec §3.6)
+import type { press as statesPress } from '@udixio/motion/states';
 import {
   AnchorPositioner,
   Divider,
@@ -329,5 +334,6 @@ function typeChecks() {
 describe('Motion types', () => {
   it('compile as the checks of the design say', () => {
     expect(typeChecks).toBeTypeOf('function');
+    expect(mainPress).toBeTypeOf('function');
   });
 });

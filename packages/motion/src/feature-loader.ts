@@ -134,7 +134,8 @@ export function whenEngine(run: () => void): () => void {
 }
 
 /**
- * Called by the states entry when it evaluates: the main entry has `press()` at once, with no wait for a load.
+ * Called by the states entry when it evaluates, with the functions it provides. The main entry imports `press()` itself, so
+ * `press()` is there at once, with no wait for a load; the states entry hands over that same function.
  */
 export function provideStates(api: StatesApi): void {
   states = api;
@@ -255,8 +256,8 @@ export const loadSequences = /* @__PURE__ */ loader(() => import('./sequence-ent
 export const loadEngine = /* @__PURE__ */ loader(() => import('./engine-entry.js'));
 
 /**
- * Load the states entry, once: `press()`, and the triggers `hover` and `press` that bind with the engine, so it loads after
- * the engine. A failed load rejects, and a later call tries again.
+ * Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held states, so it
+ * loads after the engine. A failed load rejects, and a later call tries again.
  */
 export const loadStates = /* @__PURE__ */ loader(async () => {
   await loadEngine();

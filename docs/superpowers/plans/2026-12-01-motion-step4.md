@@ -8,7 +8,7 @@ spring, `draw`, `along`, the preset `trace`), make two claims on the two axes of
 `disappear` out of the docs and of the new entry points, and prove timings and compositing with tests that owe nothing to the
 code under test.
 
-**Architecture:** `claims.ts` is first cut into thirteen files by responsibility, as a pure move, and stays their one door. The
+**Architecture:** `claims.ts` is first cut into sixteen files by responsibility, around the one cycle of its functions, as a pure move, and stays their one door. The
 split per axis is two modules: `channel-split.ts` (the mechanism: four registered custom properties, the keyframes of an axis,
 the bridge; pure, no import of the registry) and `claims/split.ts` (when a property of an element splits and merges). A
 property splits on demand only, and nothing is written inline: the bridge and the resting axis are holds. `animateStyle` becomes
@@ -187,58 +187,65 @@ Each is resolved here only where the code leaves one reasonable choice; the othe
 
 ## Group A: before gate 1/2
 
-### Task 1/54: `claims.ts` split (a): the leaves (spec §2.1) — group A
+### Task 1/54: `claims.ts` split (a): what is below the cycle (spec §2.1) — group A
 
 Implementer: Haiku, effort `max`. Review: Sonnet.
 
 **Files:**
 
-- Create: `packages/motion/src/claims/types.ts`, `order.ts`, `state.ts`, `frames.ts`, `visible.ts`, `reports.ts`
+- Create: `packages/motion/src/claims/types.ts`, `order.ts`, `state.ts`, `stacks.ts`, `frames.ts`, `reports.ts`,
+  `at-once.ts`, `animations.ts`, `kept.ts`
 - Modify: `packages/motion/src/claims.ts` (it imports what moved and re-exports what it exported)
 
 **Interfaces:**
 
-- Consumes: nothing new.
-- Produces: the six files, each holding the functions the table of spec §2.1 lists for it, under their names of today.
+- Consumes: the table of spec §2.1, which places every declaration: nothing is chosen here. The nine files hold 90 of the
+  135 declarations; none of them reads anything that stays in `claims.ts`, so no file of `claims/` imports `claims.ts`.
+- Produces: the nine files, each holding exactly the declarations its row lists, under their names of today, in the order
+  `claims.ts` has them. A declaration another file reads gains `export`, and nothing else changes.
   `claims.ts` exports exactly what it exported (compare `grep -n "^export" src/claims.ts` before and after, and the
   `index.d.ts` and `engine.d.ts` of a type build).
 
 - [ ] **Step 1: The proof exists already** (R1): `src/claims.spec.ts` and `src/claim-bridge.spec.ts` are the failing-test step
       of a pure move. Run them and note the count: `cd packages/motion && npx vitest run --project unit src/claims.spec.ts src/claim-bridge.spec.ts`: PASS, N tests.
-- [ ] **Step 2: Move**, in the order of the dependency line of spec §2.1 (`types` and `order`, then `state`, `frames`,
-      `visible`; `reports` imports `types` and `state` only). One file per commit-sized edit: cut the functions, paste them
-      unchanged, add the imports. No rename, no reordering inside a function, no change of a message. A function that would
-      create a cycle goes to the neighbour module; say which and why in the commit body.
+- [ ] **Step 2: Move**, in the order of the dependency line of spec §2.1: `types` and `order`; `state`; `stacks`;
+      `frames`, `reports` and `at-once`; `animations` and `kept`. Each file imports only from files before it in that
+      line (`reports`: `types`, `state` and `stacks` only). Cut the declarations with their comments, paste them unchanged,
+      add the imports. No rename, no reordering inside a function, no change of a message. If the compiler asks for an
+      import against the line, stop and report it: the table is then wrong, and it is not the implementer's to re-cut.
 - [ ] **Step 3: Run** the two unit files (same N, PASS), `npx tsc --noEmit -p tsconfig.spec.json` (no new error),
       `MOTION_BROWSERS=chromium npx vitest run --project browser src/claims.browser.spec.ts` (PASS). `git status` shows no
-      test file modified. `wc -l src/claims/*.ts`: none above 400; one that would be is cut again along the same line.
-- [ ] **Step 4: Commit** `refactor(motion): the registry's types, order, state, frames, visible animation and reports in their own files`.
+      test file modified. `wc -l src/claims/*.ts`: none above 400 (the largest, `state.ts`, is about 260).
+- [ ] **Step 4: Commit** `refactor(motion): what the registry's lifecycle stands on, in its own files`.
 
-### Task 2/54: `claims.ts` split (b): the contracts and the registry (spec §2.1) — group A, after 1/54
+### Task 2/54: `claims.ts` split (b): the lifecycle, the contracts and the registry (spec §2.1) — group A, after 1/54
 
 Implementer: Haiku, effort `max` (a fresh one, with the report of 1/54). Review: Sonnet, on both tasks together.
 
 **Files:**
 
-- Create: `packages/motion/src/claims/hand-back.ts`, `kept.ts`, `hold.ts`, `play.ts`, `drive.ts`, `external.ts`, `registry.ts`
+- Create: `packages/motion/src/claims/lifecycle.ts`, `start.ts`, `hold.ts`, `play.ts`, `drive.ts`, `external.ts`, `registry.ts`
 - Modify: `packages/motion/src/claims.ts` (re-exports only, at the end), `packages/motion/scripts/package-exports.test.mjs` **[shared]**
 
 **Interfaces:**
 
-- Produces: the thirteen files of spec §2.1; `claims.ts` is the one door (`export … from './claims/….js'`) and no import
-  changes anywhere else in the repository.
-- Produces (`package-exports.test.mjs`, case R3): `no file of src/claims is above 400 lines`;
-  `the build prints no circular-dependency warning` (the test reads the build log the orchestrator's build writes, or runs
-  the cycle check the script already has; the implementer says which in the commit).
+- Produces: the sixteen files of spec §2.1; `claims.ts` is the one door (`export … from './claims/….js'`, and its
+  `export { CLAIM_LEVELS }`) and no import changes anywhere else in the repository. `lifecycle.ts` holds the nineteen
+  functions of the cycle and nothing else.
+- Produces (`package-exports.test.mjs`, case R3): `no file of src/claims is above 400 lines, but lifecycle.ts, capped at 650`
+  (the exception and its cap are named constants of the test); `the files of src/claims import each other one way` (the
+  test reads the relative imports of `src/claims/*.ts`, `import type` included, and fails on a cycle and on an import of
+  `../claims.js`: it does not depend on a build log).
 
-- [ ] **Step 1: Write the failing test** R3 (the line count fails while `claims.ts` holds the rest). Run
-      `node --test scripts/package-exports.test.mjs`: FAIL on the new case only.
-- [ ] **Step 2: Move** `kept` and `hand-back`, then `hold`, `play`, `drive`, `external`, then `registry`, as in Task 1/54.
+- [ ] **Step 1: Write the failing test** R3 (the cycle case passes on the nine files; the door case fails while `claims.ts`
+      holds the rest). Run `node --test scripts/package-exports.test.mjs`: FAIL on the new case only.
+- [ ] **Step 2: Move** `lifecycle` in one edit (its nineteen functions leave together: any part of them left behind is a
+      cycle with `claims.ts`), then `start`, then `hold`, `play`, `drive` and `external`, then `registry`, as in Task 1/54.
 - [ ] **Step 3: Run** the two unit files, `tsc`, R3, and `src/coexistence.browser.spec.ts` in Chromium: PASS, unedited.
-- [ ] **Step 4: Commit** `refactor(motion): the registry's contracts in their own files, claims.ts their one door`.
-- [ ] **Step 5 (orchestrator):** build; R2 in the three engines, one file at a time: `claims.browser`, `coexistence.browser`,
-      `layout-held-state.browser` and the five specs of `src/triggers/` (M1), all unedited; `size-report.json` regenerated
-      (a pure move may move bytes between chunks: named in the commit).
+- [ ] **Step 4: Commit** `refactor(motion): the registry's lifecycle and contracts in their own files, claims.ts their one door`.
+- [ ] **Step 5 (orchestrator):** build (no circular-dependency warning); R2 in the three engines, one file at a time:
+      `claims.browser`, `coexistence.browser`, `layout-held-state.browser` and the five specs of `src/triggers/` (M1), all
+      unedited; `size-report.json` regenerated (a pure move may move bytes between chunks: named in the commit).
 
 ### Task 3/54: the engine facts F 3/5 to F 5/5, S 2/10 and S 4/10 (spec §4.5) — group A
 
@@ -253,7 +260,8 @@ Implementer: Haiku, effort `max`. Review: none (the orchestrator's verdict at ga
 - Produces: one `describe` per fact, named `F 3/5`, `F 4/5`, `F 5/5`, `S 2/10`, `S 4/10`. Each logs one JSON line
   `{ fact, engine, label, values }` through `console.info` and asserts the expected reading of its row. The verdict of gate
   1/2 gives the briefs of Tasks 18/54 to 21/54: `BRIDGE` (`'hold'` or `'inline'`), `TRANSITION_REPORT` (boolean),
-  `AXIS_LIVE_END` (per engine and per syntax: `'sum'` or `'decline'`).
+  `AXIS_LIVE_END` (per engine and per syntax: `'sum'` or `'decline'`). **The verdict is in (spec §4.6):
+  `'refreshed-hold'`, `false`, `'sum'`.**
 
 - [ ] **Step 1: Write the facts**, setups and readings of the table of spec §4.5 verbatim, tolerances of the spike (0.5 px,
       0.005 of a scale). F 3/5: the filling hold above two animations of the axis properties sought to 25, 50 and 75 %, for
@@ -265,6 +273,17 @@ Implementer: Haiku, effort `max`. Review: none (the orchestrator's verdict at ga
 - [ ] **Step 2: Run** `MOTION_BROWSERS=chromium npx vitest run --project browser src/engine-facts.browser.spec.ts` to the
       end: a failure is data, not a reason to change a criterion.
 - [ ] **Step 3: Commit** `test(motion): the engine facts the split per axis rests on`.
+- [ ] **Step 4, before the merge (the verdict, spec §4.6, point 4):** the file must pass in the three engines, each fact
+      asserting the reading of each engine (as S 11/11 does), each logged before it asserts. The refresh of a bridge is: one
+      computed read of an axis property, then the old hold cancelled and a new one created and persisted, in one task. - F 3/5 (a), the hold made once (today's test): "follows" in Chromium; in Firefox and WebKit every row reads the
+      values of its block's first row. - F 3/5 (b), added: the same three blocks with the bridge refreshed after each seek, read in that task: within
+      tolerance in the three engines. - F 3/5 (c), added: the px block refreshed with no style read first: Firefox reads the values of the seek before,
+      the others follow. - F 3/5 (d), added: an inline `translate: var(…) var(…)` on an element with each of the three transitions, its `x`
+      axis from 40 px to 100 px in 300 ms: at least one `transitionrun` in the three engines. - F 4/5: the bridge refreshed in each frame before the read, the axis from 40 px to 100 px: no `transitionrun`, no
+      `CSSTransition` listed, every frame within tolerance, the three engines and the three declarations. - F 5/5: asserts `15px`, `calc(50% + 10px)` and `2.5` in the three engines. - Recorded, no expectation: one hundred elements whose `x` axis animates, refreshed in each frame for ninety
+      frames after one style read for the document: the script time of the refresh, median and longest. - The doc comments of F 3/5 and F 4/5 state the rule of spec §4.6, not "the bridge is a hold, not an inline value"
+      alone. S 2/10 and S 4/10 do not change. Run the file once per engine, then amend or add a commit
+      `test(motion): the engine facts record what each engine reads of a var() hold`.
 
 ### Task 4/54: the compositor reader, its controls, F 1/5 and F 2/5 (spec §3.10, §4.5) — group A
 
@@ -401,7 +420,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet (the figures are quoted to the
 - Produces: `node scripts/page-weight.mjs [--json]` prints, for each page, the static load and the sum of the chunks, in
   bytes gzipped, bundled as `docs/superpowers/reports/2026-11-29-motion-weight-comparison.md` describes (esbuild, minified,
   tree-shaken, gzip, React external), from the built `dist/`. It exports `measurePages(dist): Promise<PageWeight[]>` with
-  `interface PageWeight { page: string; staticBytes: number; chunkBytes: number }`.
+  `interface PageWeight { page: string; afterFirstAnimationBytes: number; chunkBytes: number }`.
 
 - [ ] **Step 1: Write the failing test** (`page-weight.test.mjs`, `node --test`): `both pages are measured` (two rows, each
       figure a positive integer); `a page that imports nothing weighs less than the React page` (a third, empty fixture).
@@ -416,7 +435,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet (the figures are quoted to the
       to 7 name); R3.
 - [ ] **Step 3: The facts.** `engine-facts.browser.spec.ts` in the three engines, `compositor.browser.spec.ts` in Chromium.
       Build the table, fact by engine, from the logged lines; write, for each fact, what it decided, by its row of spec §4.5:
-      `BRIDGE`, `TRANSITION_REPORT`, `AXIS_LIVE_END`, the docs' sentence on split mode (F 1/5), the layer count and the frame times (F 2/5), page against page. **F 2/5 has no
+      `BRIDGE`, `TRANSITION_REPORT`, `AXIS_LIVE_END`, the docs' sentence on split mode (F 1/5), the layer count and the frame times (F 2/5), page against page. **The designer's verdict is spec §4.6** (`'refreshed-hold'`, `false`, `'sum'`; the layers of F 2/5 change no mechanism and its frame times are noise by ruling 6): the report quotes it with the tables, and the facts file is merged only once Task 3/54 · Step 4 is done and it passes in the three engines. **F 2/5 has no
       threshold and a count that grows does not reopen the maintainer's yes** (ruling 6): it goes back, through the
       designer, only if the holds cause a defect on screen or a frame-time difference larger than the spread between the
       two runs without holds. If
@@ -601,7 +620,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 **Files:**
 
 - Modify: `packages/motion/src/player.ts` **[shared]** (or the registry file that creates a claim's first animation, where
-  the axis base is read: `claims/visible.ts`, then **[shared]** with group C), `src/motion-complete.browser.spec.ts`,
+  the axis base is read: `claims/start.ts`, then **[shared]** with group C), `src/motion-complete.browser.spec.ts`,
   `src/svg.browser.spec.ts` only if a case of the old path reads what moved (report it)
 
 **Interfaces:**
@@ -623,9 +642,11 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 
 ## Group C: the split per axis (alone on `claims/`)
 
-Every brief of this group carries the verdict of gate 1/2 (`BRIDGE`, `TRANSITION_REPORT`, `AXIS_LIVE_END`). If `BRIDGE` is
-`'inline'`, "nothing inline" has the one exception of F 3/5's row, in every engine, and A3 asserts the inline value is removed
-at the merge.
+Every brief of this group carries the verdict of gate 1/2, spec §4.6, quoted whole: `BRIDGE = 'refreshed-hold'`,
+`TRANSITION_REPORT = false`, `AXIS_LIVE_END = 'sum'`. Nothing is written inline, in any engine. The bridge is a `var()` hold
+that `claims/split-bridge.ts` makes again (one computed read for the document, then the old hold cancelled and a new one
+created, in one task) in the task of every registry operation that changes an axis of a split property, and in each frame
+while such an axis moves (spec §4.2). No engine is detected: the three run the same path.
 
 ### Task 17/54: `channel-split.ts`, the mechanism (spec §4.2, §4.3) — group C, from gate 1/2, beside group B
 
@@ -656,7 +677,7 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 
 **Files:**
 
-- Create: `packages/motion/src/claims/split.ts`, `src/channel-split.browser.spec.ts`
+- Create: `packages/motion/src/claims/split.ts`, `src/claims/split-bridge.ts`, `src/channel-split.browser.spec.ts`
 - Modify: `src/claims/state.ts` (the set of split properties in `RegistryState`), the files of `src/claims/` that take a
   property as their unit of covering (they ask `split.ts` "is this property split"), `src/claims/types.ts` (the sentences
   "until step 4/8" leave the comments), `src/triggers/states-interruption.browser.spec.ts` (case C1 only: its expectation
@@ -664,12 +685,18 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 
 **Interfaces:**
 
-- Consumes: Task 17/54; `holdKeyframe` of `player.ts`; the verdict's `BRIDGE`.
+- Consumes: Task 17/54; `holdKeyframe` of `player.ts`; the verdict's `BRIDGE` (`'refreshed-hold'`).
 - Produces: `ClaimRegistry` keeps its seven methods and their signatures (spec §4.3). `claims/split.ts` exports, to the other files of
   `claims/` only: `isSplit(state, property): boolean`, `reconsider(state, property): void` (calls `splitNeeded`, enters or
   merges in the same task). Entering follows the order of spec §4.2: read the base, register, twin each running animation
   with the same `startTime` and cancel the original, create the holds of the held, kept and resting axes, create the bridge
   last. `claims()` reports `top` per axis.
+- Produces, to the files of `claims/` only, from `claims/split-bridge.ts`: `openBridge(state, property): void`,
+  `refreshBridge(state, property): void` (in the task of an operation that changed an axis: one computed read, then the
+  bridge made again), `closeBridge(state, property): void`. The module holds one frame callback per window: in a frame it
+  reads the computed style once, then makes again the bridge of each split property one of whose axis animations is
+  running, or has a time that changed since the last refresh; it runs one more frame after the last of them ends, and
+  stops when no split property moves. It imports `channel-split.ts` and `player.ts`, and no engine name appears in it.
 
 - [ ] **Step 1: Write the failing tests** A1 ("never meet": `x` within 1 px of a reference entry with no hover at every
       frame; `y` on the hover's oracle and its return), A2 (the hover started at 40 % of the entry: under 0.5 px across the
@@ -677,10 +704,14 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       stylesheet's, the `style` attribute what it was, at every frame of the test), A4 (`scaleX` under a hover and `scaleY`
       under a press; a rest of `translate: -50% 0`; a rest with a third value), and
       `a claim on the other axis of a whole property keeps the value read when its first animation was created` (whole mode
-      unchanged).
+      unchanged), `a split axis that is sought is read at its new value in the same task`,
+      `no frame callback is left once the split axes are at rest, and none after the merge` (a spy on
+      `requestAnimationFrame`: a browser API). A1, A2 and A4 are the cases that fail in Firefox and WebKit without the refresh:
+      run them there before the commit.
 - [ ] **Step 2: Run** `MOTION_BROWSERS=chromium npx vitest run --project browser src/channel-split.browser.spec.ts`: FAIL.
 - [ ] **Step 3: Implement.** **Step 4: Run** the file, `src/claims.spec.ts`, `src/claims.browser.spec.ts` and
-      `src/triggers/states-interruption.browser.spec.ts` in Chromium: PASS; `tsc`; no file of `claims/` above 400 lines.
+      `src/triggers/states-interruption.browser.spec.ts` in Chromium, then `src/channel-split.browser.spec.ts` in Firefox and
+      in WebKit, one at a time: PASS; `tsc`; R3 (the line caps of `claims/`).
 - [ ] **Step 5: Commit** `feat(motion): two claims on the two axes of translate or scale run side by side`.
 
 ### Task 19/54: one play with two timings, a driver, a legacy claim, no `registerProperty`, a CSS transition (spec §4.1) — group C, after 18/54
@@ -696,14 +727,17 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 
 - Produces: case (b) of spec §4.1 (one play, two timing groups on one property: split for the play, merged at its end); a
   driver on one axis beside a state on the other; a legacy claim is never split; without `CSS.registerProperty` nothing
-  splits and development reports it once per document; `TRANSITION_REPORT` applied (a development report once per element
-  whose computed `transition-property` covers a property that splits, when F 4/5 asked for it).
+  splits and development reports it once per document. `TRANSITION_REPORT` is false (spec §4.6): no report is written for
+  an author transition. A driver on a split axis is refreshed by the frame callback of Task 18/54, only in the frames where
+  its time changed.
 
 - [ ] **Step 1: Write the failing tests** A5 (each axis on its oracle; one bridge; merged at the end), A7 (`scroll` on `y` and
       a hover on `x`), A8 (a legacy `appear` on `y` and a new hover on `x`: covered, as at step 3/8), A10
-      (`CSS.registerProperty` replaced by a function that throws: the higher claim holds the property; one report), A11 (what
-      F 4/5 decided).
-- [ ] **Step 2: Run** in Chromium: FAIL. **Step 3: Implement.** **Step 4: Run** both files and `src/triggers/scroll.browser.spec.ts`: PASS; `tsc`.
+      (`CSS.registerProperty` replaced by a function that throws: the higher claim holds the property; one report), A11 (under
+      `transition: translate 200ms`, Tailwind's `transition` and `all`: no `transitionrun`, no CSS transition listed, each
+      frame on the reference of its axis).
+- [ ] **Step 2: Run** in Chromium: FAIL (A11 may pass at once: say so). **Step 3: Implement.** **Step 4: Run** both files and
+      `src/triggers/scroll.browser.spec.ts`: PASS; A7 and A11 in Firefox and in WebKit too; `tsc`.
 - [ ] **Step 5: Commit** `feat(motion): a play may give its two axes two timings; drivers and legacy claims beside a split`.
 
 ### Task 20/54: `atOnce` per channel, and the spring of a held state on a split axis (spec §3.5, §4.4) — group C, after 19/54
@@ -712,7 +746,7 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 
 **Files:**
 
-- Modify: `packages/motion/src/claims/hold.ts`, `src/claims/hand-back.ts`, `src/claims/types.ts`, `src/state-tween.ts`,
+- Modify: `packages/motion/src/claims/hold.ts`, `src/claims/at-once.ts`, `src/claims/lifecycle.ts`, `src/claims/types.ts`, `src/state-tween.ts`,
   `src/state-tween.spec.ts`, `src/claims.browser.spec.ts` (A12 replaces the test "all or nothing per property": the edit the
   spec names), `src/channel-split.browser.spec.ts`
 
@@ -720,13 +754,14 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 
 - Produces: `ClaimRegistry.hold` and `HeldClaim.release` take `atOnce` per channel: on a split property each named channel
   changes at once and the other animates; on a whole property today's rule stays. `SPRING_PROPERTIES` gains the four axis
-  properties, one component each, with the unit rule of their syntax; where `AXIS_LIVE_END` is `'decline'` the tween declines
-  the live end of an axis property and the registry plays its own path.
+  properties, one component each, with the unit rule of their syntax. `AXIS_LIVE_END` is `'sum'` in the three engines (spec
+  §4.6): the tween plays the live end of an axis property, and no branch declines it. A release with `atOnce` on a split
+  property calls `refreshBridge` in its task.
 
 - [ ] **Step 1: Write the failing tests** A12 (a hold of `{ x: 8, y: 4 }` released with `atOnce: ['x']` on a split property:
       `x` at rest in the next frame, `y` animates back), A6 (A1 with the hover left at 40 % of its transition: `y` within
       `NO_JUMP` of a twin hover played alone and left at the same value). `state-tween.spec.ts`:
-      `the tween moves an axis property with its unit`; `it declines the live end of an axis where the engine does not sum`.
+      `the tween moves an axis property with its unit`; `it plays the live end of an axis property`.
 - [ ] **Step 2: Run**: FAIL. **Step 3: Implement.** **Step 4: Run** the three files and `src/state-tween.browser.spec.ts` in Chromium: PASS; `tsc`.
 - [ ] **Step 5: Commit** `feat(motion): atOnce per channel, and a held state keeps its velocity on a split axis`.
 - [ ] **Step 6, only if Task 22/54 reported it** (ruling 2): the one change the registry needs for an `auto` size to keep
@@ -745,7 +780,9 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 - [ ] **Step 1: Write the failing tests** A9: `a flight that starts on a split element neither jumps nor loses the state`;
       `a split that starts during a flight neither jumps nor loses the state` (`expectNoJump`).
 - [ ] **Step 2: Run** in Chromium. If both PASS with no change, commit the tests alone and say so. Else **Step 3: Implement**
-      the smallest change the registry's rules ask for; a change of rule is a design question.
+      the smallest change the registry's rules ask for; a change of rule is a design question. A flight measures boxes in a
+      task: an axis the registry changed in that task is behind a refreshed bridge already (`refreshBridge`, Task 18/54), so a
+      stale measure in Firefox or WebKit is a missing call, not a new rule. Run the two cases in the three engines.
 - [ ] **Step 4: Run**: PASS, L1 to L4 unedited. **Commit** `test(motion): a layout flight and a split per axis do not disturb each other` (or `fix(motion): …`).
 - [ ] **Step 5 (orchestrator), after group C:** the group recipe; `channel-split`, `claims`, `coexistence`,
       `layout-held-state`, `state-tween` and the five `triggers/` browser files in the three engines; the weight of `engine`
@@ -1013,7 +1050,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 - [ ] **Step 2: Run** `npx vitest run --project unit src/flip.spec.ts` and `src/layout.browser.spec.ts` in Chromium: FAIL.
 - [ ] **Step 3: Implement** U8 and Y1, and commit them: they do not wait. **Y2 is a [shared] step**: rebase on a
       `feat/anime` that holds Task 21/54 (group C is alone on `claims/`), then implement it as ruling 3 says.
-      **Step 4: Run**: PASS; `tsc`; no file of `claims/` above 400 lines.
+      **Step 4: Run**: PASS; `tsc`; R3 (the line caps of `claims/`).
 - [ ] **Step 5: Commit** `fix(motion): a layout flight reads a percentage of translate against the element's box`, then
       `feat(motion): development warns when a motion writes transform on an element with a layout`.
 
@@ -1035,8 +1072,10 @@ designer).
       `node --test tests/motion-no-disappear.test.mjs`: FAIL.
 - [ ] **Step 2: Write** the Glossary (`channel`, `kept frame`; the new words split, bridge, free spring, end frame; `verb`
       lists six and says an exit is `presence: { exit }`), the README (the complete spec, the two-axis rule,
-      `animateStyle`'s options, "kept" not "written inline", the cost of a hold now covering `animateStyle`, the sentence on
-      the main thread worded by F 1/5's verdict), `MotionOptions.astro` (its `disappear` block goes; the sentence on the
+      `animateStyle`'s options, "kept" not "written inline", the cost of a hold now covering `animateStyle` and corrected by
+      F 2/5 (spec §4.6, point 6: a kept frame of `translate`, `scale`, `rotate` or `opacity` keeps its element on a compositor
+      layer in Chromium until it is removed; no sentence says a hold is free), the sentence on the main thread as spec §8.1
+      gives it, confirmed by F 1/5), `MotionOptions.astro` (its `disappear` block goes; the sentence on the
       timing of an exit stays under the presence options), `docs/component-authoring.md` (R-a to R-f as the way a controller
       sets and clears what it animates).
 - [ ] **Step 3: Run** D2 (PASS for the files of this task), `node --test tests/motion-page-claims.browser.test.mjs` is the
@@ -1053,9 +1092,10 @@ Implementer: Haiku, effort `high`. Review: none (the report quotes the readings)
 **Files:** Modify `packages/motion/src/compositor.browser.spec.ts`
 
 - [ ] **Step 1: Write the cases**, each after `calibrate()`: K1 (an entry of `rise` by the registry), K2 (the same while a
-      hover holds the other axis), K3 (a hover transition by the state tween), K5 (one hundred frames kept by
-      `animateStyle`: `layerCount()` and `frameTimes()` of one other animation, against the page without them, itself measured
-      twice; ruling 6) **record** through `console.info`; K4 (one element held
+      hover holds the other axis; and, since its animation is on the main thread, the durations of its `AnimationFrame` events,
+      which is where the refreshed bridge costs: spec §4.6, point 7), K3 (a hover transition by the state tween), K5 (one
+      hundred frames kept by `animateStyle`, once of `scale` and once of a size: `layerCount()`, `frameTimes()` of one other
+      animation and a screenshot, against the page without them, itself measured twice; ruling 6 and spec §4.6, point 6) **record** through `console.info`; K4 (one element held
       by `hover`, at rest for two seconds: no more main-thread animation frames than the same page without the hold, within
       two) and K6 (a state released to rest: `getAnimations()` empty and no layer of its own that it had not before)
       **assert**.
@@ -1127,7 +1167,7 @@ Implementer: Haiku, effort `high`. Review: none (final review).
 - [ ] **Step 1: Shrink D2's allow-list**: FAIL if a page still names the verb.
 - [ ] **Step 2: Write** "Two motions, two axes" with two `ElementTrace` figures; "Animate now": a motion by name, `atEnd`,
       `atOnce`, `events`, what a kept frame is and how to clear it; "My inline style is ignored after `animateStyle`" (the
-      kept frame, `null`, `atEnd: 'release'`), and F 4/5's sentence if `TRANSITION_REPORT` is true.
+      kept frame, `null`, `atEnd: 'release'`). No F 4/5 sentence: `TRANSITION_REPORT` is false (spec §4.6).
 - [ ] **Step 3: Run** D2 and D4: PASS. **Commit** `docs(motion): two motions on two axes, and what animateStyle keeps`.
 
 ### Task 52/54: the measures of spec §7.5 — group G

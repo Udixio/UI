@@ -707,9 +707,9 @@ test('the states entry imports only shared chunks, never the main entry, and pre
   }
   const entry = await import('@udixio/motion/states');
   const main = await import('@udixio/motion');
-  assert.equal(typeof entry.press, 'function');
-  assert.equal(main.statesModule().press, entry.press);
-  assert.equal('press' in main, false);
+  assert.equal(typeof main.press, 'function');
+  assert.equal(main.statesModule().press, main.press);
+  assert.equal('press' in entry, false);
 });
 
 test('the states line counts the files the states entry adds to the core and the engine, and no file they load', async () => {
