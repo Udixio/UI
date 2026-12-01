@@ -13,11 +13,10 @@ import type { MotionHandle } from '../contract.js';
 import { defineMotion } from '../define-motion.js';
 import '../engine-entry.js';
 import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
-import type { SpringRef } from '../motion-spec.js';
 import { stateTween } from '../player.js';
 import { expectNoJump, type Sample } from '../test-utils/no-jump.js';
 import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
-import type { CurveTiming } from '../tokens.js';
+import type { Timing } from '../tokens.js';
 
 // The first state of this file loads the states entry: the cases that need a bound state wait for it with `bound`.
 
@@ -209,8 +208,7 @@ function mirrorStates(el: HTMLElement, twin: HTMLElement, scale = 1): void {
     throw new Error('the states entry has not installed its tween');
   let hovered = false;
   let pressed = false;
-  let replaced:
-    { handle: MotionHandle; timing: SpringRef | CurveTiming } | undefined;
+  let replaced: { handle: MotionHandle; timing: Timing } | undefined;
   el.addEventListener('motion-start', (event) => {
     const { trigger, phase } = event.detail;
     if (trigger === 'hover') hovered = phase === 'enter';

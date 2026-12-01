@@ -180,3 +180,19 @@ it('accepts a provider with an inherited animate method', () => {
   expect(startRoutedMotion(input, provider, () => 'supported').status).toBe('started');
   expect(provider.count).toBe(1);
 });
+it('a free spring is unavailable, since its route is refused and it cannot be played', () => {
+  const { input, provider } = setup();
+  const evaluate = vi.fn(() => 'supported' as const);
+  expect(
+    startRoutedMotion(
+      { ...input, timing: { stiffness: 800, dampingRatio: 0.6 } },
+      provider,
+      evaluate,
+    ),
+  ).toEqual({
+    status: 'unavailable',
+    reason: 'support-refused',
+    source: 'linear',
+  });
+  expect(provider.animate).not.toHaveBeenCalled();
+});

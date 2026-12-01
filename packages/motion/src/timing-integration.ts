@@ -3,10 +3,42 @@ import { motionManifest, type ManifestReduced, type ManifestVerb } from './manif
 import type { SpringRef } from './motion-spec.js';
 import { resolveReducedRender } from './reduced-render.js';
 import { routeTimingWithEvaluator, type TimingBackend, type TimingRoute, type TimingSupport } from './timing-routing.js';
-import { resolveCurve, resolveSpring, type CurveTiming, type MotionScheme } from './tokens.js';
+import type { SpringParams } from './spring.js';
+import {
+  resolveCurve,
+  resolveSpring,
+  type CurveTiming,
+  type MotionScheme,
+  type Timing,
+} from './tokens.js';
 
-type Input = { target: MotionElement | null; keyframes: VisualFrame[]; timing: SpringRef | CurveTiming; scheme: MotionScheme; verb: ManifestVerb; reduced?: ManifestReduced; policy: 'normal' | 'reduced' | 'unknown'; scale: number; delay?: number; commit?: boolean; backend: TimingBackend };
-type Result = { status: 'started'; handle: MotionHandle; route: Extract<TimingRoute, { status: 'resolved' }> } | { status: 'reduced'; render: ManifestReduced; scalesWithMotion: boolean } | { status: 'instant'; reason: 'zero-scale' } | { status: 'unavailable'; reason: 'policy-unknown' | 'no-target' | 'support-unknown' | 'support-refused'; source?: 'linear' | 'fallback' | 'curve' };
+type Input = {
+  target: MotionElement | null;
+  keyframes: VisualFrame[];
+  timing: Timing;
+  scheme: MotionScheme;
+  verb: ManifestVerb;
+  reduced?: ManifestReduced;
+  policy: 'normal' | 'reduced' | 'unknown';
+  scale: number;
+  delay?: number;
+  commit?: boolean;
+  backend: TimingBackend;
+};
+type Result =
+  | {
+      status: 'started';
+      handle: MotionHandle;
+      route: Extract<TimingRoute, { status: 'resolved' }>;
+    }
+  | { status: 'reduced'; render: ManifestReduced; scalesWithMotion: boolean }
+  | { status: 'instant'; reason: 'zero-scale' }
+  | {
+      status: 'unavailable';
+      reason:
+        'policy-unknown' | 'no-target' | 'support-unknown' | 'support-refused';
+      source?: 'linear' | 'fallback' | 'curve';
+    };
 const active = new WeakSet<object>();
 function own(object: unknown, key: PropertyKey, optional = false): unknown {
   if (object === null || typeof object !== 'object') throw new TypeError('Invalid input');
@@ -57,13 +89,23 @@ export function startRoutedMotion(input: Input, provider: MotionProvider, evalua
     const rawTiming = own(input, 'timing');
     const scheme = own(input, 'scheme');
     if (scheme !== 'standard' && scheme !== 'expressive') throw new RangeError('Invalid motion scheme');
-    let timing: SpringRef | CurveTiming;
+    let timing: Timing;
     if (typeof rawTiming === 'string') {
       resolveSpring(rawTiming as SpringRef, { scheme, support: { linear: true, fallback: false } });
       timing = rawTiming as SpringRef;
-    } else {
+    } else if (
+      typeof rawTiming === 'object' &&
+      rawTiming !== null &&
+      'duration' in rawTiming
+    ) {
       resolveCurve(rawTiming as CurveTiming);
       timing = { duration: own(rawTiming, 'duration'), easing: own(rawTiming, 'easing') } as CurveTiming;
+    } else {
+      // A free spring: its params are copied as data, and the route refuses them (no route yet).
+      timing = {
+        dampingRatio: own(rawTiming, 'dampingRatio'),
+        stiffness: own(rawTiming, 'stiffness'),
+      } as SpringParams;
     }
     const reduced = resolveReducedRender(own(input, 'verb') as ManifestVerb, own(input, 'reduced', true) as ManifestReduced | undefined);
     const policy = own(input, 'policy');

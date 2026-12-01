@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defineTokens } from './index.js';
+import { easingValue } from './tokens.js';
 
 const effects = [
   [1, 3800, 150, 'cubic-bezier(0.31, 0.94, 0.34, 1)'],
@@ -81,6 +82,16 @@ describe('analytical CSS spring timing', () => {
       }
     }
   });
+});
+
+it('easingValue resolves a token and returns a CSS easing as written', () => {
+  expect(easingValue('easing.standard')).toBe('cubic-bezier(0.2, 0, 0, 1)');
+  expect(easingValue('easing.linear')).toBe('linear');
+  expect(easingValue('cubic-bezier(0.3, 0, 0.8, 0.15)')).toBe(
+    'cubic-bezier(0.3, 0, 0.8, 0.15)',
+  );
+  expect(easingValue('ease-out')).toBe('ease-out');
+  expect(() => easingValue('easing.nope')).toThrow(RangeError);
 });
 
 it('uses the S1 0.1% settling durations', () => {

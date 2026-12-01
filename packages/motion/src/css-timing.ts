@@ -9,7 +9,7 @@ const KINDS: readonly string[] = ['spatial', 'effects'];
  * `--udx-motion-spring-*` custom properties of `motion.css`, with the official cubic-bezier fallback of the expressive
  * scheme when the stylesheet is absent; a curve is its duration in milliseconds and its CSS easing. Pure: it reads no
  * document, so it is safe on the server.
- * @param timing - A spring token, or a curve (each part a token, or milliseconds and a CSS easing).
+ * @param timing - A spring token, or a curve (each part a token, or milliseconds and a CSS easing); a free spring has no CSS form and throws.
  * @returns A CSS `duration` and `easing`, for a transition or an animation.
  */
 export function cssTiming(timing: Timing): { duration: string; easing: string } {
@@ -26,6 +26,10 @@ export function cssTiming(timing: Timing): { duration: string; easing: string } 
       easing: `var(${name}-easing, ${fallback.easing})`,
     };
   }
+  if (!('duration' in timing))
+    throw new RangeError(
+      'A free spring has no CSS timing: name a spring token or a curve',
+    );
   const curve = resolveCurve(timing);
   return { duration: `${curve.duration}ms`, easing: curve.easing };
 }

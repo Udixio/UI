@@ -1,4 +1,5 @@
 import { parseAxisBase, type AxisBase } from './axis-base.js';
+import type { EasingToken } from './tokens.js';
 
 /**
  * One keyframe: CSS values by camelCase property name (`borderRadius`) or custom property (`--x`). A number is unitless
@@ -8,6 +9,8 @@ import { parseAxisBase, type AxisBase } from './axis-base.js';
  */
 export type StyleKeyframe = Record<string, string | number | null> & {
   offset?: number;
+  /** The easing from this keyframe to the next: an easing token or a CSS easing. Curve timings only. */
+  easing?: EasingToken | (string & {});
 };
 
 /** A channel: a CSS property name (kebab-case), or one of 'x', 'y', 'scaleX', 'scaleY'. */

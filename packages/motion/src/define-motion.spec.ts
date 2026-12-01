@@ -9,6 +9,7 @@ import {
   validateMotionSpec,
   assertMotionName,
   assertName,
+  type VerblessSpec,
 } from './define-motion.js';
 import { readMotion } from './engine-entry.js';
 import { motionManifest, type MotionDocument } from './manifest.js';
@@ -517,6 +518,201 @@ describe('a motion without a verb', () => {
       expect(() => defineMotion('verbless-invalid', spec as never)).toThrow(TypeError);
       expect(() => defineMotion('verbless-invalid', spec as never)).toThrow(issue);
     }
+  });
+});
+
+describe('a motion without a verb: the complete spec', () => {
+  const curve = {
+    duration: 'duration.medium2',
+    easing: 'easing.standard',
+  } as const;
+  const short = {
+    duration: 'duration.short2',
+    easing: 'easing.linear',
+  } as const;
+
+  it('accepts timingBy, iterations and alternate, and keeps them in the canonical copy', () => {
+    expect(
+      validateMotionSpec({
+        keyframes: [
+          { x: 0, opacity: 0 },
+          { x: 40, opacity: 1 },
+        ],
+        timingBy: { x: curve, opacity: short },
+        iterations: 3,
+        alternate: true,
+      }),
+    ).toEqual({
+      keyframes: [
+        { x: 0, opacity: 0 },
+        { x: 40, opacity: 1 },
+      ],
+      timingBy: { opacity: short, x: curve },
+      iterations: 3,
+      alternate: true,
+    });
+  });
+
+  it('accepts a free spring as timing and as a timingBy entry', () => {
+    expect(() =>
+      validateMotionSpec({
+        keyframes: { x: 0, opacity: 0 },
+        timing: { stiffness: 800, dampingRatio: 0.6 },
+        timingBy: { opacity: { stiffness: 300, dampingRatio: 1 } },
+      }),
+    ).not.toThrow();
+  });
+
+  it('accepts a keyframe easing when the timing is a curve and every timingBy entry is a curve', () => {
+    expect(() =>
+      validateMotionSpec({
+        keyframes: [
+          { x: 0, opacity: 0, easing: 'easing.standardAccelerate' },
+          { x: 40, opacity: 1 },
+        ],
+        timing: curve,
+        timingBy: { x: curve, opacity: short },
+      }),
+    ).not.toThrow();
+  });
+
+  it('scale and scaleX in timingBy both validate when a keyframe writes scaleX', () => {
+    expect(() =>
+      validateMotionSpec({
+        keyframes: { scaleX: 1.2 },
+        timingBy: { scale: curve },
+      }),
+    ).not.toThrow();
+    expect(() =>
+      validateMotionSpec({
+        keyframes: { scaleX: 1.2 },
+        timingBy: { scaleX: curve },
+      }),
+    ).not.toThrow();
+  });
+
+  it('refuses a timingBy key that no keyframe writes, at its own path', () => {
+    expect(() =>
+      validateMotionSpec({ keyframes: { x: 0 }, timingBy: { opacity: curve } }),
+    ).toThrow('/spec/timingBy/opacity: unknown-key');
+  });
+
+  it('refuses a keyframe easing when one timingBy entry is a spring, at the path of the easing', () => {
+    expect(() =>
+      validateMotionSpec({
+        keyframes: [
+          { x: 0, opacity: 0, easing: 'easing.standard' },
+          { x: 40, opacity: 1 },
+        ],
+        timing: curve,
+        timingBy: { x: 'spring.default.spatial' },
+      }),
+    ).toThrow('/spec/keyframes/0/easing: spring-timing');
+  });
+
+  it('refuses a keyframe easing without a curve timing', () => {
+    const keyframes = [
+      { opacity: 0, easing: 'easing.standard' },
+      { opacity: 1 },
+    ];
+    expect(() => validateMotionSpec({ keyframes })).toThrow(
+      '/spec/keyframes/0/easing: spring-timing',
+    );
+    expect(() =>
+      validateMotionSpec({ keyframes, timing: 'spring.default.effects' }),
+    ).toThrow('/spec/keyframes/0/easing: spring-timing');
+  });
+
+  it('refuses a keyframe easing that names no easing token', () => {
+    expect(() =>
+      validateMotionSpec({
+        keyframes: [{ opacity: 0, easing: 'easing.nope' }, { opacity: 1 }],
+        timing: curve,
+      }),
+    ).toThrow('/spec/keyframes/0/easing: invalid_value');
+  });
+
+  it('refuses iterations: Infinity needs a loop, a non-positive or non-finite number is invalid, and a string is a type error', () => {
+    const base = { keyframes: { opacity: 0 } };
+    expect(() => validateMotionSpec({ ...base, iterations: Infinity })).toThrow(
+      '/spec/iterations: needs-loop',
+    );
+    for (const iterations of [0, -1, NaN]) {
+      expect(() => validateMotionSpec({ ...base, iterations })).toThrow(
+        '/spec/iterations: invalid_value',
+      );
+    }
+    expect(() => validateMotionSpec({ ...base, iterations: '3' })).toThrow(
+      '/spec/iterations: type',
+    );
+  });
+
+  it('refuses alternate that is not a boolean', () => {
+    expect(() =>
+      validateMotionSpec({ keyframes: { opacity: 0 }, alternate: 'yes' }),
+    ).toThrow('/spec/alternate: type');
+  });
+
+  it('refuses invalid spring params at /spec/timing and /spec/timingBy/<key>, and an unknown field of a free spring', () => {
+    const keyframes = { x: 0, opacity: 0 };
+    expect(() =>
+      validateMotionSpec({
+        keyframes,
+        timing: { stiffness: 0, dampingRatio: 0.6 },
+      }),
+    ).toThrow('/spec/timing: invalid_value');
+    expect(() =>
+      validateMotionSpec({
+        keyframes,
+        timing: { stiffness: 800, dampingRatio: 1.5 },
+      }),
+    ).toThrow('/spec/timing: invalid_value');
+    expect(() =>
+      validateMotionSpec({
+        keyframes,
+        timing: { stiffness: 800, dampingRatio: 0 },
+      }),
+    ).toThrow('/spec/timing: invalid_value');
+    expect(() =>
+      validateMotionSpec({
+        keyframes,
+        timingBy: { x: { stiffness: NaN, dampingRatio: 0.6 } },
+      }),
+    ).toThrow('/spec/timingBy/x: invalid_value');
+    expect(() =>
+      validateMotionSpec({
+        keyframes,
+        timing: { stiffness: 800, dampingRatio: 0.6, mass: 2 },
+      }),
+    ).toThrow('/spec/timing/mass: unknown_field');
+  });
+
+  it('the canonical copy of two specs that differ by key order is equal and frozen', () => {
+    const first = validateMotionSpec({
+      keyframes: [
+        { x: 0, opacity: 0, easing: 'easing.standard' },
+        { x: 40, opacity: 1 },
+      ],
+      timing: curve,
+      timingBy: { x: curve, opacity: short },
+      iterations: 2,
+      alternate: true,
+    });
+    const second = validateMotionSpec({
+      alternate: true,
+      iterations: 2,
+      timingBy: { opacity: short, x: curve },
+      timing: { easing: 'easing.standard', duration: 'duration.medium2' },
+      keyframes: [
+        { easing: 'easing.standard', opacity: 0, x: 0 },
+        { opacity: 1, x: 40 },
+      ],
+    });
+    expect(second).toBe(first);
+    const verbless = first as Readonly<VerblessSpec>;
+    expect(Object.keys(verbless.timingBy ?? {})).toEqual(['opacity', 'x']);
+    expect(Object.isFrozen(verbless.timingBy)).toBe(true);
+    expect(Object.isFrozen(verbless.timingBy?.x)).toBe(true);
   });
 });
 

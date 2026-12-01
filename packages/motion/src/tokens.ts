@@ -33,11 +33,11 @@ export type CurveTiming = {
   easing: EasingToken | (string & {});
 };
 /**
- * The one timing grammar of @udixio/motion: a spring token, or a curve. Each API takes the forms its nature allows: a scrub
- * takes none, a loop a curve, what follows a moving target and keeps its velocity (a spring number, a
- * scroll, a gesture, a smoothed value) a spring, and everything else both.
+ * The one timing grammar of @udixio/motion: a spring token, a free spring (`SpringParams`), or a curve. Each API takes the
+ * forms its nature allows: a scrub takes none, a loop a curve, what follows a moving target and keeps its velocity (a spring
+ * number, a scroll, a gesture, a smoothed value) a spring, and everything else both.
  */
-export type Timing = SpringRef | CurveTiming;
+export type Timing = SpringRef | SpringParams | CurveTiming;
 /** A resolved curve timing; duration is in milliseconds. */
 export type ResolvedCurve = { duration: number; easing: string };
 export type MotionTokens = {
@@ -50,7 +50,12 @@ export type MotionTokens = {
   spring: Record<'fast' | 'default' | 'slow', Record<'spatial' | 'effects', SpringToken>>;
 };
 
-function token(source: (typeof springData.effects)[number] | (typeof springData.expressive)[number] | (typeof springData.standard)[number]): SpringToken {
+function token(
+  source:
+    | (typeof springData.effects)[number]
+    | (typeof springData.expressive)[number]
+    | (typeof springData.standard)[number],
+): SpringToken {
   return { ...source, fallback: { ...source.fallback }, linear: { ...source.linear } };
 }
 /** Select a product-wide M3 scheme. Durations are in milliseconds. */
@@ -86,10 +91,25 @@ export function resolveCurve(timing: CurveTiming): ResolvedCurve {
       ? durationRef > 0 && durationRef < Infinity && durationRef
       : typeof durationRef === 'string' && durationRef.startsWith('duration.') && Object.hasOwn(curveData.duration, durationRef.slice(9)) && curveData.duration[durationRef.slice(9) as keyof typeof curveData.duration];
   const css =
-    typeof easingRef === 'string' && easingRef !== '' &&
-    (!easingRef.startsWith('easing.') ? easingRef : Object.hasOwn(curveData.easing, easingRef.slice(7)) && curveData.easing[easingRef.slice(7) as keyof typeof curveData.easing]);
+    typeof easingRef === 'string' && easingRef !== ''
+      ? easingValue(easingRef)
+      : undefined;
   if (!ms || !css) throw new RangeError('Invalid curve timing');
   return { duration: ms, easing: css };
+}
+
+/**
+ * The CSS easing of an easing: an `easing.*` token gives its CSS value, and anything else is returned as written (the browser
+ * judges a CSS easing when it plays). Throws on an `easing.*` name that is not a token.
+ * @param easing - An easing token, or a CSS easing.
+ * @returns The CSS easing.
+ */
+export function easingValue(easing: string): string {
+  if (!easing.startsWith('easing.')) return easing;
+  const name = easing.slice('easing.'.length);
+  if (!Object.hasOwn(curveData.easing, name))
+    throw new RangeError(`Unknown easing token: ${easing}`);
+  return curveData.easing[name as keyof typeof curveData.easing];
 }
 
 /** Explicit capabilities of the consuming animation backend. */

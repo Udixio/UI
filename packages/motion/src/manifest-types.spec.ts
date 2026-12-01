@@ -126,6 +126,19 @@ it('exports press from the main entry, and not from the states entry', () => {
   expectTypeOf(mainPress).toBeFunction();
 });
 
+it('types the complete spec of a motion without a verb, and refuses timingBy on a spec with a verb', () => {
+  // Type-checked only: defining a motion writes the registry, so each form is typed and never run.
+  const typed = (): void => {
+    defineMotion('complete-spec', { keyframes: [{ x: 0, opacity: 0, easing: 'easing.standardAccelerate' }, { x: 40, opacity: 1 }], timing: { duration: 'duration.medium2', easing: 'easing.standard' }, timingBy: { x: 'spring.default.spatial', opacity: { duration: 'duration.short2', easing: 'cubic-bezier(0.2, 0, 0, 1)' } }, iterations: 3, alternate: true });
+    defineMotion('free-spring', { keyframes: { x: 40 }, timing: { stiffness: 800, dampingRatio: 0.6 } });
+    // @ts-expect-error a motion with a verb takes no timingBy
+    defineMotion('verb-timing-by', { verb: 'appear', keyframes: [{ opacity: 0 }], timingBy: { opacity: 'spring.default.effects' } });
+    // @ts-expect-error a keyframe easing is a string
+    defineMotion('easing-number', { keyframes: { x: 0, easing: 5 }, timing: { duration: 'duration.medium2', easing: 'easing.standard' } });
+  };
+  void typed;
+});
+
 it('types the attach triggers, and refuses the options they do not take', () => {
   // Type-checked only: attaching writes the element, so each form is typed and never run.
   const typed = (): void => {

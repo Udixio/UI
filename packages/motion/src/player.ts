@@ -8,9 +8,8 @@ import {
   type Channel,
   type MotionFrames,
 } from './keyframes.js';
-import type { SpringRef } from './motion-spec.js';
 import { resolveWaapiTiming, type TimingPlan } from './timing-plan.js';
-import { schemeOf, type CurveTiming, type MotionScheme } from './tokens.js';
+import { schemeOf, type MotionScheme, type Timing } from './tokens.js';
 
 /** The animations a play created, and the handle that drives them. */
 export interface PlayedAnimations {
@@ -24,7 +23,7 @@ export interface PlayedAnimations {
    */
   readonly tweened?: {
     readonly handle: MotionHandle;
-    readonly timing: SpringRef | CurveTiming;
+    readonly timing: Timing;
   };
 }
 
@@ -36,12 +35,12 @@ export type StateTween = (request: {
   element: MotionElement;
   /** WAAPI keyframes: the current values, then the target; or the current values alone, for a live end. */
   keyframes: Keyframe[];
-  timing: SpringRef | CurveTiming;
+  timing: Timing;
   /** Milliseconds before it starts, as the motion writes them; the tween multiplies them by the scale, as its duration. */
   delay: number;
   scale: number;
   /** The transition being replaced, when it was a state tween: already cancelled, its handle keeps the time and velocity it had. */
-  interrupted?: { handle: MotionHandle; timing: SpringRef | CurveTiming };
+  interrupted?: { handle: MotionHandle; timing: Timing };
 }) => MotionHandle | undefined;
 
 /** The state tween a play goes through, and the transition it replaces when that transition came from a tween. */
@@ -49,7 +48,7 @@ export interface StateTweenUse {
   readonly tween: StateTween;
   readonly interrupted?: {
     readonly handle: MotionHandle;
-    readonly timing: SpringRef | CurveTiming;
+    readonly timing: Timing;
   };
   /**
    * Cancels the transition the play replaces. `playPlan` calls it after the values the play starts from are read and before the tween is
@@ -232,7 +231,7 @@ function settleAtOnce(
 /** The duration and easing of every group on the WAAPI provider, or null when one of them cannot be played. */
 function resolveAll(
   element: MotionElement,
-  timings: readonly (SpringRef | CurveTiming)[],
+  timings: readonly Timing[],
   scheme: MotionScheme,
 ): { duration: number; easing: string }[] | null {
   const resolved: { duration: number; easing: string }[] = [];
@@ -295,7 +294,7 @@ export type CarriedValues = Readonly<Record<string, string>>;
 
 /** One timing group of a play, with the WAAPI keyframes that write its channels. */
 interface PlayGroup {
-  readonly timing: SpringRef | CurveTiming;
+  readonly timing: Timing;
   readonly keyframes: Keyframe[];
 }
 
