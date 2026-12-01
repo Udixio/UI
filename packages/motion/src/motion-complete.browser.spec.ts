@@ -6,6 +6,7 @@ import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
 import { driversModule } from './feature-loader.js';
 import { trace } from './presets.js';
+import type { MotionHandle } from './contract.js';
 import type { SpringParams } from './spring.js';
 import {
   animationOf,
@@ -624,6 +625,246 @@ describe('draw, along and trace, played (spec §3.3, M5 to M7)', () => {
     for (const animation of circle.getAnimations())
       if (animation !== driver) animation.cancel();
     expect(offsetOf(circle)).toBeCloseTo(25, 1);
+  });
+});
+
+describe('a play that repeats over what it interrupts (ruling 14)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** A first play that shows opacity 0.6 when the play under test starts: linear from 1 to 0.2, paused at its middle. */
+  function interrupted(el: HTMLElement, attachment: Attachment): void {
+    const first = attachment.play(
+      {
+        keyframes: [{ opacity: 1 }, { opacity: 0.2 }],
+        timing: { duration: 400, easing: 'linear' },
+      },
+      { atEnd: 'release' },
+    );
+    first.pause();
+    first.seek(200);
+    expect(Number(getComputedStyle(el).opacity)).toBeCloseTo(0.6, 3);
+  }
+
+  /** Pauses the play at `ms` and reads a computed property of the element there, as a number. */
+  function shownAt(
+    el: HTMLElement,
+    handle: MotionHandle,
+    ms: number,
+    property: 'opacity' | 'scale',
+  ): number {
+    handle.pause();
+    handle.seek(ms);
+    return Number.parseFloat(getComputedStyle(el)[property]);
+  }
+
+  it('a play that alternates back ends a channel its first keyframe leaves out on what is under it', async () => {
+    const el = element();
+    const attachment = attached(attach(el, {}));
+    interrupted(el, attachment);
+    const handle = attachment.play(
+      {
+        keyframes: [{ scale: 1 }, { scale: 1.1, opacity: 0.4 }],
+        timing: { duration: 400, easing: 'linear' },
+        iterations: 2,
+        alternate: true,
+      },
+      { atEnd: 'release' },
+    );
+    expect(shownAt(el, handle, 0, 'opacity')).toBeCloseTo(0.6, 2);
+    expect(shownAt(el, handle, 400, 'opacity')).toBeCloseTo(0.4, 2);
+    // The second pass comes back to what is under the play: the element's own opacity, since the first play was released.
+    expect(shownAt(el, handle, 800, 'opacity')).toBeCloseTo(1, 2);
+    handle.play();
+    finishAll(el);
+    expect(await handle.finished).toBe('finished');
+    expect(Number(getComputedStyle(el).opacity)).toBeCloseTo(1, 2);
+  });
+
+  it('a play that interrupts and alternates back ends on its first keyframe as written, which keep keeps', async () => {
+    const el = element();
+    const attachment = attached(attach(el, {}));
+    interrupted(el, attachment);
+    const handle = attachment.play(
+      {
+        keyframes: [{ opacity: 1 }, { opacity: 0.4 }],
+        timing: { duration: 400, easing: 'linear' },
+        iterations: 2,
+        alternate: true,
+      },
+      { atEnd: 'keep' },
+    );
+    expect(shownAt(el, handle, 0, 'opacity')).toBeCloseTo(0.6, 2);
+    expect(shownAt(el, handle, 800, 'opacity')).toBeCloseTo(1, 2);
+    handle.play();
+    finishAll(el);
+    expect(await handle.finished).toBe('finished');
+    expect(Number(getComputedStyle(el).opacity)).toBeCloseTo(1, 2);
+  });
+
+  it('one keyframe that alternates back over what it interrupts comes back to what is under it', async () => {
+    const el = element();
+    const attachment = attached(attach(el, {}));
+    interrupted(el, attachment);
+    const handle = attachment.play(
+      {
+        keyframes: { opacity: 0.4 },
+        timing: { duration: 400, easing: 'linear' },
+        iterations: 2,
+        alternate: true,
+      },
+      { atEnd: 'keep' },
+    );
+    expect(shownAt(el, handle, 0, 'opacity')).toBeCloseTo(0.6, 2);
+    expect(shownAt(el, handle, 800, 'opacity')).toBeCloseTo(1, 2);
+    handle.play();
+    finishAll(el);
+    expect(await handle.finished).toBe('finished');
+    expect(Number(getComputedStyle(el).opacity)).toBeCloseTo(1, 2);
+  });
+
+  it('a play that repeats without alternating starts its second iteration on its first keyframe as written', () => {
+    const el = element();
+    const attachment = attached(attach(el, {}));
+    interrupted(el, attachment);
+    const handle = attachment.play(
+      {
+        keyframes: [{ opacity: 1 }, { opacity: 0.4 }],
+        timing: { duration: 400, easing: 'linear' },
+        iterations: 3,
+      },
+      { atEnd: 'release' },
+    );
+    expect(shownAt(el, handle, 0, 'opacity')).toBeCloseTo(0.6, 2);
+    expect(shownAt(el, handle, 400, 'opacity')).toBeCloseTo(1, 2);
+  });
+
+  it("over a held state, a play that comes back ends on the state's frame for what its first keyframe leaves out", async () => {
+    defineMotion('complete-held-opacity', { keyframes: { opacity: 0.8 } });
+    const el = element();
+    const hover = attached(attach(el, { hover: 'complete-held-opacity' }));
+    expect(await until(() => getBinding(el, 'hover') !== undefined)).toBe(true);
+    await userEvent.hover(el);
+    expect(await until(() => el.getAnimations().length > 0)).toBe(true);
+    // The hover ends, and holds its frame: 0.8 is what is under the play.
+    finishAll(el);
+    await frames(1);
+    const handle = hover.play(
+      {
+        keyframes: [{ scale: 1 }, { scale: 1.1, opacity: 0.4 }],
+        timing: { duration: 400, easing: 'linear' },
+        iterations: 2,
+        alternate: true,
+      },
+      { atEnd: 'release' },
+    );
+    expect(shownAt(el, handle, 0, 'opacity')).toBeCloseTo(0.8, 2);
+    expect(shownAt(el, handle, 400, 'opacity')).toBeCloseTo(0.4, 2);
+    expect(shownAt(el, handle, 800, 'opacity')).toBeCloseTo(0.8, 2);
+    handle.play();
+    finishAll(el);
+    expect(await handle.finished).toBe('finished');
+    expect(Number(getComputedStyle(el).opacity)).toBeCloseTo(0.8, 2);
+  });
+
+  it("over a held state, one keyframe that alternates back comes back to the state's frame", async () => {
+    defineMotion('complete-held-scale', { keyframes: { scale: 1.05 } });
+    const el = element();
+    const hover = attached(attach(el, { hover: 'complete-held-scale' }));
+    expect(await until(() => getBinding(el, 'hover') !== undefined)).toBe(true);
+    await userEvent.hover(el);
+    expect(await until(() => el.getAnimations().length > 0)).toBe(true);
+    finishAll(el);
+    await frames(1);
+    const handle = hover.play(
+      {
+        keyframes: { scale: 1.1 },
+        timing: { duration: 400, easing: 'linear' },
+        iterations: 2,
+        alternate: true,
+      },
+      { atEnd: 'release' },
+    );
+    expect(shownAt(el, handle, 800, 'scale')).toBeCloseTo(1.05, 2);
+    handle.play();
+    finishAll(el);
+    expect(await handle.finished).toBe('finished');
+    expect(Number(getComputedStyle(el).scale)).toBeCloseTo(1.05, 2);
+  });
+
+  it('a play on an idle property with a whole first keyframe is one animation per property, and one that interrupts is two', () => {
+    const el = element();
+    const attachment = attached(attach(el, {}));
+    const motion = {
+      timing: { duration: 400, easing: 'linear' as const },
+      iterations: 2,
+      alternate: true,
+    };
+    attachment.play(
+      {
+        keyframes: [
+          { opacity: 0, y: 0 },
+          { opacity: 1, y: 24 },
+        ],
+        ...motion,
+      },
+      { atEnd: 'keep' },
+    );
+    expect(el.getAnimations().length).toBe(2);
+    attachment.play(
+      {
+        keyframes: [
+          { opacity: 1, y: 0 },
+          { opacity: 0, y: 24 },
+        ],
+        ...motion,
+      },
+      { atEnd: 'keep' },
+    );
+    expect(el.getAnimations().length).toBe(4);
+  });
+
+  it('pause, seek and cancel reach both animations of a group', () => {
+    const el = element();
+    const attachment = attached(attach(el, {}));
+    interrupted(el, attachment);
+    const handle = attachment.play(
+      {
+        keyframes: [{ opacity: 1 }, { opacity: 0.2 }],
+        timing: { duration: 400, easing: 'linear' },
+        iterations: 2,
+      },
+      { atEnd: 'release' },
+    );
+    handle.pause();
+    handle.seek(600);
+    // The middle of the second pass, which plays from 1 to 0.2 again: 0.6.
+    expect(Number(getComputedStyle(el).opacity)).toBeCloseTo(0.6, 2);
+    handle.cancel();
+    expect(el.getAnimations().length).toBe(0);
+  });
+
+  it('a command after the first pass reaches the passes that follow it', () => {
+    const el = element();
+    const attachment = attached(attach(el, {}));
+    interrupted(el, attachment);
+    const handle = attachment.play(
+      {
+        keyframes: [{ opacity: 1 }, { opacity: 0.2 }],
+        timing: { duration: 400, easing: 'linear' },
+        iterations: 2,
+      },
+      { atEnd: 'release' },
+    );
+    // Seeking the running play past its first pass ends that pass: the second one is what the play still runs.
+    handle.seek(450);
+    handle.pause();
+    expect(
+      el.getAnimations().every((animation) => animation.playState === 'paused'),
+    ).toBe(true);
+    // 50 ms into the second pass, which plays from 1 to 0.2 over 400 ms: 1 - 0.8 × 50 / 400.
+    expect(Number(getComputedStyle(el).opacity)).toBeCloseTo(0.9, 2);
   });
 });
 

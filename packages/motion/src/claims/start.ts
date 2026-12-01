@@ -52,16 +52,23 @@ export function startOn(
       holdKeyframeOn(state, claim, property, base),
     );
   }
-  const frames =
+  const completed =
     claim.atEnd === undefined
-      ? claim.frames
+      ? undefined
       : completedFrames(state, claim, property);
-  const played = playPlan(state.element, frames, channels, claim.plan, {
-    base,
-    from,
-    use: tweenUse(state, property, isStateClaim(claim)),
-    shape: shapeOf(state, claim),
-  });
+  const played = playPlan(
+    state.element,
+    completed?.frames ?? claim.frames,
+    channels,
+    claim.plan,
+    {
+      base,
+      from,
+      use: tweenUse(state, property, isStateClaim(claim)),
+      shape: shapeOf(state, claim),
+      start: completed?.start,
+    },
+  );
   persistTransition(claim, played);
   const visible = transitionVisible(state, claim, property, played, true);
   if (visible.start) {
