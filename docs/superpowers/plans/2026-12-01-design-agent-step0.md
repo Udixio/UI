@@ -147,7 +147,7 @@
 
 - [ ] **Step 1:** `review-page.mjs` writes one section per brand × screen showing the brief's screen paragraph and the four variants' `desktop-light.png` and `mobile-light.png` in a shuffled order labelled A to D (seeded shuffle, key saved to `key.json`), with a dark toggle swapping to the dark shots, and per section two inputs: rank A–D for "fits the brief" and for "quality".
 - [ ] **Step 2: Judge.** An Opus subagent (`medium`) gets the same page content (images and brief text, no key) and returns rankings in `log/judge.json` with one sentence per ranking naming the visible reason.
-- [ ] **Step 3: Checkpoint with the maintainer.** Open `review/index.html` for the maintainer; collect his rankings into `log/maintainer.json`.
+- [ ] **Step 3: Checkpoint with the maintainer.** Open `review/index.html` for the maintainer; collect their rankings into `log/maintainer.json`.
 - [ ] **Step 4: Commit** `chore(experiments): blind comparison of the kit variants`.
 
 ### Task 8: The step 0 report
@@ -157,5 +157,5 @@
 - Modify: `docs/superpowers/specs/2026-12-01-udixio-design-agent-design.md` (§5.2 only: the chosen structure, once the maintainer decides)
 
 - [ ] **Step 1:** Write the report: protocol in ten lines; the rankings (maintainer, judge, agreement); per variant what changed in the screens (from `notes.json.decisions` and the shots); the gap backlog by category with counts, the top ten for Track 1; DESIGN.md 0.4.0 lint findings; the template's setup gaps; calibration candidates (good and flawed) and gallery candidates; recommendation on the kit structure with its evidence; what step 0 could not show.
-- [ ] **Step 2:** Present the report to the maintainer; record his decision on the kit structure in spec §5.2.
-- [ ] **Step 3: Commit** `docs(superpowers): the report of design agent step 0`; merge `chore/design-agent-step0` into the maintainer's current branch (preserving his uncommitted changes, per `CLAUDE.md`).
+- [ ] **Step 2:** Present the report to the maintainer; record their decision on the kit structure in spec §5.2.
+- [ ] **Step 3: Commit** `docs(superpowers): the report of design agent step 0`; merge `chore/design-agent-step0` into the maintainer's current branch (preserving their uncommitted changes, per `CLAUDE.md`).
