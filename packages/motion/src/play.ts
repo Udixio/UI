@@ -6,7 +6,7 @@ import type { SpringRef } from './motion-spec.js';
 import { resolveReducedRender } from './reduced-render.js';
 import type { MotionRuntime } from './runtime.js';
 import { startRoutedMotion } from './timing-integration.js';
-import type { CurveTiming, MotionScheme } from './tokens.js';
+import type { MotionScheme, Timing } from './tokens.js';
 import { waapiProvider } from './providers/waapi.js';
 import { alongDistance, canDraw, drawStyle, prepareDraw, releaseDraw, shapeFrames, type DrawOwner } from './svg-fields.js';
 import { motionDisabledIn, motionScaleIn } from './motion-style.js';
@@ -16,7 +16,7 @@ export { motionDisabledIn, motionScaleIn };
 export { resolveWaapiTiming } from './timing-plan.js';
 
 type Direction = 'forward' | 'backward';
-type Group = { keyframes: VisualFrame[]; timing: SpringRef | CurveTiming };
+type Group = { keyframes: VisualFrame[]; timing: Timing };
 
 /** Reduced fades play the effects of a definition (opacity, and the stroke drawn) and always use this effects spring. */
 const REDUCED_FADE_TIMING: SpringRef = 'spring.default.effects';
@@ -161,7 +161,11 @@ function fadeFrames(frames: VisualFrame[], direction: Direction, carry: boolean)
  * A spec timing applies to every field at once. Otherwise the manifest default
  * applies: verbs with two default springs split spatial fields from opacity.
  */
-function planGroups(keyframes: VisualFrame[], verb: ManifestVerb, timing: SpringRef | CurveTiming | undefined): Group[] {
+function planGroups(
+  keyframes: VisualFrame[],
+  verb: ManifestVerb,
+  timing: Timing | undefined,
+): Group[] {
   if (timing !== undefined) return [{ keyframes, timing }];
   const defaults = motionManifest.defaults[verb].timing as readonly SpringRef[];
   if (defaults.length === 1) return [{ keyframes, timing: defaults[0] }];
@@ -256,7 +260,14 @@ export function playMotion(
 export function playFrames(
   target: MotionElement,
   keyframes: VisualFrame[],
-  options: { verb: ManifestVerb; timing: SpringRef | CurveTiming; runtime: MotionRuntime; commit?: boolean; scheme?: MotionScheme; development?: boolean },
+  options: {
+    verb: ManifestVerb;
+    timing: Timing;
+    runtime: MotionRuntime;
+    commit?: boolean;
+    scheme?: MotionScheme;
+    development?: boolean;
+  },
 ): MotionHandle | null {
   if (options.runtime.policy.reduced || motionDisabled(target)) return null;
   const scheme = options.scheme ?? (target.ownerDocument.documentElement.dataset.motionScheme === 'standard' ? 'standard' : 'expressive');

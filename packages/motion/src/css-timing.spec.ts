@@ -40,4 +40,10 @@ describe('cssTiming', () => {
   it('rejects a curve whose tokens are unknown', () => {
     expect(() => cssTiming({ duration: 'duration.nope', easing: 'easing.standard' } as never)).toThrow(RangeError);
   });
+
+  it('refuses a free spring: a CSS transition names a spring token or a curve', () => {
+    expect(() => cssTiming({ stiffness: 800, dampingRatio: 0.6 })).toThrow(
+      'A free spring has no CSS timing',
+    );
+  });
 });

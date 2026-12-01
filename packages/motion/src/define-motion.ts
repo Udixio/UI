@@ -1,5 +1,8 @@
-import type { SpringRef } from './motion-spec.js';
-import type { MotionFrames, StyleKeyframe } from './keyframes.js';
+import {
+  channelsOf,
+  type MotionFrames,
+  type StyleKeyframe,
+} from './keyframes.js';
 import {
   motionManifest,
   NAME_PATTERN,
@@ -9,7 +12,7 @@ import {
   type MotionValidationCode,
 } from './manifest.js';
 import type { ReducedForm } from './reduced-form.js';
-import type { CurveTiming } from './tokens.js';
+import type { Timing } from './tokens.js';
 
 /** A motion spec with a verb: the old model, as `validateMotionDocument` accepts it. */
 export type LegacySpec = MotionDocument['spec'];
@@ -18,10 +21,16 @@ export type LegacySpec = MotionDocument['spec'];
 export interface VerblessSpec {
   /** One keyframe, or a list of them: at least one. A keyframe takes any CSS property, shorthands kept. */
   keyframes: StyleKeyframe | readonly StyleKeyframe[];
-  /** A spring of the manifest or a curve; without one, each property takes its default timing. */
-  timing?: SpringRef | CurveTiming;
+  /** A spring of the manifest, a free spring or a curve; without one, each property takes its default timing. */
+  timing?: Timing;
+  /** The timing of some keys of the keyframes, by key: a key that no keyframe writes is refused. A channel takes its key's timing, else `timing`. */
+  timingBy?: Readonly<Record<string, Timing>>;
   /** Milliseconds before the motion starts: a finite number, not negative. */
   delay?: number;
+  /** How many times the motion plays: a finite number above 0. `Infinity` is refused until the loop trigger exists. */
+  iterations?: number;
+  /** Whether each iteration plays back and forth: the direction alternates. */
+  alternate?: boolean;
   /** The reduced form: `fade`, `end`, `start` or `none`, or a keyframe shown at once. */
   reduced?: 'fade' | 'end' | 'start' | 'none' | StyleKeyframe;
   // A motion without a verb takes none of the options of a spec with a verb: each is typed never, as the legacy branches do.
@@ -179,8 +188,20 @@ function isVerblessInput(spec: unknown): spec is Record<string, unknown> {
   return isRecord(spec) && spec.verb === undefined;
 }
 
-/** The keys of a spec without a verb: its keyframes, and its timing, delay and reduced form. */
-const VERBLESS_KEYS: readonly string[] = ['keyframes', 'timing', 'delay', 'reduced'];
+/** The keys of a spec without a verb: its keyframes, and its timing, timingBy, delay, iterations, alternate and reduced form. */
+const VERBLESS_KEYS: readonly string[] = [
+  'keyframes',
+  'timing',
+  'timingBy',
+  'delay',
+  'iterations',
+  'alternate',
+  'reduced',
+];
+/** The easing tokens of the manifest: an `easing.*` name that is not one of them is refused. */
+const EASING_TOKENS: readonly string[] = motionManifest.domains.easings;
+/** The params of a free spring. */
+const SPRING_PARAM_KEYS: readonly string[] = ['dampingRatio', 'stiffness'];
 /** The reduced forms of a spec without a verb; the old words `instant` and `static` are read by `readMotion` only. */
 const VERBLESS_REDUCED: readonly string[] = ['fade', 'end', 'start', 'none'];
 /** The frame fields the new model does not read yet: the offset, and the SVG fractions `draw` and `along`. */
@@ -207,6 +228,66 @@ function frameIssues(frame: unknown, path: string, add: (path: string, code: Mot
   if (written.includes('scale') && (written.includes('scaleX') || written.includes('scaleY'))) add(path, 'conflict');
 }
 
+/** A problem of a spec without a verb: a code of the manifest, or one of the three codes this model adds. */
+type VerblessIssueCode =
+  MotionValidationCode | 'unknown-key' | 'spring-timing' | 'needs-loop';
+/** Records a problem of a spec without a verb at its path. */
+type IssueAdder = (path: string, code: VerblessIssueCode) => void;
+
+/** Whether a timing is a free spring: an object with a `stiffness` or a `dampingRatio`, which a curve does not have. */
+function isSpringParamsInput(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && ('stiffness' in value || 'dampingRatio' in value);
+}
+
+/** Whether a timing is a curve: an object that is not a free spring. Its parts are checked by `timingIssues`. */
+function isCurveInput(value: unknown): boolean {
+  return isRecord(value) && !isSpringParamsInput(value);
+}
+
+/** Adds the issues of a free spring's params at `path`: `stiffness` finite and above 0, `dampingRatio` above 0 and at most 1. */
+function springParamsIssues(
+  params: Record<string, unknown>,
+  path: string,
+  add: IssueAdder,
+): void {
+  for (const key of setKeys(params))
+    if (!SPRING_PARAM_KEYS.includes(key))
+      add(`${path}/${key}`, 'unknown_field');
+  const { stiffness, dampingRatio } = params;
+  const valid =
+    typeof stiffness === 'number' &&
+    Number.isFinite(stiffness) &&
+    stiffness > 0 &&
+    typeof dampingRatio === 'number' &&
+    dampingRatio > 0 &&
+    dampingRatio <= 1;
+  if (!valid) add(path, 'invalid_value');
+}
+
+/** Adds the issues of a timing of a spec without a verb at `path`: a spring token, a free spring or a curve. */
+function timingIssuesAt(timing: unknown, path: string, add: IssueAdder): void {
+  if (isSpringParamsInput(timing)) springParamsIssues(timing, path, add);
+  else
+    for (const issue of timingIssues(timing, ['spring', 'curve']))
+      add(`${path}${issue.path}`, issue.code);
+}
+
+/** The keyframes of a spec without a verb that are records, as a list. */
+function keyframeRecords(keyframes: unknown): StyleKeyframe[] {
+  return (Array.isArray(keyframes) ? keyframes : [keyframes]).filter(
+    isRecord,
+  ) as StyleKeyframe[];
+}
+
+/** Whether a key of `timingBy` names a channel that the keyframes write: `translate` names x and y, `scale` names scaleX and scaleY. */
+function namesWritten(key: string, written: ReadonlySet<string>): boolean {
+  // `offset` and `easing` are not properties. The channels a key names are those of a frame that holds only that key.
+  if (key === 'offset' || key === 'easing') return false;
+  return [...channelsOf([{ [key]: 0 }])].some((channel) =>
+    written.has(channel),
+  );
+}
+
 /**
  * The issues of a spec without a verb, as `path: code` with paths from `/spec`; empty when it is valid. Its keyframes are one
  * frame or a list of them, and a frame takes any CSS property (`x`, `scale`, `backgroundColor`, `--x`).
@@ -215,7 +296,7 @@ function frameIssues(frame: unknown, path: string, add: (path: string, code: Mot
  */
 export function validateVerblessSpec(spec: unknown): readonly string[] {
   const issues: string[] = [];
-  const add = (path: string, code: MotionValidationCode): void => {
+  const add: IssueAdder = (path, code) => {
     issues.push(`${path}: ${code}`);
   };
   if (!isRecord(spec)) {
@@ -229,9 +310,49 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
     spec.keyframes.forEach((frame: unknown, index: number) => frameIssues(frame, `/spec/keyframes/${index}`, add));
   } else frameIssues(spec.keyframes, '/spec/keyframes', add);
   if (spec.timing !== undefined)
-    for (const issue of timingIssues(spec.timing, ['spring', 'curve'])) add(`/spec/timing${issue.path}`, issue.code);
+    timingIssuesAt(spec.timing, '/spec/timing', add);
+  const timingBy: Record<string, unknown> = isRecord(spec.timingBy)
+    ? spec.timingBy
+    : {};
+  if (spec.timingBy !== undefined && !isRecord(spec.timingBy))
+    add('/spec/timingBy', 'type');
+  const written = channelsOf(keyframeRecords(spec.keyframes));
+  for (const key of setKeys(timingBy)) {
+    if (!namesWritten(key, written))
+      add(`/spec/timingBy/${key}`, 'unknown-key');
+    timingIssuesAt(timingBy[key], `/spec/timingBy/${key}`, add);
+  }
+  // A keyframe easing is WAAPI's own, for each keyframe: it takes a curve timing, and a curve in every timingBy entry (spec §3.1).
+  const curves =
+    isCurveInput(spec.timing) &&
+    setKeys(timingBy).every((key) => isCurveInput(timingBy[key]));
+  const easingAt = (frame: unknown, path: string): void => {
+    if (!isRecord(frame) || frame.easing === undefined) return;
+    const { easing } = frame;
+    if (!curves) add(`${path}/easing`, 'spring-timing');
+    else if (typeof easing !== 'string') add(`${path}/easing`, 'type');
+    else if (
+      easing === '' ||
+      (easing.startsWith('easing.') && !EASING_TOKENS.includes(easing))
+    )
+      add(`${path}/easing`, 'invalid_value');
+  };
+  if (Array.isArray(spec.keyframes))
+    spec.keyframes.forEach((frame: unknown, index: number) =>
+      easingAt(frame, `/spec/keyframes/${index}`),
+    );
+  else easingAt(spec.keyframes, '/spec/keyframes');
   if (spec.delay !== undefined && !(typeof spec.delay === 'number' && Number.isFinite(spec.delay) && spec.delay >= 0))
     add('/spec/delay', typeof spec.delay === 'number' ? 'invalid_value' : 'type');
+  if (spec.iterations !== undefined) {
+    const { iterations } = spec;
+    if (typeof iterations !== 'number') add('/spec/iterations', 'type');
+    else if (iterations === Infinity) add('/spec/iterations', 'needs-loop');
+    else if (!(Number.isFinite(iterations) && iterations > 0))
+      add('/spec/iterations', 'invalid_value');
+  }
+  if (spec.alternate !== undefined && typeof spec.alternate !== 'boolean')
+    add('/spec/alternate', 'type');
   if (typeof spec.reduced === 'string') {
     if (!VERBLESS_REDUCED.includes(spec.reduced)) add('/spec/reduced', 'invalid_value');
   } else if (spec.reduced !== undefined) frameIssues(spec.reduced, '/spec/reduced', add);
@@ -245,12 +366,31 @@ function sortedCopy(value: unknown): unknown {
   return Object.freeze(Object.fromEntries(entries));
 }
 
+/** A copy of `timingBy` with its keys sorted, each timing a sorted, frozen copy; the entries that are not set are left out. */
+function timingByCopy(
+  timingBy: Record<string, unknown>,
+): Readonly<Record<string, unknown>> {
+  return Object.freeze(
+    Object.fromEntries(
+      setKeys(timingBy)
+        .sort()
+        .map((key) => [key, sortedCopy(timingBy[key])]),
+    ),
+  );
+}
+
 /** The canonical copy of a spec without a verb: its keyframes as a list, every object with its keys sorted, frozen. */
 function canonicalVerbless(spec: Record<string, unknown>): Readonly<VerblessSpec> {
   const frames = Array.isArray(spec.keyframes) ? spec.keyframes : [spec.keyframes];
   const copy: Record<string, unknown> = { keyframes: Object.freeze(frames.map(sortedCopy)) };
   if (spec.timing !== undefined) copy.timing = sortedCopy(spec.timing);
+  if (spec.timingBy !== undefined)
+    copy.timingBy = isRecord(spec.timingBy)
+      ? timingByCopy(spec.timingBy)
+      : spec.timingBy;
   if (spec.delay !== undefined) copy.delay = spec.delay;
+  if (spec.iterations !== undefined) copy.iterations = spec.iterations;
+  if (spec.alternate !== undefined) copy.alternate = spec.alternate;
   if (spec.reduced !== undefined) copy.reduced = sortedCopy(spec.reduced);
   return Object.freeze(copy) as Readonly<VerblessSpec>;
 }
@@ -394,7 +534,7 @@ export interface MotionReading {
   /** The keyframes as a list, shorthands kept: at least one, and each holds a property. */
   readonly frames: MotionFrames;
   /** The timing as written; absent when each property takes its default timing. */
-  readonly timing?: SpringRef | CurveTiming;
+  readonly timing?: Timing;
   /** Milliseconds before the motion starts; 0 when none is set. */
   readonly delay: number;
   /** The reduced form; absent when none is set. The old words of a spec with a verb are read as the new ones. */

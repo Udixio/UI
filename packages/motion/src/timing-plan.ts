@@ -10,7 +10,7 @@ import {
   routeTimingWithEvaluator,
   type TimingSupport,
 } from './timing-routing.js';
-import type { CurveTiming, MotionScheme } from './tokens.js';
+import type { CurveTiming, MotionScheme, Timing } from './tokens.js';
 import { probeWaapiEasing } from './waapi-probe.js';
 
 /** The speed a motion plays at: an event takes the default springs, a state the fast ones, a driver none (the model, §3.2). */
@@ -19,7 +19,7 @@ export type Contract = 'event' | 'state' | 'driver';
 /** Properties that play on one timing: the channels it animates and the timing they share. */
 export interface TimingGroup {
   readonly channels: ReadonlySet<Channel>;
-  readonly timing: SpringRef | CurveTiming;
+  readonly timing: Timing;
 }
 
 /** The groups of a play, its delay already multiplied by the scale, and the scale it was planned at. */
@@ -53,7 +53,7 @@ export const DRIVER_TIMING: CurveTiming = {
 /** One group for these channels, or none when there are no channels. */
 function groupOf(
   channels: ReadonlySet<Channel>,
-  timing: SpringRef | CurveTiming,
+  timing: Timing,
 ): TimingGroup[] {
   return channels.size > 0 ? [{ channels, timing }] : [];
 }
@@ -68,7 +68,7 @@ export function planTiming(
   request: {
     contract: Contract;
     exit?: boolean;
-    timing?: SpringRef | CurveTiming;
+    timing?: Timing;
     delay?: number;
     scale: number;
   },
@@ -120,7 +120,7 @@ const waapiTimings = new Map<
  */
 export function resolveWaapiTiming(
   target: MotionElement,
-  timing: SpringRef | CurveTiming,
+  timing: Timing,
   scheme: MotionScheme,
 ): { duration: number; easing: string } | null {
   const key = `${scheme}|${typeof timing === 'string' ? timing : JSON.stringify(timing)}`;

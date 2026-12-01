@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineTokens, resolveCurve } from './tokens.js';
 import type { CurveTiming } from './tokens.js';
-import { routeTiming } from './timing-routing.js';
+import { routeTiming, routeTimingWithEvaluator } from './timing-routing.js';
 
 const refs = ['spring.fast.spatial', 'spring.fast.effects', 'spring.default.spatial', 'spring.default.effects', 'spring.slow.spatial', 'spring.slow.effects'] as const;
 const states = ['supported', 'refused', 'unknown'] as const;
@@ -114,4 +114,22 @@ it('reads each curve input descriptor once despite callback execution', async ()
   });
   routeTimingWithEvaluator(timing, { scheme: 'standard', backend: 'waapi' }, () => 'supported');
   expect(reads).toEqual(['duration', 'easing']);
+});
+
+describe('routeTimingWithEvaluator', () => {
+  it('refuses a free spring without asking the evaluator: it has no route yet', () => {
+    const evaluate = vi.fn(() => 'supported' as const);
+    expect(
+      routeTimingWithEvaluator(
+        { stiffness: 800, dampingRatio: 0.6 },
+        { scheme: 'expressive', backend: 'waapi' },
+        evaluate,
+      ),
+    ).toEqual({
+      status: 'refused',
+      backend: 'waapi',
+      source: 'linear',
+    });
+    expect(evaluate).not.toHaveBeenCalled();
+  });
 });

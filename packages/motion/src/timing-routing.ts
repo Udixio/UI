@@ -1,6 +1,6 @@
 import type { SpringRef } from './motion-spec.js';
 import { resolveCurve, resolveSpring } from './tokens.js';
-import type { CurveTiming, MotionScheme } from './tokens.js';
+import type { CurveTiming, MotionScheme, Timing } from './tokens.js';
 
 /** Semantic support established by the caller for the exact candidate and backend. */
 export type TimingSupport = 'supported' | 'refused' | 'unknown';
@@ -24,7 +24,11 @@ function supportState(value: unknown): TimingSupport {
 }
 
 /** Resolve timing only. The caller owns policy, semantic support detection and provider invocation. */
-export function routeTiming(...[timing, options]: [timing: SpringRef, options: SpringOptions] | [timing: CurveTiming, options: CurveOptions]): TimingRoute {
+export function routeTiming(
+  ...[timing, options]:
+    | [timing: SpringRef, options: SpringOptions]
+    | [timing: CurveTiming, options: CurveOptions]
+): TimingRoute {
   const scheme = property(options, 'scheme');
   if (scheme !== 'standard' && scheme !== 'expressive') throw new RangeError('Invalid motion scheme');
   const backend = property(options, 'backend');
@@ -50,7 +54,7 @@ export function routeTiming(...[timing, options]: [timing: SpringRef, options: S
 
 /** Internal boundary: the caller establishes semantic support for this exact backend and easing. */
 export function routeTimingWithEvaluator(
-  timing: SpringRef | CurveTiming,
+  timing: Timing,
   options: { scheme: MotionScheme; backend: TimingBackend },
   evaluate: (candidate: { backend: TimingBackend; easing: string }) => TimingSupport,
 ): TimingRoute {
@@ -71,6 +75,9 @@ export function routeTimingWithEvaluator(
     if (fallbackState !== 'supported') return { status: fallbackState, backend, source: 'fallback' };
     return { status: 'resolved', backend, ...fallback };
   }
+  // A free spring has no route yet: it cannot be played.
+  if (!('duration' in timing))
+    return { status: 'refused', backend, source: 'linear' };
   const curve = resolveCurve(timing);
   const support = supportState(evaluate({ backend, easing: curve.easing }));
   if (support !== 'supported') return { status: support, backend, source: 'curve' };

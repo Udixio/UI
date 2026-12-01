@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { MotionElement } from './contract.js';
 import type { StyleKeyframe } from './keyframes.js';
 import { motionScaleIn, timeScaleIn } from './motion-style.js';
-import { planTiming } from './timing-plan.js';
+import { planTiming, resolveWaapiTiming } from './timing-plan.js';
 
 const rise: StyleKeyframe[] = [
   { opacity: 0, y: 24 },
@@ -127,5 +128,17 @@ describe('timeScaleIn', () => {
     expect(motionScaleIn(style('4'))).toBe(4);
     expect(motionScaleIn(style('-1'))).toBe(0);
     expect(motionScaleIn(style('fast'))).toBe(1);
+  });
+});
+
+describe('resolveWaapiTiming', () => {
+  it('gives a free spring no WAAPI route yet, so it cannot be played', () => {
+    expect(
+      resolveWaapiTiming(
+        {} as MotionElement,
+        { stiffness: 800, dampingRatio: 0.6 },
+        'expressive',
+      ),
+    ).toBeNull();
   });
 });
