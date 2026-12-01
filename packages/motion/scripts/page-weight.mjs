@@ -1,10 +1,12 @@
 /**
  * Measures the two reference pages of the weight comparison (docs/superpowers/reports/2026-11-29-motion-weight-comparison.md)
  * from the built dist/. Each page of scripts/pages/ is bundled with esbuild (ESM, minified, tree-shaken, code splitting, React
- * external) and gzipped at level 9:
- * - `staticBytes`: the files the page loads at once (its entry and the chunks its static imports reach), gzipped together;
+ * external) and gzipped at level 9. Its two figures are what it loads once its first animation has run:
+ * - `afterFirstAnimationBytes`: the files its static imports reach (its entry and their chunks), gzipped together;
  * - `chunkBytes`: the same files gzipped one by one and summed, as a browser downloads them.
- * A dynamic import is not followed. `@udixio/motion` resolves to the given dist/, through the `import` condition of its exports.
+ * A dynamic import is not followed: a chunk the page loads through `import()`, even on its first animation, is not counted,
+ * and the figure is below that load where the animation still arrives through one. `@udixio/motion` resolves to the given
+ * dist/, through the `import` condition of its exports.
  * Weight is measured and reported, never a limit (spec §3.11).
  *
  * Usage (after `npx vite build` in packages/motion):
@@ -79,7 +81,7 @@ function staticClosureOf(outputs, entry) {
  * Bundles one page against `dist` and measures what it loads. `page` is the file's name without its extension.
  * @param {string} dist - The built dist/ folder of the package.
  * @param {string} pageFile - The absolute path of a page, a source file that imports the package.
- * @returns {Promise<{ page: string, staticBytes: number, chunkBytes: number }>}
+ * @returns {Promise<{ page: string, afterFirstAnimationBytes: number, chunkBytes: number }>}
  */
 export async function measurePage(dist, pageFile) {
   if (!existsSync(join(dist, 'index.js')))
@@ -128,7 +130,8 @@ export async function measurePage(dist, pageFile) {
   );
   return {
     page: basename(pageFile, extname(pageFile)),
-    staticBytes: gzipSync(Buffer.concat(parts), { level: 9 }).length,
+    afterFirstAnimationBytes: gzipSync(Buffer.concat(parts), { level: 9 })
+      .length,
     chunkBytes: parts.reduce(
       (sum, part) => sum + gzipSync(part, { level: 9 }).length,
       0,
@@ -139,7 +142,7 @@ export async function measurePage(dist, pageFile) {
 /**
  * Measures every page of the report.
  * @param {string} [dist] - The built dist/ folder of the package.
- * @returns {Promise<Array<{ page: string, staticBytes: number, chunkBytes: number }>>}
+ * @returns {Promise<Array<{ page: string, afterFirstAnimationBytes: number, chunkBytes: number }>>}
  */
 export async function measurePages(dist = defaultDist) {
   const rows = [];
@@ -154,9 +157,9 @@ async function main() {
     console.log(JSON.stringify(rows, null, 2));
     return;
   }
-  for (const { page, staticBytes, chunkBytes } of rows) {
+  for (const { page, afterFirstAnimationBytes, chunkBytes } of rows) {
     console.log(
-      `${page.padEnd(24)} static ${(staticBytes / 1000).toFixed(2).padStart(7)} kB   chunks ${(chunkBytes / 1000).toFixed(2).padStart(7)} kB`,
+      `${page.padEnd(24)} after first animation ${(afterFirstAnimationBytes / 1000).toFixed(2).padStart(7)} kB   sum of chunks ${(chunkBytes / 1000).toFixed(2).padStart(7)} kB`,
     );
   }
 }
