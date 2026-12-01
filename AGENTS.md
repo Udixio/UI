@@ -26,31 +26,32 @@ This file holds the repository's rules. An agent's own memory only holds tempora
 
 - Every feature is tested: unit tests for its logic, and a browser test for what a user sees or does with it.
 - Test behaviour through the public interface. Replace with mocks or spies only what is outside the repository (network, clock, disk), never the project's own modules, so that a refactoring does not break tests whose behaviour did not change. This applies to new tests; existing ones are not rewritten for it.
-- Run the tests once a coherent batch is finished, not after each edit: browser suites and Nx builds can saturate the machine. Run them in series (`--parallel=1` or 2), never two heavy suites at once, one browser test file at a time. Whoever writes the code writes its tests; the orchestrator decides when to run them.
+- Whoever writes the code writes its tests. Subagents run only light checks and targeted tests. The orchestrator runs heavy checks serially after each coherent batch to avoid saturating the machine. Use `--parallel=1` or 2 for Nx and run one browser test file at a time.
 
 ## Git
 
-- Several agents may work in this checkout at the same time, and the maintainer edits in it too. Never `git stash`, `git restore`, `git checkout -- <file>`, `git reset`, and never switch its branch: a modified file you did not write belongs to someone else, even if it looks like noise. To test a clean state, use a worktree; to compare with a reference, `git show <ref>:<file>`.
-- Stage your own paths explicitly; never `git add -A` nor `git commit -a`.
-- Commit messages follow Conventional Commits (they drive versioning and the changelog).
-- Small changes are committed on the current branch. A large feature gets its own branch, in a worktree, named by its kind (`feat/*`, `fix/*`, `refactor/*`, `docs/*`, `chore/*`).
-- Pull requests target `develop` (see `CONTRIBUTING.md`). Push only the branches the maintainer has allowed; check before each push that no sensitive or large file goes with it. Subagents never push.
+- Each agent works and may commit in its own Git worktree on a branch based on the maintainer's current branch. Parallelise independent work and coordinate edits to the same files before merging.
+- When the work is finished and verified, merge its branch into the maintainer's current branch. Preserve any uncommitted changes in the maintainer's checkout; if they prevent a safe merge, stop and ask. Do not switch that checkout's branch or use `git stash`, `git restore`, `git checkout -- <file>`, or `git reset` there.
+- Check the contents of each commit. Use Conventional Commits (they drive versioning and the changelog) and name branches by kind (`feat/*`, `fix/*`, `refactor/*`, `docs/*`, `chore/*`).
 
 ## Subagents
 
-Always set `model` and `effort` explicitly when dispatching a subagent:
+Set `model` and `effort` explicitly for every subagent:
 
-- Implementation (writing code and tests from a brief or plan, fixes from review findings): Haiku, effort `high` to `max` depending on difficulty.
-- Reviews (task reviews, re-reviews of fixes, final reviews) and similar checking work: Sonnet, effort `high`. A task review is for a task that carries logic or an interface; a mechanical task (a rename, wiring, docs) goes without one and is covered by the final review.
-- Design decisions (approaches, architecture, interfaces, visual and motion design, and user-facing copy the spec does not fix): a Fable 5.2 subagent (`model: fable`), effort `medium`, and nobody else.
-  - The orchestrator gives it the exact context the decision needs: the spec sections, the code paths, the constraints, and the maintainer's decisions so far.
-  - The orchestrator keeps a real dialogue with it. It answers the designer's questions by message. It asks the maintainer what only they can settle, and sends their answer back. This goes on until the designer has decided.
-  - Haiku implements from briefs in which every design choice is made. Sonnet reviews and flags; it does not redesign. An open design question found by either goes back to the designer.
-- Advanced research, or hard problems that need deep reasoning (root-cause debugging across components): Opus, effort `medium`.
-- Give each brief the rules it needs, every time: Udixio components for every control in the docs, Tailwind and theme tokens rather than raw CSS, the engine for animation. A rule stated only in an earlier wave's guide is not followed.
-- Parallelise the writing, not the checks: independent tasks on disjoint files go to parallel subagents as soon as they are ready; they run at most a light type check and targeted tests, never a doc build or a full suite. Tasks that touch shared files are not parallelised.
+- Implementation and review fixes: Haiku, effort `high` to `max`
+  depending on difficulty.
+- Reviews and similar checks: Sonnet, effort `high`. Review tasks that
+  carry logic or an interface; mechanical tasks are covered by the final
+  review.
+- Significant design decisions involving architecture, public interfaces,
+  visual or motion direction, or product and UX wording: Fable 5.2
+  (`model: fable`), effort `medium`. Maintain a dialogue and ask the
+  maintainer only what they must decide. Routine choices and decisions
+  already in the spec stay with the implementer.
+- Advanced research and difficult root-cause debugging: Opus, effort
+  `medium`.
 
-Size a plan's tasks so that one implementer finishes each under 500k tokens of context. When an implementer hands back above it, its fix rounds go to a fresh implementer, given the brief, the report and the review findings, instead of resuming it.
+- Give each agent the context and project rules its task needs, including docs controls, theme tokens and the animation engine when relevant.
 
 ## Docs
 
