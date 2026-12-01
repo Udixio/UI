@@ -4,6 +4,9 @@ import { springSettleEpsilon } from './spring-data.generated.js';
 import { MIN_SAMPLES, sampleSpring } from './spring-samples.js';
 import {
   isValidSpringParams,
+  MAX_SETTLE_TIME,
+  MAX_STIFFNESS,
+  MIN_DAMPING_RATIO,
   springSettleTime,
   type SpringParams,
 } from './spring.js';
@@ -35,14 +38,14 @@ function rounded(value: number, digits: number): number {
  * a spring with a token's params is not the token: the tail under the epsilon is kept. The stops are the values of the spring at evenly
  * spaced times, as many as keep the chord between two stops within SPRING_EASING_TOLERANCE, and at least MIN_SAMPLES. There is no fallback
  * curve. The result is cached per stiffness and damping, the least recently used first.
- * @param params - The spring: `stiffness` finite and above 0, `dampingRatio` above 0 and at most 1.
+ * @param params - A spring `isValidSpringParams` accepts: a stiffness above 0 and at most `MAX_STIFFNESS`, a damping from `MIN_DAMPING_RATIO` to 1, and a settle within `MAX_SETTLE_TIME`.
  * @returns The settle time in seconds of the spring's own time, and its easing.
  * @throws RangeError when the params are not a spring the model accepts.
  */
 export function springEasing(params: SpringParams): SpringEasing {
   if (!isValidSpringParams(params))
     throw new RangeError(
-      'Invalid spring: stiffness must be finite and above 0, dampingRatio above 0 and at most 1',
+      `Invalid spring: stiffness must be above 0 and at most ${MAX_STIFFNESS}, dampingRatio from ${MIN_DAMPING_RATIO} to 1, and the spring must settle within ${MAX_SETTLE_TIME} s`,
     );
   const key = `${params.stiffness}|${params.dampingRatio}`;
   const cached = easings.get(key);

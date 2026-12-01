@@ -13,6 +13,11 @@ export type TimingSupport = 'supported' | 'refused' | 'unknown';
 export type TimingBackend = 'waapi' | 'animejs';
 type SpringOptions = { scheme: MotionScheme; backend: TimingBackend; support: { linear: TimingSupport; fallback: TimingSupport } };
 type CurveOptions = { scheme: MotionScheme; backend: TimingBackend; support: { curve: TimingSupport } };
+type FreeSpringOptions = {
+  scheme: MotionScheme;
+  backend: TimingBackend;
+  support: { linear: TimingSupport };
+};
 type Source = 'linear' | 'fallback' | 'curve';
 export type TimingRoute =
   | { status: 'resolved'; backend: TimingBackend; duration: number; easing: string; source: Source }
@@ -34,6 +39,7 @@ export function routeTiming(
   ...[timing, options]:
     | [timing: SpringRef, options: SpringOptions]
     | [timing: CurveTiming, options: CurveOptions]
+    | [timing: SpringParams, options: FreeSpringOptions]
 ): TimingRoute {
   const scheme = property(options, 'scheme');
   if (scheme !== 'standard' && scheme !== 'expressive') throw new RangeError('Invalid motion scheme');
@@ -51,6 +57,10 @@ export function routeTiming(
     }
     if (fallback !== 'supported') return { status: fallback, backend, source: 'fallback' };
     return { status: 'resolved', backend, ...resolveSpring(timing, { scheme, support: { linear: false, fallback: true } }) };
+  }
+  if (isSpringParams(timing)) {
+    const linear = supportState(property(support, 'linear'));
+    return freeSpringRoute(timing, backend, () => linear);
   }
   const curve = resolveCurve(timing);
   const state = supportState(property(support, 'curve'));

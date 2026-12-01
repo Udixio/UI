@@ -687,6 +687,28 @@ describe('a motion without a verb: the complete spec', () => {
     ).toThrow('/spec/timing/mass: unknown_field');
   });
 
+  it('refuses a free spring outside the bounds of the model, at /timing and at /timingBy/<key>, and accepts the least damped one that settles', () => {
+    const keyframes = { x: 0, opacity: 0 };
+    for (const params of [
+      { stiffness: 800, dampingRatio: 0.1 },
+      { stiffness: 200000, dampingRatio: 0.6 },
+      { stiffness: 10, dampingRatio: 0.3 },
+    ]) {
+      expect(() => validateMotionSpec({ keyframes, timing: params })).toThrow(
+        '/spec/timing: invalid_value',
+      );
+      expect(() =>
+        validateMotionSpec({ keyframes, timingBy: { x: params } }),
+      ).toThrow('/spec/timingBy/x: invalid_value');
+    }
+    expect(() =>
+      validateMotionSpec({
+        keyframes,
+        timing: { stiffness: 50, dampingRatio: 0.2 },
+      }),
+    ).not.toThrow();
+  });
+
   it('the canonical copy of two specs that differ by key order is equal and frozen', () => {
     const first = validateMotionSpec({
       keyframes: [

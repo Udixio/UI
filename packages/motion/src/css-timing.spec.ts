@@ -47,7 +47,7 @@ describe('cssTiming', () => {
     const expected = springEasing(spring);
     const timing = cssTiming(spring);
     expect(timing).toEqual({
-      duration: `${expected.duration * 1000}ms`,
+      duration: `${Number((expected.duration * 1000).toFixed(3))}ms`,
       easing: expected.easing,
     });
     expect(Number.parseFloat(timing.duration)).toBeCloseTo(420.2, 1);
@@ -59,6 +59,18 @@ describe('cssTiming', () => {
       RangeError,
     );
     expect(() => cssTiming({ stiffness: 800, dampingRatio: 1.5 })).toThrow(
+      RangeError,
+    );
+  });
+
+  it("a free spring's duration has at most 3 decimals", () => {
+    expect(cssTiming({ stiffness: 800, dampingRatio: 0.6 }).duration).toBe(
+      '420.192ms',
+    );
+  });
+
+  it('a damping of 0.1 throws a RangeError', () => {
+    expect(() => cssTiming({ stiffness: 800, dampingRatio: 0.1 })).toThrow(
       RangeError,
     );
   });

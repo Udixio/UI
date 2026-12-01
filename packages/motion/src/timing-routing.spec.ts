@@ -27,6 +27,61 @@ describe('routeTiming', () => {
       else expect(result).toEqual({ status: support, backend, source: 'curve' });
     }
   });
+  it('routes a free spring to its linear() easing when linear is supported', () => {
+    const spring = { stiffness: 800, dampingRatio: 0.6 };
+    const expected = springEasing(spring);
+    expect(
+      routeTiming(spring, {
+        scheme: 'standard',
+        backend: 'waapi',
+        support: { linear: 'supported' },
+      }),
+    ).toEqual({
+      status: 'resolved',
+      backend: 'waapi',
+      duration: expected.duration * 1000,
+      easing: expected.easing,
+      source: 'linear',
+    });
+  });
+
+  it('returns unknown or refused as support.linear says, and never reads support.fallback', () => {
+    const call = routeTiming as unknown as (
+      timing: unknown,
+      options: unknown,
+    ) => unknown;
+    const spring = { stiffness: 800, dampingRatio: 0.6 };
+    let fallbackReads = 0;
+    for (const linear of ['unknown', 'refused'] as const)
+      expect(
+        call(spring, {
+          scheme: 'standard',
+          backend: 'waapi',
+          support: {
+            linear,
+            get fallback() {
+              fallbackReads++;
+              return 'supported';
+            },
+          },
+        }),
+      ).toEqual({ status: linear, backend: 'waapi', source: 'linear' });
+    expect(fallbackReads).toBe(0);
+  });
+
+  it('refuses invalid params', () => {
+    expect(
+      routeTiming(
+        { stiffness: 0, dampingRatio: 0.6 },
+        {
+          scheme: 'standard',
+          backend: 'waapi',
+          support: { linear: 'supported' },
+        },
+      ),
+    ).toEqual({ status: 'refused', backend: 'waapi', source: 'linear' });
+  });
+
   it('rejects invalid inputs without evaluating curve getters', () => {
     let read = false;
     const timing = { get duration() { read = true; return 'duration.short1'; }, easing: 'easing.linear' };
@@ -158,6 +213,18 @@ describe('routeTimingWithEvaluator', () => {
     ).toEqual({ status: 'refused', backend: 'waapi', source: 'linear' });
     expect(evaluate).not.toHaveBeenCalled();
   });
+  it('refuses a damping of 0.1 without calling the evaluator', () => {
+    const evaluate = vi.fn(() => 'supported' as const);
+    expect(
+      routeTimingWithEvaluator(
+        { stiffness: 800, dampingRatio: 0.1 },
+        waapi,
+        evaluate,
+      ),
+    ).toEqual({ status: 'refused', backend: 'waapi', source: 'linear' });
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+
   it('throws on an object that is neither a free spring nor a curve: a malformed curve', () => {
     const evaluate = vi.fn(() => 'supported' as const);
     expect(() =>

@@ -4,6 +4,7 @@ import type { StyleKeyframe } from './keyframes.js';
 import { motionScaleIn, timeScaleIn } from './motion-style.js';
 import { springEasing } from './spring-easing.js';
 import { planTiming, resolveWaapiTiming } from './timing-plan.js';
+import type { CurveTiming } from './tokens.js';
 import { waapiTarget } from './test-utils/waapi-target.js';
 
 const rise: StyleKeyframe[] = [
@@ -281,6 +282,38 @@ describe('resolveWaapiTiming', () => {
         'expressive',
       ),
     ).toBeNull();
+  });
+
+  it('two free springs with the same params in another key order are one cached route', () => {
+    const { target } = waapiTarget();
+    const first = resolveWaapiTiming(
+      target,
+      { stiffness: 1300, dampingRatio: 0.6 },
+      'expressive',
+    );
+    expect(first).not.toBeNull();
+    expect(
+      resolveWaapiTiming(
+        target,
+        { dampingRatio: 0.6, stiffness: 1300 },
+        'expressive',
+      ),
+    ).toBe(first);
+  });
+
+  it('a free spring and a curve never share a key', () => {
+    const { target } = waapiTarget();
+    const curve: CurveTiming = {
+      duration: 'duration.short1',
+      easing: 'easing.linear',
+    };
+    const spring = { stiffness: 1300, dampingRatio: 0.6 };
+    const expected = springEasing(spring);
+    resolveWaapiTiming(target, curve, 'expressive');
+    expect(resolveWaapiTiming(target, spring, 'expressive')).toEqual({
+      duration: expected.duration * 1000,
+      easing: expected.easing,
+    });
   });
 
   it('bounds its routes: a timing resolved again after more distinct timings than the bound is probed again', () => {

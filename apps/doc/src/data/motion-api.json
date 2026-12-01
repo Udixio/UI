@@ -4595,7 +4595,7 @@
         "type": "{ duration: string; easing: string }",
         "description": "A CSS `duration` and `easing`, for a transition or an animation."
       },
-      "description": "The CSS `transition-duration` and `transition-timing-function` of a motion timing, for a stylesheet. A spring token names the\n`--udx-motion-spring-*` custom properties of `motion.css`, with the official cubic-bezier fallback of the expressive scheme when the\nstylesheet is absent. A free spring is its settle time in milliseconds and its `linear()` easing, as `springEasing` gives them, so that a\ncomponent moves on the spring the model accepts. A curve is its duration in milliseconds and its CSS easing. Pure: it reads no document,\nso it is safe on the server.",
+      "description": "The CSS `transition-duration` and `transition-timing-function` of a motion timing, for a stylesheet. A spring token names the\n`--udx-motion-spring-*` custom properties of `motion.css`, with the official cubic-bezier fallback of the expressive scheme when the\nstylesheet is absent. A free spring is its settle time in milliseconds, rounded to 3 decimals, and its `linear()` easing, as `springEasing` gives them, so that a\ncomponent moves on the spring the model accepts. A curve is its duration in milliseconds and its CSS easing. Pure: it reads no document,\nso it is safe on the server.",
       "tags": {},
       "examples": [],
       "group": "play",
@@ -14512,7 +14512,7 @@
           "type": "SpringParams",
           "optional": false,
           "default": null,
-          "description": "The spring: `stiffness` finite and above 0, `dampingRatio` above 0 and at most 1."
+          "description": "A spring `isValidSpringParams` accepts: a stiffness above 0 and at most `MAX_STIFFNESS`, a damping from `MIN_DAMPING_RATIO` to 1, and a settle within `MAX_SETTLE_TIME`."
         }
       ],
       "returns": {
@@ -15075,7 +15075,7 @@
         "type": "MotionHandle | undefined",
         "description": "The handle of the animation, or undefined to decline."
       },
-      "description": "The spring of a held state (spec §9.2): a WAAPI animation whose keyframes are the springs of the properties sampled from the values the\nelement shows, with the velocity of the transition it replaces. A live end is added to what is under; the other ends are absolute. It\ndeclines (undefined) whatever is not a spring's (see springEndsOf), a scale of 0 or less, and a value that is not finite.",
+      "description": "The spring of a held state (spec §9.2): a WAAPI animation whose keyframes are the springs of the properties sampled from the values the\nelement shows, with the velocity of the transition it replaces. A live end is added to what is under; the other ends are absolute. It\ndeclines (undefined) whatever is not a spring's (see springEndsOf), a scale of 0 or less, a value that is not finite, and a free spring\nthat `isValidSpringParams` refuses.",
       "tags": {},
       "examples": [],
       "group": "triggers",
