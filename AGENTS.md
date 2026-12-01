@@ -15,8 +15,6 @@ This file holds the repository's rules. An agent's own memory only holds tempora
 ## Working with the maintainer
 
 - Talk to the maintainer in French.
-- Whenever you name a step of a sequence (a task of a plan, a wave, a fix round, a run), write its position as `<value>/<total>` (e.g. task 3/8, run 2/3). In nested sequences, give each level its own position, from the outermost (e.g. wave 2/3 · task 4/9); never merge two levels into one number.
-- In a comparison of options, tag each claim [Doc] (checked in official docs), [Design] (our own choice), [Hyp] (assumption or estimate) or [Test] (needs a measure), and drop the arguments the maintainer has ruled out. Check a library's behaviour in its official docs, not from memory.
 
 ## Checking
 
@@ -29,7 +27,6 @@ This file holds the repository's rules. An agent's own memory only holds tempora
 - Every feature is tested: unit tests for its logic, and a browser test for what a user sees or does with it.
 - Test behaviour through the public interface. Replace with mocks or spies only what is outside the repository (network, clock, disk), never the project's own modules, so that a refactoring does not break tests whose behaviour did not change. This applies to new tests; existing ones are not rewritten for it.
 - Run the tests once a coherent batch is finished, not after each edit: browser suites and Nx builds can saturate the machine. Run them in series (`--parallel=1` or 2), never two heavy suites at once, one browser test file at a time. Whoever writes the code writes its tests; the orchestrator decides when to run them.
-- `nx run-many -t build` aborts with "The workspace is out of sync": pre-existing drift, see `packages/ui-angular/AGENTS.md`. Use `--skip-sync`; never run `nx sync` blindly.
 
 ## Git
 
