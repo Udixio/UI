@@ -13,6 +13,7 @@ import {
   type VerblessSpec,
 } from './define-motion.js';
 import { readMotion } from './engine-entry.js';
+import { backwardsOf } from './keyframes.js';
 import { motionManifest, type MotionDocument } from './manifest.js';
 import { dip, grow, press } from './presets.js';
 import { defineSequence } from './sequence.js';
@@ -710,6 +711,64 @@ describe('a motion without a verb: the complete spec', () => {
       } as never),
     ).toThrow('/spec/timingBy/borderRadius: duplicate-key');
     expect(definedMotions()).not.toContain('duplicate-timing-keys');
+  });
+
+  it('refuses an offset lower than one before it, on its keyframe only', () => {
+    expect(
+      validateVerblessSpec({
+        keyframes: [
+          { offset: 0, opacity: 0 },
+          { offset: 0.6, opacity: 0.5 },
+          { offset: 0.4, opacity: 0.8 },
+          { offset: 1, opacity: 1 },
+        ],
+      }),
+    ).toEqual(['/spec/keyframes/2/offset: invalid_value']);
+  });
+
+  it('accepts equal offsets, and compares only the keyframes that carry an offset', () => {
+    expect(
+      validateVerblessSpec({
+        keyframes: [
+          { offset: 0, opacity: 0 },
+          { offset: 0.5, opacity: 0.5 },
+          { offset: 0.5, opacity: 0.6 },
+          { offset: 1, opacity: 1 },
+        ],
+      }),
+    ).toEqual([]);
+    expect(
+      validateVerblessSpec({
+        keyframes: [
+          { offset: 0.6, opacity: 0 },
+          { opacity: 0.5 },
+          { offset: 0.4, opacity: 1 },
+        ],
+      }),
+    ).toEqual(['/spec/keyframes/2/offset: invalid_value']);
+  });
+
+  it('defineMotion refuses a list whose offsets go down, and defines nothing', () => {
+    expect(() =>
+      defineMotion('offsets-go-down', {
+        keyframes: [
+          { offset: 0.6, opacity: 0 },
+          { offset: 0.4, opacity: 1 },
+        ],
+      } as never),
+    ).toThrow('/spec/keyframes/1/offset: invalid_value');
+    expect(definedMotions()).not.toContain('offsets-go-down');
+  });
+
+  it('a list reversed for an exit keeps its offsets in order', () => {
+    const entry = [
+      { offset: 0, opacity: 0 },
+      { offset: 0.7, opacity: 0.5 },
+      { offset: 1, opacity: 1 },
+    ];
+    const offsets = backwardsOf(entry).map((frame) => frame.offset);
+    expect(offsets).toEqual([0, 0.3, 1]);
+    expect(validateVerblessSpec({ keyframes: backwardsOf(entry) })).toEqual([]);
   });
 
   it('refuses a keyframe easing that names no easing token', () => {

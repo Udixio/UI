@@ -17319,7 +17319,7 @@
         "type": "readonly string[]",
         "description": "The issues."
       },
-      "description": "The issues of a spec without a verb, as `path: code` with paths from `/spec`; empty when it is valid. Its keyframes are one\nframe or a list of them, and a frame takes any CSS property (`x`, `scale`, `backgroundColor`, `--x`).",
+      "description": "The issues of a spec without a verb, as `path: code` with paths from `/spec`; empty when it is valid. Its keyframes are one\nframe or a list of them, and a frame takes any CSS property (`x`, `scale`, `backgroundColor`, `--x`). The offsets of a list go up,\nin its order.",
       "tags": {},
       "examples": [],
       "group": "define",

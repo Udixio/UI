@@ -76,8 +76,9 @@ function underValueOf(
 
 /**
  * Whether an event that releases ends one of its numeric channels away from what is under it. After the release, each numeric value of
- * its last keyframe is read against the value under it: a string is never away, and a last keyframe at `offset: 0` ends on nothing (its
- * channels stay live). The tolerance is the spike's: 0.5 px (or degrees), 0.005 for a unit-less value.
+ * its end frame is read against the value under it: a string is never away. A list whose last keyframe is at `offset: 0` has no end
+ * keyframe, and a play that ends on it ends on what is under. The tolerance is the spike's: 0.5 px (or degrees), 0.005 for a unit-less
+ * value.
  * @param element - The element the event played on.
  * @param claim - The event, which has released.
  * @param shown - The properties it showed at its end.
@@ -89,7 +90,8 @@ export function endsAwayFromRest(
   shown: readonly string[],
 ): boolean {
   const last = lastFrameOf(claim);
-  if (last.offset === 0) return false;
+  const endsOnLast = last === claim.frames[claim.frames.length - 1];
+  if (endsOnLast && last.offset === 0) return false;
   return [...channelsOf([last])].some((channel) => {
     if (!shown.includes(propertyOf(channel))) return false;
     const wanted = channelFrame(last, channel)[channel];

@@ -215,6 +215,16 @@ const VERBLESS_REDUCED: readonly string[] = ['fade', 'end', 'start', 'none'];
 const FRACTION_FRAME_FIELDS: readonly string[] =
   motionManifest.constraints.fractionVisualFields;
 
+/** Whether a value is a keyframe offset: a finite number from 0 to 1. */
+function isOffset(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 1
+  );
+}
+
 /** Adds the issues of one frame at `path`: a CSS property with a finite number, a string or `null`, a fraction (`draw`, `along`) a number from 0 to 1 or `null`, and no conflict. */
 function frameIssues(frame: unknown, path: string, add: (path: string, code: MotionValidationCode) => void): void {
   if (!isRecord(frame)) {
@@ -227,8 +237,7 @@ function frameIssues(frame: unknown, path: string, add: (path: string, code: Mot
     const value = frame[key];
     if (key === 'offset') {
       if (typeof value !== 'number') add(`${path}/${key}`, 'type');
-      else if (!Number.isFinite(value) || value < 0 || value > 1)
-        add(`${path}/${key}`, 'invalid_value');
+      else if (!isOffset(value)) add(`${path}/${key}`, 'invalid_value');
     } else if (FRACTION_FRAME_FIELDS.includes(key)) {
       if (value === null) continue; // as every channel: a null writes nothing
       if (typeof value !== 'number') add(`${path}/${key}`, 'type');
@@ -287,6 +296,24 @@ function keyframeRecords(keyframes: unknown): StyleKeyframe[] {
   ) as StyleKeyframe[];
 }
 
+/**
+ * Adds the offsets of a list that go down: a keyframe whose offset is lower than the highest offset before it is refused on its own
+ * `offset`. A keyframe without a valid offset is not compared, and equal offsets are valid (spec §3.1).
+ */
+function offsetOrderIssues(
+  keyframes: readonly unknown[],
+  add: IssueAdder,
+): void {
+  let highest: number | undefined;
+  keyframes.forEach((frame, index) => {
+    const offset = isRecord(frame) ? frame.offset : undefined;
+    if (!isOffset(offset)) return;
+    if (highest !== undefined && offset < highest)
+      add(`/spec/keyframes/${index}/offset`, 'invalid_value');
+    highest = Math.max(highest ?? offset, offset);
+  });
+}
+
 /** Whether a key of `timingBy` names a channel that the keyframes write: `translate` names x and y, `scale` names scaleX and scaleY. */
 function namesWritten(key: string, written: ReadonlySet<string>): boolean {
   // `offset` and `easing` are not properties. The channels a key names are those of a frame that holds only that key.
@@ -298,7 +325,8 @@ function namesWritten(key: string, written: ReadonlySet<string>): boolean {
 
 /**
  * The issues of a spec without a verb, as `path: code` with paths from `/spec`; empty when it is valid. Its keyframes are one
- * frame or a list of them, and a frame takes any CSS property (`x`, `scale`, `backgroundColor`, `--x`).
+ * frame or a list of them, and a frame takes any CSS property (`x`, `scale`, `backgroundColor`, `--x`). The offsets of a list go up,
+ * in its order.
  * @param spec - The spec, as written.
  * @returns The issues.
  */
@@ -316,6 +344,7 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
   else if (Array.isArray(spec.keyframes)) {
     if (spec.keyframes.length === 0) add('/spec/keyframes', 'empty');
     spec.keyframes.forEach((frame: unknown, index: number) => frameIssues(frame, `/spec/keyframes/${index}`, add));
+    offsetOrderIssues(spec.keyframes, add);
   } else frameIssues(spec.keyframes, '/spec/keyframes', add);
   if (spec.timing !== undefined)
     timingIssuesAt(spec.timing, '/spec/timing', add);

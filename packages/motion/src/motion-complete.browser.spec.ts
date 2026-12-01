@@ -603,6 +603,42 @@ describe('the end of a play: its handle, a seek past its first pass, and a reduc
   });
 });
 
+describe('a play that ends away from rest is reported, and a list that ends at offset 0 is not (spec §3.1, ruling 14 (3c))', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('a play that comes back to a first keyframe written at offset 0 is reported when that keyframe is away from rest', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    const handle = attached(attach(el, {})).play(
+      {
+        keyframes: [{ opacity: 0.5, offset: 0 }, { opacity: 1 }],
+        iterations: 2,
+        alternate: true,
+      },
+      { atEnd: 'release' },
+    );
+    finishAll(el);
+    await handle.finished;
+    expect(warn.mock.calls.flat().join(' ')).toContain('ends away from rest');
+  });
+
+  it('a list that ends at offset 0 and plays forward is not reported', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    const handle = attached(attach(el, {})).play(
+      { keyframes: [{ opacity: 0, offset: 0 }] },
+      { atEnd: 'release' },
+    );
+    finishAll(el);
+    await handle.finished;
+    expect(warn.mock.calls.flat().join(' ')).not.toContain(
+      'ends away from rest',
+    );
+  });
+});
+
 /** Lets `count` animation frames pass, so that the browser has run what it had to. */
 async function frames(count: number): Promise<void> {
   for (let frame = 0; frame < count; frame++)
