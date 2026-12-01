@@ -36,7 +36,11 @@ export function holdOn(
   const read = readKeyframes(keyframes);
   const last = read[read.length - 1];
   if (__MOTION_CHECKS__) reportUnshown(source, keyframes, last);
-  splitForPlan(state, plan, [last]);
+  // In flight, the axes of the hold change at once: the change is then the change of a retarget (spec §3.9).
+  const at = flyingOn(state.element)
+    ? new Set([...atOnce, ...AXIS_CHANNELS])
+    : atOnce;
+  splitForPlan(state, source, plan, [last], at);
   const claim = recordOf(
     state,
     source,
@@ -46,10 +50,6 @@ export function holdOn(
     listeners.onSettle,
   );
   state.claims.push(claim);
-  // In flight, the axes of the hold change at once: the change is then the change of a retarget (spec §3.9).
-  const at = flyingOn(state.element)
-    ? new Set([...atOnce, ...AXIS_CHANNELS])
-    : atOnce;
   let top = false;
   const show = (): void => {
     for (const [property] of claim.properties) {

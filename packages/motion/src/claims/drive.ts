@@ -67,6 +67,9 @@ function startRunOn(
       timeline,
       ...(range !== undefined && { rangeStart: range[0], rangeEnd: range[1] }),
     });
+    // A timeline animation is pending until a frame, and shows nothing before it. Once its timeline is active, it is bound to it at
+    // once, at 0 %, so that it shows the progress of the timeline in the task that made it; before that, the engine binds it.
+    if (timeline.currentTime !== null) animation.startTime = CSS.percent(0);
     run = { animations: [animation], listed, timeline, range };
   } else {
     const played = playPlan(element, frames, channels, claim.plan, {

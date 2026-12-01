@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CLAIM_LEVELS, compareClaims, handBackAim } from './claims.js';
+import { mergeable } from './claims/split-merge.js';
+import type { ClaimRecord, RegistryState, Visible } from './claims/state.js';
+import type { PlayedAnimations } from './player.js';
 
 /** Every level of the model. */
 const LEVELS = Object.values(CLAIM_LEVELS);
@@ -79,5 +82,97 @@ describe('the aim of a hand-back', () => {
     ];
     expect(handBackAim(under)).toBe('running');
     expect(handBackAim([...under].reverse())).toBe('running');
+  });
+});
+
+/** An animation of an axis, as the registry reads it: the offsets of its keyframes and its timing. A stand-in for the browser's one. */
+function axisAnimation(
+  timing: EffectTiming,
+  offsets: readonly number[] = [0, 1],
+): Animation {
+  return {
+    effect: {
+      getKeyframes: () => offsets.map((computedOffset) => ({ computedOffset })),
+      getTiming: () => timing,
+    },
+  } as unknown as Animation;
+}
+
+/** The registry of a split translate, whose two axes each show the transition given, owned by one claim. */
+function splitWith(x: Animation[], y: Animation[]): RegistryState {
+  const owner = {
+    level: CLAIM_LEVELS.hover,
+    order: 0,
+    sequence: 0,
+    properties: new Map([['translate', new Set(['x', 'y'])]]),
+  } as unknown as ClaimRecord;
+  const showing = (animations: Animation[]): Visible => ({
+    owner,
+    start: true,
+    transition: { animations } as unknown as PlayedAnimations,
+    listed: undefined,
+    cancel: () => undefined,
+  });
+  return {
+    claims: [owner],
+    visible: new Map([
+      ['--udx-motion-axis-x', showing(x)],
+      ['--udx-motion-axis-y', showing(y)],
+    ]),
+  } as unknown as RegistryState;
+}
+
+describe('mergeable: the axes of a split merge into one transition only when their animations match (spec §4.1)', () => {
+  const timing: EffectTiming = {
+    duration: 300,
+    delay: 0,
+    iterations: 1,
+    direction: 'normal',
+    easing: 'linear',
+  };
+
+  it('merges two transitions with the same offsets and timing', () => {
+    expect(
+      mergeable(
+        splitWith([axisAnimation(timing)], [axisAnimation(timing)]),
+        'translate',
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    ['duration', { ...timing, duration: 500 }],
+    ['delay', { ...timing, delay: 100 }],
+    ['iterations', { ...timing, iterations: 2 }],
+    ['direction', { ...timing, direction: 'alternate' as const }],
+    ['easing', { ...timing, easing: 'ease-in' }],
+  ])('does not merge when the %s of the two axes differ', (_, other) => {
+    expect(
+      mergeable(
+        splitWith([axisAnimation(timing)], [axisAnimation(other)]),
+        'translate',
+      ),
+    ).toBe(false);
+  });
+
+  it('does not merge when the offsets of the keyframes differ, or the count of the animations', () => {
+    expect(
+      mergeable(
+        splitWith(
+          [axisAnimation(timing, [0, 1])],
+          [axisAnimation(timing, [0, 0.5, 1])],
+        ),
+        'translate',
+      ),
+    ).toBe(false);
+    expect(
+      mergeable(
+        splitWith(
+          [axisAnimation(timing), axisAnimation(timing)],
+          [axisAnimation(timing)],
+        ),
+        'translate',
+      ),
+    ).toBe(false);
   });
 });

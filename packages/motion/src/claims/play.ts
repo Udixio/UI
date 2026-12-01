@@ -33,7 +33,7 @@ export function playOn(
     }
     return { handle: settledHandle() };
   }
-  splitForPlan(state, plan, keyframes);
+  splitForPlan(state, source, plan, keyframes, new Set());
   const claim = recordOf(
     state,
     source,

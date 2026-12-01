@@ -249,6 +249,16 @@ function drain(queue: Notifications): unknown[] {
 }
 
 /**
+ * The place a claim takes among the claims of a channel, when it starts with the given sequence (see `compareClaims`).
+ * @param source - The source of the claim.
+ * @param sequence - The sequence the claim starts with.
+ * @returns Its level, its rank and its sequence.
+ */
+export function entryOf(source: ClaimSource, sequence: number): ClaimEntry {
+  return { level: source.level, order: source.order ?? sequence, sequence };
+}
+
+/**
  * A claim as the registry keeps it: its channels grouped by property, and its outcome pending. An event (a claim with an `atEnd`)
  * keeps every frame it plays; a state keeps its last one.
  */
@@ -271,10 +281,8 @@ export function recordOf(
   }
   const sequence = state.nextSequence++;
   return {
+    ...entryOf(source, sequence),
     source,
-    level: source.level,
-    order: source.order ?? sequence,
-    sequence,
     frames,
     plan,
     based: new Set(),

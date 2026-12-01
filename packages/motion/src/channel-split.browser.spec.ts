@@ -30,6 +30,16 @@ defineMotion('sp-narrow', { keyframes: { scaleY: 0.9 } });
 const HOVER: ClaimSource = { level: CLAIM_LEVELS.hover, name: 'hover' };
 const EVENT: ClaimSource = { level: CLAIM_LEVELS.event, name: 'event' };
 const SCROLL: ClaimSource = { level: CLAIM_LEVELS.driver, name: 'scroll' };
+/** The scroll timeline constructor, which the DOM typings of this build do not declare. */
+type ScrollTimelineConstructor = new (options: {
+  source: Element;
+  axis: 'block' | 'inline';
+}) => AnimationTimeline;
+const ScrollTimelineOf = window as unknown as {
+  ScrollTimeline: ScrollTimelineConstructor;
+};
+/** Whether this engine has scroll timelines: Firefox has none in this build, and the case of a timeline is skipped there. */
+const HAS_SCROLL_TIMELINE = 'ScrollTimeline' in window;
 
 // A rest of translate that is a percentage on x, as a stylesheet writes it; the element is 200 px wide, so its x rests at -100 px.
 const CSS = `
@@ -526,6 +536,50 @@ describe('kept frames and drivers beside a split (spec §4.1 (a))', () => {
     expect(el.getAnimations()).toHaveLength(0);
     expect(translatePx(el)[1]).toBeCloseTo(0, 3);
   });
+
+  it.runIf(HAS_SCROLL_TIMELINE)(
+    'A7 on a scroll timeline: y is the scroll progress in the task of the split and in the task of the merge',
+    async () => {
+      const scroller = document.createElement('div');
+      scroller.style.cssText = 'overflow: auto; height: 100px; width: 200px;';
+      const spacer = document.createElement('div');
+      spacer.style.height = '400px';
+      scroller.append(spacer);
+      root.append(scroller);
+      const el = element();
+      const timeline = new ScrollTimelineOf.ScrollTimeline({
+        source: scroller,
+        axis: 'block',
+      });
+      const claims = claimsOf(el);
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      // The progress of a scroll timeline is updated at the frame that follows a scroll: the driver starts at a settled progress.
+      scroller.scrollTop = max / 2;
+      await frames(2);
+      // A driver on a timeline is bound to it in the task that made it: its progress shows with no frame to wait for.
+      const driver = claims.drive(SCROLL, [{ y: 0 }, { y: 100 }], timeline);
+      expect(translatePx(el)[1]).toBeCloseTo(50, 0);
+      const hover = claims.hold(
+        HOVER,
+        [{ x: 8 }],
+        planFor([{ x: 8 }], 'state'),
+      );
+      expect(writesAnAxis(el)).toBe(true);
+      expect(translatePx(el)[1]).toBeCloseTo(50, 0);
+      expect(await hover.handle.finished).toBe('finished');
+      expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+      scroller.scrollTop = max / 4;
+      await frames(2);
+      expect(translatePx(el)[1]).toBeCloseTo(25, 0);
+      // The property merges in the task where the return of x ends: y reads the driver's progress in that task too.
+      expect(await hover.release().finished).toBe('finished');
+      expect(writesAnAxis(el)).toBe(false);
+      expect(translatePx(el)[0]).toBeCloseTo(0, 3);
+      expect(translatePx(el)[1]).toBeCloseTo(25, 0);
+      driver.stop();
+      expect(el.getAnimations()).toHaveLength(0);
+    },
+  );
 });
 
 describe('a registry call made from a notification (spec §4.2)', () => {
@@ -645,6 +699,24 @@ describe('a split that fails leaves the property as it was (spec §4.2)', () => 
     };
   }
 
+  /** Makes the element's animate throw on each call that `fails` names, and returns the function that gives the method back. */
+  function failingWhen(
+    el: HTMLElement,
+    fails: (keyframes: Keyframe[]) => boolean,
+  ): () => void {
+    const animate = el.animate.bind(el);
+    el.animate = ((
+      keyframes: Keyframe[],
+      options?: KeyframeAnimationOptions,
+    ) => {
+      if (fails(keyframes)) throw new TypeError('animate fails on this call');
+      return animate(keyframes, options);
+    }) as Element['animate'];
+    return () => {
+      Reflect.deleteProperty(el, 'animate');
+    };
+  }
+
   for (const from of [2, 3, 4, 5, 6]) {
     it(`an animate that throws from its call ${from} of a split undoes it: the property is whole, and the claims go on`, async () => {
       const el = element();
@@ -697,6 +769,48 @@ describe('a split that fails leaves the property as it was (spec §4.2)', () => 
       hover.release();
     });
   }
+
+  it('a merge that fails discards the driver animations it renewed: nothing runs that did not run before it (spec §4.1)', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    // A driver on y, under a press on y. A hover on x splits the property; the return of x ends in the merge, which holds y for
+    // the press, and that hold is the animate that fails.
+    const driver = claims.drive(SCROLL, [{ y: 0 }, { y: 100 }], null);
+    driver.seek(0.5);
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      readKeyframes([{ y: 20 }]),
+      planFor([{ y: 20 }], 'state'),
+    );
+    expect(await press.handle.finished).toBe('finished');
+    const hover = claims.hold(
+      HOVER,
+      readKeyframes([{ x: 8 }]),
+      planFor([{ x: 8 }], 'state'),
+    );
+    expect(await hover.handle.finished).toBe('finished');
+    expect(writesAnAxis(el)).toBe(true);
+    hover.release();
+    const before = new Set(el.getAnimations());
+    const restore = failingWhen(
+      el,
+      (keyframes) => keyframes.length === 1 && 'translate' in keyframes[0],
+    );
+    let thrown: unknown;
+    try {
+      claims.settle(['x']);
+    } catch (error) {
+      thrown = error;
+    } finally {
+      restore();
+    }
+    expect(thrown).toBeInstanceOf(TypeError);
+    expect(el.getAnimations().every((animation) => before.has(animation))).toBe(
+      true,
+    );
+    driver.stop();
+    press.release();
+  });
 });
 
 describe('a scale that names no number (spec §4.2)', () => {
@@ -718,7 +832,9 @@ describe('a scale that names no number (spec §4.2)', () => {
     expect(writesAnAxis(el)).toBe(false);
     expect(scalePair(el)[0]).toBeCloseTo(1.1, 3);
     expect(scalePair(el)[1]).toBeCloseTo(1, 3);
-    press.release();
+    // The press's return brings scaleX back to rest. It is read once that return has ended: when scaleY reaches its value, the
+    // return can still be within a thousandth of 1.
+    expect(await press.release().finished).toBe('finished');
     expect(await until(() => near(scalePair(el)[1], 0.9), 300)).toBe(true);
     expect(scalePair(el)[0]).toBeCloseTo(1, 3);
     hover.release();
@@ -820,6 +936,98 @@ function pxOf(element: Element, name: string): number {
   return Number.parseFloat(getComputedStyle(element).getPropertyValue(name));
 }
 
+/** Counts the animations an element is asked to make while `act` runs, and those of them that write an axis of a split. */
+function animatesDuring<T>(
+  el: HTMLElement,
+  act: () => T,
+): { result: T; calls: number; axes: number } {
+  let calls = 0;
+  let axes = 0;
+  const animate = el.animate.bind(el);
+  el.animate = ((keyframes: Keyframe[], options?: KeyframeAnimationOptions) => {
+    calls += 1;
+    if (
+      keyframes.some((frame) =>
+        Object.values(AXIS_PROPERTIES).some((axis) => axis.name in frame),
+      )
+    )
+      axes += 1;
+    return animate(keyframes, options);
+  }) as Element['animate'];
+  try {
+    return { result: act(), calls, axes };
+  } finally {
+    Reflect.deleteProperty(el, 'animate');
+  }
+}
+
+describe('a claim that animates no axis makes no split (spec §4.1 (b))', () => {
+  /** A plan with a timing of its own on each axis: it asks for a split of translate. */
+  const twoTimings = (
+    frames: readonly StyleKeyframe[],
+    contract: 'state' | 'event',
+  ) =>
+    planTiming(readKeyframes(frames), {
+      contract,
+      scale: 1,
+      timingBy: { x: curveOf(100), y: curveOf(400) },
+    });
+
+  it('a hold that asks for two timings, and is covered on both axes, makes no split and no animation', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const cover = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      readKeyframes([{ x: 8, y: 10 }]),
+      planFor([{ x: 8, y: 10 }], 'state'),
+    );
+    expect(await cover.handle.finished).toBe('finished');
+    const frames = [{ x: 20, y: 30 }];
+    const made = animatesDuring(el, () =>
+      claims.hold(HOVER, readKeyframes(frames), twoTimings(frames, 'state')),
+    );
+    expect(made.calls).toBe(0);
+    expect(writesAnAxis(el)).toBe(false);
+    made.result.release();
+    cover.release();
+  });
+
+  it('a hold whose channels change at once asks for no split, though its plan has two timings', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const frames = [{ x: 20, y: 30 }];
+    const made = animatesDuring(el, () =>
+      claims.hold(HOVER, readKeyframes(frames), twoTimings(frames, 'state'), {
+        atOnce: ['x', 'y'],
+      }),
+    );
+    expect(made.axes).toBe(0);
+    expect(writesAnAxis(el)).toBe(false);
+    expect(translatePx(el)[0]).toBeCloseTo(20, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(30, 3);
+    made.result.release();
+  });
+
+  it('a play that asks for two timings, and is covered on both axes, makes no split and no animation', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const cover = claims.hold(
+      { level: CLAIM_LEVELS.presence, name: 'presence' },
+      readKeyframes([{ x: 8, y: 10 }]),
+      planFor([{ x: 8, y: 10 }], 'state'),
+    );
+    expect(await cover.handle.finished).toBe('finished');
+    const frames = [{ x: 20, y: 30 }];
+    const made = animatesDuring(el, () =>
+      claims.play(EVENT, frames, twoTimings(frames, 'event'), 'release'),
+    );
+    expect(made.calls).toBe(0);
+    expect(writesAnAxis(el)).toBe(false);
+    made.result.handle.cancel();
+    cover.release();
+  });
+});
+
 describe('a repeating play that runs as a pair beside a hover (spec §4.1 (c), ruling 17)', () => {
   it('a repeating play that interrupted merges when the other claim leaves: x keeps its value across the merge, and ends where its end frame says', async () => {
     const el = element();
@@ -853,8 +1061,10 @@ describe('a repeating play that runs as a pair beside a hover (spec §4.1 (c), r
     // The hover is released in the second pass of the play.
     expect(await until(() => play.handle.currentTime > 700, 200)).toBe(true);
     const back = hover.release();
-    // The play waits while the return of y runs: x is still, so its value is the same before and after the merge.
+    // The play is paused while the return of y runs, so that x holds its value across the merge. The pause is applied at a frame:
+    // `before` is read once the animations are ready, not while the pause is pending.
     play.handle.pause();
+    await Promise.all(el.getAnimations().map((animation) => animation.ready));
     const before = translatePx(el)[0];
     expect(await back.finished).toBe('finished');
     expect(writesAnAxis(el)).toBe(false);
@@ -862,6 +1072,60 @@ describe('a repeating play that runs as a pair beside a hover (spec §4.1 (c), r
     play.handle.play();
     expect(await play.handle.finished).toBe('finished');
     // Four alternating passes end on their first keyframe, which is kept: the press above it still holds x until it is released.
+    await press.release().finished;
+    expect(translatePx(el)[0]).toBeCloseTo(0, 3);
+  });
+
+  it('a repeating play that runs as a pair merges while it runs: x moves on without a jump, and ends where its end frame says', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      [{ x: 50 }],
+      planFor([{ x: 50 }], 'state'),
+    );
+    expect(await press.handle.finished).toBe('finished');
+    const frames = [{ x: 0 }, { x: 100 }];
+    const play = claims.play(
+      EVENT,
+      frames,
+      planTiming(readKeyframes(frames), {
+        contract: 'event',
+        scale: 1,
+        iterations: 4,
+        alternate: true,
+        timing: { duration: 600, easing: 'linear' },
+      }),
+      'keep',
+    );
+    const hover = claims.hold(
+      HOVER,
+      [{ y: 30 }],
+      planFor([{ y: 30 }], 'state'),
+    );
+    expect(writesAnAxis(el)).toBe(true);
+    // The hover is released in the second pass, and nothing pauses: the return of y ends, and the pair merges, while x runs.
+    expect(await until(() => play.handle.currentTime > 700, 200)).toBe(true);
+    const back = hover.release();
+    let ended = false;
+    void back.finished.then(() => {
+      ended = true;
+    });
+    const samples: { t: number; x: number }[] = [];
+    for (let frame = 0; frame < 300 && !ended; frame++) {
+      const t = await nextFrame();
+      samples.push({ t, x: translatePx(el)[0] });
+    }
+    expect(ended).toBe(true);
+    expect(writesAnAxis(el)).toBe(false);
+    // x runs 100 px in 600 ms at most: a jump, such as a pair that starts again, moves it farther than the time of the frames allows.
+    samples.slice(1).forEach((sample, index) => {
+      const elapsed = sample.t - samples[index].t;
+      expect(Math.abs(sample.x - samples[index].x)).toBeLessThan(
+        0.2 * elapsed + 1,
+      );
+    });
+    expect(await play.handle.finished).toBe('finished');
     await press.release().finished;
     expect(translatePx(el)[0]).toBeCloseTo(0, 3);
   });
