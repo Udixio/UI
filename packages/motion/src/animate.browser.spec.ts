@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { animateStyle } from './animate.js';
 import type { MotionHandle } from './contract.js';
 import { resolveWaapiTiming } from './play.js';
+import { SPRING_EASING_TOLERANCE } from './spring-easing.js';
+import { expectFollows, springOracle } from './test-utils/oracle.js';
 import { createSpring, type SpringNumber } from './spring-number.js';
 
 /** A length of the computed style, in px. */
@@ -111,6 +113,23 @@ describe('animateStyle', () => {
     expect(await first.finished).toBe('cancelled');
     second.cancel();
     expect(await second.finished).toBe('cancelled');
+  });
+
+  it('plays a free spring on its linear() in the browser, and shows the spring of its params at each instant', () => {
+    const spring = { dampingRatio: 0.6, stiffness: 300 };
+    const handle = animateStyle(
+      target,
+      [{ translate: '0px 0px' }, { translate: '100px 0px' }],
+      { timing: spring },
+    );
+    expectFollows(
+      target,
+      'translate',
+      springOracle(spring, { from: 0, to: 100 }),
+      [0, 100, 200, 300, 400, 500, 600, 700],
+      SPRING_EASING_TOLERANCE * 100 + 5e-4,
+    );
+    handle.cancel();
   });
 
   it('lasts the duration of a spring token, routed as the verbs route it', () => {

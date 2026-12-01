@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { MotionElement } from './contract.js';
 import type { StyleKeyframe } from './keyframes.js';
 import { motionScaleIn, timeScaleIn } from './motion-style.js';
+import { springEasing } from './spring-easing.js';
 import { planTiming, resolveWaapiTiming } from './timing-plan.js';
+import { waapiTarget } from './test-utils/waapi-target.js';
 
 const rise: StyleKeyframe[] = [
   { opacity: 0, y: 24 },
@@ -132,7 +134,7 @@ describe('timeScaleIn', () => {
 });
 
 describe('resolveWaapiTiming', () => {
-  it('gives a free spring no WAAPI route yet, so it cannot be played', () => {
+  it('gives a free spring no WAAPI route on an element that cannot probe linear()', () => {
     expect(
       resolveWaapiTiming(
         {} as MotionElement,
@@ -140,5 +142,50 @@ describe('resolveWaapiTiming', () => {
         'expressive',
       ),
     ).toBeNull();
+  });
+
+  it('routes a free spring on the linear() that its probe accepts, at its settle duration', () => {
+    const { target, made } = waapiTarget();
+    const spring = { stiffness: 1234, dampingRatio: 0.6 };
+    const expected = springEasing(spring);
+    expect(resolveWaapiTiming(target, spring, 'expressive')).toEqual({
+      duration: expected.duration * 1000,
+      easing: expected.easing,
+    });
+    expect(made).toContain(expected.easing);
+  });
+
+  it('gives a free spring no route when its probe refuses linear(): there is no fallback curve', () => {
+    const { target } = waapiTarget(() => true);
+    expect(
+      resolveWaapiTiming(
+        target,
+        { stiffness: 1235, dampingRatio: 0.6 },
+        'expressive',
+      ),
+    ).toBeNull();
+  });
+
+  it('bounds its routes: a timing resolved again after more distinct timings than the bound is probed again', () => {
+    const { target, made } = waapiTarget();
+    for (let stiffness = 2000; stiffness < 2200; stiffness++)
+      resolveWaapiTiming(
+        target,
+        { stiffness, dampingRatio: 0.5 },
+        'expressive',
+      );
+    const probes = made.length;
+    resolveWaapiTiming(
+      target,
+      { stiffness: 2199, dampingRatio: 0.5 },
+      'expressive',
+    );
+    expect(made.length).toBe(probes);
+    resolveWaapiTiming(
+      target,
+      { stiffness: 2000, dampingRatio: 0.5 },
+      'expressive',
+    );
+    expect(made.length).toBeGreaterThan(probes);
   });
 });

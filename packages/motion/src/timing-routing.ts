@@ -1,6 +1,12 @@
 import type { SpringRef } from './motion-spec.js';
 import { resolveCurve, resolveSpring } from './tokens.js';
 import type { CurveTiming, MotionScheme, Timing } from './tokens.js';
+import {
+  isSpringParams,
+  isValidSpringParams,
+  type SpringParams,
+} from './spring.js';
+import { springEasing } from './spring-easing.js';
 
 /** Semantic support established by the caller for the exact candidate and backend. */
 export type TimingSupport = 'supported' | 'refused' | 'unknown';
@@ -75,11 +81,37 @@ export function routeTimingWithEvaluator(
     if (fallbackState !== 'supported') return { status: fallbackState, backend, source: 'fallback' };
     return { status: 'resolved', backend, ...fallback };
   }
-  // A free spring has no route yet: it cannot be played.
-  if (!('duration' in timing))
-    return { status: 'refused', backend, source: 'linear' };
+  if (isSpringParams(timing)) return freeSpringRoute(timing, backend, evaluate);
   const curve = resolveCurve(timing);
   const support = supportState(evaluate({ backend, easing: curve.easing }));
   if (support !== 'supported') return { status: support, backend, source: 'curve' };
   return { status: 'resolved', backend, ...curve, source: 'curve' };
+}
+
+/**
+ * The route of a free spring: its `linear()` easing at its settle duration, the one candidate there is on every backend, since a free
+ * spring has no fallback curve. Params the model does not accept have no route: they are refused, not thrown, since such a timing cannot be
+ * played (spec §3.2).
+ */
+function freeSpringRoute(
+  params: SpringParams,
+  backend: TimingBackend,
+  evaluate: (candidate: {
+    backend: TimingBackend;
+    easing: string;
+  }) => TimingSupport,
+): TimingRoute {
+  if (!isValidSpringParams(params))
+    return { status: 'refused', backend, source: 'linear' };
+  const spring = springEasing(params);
+  const support = supportState(evaluate({ backend, easing: spring.easing }));
+  if (support !== 'supported')
+    return { status: support, backend, source: 'linear' };
+  return {
+    status: 'resolved',
+    backend,
+    duration: spring.duration * 1000,
+    easing: spring.easing,
+    source: 'linear',
+  };
 }

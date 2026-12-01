@@ -207,6 +207,38 @@ describe('springStateTween declines without touching the element (spec §9.2)', 
     ).not.toHaveBeenCalled();
   });
 
+  it('holds a state on a free spring, and plays the frames of the token with the same params', () => {
+    const scheme = { documentElement: { dataset: {} } };
+    const playing = () => ({
+      persist() {},
+      finished: Promise.resolve(),
+      currentTime: 0,
+      playState: 'running',
+      playbackRate: 1,
+      play() {},
+      pause() {},
+      reverse() {},
+      cancel() {},
+    });
+    const free = vi.fn(() => playing());
+    const token = vi.fn(() => playing());
+    const freeHandle = springStateTween(
+      request({
+        element: plain({ animate: free, ownerDocument: scheme }),
+        timing: { stiffness: 800, dampingRatio: 0.6 },
+      }),
+    );
+    const tokenHandle = springStateTween(
+      request({
+        element: plain({ animate: token, ownerDocument: scheme }),
+        timing: SPATIAL,
+      }),
+    );
+    expect(freeHandle).toBeDefined();
+    expect(tokenHandle).toBeDefined();
+    expect(free.mock.calls).toEqual(token.mock.calls);
+  });
+
   it('declines a scale of 0, a scale that is NaN, and a delay that is NaN', () => {
     for (const overrides of [
       { scale: 0 },

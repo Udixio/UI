@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { startRoutedMotion } from './timing-integration.js';
+import { springEasing } from './spring-easing.js';
 import type { MotionProvider } from './contract.js';
 import type { ManifestReduced } from './manifest.js';
 
@@ -180,19 +181,46 @@ it('accepts a provider with an inherited animate method', () => {
   expect(startRoutedMotion(input, provider, () => 'supported').status).toBe('started');
   expect(provider.count).toBe(1);
 });
-it('a free spring is unavailable, since its route is refused and it cannot be played', () => {
+it('starts a free spring on its linear() easing at its settle duration, when linear() is supported', () => {
   const { input, provider } = setup();
-  const evaluate = vi.fn(() => 'supported' as const);
+  const spring = { stiffness: 800, dampingRatio: 0.6 };
+  const expected = springEasing(spring);
+  expect(
+    startRoutedMotion({ ...input, timing: spring }, provider, () => 'supported')
+      .status,
+  ).toBe('started');
+  expect(provider.animate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      timing: expect.objectContaining({
+        easing: expected.easing,
+        duration: expected.duration * 1000 * input.scale,
+      }),
+    }),
+  );
+});
+it('reports a free spring as unavailable when linear() is refused, since it has no fallback', () => {
+  const { input, provider } = setup();
   expect(
     startRoutedMotion(
       { ...input, timing: { stiffness: 800, dampingRatio: 0.6 } },
       provider,
-      evaluate,
+      () => 'refused',
     ),
   ).toEqual({
     status: 'unavailable',
     reason: 'support-refused',
     source: 'linear',
   });
+  expect(provider.animate).not.toHaveBeenCalled();
+});
+it('throws on an object that is neither a free spring nor a curve: a malformed curve', () => {
+  const { input, provider } = setup();
+  expect(() =>
+    startRoutedMotion(
+      { ...input, timing: { easing: 'easing.linear' } as never },
+      provider,
+      () => 'supported',
+    ),
+  ).toThrow(new TypeError('Invalid curve timing'));
   expect(provider.animate).not.toHaveBeenCalled();
 });

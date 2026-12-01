@@ -5,7 +5,7 @@ import type { SpringRef } from '../motion-spec.js';
 import { resolveWaapiTiming } from '../play.js';
 import { correctedRadius, easingOf, sampleContent, type Radii } from '../project.js';
 import { springOffset, springSettleTime, springVelocity, type SpringParams } from '../spring.js';
-import { springParams, type MotionScheme } from '../tokens.js';
+import { isSpringTiming, springParams, type MotionScheme } from '../tokens.js';
 import { sampleSpring, springSampleCount } from '../spring-samples.js';
 import { waapiProvider } from '../providers/waapi.js';
 import { FIELDS, type Field, type FieldMotion, type Flight, type Item, type PlannedMove, type Playback, type Velocity } from './types.js';
@@ -134,9 +134,13 @@ function sampleBetween([from, to]: [VisualFrame, VisualFrame], progress: (i: num
   });
 }
 
-/** The spring parameters of a reference for a scheme, read once: a token lookup builds the whole token tree. */
+/** The spring parameters of a spring timing for a scheme: a free spring is its own params; a reference is read once, since a token lookup builds the whole token tree. */
 const flightParams = new Map<MotionScheme, Map<SpringRef, SpringParams>>();
-function flightParamsOf(timing: SpringRef, scheme: MotionScheme): SpringParams {
+function flightParamsOf(
+  timing: SpringRef | SpringParams,
+  scheme: MotionScheme,
+): SpringParams {
+  if (typeof timing !== 'string') return timing;
   let byTiming = flightParams.get(scheme);
   if (!byTiming) flightParams.set(scheme, (byTiming = new Map()));
   let params = byTiming.get(timing);
@@ -166,7 +170,7 @@ export function playbackOf({ element, item, frames, velocity, scale, content, ra
   const base = resolved.duration / 1000;
   const steps = springSampleCount(base, scale);
   const token: Playback = { keyframes: frames, duration: resolved.duration * scale, easing: resolved.easing, flight: null, steps, baseProgress: null, styles: null };
-  if (typeof timing !== 'string') {
+  if (!isSpringTiming(timing)) {
     const ease = content !== null || radii !== null ? easingOf(resolved.easing) : null;
     if (!ease) return token;
     const keyframes = sampleBetween(frames, i => ease(i / steps), steps);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cssTiming } from './css-timing.js';
+import { springEasing } from './spring-easing.js';
 import { defineTokens } from './tokens.js';
 
 describe('cssTiming', () => {
@@ -41,9 +42,33 @@ describe('cssTiming', () => {
     expect(() => cssTiming({ duration: 'duration.nope', easing: 'easing.standard' } as never)).toThrow(RangeError);
   });
 
-  it('refuses a free spring: a CSS transition names a spring token or a curve', () => {
-    expect(() => cssTiming({ stiffness: 800, dampingRatio: 0.6 })).toThrow(
-      'A free spring has no CSS timing',
+  it('gives a free spring the settle time of springEasing in ms, and its linear() easing', () => {
+    const spring = { stiffness: 800, dampingRatio: 0.6 };
+    const expected = springEasing(spring);
+    const timing = cssTiming(spring);
+    expect(timing).toEqual({
+      duration: `${expected.duration * 1000}ms`,
+      easing: expected.easing,
+    });
+    expect(Number.parseFloat(timing.duration)).toBeCloseTo(420.2, 1);
+    expect(timing.easing.startsWith('linear(')).toBe(true);
+  });
+
+  it('throws a RangeError for a free spring whose params are invalid', () => {
+    expect(() => cssTiming({ stiffness: 0, dampingRatio: 0.6 })).toThrow(
+      RangeError,
+    );
+    expect(() => cssTiming({ stiffness: 800, dampingRatio: 1.5 })).toThrow(
+      RangeError,
+    );
+  });
+
+  it('throws a TypeError for an object that is neither a free spring nor a curve', () => {
+    expect(() => cssTiming({ easing: 'easing.linear' } as never)).toThrow(
+      new TypeError('Invalid curve timing'),
+    );
+    expect(() => cssTiming({} as never)).toThrow(
+      new TypeError('Invalid curve timing'),
     );
   });
 });

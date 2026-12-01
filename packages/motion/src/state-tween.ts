@@ -4,13 +4,17 @@
 // what is under; a live end of rotate or opacity declines to candidate A. It imports no module of the engine: the entry installs it.
 import type { MotionElement, MotionHandle } from './contract.js';
 import type { StateTween } from './player.js';
-import { springSettleTime, springVelocity } from './spring.js';
+import {
+  springSettleTime,
+  springVelocity,
+  type SpringParams,
+} from './spring.js';
 import {
   sampleSpring,
   springSampleCount,
   type SpringSpan,
 } from './spring-samples.js';
-import { schemeOf, springParams } from './tokens.js';
+import { isSpringTiming, schemeOf, springParams } from './tokens.js';
 
 /** A property a spring tween moves. */
 export type SpringProperty = 'translate' | 'scale' | 'rotate' | 'opacity';
@@ -303,7 +307,7 @@ type HandleVelocity = {
  */
 export const springStateTween: StateTween = (request) => {
   const { element, keyframes, timing, delay, scale, interrupted } = request;
-  if (typeof timing !== 'string' || typeof element.animate !== 'function')
+  if (!isSpringTiming(timing) || typeof element.animate !== 'function')
     return undefined;
   if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(delay))
     return undefined;
@@ -313,7 +317,10 @@ export const springStateTween: StateTween = (request) => {
   if (starts === undefined) return undefined;
   const keys = keysOf(ends);
   const live = keyframes.length === 1;
-  const params = springParams(timing, schemeOf(element));
+  const params: SpringParams =
+    typeof timing === 'string'
+      ? springParams(timing, schemeOf(element))
+      : timing;
   const springs: Partial<Record<SpringProperty, ComponentSpring[]>> = {};
   let seconds = 0;
   for (const key of keys) {

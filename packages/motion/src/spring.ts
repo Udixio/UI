@@ -56,3 +56,27 @@ export function springSettleTime(params: SpringParams, offset: number, velocity:
   if (radius <= epsilon) return 0;
   return Math.min(maxSettleTime, Math.log(radius / epsilon) / (zeta * omega));
 }
+
+/** Whether a value has the shape of a free spring: an object with a `stiffness` or a `dampingRatio`, which a curve does not have. */
+export function isSpringParams(value: unknown): value is SpringParams {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    ('stiffness' in value || 'dampingRatio' in value)
+  );
+}
+
+/** Whether the params are a spring the model accepts: `stiffness` finite and above 0, `dampingRatio` above 0 and at most 1. */
+export function isValidSpringParams({
+  dampingRatio,
+  stiffness,
+}: SpringParams): boolean {
+  return (
+    typeof stiffness === 'number' &&
+    Number.isFinite(stiffness) &&
+    stiffness > 0 &&
+    typeof dampingRatio === 'number' &&
+    dampingRatio > 0 &&
+    dampingRatio <= 1
+  );
+}
