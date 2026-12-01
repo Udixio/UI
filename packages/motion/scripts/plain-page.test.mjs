@@ -23,7 +23,7 @@ const page = `<!doctype html>
   },
 })}</script>
 <script type="module">
-  import { connectMotion, defineMotion } from '@udixio/motion';
+  import { attach, connectMotion, defineMotion, getBinding } from '@udixio/motion';
   import '@udixio/motion/presets';
   import '@udixio/motion/layout';
   try {
@@ -31,6 +31,17 @@ const page = `<!doctype html>
   } catch (error) {
     window.refusal = error.message;
   }
+  // An invalid inline spec beside a valid trigger, on a page with no process: nothing throws, the valid trigger binds, nothing is logged.
+  const beside = document.createElement('p');
+  beside.id = 'beside';
+  document.body.append(beside);
+  window.besideThrew = false;
+  try {
+    attach(beside, { hover: { keyframes: [] }, press: 'fade' });
+  } catch {
+    window.besideThrew = true;
+  }
+  window.getBinding = getBinding;
   connectMotion();
   window.connected = true;
   const card = document.createElement('p');
@@ -75,7 +86,9 @@ for (const name of browsers) {
       const tab = await browser.newPage();
       const errors = [];
       tab.on('pageerror', (error) => errors.push(error.message));
+      const logged = [];
       tab.on('console', (message) => {
+        logged.push(message.text());
         if (message.type() === 'error') errors.push(message.text());
       });
       await tab.goto(`http://127.0.0.1:${server.address().port}/`);
@@ -84,11 +97,35 @@ for (const name of browsers) {
       assert.equal(await tab.evaluate(() => window.connected === true), true, 'connectMotion ran');
       assert.match(
         String(await tab.evaluate(() => window.refusal ?? null)),
-        /^Invalid motion spec: /,
-        'a plain page refuses an invalid definition',
+        /^Invalid motion spec "plain-page-refused": \/spec\/keyframes: empty$/,
+        'a plain page refuses an invalid definition, naming it',
+      );
+      await tab.waitForFunction(
+        () =>
+          window.getBinding(document.getElementById('beside'), 'press') !==
+          undefined,
+        null,
+        { timeout: 15_000 },
+      );
+      assert.equal(
+        await tab.evaluate(() => window.besideThrew),
+        false,
+        'an invalid inline spec does not throw on a plain page',
+      );
+      assert.equal(
+        await tab.evaluate(
+          () => document.getElementById('beside').getAnimations().length,
+        ),
+        0,
+        'the invalid trigger leaves its element at rest',
       );
       await tab.waitForFunction(() => document.getElementById('card')?.getAnimations().length > 0, null, { timeout: 15_000 });
       assert.deepEqual(errors, [], 'no page error while the inserted element animates');
+      assert.deepEqual(
+        logged,
+        [],
+        'a plain page logs no console message for an invalid inline spec',
+      );
     } finally {
       await browser.close();
       server.close();

@@ -354,6 +354,21 @@ describe('attach: the manual play', () => {
     ).toHaveLength(1);
   });
 
+  it('play of an invalid inline spec returns a cancelled handle, writes nothing and reports once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(attach(el, {}, { development: true }));
+    const first = attachment.play({ keyframes: [] } as never);
+    const second = attachment.play({ keyframes: [] } as never);
+    expect(await first.finished).toBe('cancelled');
+    expect(await second.finished).toBe('cancelled');
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.style.translate).toBe('');
+    expect(
+      messagesWith(warn, 'it is invalid (/spec/keyframes: empty)'),
+    ).toHaveLength(1);
+  });
+
   it('a motion with nothing to play gives play() nothing, and is reported once per motion', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();

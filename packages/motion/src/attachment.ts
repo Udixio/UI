@@ -1047,9 +1047,11 @@ function reportUnread(
 ): void {
   const subject = read.name === undefined ? 'a motion spec' : `"${read.name}"`;
   const reason =
-    read.reason === 'no-keyframes'
-      ? 'it has no keyframes.'
-      : 'a keyframe holds only draw or along, which are not read before step 4/8.';
+    read.reason === 'invalid'
+      ? `it is invalid (${(read.issues ?? []).join('; ')}).`
+      : read.reason === 'no-keyframes'
+        ? 'it has no keyframes.'
+        : 'a keyframe holds only draw or along, which are not read before step 4/8.';
   reportOnce(
     element,
     development,

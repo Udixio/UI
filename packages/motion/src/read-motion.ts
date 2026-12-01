@@ -2,10 +2,10 @@
 // what `attach` plays, or into an `UnreadMotion` when it cannot play one.
 import {
   canonicalOf,
-  checkSpec,
   contentKeyOf,
   isVerbless,
   resolveMotion,
+  specIssuesOf,
   type MotionReading,
   type MotionRef,
   type MotionSource,
@@ -29,9 +29,11 @@ export interface UnreadMotion {
   readonly frames: null;
   /**
    * `no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.
-   * `disappear`: the old verb `disappear`, which the new model does not play.
+   * `disappear`: the old verb `disappear`, which the new model does not play. `invalid`: an inline spec that its validator refuses.
    */
-  readonly reason: 'no-keyframes' | 'empty-keyframe' | 'disappear';
+  readonly reason: 'no-keyframes' | 'empty-keyframe' | 'disappear' | 'invalid';
+  /** The issues of an invalid spec, as `path: code`: present for the reason `invalid` only. */
+  readonly issues?: readonly string[];
 }
 
 /** The keyframes of a spec as a list; none for a layout motion, which has no keyframes. */
@@ -55,6 +57,17 @@ function unread(
   reason: UnreadMotion['reason'],
 ): UnreadMotion {
   return Object.freeze({ ...named, frames: null, reason });
+}
+
+/** The unread motion of an inline spec that its validator refuses: it has no name, and its key is its issues. */
+function invalidUnread(issues: readonly string[]): UnreadMotion {
+  const read: UnreadMotion = {
+    key: `invalid:${issues.join('; ')}`,
+    frames: null,
+    reason: 'invalid',
+    issues: Object.freeze([...issues]),
+  };
+  return Object.freeze(read);
 }
 
 /** The reading of a validated spec, under the name it is defined with, if any: a motion the new model cannot play is unread. */
@@ -85,18 +98,21 @@ function readSpec(
   });
 }
 
-/** Whether a source is a definition, as `defineMotion` returns it. */
-function isMotionRef(
-  source: MotionRef | Readonly<MotionSpec>,
-): source is MotionRef {
-  return 'name' in source && 'spec' in source;
+/** Whether a source is a definition, as `defineMotion` returns it: an object with a name and a spec. */
+function isMotionRef(source: unknown): source is MotionRef {
+  return (
+    typeof source === 'object' &&
+    source !== null &&
+    'name' in source &&
+    'spec' in source
+  );
 }
 
 /**
  * Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a
- * spec of either shape. An inline spec is validated and frozen in every build, and kept nowhere. A spec with a verb gives
- * its keyframes, its timing and its reduced form only, and is unread when its verb is `disappear`. A motion left with
- * nothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.
+ * spec of either shape. An inline spec is validated in every build and kept nowhere; an invalid one is unread, with its issues,
+ * and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only, and is unread when its verb is
+ * `disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.
  * @param source - The motion to read.
  * @returns The reading, the unread motion, or undefined for a name that is not defined yet.
  */
@@ -108,6 +124,7 @@ export function readMotion(
     return ref && readSpec(ref.spec, ref.name);
   }
   if (isMotionRef(source)) return readSpec(source.spec, source.name);
-  checkSpec(source);
+  const issues = specIssuesOf(source);
+  if (issues.length > 0) return invalidUnread(issues);
   return readSpec(canonicalOf(source), undefined);
 }
