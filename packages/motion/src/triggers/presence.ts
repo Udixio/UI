@@ -19,7 +19,7 @@ import {
 import { CLAIM_LEVELS } from '../claims.js';
 import type { MotionHandle } from '../contract.js';
 import type { MotionReading } from '../define-motion.js';
-import { readKeyframes } from '../keyframes.js';
+import { backwardsOf, readKeyframes } from '../keyframes.js';
 import {
   holdInert,
   presencePhaseOf,
@@ -31,13 +31,13 @@ import {
 type Outcome = 'finished' | 'cancelled';
 
 /**
- * The reading of an exit that is the entry played backwards: its keyframes in reverse, with the timing and the reduced form of the
- * entry. It has no delay: the delay of an entry says when that entry starts, and its exit starts at once (spec §3.5).
+ * The reading of an exit that is the entry played backwards: its keyframes reversed (`backwardsOf`), with the timing and the reduced form
+ * of the entry. It has no delay: the delay of an entry says when that entry starts, and its exit starts at once (spec §3.5).
  */
-function backwardsOf(entry: MotionReading): MotionReading {
+function backwardsReadingOf(entry: MotionReading): MotionReading {
   return {
     ...entry,
-    frames: readKeyframes([...entry.frames].reverse()),
+    frames: readKeyframes(backwardsOf(entry.frames)),
     delay: 0,
   };
 }
@@ -71,7 +71,7 @@ export function presenceTrigger(first: PresenceRuntime): TriggerBinding {
     if (current.exit !== undefined) return current.exit;
     return current.motion === undefined
       ? undefined
-      : backwardsOf(current.motion);
+      : backwardsReadingOf(current.motion);
   }
 
   /**

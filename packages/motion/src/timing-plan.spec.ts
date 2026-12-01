@@ -110,6 +110,123 @@ describe('planTiming', () => {
       [],
     );
   });
+
+  it('a timingBy key overrides timing and the default', () => {
+    const plan = planTiming(rise, {
+      contract: 'event',
+      timing: 'spring.fast.effects',
+      timingBy: { y: 'spring.default.effects' },
+      scale: 1,
+    });
+    expect(plan.groups).toEqual([
+      { channels: new Set(['y']), timing: 'spring.default.effects' },
+      { channels: new Set(['opacity']), timing: 'spring.fast.effects' },
+    ]);
+  });
+
+  it('translate names x and y, and scaleX wins over scale', () => {
+    const plan = planTiming(
+      [
+        { translate: 0, scale: 1 },
+        { translate: 10, scale: 1.2 },
+      ],
+      {
+        contract: 'event',
+        timingBy: {
+          translate: 'spring.default.spatial',
+          scale: 'spring.fast.spatial',
+          scaleX: 'spring.default.effects',
+        },
+        scale: 1,
+      },
+    );
+    expect(plan.groups).toEqual([
+      { channels: new Set(['x', 'y']), timing: 'spring.default.spatial' },
+      { channels: new Set(['scaleX']), timing: 'spring.default.effects' },
+      { channels: new Set(['scaleY']), timing: 'spring.fast.spatial' },
+    ]);
+  });
+
+  it('equal timings are one group', () => {
+    const plan = planTiming(rise, {
+      contract: 'event',
+      timingBy: {
+        opacity: 'spring.default.effects',
+        y: 'spring.default.effects',
+      },
+      scale: 1,
+    });
+    expect(plan.groups).toEqual([
+      { channels: new Set(['y', 'opacity']), timing: 'spring.default.effects' },
+    ]);
+  });
+
+  it('compares free springs by their content, whatever the order of their keys', () => {
+    const plan = planTiming(rise, {
+      contract: 'event',
+      timingBy: {
+        opacity: { stiffness: 300, dampingRatio: 1 },
+        y: { dampingRatio: 1, stiffness: 300 },
+      },
+      scale: 1,
+    });
+    expect(plan.groups).toEqual([
+      {
+        channels: new Set(['y', 'opacity']),
+        timing: { stiffness: 300, dampingRatio: 1 },
+      },
+    ]);
+  });
+
+  it('x and y with two timings are two groups', () => {
+    const plan = planTiming(
+      [
+        { x: 0, y: 0 },
+        { x: 10, y: 20 },
+      ],
+      {
+        contract: 'event',
+        timingBy: { x: 'spring.default.spatial', y: 'spring.fast.spatial' },
+        scale: 1,
+      },
+    );
+    expect(plan.groups).toEqual([
+      { channels: new Set(['x']), timing: 'spring.default.spatial' },
+      { channels: new Set(['y']), timing: 'spring.fast.spatial' },
+    ]);
+  });
+
+  it('an exit without a timing keeps its timingBy and takes the exit spring for the rest', () => {
+    const plan = planTiming(rise, {
+      contract: 'event',
+      exit: true,
+      timingBy: { opacity: 'spring.fast.effects' },
+      scale: 1,
+    });
+    expect(plan.groups).toEqual([
+      { channels: new Set(['y']), timing: 'spring.default.effects' },
+      { channels: new Set(['opacity']), timing: 'spring.fast.effects' },
+    ]);
+  });
+
+  it('the scale multiplies the delay, and the plan carries the scale for the durations', () => {
+    // A play multiplies each duration by the scale it carries: player.browser.spec.ts checks that.
+    const curve = {
+      duration: 'duration.medium2',
+      easing: 'easing.standard',
+    } as const;
+    const plan = planTiming(rise, {
+      contract: 'event',
+      timing: curve,
+      delay: 100,
+      scale: 4,
+    });
+    expect(plan.delay).toBe(400);
+    expect(plan.scale).toBe(4);
+    expect(plan.groups).toEqual([
+      { channels: new Set(['opacity', 'y']), timing: curve },
+    ]);
+  });
 });
 
 describe('timeScaleIn', () => {

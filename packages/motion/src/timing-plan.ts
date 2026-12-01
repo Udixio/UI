@@ -2,6 +2,7 @@ import type { MotionElement } from './contract.js';
 import { boundedCache } from './bounded-cache.js';
 import {
   channelsOf,
+  channelsOfKey,
   SPATIAL_PROPERTIES,
   type Channel,
   type StyleKeyframe,
@@ -51,18 +52,54 @@ export const DRIVER_TIMING: CurveTiming = {
   easing: 'easing.linear',
 };
 
-/** One group for these channels, or none when there are no channels. */
-function groupOf(
-  channels: ReadonlySet<Channel>,
-  timing: Timing,
+/** Channels grouped by the content of their timing, in the order their timings are first met. */
+function groupsOf(
+  channels: readonly Channel[],
+  timingOf: (channel: Channel) => Timing,
 ): TimingGroup[] {
-  return channels.size > 0 ? [{ channels, timing }] : [];
+  const groups = new Map<string, { channels: Set<Channel>; timing: Timing }>();
+  for (const channel of channels) {
+    const timing = timingOf(channel);
+    const key = contentOf(timing);
+    const group = groups.get(key);
+    if (group === undefined)
+      groups.set(key, { channels: new Set([channel]), timing });
+    else group.channels.add(channel);
+  }
+  return [...groups.values()];
+}
+
+/** A timing as a key of its content: a token is its name, a free spring or a curve its entries, with their keys sorted. */
+function contentOf(timing: Timing): string {
+  if (typeof timing === 'string') return timing;
+  return JSON.stringify(
+    Object.entries(timing).sort(([a], [b]) => (a === b ? 0 : a < b ? -1 : 1)),
+  );
 }
 
 /**
- * The groups of a play: one group when a timing is given, when the play exits, or when it is a driver; otherwise spatial
- * properties and effects take their own springs. A group has at least one channel. The delay is multiplied by the scale;
- * a driver has none.
+ * The timing of the `timingBy` key that names a channel: the key that writes the fewest channels, so that `x` wins over
+ * `translate` and `scaleX` over `scale`. Undefined when no key names it.
+ */
+function timingByKeyOf(
+  channel: Channel,
+  timingBy: Readonly<Record<string, Timing>> = {},
+): Timing | undefined {
+  let named: { width: number; timing: Timing } | undefined;
+  for (const [key, timing] of Object.entries(timingBy)) {
+    const writes = channelsOfKey(key);
+    if (timing === undefined || !writes.includes(channel)) continue;
+    if (named === undefined || writes.length < named.width)
+      named = { width: writes.length, timing };
+  }
+  return named?.timing;
+}
+
+/**
+ * The groups of a play: the channels grouped by the content of their timing. A channel takes the timing of its `timingBy`
+ * key, else `timing`, else the spring of an exit (`EXIT_SPRING`), else the default spring of its kind: spatial properties take
+ * the first spring of their contract, the others the second, and spatial channels are listed first. A driver has one linear
+ * group. The delay is multiplied by the scale; a driver has none.
  */
 export function planTiming(
   frames: readonly StyleKeyframe[],
@@ -70,34 +107,30 @@ export function planTiming(
     contract: Contract;
     exit?: boolean;
     timing?: Timing;
+    timingBy?: Readonly<Record<string, Timing>>;
     delay?: number;
     scale: number;
   },
 ): TimingPlan {
-  const channels = channelsOf(frames);
+  const channels = [...channelsOf(frames)];
   const { scale } = request;
   if (request.contract === 'driver')
-    return { groups: groupOf(channels, DRIVER_TIMING), delay: 0, scale };
+    return { groups: groupsOf(channels, () => DRIVER_TIMING), delay: 0, scale };
   const delay = (request.delay ?? 0) * scale;
-  if (request.timing !== undefined)
-    return { groups: groupOf(channels, request.timing), delay, scale };
-  if (request.exit)
-    return { groups: groupOf(channels, EXIT_SPRING), delay, scale };
-  const { spatial, effects } = SPRINGS[request.contract];
-  const spatialChannels = new Set(
-    [...channels].filter((channel) => SPATIAL_PROPERTIES.has(channel)),
-  );
-  const effectChannels = new Set(
-    [...channels].filter((channel) => !SPATIAL_PROPERTIES.has(channel)),
-  );
-  return {
-    groups: [
-      ...groupOf(spatialChannels, spatial),
-      ...groupOf(effectChannels, effects),
-    ],
-    delay,
-    scale,
+  const springs = SPRINGS[request.contract];
+  const isSpatial = (channel: Channel): boolean =>
+    SPATIAL_PROPERTIES.has(channel);
+  const defaultOf = (channel: Channel): Timing => {
+    if (request.exit) return EXIT_SPRING;
+    return isSpatial(channel) ? springs.spatial : springs.effects;
   };
+  const timingOf = (channel: Channel): Timing =>
+    timingByKeyOf(channel, request.timingBy) ??
+    request.timing ??
+    defaultOf(channel);
+  const spatial = channels.filter(isSpatial);
+  const others = channels.filter((channel) => !isSpatial(channel));
+  return { groups: groupsOf([...spatial, ...others], timingOf), delay, scale };
 }
 
 /** The support of a candidate easing on the WAAPI provider, as the probe of this element reports it. */
