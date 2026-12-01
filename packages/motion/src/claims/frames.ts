@@ -12,11 +12,12 @@ import {
   propertyOf,
   readKeyframes,
   toWaapiKeyframes,
+  writesProperty,
   type Channel,
   type MotionFrames,
   type StyleKeyframe,
 } from '../keyframes.js';
-import { valuesNow } from '../player.js';
+import { valuesNow, type CarriedValues } from '../player.js';
 import { shapeLength } from '../svg-fields.js';
 import { compareClaims } from './order.js';
 import type { ClaimRecord, RegistryState } from './state.js';
@@ -124,47 +125,68 @@ export function holdKeyframeOn(
 }
 
 /**
- * The frames an event plays on a property, completed against what is under it when its animation is created. A non-axis channel its
- * first keyframe leaves out starts from the value shown now (read before anything under is cancelled); a channel its end frame leaves
- * out ends on the frame under it, and over rest stays a live end. An axis is completed by the base of the event already. The record
- * keeps its own frames: only what plays is completed, so that a keep keeps only what the end frame names. A play that alternates back
- * to its first keyframe ends on that keyframe, which starts from the values shown now: one keyframe cannot start and end on two values.
+ * A keyframe of an event completed against what is under it, on one property: each channel of the property that the keyframe leaves
+ * out, and does not clear with a `null`, takes the frame under it. Over rest, or over what runs, a channel stays left out: its end is
+ * live, and it ends on the underlying value.
+ */
+function completeOn(
+  state: RegistryState,
+  claim: ClaimRecord,
+  property: string,
+  keyframe: StyleKeyframe,
+): StyleKeyframe {
+  const written = channelsOf([keyframe]);
+  const cleared = clearedChannelsOf(keyframe);
+  const completed: StyleKeyframe = { ...keyframe };
+  for (const channel of channelsOn(claim, property)) {
+    if (written.has(channel) || cleared.has(channel)) continue;
+    const under = frameUnder(state, claim, channel);
+    if (under !== undefined) Object.assign(completed, under);
+  }
+  return completed;
+}
+
+/**
+ * The frames an event plays on a property, completed against what is under it when its animation is created, and the values its first
+ * pass starts from. Both ends of the list are completed by the same rule: its first keyframe, which starts the first pass, and its last
+ * one, which ends the passes. A list of one keyframe is its own last keyframe, and its first is a keyframe that writes nothing: completed
+ * the same way, it is added in front, at `offset: 0`, only when the completion writes something (the hold of a state under the play is
+ * replaced by the play, so the underlying value would be the rest under that state).
+ *
+ * `start` holds the values shown now, read before anything under is cancelled, for the keys of the non-axis channels that the first
+ * keyframe leaves out. They are the start of the first pass and nothing else: a later pass plays its keyframes as written (spec §3.1,
+ * ruling 14). It is empty when there is none. The record keeps its own frames: only what plays is completed, so that a keep keeps only
+ * what the end frame names.
+ * @param state - The registry of the element.
+ * @param claim - The event.
+ * @param property - The property it plays.
+ * @returns The completed frames, and the values the first pass starts from.
  */
 export function completedFrames(
   state: RegistryState,
   claim: ClaimRecord,
   property: string,
-): MotionFrames {
-  const channels = channelsOn(claim, property);
+): { frames: MotionFrames; start: CarriedValues } {
   const first = claim.frames[0];
-  const end = lastFrameOf(claim);
+  const last = claim.frames[claim.frames.length - 1];
   const lateKeys: string[] = [];
-  for (const channel of channels) {
+  for (const channel of channelsOn(claim, property)) {
     if (AXIS.has(channel) || channelsOf([first]).has(channel)) continue;
     const frame = claim.frames.find((other) =>
       channelsOf([other]).has(channel),
     );
     if (frame !== undefined) lateKeys.push(...keysOfChannel(frame, channel));
   }
-  const now = lateKeys.length > 0 ? valuesNow(state.element, lateKeys) : {};
-  const start: StyleKeyframe = {
-    ...Object.fromEntries(lateKeys.map((key) => [key, now[key]])),
-    ...first,
-  };
-  const named = endChannelsOn(claim, property);
-  const cleared = clearedChannelsOf(end);
-  const completed: StyleKeyframe = { ...end };
-  for (const channel of channels) {
-    if (named.has(channel) || cleared.has(channel)) continue;
-    const under = frameUnder(state, claim, channel);
-    if (under !== undefined) Object.assign(completed, under);
-  }
+  const start = lateKeys.length > 0 ? valuesNow(state.element, lateKeys) : {};
   const frames: StyleKeyframe[] = [...claim.frames];
-  if (frames.length > 1) frames[0] = start;
-  // The end frame is the last keyframe, or the first one when the play comes back to it: that one is the start, and it is not replaced.
-  if (end === claim.frames[claim.frames.length - 1])
-    frames[frames.length - 1] = completed;
-  return readKeyframes(frames);
+  frames[0] = completeOn(state, claim, property, first);
+  if (frames.length > 1)
+    frames[frames.length - 1] = completeOn(state, claim, property, last);
+  else {
+    const front = completeOn(state, claim, property, {});
+    if (writesProperty(front)) frames.unshift({ ...front, offset: 0 });
+  }
+  return { frames: readKeyframes(frames), start };
 }
 
 /** Whether an axis of a property is stale: see `RegistryState.stale`. */

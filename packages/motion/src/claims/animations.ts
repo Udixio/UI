@@ -59,9 +59,12 @@ export function endedPlay(played: PlayedAnimations): boolean {
   return played.handle.currentTime >= endOf(played.handle);
 }
 
-/** Whether a transition runs or is paused: the commands of a claim reach it while it does. */
+/**
+ * Whether a transition runs or is paused: the commands of a claim reach it while one of its animations does. A play that repeats runs
+ * as two animations per timing group, and its first pass ends before the others: the transition is still the claim's while they run.
+ */
 function runningPlay(played: PlayedAnimations): boolean {
-  if (played.tweened === undefined) return played.animations.every(isRunning);
+  if (played.tweened === undefined) return played.animations.some(isRunning);
   return !endedPlay(played);
 }
 

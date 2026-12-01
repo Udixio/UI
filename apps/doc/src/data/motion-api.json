@@ -10734,7 +10734,7 @@
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "One per timing group with a channel to play, when the player plays them; none when the play ended at once or a state tween played it."
+          "description": "The WAAPI animations of the play: one per timing group with a channel to play, or two for a group whose first pass starts apart\n(the first pass, then the other passes). None when the play ended at once or a state tween played it."
         },
         {
           "name": "tweened",
@@ -11022,7 +11022,7 @@
       "source": "packages/motion/src/player.ts",
       "kind": "function",
       "signatures": [
-        "playPlan(element: MotionElement, frames: MotionFrames, channels: ReadonlySet<Channel>, plan: TimingPlan, options: { base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */ shape?: { readonly length: number }; }): PlayedAnimations"
+        "playPlan(element: MotionElement, frames: MotionFrames, channels: ReadonlySet<Channel>, plan: TimingPlan, options: { base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */ shape?: { readonly length: number }; /** The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`). */ start?: CarriedValues; }): PlayedAnimations"
       ],
       "params": [
         {
@@ -11055,10 +11055,10 @@
         },
         {
           "name": "options",
-          "type": "{ base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */ shape?: { readonly length: number }; }",
+          "type": "{ base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */ shape?: { readonly length: number }; /** The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`). */ start?: CarriedValues; }",
           "optional": false,
           "default": null,
-          "description": "The axis base of the element, where the first keyframe starts, whether the end is live, the length of a draw's\nshape, and the state tween, if the play is a state's.",
+          "description": "The axis base of the element, where the first keyframe starts, whether the end is live, the length of a draw's\nshape, the state tween, if the play is a state's, and the values the first pass starts from, for the keys its first keyframe leaves out.",
           "fields": [
             {
               "name": "base",
@@ -11107,6 +11107,14 @@
               "readonly": false,
               "default": null,
               "description": "The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped."
+            },
+            {
+              "name": "start",
+              "type": "CarriedValues",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": "The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`)."
             }
           ]
         }
@@ -11115,7 +11123,7 @@
         "type": "PlayedAnimations",
         "description": "The handle of the play, and the animations it created."
       },
-      "description": "Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling\ntask with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is\nmultiplied by the plan's scale, and it is the duration of one iteration: the plan's repeat gives the animation its `iterations` and\nits `direction`. The plan has already multiplied its delay. A property with two timing groups plays on the first one, until its two axes split (spec §4.1). Without WAAPI, or when a timing cannot be played, the end is written at once. Nothing is cancelled here:\nthe caller decides what the play replaces. With a state tween, each group goes to it instead, and no animation is created here,\nunless the tween declines a group: the play then goes the WAAPI way.",
+      "description": "Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling\ntask with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is\nmultiplied by the plan's scale, and it is the duration of one iteration: the plan's repeat gives the animation its `iterations` and\nits `direction`. The plan has already multiplied its delay. A play that repeats, and whose first pass does not start from its\nkeyframes as written (it starts from the values shown, or it carries a `start`), plays each group as two animations, created in\nthis order: the first pass, one iteration from those values, filling backwards; then the other passes, on the keyframes as written,\nfilling forwards and starting one iteration later (spec §3.1, ruling 14). A property with two timing groups plays on the first one,\nuntil its two axes split (spec §4.1). Without WAAPI, or when a timing cannot be played, the end is written at once. Nothing is\ncancelled here: the caller decides what the play replaces. With a state tween, each group goes to it instead, and no animation is\ncreated here, unless the tween declines a group: the play then goes the WAAPI way.",
       "tags": {},
       "examples": [],
       "group": "model",

@@ -23,7 +23,10 @@ import { schemeOf, type MotionScheme, type Timing } from './tokens.js';
 export interface PlayedAnimations {
   /** Drives every animation of the play; `cancel` removes them, finished or not. */
   readonly handle: MotionHandle;
-  /** One per timing group with a channel to play, when the player plays them; none when the play ended at once or a state tween played it. */
+  /**
+   * The WAAPI animations of the play: one per timing group with a channel to play, or two for a group whose first pass starts apart
+   * (the first pass, then the other passes). None when the play ended at once or a state tween played it.
+   */
   readonly animations: readonly Animation[];
   /**
    * Set when a state tween played the timing groups: the registry sees the transition through `handle` alone. It holds the first group's
@@ -185,11 +188,59 @@ export function holdKeyframe(
 }
 
 /**
- * The handle of one WAAPI animation of a play, with the delay and the duration of one iteration the plan gives it, and the end of the
- * whole play: its delay and every iteration. Its `seek` reaches the whole play, and its `finished` never rejects.
+ * The first keyframes of a play that starts from values of its own: the first keyframe holds, for each key it does not write, the
+ * value the play starts from, so that a key it writes keeps its own. A list of one keyframe gets its start in front of it, since a
+ * single keyframe is the end (as `from: 'current'` gives it), and a first keyframe at an offset other than 0 gets it at offset 0.
+ * @param keyframes - The keyframes the play plays, as WAAPI reads them.
+ * @param start - The values the play starts from, by key; undefined for none.
+ * @returns The keyframes, with the start in them.
+ */
+function startingFrom(
+  keyframes: Keyframe[],
+  start: CarriedValues | undefined,
+): Keyframe[] {
+  if (start === undefined) return keyframes;
+  const [first, ...rest] = keyframes;
+  if (rest.length === 0)
+    return [
+      { offset: 0, ...start },
+      { ...first, offset: 1 },
+    ];
+  if (first.offset !== undefined && first.offset !== 0)
+    return [{ offset: 0, ...start }, ...keyframes];
+  return [{ ...start, ...first }, ...rest];
+}
+
+/**
+ * The outcome of the animations of one timing group: `cancelled` as soon as one of them is cancelled, else `finished` once the last of
+ * them has finished.
+ * @param animations - The animations of the group.
+ * @returns The outcome of the group.
+ */
+function finishedOf(
+  animations: readonly Animation[],
+): Promise<'finished' | 'cancelled'> {
+  return new Promise((resolve) => {
+    let running = animations.length;
+    for (const animation of animations)
+      void animation.finished.then(
+        () => {
+          running -= 1;
+          if (running === 0) resolve('finished');
+        },
+        () => resolve('cancelled'),
+      );
+  });
+}
+
+/**
+ * The handle of the animations of one timing group: its one animation, or its first pass and its other passes. Its `delay` and its
+ * `duration` are those of one iteration, and its `end` is the whole play's: its delay and every iteration. Its `seek` reaches every
+ * animation of the group, `currentTime` is the last one's, and its `finished` is the outcome of finishedOf. `play`, `pause` and
+ * `reverse` reach the animations still in effect: a pass that has finished is not restarted, and a cancelled one is not revived.
  */
 function handleOf(
-  animation: Animation,
+  animations: readonly Animation[],
   delay: number,
   duration: number,
   iterations: number,
@@ -198,28 +249,39 @@ function handleOf(
   let frozen: number | undefined;
   // A zero-length iteration takes no time, however many it repeats.
   const end = duration === 0 ? delay : delay + duration * iterations;
+  const last = animations[animations.length - 1];
+  const inEffect = (animation: Animation): boolean =>
+    animation.playState !== 'finished' && animation.playState !== 'idle';
   return {
     backend: 'waapi',
     delay,
     duration,
     end,
     get currentTime() {
-      return frozen ?? Number(animation.currentTime);
+      return frozen ?? Number(last.currentTime);
     },
-    finished: animation.finished.then(
-      () => 'finished' as const,
-      () => 'cancelled' as const,
-    ),
+    finished: finishedOf(animations),
     velocity: { value: 0, source: 'unavailable' },
-    play: () => animation.play(),
-    pause: () => animation.pause(),
-    reverse: () => animation.reverse(),
+    play: () => {
+      for (const animation of animations)
+        if (inEffect(animation)) animation.play();
+    },
+    pause: () => {
+      for (const animation of animations)
+        if (inEffect(animation)) animation.pause();
+    },
+    reverse: () => {
+      for (const animation of animations)
+        if (inEffect(animation)) animation.reverse();
+    },
     seek: (timeMs) => {
-      animation.currentTime = Math.min(timeMs, end);
+      for (const animation of animations)
+        if (animation.playState !== 'idle')
+          animation.currentTime = Math.min(timeMs, end);
     },
     cancel: () => {
-      frozen ??= Number(animation.currentTime);
-      animation.cancel();
+      frozen ??= Number(last.currentTime);
+      for (const animation of animations) animation.cancel();
     },
   };
 }
@@ -461,15 +523,19 @@ function tweenedPlay(
  * Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling
  * task with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is
  * multiplied by the plan's scale, and it is the duration of one iteration: the plan's repeat gives the animation its `iterations` and
- * its `direction`. The plan has already multiplied its delay. A property with two timing groups plays on the first one, until its two axes split (spec §4.1). Without WAAPI, or when a timing cannot be played, the end is written at once. Nothing is cancelled here:
- * the caller decides what the play replaces. With a state tween, each group goes to it instead, and no animation is created here,
- * unless the tween declines a group: the play then goes the WAAPI way.
+ * its `direction`. The plan has already multiplied its delay. A play that repeats, and whose first pass does not start from its
+ * keyframes as written (it starts from the values shown, or it carries a `start`), plays each group as two animations, created in
+ * this order: the first pass, one iteration from those values, filling backwards; then the other passes, on the keyframes as written,
+ * filling forwards and starting one iteration later (spec §3.1, ruling 14). A property with two timing groups plays on the first one,
+ * until its two axes split (spec §4.1). Without WAAPI, or when a timing cannot be played, the end is written at once. Nothing is
+ * cancelled here: the caller decides what the play replaces. With a state tween, each group goes to it instead, and no animation is
+ * created here, unless the tween declines a group: the play then goes the WAAPI way.
  * @param element - The element to play on.
  * @param frames - The keyframes of the motion, as `readKeyframes` reads them.
  * @param channels - The channels to play; a timing group animates only the channels it shares with them.
  * @param plan - The timing plan, as `planTiming` gives it.
  * @param options - The axis base of the element, where the first keyframe starts, whether the end is live, the length of a draw's
- * shape, and the state tween, if the play is a state's.
+ * shape, the state tween, if the play is a state's, and the values the first pass starts from, for the keys its first keyframe leaves out.
  * @returns The handle of the play, and the animations it created.
  */
 export function playPlan(
@@ -486,6 +552,8 @@ export function playPlan(
     carried?: CarriedValues;
     /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */
     shape?: { readonly length: number };
+    /** The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`). */
+    start?: CarriedValues;
   },
 ): PlayedAnimations {
   if (__MOTION_CHECKS__ && !isMotionFrames(frames))
@@ -552,31 +620,68 @@ export function playPlan(
       options.shape,
     );
 
+  const start =
+    options.start !== undefined && Object.keys(options.start).length > 0
+      ? options.start
+      : undefined;
+  // The first pass starts apart from the other passes when it does not start from its keyframes as written.
+  const startsApart =
+    repeat.iterations > 1 &&
+    (options.from === 'current' || liveEnd || start !== undefined);
   const legs = groups.map((group, index) => {
     const { duration, easing } = timings[index];
     const scaled = duration * plan.scale;
-    const animation = element.animate(
+    const first = startingFrom(
       keyframesToPlay(group.keyframes, now, {
         from: options.from,
         liveEnd,
         whole,
       }),
-      {
+      start,
+    );
+    if (!startsApart) {
+      const animation = element.animate(first, {
         duration: scaled,
         easing,
         delay: plan.delay,
         fill: 'both',
         iterations: repeat.iterations,
         direction: repeat.alternate ? 'alternate' : 'normal',
+      });
+      return {
+        animations: [animation],
+        handle: handleOf([animation], plan.delay, scaled, repeat.iterations),
+      };
+    }
+    const pass = element.animate(first, {
+      duration: scaled,
+      easing,
+      delay: plan.delay,
+      fill: 'backwards',
+      iterations: 1,
+    });
+    const passes = element.animate(
+      keyframesToPlay(group.keyframes, now, {
+        from: 'first',
+        liveEnd: false,
+        whole,
+      }),
+      {
+        duration: scaled,
+        easing,
+        delay: plan.delay + scaled,
+        fill: 'forwards',
+        iterations: repeat.iterations - 1,
+        direction: repeat.alternate ? 'alternate-reverse' : 'normal',
       },
     );
     return {
-      animation,
-      handle: handleOf(animation, plan.delay, scaled, repeat.iterations),
+      animations: [pass, passes],
+      handle: handleOf([pass, passes], plan.delay, scaled, repeat.iterations),
     };
   });
   return {
     handle: composeHandles(legs.map((leg) => leg.handle)),
-    animations: legs.map((leg) => leg.animation),
+    animations: legs.flatMap((leg) => leg.animations),
   };
 }
