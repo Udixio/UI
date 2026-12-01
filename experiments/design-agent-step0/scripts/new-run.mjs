@@ -60,15 +60,19 @@ function assertExists(path, message) {
   if (!existsSync(path)) throw new Error(message);
 }
 
-export function createRun({ brand, variant, screen, root = EXPERIMENT_ROOT }) {
+// The directory of one run, after checking that its names are plain path segments.
+export function runPath({ brand, variant, screen, root = EXPERIMENT_ROOT }) {
   assertSegment('brand', brand);
   assertSegment('variant', variant);
   assertSegment('screen', screen);
+  return join(root, 'runs', brand, variant, screen);
+}
 
+export function createRun({ brand, variant, screen, root = EXPERIMENT_ROOT }) {
+  const runDir = runPath({ brand, variant, screen, root });
   const brandDir = join(root, 'brands', brand);
   const kitDir = join(brandDir, 'kits', variant);
   const sharedModules = join(root, 'shared', 'node_modules');
-  const runDir = join(root, 'runs', brand, variant, screen);
 
   assertExists(
     join(root, 'template', 'package.json'),
