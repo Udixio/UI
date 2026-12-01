@@ -115,3 +115,4 @@ export const springData = {
     }
   ]
 } as const;
+export const springSettleEpsilon = 0.001;
