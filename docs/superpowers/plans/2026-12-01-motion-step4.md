@@ -8,7 +8,7 @@ spring, `draw`, `along`, the preset `trace`), make two claims on the two axes of
 `disappear` out of the docs and of the new entry points, and prove timings and compositing with tests that owe nothing to the
 code under test.
 
-**Architecture:** `claims.ts` is first cut into thirteen files by responsibility, as a pure move, and stays their one door. The
+**Architecture:** `claims.ts` is first cut into sixteen files by responsibility, around the one cycle of its functions, as a pure move, and stays their one door. The
 split per axis is two modules: `channel-split.ts` (the mechanism: four registered custom properties, the keyframes of an axis,
 the bridge; pure, no import of the registry) and `claims/split.ts` (when a property of an element splits and merges). A
 property splits on demand only, and nothing is written inline: the bridge and the resting axis are holds. `animateStyle` becomes
@@ -187,58 +187,65 @@ Each is resolved here only where the code leaves one reasonable choice; the othe
 
 ## Group A: before gate 1/2
 
-### Task 1/54: `claims.ts` split (a): the leaves (spec §2.1) — group A
+### Task 1/54: `claims.ts` split (a): what is below the cycle (spec §2.1) — group A
 
 Implementer: Haiku, effort `max`. Review: Sonnet.
 
 **Files:**
 
-- Create: `packages/motion/src/claims/types.ts`, `order.ts`, `state.ts`, `frames.ts`, `visible.ts`, `reports.ts`
+- Create: `packages/motion/src/claims/types.ts`, `order.ts`, `state.ts`, `stacks.ts`, `frames.ts`, `reports.ts`,
+  `at-once.ts`, `animations.ts`, `kept.ts`
 - Modify: `packages/motion/src/claims.ts` (it imports what moved and re-exports what it exported)
 
 **Interfaces:**
 
-- Consumes: nothing new.
-- Produces: the six files, each holding the functions the table of spec §2.1 lists for it, under their names of today.
+- Consumes: the table of spec §2.1, which places every declaration: nothing is chosen here. The nine files hold 90 of the
+  135 declarations; none of them reads anything that stays in `claims.ts`, so no file of `claims/` imports `claims.ts`.
+- Produces: the nine files, each holding exactly the declarations its row lists, under their names of today, in the order
+  `claims.ts` has them. A declaration another file reads gains `export`, and nothing else changes.
   `claims.ts` exports exactly what it exported (compare `grep -n "^export" src/claims.ts` before and after, and the
   `index.d.ts` and `engine.d.ts` of a type build).
 
 - [ ] **Step 1: The proof exists already** (R1): `src/claims.spec.ts` and `src/claim-bridge.spec.ts` are the failing-test step
       of a pure move. Run them and note the count: `cd packages/motion && npx vitest run --project unit src/claims.spec.ts src/claim-bridge.spec.ts`: PASS, N tests.
-- [ ] **Step 2: Move**, in the order of the dependency line of spec §2.1 (`types` and `order`, then `state`, `frames`,
-      `visible`; `reports` imports `types` and `state` only). One file per commit-sized edit: cut the functions, paste them
-      unchanged, add the imports. No rename, no reordering inside a function, no change of a message. A function that would
-      create a cycle goes to the neighbour module; say which and why in the commit body.
+- [ ] **Step 2: Move**, in the order of the dependency line of spec §2.1: `types` and `order`; `state`; `stacks`;
+      `frames`, `reports` and `at-once`; `animations` and `kept`. Each file imports only from files before it in that
+      line (`reports`: `types`, `state` and `stacks` only). Cut the declarations with their comments, paste them unchanged,
+      add the imports. No rename, no reordering inside a function, no change of a message. If the compiler asks for an
+      import against the line, stop and report it: the table is then wrong, and it is not the implementer's to re-cut.
 - [ ] **Step 3: Run** the two unit files (same N, PASS), `npx tsc --noEmit -p tsconfig.spec.json` (no new error),
       `MOTION_BROWSERS=chromium npx vitest run --project browser src/claims.browser.spec.ts` (PASS). `git status` shows no
-      test file modified. `wc -l src/claims/*.ts`: none above 400; one that would be is cut again along the same line.
-- [ ] **Step 4: Commit** `refactor(motion): the registry's types, order, state, frames, visible animation and reports in their own files`.
+      test file modified. `wc -l src/claims/*.ts`: none above 400 (the largest, `state.ts`, is about 260).
+- [ ] **Step 4: Commit** `refactor(motion): what the registry's lifecycle stands on, in its own files`.
 
-### Task 2/54: `claims.ts` split (b): the contracts and the registry (spec §2.1) — group A, after 1/54
+### Task 2/54: `claims.ts` split (b): the lifecycle, the contracts and the registry (spec §2.1) — group A, after 1/54
 
 Implementer: Haiku, effort `max` (a fresh one, with the report of 1/54). Review: Sonnet, on both tasks together.
 
 **Files:**
 
-- Create: `packages/motion/src/claims/hand-back.ts`, `kept.ts`, `hold.ts`, `play.ts`, `drive.ts`, `external.ts`, `registry.ts`
+- Create: `packages/motion/src/claims/lifecycle.ts`, `start.ts`, `hold.ts`, `play.ts`, `drive.ts`, `external.ts`, `registry.ts`
 - Modify: `packages/motion/src/claims.ts` (re-exports only, at the end), `packages/motion/scripts/package-exports.test.mjs` **[shared]**
 
 **Interfaces:**
 
-- Produces: the thirteen files of spec §2.1; `claims.ts` is the one door (`export … from './claims/….js'`) and no import
-  changes anywhere else in the repository.
-- Produces (`package-exports.test.mjs`, case R3): `no file of src/claims is above 400 lines`;
-  `the build prints no circular-dependency warning` (the test reads the build log the orchestrator's build writes, or runs
-  the cycle check the script already has; the implementer says which in the commit).
+- Produces: the sixteen files of spec §2.1; `claims.ts` is the one door (`export … from './claims/….js'`, and its
+  `export { CLAIM_LEVELS }`) and no import changes anywhere else in the repository. `lifecycle.ts` holds the nineteen
+  functions of the cycle and nothing else.
+- Produces (`package-exports.test.mjs`, case R3): `no file of src/claims is above 400 lines, but lifecycle.ts, capped at 650`
+  (the exception and its cap are named constants of the test); `the files of src/claims import each other one way` (the
+  test reads the relative imports of `src/claims/*.ts`, `import type` included, and fails on a cycle and on an import of
+  `../claims.js`: it does not depend on a build log).
 
-- [ ] **Step 1: Write the failing test** R3 (the line count fails while `claims.ts` holds the rest). Run
-      `node --test scripts/package-exports.test.mjs`: FAIL on the new case only.
-- [ ] **Step 2: Move** `kept` and `hand-back`, then `hold`, `play`, `drive`, `external`, then `registry`, as in Task 1/54.
+- [ ] **Step 1: Write the failing test** R3 (the cycle case passes on the nine files; the door case fails while `claims.ts`
+      holds the rest). Run `node --test scripts/package-exports.test.mjs`: FAIL on the new case only.
+- [ ] **Step 2: Move** `lifecycle` in one edit (its nineteen functions leave together: any part of them left behind is a
+      cycle with `claims.ts`), then `start`, then `hold`, `play`, `drive` and `external`, then `registry`, as in Task 1/54.
 - [ ] **Step 3: Run** the two unit files, `tsc`, R3, and `src/coexistence.browser.spec.ts` in Chromium: PASS, unedited.
-- [ ] **Step 4: Commit** `refactor(motion): the registry's contracts in their own files, claims.ts their one door`.
-- [ ] **Step 5 (orchestrator):** build; R2 in the three engines, one file at a time: `claims.browser`, `coexistence.browser`,
-      `layout-held-state.browser` and the five specs of `src/triggers/` (M1), all unedited; `size-report.json` regenerated
-      (a pure move may move bytes between chunks: named in the commit).
+- [ ] **Step 4: Commit** `refactor(motion): the registry's lifecycle and contracts in their own files, claims.ts their one door`.
+- [ ] **Step 5 (orchestrator):** build (no circular-dependency warning); R2 in the three engines, one file at a time:
+      `claims.browser`, `coexistence.browser`, `layout-held-state.browser` and the five specs of `src/triggers/` (M1), all
+      unedited; `size-report.json` regenerated (a pure move may move bytes between chunks: named in the commit).
 
 ### Task 3/54: the engine facts F 3/5 to F 5/5, S 2/10 and S 4/10 (spec §4.5) — group A
 
@@ -601,7 +608,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 **Files:**
 
 - Modify: `packages/motion/src/player.ts` **[shared]** (or the registry file that creates a claim's first animation, where
-  the axis base is read: `claims/visible.ts`, then **[shared]** with group C), `src/motion-complete.browser.spec.ts`,
+  the axis base is read: `claims/start.ts`, then **[shared]** with group C), `src/motion-complete.browser.spec.ts`,
   `src/svg.browser.spec.ts` only if a case of the old path reads what moved (report it)
 
 **Interfaces:**
@@ -680,7 +687,7 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       unchanged).
 - [ ] **Step 2: Run** `MOTION_BROWSERS=chromium npx vitest run --project browser src/channel-split.browser.spec.ts`: FAIL.
 - [ ] **Step 3: Implement.** **Step 4: Run** the file, `src/claims.spec.ts`, `src/claims.browser.spec.ts` and
-      `src/triggers/states-interruption.browser.spec.ts` in Chromium: PASS; `tsc`; no file of `claims/` above 400 lines.
+      `src/triggers/states-interruption.browser.spec.ts` in Chromium: PASS; `tsc`; R3 (the line caps of `claims/`).
 - [ ] **Step 5: Commit** `feat(motion): two claims on the two axes of translate or scale run side by side`.
 
 ### Task 19/54: one play with two timings, a driver, a legacy claim, no `registerProperty`, a CSS transition (spec §4.1) — group C, after 18/54
@@ -712,7 +719,7 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 
 **Files:**
 
-- Modify: `packages/motion/src/claims/hold.ts`, `src/claims/hand-back.ts`, `src/claims/types.ts`, `src/state-tween.ts`,
+- Modify: `packages/motion/src/claims/hold.ts`, `src/claims/at-once.ts`, `src/claims/lifecycle.ts`, `src/claims/types.ts`, `src/state-tween.ts`,
   `src/state-tween.spec.ts`, `src/claims.browser.spec.ts` (A12 replaces the test "all or nothing per property": the edit the
   spec names), `src/channel-split.browser.spec.ts`
 
@@ -1013,7 +1020,7 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 - [ ] **Step 2: Run** `npx vitest run --project unit src/flip.spec.ts` and `src/layout.browser.spec.ts` in Chromium: FAIL.
 - [ ] **Step 3: Implement** U8 and Y1, and commit them: they do not wait. **Y2 is a [shared] step**: rebase on a
       `feat/anime` that holds Task 21/54 (group C is alone on `claims/`), then implement it as ruling 3 says.
-      **Step 4: Run**: PASS; `tsc`; no file of `claims/` above 400 lines.
+      **Step 4: Run**: PASS; `tsc`; R3 (the line caps of `claims/`).
 - [ ] **Step 5: Commit** `fix(motion): a layout flight reads a percentage of translate against the element's box`, then
       `feat(motion): development warns when a motion writes transform on an element with a layout`.
 
