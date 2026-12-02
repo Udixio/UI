@@ -188,11 +188,13 @@ animateStyle(card, [{ x: 0 }, { x: -6 }, { x: 0 }], { atEnd: 'release' });`;
   <h3>animateStyle</h3>
   <MotionOptions
     rows={[
-      { name: 'timing', values: 'spring.* token, a curve, or { duration, easing }', default: 'spring.default.spatial', description: 'The motion of the keyframes. --udx-motion-scale multiplies its duration.' },
+      { name: 'timing', values: 'spring.* token, a curve, or { duration, easing }', default: "the default spring of each property's kind", description: 'The motion of the keyframes. --udx-motion-scale multiplies its duration.' },
+      { name: 'timingBy', values: 'an object: keyframe key → timing', default: 'timing', description: 'The timing of some keys of the keyframes, as written. A key that is not named takes timing.' },
       { name: 'delay', values: 'milliseconds', default: '0', description: 'Milliseconds before the motion starts. --udx-motion-scale multiplies it.' },
-      { name: 'iterations', values: 'a number, or Infinity', default: '1', description: 'How many times the motion plays. Infinity makes a loop.' },
-      { name: 'carry', values: 'true · false', default: 'true for one keyframe, false for several', description: 'Whether the motion starts from the current computed values of the element.' },
-      { name: 'reduced', values: 'end · start · a keyframe', default: 'end, or start for a loop', description: 'The frame that reduced motion, or a scale of 0, shows: the last keyframe, the first, or a keyframe of your own.' },
+      { name: 'iterations', values: 'a whole number, or Infinity', default: '1', description: 'How many times the motion plays. Infinity makes a loop.' },
+      { name: 'alternate', values: 'true · false', default: 'false', description: 'Whether each iteration plays back and forth.' },
+      { name: 'carry', values: 'true · false', default: 'true for one keyframe, false for several', description: 'true starts from the values the element shows. false starts from the first keyframe as written, even over a value that is shown.' },
+      { name: 'reduced', values: 'fade · end · start · none · a keyframe', default: 'end, or start for a loop', description: 'The form that reduced motion, or a scale of 0, shows: fade animates the opacity only, end the last keyframe, start the first, none nothing, and a keyframe of your own is written at once.' },
       { name: 'atEnd', values: 'keep · release', default: 'keep', description: 'keep leaves the last keyframe as a kept frame. release leaves nothing of the play: what is under it shows.' },
       { name: 'atOnce', values: 'true · false', default: 'false', description: 'Sets the end frame at once, with no motion: the handle is already finished.' },
       { name: 'events', values: 'true · false', default: 'false', description: 'Dispatches motion-start and motion-end on the element, with the trigger manual.' },
