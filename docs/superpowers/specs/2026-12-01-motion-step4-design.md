@@ -947,7 +947,7 @@ export interface AnimateStyleOptions {
   registry already has for a channel that changes with no transition [Doc: `ClaimRegistry.hold`].
 - **A handle.** `cancel()` before the end stops the play and leaves nothing of it: what is under shows, a kept frame
   included. After the end it does nothing. `reverse()` plays the play backwards from where it is, on its own
-  animations and on one clock for all its properties (§12, ruling 22; it awaits the maintainer's answer to question 5
+  animations and on one clock for all its properties (§12, ruling 22; approved by the maintainer on 2026-12-02, question 5
   of §10): the play then ends on its first keyframe as written, which `keep` keeps; a single keyframe reversed to its
   start keeps nothing, and what is under it shows. Called again, it plays forward again. In the task of the call it
   ends at once, and on a play that has ended, or that was set at once, it does nothing.
@@ -1293,14 +1293,14 @@ A layer count that grows with the holds (F 2/5, K5) does not reopen question 1: 
 4. **Prettier's width** (the step 3/8 report, §10, point 9): `.prettierrc` sets no `printWidth`, and the motion files
    are written at 120 columns. **Recommended**: `printWidth: 120`, in a `chore` commit of its own, before group B.
 
-5. **`reverse()` on a play of the registry** (§5.1; §12, ruling 22), asked on 2026-12-02 and not answered yet.
+5. **`reverse()` on a play of the registry** (§5.1; §12, ruling 22), asked on 2026-12-02 and approved by the maintainer on 2026-12-02.
    `AGENTS.md` asks that he be consulted before an animation is restored. `animateStyle` reversed its play before this
    step; on the registry the command does nothing, for every play of the model. The ruling restores it with no new
    animation: each WAAPI animation of the play takes the opposite playback rate, on one clock, and the play ends on
    its first keyframe. Nobody calls it today in core, the adapters or the docs, which teach it as a command of every
    handle. **Recommended: yes**, as ruled. If no: the command does nothing on a play of the model, and §5.1, case S11
-   and the docs say so. **This one has no default**: the fix round of Task 24/54 waits for his answer, and nothing
-   else waits for the fix round.
+   and the docs say so. **Answered yes on 2026-12-02**: the fix round of Task 24/54 was waiting for it, and nothing
+   else waited for the fix round.
 
 For his information, with no answer needed: every page with a Udixio component that animates will load the registry
 (§3.11); the figure comes at gate 1/2.
@@ -1334,7 +1334,7 @@ For his information, with no answer needed: every page with a Udixio component t
 - **`animateStyle`** is a manual play at level 8: it takes a motion, `atEnd` (`keep`), `events` (false) and `atOnce`;
   its default timing is the model's; a kept frame is a hold; it imports the registry statically and adopts the legacy
   claims itself. A play is reversed by the registry, on its own animations, and then ends on its first keyframe (§12,
-  ruling 22, which awaits the maintainer).
+  ruling 22, approved by the maintainer on 2026-12-02).
 - **The callers** follow six rules: a controller sets, clears and gives back what it animates through `animateStyle`,
   never through `element.style`. Their tests read the computed style.
 - **`press`** is exported by the main entry of `@udixio/motion` only.
@@ -1998,8 +1998,7 @@ pass: the handle of a claim does nothing on `reverse()` [Doc: `claims/start.ts`,
 `[{ opacity: 0.2 }, { opacity: 0.8 }]` ends on 0.8 and keeps it, and a single keyframe `{ opacity: 0.6 }` reversed
 keeps 0.6.
 
-22. **A play is reversed on its own animations, by the registry, and ends on the keyframe it then heads for; it awaits
-    the maintainer's answer to question 5 of §10** [Design] [Doc] [Test] (§5.1). Option A of the question, with one
+22. **A play is reversed on its own animations, by the registry, and ends on the keyframe it then heads for. Approved by the maintainer on 2026-12-02 (question 5 of §10).** [Design] [Doc] [Test] (§5.1). Option A of the question, with one
     clock for the whole claim; option B is refused. The facts marked [Test] were read by the designer in Chromium,
     Firefox and WebKit, with the same reading in the three, on bare WAAPI animations shaped as the player makes them
     (two probes of the session's scratchpad, not committed); no code of the package was run, so what is said of the
@@ -2093,11 +2092,7 @@ keeps 0.6.
     - **For the maintainer** [Doc: `AGENTS.md`, "Before adding, restoring or replacing an animation, ask the
       maintainer about the engine and the mechanism"]. The engine is WAAPI and the mechanism is the playback rate and
       the time of animations that exist: no animation is added, and nothing here is a layout or a tween. It is still a
-      behaviour restored, and it reaches every play of the registry, so it is asked (§10, question 5). The fix round
-      of Task 24/54 does not start before his answer. Nothing else waits for it: no caller uses the command, and group
-      E goes on. If he says no: `reverse()` does nothing on a play of the registry, §5.1 and case S11 lose their
-      sentence on it, the two cases leave Task 24/54, and the TSDoc of `MotionHandle.reverse` and the glossary say
-      that a play of the model is not reversed.
+      behaviour restored, and it reaches every play of the registry, so it was asked (§10, question 5), and the maintainer approved it on 2026-12-02. Nothing else waited for it: no caller uses the command, and group E went on. The refusal of question 5 is not taken.
     - **Tests** (the fix round of Task 24/54), in the three engines: `player.browser.spec.ts`, a group that had ended
       and a pair sent back on a time, a paused reversed group resumed, a reverse at time 0 and on an infinite play;
       `animate.browser.spec.ts`, the two cases of S11 and four beside them (a property whose timing had ended, two
