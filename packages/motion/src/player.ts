@@ -493,6 +493,8 @@ export function valuesNow(
   element: MotionElement,
   keys: readonly string[],
 ): Record<string, string> {
+  // Nothing to read: no style is read for it (a play at once has no key to start from).
+  if (keys.length === 0) return {};
   const style = (element.ownerDocument.defaultView ?? window).getComputedStyle(
     element,
   );

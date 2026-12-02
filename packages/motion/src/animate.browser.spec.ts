@@ -657,6 +657,39 @@ describe('animateStyle', () => {
     listFade.cancel();
   });
 
+  it('an atOnce call without events reads no computed style, and still sets its value at once', () => {
+    const read = vi.spyOn(window, 'getComputedStyle');
+    animateStyle(target, { opacity: 0.3 }, { atOnce: true });
+    expect(read).not.toHaveBeenCalled();
+    expect(getComputedStyle(target).opacity).toBe('0.3');
+  });
+
+  it('an atOnce call with events reports reduced under reduced motion, and not otherwise', () => {
+    const seen: string[] = [];
+    const listen = (element: HTMLElement) => {
+      element.addEventListener('motion-start', (event) => seen.push(`start ${JSON.stringify(event.detail)}`));
+      element.addEventListener('motion-end', (event) => seen.push(`end ${JSON.stringify(event.detail)}`));
+    };
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    const reduced = mountElement();
+    listen(reduced);
+    animateStyle(reduced, { opacity: 0.5 }, { atOnce: true, events: true });
+    expect(seen).toEqual([
+      `start ${JSON.stringify({ trigger: 'manual', phase: 'enter', reduced: true })}`,
+      `end ${JSON.stringify({ trigger: 'manual', phase: 'enter', reduced: true, outcome: 'finished' })}`,
+    ]);
+    expect(getComputedStyle(reduced).opacity).toBe('0.5');
+
+    delete document.documentElement.dataset.motionPolicy;
+    const plain = mountElement();
+    listen(plain);
+    animateStyle(plain, { opacity: 0.5 }, { atOnce: true, events: true });
+    expect(seen.slice(2)).toEqual([
+      `start ${JSON.stringify({ trigger: 'manual', phase: 'enter', reduced: false })}`,
+      `end ${JSON.stringify({ trigger: 'manual', phase: 'enter', reduced: false, outcome: 'finished' })}`,
+    ]);
+  });
+
   it('S6: events true dispatches motion-start and motion-end with the trigger manual, reduced or not; none by default', async () => {
     const seen: string[] = [];
     const listen = (element: HTMLElement) => {

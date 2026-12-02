@@ -16,7 +16,7 @@ import {
 } from '../player.js';
 import type { RunningStyle } from '../slots.js';
 import type { ClaimListeners } from './types.js';
-import { handBackAim, returnPlan } from './order.js';
+import { handBackOn, returnAnimates } from './hand-back.js';
 import {
   type Stop,
   type ClaimRecord,
@@ -29,14 +29,12 @@ import {
 } from './state.js';
 import {
   channelsOn,
-  stackOn,
   topOn,
   lastFrameOf,
   endChannelsOn,
   channelsOfProperty,
   isStateClaim,
   shownChannelsOn,
-  heldBefore,
   propertyChannelsOf,
 } from './stacks.js';
 import {
@@ -250,7 +248,7 @@ export function settleReplaced(state: RegistryState, visible: Visible): void {
  * built from the values the old one shows, and the old one is cancelled once they are read: a state tween is called after that cancel,
  * so that it is given the cancelled transition (`StateTweenUse.replace`). Without WAAPI, and for a change at once on a stale
  * property, the old one goes first: the new one writes inline, or reads the axes with nothing shown on the property. A return (the
- * 'returning' flag) takes the values the old one shows, cancels it, and only then is built: the base of a claim that arrives is what
+ * 'returning' predicate) takes the values the old one shows, cancels it, and only then is built: the base of a claim that arrives is what
  * is under once the old one is gone.
  */
 export function replaceVisible(
@@ -259,7 +257,7 @@ export function replaceVisible(
   create: (carried?: CarriedValues) => Visible | undefined,
   covering: boolean,
   atOnce = false,
-  returning = false,
+  returning: () => boolean = () => false,
 ): void {
   const previous = state.visible.get(property);
   if (covering && previous?.owner?.atEnd !== undefined)
@@ -267,7 +265,7 @@ export function replaceVisible(
   let next: Visible | undefined;
   if (canAnimate(state.element) && !(atOnce && staleOn(state, property))) {
     if (previous !== undefined) settleReplaced(state, previous);
-    if (returning && previous !== undefined) {
+    if (previous !== undefined && returning()) {
       // The return takes what the replaced animation shows, cancels it, and is only then built: its base is read from what is under.
       const carried = valuesNow(state.element, [property]);
       cancelVisible(state, previous);
@@ -314,7 +312,7 @@ function giveBack(
     (carried) => returnOn(state, claim, property, stop, new Set(), [], carried),
     false,
     false,
-    true,
+    () => returnAnimates(state, claim, property, stop, new Set()),
   );
 }
 
@@ -420,41 +418,28 @@ export function returnOn(
   returns: MotionHandle[],
   carried?: CarriedValues,
 ): Visible | undefined {
-  const under = stackOn(state, property);
-  const aim = handBackAim(
-    under.map((claim) => ({ level: claim.level, runs: claim.runs === true })),
-  );
-  const instant = changesAtOnce(stop, stopping, property, atOnce);
-  if ((aim === 'state' || aim === 'kept') && under.length > 0) {
-    const target = under[0];
-    const atOnceTarget =
-      stop === 'release'
-        ? instant
-        : stop === 'cancel' || heldBefore(target, property);
-    if (atOnceTarget)
-      return heldVisible(
+  const hand = handBackOn(state, stopping, property, stop, atOnce);
+  if (hand.kind === 'none') return undefined;
+  if (hand.kind === 'held')
+    return heldVisible(
+      state,
+      hand.target,
+      property,
+      holdKeyframeOn(
         state,
-        target,
+        hand.target,
         property,
-        holdKeyframeOn(
-          state,
-          target,
-          property,
-          baseAt(state, target, property),
-        ),
-      );
+        baseAt(state, hand.target, property),
+      ),
+    );
+  const { target, channels, plan } = hand;
+  if (target !== undefined) {
     const targetBase = baseAt(state, target, property);
-    const channels = new Set(channelsOfProperty(property));
-    // A covered state that arrives takes its own timing first; a claim that stops hands back with its own.
-    const plans =
-      stop === 'end'
-        ? [target.plan, stopping.plan, ...under.map((claim) => claim.plan)]
-        : [stopping.plan, ...under.map((claim) => claim.plan)];
     const played = playPlan(
       state.element,
       readKeyframes([shownFrameOn(state, target, property, targetBase)]),
       channels,
-      returnPlan(channels, plans),
+      plan,
       {
         base: targetBase,
         from: 'current',
@@ -471,24 +456,15 @@ export function returnOn(
     persistTransition(target, played);
     return returnedVisible(state, target, property, played, returns);
   }
-  // Over what runs or over rest: a release goes to the underlying value, live; the other stops hand back nothing.
-  if (stop !== 'release' || instant || stopping.runs === true) return undefined;
-  const channels = channelsOn(stopping, property);
-  const played = playPlan(
-    state.element,
-    stopping.frames,
-    channels,
-    returnPlan(channels, [stopping.plan]),
-    {
-      base: baseAt(state, stopping, property),
-      from: 'current',
-      carried,
-      liveEnd: true,
-      shape: shapeOf(state, stopping),
-      split: state.split,
-      use: tweenUse(state, property, isStateClaim(stopping)),
-    },
-  );
+  const played = playPlan(state.element, stopping.frames, channels, plan, {
+    base: baseAt(state, stopping, property),
+    from: 'current',
+    carried,
+    liveEnd: true,
+    shape: shapeOf(state, stopping),
+    split: state.split,
+    use: tweenUse(state, property, isStateClaim(stopping)),
+  });
   return returnedVisible(state, undefined, property, played, returns);
 }
 
@@ -558,7 +534,7 @@ function releaseClaimOn(
         returnOn(state, claim, property, stop, atOnce, returns, carried),
       false,
       changesAtOnce(stop, claim, property, atOnce),
-      true,
+      () => returnAnimates(state, claim, property, stop, atOnce),
     );
   if (exit !== undefined) settleExit(state, returns, exit);
   return returns.length > 0 ? composeHandles(returns) : settledHandle();
