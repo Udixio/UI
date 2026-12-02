@@ -4,11 +4,10 @@ import {
   type MotionFrames,
   type StyleKeyframe,
 } from './keyframes.js';
-import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
+import { motionManifestBase } from './manifest-contract.js';
 import {
   timingIssues,
   validateMotionDocument,
-  type MotionDocument,
   type MotionValidationCode,
 } from './manifest-validation.js';
 import type { ReducedForm } from './reduced-form.js';
@@ -18,54 +17,38 @@ import {
   type SpringParams,
 } from './spring.js';
 import type { Timing } from './tokens.js';
+import {
+  canonicalOf,
+  isRecord,
+  isVerblessInput,
+  register,
+  setKeys,
+  sharedCanonical,
+  assertMotionName,
+  type LegacySpec,
+  type MotionRef,
+  type MotionSpec,
+  type VerblessSpec,
+} from './definition-store.js';
 
-/** A motion spec with a verb: the old model, as `validateMotionDocument` accepts it. */
-export type LegacySpec = MotionDocument['spec'];
-
-/** A motion of the new model: no verb, and only the options that a trigger reads. */
-export interface VerblessSpec {
-  /** One keyframe, or a list of them: at least one. A keyframe takes any CSS property, shorthands kept. */
-  keyframes: StyleKeyframe | readonly StyleKeyframe[];
-  /** A spring of the manifest, a free spring or a curve; without one, each property takes its default timing. */
-  timing?: Timing;
-  /** The timing of some keys of the keyframes, by key: a key that no keyframe writes is refused. A channel takes its key's timing, else `timing`. */
-  timingBy?: Readonly<Record<string, Timing>>;
-  /** Milliseconds before the motion starts: a finite number, not negative. */
-  delay?: number;
-  /** How many times the motion plays: a finite number above 0. `Infinity` is refused until the loop trigger exists. */
-  iterations?: number;
-  /** Whether each iteration plays back and forth: the direction alternates. */
-  alternate?: boolean;
-  /** The reduced form: `fade`, `end`, `start` or `none`, or a keyframe shown at once. */
-  reduced?: 'fade' | 'end' | 'start' | 'none' | StyleKeyframe;
-  // A motion without a verb takes none of the options of a spec with a verb: each is typed never, as the legacy branches do.
-  verb?: never;
-  interrupt?: never;
-  stagger?: never;
-  origin?: never;
-  split?: never;
-  exit?: never;
-  shared?: never;
-  repeat?: never;
-  axis?: never;
-  range?: never;
-  pause?: never;
-  reason?: never;
-}
-
-/** A motion spec: with a verb (`LegacySpec`), or without one (`VerblessSpec`). */
-export type MotionSpec = LegacySpec | VerblessSpec;
+export {
+  assertMotionName,
+  assertName,
+  canonicalOf,
+  defineShared,
+  definedMotions,
+  onMotionDefined,
+  resolveMotion,
+} from './definition-store.js';
+export type {
+  LegacySpec,
+  MotionRef,
+  MotionSpec,
+  VerblessSpec,
+} from './definition-store.js';
 
 /** What a motion can be given by: a defined name, a definition, or a spec of either shape. */
 export type MotionSource = MotionName | MotionRef | Readonly<MotionSpec>;
-
-/** Named, validated motion definition. */
-export interface MotionRef<N extends string = string, S extends MotionSpec = MotionSpec> {
-  /** The name the motion was defined with. */
-  readonly name: N;
-  /** The validated definition. */
-  readonly spec: Readonly<S>;
-}
 
 /**
  * The motion names the types know, so that they autocomplete: the presets, and the names an app defines, which it adds to
@@ -93,106 +76,6 @@ export interface MotionRegistry {
 
 /** A motion name: one of the registered names, or any string, so that the names that are not registered keep working. */
 export type MotionName = keyof MotionRegistry | (string & {});
-
-type Listener = (ref: MotionRef) => void;
-
-const DEFINITIONS = Symbol.for('udixio.motion.definitions.preview.1');
-const LISTENERS = Symbol.for('udixio.motion.definition-listeners.preview.1');
-const SPEC_KEYS: readonly string[] = [
-  ...motionManifestBase.spec.required,
-  ...motionManifestBase.spec.optional,
-];
-const reservedNames: readonly string[] = motionManifestBase.reserved.names;
-const reservedMotionNames: readonly string[] = motionManifestBase.reserved.motionNames;
-const reservedPrefixes: readonly string[] = motionManifestBase.reserved.prefixes;
-
-/** Registries live on globalThis so that every copy of the package shares them. */
-const shared = globalThis as unknown as Record<symbol, unknown>;
-
-function definitions(): Map<string, MotionRef> {
-  shared[DEFINITIONS] ??= new Map<string, MotionRef>();
-  return shared[DEFINITIONS] as Map<string, MotionRef>;
-}
-
-function listeners(): Set<Listener> {
-  shared[LISTENERS] ??= new Set<Listener>();
-  return shared[LISTENERS] as Set<Listener>;
-}
-
-/** Throw a `TypeError` when `name` is not kebab-case or is reserved; `what` names it in the message. */
-export function assertName(name: string, what = 'Motion name'): void {
-  if (!NAME_PATTERN.test(name))
-    throw new TypeError(`${what} "${name}" must be kebab-case`);
-  if (
-    reservedNames.includes(name) ||
-    reservedPrefixes.some(prefix => name.startsWith(prefix))
-  )
-    throw new TypeError(`${what} "${name}" is reserved`);
-}
-
-/**
- * Throw a `TypeError` when `name` cannot name a motion: `assertName`, then the words a trigger or a kind reads, which only a
- * motion name refuses (`reserved.motionNames`). A shared identity or a sequence checks `assertName` alone.
- * @param name - The name to check.
- */
-export function assertMotionName(name: string): void {
-  assertName(name);
-  if (reservedMotionNames.includes(name))
-    throw new TypeError(`Motion name "${name}" is reserved`);
-}
-
-/**
- * Name a shared identity: the layout motions that bear the same name follow one element into another (a thumbnail
- * that becomes the card it opens). Validated as a name (kebab-case, not reserved), and returned as given.
- * @param name - A kebab-case key.
- * @returns The key, as given.
- */
-export function defineShared<N extends string>(name: N): N {
-  assertName(name, 'Shared identity');
-  return name;
-}
-
-function inOrder(
-  source: Record<string, unknown>,
-  keys: readonly string[],
-): Record<string, unknown> {
-  return Object.fromEntries(
-    keys.filter(key => key in source).map(key => [key, source[key]]),
-  );
-}
-
-/** Copy a validated spec with keys in manifest order, frozen at every level. A layout has `keyframes: []`. */
-function canonicalSpec(spec: LegacySpec): Readonly<LegacySpec> {
-  const source: Record<string, unknown> = { keyframes: [], ...(spec as unknown as Record<string, unknown>) };
-  const copy = inOrder(source, SPEC_KEYS);
-  copy.keyframes = (source.keyframes as Record<string, unknown>[]).map(frame =>
-    Object.freeze(inOrder(frame, motionManifestBase.domains.visualFields)),
-  );
-  if (typeof source.timing === 'object')
-    copy.timing = Object.freeze(
-      inOrder(source.timing as Record<string, unknown>, ['duration', 'easing']),
-    );
-  Object.freeze(copy.keyframes);
-  return Object.freeze(copy) as unknown as Readonly<LegacySpec>;
-}
-
-/** Canonical specs by structure: structurally equal specs share one object, so bindings of one spec form one group. */
-const canonicalSpecs = new Map<string, Readonly<MotionSpec>>();
-
-/** Whether a value is an object that is not an array. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** The keys of an object whose value is set: an undefined value is an absent option. */
-function setKeys(value: Record<string, unknown>): string[] {
-  return Object.keys(value).filter((key) => value[key] !== undefined);
-}
-
-/** Whether a spec as written has no verb: a motion of the new model. */
-function isVerblessInput(spec: unknown): spec is Record<string, unknown> {
-  return isRecord(spec) && spec.verb === undefined;
-}
 
 /** The keys of a spec without a verb: its keyframes, and its timing, timingBy, delay, iterations, alternate and reduced form. */
 const VERBLESS_KEYS: readonly string[] = [
@@ -407,47 +290,6 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
   return issues;
 }
 
-/** A copy of an object with its keys sorted and frozen; any other value as it is. */
-function sortedCopy(value: unknown): unknown {
-  if (!isRecord(value)) return value;
-  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return Object.freeze(Object.fromEntries(entries));
-}
-
-/** A copy of `timingBy` with its keys sorted, each timing a sorted, frozen copy; the entries that are not set are left out. */
-function timingByCopy(
-  timingBy: Record<string, unknown>,
-): Readonly<Record<string, unknown>> {
-  return Object.freeze(
-    Object.fromEntries(
-      setKeys(timingBy)
-        .sort()
-        .map((key) => [key, sortedCopy(timingBy[key])]),
-    ),
-  );
-}
-
-/** The canonical copy of a spec without a verb: its keyframes as a list, every object with its keys sorted, frozen. */
-function canonicalVerbless(spec: Record<string, unknown>): Readonly<VerblessSpec> {
-  const frames = Array.isArray(spec.keyframes) ? spec.keyframes : [spec.keyframes];
-  const copy: Record<string, unknown> = { keyframes: Object.freeze(frames.map(sortedCopy)) };
-  if (spec.timing !== undefined) copy.timing = sortedCopy(spec.timing);
-  if (spec.timingBy !== undefined)
-    copy.timingBy = isRecord(spec.timingBy)
-      ? timingByCopy(spec.timingBy)
-      : spec.timingBy;
-  if (spec.delay !== undefined) copy.delay = spec.delay;
-  if (spec.iterations !== undefined) copy.iterations = spec.iterations;
-  if (spec.alternate !== undefined) copy.alternate = spec.alternate;
-  if (spec.reduced !== undefined) copy.reduced = sortedCopy(spec.reduced);
-  return Object.freeze(copy) as Readonly<VerblessSpec>;
-}
-
-/** The canonical frozen copy of a spec of either shape, with no validation and no cache. */
-export function canonicalOf(spec: unknown): Readonly<MotionSpec> {
-  return isVerblessInput(spec) ? canonicalVerbless(spec) : canonicalSpec(spec as LegacySpec);
-}
-
 /** The issues of a spec with a verb, from the manifest's validator. */
 function legacyIssues(spec: unknown): string[] {
   const result = validateMotionDocument({ version: motionManifestBase.version, spec });
@@ -502,12 +344,7 @@ export function validateMotionSpec(spec: unknown): Readonly<MotionSpec> {
 /** Checks a spec, named or not, and returns its canonical frozen copy: the one path of a definition and of `validateMotionSpec`. */
 function canonicalChecked(spec: unknown, name?: string): Readonly<MotionSpec> {
   checkSpec(spec, name);
-  const canonical = canonicalOf(spec);
-  const key = JSON.stringify(canonical);
-  const cached = canonicalSpecs.get(key);
-  if (cached) return cached;
-  canonicalSpecs.set(key, canonical);
-  return canonical;
+  return sharedCanonical(spec);
 }
 
 /**
@@ -522,24 +359,7 @@ export function defineMotion<N extends string>(name: N, spec: VerblessSpec): Mot
 export function defineMotion<N extends string>(name: N, spec: MotionSpec): MotionRef<N>;
 export function defineMotion<N extends string>(name: N, spec: MotionSpec): MotionRef<N> {
   assertMotionName(name);
-  const validated = canonicalChecked(spec, name);
-  const registry = definitions();
-  const existing = registry.get(name);
-  if (existing) {
-    if (JSON.stringify(existing.spec) === JSON.stringify(validated))
-      return existing as MotionRef<N>;
-    throw new Error(`Motion "${name}" is already defined with a different spec`);
-  }
-  const ref = Object.freeze({ name, spec: validated });
-  registry.set(name, ref);
-  for (const listener of [...listeners()]) {
-    try {
-      listener(ref);
-    } catch (error) {
-      console.error('[@udixio/motion] A definition listener failed:', error);
-    }
-  }
-  return ref;
+  return register(name, canonicalChecked(spec, name));
 }
 
 /** Whether a verb is a presence verb, which enters and leaves the page. */
@@ -560,25 +380,6 @@ export function kindOf(verb: LegacySpec['verb']): MotionKind {
   if (verb === 'reveal' || verb === 'scrub') return 'view';
   if (verb === 'loop') return 'loop';
   return 'layout';
-}
-
-/** The definition of a motion name, or undefined while no motion of that name is defined. */
-export function resolveMotion(name: string): MotionRef | undefined {
-  return definitions().get(name);
-}
-
-/** The names of the defined motions, in definition order. */
-export function definedMotions(): readonly string[] {
-  return [...definitions().keys()];
-}
-
-/** Call `listener` for each newly defined motion; returns an unsubscribe function. */
-export function onMotionDefined(listener: Listener): () => void {
-  const set = listeners();
-  set.add(listener);
-  return () => {
-    set.delete(listener);
-  };
 }
 
 /**
