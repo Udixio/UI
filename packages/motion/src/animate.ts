@@ -1,202 +1,219 @@
-import { settledHandle } from './compose.js';
+// The manual play of `animateStyle` (spec §5.1 to §5.3): a motion, or keyframes, plays through the claims of its element as an event
+// of level 8. What the play keeps at its end is a held animation of the registry, and nothing is written inline. The entry loads the
+// registry, the reader and the player.
+import { ensureLegacyClaims } from './claim-bridge.js';
+import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
+import { isMotionDevelopment } from './development.js';
+import { deferredHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
-import { resolveWaapiTiming } from './play.js';
-import { measuredKeyframes } from './player.js';
-import { motionDisabledIn, motionScaleIn } from './motion-style.js';
-import { getMotionRuntime } from './runtime.js';
-import { checkSources, listRunning, ownerOf, running, unlistRunning, type RunningStyle } from './slots.js';
-import type { MotionScheme, Timing } from './tokens.js';
-import { AUTO_SIZES, type StyleKeyframe } from './keyframes.js';
+import {
+  onMotionDefined,
+  type MotionReading,
+  type MotionRef,
+  type MotionSource,
+  type MotionSpec,
+} from './define-motion.js';
+import type { StyleKeyframe } from './keyframes.js';
+import {
+  planOf,
+  playParts,
+  reducedCauseOf,
+  reducedPartsOf,
+  reportUnplayed,
+  type PlayPart,
+} from './manual-play.js';
+import { readMotion, type UnreadMotion } from './read-motion.js';
+import type { ReducedForm } from './reduced-form.js';
+import { ownerOf } from './slots.js';
+import { AT_ONCE_PLAN } from './timing-plan.js';
+import type { Timing } from './tokens.js';
 
 export type { StyleKeyframe } from './keyframes.js';
 
-/** The options of `animateStyle`: its timing, its delay and repeats, whether it starts from the element, and its reduced frame. */
+/** The options of `animateStyle` (spec §5.1): the timing, the repeats, the start, the reduced form and the end of the play. */
 export interface AnimateStyleOptions {
   /**
-   * The motion of the keyframes: a spring token, or a curve (`{ duration, easing }`, each a token, or milliseconds and a CSS
-   * easing); `spring.default.spatial` by default. `--udx-motion-scale` multiplies its duration and its delay, and a scale of 0 shows the
-   * end frame at once.
+   * The timing of the motion: a spring token, or a curve (`{ duration, easing }`, each a token, or milliseconds and a CSS easing). An
+   * option wins over the same key of the motion. Without one, each property takes the default spring of its kind.
    */
   timing?: Timing;
+  /** The timing of some keys of the keyframes, as written; a key that is not named takes `timing`. */
+  timingBy?: Readonly<Record<string, Timing>>;
   /** Milliseconds before the motion starts, multiplied by the motion scale as the duration is; 0 by default. */
   delay?: number;
   /** How many times the motion plays, `Infinity` for a loop; 1 by default. */
   iterations?: number;
-  /** Start from the element's current computed values; true by default for a single keyframe. */
+  /** Whether each iteration plays back and forth; false by default. */
+  alternate?: boolean;
+  /**
+   * Where the play starts: true, from the values the element shows; false, from the first keyframe as written, even when the property
+   * shows another value. True by default for a single keyframe, false for a list.
+   */
   carry?: boolean;
-  /** What reduced motion, `--udx-motion: none` or a motion scale of 0 shows: the last keyframe (the first one for a loop), the first, or a given frame. */
-  reduced?: 'end' | 'start' | StyleKeyframe;
+  /** What reduced motion shows: the end, the start, a fade, nothing, or a given frame; the start for an infinite play, the end otherwise. */
+  reduced?: ReducedForm;
+  /** What the play leaves at its end: a held animation, or nothing; 'keep' by default. */
+  atEnd?: 'release' | 'keep';
+  /** Whether `motion-start` and `motion-end` are dispatched with the trigger `manual`; false by default. */
+  events?: boolean;
+  /** Go to the end frame now, with no motion, and settle the handle; false by default. */
+  atOnce?: boolean;
 }
 
-/** The CSS name of a camelCase property; a custom property keeps its name. */
-const cssName = (key: string): string => (key.startsWith('--') ? key : key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`));
-
-const styleOf = (element: MotionElement): CSSStyleDeclaration => (element.ownerDocument.defaultView ?? window).getComputedStyle(element);
-
-/** The scheme of the document, which picks the spring of a token. */
-const schemeOf = (element: MotionElement): MotionScheme =>
-  element.ownerDocument.documentElement.dataset.motionScheme === 'standard' ? 'standard' : 'expressive';
-
-/** The properties a set of keyframes animates, in CSS names. */
-const propertiesOf = (frames: StyleKeyframe[]): string[] =>
-  [...new Set(frames.flatMap(frame => Object.keys(frame).filter(key => key !== 'offset').map(cssName)))];
+/**
+ * Plays a motion on an element (spec §5.1): keyframes, a motion name, a definition, or a spec of the motion model. The play is an event
+ * of level 8 on the claims of the element. What it keeps at its end is a held animation of the registry: nothing is written inline.
+ * @param element - The element the motion plays on.
+ * @param what - The keyframes (one, or a list), a motion name (a name not defined yet plays once it is), a definition, or a spec.
+ * @param options - The options of the play.
+ * @returns The handle of the play.
+ */
+export function animateStyle(
+  element: MotionElement,
+  what: StyleKeyframe | readonly StyleKeyframe[] | MotionSource,
+  options: AnimateStyleOptions = {},
+): MotionHandle {
+  validateOptions(options);
+  const source = motionOf(what);
+  const read = readMotion(source);
+  if (read === undefined) return playWhenDefined(element, source, options);
+  return playRead(element, read, options);
+}
 
 /**
- * Animates CSS properties of an element over a motion token, and leaves the element at its last frame.
- * @param element - The element whose style is animated.
- * @param keyframes - One keyframe (the end, from the current values) or several, in CSS property names.
- * @param options - The timing, the delay, the iterations, and whether to start from the current values.
- * @returns The handle of the animation.
+ * What the motion argument is: a name, a definition (`name` and `spec`), a spec (a `keyframes` key), or keyframes, which are read as a
+ * spec without a verb. No CSS property is named `name`, `spec` or `keyframes`.
+ * @param what - The argument of `animateStyle`.
+ * @returns The motion source.
  */
-export function animateStyle(element: MotionElement, keyframes: StyleKeyframe | StyleKeyframe[], options: AnimateStyleOptions = {}): MotionHandle {
-  const frames = Array.isArray(keyframes) ? keyframes : [keyframes];
-  if (frames.length === 0) throw new RangeError('animateStyle needs at least one keyframe');
+function motionOf(
+  what: StyleKeyframe | readonly StyleKeyframe[] | MotionSource,
+): MotionSource {
+  if (typeof what === 'string') return what;
+  if (Array.isArray(what))
+    return { keyframes: what as readonly StyleKeyframe[] };
+  if ('name' in what && 'spec' in what) return what as MotionRef;
+  if ('keyframes' in what) return what as Readonly<MotionSpec>;
+  return { keyframes: what as StyleKeyframe };
+}
+
+/**
+ * A name not defined yet: nothing is written, and the play starts when the name is defined. Cancelled first, it ends at once, and it
+ * stops waiting for the name.
+ * @param element - The element the motion plays on.
+ * @param source - The motion, which is not read yet.
+ * @param options - The options of the play.
+ * @returns The handle of the play, which is the play's own once it starts.
+ */
+function playWhenDefined(
+  element: MotionElement,
+  source: MotionSource,
+  options: AnimateStyleOptions,
+): MotionHandle {
+  let stop = (): void => undefined;
+  const waiting = deferredHandle(() => stop());
+  stop = onMotionDefined(() => {
+    const read = readMotion(source);
+    if (read === undefined) return;
+    stop();
+    waiting.resolve(playRead(element, read, options));
+  });
+  return waiting.handle;
+}
+
+/**
+ * Plays a reading now: the registry takes its parts, in order. A motion with nothing to play is reported, and its handle is cancelled.
+ * @param element - The element the motion plays on.
+ * @param read - The reading, or the unread motion.
+ * @param options - The options of the play.
+ * @returns The handle of the play.
+ */
+function playRead(
+  element: MotionElement,
+  read: MotionReading | UnreadMotion,
+  options: AnimateStyleOptions,
+): MotionHandle {
+  if (read.frames === null) {
+    reportUnplayed(element, read, isMotionDevelopment());
+    return cancelledHandle();
+  }
+  ensureLegacyClaims();
+  const reading = withOptions(read, options);
+  const atEnd = options.atEnd ?? 'keep';
+  // `carry` is where the play starts (spec §5.1, ruling 21): the registry obeys it, and the keyframes are played as written.
+  const from =
+    (options.carry ?? reading.frames.length === 1) ? 'current' : 'first';
+  const cause = reducedCauseOf(element);
+  const parts: PlayPart[] = options.atOnce
+    ? [{ frames: reading.frames, plan: AT_ONCE_PLAN, atEnd }]
+    : cause === null
+      ? [
+          {
+            frames: reading.frames,
+            plan: planOf(element, reading, 'event'),
+            atEnd,
+            from,
+          },
+        ]
+      : reducedPartsOf(
+          element,
+          reading,
+          cause,
+          atEnd,
+          'enter',
+          reading.iterations === Infinity ? 'start' : 'end',
+        ).map((part) => ({ ...part, from }));
+  const source: ClaimSource = {
+    level: CLAIM_LEVELS.event,
+    name: ownerOf(element) ?? 'animateStyle',
+    ...(reading.name !== undefined && { motion: reading.name }),
+  };
+  return playParts(claimsOf(element), source, parts);
+}
+
+/**
+ * The reading with the options of the call: an option wins over the same key of the motion.
+ * @param read - The reading of the motion.
+ * @param options - The options of the call.
+ * @returns The reading to play.
+ */
+function withOptions(
+  read: MotionReading,
+  options: AnimateStyleOptions,
+): MotionReading {
+  return {
+    ...read,
+    ...(options.timing !== undefined && { timing: options.timing }),
+    ...(options.timingBy !== undefined && { timingBy: options.timingBy }),
+    ...(options.delay !== undefined && { delay: options.delay }),
+    ...(options.iterations !== undefined && { iterations: options.iterations }),
+    ...(options.alternate !== undefined && { alternate: options.alternate }),
+    ...(options.reduced !== undefined && { reduced: options.reduced }),
+  };
+}
+
+/**
+ * The options that are numbers are checked: an iteration count is a whole number above 0 (or `Infinity`), and a delay a number of ms.
+ * @param options - The options of the call.
+ */
+function validateOptions(options: AnimateStyleOptions): void {
   const iterations = options.iterations ?? 1;
   if (
     !(iterations > 0) ||
     (iterations !== Infinity && !Number.isInteger(iterations))
   )
     throw new RangeError('Invalid iterations');
-  const requested = options.delay ?? 0;
-  if (!Number.isFinite(requested) || requested < 0) throw new RangeError('Invalid delay');
-  const properties = propertiesOf(frames);
-  const runtime = getMotionRuntime();
-  // The motion scale multiplies the duration and the delay of the motion; at 0 there is no motion, as under reduced motion.
-  const scale = motionScaleIn(styleOf(element));
-  if (runtime.policy.reduced || motionDisabledIn(styleOf(element)) || scale === 0) {
-    interrupt(element, properties);
-    writeFrame(element, reducedFrame(frames, options.reduced ?? (iterations === Infinity ? 'start' : 'end')));
-    return settledHandle();
-  }
-  const delay = requested * scale;
-  let route = resolveWaapiTiming(element, options.timing ?? 'spring.default.spatial', schemeOf(element));
-  if (route) route = { duration: route.duration * scale, easing: route.easing };
-  // The computed values are read before the running motions are cancelled: a carried motion starts from them.
-  const carry = options.carry ?? frames.length === 1;
-  const start = carry ? carriedFrames(frames, styleOf(element)) : frames;
-  interrupt(element, properties);
-  if (!route) {
-    writeFrame(element, frames[frames.length - 1]);
-    if (runtime.development) console.error('[@udixio/motion] animateStyle could not route its timing; the element is at its last frame');
-    return settledHandle();
-  }
-  let animation: Animation;
-  try {
-    animation = element.animate(measuredKeyframes(element, start), {
-      duration: route.duration,
-      easing: route.easing,
-      delay,
-      iterations,
-      fill: 'both',
-    });
-  } catch (error) {
-    writeFrame(element, start[start.length - 1]);
-    if (runtime.development) console.error('[@udixio/motion] animateStyle could not animate:', error);
-    return settledHandle();
-  }
-  return follow(element, animation, start, properties, route.duration, delay);
+  const delay = options.delay ?? 0;
+  if (!Number.isFinite(delay) || delay < 0)
+    throw new RangeError('Invalid delay');
 }
 
 /**
- * The handle of a running WAAPI motion. Its end frame is written inline from the keyframes before the animation is cancelled,
- * so the element holds nothing once the motion ends.
+ * A handle that is cancelled at once: the handle of a motion that plays nothing.
+ * @returns The cancelled handle.
  */
-function follow(element: MotionElement, animation: Animation, frames: StyleKeyframe[], properties: readonly string[], duration: number, delay: number): MotionHandle {
-  let settled = false;
-  let frozen: number | undefined;
-  let resolveFinished!: (result: 'finished' | 'cancelled') => void;
-  const finished = new Promise<'finished' | 'cancelled'>(done => {
-    resolveFinished = done;
-  });
-  // In development, the motion is named by the component that reserves a kind of the element, which is what animates it.
-  const motion: RunningStyle = { properties, cancel: () => end('cancelled'), ...(__MOTION_CHECKS__ && { source: ownerOf(element) ?? 'animateStyle' }) };
-  listRunning(element, motion);
-  if (__MOTION_CHECKS__) checkSources(element, motion);
-
-  /** Freeze the time, forget the motion, cancel the animation, and resolve. */
-  function end(result: 'finished' | 'cancelled'): void {
-    if (settled) return;
-    settled = true;
-    frozen = Number(animation.currentTime ?? 0);
-    unlistRunning(element, motion);
-    animation.cancel();
-    resolveFinished(result);
-  }
-
-  animation.finished.then(() => {
-    if (settled) return;
-    // A reversed motion ends on its first frame. A single keyframe reversed to its start stands for the underlying value.
-    const reversed = animation.playbackRate < 0;
-    const endpoint = reversed ? (frames.length > 1 ? frames[0] : undefined) : frames[frames.length - 1];
-    if (endpoint) writeFrame(element, endpoint);
-    end('finished');
-  }, () => end('cancelled'));
-
-  return {
-    backend: 'waapi',
-    delay,
-    duration,
-    get currentTime() {
-      return frozen ?? Number(animation.currentTime ?? 0);
-    },
-    finished,
-    velocity: { value: 0, source: 'unavailable' },
-    play: () => {
-      if (!settled) animation.play();
-    },
-    pause: () => {
-      if (!settled) animation.pause();
-    },
-    reverse: () => {
-      if (!settled) animation.reverse();
-    },
-    seek: time => {
-      if (!settled) animation.currentTime = time;
-    },
-    cancel: () => end('cancelled'),
-  };
-}
-
-/**
- * Cancel the running motions of `animateStyle` on an element that animate one of the given properties. A motion bound by
- * `motion()`, listed in development only, has no `cancel`: it is not this function's to stop.
- */
-function interrupt(element: MotionElement, properties: readonly string[]): void {
-  const motions = running.get(element);
-  if (!motions) return;
-  for (const motion of [...motions]) {
-    if (motion.properties.some(property => properties.includes(property))) motion.cancel?.();
-  }
-}
-
-/** The frames of a carried motion: the first frame takes the computed values of its properties, so the motion starts where the element is. */
-function carriedFrames(frames: StyleKeyframe[], style: CSSStyleDeclaration): StyleKeyframe[] {
-  const [first, ...rest] = frames;
-  const from: StyleKeyframe = {};
-  for (const key of Object.keys(first)) {
-    if (key !== 'offset') from[key] = style.getPropertyValue(cssName(key)).trim();
-  }
-  if (frames.length === 1) return [from, first];
-  return [{ ...from, ...(first.offset !== undefined && { offset: first.offset }) }, ...rest];
-}
-
-/**
- * Write the final values of a frame inline, keeping the priority of each property. A `null` value and an `auto` size leave no
- * inline value, so the author's CSS (or the auto size) applies again.
- */
-function writeFrame(element: MotionElement, frame: StyleKeyframe): void {
-  const { style } = element;
-  for (const [key, value] of Object.entries(frame)) {
-    if (key === 'offset') continue;
-    const property = cssName(key);
-    if (value === null || (value === 'auto' && AUTO_SIZES.has(property)))
-      style.removeProperty(property);
-    else style.setProperty(property, String(value), style.getPropertyPriority(property));
-  }
-}
-
-/** The frame an element shows under reduced motion: the last keyframe, the first one, or the given frame. */
-function reducedFrame(frames: StyleKeyframe[], reduced: 'end' | 'start' | StyleKeyframe): StyleKeyframe {
-  if (typeof reduced !== 'string') return reduced;
-  return reduced === 'start' ? frames[0] : frames[frames.length - 1];
+function cancelledHandle(): MotionHandle {
+  const { handle } = deferredHandle();
+  handle.cancel();
+  return handle;
 }

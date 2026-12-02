@@ -1,8 +1,9 @@
 import { expectTypeOf, it } from 'vitest';
-import { defineMotion } from './define-motion.js';
+import { defineMotion, type MotionRef } from './define-motion.js';
+import { animateStyle } from './animate-entry.js';
 import type { MotionFrames, StyleKeyframe } from './keyframes.js';
 import { motionManifest, type MotionDocument } from './manifest.js';
-import type { VisualFrame } from './contract.js';
+import type { MotionElement, VisualFrame } from './contract.js';
 import type { Verb, SpringRef, ReducedRender } from './motion-spec.js';
 import type { SequenceStep } from './sequence.js';
 import { defineTrigger, readMotion } from './engine-entry.js';
@@ -163,4 +164,37 @@ it('types the attach triggers, and refuses the options they do not take', () => 
     attach(el, { hover: { hold: false } });
   };
   void typed;
+});
+
+/** The types of `animateStyle`, compiled only: its motion is a keyframe, a name, a definition or a spec, and the options are typed. */
+function animateStyleTypes(element: MotionElement): void {
+  const frame: StyleKeyframe = { opacity: 0 };
+  const ref: MotionRef = {
+    name: 'type-probe',
+    spec: { keyframes: { opacity: 1 } },
+  };
+  animateStyle(element, frame);
+  animateStyle(element, [frame, { opacity: 1 }], {
+    atEnd: 'keep',
+    reduced: 'start',
+  });
+  animateStyle(element, 'type-probe');
+  animateStyle(element, ref);
+  animateStyle(
+    element,
+    { keyframes: { opacity: 1 } },
+    {
+      atEnd: 'release',
+      atOnce: true,
+      timingBy: { opacity: 'spring.default.effects' },
+    },
+  );
+  // @ts-expect-error hold is the end of a state, not of animateStyle (spec §5.1)
+  animateStyle(element, frame, { atEnd: 'hold' });
+  // @ts-expect-error instant is an old word, not a reduced form (spec §3.8)
+  animateStyle(element, frame, { reduced: 'instant' });
+}
+
+it('types animateStyle: a keyframe, a name, a definition and a spec are its motion, atEnd is release or keep, and reduced is a reduced form', () => {
+  expectTypeOf(animateStyleTypes).toBeFunction();
 });

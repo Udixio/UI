@@ -23,6 +23,7 @@ import {
   timeScaleIn,
 } from './motion-style.js';
 import { getMotionRuntime } from './runtime.js';
+import type { UnreadMotion } from './read-motion.js';
 import {
   namesOpacity,
   reducedPlan,
@@ -217,4 +218,50 @@ export function sourceOf(
     ...(reading?.name !== undefined && { motion: reading.name }),
     ...(order !== undefined && { order }),
   };
+}
+
+/** The development reports made so far, by element: each motion that `animateStyle` leaves out is reported once on an element. */
+const unplayedReports = new WeakMap<Element, Set<string>>();
+
+/**
+ * Reports in development, once per element and motion, a motion that `animateStyle` plays nothing of: the element stays at rest.
+ * @param element - The element the motion was given to.
+ * @param read - The motion, unread.
+ * @param development - Whether development reports are made.
+ */
+export function reportUnplayed(
+  element: Element,
+  read: UnreadMotion,
+  development: boolean,
+): void {
+  if (!development) return;
+  let made = unplayedReports.get(element);
+  if (made === undefined) {
+    made = new Set();
+    unplayedReports.set(element, made);
+  }
+  if (made.has(read.key)) return;
+  made.add(read.key);
+  const subject = read.name === undefined ? 'a motion spec' : `"${read.name}"`;
+  console.warn(
+    `[@udixio/motion] ${subject} plays nothing with animateStyle. ${reasonOf(read)}`,
+  );
+}
+
+/**
+ * Why a motion is unread, in the words of its report.
+ * @param read - The unread motion.
+ * @returns The reason, as a sentence.
+ */
+function reasonOf(read: UnreadMotion): string {
+  switch (read.reason) {
+    case 'disappear':
+      return 'A disappear motion is the old writing: define its keyframes without a verb and give them to presence as { exit }.';
+    case 'invalid':
+      return `It is invalid (${(read.issues ?? []).join('; ')}).`;
+    case 'no-keyframes':
+      return 'It has no keyframes.';
+    case 'empty-keyframe':
+      return 'A keyframe holds no property, only an offset or an easing.';
+  }
 }

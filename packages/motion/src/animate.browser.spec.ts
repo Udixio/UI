@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { animateStyle } from './animate.js';
+import { CLAIM_LEVELS, claimsOf } from './claims.js';
 import type { MotionHandle } from './contract.js';
+import { defineMotion } from './define-motion.js';
 import { resolveWaapiTiming } from './play.js';
 import { SPRING_EASING_TOLERANCE } from './spring-easing.js';
 import { expectFollows, springOracle } from './test-utils/oracle.js';
@@ -8,6 +10,21 @@ import { createSpring, type SpringNumber } from './spring-number.js';
 
 /** A length of the computed style, in px. */
 const px = (element: Element, property: string) => parseFloat(getComputedStyle(element).getPropertyValue(property));
+
+/** The next animation frame. */
+const nextFrame = (): Promise<number> =>
+  new Promise((resolve) => requestAnimationFrame(resolve));
+
+/** Whether an animation writes a CSS property, in one of its keyframes: their keys are camelCase or CSS names. */
+const writes = (animation: Animation, property: string): boolean =>
+  ((animation.effect as KeyframeEffect | null)?.getKeyframes() ?? []).some(
+    (frame) =>
+      Object.keys(frame).some(
+        (key) =>
+          key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`) ===
+          property,
+      ),
+  );
 
 /**
  * Pauses a motion at a share of its duration, delay included: the computed style then shows that moment. The default spring
@@ -26,6 +43,14 @@ let springs: SpringNumber[];
 function track(spring: SpringNumber): SpringNumber {
   springs.push(spring);
   return spring;
+}
+
+/** A fresh element in the document, removed after the test. */
+function mountElement(): HTMLElement {
+  const element = document.createElement('div');
+  document.body.append(element);
+  mounted.push(element);
+  return element;
 }
 
 beforeEach(() => {
@@ -53,8 +78,8 @@ function inlineBoxOf(width: number): void {
 }
 
 describe('animateStyle', () => {
-  it('tweens a border radius from its computed value, and leaves its last frame inline', async () => {
-    target.style.borderRadius = '8px';
+  it('tweens a border radius from its computed value, and holds its last frame as one finished animation with no inline value', async () => {
+    animateStyle(target, { borderRadius: '8px' }, { atOnce: true });
     const handle = animateStyle(target, { borderRadius: '24px' });
     freeze(handle, 0.25);
     const middle = px(target, 'border-top-left-radius');
@@ -62,13 +87,17 @@ describe('animateStyle', () => {
     expect(middle).toBeLessThan(24);
     handle.play();
     expect(await handle.finished).toBe('finished');
-    expect(target.style.borderRadius).toBe('24px');
-    expect(target.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(target).borderRadius).toBe('24px');
+    expect(target.style.borderRadius).toBe('');
+    expect(target.getAnimations()).toHaveLength(1);
+    expect(target.getAnimations()[0].playState).toBe('finished');
+    expect(writes(target.getAnimations()[0], 'border-radius')).toBe(true);
   });
 
   it('measures an auto width, ends at the content width with no inline width, and then grows with its content', async () => {
     inlineBoxOf(200);
-    target.style.width = '0px';
+    // The width starts from a held 0px, not from an inline value: the auto end then leaves no inline width behind.
+    animateStyle(target, { width: '0px' }, { atOnce: true });
     const handle = animateStyle(target, { width: 'auto' });
     freeze(handle, 0.25);
     const middle = px(target, 'width');
@@ -83,10 +112,26 @@ describe('animateStyle', () => {
   });
 
   it('leaves no inline value for a property whose last frame is null', async () => {
-    target.style.opacity = '0.5';
-    const handle = animateStyle(target, [{ opacity: 0 }, { opacity: null }], { timing: { duration: 40, easing: 'linear' } });
+    // The start is a held 0.5, not an inline value: a null end keeps nothing, and the stylesheet's opacity shows again.
+    animateStyle(target, { opacity: 0.5 }, { atOnce: true });
+    const handle = animateStyle(
+      target,
+      { opacity: null },
+      { timing: { duration: 40, easing: 'linear' } },
+    );
     expect(await handle.finished).toBe('finished');
     expect(target.style.opacity).toBe('');
+    expect(getComputedStyle(target).opacity).toBe('1');
+  });
+
+  it('shows the inline value of the author under a null end: a null keeps nothing, and what is under shows', async () => {
+    target.style.opacity = '0.5';
+    const handle = animateStyle(target, [{ opacity: 0.2 }, { opacity: null }], {
+      timing: { duration: 40, easing: 'linear' },
+    });
+    expect(await handle.finished).toBe('finished');
+    expect(target.style.opacity).toBe('0.5');
+    expect(getComputedStyle(target).opacity).toBe('0.5');
   });
 
   it('measures the content width of a padded box, not its border box', () => {
@@ -163,11 +208,14 @@ describe('animateStyle', () => {
     ms.cancel();
   });
 
-  it('shows its end frame at once, with no animation, when the motion scale is 0', async () => {
+  it('shows its end frame at once, as one finished animation with no inline value, when the motion scale is 0', async () => {
     target.style.setProperty('--udx-motion-scale', '0');
     const handle = animateStyle(target, { opacity: 0.5 }, { timing: 'spring.fast.effects' });
-    expect(target.getAnimations()).toHaveLength(0);
-    expect(target.style.opacity).toBe('0.5');
+    expect(target.getAnimations()).toHaveLength(1);
+    expect(target.getAnimations()[0].playState).toBe('finished');
+    expect(writes(target.getAnimations()[0], 'opacity')).toBe(true);
+    expect(target.style.opacity).toBe('');
+    expect(getComputedStyle(target).opacity).toBe('0.5');
     expect(await handle.finished).toBe('finished');
   });
 
@@ -181,25 +229,31 @@ describe('animateStyle', () => {
     expect(target.getAnimations()).toHaveLength(0);
   });
 
-  it('writes the first frame of a loop under reduced motion, and runs nothing', async () => {
+  it('holds the first frame of a loop as one finished animation under reduced motion, and runs no motion', async () => {
     document.documentElement.dataset.motionPolicy = 'reduce';
     const handle = animateStyle(target, [{ opacity: 0 }, { opacity: 1 }], { timing: { duration: 1500, easing: 'linear' }, iterations: Infinity });
     expect(handle.duration).toBe(0);
-    expect(target.getAnimations()).toHaveLength(0);
-    expect(target.style.opacity).toBe('0');
+    expect(target.getAnimations()).toHaveLength(1);
+    expect(target.getAnimations()[0].playState).toBe('finished');
+    expect(writes(target.getAnimations()[0], 'opacity')).toBe(true);
+    expect(target.style.opacity).toBe('');
+    expect(getComputedStyle(target).opacity).toBe('0');
     expect(await handle.finished).toBe('finished');
   });
 
-  it('settles at its last frame when --udx-motion is none on an ancestor', async () => {
+  it('holds its last frame as one finished animation, with no inline value, when --udx-motion is none on an ancestor', async () => {
     const parent = document.createElement('section');
     parent.style.setProperty('--udx-motion', 'none');
     document.body.append(parent);
     mounted.push(parent);
     parent.append(target);
-    target.style.opacity = '0';
+    animateStyle(target, { opacity: 0 }, { atOnce: true });
     const handle = animateStyle(target, { opacity: 1 });
-    expect(target.getAnimations()).toHaveLength(0);
-    expect(target.style.opacity).toBe('1');
+    expect(target.getAnimations()).toHaveLength(1);
+    expect(target.getAnimations()[0].playState).toBe('finished');
+    expect(writes(target.getAnimations()[0], 'opacity')).toBe(true);
+    expect(target.style.opacity).toBe('');
+    expect(getComputedStyle(target).opacity).toBe('1');
     expect(await handle.finished).toBe('finished');
   });
 
@@ -240,6 +294,232 @@ describe('animateStyle', () => {
     expect(middle).toBeGreaterThan(0);
     expect(middle).toBeLessThan(100);
     handle.cancel();
+  });
+
+  it('keeps a scale over a transition on scale: its value for twenty frames, no transitionrun, one finished animation, and the style attribute as it was', async () => {
+    target.style.transition = 'scale 200ms';
+    const before = target.getAttribute('style');
+    let transitions = 0;
+    target.addEventListener('transitionrun', () => transitions++);
+    const handle = animateStyle(
+      target,
+      { scale: 1.04 },
+      { timing: { duration: 200, easing: 'linear' } },
+    );
+    target.getAnimations()[0].finish();
+    expect(await handle.finished).toBe('finished');
+    for (let frame = 0; frame < 20; frame++) {
+      await nextFrame();
+      expect(getComputedStyle(target).scale).toBe('1.04');
+    }
+    expect(transitions).toBe(0);
+    expect(target.getAnimations()).toHaveLength(1);
+    expect(target.getAnimations()[0].playState).toBe('finished');
+    expect(target.getAttribute('style')).toBe(before);
+  });
+
+  it('releases a play that ends on rest, and one that ends away from rest jumps to rest, reported once in development', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const onRest = animateStyle(target, [{ opacity: 0.5 }, { opacity: 1 }], {
+      atEnd: 'release',
+      timing: { duration: 40, easing: 'linear' },
+    });
+    target.getAnimations()[0].finish();
+    expect(await onRest.finished).toBe('finished');
+    expect(target.getAnimations()).toHaveLength(0);
+    expect(warn).not.toHaveBeenCalled();
+    const away = animateStyle(target, [{ opacity: 0.5 }, { opacity: 0.2 }], {
+      atEnd: 'release',
+      timing: { duration: 40, easing: 'linear' },
+    });
+    target.getAnimations()[0].finish();
+    expect(await away.finished).toBe('finished');
+    expect(target.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(target).opacity).toBe('1');
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays an auto height from a kept 0px to the measured height, and leaves no kept frame behind', async () => {
+    const content = document.createElement('div');
+    content.style.height = '60px';
+    target.append(content);
+    // The end frame is set now: the 0px is read in this task, and the handle is settled.
+    const held = animateStyle(target, { height: '0px' }, { atOnce: true });
+    expect(getComputedStyle(target).height).toBe('0px');
+    expect(await held.finished).toBe('finished');
+    const handle = animateStyle(
+      target,
+      { height: 'auto' },
+      { timing: { duration: 200, easing: 'linear' } },
+    );
+    // A quarter of the way from 0px to the 60px the content measures: 15px, and never 0px after the first frame.
+    freeze(handle, 0.25);
+    expect(px(target, 'height')).toBeCloseTo(15, 0);
+    for (const share of [0.01, 0.1, 0.5, 0.9, 1]) {
+      handle.seek(handle.delay + handle.duration * share);
+      expect(px(target, 'height')).toBeGreaterThan(0);
+    }
+    handle.play();
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(target).height).toBe('60px');
+    expect(target.style.height).toBe('');
+    expect(target.getAttribute('style') ?? '').not.toContain('height');
+    expect(
+      claimsOf(target)
+        .claims()
+        .filter(
+          (claim) =>
+            claim.channel === 'height' && claim.level === CLAIM_LEVELS.kept,
+        ),
+    ).toHaveLength(0);
+  });
+
+  it('plays a name, a definition and an inline spec alike, plays a name once it is defined, and plays a disappear motion nothing, with one report', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const timing = { duration: 40, easing: 'linear' } as const;
+    const fade = defineMotion('s5-fade', {
+      keyframes: { opacity: 0.5 },
+      timing,
+    });
+    const [byName, byRef, byInline] = [
+      mountElement(),
+      mountElement(),
+      mountElement(),
+    ];
+    const plays = [
+      animateStyle(byName, 's5-fade'),
+      animateStyle(byRef, fade),
+      animateStyle(byInline, { keyframes: { opacity: 0.5 }, timing }),
+    ];
+    for (const element of [byName, byRef, byInline])
+      element.getAnimations()[0].finish();
+    expect(await Promise.all(plays.map((play) => play.finished))).toEqual([
+      'finished',
+      'finished',
+      'finished',
+    ]);
+    for (const element of [byName, byRef, byInline])
+      expect(getComputedStyle(element).opacity).toBe('0.5');
+
+    // A name defined later waits for its definition: nothing is written until it is defined, and then it plays.
+    const later = mountElement();
+    const waiting = animateStyle(later, 's5-later');
+    await nextFrame();
+    expect(later.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(later).opacity).toBe('1');
+    defineMotion('s5-later', { keyframes: { opacity: 0.25 }, timing });
+    expect(later.getAnimations()).toHaveLength(1);
+    later.getAnimations()[0].finish();
+    expect(await waiting.finished).toBe('finished');
+    expect(getComputedStyle(later).opacity).toBe('0.25');
+
+    // A disappear motion plays nothing: the element stays at rest, and one report names the motion.
+    defineMotion('s5-gone', {
+      verb: 'disappear',
+      keyframes: [{ opacity: 1 }, { opacity: 0 }],
+    });
+    const gone = mountElement();
+    const left = animateStyle(gone, 's5-gone');
+    expect(gone.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(gone).opacity).toBe('1');
+    expect(await left.finished).toBe('cancelled');
+    animateStyle(gone, 's5-gone');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain('s5-gone');
+  });
+
+  it('S13: carry false starts a list from its first keyframe as written, over a value that is shown', async () => {
+    const timing = { duration: 1000, easing: 'linear' as const };
+    const shown = mountElement();
+    animateStyle(shown, { opacity: 0.2 }, { atOnce: true });
+    const told = animateStyle(shown, [{ opacity: 1 }, { opacity: 0.5 }], {
+      timing,
+    });
+    freeze(told, 0);
+    expect(px(shown, 'opacity')).toBeCloseTo(1, 3);
+    freeze(told, 0.5);
+    expect(px(shown, 'opacity')).toBeCloseTo(0.75, 3);
+    // The same call made again, while it plays, starts again from its first keyframe.
+    const again = mountElement();
+    const first = animateStyle(again, [{ opacity: 0 }, { opacity: 1 }], {
+      timing,
+    });
+    freeze(first, 0.5);
+    expect(px(again, 'opacity')).toBeCloseTo(0.5, 3);
+    const second = animateStyle(again, [{ opacity: 0 }, { opacity: 1 }], {
+      timing,
+    });
+    freeze(second, 0);
+    expect(px(again, 'opacity')).toBeCloseTo(0, 3);
+    expect(await first.finished).toBe('cancelled');
+    second.cancel();
+  });
+
+  it('S13: carry true starts a list from the values shown', async () => {
+    const timing = { duration: 1000, easing: 'linear' as const };
+    const shown = mountElement();
+    animateStyle(shown, { opacity: 0.2 }, { atOnce: true });
+    const told = animateStyle(shown, [{ opacity: 1 }, { opacity: 0.5 }], {
+      carry: true,
+      timing,
+    });
+    freeze(told, 0);
+    expect(px(shown, 'opacity')).toBeCloseTo(0.2, 3);
+    freeze(told, 0.5);
+    expect(px(shown, 'opacity')).toBeCloseTo(0.35, 3);
+    // On an idle property, the values shown are the inline translate.
+    const idle = mountElement();
+    idle.style.translate = '40px 0px';
+    const moved = animateStyle(idle, [{ x: 0 }, { x: 100 }], {
+      carry: true,
+      timing,
+    });
+    freeze(moved, 0);
+    expect(px(idle, 'translate')).toBeCloseTo(40, 3);
+    freeze(moved, 0.5);
+    expect(px(idle, 'translate')).toBeCloseTo(70, 3);
+    moved.cancel();
+    told.cancel();
+  });
+
+  it('S13: a channel the first keyframe leaves out starts from the value shown', async () => {
+    const timing = { duration: 1000, easing: 'linear' as const };
+    const shown = mountElement();
+    animateStyle(shown, { opacity: 0.2 }, { atOnce: true });
+    const play = animateStyle(
+      shown,
+      [{ scale: 1.2 }, { scale: 1, opacity: 1 }],
+      { timing },
+    );
+    freeze(play, 0);
+    expect(px(shown, 'scale')).toBeCloseTo(1.2, 3);
+    expect(px(shown, 'opacity')).toBeCloseTo(0.2, 3);
+    freeze(play, 0.5);
+    expect(px(shown, 'opacity')).toBeCloseTo(0.6, 3);
+    play.cancel();
+  });
+
+  it('S13: a single keyframe with carry false starts from what is under the play', async () => {
+    const timing = { duration: 1000, easing: 'linear' as const };
+    const element = mountElement();
+    const running = animateStyle(element, [{ opacity: 0 }, { opacity: 0.4 }], {
+      timing,
+    });
+    freeze(running, 0.5);
+    expect(px(element, 'opacity')).toBeCloseTo(0.2, 3);
+    // The new play covers the running one, which keeps its last keyframe under it (spec §5.1): the single keyframe starts from
+    // that kept frame, 0.4, not from the 0.2 the element shows nor from the rest.
+    const single = animateStyle(
+      element,
+      { opacity: 0.6 },
+      { carry: false, timing },
+    );
+    freeze(single, 0);
+    expect(px(element, 'opacity')).toBeCloseTo(0.4, 3);
+    freeze(single, 0.5);
+    expect(px(element, 'opacity')).toBeCloseTo(0.5, 3);
+    single.cancel();
+    running.cancel();
   });
 });
 

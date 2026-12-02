@@ -1062,6 +1062,41 @@ describe('the registry of claims, in the browser', () => {
     }
   });
 
+  it('a single keyframe told to start from its first keyframe starts from the kept frame that a covered keeping play leaves under it', () => {
+    const element = mount();
+    const runningFrames = [{ opacity: 0 }, { opacity: 0.4 }];
+    const running = claimsOf(element).play(
+      EVENT,
+      runningFrames,
+      planTiming(readKeyframes(runningFrames), {
+        contract: 'event',
+        timing: { duration: 1000, easing: 'linear' },
+        scale: 1,
+      }),
+      'keep',
+    );
+    running.handle.pause();
+    running.handle.seek(500);
+    const singleFrames = [{ opacity: 0.6 }];
+    const single = claimsOf(element).play(
+      EVENT,
+      singleFrames,
+      planTiming(readKeyframes(singleFrames), {
+        contract: 'event',
+        timing: { duration: 1000, easing: 'linear' },
+        scale: 1,
+      }),
+      'keep',
+      { from: 'first' },
+    );
+    single.handle.pause();
+    single.handle.seek(0);
+    // The covered play keeps its last keyframe under the new one (spec §5.1): 0.4, not the 0.2 shown nor the rest.
+    expect(parseFloat(getComputedStyle(element).opacity)).toBeCloseTo(0.4, 3);
+    single.handle.cancel();
+    running.handle.cancel();
+  });
+
   it('release writes nothing at the end', async () => {
     const element = mount();
     const frames = [{ scale: 1.1 }, { scale: 1 }];

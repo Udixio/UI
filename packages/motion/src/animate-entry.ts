@@ -1,6 +1,6 @@
 // The public entry `@udixio/motion/animate`: animating any CSS property over a motion token, springs for numbers, and the
-// stagger steps of a cascade. Its imports are the shared runtime, springs, tokens and stagger only, so the entry adds no
-// code to the main one.
+// stagger steps of a cascade. `animateStyle` plays through the registry of the claims, so the entry loads the registry and the
+// player with the reader; the other exports are the shared runtime, springs, tokens and stagger.
 export { animateStyle } from './animate.js';
 // A component that animates its own element reserves the kind it holds there, so that a motion of that kind is not bound on it.
 export { reserveMotion } from './slots.js';
