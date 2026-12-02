@@ -143,12 +143,15 @@ function measureAuto(element: MotionElement, property: string): string {
   const previous = style.getPropertyValue(property);
   const priority = style.getPropertyPriority(property);
   style.setProperty(property, 'auto', 'important');
-  const size = (element.ownerDocument.defaultView ?? window)
-    .getComputedStyle(element)
-    .getPropertyValue(property);
-  if (previous) style.setProperty(property, previous, priority);
-  else style.removeProperty(property);
-  return size;
+  try {
+    return (element.ownerDocument.defaultView ?? window)
+      .getComputedStyle(element)
+      .getPropertyValue(property);
+  } finally {
+    // Restored even when the read throws: the element keeps its own size, not an `auto` that nothing removes.
+    if (previous) style.setProperty(property, previous, priority);
+    else style.removeProperty(property);
+  }
 }
 
 /**

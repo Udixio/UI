@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readAxisBase } from './axis-base.js';
 import { channelsOf, readKeyframes, type MotionFrames } from './keyframes.js';
 import { canAnimate, holdKeyframe, playPlan } from './player.js';
@@ -223,6 +223,62 @@ describe('playPlan in the browser', () => {
         style.endsWith('!important') ? 'important' : '',
       );
     }
+  });
+
+  it('measuring auto starts no transition of the author on the size it measures', () => {
+    // The measure writes auto above the element's animations, and reads it back: a transition on height must not start for that.
+    const element = mount('height: 20px; transition: height 1s');
+    const content = document.createElement('div');
+    content.style.height = '60px';
+    element.append(content);
+    const frames = readKeyframes([{ height: '20px' }, { height: 'auto' }]);
+    const plan = planTiming(frames, {
+      contract: 'event',
+      timing: { duration: 200, easing: 'linear' },
+      scale: 1,
+    });
+    expect(getComputedStyle(element).transitionProperty).toBe('height');
+    const { handle } = playPlan(element, frames, channelsOf(frames), plan, {
+      base: readAxisBase(element),
+      from: 'first',
+    });
+    expect(
+      element
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition),
+    ).toEqual([]);
+    handle.cancel();
+  });
+
+  it('the measure restores the inline size when reading it throws', () => {
+    const element = mount('height: 45px');
+    const content = document.createElement('div');
+    content.style.height = '60px';
+    element.append(content);
+    const frames = readKeyframes([{ height: '20px' }, { height: 'auto' }]);
+    const plan = planTiming(frames, {
+      contract: 'event',
+      timing: { duration: 200, easing: 'linear' },
+      scale: 1,
+    });
+    const base = readAxisBase(element);
+    const read = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockImplementationOnce(() => {
+        throw new Error('the read failed');
+      });
+    try {
+      expect(() =>
+        playPlan(element, frames, channelsOf(frames), plan, {
+          base,
+          from: 'first',
+        }),
+      ).toThrow('the read failed');
+    } finally {
+      read.mockRestore();
+    }
+    expect(element.style.getPropertyValue('height')).toBe('45px');
+    expect(element.style.getPropertyPriority('height')).toBe('');
   });
 
   it('liveEnd ends on the underlying value, even when the rest changes half-way', async () => {
