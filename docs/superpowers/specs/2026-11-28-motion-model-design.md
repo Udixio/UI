@@ -8,6 +8,10 @@ recommendations; he has not seen the two writings of §8 himself. What the revis
 Amended on 2026-11-30, at the end of step 3/8: the decisions that step changed are carried here, each dated where it
 stands, and listed in §9.1. "The step spec" below is `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md`.
 
+Amended on 2026-12-02, at the end of step 4/8: the decisions that step changed are carried here, each dated where it
+stands, and listed in §9.2. "The step 4/8 spec" below is `docs/superpowers/specs/2026-12-01-motion-step4-design.md`; a
+"ruling" is one of its §12.
+
 This spec turns the joint proposal validated by the maintainer
 (`.superpowers/sdd/2026-11-17-animation-docs/plan-commun-motion-components-30-94.md`, §1 to §4) into a decided model. It is
 step 2/8 of the rework. Steps 3/8 to 8/8 implement it; the regrouping of the `/motion` home and menu (§6) comes right
@@ -193,7 +197,7 @@ interface MotionSpec {
   timingBy?: Readonly<Record<string, Timing>>;
   /** Milliseconds before it starts. A cascade is not a delay: it is the element's stagger (§3.4). */
   delay?: number;
-  /** How many times it plays; Infinity is allowed only under the loop trigger. Default 1. */
+  /** How many times it plays, a whole number; Infinity is allowed only under the loop trigger. Default 1. */
   iterations?: number;
   /** Play every second iteration backwards. Default false. */
   alternate?: boolean;
@@ -206,24 +210,42 @@ interface MotionSpec {
   take `StyleKeyframe` and go through one function that turns keyframes into WAAPI keyframes, one that resolves the
   timing, and one that writes the end frame and gives rest back to the stylesheet. Today these exist twice: `play.ts`
   (`paintFrame`, `planGroups`, `restingFields`) and `animate.ts` (`waapiKeyframe`, `writeFrame`, `carriedFrames`)
-  [Doc]. `animateStyle` stays, with its signature: nineteen files of `packages/core/src/lib/dom` call it
-  [Doc: grep, 2026-11-28]. It also takes a motion: `animateStyle(element, 'shake')` is the manual trigger.
+  [Doc]. `animateStyle` stays, with its signature: eighteen files of `packages/core/src/lib/dom` call it [Doc: grep,
+  2026-12-01; amended 2026-12-02, §7.1]. It also takes a motion: `animateStyle(element, 'shake')` is the manual trigger.
 - **Any CSS property**, as `animateStyle` already takes [Doc: `animate.ts`]. The browser judges a value; development
   reports a key that is neither a shorthand, a custom property, nor a property the element's style knows.
 - **`offset` and `easing` per keyframe** are WAAPI's own: an easing on a keyframe "applies from the keyframe where it
-  is specified until the next keyframe" [Doc: MDN, Keyframe formats]. With a spring timing, a keyframe easing is refused
-  in development: the spring is the easing.
+  is specified until the next keyframe" [Doc: MDN, Keyframe formats]. With a spring timing, a keyframe easing is
+  refused, in every build since step 4/8 (below): the spring is the easing.
 - **`alternate` and `iterations`** map to `direction: 'alternate'` and `iterations` of the effect
   [Doc: MDN, `KeyframeEffect()`].
+- **Amended 2026-12-02** (the step 4/8 spec, §3.1 and §1.3, deviation 8; rulings 13 and 14). `iterations` is a whole
+  number above 0, where this spec said a number: a play ends on a keyframe, never between two, on a value only the
+  browser could interpolate (`animateStyle`'s own option also takes `Infinity`, the loop of a component). The offsets of
+  a list never go down, and equal offsets are valid: `element.animate` throws for a list that goes down, so it is
+  refused where it is written. Two `timingBy` keys that name the same channels are refused, on each key, and between a
+  wider and a narrower key (`translate` and `x`) the narrower wins: no order decides, since the canonical copy sorts the
+  keys.
 - **A free spring** is `SpringParams` (`{ stiffness, dampingRatio }`), the type the tokens already resolve to
   [Doc: `tokens.ts`, `springParams`]. Its `linear()` easing is computed at run time by the analytic spring the package
   already has (`spring.ts`); `linear()` is Baseline widely available [Doc: MDN]. The cost in bytes of sampling at run
-  time is measured at step 4/8 [Test].
+  time is measured at step 4/8 [Test]. Amended 2026-12-02 (the step 4/8 spec, §3.2; ruling 12): a free spring is played
+  only if it settles within 5 s, with a damping ratio from 0.2 to 1 and a stiffness of at most 100 000, and anything
+  else is refused: the bounds remove the causes of an easing with no bound on its size and of an end that jumped. It is
+  refused by `defineMotion` as an invalid value; a timing that comes with no spec (an option of `animateStyle`, a timing
+  prop of a component) has no route, and its end is written at once and reported, never thrown. Measured: an easing has
+  at most 275 stops and about 5 kB, and 32 are cached.
 - **A motion is frozen and canonical** as today (`validateMotionSpec`). The cache that makes structurally equal specs
   share one object is a `Map` that is never emptied [Doc: `define-motion.ts`, `canonicalSpecs`]: it is kept for
   **named definitions only**. An inline spec is validated and frozen but not retained: a binding compares the content key
   of the new spec with the one it holds, so a frame computed at each render (`{ keyframes: { x: index * 100 } }`) leaves
   nothing behind.
+- **A definition throws; a motion given to be played never does** (added 2026-12-02; the step 4/8 spec, rulings 8 and
+  16). A definition is checked whole in every build, not in development only, and `defineMotion` throws: a refusal is
+  the same in every build, and development adds reports. An inline spec is validated at each read, in every build, by
+  the same validator; an invalid one is an unread motion, of which nothing is played (its trigger attaches nothing and
+  the others bind, `play` returns a handle already cancelled), and development reports it. It does not throw because an
+  inline spec is a value of the render: what a render computes must not break the page.
 
 #### 3.1.1 Shorthands, `%` and `transform`
 
@@ -296,6 +318,11 @@ One rule [Design]:
 | `none`     | Nothing is written: the element keeps its rest.                                                                                                                                                                                                                                                                                                                          |
 | a keyframe | That keyframe, at once.                                                                                                                                                                                                                                                                                                                                                  |
 
+Amended 2026-12-02 (the step 4/8 spec, §3.1; ruling 13): `end` is the keyframe the play ends on, as written: the first
+one when the motion alternates over an even number of iterations, the last one otherwise. `atEnd: 'keep'` and the "ends
+away from rest" report (§3.5) read the same frame, through one function, `endFrameOf`, so that the three cannot
+disagree.
+
 The default of each trigger is in §3.3. Every form can be asked under every trigger, and `fade` is defined for each
 contract: under an event or a presence, as above; under a state, the opacity of the frame animates and every other
 property of the frame is set at once, in both directions; under a driver there is nothing to fade, and `fade` is `none`.
@@ -355,7 +382,9 @@ function defineTrigger<N extends string>(
     `shared`, `stagger`, `split`, `state`, `states`, `restore-focus`, `dragging`, `paused` (the package writes
     `data-motion-paused`; added at step 3/8), or a name that starts with `state-`;
   - a word or a prefix of the package's CSS variables: `scale`, `enter`, `exit`, and the prefixes `duration-`,
-    `easing-`, `spring-`, `distance-`, `stagger-`, `value-` [Doc: manifest, `tokens.css`].
+    `easing-`, `spring-`, `distance-`, `stagger-`, `value-` [Doc: manifest, `tokens.css`], and `axis-` (added
+    2026-12-02; the step 4/8 spec, ruling 27: the split per axis registers `--udx-motion-axis-x`, `--udx-motion-axis-y`,
+    `--udx-motion-axis-scale-x` and `--udx-motion-axis-scale-y`, and the code already refuses the prefix).
 - **The inside is one player, not one contract.** The review's lead "the driver as the base contract" [Hyp] is not
   taken: a state is not a spring between 0 and 1 over a fixed animation, because a spring that overshoots cannot be
   sought past the end of a WAAPI animation, and because a state starts from the current values, not from a fixed first
@@ -388,9 +417,12 @@ only takes the object (below).
   default. `enterOnAttach`: §7.6.
 - **"Backwards", defined.** The exit of `presence: 'rise'` plays the keyframes of `rise` in the reverse order; an
   `offset` becomes `1 - offset`; a keyframe `easing` stays on the interval it was written for (it is not mirrored);
-  `timingBy`, `delay`, `iterations` and `alternate` are kept. Its timing is the motion's `timing` when it has one, as
-  today (`planGroups`); otherwise the exit default of §3.1.3 (effects springs). An exit that needs anything else is
-  written apart.
+  `timingBy`, `iterations` and `alternate` are kept. **The `delay` is not** (amended 2026-12-02; the step 4/8 spec,
+  §1.3, deviation 8, and ruling 13, which hold the rule of the step spec's §3.5): a delay says when an entry starts
+  after what caused it, and its exit has another cause; the element is `inert` from that instant, so an exit that waited
+  would leave on screen something that answers to nothing. Its timing is the motion's `timing` when it has one, as today
+  (`planGroups`); otherwise the exit default of §3.1.3 (effects springs). An exit that needs anything else, a `delay` of
+  its own included, is written apart.
 - **change.** Replaces `emphasize` and the first sense of `state`. `interrupt` is `restart` (default) or `carry`.
 - **inView.** The options are those of the observer: `root` (an element; default the viewport), `margin`, `amount`
   (0 to 1, default 0), which are `root`, `rootMargin` and `threshold` of `IntersectionObserver` [Doc: MDN]. The default
@@ -411,7 +443,9 @@ only takes the object (below).
   callers are `state-layer.ts` and the barrel [Doc: grep]. Core keeps re-exporting `press` and `PressStart`.
   Amended 2026-11-30 (the step spec, §3.2): not unchanged. `press` takes a third parameter,
   `{ keyboard?: boolean }`, true by default; the trigger passes `false` on an SVG element, where only the pointer
-  applies.
+  applies. Amended 2026-12-02 (the step 4/8 spec, §1.3, deviation 4, and §3.6): the move is made at step 4/8, not 5/8,
+  and `@udixio/core` no longer exports `press` or `PressStart`: it was one definition owned twice, and the main entry of
+  `@udixio/motion` is its one path.
 - **`hold: false`** turns a state trigger into its event form: the motion plays once when the state becomes active, as
   an event of level 8 (§3.5) with `atEnd: 'release'`, and nothing plays when the state stops. Such a motion ends where
   it started (`shake`), since a release that ends away from rest jumps (§3.5). This is the "hover played once" of the
@@ -491,6 +525,14 @@ Amended 2026-11-30 (the step spec, §1.2, deviation 6, and §4.2): the split per
 `timingBy`. Until then the higher claim holds the whole property, the claim on the other axis is covered, and that
 axis keeps the value it had; "never meet" is true from step 4/8. The axis a motion does not name is never set to 0.
 
+Amended 2026-12-02 (the step 4/8 spec, §4.1; rulings 17, 19 and 23): the split is built. A property is animated whole as
+long as one claim needs it, and split per axis only while two claims need its two axes, or while one play times them
+apart. The kept frames of a property count as one claim and never split it by themselves: one hold shows them, and
+nothing moves. A legacy claim, and a window without `CSS.registerProperty`, keep the covering above. The code of the
+split is an entry loaded on demand, `@udixio/motion/axis-split` (§3.9): it is asked for when the motions on an element
+make a split possible, and never waited for, so until it has landed the covering applies, and the property splits in the
+task of the landing.
+
 From the lowest to the highest, per channel:
 
 1. **rest**: the stylesheet.
@@ -512,8 +554,11 @@ level 3.
 
 How a claim starts and ends:
 
-- The highest claim on a channel is the one seen. A claim that starts above another animates **from the current
-  value** of the channel.
+- The highest claim on a channel is the one seen. A claim that starts above another animates **from the current value**
+  of the channel. Amended 2026-12-02 (the step 4/8 spec, §3.1; ruling 14): the values read when a play starts are the
+  start of its first pass only. Every later iteration plays the keyframes as written, so that a play which alternates
+  back ends on its first keyframe, and not on whatever it happened to interrupt. A manual play says where it starts with
+  `carry` (§4).
 - **A state that stops** hands the channel to the next claim down, with an animation from the current value to that
   claim's value: a lower state's frame, a kept frame, or rest (then nothing is left on the channel).
 - **Handing back to a driver** does not aim at a fixed value: the driver's animation keeps running underneath, and the
@@ -534,12 +579,15 @@ How a claim starts and ends:
     rest, a `shake` ends where it starts). When it does not, the channel jumps, and development reports the element
     once: "ends away from rest: end at rest, hold it with a state, or set atEnd: 'keep'".
   - `'keep'`: its last keyframe becomes the kept frame of the channel (level 2). A `null` value and an `auto` size keep
-    nothing, as `writeFrame` does today [Doc: `animate.ts`].
+    nothing, as `writeFrame` does today [Doc: `animate.ts`]. Amended 2026-12-02 (the step 4/8 spec, §3.1; ruling 13):
+    the frame kept is the keyframe the play ends on (§3.1.4), as written: a channel that keyframe leaves out keeps
+    nothing, since the play ends it on what is under.
 - **Defaults of `atEnd`.** `animateStyle` and a manual `play()`: **`keep`**, which is exactly what `animateStyle` does
-  today ("Its end frame is written inline" [Doc: `animate.ts`, `follow`]); its nineteen callers in the core rely on it
-  (the snackbar stays at opacity 0 and at its closed scale after its exit [Doc: `snackbar.ts`]), and §7.1 stays true.
-  `presence` enter, `change`, `inView`, `hold: false`: **`release`**. `presence` exit: its last keyframe stays until the
-  element is hidden or removed, then everything it wrote is released.
+  today ("Its end frame is written inline" [Doc: `animate.ts`, `follow`]); its eighteen callers in the core rely on it
+  (the snackbar stays at opacity 0 and at its closed scale after its exit [Doc: `snackbar.ts`]), and §7.1 stays true,
+  but for a kept frame that is held (amended 2026-12-02, §7.1). `presence` enter, `change`, `inView`, `hold: false`:
+  **`release`**. `presence` exit: its last keyframe stays until the element is hidden or removed, then everything it
+  wrote is released.
 - **A behaviour change, said as one.** Today a named motion that ends releases only the fields that are neutral
   (opacity 1, x and y 0, scale 1, rotate 0), and a value that is not neutral stays inline [Doc: `play.ts`,
   `restingFields`; the Troubleshooting page]. With `release` as the default, an enter that ends at `scale: 1.1` no
@@ -547,7 +595,10 @@ How a claim starts and ends:
   that sets `opacity: 0.6`) gets it back, which `restingFields` could not do.
 - **A kept frame survives a later event that ends with `release`**: after `animateStyle(el, { x: 100 })`, a `shake`
   ends back at 100 px, not at the stylesheet's place. Only three things remove a kept frame: a new `keep` on the
-  channel (it replaces it), an `animateStyle` keyframe of `null`, and the detach of the binding (or `revert()`).
+  channel (it replaces it), an `animateStyle` keyframe of `null`, and the detach of the binding (or `revert()`). Amended
+  2026-12-02 (the step 4/8 spec, §5.2): an `auto` size removes the kept frame of its channel as a `null` does, at the
+  end of any motion, since both say that the stylesheet has the property again; and `animateStyle` has no attachment, so
+  nothing detaches what it kept: a component clears it when it is destroyed.
 
 Other rules:
 
@@ -560,7 +611,11 @@ Other rules:
   layout is the common case, so it is an **acceptance criterion of step 3/8**, not a documented limit: a state on `y` or
   `scale` that starts or stops during a flight neither jumps nor is lost [Test].
 - The development report "animated by two sources" (`checkSources`) stays, with the new meaning: two claims of the same
-  level on one channel.
+  level on one channel. Amended 2026-12-02 (the step 4/8 spec, ruling 21): until the reservation by channel of step 5/8,
+  it is made, once per element, for a manual play that runs and a claim of a trigger on one property, whichever of the
+  two started first and whether the second is shown or covered: the mistake it finds is the author's, and does not
+  depend on where the pointer was first. A kept frame, a return to rest, a play set at once and another manual play are
+  not a second source. The new meaning is step 5/8's to rule.
 - **A component reserves channels**, not a kind: `reserveMotion(element, { channels, presence }, owner)`. A claim on a
   reserved channel, or a presence on a reserved presence, is ignored and reported with the owner's name, as today.
 
@@ -572,7 +627,7 @@ Other rules:
   a state enters and exits its frame; an event trigger only has `enter`); `outcome` is `finished` or `cancelled`.
   - **They do not bubble.** A listener on an element hears that element's motions only, never its descendants'; the
     adapters listen on the element they render. (The gesture events keep bubbling, as today: their spec is unchanged.)
-  - **`animateStyle` dispatches nothing** unless it is called with `events: true`: the nineteen controllers of the core
+  - **`animateStyle` dispatches nothing** unless it is called with `events: true`: the eighteen controllers of the core
     do not start emitting events on every movement of a component. A manual `play()` of an adapter dispatches.
   - **They are dispatched under reduced motion too**, in the same task, as `finished` already resolves
     [Doc: `settledHandle`]: code that waits for the end is never blocked. Drivers dispatch nothing.
@@ -581,7 +636,16 @@ Other rules:
   computation does not depend on it), and `finish()`, which "seeks either end of an animation, depending on whether the
   animation is playing or reversing" [Doc: MDN, `Animation`]: **on a reversed handle, `finish()` goes to the start**.
   `play`, `pause`, `reverse`, `seek`, `cancel`, `finished`, `currentTime`, `duration`, `delay` stay. A settled handle's
-  `play()` restarts it.
+  `play()` restarts it. Amended 2026-12-02 (the step 4/8 spec, rulings 14 and 22):
+  - `duration` is one iteration, and the handle gains `end`, the time at which the whole play ends, its delay and every
+    iteration included (`Infinity` for a play that never ends; a handle without one plays its duration once). What seeks
+    a play to its end reads it: `delay + duration` is the end of the first pass only, and a play that alternates then
+    played its way back.
+  - `reverse()` on the handle of an event plays it backwards from where it is, by the registry, on the play's own
+    animations and on one clock for all its properties. The play then ends on its first keyframe as written, which
+    `keep` keeps; a single keyframe reversed to its start keeps nothing. It never rewinds as `Animation.reverse()` does,
+    and it does nothing on the handle of a state, which goes back by its release. The command had become a no-op for
+    every play of the registry with no decision; restored with the maintainer's approval of 2026-12-02.
 - **Sequences.** A step takes a motion (name, reference or inline spec) instead of bare keyframes, plus `at`. `at` is
   free: a number (milliseconds from the start), `'+=120'` or `'-=80'` (from the end of the previous step; a stagger
   token is still accepted: `'+=normal'`), a step name (starts with that step), or a step name with an offset
@@ -589,7 +653,10 @@ Other rules:
   [Doc: motion.dev `animate`; animejs.com time position]; we do not take `<`, which is the previous end in anime.js and
   not a word of ours. `verb` goes: a sequence plays on its root's `presence`, on its `inView`, or on `play()`. **How
   that is written in the four syntaxes is designed at step 6/8**, with the group below; until then the sequence keeps
-  its writing of today.
+  its writing of today. Amended 2026-12-02 (the step 4/8 spec, ruling 19): a step does not repeat. It is an arrival in a
+  choreography, and the next step starts when the ones before it have ended, which a step that repeats for ever never
+  does: `iterations` and `alternate` are not fields of a step, a field a step does not play is refused on its key, in
+  every build, and a motion that loops is attached to its element, beside the sequence.
 - **Presence: waiting for the exit.** A public core block, `createPresenceGroup({ mode, onExitComplete })`, with
   `mode: 'sync'` (default) or `'wait'`: the entering child waits until the leaving ones are gone, as Motion's `wait`
   [Doc: motion.dev, AnimatePresence]. React's `<Presence mode onExitComplete>` is thin over it. Motion's `popLayout` is
@@ -642,8 +709,11 @@ drop zones and no move between lists: the docs say so.
   a driver on a scroll timeline or paused and sought, a state as a play from the current values. `playMotion` and
   `animateStyle` already both end in `element.animate` [Doc: `providers/waapi.ts`, `animate.ts`].
   **One animation per timing group** (added 2026-11-30; the step spec, §3.4 and §7.2, cases O8 and X4): the
-  properties of a play that share a timing are one WAAPI animation, so `rise` is two, its opacity and its
-  `translate`.
+  properties of a play that share a timing are one WAAPI animation, so `rise` is two, its opacity and its `translate`.
+  Amended 2026-12-02 (the step 4/8 spec, §3.1; ruling 14): a play of more than one iteration whose first pass does not
+  start from its keyframes as written is two animations per group, made in one task on one clock: the first pass, from
+  the values read, then the other passes, from the keyframes as written (§3.5). One handle drives the pair as one
+  animation.
 - **Providers.** `MotionRequest.keyframes` becomes `StyleKeyframe[]`. The `css` provider (experimental, two frames,
   five fields [Doc: review 9]) cannot carry the open keyframe. **Decided on 2026-11-29, recorded 2026-11-30** (§8,
   question 3; the step spec, §11): WAAPI plays motions; anime.js stays only for the SVG morph and the easings it
@@ -662,7 +732,11 @@ drop zones and no move between lists: the docs say so.
   values per verb, the defaults per verb). It then becomes version 2 and publishes what is still a fact: the tokens, the
   shorthands, `SPATIAL_PROPERTIES`, the built-in triggers with their contract, options and default reduced form, the
   reduced forms, the presets, the entries and their exports. Validation in development is structural: known keys of a
-  spec, at least one keyframe, a timing of a known form, a trigger that exists.
+  spec, at least one keyframe, a timing of a known form, a trigger that exists. Amended 2026-12-02 (the step 4/8 spec,
+  rulings 8, 16 and 27): the validation is the same in every build, and development adds the reports (§3.1). The
+  manifest gains two fields before version 2: `verbless`, the keys and the reduced values of a spec without a verb,
+  which its validator reads and which version 2 keeps when the lists per verb go; and `axisProperties`, the four custom
+  properties the split registers, as information.
 - **Weight** (replaced 2026-11-30; the maintainer's decision of 2026-11-29; the step spec, §6.6). The weight is
   measured and reported, never a limit: no ceiling, and nothing is designed, moved or dropped for a figure. Every
   entry is measured into the committed `size-report.json`; a change of weight is explained, and the step's report
@@ -670,7 +744,12 @@ drop zones and no move between lists: the docs say so.
   (`docs/superpowers/reports/2026-11-29-motion-weight-comparison.md`). An entry is lazy only where that serves the
   user: `states` (`hover`, `press`), `drivers` (`scroll`) and `attributes` (the HTML reading) load on use. The
   registry, the player and the presence trigger are the `engine` entry, lazy while the old model exists and loaded
-  with the main entry from the end of step 5/8.
+  with the main entry from the end of step 5/8. Amended 2026-12-02 (the step 4/8 spec, rulings 23 and 26; the maintainer
+  agreed to both on 2026-12-02): the split per axis is a fourth lazy entry, `axis-split`, moved out of the engine on a
+  measure (about 3.9 kB gzipped, which serves only while two claims are on the two axes of one property). It is a move
+  made for a figure, which the rule above leaves to him; what a user can then see is the covering of step 3/8 for the
+  time of a load, and a page that must not see it imports the entry. The presets register without the validator, their
+  validity being a test, so that the presets entry does not carry it; no behaviour changes.
 
 ### 3.10 The guards that stay
 
@@ -774,8 +853,8 @@ interface Attachment {
 
 // @udixio/motion/animate
 animateStyle(element, keyframes | MotionSource, options?): MotionHandle;   // signature kept, widened
-// AnimateStyleOptions gains: atEnd ('keep' by default), events (false by default). carry, delay, iterations,
-// timing and reduced keep their names and their defaults.
+// AnimateStyleOptions gains: atEnd ('keep' by default), events (false by default) and, since 2026-12-02, atOnce
+// (false by default). carry, delay, iterations and reduced keep their names and their defaults; timing keeps its name.
 ```
 
 - An inline spec is known by its content, not its identity: `update` with a spec of equal content attaches nothing
@@ -788,6 +867,17 @@ animateStyle(element, keyframes | MotionSource, options?): MotionHandle;   // si
   - An element may carry several attachments, one per caller; a trigger name is held once per element, by its first
     holder.
   - `binding(trigger)` is undefined until that trigger is bound; there is no pending binding.
+- Amended 2026-12-02 (the step 4/8 spec, §1.3, deviations 2, 3 and 4, and §5.1; ruling 21):
+  - `animateStyle` gains `atOnce`: the play is its end frame, now, with no motion. A kept frame is a held animation
+    (§3.5), which hides an inline write, so a component sets a state at once, or gives a property back with a `null`,
+    through `animateStyle` (§7.1).
+  - Its default timing is the event default of §3.1.3, per property, and no longer `spring.default.spatial` for every
+    property: §3.1.3 is one rule, and every call of the core gives a timing.
+  - `carry` is where a manual play starts, and the registry obeys it: `true` is from the values shown, `false` from the
+    first keyframe as written, over a value that is shown too (a jump made on purpose, in the task of the call). With
+    kept frames held, a property a component has animated once shows something for good, and `false` would mean nothing
+    from the second play on. A play of a trigger, which nobody told where to start, keeps the rule of §3.5.
+  - `press` is exported by the main entry of `@udixio/motion` only (§3.3).
 - `MotionRegistry` stays for autocompletion, with `true` as its values: a motion has no kind to type.
 - **What stays as it is**: `connectMotion` (the HTML scanner, with the attributes of §5.5), `inspect` and `revert`,
   `defineValue` and `value`, `defineSequence` and `sequence`, `defineGesture` and `gesture`, `defineShared`,
@@ -1062,20 +1152,29 @@ not coded is shown or named**: no hover, focus or press card, no per-property ti
 
 ### 7.1 `packages/core/src/lib/dom` and `animateStyle`
 
-- Nineteen files call `animateStyle` [Doc: grep]: `circular-progress`, `date-picker`, `fab-menu`, `fab`,
-  `linear-indeterminate`, `menu-motion`, `navigation-rail-item`, `navigation-rail`, `progress-loop`, `search`,
+- Eighteen files call `animateStyle` [Doc: grep, 2026-12-01; amended 2026-12-02, the step 4/8 spec, §1.3, deviation 1:
+  this spec counted nineteen, and `progress-loop` names it in a comment only]: `circular-progress`, `date-picker`,
+  `fab-menu`, `fab`, `linear-indeterminate`, `menu-motion`, `navigation-rail-item`, `navigation-rail`, `search`,
   `side-sheet`, `slider`, `snackbar`, `split-button`, `state-layer`, `switch`, `tabs`, `text-field`, `tooltip`.
 - **They compile and behave unchanged**, because every default of `animateStyle` is today's: it keeps its last frame
   (`atEnd: 'keep'`, §3.5), it multiplies its duration by the scale (§3.1.2, now the rule of every path), it
-  dispatches no event (§3.6), and two calls on one channel still resolve as "the last started wins" (level 8).
+  dispatches no event (§3.6), and two calls on one channel still resolve as "the last started wins" (level 8). Amended
+  2026-12-02 (the step 4/8 spec, §1.3, deviations 2 and 3, and §6): this is not true of a kept frame that is held. Every
+  caller but the two loops writes, inline, a property it also animates, to set a state at once or to give a property
+  back to the stylesheet, and a held frame hides such a write. The callers are migrated: a controller sets, clears and
+  gives back what it animates through `animateStyle`, never through `element.style`, with `atOnce` and a `null` (§4).
+  The default timing is the model's (§3.1.3), which changes no call of the core, since each gives a timing.
 - **One difference, to check when `animateStyle` moves to the registry at step 4/8** [Test]: a kept frame is held by an
   animation, not written inline (§3.5). A caller that later writes the same property inline, or reads
-  `element.style`, no longer sees what it saw; the nineteen callers are read for it first.
+  `element.style`, no longer sees what it saw; the eighteen callers are read for it first (the outcome is the amendment
+  above).
 - What is new under them, with no effect on a call of today: a call may pass a motion, `atEnd: 'release'` or
   `events: true`; the delay is multiplied by the scale too (§7.8).
 - `reserveMotion(element, 'presence', 'Snackbar')` becomes a reservation by channel; every caller of `reserveMotion`
   in core and in the three adapters is updated in the step that changes it.
-- `press` moves to motion (step 5/8); `state-layer.ts` imports it from there.
+- `press` moves to motion at step 4/8 (amended 2026-12-02; the step 4/8 spec, §1.3, deviation 4: this spec said step
+  5/8, but it is one definition owned twice, and nothing waits for the other triggers); `state-layer.ts` imports it from
+  there.
 - **Acceptance of step 5/8** (the plan): the snackbar's entry and exit are rebuilt on a motion and the `presence`
   trigger in place of its two direct `animateStyle` calls and its hand-written reduced branch [Doc: `snackbar.ts`],
   with `{ opacity, scale }` and `timingBy` for its two springs, behaviour and tests unchanged. Its
@@ -1299,7 +1398,7 @@ What is left for him (questions 1 to 3 were answered at step 3/8; recorded 2026-
 ## 9. Decisions of this spec, in one list
 
 - A motion is what moves; it has no verb. One keyframe type (`StyleKeyframe`), one read path, shared with
-  `animateStyle`, which stays and keeps every default it has.
+  `animateStyle`, which stays and keeps every default it has but its default timing (§9.2).
 - Three contracts (event, state, driver), public and implementable (`defineTrigger`); one player inside. The loop is
   the time driver, the one driver that reads a timing.
 - Triggers: `presence` (`enter`, and `exit` written apart; "backwards" defined), `change`, `inView`, `hover`, `focus`,
@@ -1349,6 +1448,36 @@ Recorded on 2026-11-30. The reasons are in the step spec, at the section named.
 
 Deviations 4 and 5 of the step spec's §1.2 change nothing here: §3.1.2 already drops the upper bound of the scale, and
 §3.5 already says that a kept frame survives a `release`.
+
+### 9.2 Changed by step 4/8
+
+Recorded on 2026-12-02. The reasons are in the step 4/8 spec, at the section or the ruling (of its §12) named.
+
+| Decision                           | Change                                                                                                           | Here                   | The step 4/8 spec                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------- |
+| The callers of `animateStyle`      | Eighteen, not nineteen; they are migrated, since a held kept frame hides an inline write.                        | §3.1, §3.5, §3.6, §7.1 | §1.3, deviations 1 and 2; §6              |
+| `AnimateStyleOptions`              | Gains `atOnce`; the default timing is the model's; `carry` is obeyed over a value that is shown.                 | §4, §7.1, §9           | §1.3, deviations 2 and 3; §5.1; ruling 21 |
+| `press`                            | Moves at step 4/8, not 5/8; `@udixio/core` no longer exports it.                                                 | §3.3, §4, §7.1         | §1.3, deviation 4; §3.6                   |
+| A backwards exit                   | Takes no `delay` of its entry.                                                                                   | §3.3                   | §1.3, deviation 8; ruling 13              |
+| `iterations`, `offset`, `timingBy` | A whole number; offsets that never go down; two keys never name the same channels.                               | §3.1                   | §3.1; rulings 13 and 14                   |
+| A free spring                      | Bounded (settle time, damping, stiffness); anything else is refused.                                             | §3.1                   | §3.2; ruling 12                           |
+| An invalid motion                  | A definition throws, in every build; a motion given to be played never does.                                     | §3.1, §3.9             | Rulings 8 and 16                          |
+| The end frame                      | The keyframe the play ends on, as written; `keep`, the reduced `end` and the report read it.                     | §3.1.4, §3.5           | §3.1; ruling 13                           |
+| The start of a play                | The values read are the first pass's only; such a play is a pair of animations per group.                        | §3.5, §3.9             | §3.1; ruling 14                           |
+| The split per axis                 | Built; kept frames alone never split; an entry loaded on demand, never waited for.                               | §3.5, §3.9             | §4.1; rulings 17, 19 and 23               |
+| What removes a kept frame          | An `auto` size too; nothing detaches what `animateStyle` kept.                                                   | §3.5                   | §5.2                                      |
+| The "two sources" report           | A manual play and a claim of a trigger, in both orders, until step 5/8.                                          | §3.5                   | Ruling 21                                 |
+| The handle                         | Gains `end`; `reverse()` is played by the registry and ends on the first keyframe.                               | §3.6                   | Rulings 14 and 22                         |
+| A step of a sequence               | Does not repeat.                                                                                                 | §3.6                   | Ruling 19                                 |
+| The reserved trigger prefixes      | Gain `axis-`.                                                                                                    | §3.2                   | Ruling 27                                 |
+| The manifest                       | Gains `verbless` and `axisProperties`; validation is the same in every build.                                    | §3.9                   | Rulings 8 and 27                          |
+| Weight                             | `axis-split` is lazy on a measure, and the presets register pre-validated, both with the maintainer's agreement. | §3.9                   | Rulings 23 and 26                         |
+
+Deviations 5 and 7 of the step 4/8 spec's §1.3 change nothing here: §3.5 already says that nothing of the new model is
+written in the `style` attribute, and case C1 is the step spec's. Deviation 6 (the split as part of the engine) was
+replaced by ruling 23, recorded above. Rulings 15, 18, 20 and 24 settle mechanisms this spec does not record (a shape
+with no dash, the ticker of the bridge, the measure of an `auto` size, a first-paint value under a controller), and
+ruling 25 changes no rule: it confirms that a kept frame survives a `release` (§3.5).
 
 ## 10. What revision 2 changed (review 10), then review 11
 
