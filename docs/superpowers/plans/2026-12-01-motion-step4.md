@@ -1819,7 +1819,10 @@ write stays; the controller keeps its own checks of `motionPolicy.reduced` and `
       **`'auto'` for a size** becomes "at rest on `auto`": `writersOf(el, p)` is empty, `el.style.p` is `''` or
       `'auto'`, and `getComputedStyle(el)[p]` equals `autoSizeOf(el, p)`. **`getAnimations()` of length 0** stays as it
       is in a state that keeps nothing; in a state that keeps a frame it becomes `motionsOf(el)` of length 0 and
-      `keptFramesOf(el)` writing exactly the properties that state keeps. The spec's own helpers that count, find or
+      `keptFramesOf(el)` writing exactly the properties that state keeps.
+      A count of running animations (`getAnimations()` above 0, during a play) becomes the properties its motions write
+      (`motionsOf`, `writersOf`) and their one timing (`getComputedTiming`): the count is mechanism (spec §6.3, its last
+      row; rulings 17, 24). The spec's own helpers that count, find or
       await `getAnimations()` (`finishMotions`, `animationOf`, `freezeAt`) read `motionsOf(el)`: a kept frame never
       leaves the list. No assertion is dropped or loosened; an assertion on a property of R-f, or on a write the row
       keeps inline, is not touched. **An assertion that the table of spec §6.3 does not carry over stops the task, with
