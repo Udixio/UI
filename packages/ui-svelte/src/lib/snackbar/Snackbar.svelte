@@ -1,6 +1,6 @@
 <script lang="ts">
   import { iClose } from '@udixio/icons-rounded-400/close';
-  import { mergeClassNames, snackbarStyle, type SnackbarInterface } from '@udixio/core';
+  import { mergeClassNames, resolveSnackbarCloseLabel, snackbarStyle, type SnackbarInterface } from '@udixio/core';
   import { createSnackbarAutoDismissController, createSnackbarTransitionController, type SnackbarTransitionController } from '@udixio/core/dom';
   import { untrack } from 'svelte';
   import IconButton from '../icon-button/IconButton.svelte';
@@ -15,6 +15,7 @@
     onOpenChange,
     duration,
     closeIcon = iClose,
+    closeLabel,
     motion,
     class: hostClass = '',
     style: hostStyle,
@@ -39,6 +40,7 @@
     defaultOpen,
     duration,
     closeIcon,
+    closeLabel,
     motion,
     isOpen,
     className: mergeClassNames<SnackbarInterface>('snackbar', classes, hostClass),
@@ -74,6 +76,6 @@
 >
   <div class={styles.current['container']}>
     <p class={styles.current['supportingText']}>{message}</p>
-    <IconButton label="Close the snackbar" icon={closeIcon} stateColor="inverse-on-surface" class={styles.current['icon']} onclick={() => openState.set(false)} />
+    <IconButton label={resolveSnackbarCloseLabel({ closeLabel })} icon={closeIcon} stateColor="inverse-on-surface" class={styles.current['icon']} onclick={() => openState.set(false)} />
   </div>
 </div>

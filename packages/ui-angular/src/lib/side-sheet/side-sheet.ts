@@ -17,6 +17,7 @@ import {
   type OnInit,
 } from '@angular/core';
 import {
+  resolveSideSheetCloseLabel,
   sideSheetStyle,
   type ClassNameComponent,
   type ElementClasses,
@@ -113,7 +114,7 @@ let nextSideSheetId = 0;
             }
             <udx-icon-button
               size="small"
-              [label]="closeLabel()"
+              [label]="resolvedCloseLabel()"
               [icon]="closeIcon()"
               [class]="styles()['closeButton']"
               (click)="close()"
@@ -138,8 +139,9 @@ export class SideSheet implements OnInit, OnDestroy {
     transform: optionalBooleanAttribute,
   });
   readonly defaultOpen = input(true, { transform: booleanAttribute });
-  readonly closeIcon =
-    input<NonNullable<SideSheetProps['closeIcon']>>(iClose);
+  readonly closeIcon = input<NonNullable<SideSheetProps['closeIcon']>>(iClose);
+  /** Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a title. */
+  readonly closeLabel = input<SideSheetProps['closeLabel']>();
   readonly divider = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
@@ -153,9 +155,8 @@ export class SideSheet implements OnInit, OnDestroy {
   /** Portal target for `variant="modal"`. Defaults to `document.body`. */
   readonly container = input<Element | null | undefined>(undefined);
   /** The motion of the open/close width, shared by every framework; the backdrop fades on its own effects spring. */
-  readonly motion: InputSignal<SideSheetProps['motion']> = input<
-    SideSheetProps['motion']
-  >();
+  readonly motion: InputSignal<SideSheetProps['motion']> =
+    input<SideSheetProps['motion']>();
 
   /** Emits an accepted open-state request and supports `[(open)]`. */
   readonly openChange = output<boolean>();
@@ -173,8 +174,11 @@ export class SideSheet implements OnInit, OnDestroy {
   protected readonly showDivider = computed(() =>
     this.isModal() ? false : (this.divider() ?? true),
   );
-  protected readonly closeLabel = computed(() =>
-    this.title() ? `Close ${this.title()}` : 'Close',
+  protected readonly resolvedCloseLabel = computed(() =>
+    resolveSideSheetCloseLabel({
+      closeLabel: this.closeLabel(),
+      title: this.title(),
+    }),
   );
   protected readonly styles = createStyle(sideSheetStyle, () => ({
     variant: this.variant(),
@@ -183,6 +187,7 @@ export class SideSheet implements OnInit, OnDestroy {
     open: this.open(),
     defaultOpen: this.defaultOpen(),
     closeIcon: this.closeIcon(),
+    closeLabel: this.closeLabel(),
     divider: this.divider(),
     motion: this.motion(),
     isOpen: this.isOpen(),

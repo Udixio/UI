@@ -4,6 +4,7 @@ import {
   ElementRef,
   afterRenderEffect,
   booleanAttribute,
+  computed,
   input,
   type InputSignal,
   output,
@@ -12,6 +13,7 @@ import {
   type OnInit,
 } from '@angular/core';
 import {
+  resolveSnackbarCloseLabel,
   snackbarStyle,
   type ClassNameComponent,
   type ElementClasses,
@@ -72,7 +74,7 @@ const optionalBooleanAttribute = (value: unknown): boolean | undefined =>
       <div [class]="styles()['container']">
         <p [class]="styles()['supportingText']">{{ message() }}</p>
         <udx-icon-button
-          label="Close the snackbar"
+          [label]="resolvedCloseLabel()"
           stateColor="inverse-on-surface"
           [icon]="closeIcon()"
           [class]="styles()['icon']"
@@ -90,10 +92,11 @@ export class Snackbar implements OnInit {
   readonly defaultOpen = input(true, { transform: booleanAttribute });
   readonly duration = input<SnackbarProps['duration']>();
   readonly closeIcon = input<NonNullable<SnackbarProps['closeIcon']>>(iClose);
+  /** Accessible name (and tooltip) of the built-in close button. Defaults to `Close the snackbar`. */
+  readonly closeLabel = input<SnackbarProps['closeLabel']>();
   /** The motion of the open/close scale, shared by every framework. */
-  readonly motion: InputSignal<SnackbarProps['motion']> = input<
-    SnackbarProps['motion']
-  >();
+  readonly motion: InputSignal<SnackbarProps['motion']> =
+    input<SnackbarProps['motion']>();
   /** Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes. */
   readonly hostClass = input<string>('', { alias: 'class' });
 
@@ -114,12 +117,16 @@ export class Snackbar implements OnInit {
   });
 
   protected readonly isOpen = this.openState.value;
+  protected readonly resolvedCloseLabel = computed(() =>
+    resolveSnackbarCloseLabel({ closeLabel: this.closeLabel() }),
+  );
   protected readonly styles = createStyle(snackbarStyle, () => ({
     message: this.message(),
     open: this.open(),
     defaultOpen: this.defaultOpen(),
     duration: this.duration(),
     closeIcon: this.closeIcon(),
+    closeLabel: this.closeLabel(),
     motion: this.motion(),
     isOpen: this.isOpen(),
     className: mergeClassNames<SnackbarInterface>(

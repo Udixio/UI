@@ -8,7 +8,7 @@ const switchConfig: ClassNameComponent<SwitchInterface> = ({
 }) => ({
   switch: cx(
     'group/switch relative inline-flex h-[32px] w-[52px] shrink-0 items-center rounded-full border-2',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary',
     disabled
       ? // `pointer-events-none` (not just the `disabled`/`aria-disabled` JS
         // gating in switch.behavior.ts) is required to suppress the state

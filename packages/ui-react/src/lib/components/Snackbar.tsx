@@ -4,6 +4,7 @@ import {
   type ReactProps,
   type SnackbarInterface,
   snackbarStyle,
+  resolveSnackbarCloseLabel,
 } from '@udixio/core';
 import {
   createSnackbarAutoDismissController,
@@ -46,6 +47,7 @@ export const Snackbar = ({
   className,
   duration,
   closeIcon = iClose,
+  closeLabel,
   open: openProp,
   defaultOpen = true,
   onOpenChange,
@@ -64,6 +66,7 @@ export const Snackbar = ({
   const styles = useSnackbarStyle({
     className,
     closeIcon,
+    closeLabel,
     duration,
     open: openProp,
     defaultOpen,
@@ -74,7 +77,9 @@ export const Snackbar = ({
 
   // The resting height is captured once: it only shapes the server and first-paint markup. After that the controller
   // owns the height, so a React re-render never rewrites it under an animation.
-  const [initialHeight] = useState<0 | undefined>(() => (isOpen ? undefined : 0));
+  const [initialHeight] = useState<0 | undefined>(() =>
+    isOpen ? undefined : 0,
+  );
 
   const panelRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<SnackbarTransitionController | null>(null);
@@ -125,7 +130,7 @@ export const Snackbar = ({
           className={styles.icon}
           stateColor="inverse-on-surface"
           icon={closeIcon}
-          label="Close the snackbar"
+          label={resolveSnackbarCloseLabel({ closeLabel })}
         />
       </div>
     </div>

@@ -22,6 +22,11 @@ export interface SideSheetProps {
   /** Icon for the built-in close button. */
   closeIcon?: Icon;
   /**
+   * Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a
+   * title: pass it whenever the page is not in English.
+   */
+  closeLabel?: string;
+  /**
    * Show the trailing divider. Defaults to `true` for the standard variant.
    * Ignored for `variant="modal"`, which never renders a divider.
    */

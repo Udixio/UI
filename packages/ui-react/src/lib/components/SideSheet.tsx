@@ -6,6 +6,7 @@ import {
   type ReactProps,
   type SideSheetInterface,
   sideSheetStyle,
+  resolveSideSheetCloseLabel,
 } from '@udixio/core';
 import {
   createSideSheetController,
@@ -70,6 +71,7 @@ export const SideSheet = ({
   divider,
   onOpenChange,
   closeIcon = iClose,
+  closeLabel,
   motion,
   container,
   ...rest
@@ -101,6 +103,7 @@ export const SideSheet = ({
     open: openProp,
     defaultOpen,
     closeIcon,
+    closeLabel,
     divider,
     motion,
     isOpen,
@@ -184,7 +187,7 @@ export const SideSheet = ({
             )}
             <IconButton
               size={'small'}
-              label={title ? `Close ${title}` : 'Close'}
+              label={resolveSideSheetCloseLabel({ closeLabel, title })}
               icon={closeIcon}
               onClick={() => setOpen(false)}
               className={styles.closeButton}
@@ -212,5 +215,6 @@ export const SideSheet = ({
  * A modal sheet is in a portal: it has no box to give, so `<Motion as={SideSheet} variant="modal">` binds nothing. A standard
  * sheet's panel is its box (it holds its own presence and layout; another kind binds there).
  */
-const boxOfSideSheet = (props: Record<string, unknown>): 'none' | undefined => (props['variant'] === 'modal' ? 'none' : undefined);
+const boxOfSideSheet = (props: Record<string, unknown>): 'none' | undefined =>
+  props['variant'] === 'modal' ? 'none' : undefined;
 SideSheet[MOTION_BOX] = boxOfSideSheet;

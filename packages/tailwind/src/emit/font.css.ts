@@ -1,4 +1,5 @@
 import type { FontRole, FontSize, FontStyle } from '@udixio/theme';
+import { fontFamilyValue } from './font-family';
 
 export interface FontCssArgs {
   fontStyles: Record<FontRole, Record<FontSize, FontStyle>>;
@@ -21,9 +22,7 @@ export function fontCss({
   fontFamily,
 }: FontCssArgs): string {
   const family = (key: string) =>
-    (fontFamily[key as keyof typeof fontFamily] ?? [])
-      .map((f) => (f.trim().startsWith('var(') ? f : `"${f}"`))
-      .join(', ');
+    fontFamilyValue(fontFamily[key as keyof typeof fontFamily] ?? []);
 
   const blocks: string[] = [];
   for (const [role, sizes] of Object.entries(fontStyles)) {
@@ -34,7 +33,10 @@ export function fontCss({
         `font-size: ${style.fontSize}rem;`,
         `font-weight: ${style.fontWeight};`,
         `line-height: ${style.lineHeight}rem;`,
-        style.letterSpacing ? `letter-spacing: ${style.letterSpacing}rem;` : '',
+        // A tracking of 0 is a value (it resets the tracking it would inherit), so only a missing one is skipped.
+        style.letterSpacing !== undefined
+          ? `letter-spacing: ${style.letterSpacing}rem;`
+          : '',
         `font-family: ${family(style.fontFamily as string)};`,
       ].filter(Boolean);
 

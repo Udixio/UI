@@ -16,7 +16,7 @@ const fabConfig: ClassNameComponent<FabInterface> = ({
     // motion.css variables when the stylesheet is loaded), so the pill grows
     // as one shape.
     'transition-[padding,column-gap] duration-[var(--udx-motion-spring-default-spatial-duration,500ms)] ease-[var(--udx-motion-spring-default-spatial-easing,cubic-bezier(0.38,1.21,0.22,1))] motion-reduce:transition-none [html[data-motion-policy=reduce]_&]:transition-none',
-    'shadow-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current',
+    'shadow-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary',
     disabled ? 'cursor-default shadow-none' : 'cursor-pointer hover:shadow-4',
     // Sizes follow the current Material 3 scale (Compose's `Fab*Tokens` and
     // `ExtendedFab*Tokens`): 56 / 80 / 96 containers, 24 / 28 / 36 icons,

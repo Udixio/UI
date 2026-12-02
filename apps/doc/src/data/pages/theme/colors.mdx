@@ -26,7 +26,7 @@ Tokens are exposed as CSS variables and Tailwind utility classes:
 
 ### Surfaces
 
-Surfaces form the layers of the interface. They range from darkest (`surfaceContainerLowest`) to lightest (`surfaceContainerHighest`) in light mode, and inversely in dark mode.
+Surfaces form the layers of the interface, from `surfaceContainerLowest` to `surfaceContainerHighest`. In light mode `surfaceContainerLowest` is white (tone 100), just above `surface`, and each layer is darker. In dark mode it is black (tone 0), just below `surface`, and each layer is lighter, as in Material 3's current color spec. So in dark mode `surfaceContainerLowest` recedes rather than rises: draw a raised card or frame on `surfaceContainer` or higher.
 
 | Token                     | Tailwind class                 | Usage                                |
 | ------------------------- | ------------------------------ | ------------------------------------ |
