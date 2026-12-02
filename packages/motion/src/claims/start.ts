@@ -1,9 +1,17 @@
 import { composeHandles, endOf } from '../compose.js';
 import type { MotionHandle } from '../contract.js';
 import type { Channel } from '../keyframes.js';
-import { playPlan } from '../player.js';
+import {
+  playPlan,
+  playedAnimations,
+  reversePlay,
+  seekAnimations,
+  type PlayedAnimations,
+} from '../player.js';
 import type { TimingPlan } from '../timing-plan.js';
 import { compareClaims } from './order.js';
+import { unlistOn } from './reports.js';
+import { swapStarts, timingOfHandle } from './split-twin.js';
 import {
   type ClaimRecord,
   type Visible,
@@ -23,6 +31,7 @@ import {
   tweenUse,
   persistTransition,
   runningOf,
+  runningPlay,
   type CarriedTransition,
 } from './animations.js';
 import {
@@ -103,8 +112,9 @@ export function startOn(
 
 /**
  * The handle of a claim: its span is the timing of its transitions. Its commands reach the transitions that run now, and no other: a
- * transition that has reached its hold, or was stopped, is not restarted. `reverse` does nothing. `cancel` releases the claim with
- * every channel at once, so that it leaves nothing.
+ * transition that has reached its hold, or was stopped, is not restarted. `reverse` plays an event backwards (`reverseOn`), and does
+ * nothing to a state. `cancel` releases the claim with every channel at
+ * once, so that it leaves nothing.
  */
 export function handleOf(
   state: RegistryState,
@@ -131,13 +141,99 @@ export function handleOf(
     },
     play: () => working(state, () => runningOf(state, claim).play()),
     pause: () => working(state, () => runningOf(state, claim).pause()),
-    reverse: () => undefined,
-    seek: (timeMs) =>
-      working(state, () => runningOf(state, claim).seek(timeMs)),
+    reverse: () => working(state, () => reverseOn(state, claim)),
+    seek: (timeMs) => working(state, () => seekOn(state, claim, timeMs)),
     cancel: () => {
       working(state, () => releaseOn(state, claim, 'cancel'));
     },
   };
+}
+
+/**
+ * Plays an event backwards from where it is, on every transition the claim shows, on one clock: the largest current time of their
+ * animations, so that a time means the same frame before and after. Each transition is given a handle on its animations as they are now
+ * (`replayOn`). Nothing happens
+ * to a state, to a kept frame, or to an event that has ended, since none of them has a transition that runs (ruling 22).
+ * @param state - The registry of the element.
+ * @param claim - The claim.
+ */
+export function reverseOn(state: RegistryState, claim: ClaimRecord): void {
+  if (claim.atEnd === undefined || claim.released || claim.pending === 0)
+    return;
+  const shown = [...state.visible].flatMap(([property, visible]) =>
+    visible.owner === claim && visible.transition !== undefined
+      ? [{ property, visible, played: visible.transition }]
+      : [],
+  );
+  if (shown.length === 0) return;
+  const time = Math.max(
+    0,
+    ...shown.flatMap(({ played }) =>
+      played.animations.map((animation) => Number(animation.currentTime)),
+    ),
+  );
+  for (const { property, visible, played } of shown) {
+    reversePlay(played, time);
+    replayOn(state, claim, property, visible, played);
+  }
+  claim.backwards = !claim.backwards;
+}
+
+/**
+ * Seeks the transitions of a claim that run now. A state's go through their handles, as before. An event's are sought animation by
+ * animation: the handle of a composition clamps each child to its own end, and a backward animation must not be clamped (ruling 22).
+ * @param state - The registry of the element.
+ * @param claim - The claim.
+ * @param timeMs - The time, delay included.
+ */
+function seekOn(
+  state: RegistryState,
+  claim: ClaimRecord,
+  timeMs: number,
+): void {
+  if (claim.atEnd === undefined) {
+    runningOf(state, claim).seek(timeMs);
+    return;
+  }
+  for (const visible of state.visible.values())
+    if (
+      visible.owner === claim &&
+      visible.start &&
+      visible.transition !== undefined &&
+      runningPlay(visible.transition)
+    )
+      seekAnimations(visible.transition.animations, timeMs);
+}
+
+/**
+ * Gives a transition that a reversal turns a visible of its own, on the same animations: their handle is made again, as they are now,
+ * and the new visible takes the place of the old one, which is neither cancelled, since its animations are the new one's, nor listed
+ * twice. The end of the old handle may still be queued, when it was counted before the reversal: that visible is no longer the
+ * property's, so the end does nothing. A transition that had ended is counted again; one still counted keeps its count.
+ * @param state - The registry of the element.
+ * @param claim - The claim.
+ * @param property - The property the transition shows.
+ * @param visible - The visible that showed it.
+ * @param played - The transition, reversed.
+ */
+function replayOn(
+  state: RegistryState,
+  claim: ClaimRecord,
+  property: string,
+  visible: Visible,
+  played: PlayedAnimations,
+): void {
+  const next = playedAnimations(
+    played.animations,
+    timingOfHandle(played.handle),
+  );
+  unlistOn(state.element, visible.listed);
+  swapStarts(claim, [played.handle], next.handle);
+  if (!visible.start) claim.pending += 1;
+  state.visible.set(
+    property,
+    transitionVisible(state, claim, property, next, true),
+  );
 }
 
 /**

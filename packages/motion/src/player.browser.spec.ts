@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readAxisBase } from './axis-base.js';
 import { channelsOf, readKeyframes, type MotionFrames } from './keyframes.js';
-import { canAnimate, holdKeyframe, playPlan } from './player.js';
+import { canAnimate, holdKeyframe, playPlan, reversePlay } from './player.js';
 import { planTiming, type TimingPlan } from './timing-plan.js';
 
 /** The timestamp of the next animation frame. */
@@ -466,6 +466,126 @@ describe('playPlan in the browser', () => {
     expect(getComputedStyle(element).opacity).toBe('0.5');
     hold.cancel();
     expect(getComputedStyle(element).opacity).toBe('1');
+  });
+
+  /** Plays frames as one linear group of `duration` ms, from the values shown (`current`) or from their first keyframe. */
+  function playLinear(
+    element: HTMLElement,
+    frames: MotionFrames,
+    duration: number,
+    options: { from?: 'first' | 'current'; repeat?: TimingPlan['repeat'] } = {},
+  ) {
+    const plan: TimingPlan = {
+      groups: [
+        {
+          channels: new Set(channelsOf(frames)),
+          timing: { duration, easing: 'linear' },
+        },
+      ],
+      delay: 0,
+      scale: 1,
+      repeat: options.repeat,
+    };
+    return playPlan(element, frames, channelsOf(frames), plan, {
+      base: readAxisBase(element),
+      from: options.from ?? 'first',
+    });
+  }
+
+  /** The opacity of an element now, as a number. */
+  const opacityOf = (element: Element): number =>
+    parseFloat(getComputedStyle(element).opacity);
+
+  it('a group that had ended goes back on the time it is given', () => {
+    const element = mount();
+    const played = playLinear(
+      element,
+      readKeyframes([{ opacity: 0.2 }, { opacity: 0.8 }]),
+      200,
+    );
+    played.handle.pause();
+    played.handle.seek(200);
+    reversePlay(played, 600);
+
+    expect(opacityOf(element)).toBeCloseTo(0.8, 3);
+    expect(
+      element
+        .getAnimations()
+        .some((animation) => animation.playState === 'finished'),
+    ).toBe(false);
+    played.handle.seek(100);
+    expect(opacityOf(element)).toBeCloseTo(0.5, 3);
+    played.handle.seek(0);
+    expect(opacityOf(element)).toBeCloseTo(0.2, 3);
+  });
+
+  it('a pair goes back through its first pass with no frame of anything else', async () => {
+    const element = mount('opacity: 0.5');
+    const played = playLinear(
+      element,
+      readKeyframes([{ opacity: 1 }, { opacity: 0.4 }]),
+      1000,
+      { from: 'current', repeat: { iterations: 2, alternate: true } },
+    );
+    expect(played.animations).toHaveLength(2);
+    played.handle.pause();
+    played.handle.seek(1500);
+    expect(opacityOf(element)).toBeCloseTo(0.7, 3);
+    played.handle.reverse();
+    expect(opacityOf(element)).toBeCloseTo(0.7, 3);
+    played.handle.seek(1010);
+    expect(opacityOf(element)).toBeCloseTo(0.406, 3);
+    played.handle.seek(990);
+    expect(opacityOf(element)).toBeCloseTo(0.401, 3);
+    played.handle.seek(500);
+    expect(opacityOf(element)).toBeCloseTo(0.45, 3);
+    played.handle.seek(0);
+    played.handle.play();
+    expect(await played.handle.finished).toBe('finished');
+    expect(opacityOf(element)).toBeCloseTo(0.5, 3);
+  });
+
+  it('a paused group that goes backwards from beyond its end resumes on its time', async () => {
+    const element = mount();
+    const played = playLinear(
+      element,
+      readKeyframes([{ opacity: 0.2 }, { opacity: 0.8 }]),
+      200,
+    );
+    played.handle.pause();
+    played.handle.seek(200);
+    reversePlay(played, 600);
+    played.handle.play();
+    await nextFrame();
+    await nextFrame();
+
+    expect(Number(played.animations[0].currentTime)).toBeGreaterThan(500);
+  });
+
+  it('reversed at time 0 a play is over at once, and an infinite one does not throw', async () => {
+    const element = mount();
+    const played = playLinear(
+      element,
+      readKeyframes([{ opacity: 0.2 }, { opacity: 0.8 }]),
+      200,
+    );
+    reversePlay(played, 0);
+    expect(opacityOf(element)).toBeCloseTo(0.2, 3);
+    expect(await played.handle.finished).toBe('finished');
+
+    const looping = mount();
+    const loop = playLinear(
+      looping,
+      readKeyframes([{ opacity: 0.2 }, { opacity: 0.8 }]),
+      200,
+      { repeat: { iterations: Infinity, alternate: false } },
+    );
+    loop.handle.pause();
+    loop.handle.seek(2500);
+    expect(() => reversePlay(loop, 2500)).not.toThrow();
+    loop.handle.seek(0);
+    loop.handle.play();
+    expect(await loop.handle.finished).toBe('finished');
   });
 
   it('throws under the development checks for a list with no keyframe, or a keyframe with no property', () => {

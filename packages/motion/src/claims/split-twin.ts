@@ -85,7 +85,7 @@ function copyClock(from: Animation, to: Animation): void {
  * @param handle - The handle of the play.
  * @returns The timing.
  */
-function timingOfHandle(handle: MotionHandle): {
+export function timingOfHandle(handle: MotionHandle): {
   readonly delay: number;
   readonly duration: number;
   readonly iterations: number;

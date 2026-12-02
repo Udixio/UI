@@ -126,6 +126,8 @@ export interface ClaimRecord extends ClaimEntry {
   readonly shown: Set<string>;
   /** How an event ends; none for a state and for a kept frame. */
   readonly atEnd?: AtEnd;
+  /** Whether an event plays backwards now, set by `reverse`: its end frame is then its first keyframe (`lastFrameOf`). */
+  backwards?: boolean;
   /** Whether it animates by itself, below what the registry shows: a driver, or a legacy claim. No claim above stops it. */
   runs?: boolean;
   /** A driver's animations, which the registry creates and stops. */

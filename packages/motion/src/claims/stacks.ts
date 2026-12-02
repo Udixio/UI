@@ -4,6 +4,7 @@ import { axisChannelOf } from '../channel-split.js';
 import {
   channelsOf,
   endFrameOf,
+  startFrameOf,
   type Channel,
   type StyleKeyframe,
 } from '../keyframes.js';
@@ -43,9 +44,11 @@ export function topOn(
 
 /**
  * The end frame of a claim: the keyframe its play ends on, as written (`endFrameOf`): the first keyframe when it alternates back to
- * its start, else the last. A frame that writes nothing ends a play of one keyframe that alternates back.
+ * its start, else the last. A frame that writes nothing ends a play of one keyframe that alternates back. An event that `reverse` plays
+ * backwards ends on its first keyframe (`startFrameOf`), where it is heading.
  */
 export function lastFrameOf(claim: ClaimRecord): StyleKeyframe {
+  if (claim.backwards === true) return startFrameOf(claim.frames);
   return endFrameOf(claim.frames, claim.plan.repeat ?? NO_REPEAT);
 }
 
