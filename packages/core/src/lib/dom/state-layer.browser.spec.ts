@@ -315,4 +315,18 @@ describe('state layer controller in the browser', () => {
       document.body.firstElementChild,
     );
   });
+
+  it('a second destroy keeps the kept radius of the controller that replaced it on the element', () => {
+    const { trigger, layer } = mount();
+    const first = createStateLayerController({ trigger, layer });
+    first.destroy();
+    controller = createStateLayerController({ trigger, layer });
+    controller.updateShape(shape);
+    expect(keptFramesOf(trigger)).toHaveLength(1);
+
+    first.destroy();
+
+    expect(keptFramesOf(trigger)).toHaveLength(1);
+    expect(getComputedStyle(trigger).borderRadius).toBe('40px');
+  });
 });
