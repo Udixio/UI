@@ -1,10 +1,16 @@
 import { resolveWaapiTiming } from '@udixio/motion';
+import { animateStyle } from '@udixio/motion/animate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createMenuTransitionController,
   measureMenuBox,
   type MenuTransitionController,
 } from './menu-motion.js';
+import {
+  keptFramesOf,
+  motionsOf,
+  writersOf,
+} from './testing/animated-style.js';
 
 /** A 40 px trigger at (100, 200) and a 180 x 120 menu placed at (300, 160), on the trigger's right. */
 function mount() {
@@ -27,23 +33,21 @@ const scaleOf = (element: Element) => {
   const transform = getComputedStyle(element).transform;
   return transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).a;
 };
-/** The animation of the menu that animates the given property. */
+/** The motion of the menu that animates the given property: a kept frame is not a motion. */
 const animationOf = (element: Element, property: 'opacity' | 'transform') =>
-  element
-    .getAnimations()
-    .find(
-      (animation) =>
-        (animation.effect as KeyframeEffect).getKeyframes()[0]?.[property] !==
-        undefined,
-    )!;
+  motionsOf(element).find(
+    (animation: Animation) =>
+      (animation.effect as KeyframeEffect).getKeyframes()[0]?.[property] !==
+      undefined,
+  )!;
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
 const tokenDuration = (
   element: HTMLElement,
   timing: Parameters<typeof resolveWaapiTiming>[1],
 ) => resolveWaapiTiming(element, timing, 'expressive')!.duration;
-/** Freezes every animation of an element at the given fraction of its duration. */
+/** Freezes every motion of an element at the given fraction of its duration: a kept frame is not a motion. */
 function freezeAt(element: Element, fraction: number) {
-  for (const animation of element.getAnimations()) {
+  for (const animation of motionsOf(element)) {
     animation.pause();
     animation.currentTime =
       Number(animation.effect!.getComputedTiming().duration) * fraction;
@@ -52,7 +56,7 @@ function freezeAt(element: Element, fraction: number) {
 /** Resolves once the element's animations have finished, then lets the controller write its rest state. */
 async function settle(element: Element) {
   await Promise.allSettled(
-    element.getAnimations().map((animation) => animation.finished),
+    motionsOf(element).map((animation: Animation) => animation.finished),
   );
   await new Promise((resolve) => setTimeout(resolve));
 }
@@ -74,13 +78,17 @@ describe('createMenuTransitionController in the browser', () => {
     const { menu, trigger } = mount();
     controller = createMenuTransitionController({ menu, anchor: trigger });
 
-    expect(menu.getAnimations()).toHaveLength(0);
+    expect(motionsOf(menu)).toHaveLength(0);
+    expect(keptFramesOf(menu)).toHaveLength(2);
+    expect(writersOf(menu, 'opacity')).toHaveLength(1);
+    expect(writersOf(menu, 'transform')).toHaveLength(1);
     expect(opacityOf(menu)).toBe(0);
     expect(scaleOf(menu)).toBeCloseTo(0.8);
   });
 
   it('opens from 0.8 and transparent, not at its final size, and settles whole with nothing left inline', async () => {
     const { menu, trigger } = mount();
+    const authored = menu.style.cssText;
     controller = createMenuTransitionController({ menu, anchor: trigger });
 
     controller.setOpen(true);
@@ -88,13 +96,20 @@ describe('createMenuTransitionController in the browser', () => {
     expect(scaleOf(menu)).toBeCloseTo(0.8);
     expect(opacityOf(menu)).toBe(0);
 
-    for (const animation of menu.getAnimations()) animation.play();
+    for (const animation of motionsOf(menu)) animation.play();
     await settle(menu);
     expect(menu.getAnimations()).toHaveLength(0);
     expect(scaleOf(menu)).toBe(1);
     expect(opacityOf(menu)).toBe(1);
+    expect(writersOf(menu, 'transform')).toHaveLength(0);
+    expect(getComputedStyle(menu).transform).toBe('none');
     expect(menu.style.transform).toBe('');
+    expect(writersOf(menu, 'opacity')).toHaveLength(0);
+    expect(getComputedStyle(menu).opacity).toBe('1');
     expect(menu.style.opacity).toBe('');
+    expect(menu.getAttribute('style')).toBe(
+      `${authored} transform-origin: ${menu.style.transformOrigin};`,
+    );
   });
 
   it('scales in on the fast spatial spring and fades on the fast effects spring', () => {
@@ -138,7 +153,7 @@ describe('createMenuTransitionController in the browser', () => {
     expect(onExited).not.toHaveBeenCalled();
     expect(opacityOf(menu)).toBeGreaterThan(0);
 
-    for (const animation of menu.getAnimations()) animation.play();
+    for (const animation of motionsOf(menu)) animation.play();
     await settle(menu);
     expect(onExited).toHaveBeenCalledOnce();
     expect(opacityOf(menu)).toBe(0);
@@ -206,7 +221,7 @@ describe('createMenuTransitionController in the browser', () => {
     controller.setOpen(true);
     freezeAt(menu, 0);
     expect(scaleOf(menu)).toBeCloseTo(shownScale, 2);
-    for (const animation of menu.getAnimations()) animation.play();
+    for (const animation of motionsOf(menu)) animation.play();
     await settle(menu);
     expect(onExited).not.toHaveBeenCalled();
     expect(scaleOf(menu)).toBe(1);
@@ -228,7 +243,10 @@ describe('createMenuTransitionController in the browser', () => {
     expect(scaleOf(menu)).toBe(1);
 
     controller.setOpen(false);
-    expect(menu.getAnimations()).toHaveLength(0);
+    expect(motionsOf(menu)).toHaveLength(0);
+    expect(keptFramesOf(menu)).toHaveLength(2);
+    expect(writersOf(menu, 'opacity')).toHaveLength(1);
+    expect(writersOf(menu, 'transform')).toHaveLength(1);
     expect(opacityOf(menu)).toBe(0);
     await Promise.resolve();
     expect(onExited).toHaveBeenCalledOnce();
@@ -261,17 +279,133 @@ describe('createMenuTransitionController in the browser', () => {
     expect(box.height).toBe(120);
   });
 
-  it('cancels its motion and gives back the inline style on destroy', () => {
+  it('a state set at once and then animated shows the animated value', () => {
     const { menu, trigger } = mount();
     controller = createMenuTransitionController({ menu, anchor: trigger });
+
     controller.setOpen(true);
+    freezeAt(menu, 0.25);
+
+    expect(scaleOf(menu)).toBeGreaterThan(0.8);
+    expect(opacityOf(menu)).toBeGreaterThan(0);
+  });
+
+  it('a state animated and then set at once shows the value set at once', async () => {
+    let reduce = false;
+    const { menu, trigger } = mount();
+    controller = createMenuTransitionController({
+      menu,
+      anchor: trigger,
+      reducedMotion: () => reduce,
+    });
+    controller.setOpen(true);
+    await settle(menu);
+    expect(opacityOf(menu)).toBe(1);
+
+    reduce = true;
+    controller.setOpen(false);
+
+    expect(motionsOf(menu)).toHaveLength(0);
+    expect(opacityOf(menu)).toBe(0);
+    expect(scaleOf(menu)).toBeCloseTo(0.8);
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', async () => {
+    const { menu, trigger } = mount();
+    const authored = menu.style.cssText;
+    controller = createMenuTransitionController({ menu, anchor: trigger });
+    controller.setOpen(true);
+    await settle(menu);
+    controller.setOpen(false);
+    await settle(menu);
+    expect(keptFramesOf(menu)).toHaveLength(2);
 
     controller.destroy();
     controller = undefined;
 
     expect(menu.getAnimations()).toHaveLength(0);
+    expect(menu.getAttribute('style')).toBe(authored);
+  });
+
+  it('a close set at once over the rest that an interrupting open kept shows the closed frame, and the next open leaves nothing', async () => {
+    let reduce = false;
+    const { menu, trigger } = mount();
+    controller = createMenuTransitionController({
+      menu,
+      anchor: trigger,
+      reducedMotion: () => reduce,
+    });
+    controller.setOpen(true);
+    freezeAt(menu, 0.15);
+    controller.setOpen(false);
+    freezeAt(menu, 0);
+    controller.setOpen(true);
+    await settle(menu);
+    expect(keptFramesOf(menu)).toHaveLength(2);
+    expect(opacityOf(menu)).toBe(1);
+
+    reduce = true;
+    controller.setOpen(false);
+    expect(motionsOf(menu)).toHaveLength(0);
+    expect(keptFramesOf(menu)).toHaveLength(2);
+    expect(writersOf(menu, 'opacity')).toHaveLength(1);
+    expect(opacityOf(menu)).toBe(0);
+    expect(scaleOf(menu)).toBeCloseTo(0.8);
+
+    reduce = false;
+    controller.setOpen(true);
+    await settle(menu);
+    expect(menu.getAnimations()).toHaveLength(0);
+    expect(opacityOf(menu)).toBe(1);
+    expect(scaleOf(menu)).toBe(1);
+  });
+
+  it('destroy clears a hold another caller keeps on an animated property', () => {
+    const { menu, trigger } = mount();
+    controller = createMenuTransitionController({ menu, anchor: trigger });
+    animateStyle(menu, { opacity: 0.3 }, { atOnce: true });
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(writersOf(menu, 'opacity')).toHaveLength(0);
+    expect(opacityOf(menu)).toBe(1);
+  });
+
+  it('an author inline value on an animated property survives a play and a destroy', async () => {
+    const { menu, trigger } = mount();
+    menu.style.opacity = '0.5';
+    controller = createMenuTransitionController({ menu, anchor: trigger });
+    controller.setOpen(true);
+    await settle(menu);
+    expect(opacityOf(menu)).toBe(0.5);
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(menu.style.opacity).toBe('0.5');
+    expect(opacityOf(menu)).toBe(0.5);
+  });
+
+  it('cancels its motion and gives back the inline style on destroy', () => {
+    const { menu, trigger } = mount();
+    const authored = menu.style.cssText;
+    controller = createMenuTransitionController({ menu, anchor: trigger });
+    controller.setOpen(true);
+    // While the motion runs, the style attribute holds the origin the controller sets, and no animated property.
+    expect(menu.getAttribute('style')).toBe(
+      `${authored} transform-origin: ${menu.style.transformOrigin};`,
+    );
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(menu.getAnimations()).toHaveLength(0);
+    expect(writersOf(menu, 'opacity')).toHaveLength(0);
     expect(menu.style.opacity).toBe('');
+    expect(writersOf(menu, 'transform')).toHaveLength(0);
     expect(menu.style.transform).toBe('');
     expect(menu.style.transformOrigin).toBe('');
+    expect(menu.getAttribute('style')).toBe(authored);
   });
 });
