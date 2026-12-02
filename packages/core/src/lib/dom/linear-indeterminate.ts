@@ -24,10 +24,31 @@ export function createLinearIndeterminateController({
   reducedMotion,
 }: LinearIndeterminateControllerOptions): () => void {
   const owned = createProgressOwnedStyles();
+  // The policy controller cancels the loops before it calls `staticFrame` and `restore`: a cancel leaves nothing of a loop, but
+  // a reduced loop (`--udx-motion: none`, a scale of 0) has ended at once and keeps its end frame. The properties the loops
+  // animate are given back to the stylesheet at once, before the static frame is written and the inline values restored.
+  // The null clears the kept frames on those properties for any owner, not only the frames of this controller.
+  const giveBackLoops = () => {
+    animateStyle(
+      leadingBar,
+      { width: null, marginLeft: null, marginRight: null },
+      { atOnce: true },
+    );
+    animateStyle(gapTrack, { width: null }, { atOnce: true });
+    animateStyle(
+      trailingBar,
+      { width: null, marginLeft: null },
+      { atOnce: true },
+    );
+  };
   return createIndeterminatePolicyController({
-    restore: owned.restore,
+    restore: () => {
+      giveBackLoops();
+      owned.restore();
+    },
     reducedMotion,
     staticFrame: () => {
+      giveBackLoops();
       owned.style(leadingBar, 'width', '20%');
       owned.style(leadingBar, 'margin-left', '0px');
       owned.style(leadingBar, 'margin-right', '0px');

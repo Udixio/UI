@@ -1,12 +1,22 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createLinearIndeterminateController } from './linear-indeterminate.js';
+import {
+  keptFramesOf,
+  motionsOf,
+  propertiesWritten,
+  sharedTiming,
+  writersOf,
+} from './testing/animated-style.js';
 
-/** Mounts a 300 px track holding the leading bar, the gap and the trailing bar, as the adapters render them. */
+/**
+ * Mounts a 300 px track holding the leading bar, the gap and the trailing bar, with the inline rest the adapters render
+ * (`ProgressIndicator`): `width: 20%` on the three bars and the gap, `margin-left: 6px` on the trailing bar.
+ */
 function mount() {
   document.body.innerHTML = `<div id="track" style="width: 300px">
-    <div id="leading" style="height: 4px"></div>
-    <div id="gap" style="height: 4px"></div>
-    <div id="trailing" style="height: 4px"></div>
+    <div id="leading" style="flex-shrink: 0; width: 20%; height: 4px"></div>
+    <div id="gap" style="flex-shrink: 0; width: 20%; height: 4px"></div>
+    <div id="trailing" style="flex-shrink: 0; width: 20%; margin-left: 6px; height: 4px"></div>
   </div>`;
   return {
     leading: document.querySelector<HTMLElement>('#leading')!,
@@ -18,11 +28,20 @@ function mount() {
 /** Holds every motion of the bars at a time of their cycle, in ms from its start. */
 function seek(elements: HTMLElement[], time: number) {
   for (const element of elements) {
-    for (const animation of element.getAnimations()) {
+    for (const animation of motionsOf(element)) {
       animation.pause();
       animation.currentTime = time;
     }
   }
+}
+
+/**
+ * The motions of an element write exactly `properties`, through one timing. The count of motions is the registry's mechanism, so
+ * it is not asserted (spec §6.3).
+ */
+function expectPlay(element: Element, properties: string[]) {
+  expect(propertiesWritten(motionsOf(element))).toEqual(properties);
+  expect(sharedTiming(motionsOf(element))).toBe(true);
 }
 
 /** Lets the policy observer run after a change of the document attribute. */
@@ -31,6 +50,13 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const px = (element: HTMLElement, property: 'width' | 'marginLeft' | 'marginRight') =>
   parseFloat(getComputedStyle(element)[property]);
 
+/** The loops of the leading bar, the gap and the trailing bar, and the properties each one writes. */
+const LEADING = ['marginLeft', 'marginRight', 'width'];
+const GAP = ['width'];
+const TRAILING = ['width'];
+/** The reduced form of the trailing bar keeps its margin too (`reduced`), so under `--udx-motion: none` it is kept. */
+const TRAILING_REDUCED = ['marginLeft', 'width'];
+
 describe('createLinearIndeterminateController in the browser', () => {
   let cleanups: (() => void)[] = [];
 
@@ -38,16 +64,24 @@ describe('createLinearIndeterminateController in the browser', () => {
     for (const cleanup of cleanups) cleanup();
     cleanups = [];
     document.documentElement.removeAttribute('data-motion-policy');
+    document.documentElement.style.removeProperty('--udx-motion');
     document.body.innerHTML = '';
   });
 
   it('runs three 1500 ms linear-eased motions, one per bar, forever', () => {
     const { leading, gap, trailing } = mount();
     cleanups.push(createLinearIndeterminateController({ leadingBar: leading, gapTrack: gap, trailingBar: trailing }));
+    expectPlay(leading, LEADING);
+    expectPlay(gap, GAP);
+    expectPlay(trailing, TRAILING);
     for (const element of [leading, gap, trailing]) {
-      const [animation] = element.getAnimations();
-      expect(element.getAnimations()).toHaveLength(1);
-      expect(animation.effect!.getComputedTiming()).toMatchObject({ duration: 1500, iterations: Infinity, easing: 'linear' });
+      for (const motion of motionsOf(element)) {
+        expect(motion.effect!.getComputedTiming()).toMatchObject({
+          duration: 1500,
+          iterations: Infinity,
+          easing: 'linear',
+        });
+      }
     }
   });
 
@@ -82,21 +116,174 @@ describe('createLinearIndeterminateController in the browser', () => {
     expect(leading.style.marginLeft).toBe('0px');
     expect(gap.style.width).toBe('20%');
     expect(trailing.style.marginLeft).toBe('6px');
+    // The static frame as the bars show it: 20 % of the 300 px track.
+    expect(px(leading, 'width')).toBe(60);
+    expect(px(leading, 'marginLeft')).toBe(0);
+    expect(px(gap, 'width')).toBe(60);
+    expect(px(trailing, 'width')).toBe(60);
+    expect(px(trailing, 'marginLeft')).toBe(6);
 
     document.documentElement.removeAttribute('data-motion-policy');
     await settle();
-    for (const element of [leading, gap, trailing]) expect(element.getAnimations()).toHaveLength(1);
+    expectPlay(leading, LEADING);
+    expectPlay(gap, GAP);
+    expectPlay(trailing, TRAILING);
+  });
+
+  it('a state set at once and then animated shows the animated value', async () => {
+    const { leading, gap, trailing } = mount();
+    cleanups.push(
+      createLinearIndeterminateController({
+        leadingBar: leading,
+        gapTrack: gap,
+        trailingBar: trailing,
+      }),
+    );
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await settle();
+    document.documentElement.removeAttribute('data-motion-policy');
+    await settle();
+    // At 375 ms of the cycle the leading bar is at 0 px and the trailing bar at 120 px, where the static frame shows 60 px for both.
+    seek([leading, gap, trailing], 375);
+    expect(Math.abs(px(leading, 'width') - 0)).toBeLessThan(1);
+    expect(Math.abs(px(trailing, 'width') - 120)).toBeLessThan(1);
+  });
+
+  it('a state animated and then set at once shows the value set at once', async () => {
+    const { leading, gap, trailing } = mount();
+    cleanups.push(
+      createLinearIndeterminateController({
+        leadingBar: leading,
+        gapTrack: gap,
+        trailingBar: trailing,
+      }),
+    );
+    seek([leading, gap, trailing], 375);
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await settle();
+    for (const element of [leading, gap, trailing]) {
+      expect(motionsOf(element)).toEqual([]);
+      expect(keptFramesOf(element)).toEqual([]);
+    }
+    expect(leading.style.width).toBe('20%');
+    expect(px(leading, 'width')).toBe(60);
+    expect(px(gap, 'width')).toBe(60);
+    expect(px(trailing, 'width')).toBe(60);
+  });
+
+  it('a reduced loop keeps its end frame, and the static frame replaces it with none left', async () => {
+    // Under `--udx-motion: none` each loop plays its reduced form at once, and that form is kept.
+    document.documentElement.style.setProperty('--udx-motion', 'none');
+    const { leading, gap, trailing } = mount();
+    cleanups.push(
+      createLinearIndeterminateController({
+        leadingBar: leading,
+        gapTrack: gap,
+        trailingBar: trailing,
+      }),
+    );
+    expect(propertiesWritten(keptFramesOf(leading))).toEqual(LEADING);
+    expect(propertiesWritten(keptFramesOf(gap))).toEqual(GAP);
+    expect(propertiesWritten(keptFramesOf(trailing))).toEqual(TRAILING_REDUCED);
+    for (const property of LEADING)
+      expect(writersOf(leading, property).length).toBeGreaterThan(0);
+    expect(px(leading, 'width')).toBe(60);
+    expect(px(trailing, 'marginLeft')).toBe(6);
+
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await settle();
+    for (const element of [leading, gap, trailing]) {
+      expect(keptFramesOf(element)).toEqual([]);
+      expect(writersOf(element, 'width')).toEqual([]);
+    }
+    expect(leading.style.width).toBe('20%');
+    expect(px(leading, 'width')).toBe(60);
+    expect(px(leading, 'marginLeft')).toBe(0);
+    expect(px(gap, 'width')).toBe(60);
+    expect(px(trailing, 'width')).toBe(60);
+    expect(px(trailing, 'marginLeft')).toBe(6);
+  });
+
+  it('reduce, then lift: the loops restart, and no kept frame is left over or doubled', async () => {
+    document.documentElement.style.setProperty('--udx-motion', 'none');
+    const { leading, gap, trailing } = mount();
+    cleanups.push(
+      createLinearIndeterminateController({
+        leadingBar: leading,
+        gapTrack: gap,
+        trailingBar: trailing,
+      }),
+    );
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await settle();
+    for (const element of [leading, gap, trailing])
+      expect(keptFramesOf(element)).toEqual([]);
+
+    document.documentElement.removeAttribute('data-motion-policy');
+    await settle();
+    // Lifted under `--udx-motion: none`, each loop plays its reduced form again: one kept frame per property, no stale one.
+    expect(propertiesWritten(keptFramesOf(leading))).toEqual(LEADING);
+    expect(propertiesWritten(keptFramesOf(gap))).toEqual(GAP);
+    expect(propertiesWritten(keptFramesOf(trailing))).toEqual(TRAILING_REDUCED);
+    for (const property of LEADING)
+      expect(writersOf(leading, property)).toHaveLength(1);
+    expect(writersOf(gap, 'width')).toHaveLength(1);
+    expect(writersOf(trailing, 'width')).toHaveLength(1);
+    expect(writersOf(trailing, 'marginLeft')).toHaveLength(1);
+    expect(px(leading, 'width')).toBe(60);
+    expect(px(trailing, 'marginLeft')).toBe(6);
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', () => {
+    document.documentElement.style.setProperty('--udx-motion', 'none');
+    const { leading, gap, trailing } = mount();
+    const styles = [leading, gap, trailing].map(
+      (element) => element.style.cssText,
+    );
+    const cleanup = createLinearIndeterminateController({
+      leadingBar: leading,
+      gapTrack: gap,
+      trailingBar: trailing,
+    });
+    expect(propertiesWritten(keptFramesOf(leading))).toEqual(LEADING);
+    expect(propertiesWritten(keptFramesOf(trailing))).toEqual(TRAILING_REDUCED);
+    cleanup();
+    for (const element of [leading, gap, trailing]) {
+      expect(motionsOf(element)).toEqual([]);
+      expect(keptFramesOf(element)).toEqual([]);
+      expect(element.getAnimations()).toHaveLength(0);
+    }
+    // The adapters' rest is shown again, as it was rendered: 20 % on the three bars, 6 px of margin on the trailing one.
+    expect(leading.style.cssText).toBe(styles[0]);
+    expect(gap.style.cssText).toBe(styles[1]);
+    expect(trailing.style.cssText).toBe(styles[2]);
+    expect(px(leading, 'width')).toBe(60);
+    expect(px(trailing, 'marginLeft')).toBe(6);
+    expect(() => cleanup()).not.toThrow();
   });
 
   it('ends the motions and restores the bars when cleaned up', () => {
     const { leading, gap, trailing } = mount();
     leading.style.width = '42%';
-    const leadingStyle = leading.getAttribute('style');
-    const cleanup = createLinearIndeterminateController({ leadingBar: leading, gapTrack: gap, trailingBar: trailing });
+    const styles = [leading, gap, trailing].map(
+      (element) => element.style.cssText,
+    );
+    const cleanup = createLinearIndeterminateController({
+      leadingBar: leading,
+      gapTrack: gap,
+      trailingBar: trailing,
+    });
+    expectPlay(leading, LEADING);
     cleanup();
     for (const element of [leading, gap, trailing]) expect(element.getAnimations()).toHaveLength(0);
-    expect(leading.getAttribute('style')).toBe(leadingStyle);
-    expect(gap.style.width).toBe('');
+    // The author's value on an animated property survives the play and the destroy.
+    expect(leading.style.width).toBe('42%');
+    // The value the element had before the controller (the adapters' rest), given back by the restore.
+    expect(gap.style.width).toBe('20%');
+    expect(leading.style.cssText).toBe(styles[0]);
+    expect(gap.style.cssText).toBe(styles[1]);
+    // The style attribute holds the inline values it had, and none of the animated properties written by the play.
+    expect(trailing.style.cssText).toBe(styles[2]);
     expect(() => cleanup()).not.toThrow();
   });
 });
