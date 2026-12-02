@@ -1,6 +1,12 @@
 import { resolveWaapiTiming } from '@udixio/motion';
 import { motionPolicy } from '@udixio/motion/policy';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  finishMotions,
+  keptFramesOf,
+  motionsOf,
+  writersOf,
+} from './testing/animated-style.js';
 import { createSwitchThumbController, type SwitchThumbController } from './switch.js';
 
 const translateOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).translate);
@@ -8,29 +14,31 @@ const translateOf = (element: HTMLElement) => parseFloat(getComputedStyle(elemen
 /** The duration in ms of the default thumb timing in this document (expressive scheme). */
 const durationOf = (element: HTMLElement) => resolveWaapiTiming(element, 'spring.fast.spatial', 'expressive')!.duration;
 
-/** Waits until every running motion of an element has ended, and until its controller has written the end state. */
-async function finishMotions(element: HTMLElement) {
-  while (element.getAnimations().length > 0) {
-    await Promise.all(element.getAnimations().map((animation) => animation.finished));
-  }
-  await new Promise((resolve) => setTimeout(resolve));
-}
-
-/** Pauses the running motions of an element at a fraction of their duration, so their values can be read. */
+/** Pauses the motions of an element at a fraction of their duration, so their values can be read. */
 function freezeAt(element: HTMLElement, fraction: number) {
-  for (const animation of element.getAnimations()) {
+  for (const animation of motionsOf(element)) {
     animation.pause();
     animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
   }
 }
 
+/** The state of a thumb after a slide or a jump: no motion runs, and a kept frame writes its translate. */
+function expectKeptTranslate(element: HTMLElement) {
+  expect(motionsOf(element)).toHaveLength(0);
+  expect(keptFramesOf(element).length).toBeGreaterThan(0);
+  expect(writersOf(element, 'translate').length).toBeGreaterThan(0);
+}
+
 describe('switch thumb controller in the browser', () => {
   let controller: SwitchThumbController | undefined;
   let root: HTMLElement;
+  /** The style attribute as the adapter mounted it, which the controller must leave as it is. */
+  let mountedStyle = '';
 
   function mount(translate = '0px'): HTMLElement {
     document.body.innerHTML = `<div id="handle" style="translate: ${translate}; width: 24px; height: 24px"></div>`;
     root = document.querySelector<HTMLElement>('#handle')!;
+    mountedStyle = root.style.cssText;
     return root;
   }
 
@@ -51,23 +59,28 @@ describe('switch thumb controller in the browser', () => {
     controller = createSwitchThumbController({ root: mount() });
     controller.update(0, 20);
 
-    const [slide] = root.getAnimations();
+    const [slide] = motionsOf(root);
+    expect(writersOf(root, 'translate')).toHaveLength(1);
     expect(slide.effect!.getComputedTiming().duration).toBe(durationOf(root));
     freezeAt(root, 0);
     expect(translateOf(root)).toBeCloseTo(0, 2);
 
     slide.play();
     await slide.finished;
-    expect(root.style.translate).toBe('20px');
-    expect(root.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(root).translate).toBe('20px');
+    expectKeptTranslate(root);
   });
 
   it('uses the timing it is given instead of the default', () => {
     const timing = { duration: 'duration.long1', easing: 'easing.linear' } as const;
     controller = createSwitchThumbController({ root: mount(), timing });
     controller.update(0, 20);
-    expect(root.getAnimations()[0].effect!.getComputedTiming().duration).toBe(resolveWaapiTiming(root, timing, 'expressive')!.duration);
-    expect(root.getAnimations()[0].effect!.getComputedTiming().duration).not.toBe(durationOf(root));
+    expect(motionsOf(root)[0].effect!.getComputedTiming().duration).toBe(
+      resolveWaapiTiming(root, timing, 'expressive')!.duration,
+    );
+    expect(motionsOf(root)[0].effect!.getComputedTiming().duration).not.toBe(
+      durationOf(root),
+    );
   });
 
   it('carries a slide that is running from the translate it shows when toggled again', () => {
@@ -80,7 +93,8 @@ describe('switch thumb controller in the browser', () => {
 
     controller.update(20, 0);
 
-    expect(root.getAnimations()).toHaveLength(1);
+    expect(motionsOf(root)).toHaveLength(1);
+    expect(writersOf(root, 'translate')).toHaveLength(1);
     freezeAt(root, 0);
     expect(Math.abs(translateOf(root) - shown)).toBeLessThanOrEqual(1);
   });
@@ -89,7 +103,7 @@ describe('switch thumb controller in the browser', () => {
     controller = createSwitchThumbController({ root: mount() });
     controller.update(0, 20);
     await finishMotions(root);
-    expect(root.style.translate).toBe('20px');
+    expect(getComputedStyle(root).translate).toBe('20px');
 
     controller.update(5, 0);
 
@@ -100,16 +114,16 @@ describe('switch thumb controller in the browser', () => {
   it('jumps to the target when the reduced override applies', () => {
     controller = createSwitchThumbController({ root: mount(), reducedMotion: () => true });
     controller.update(0, 20);
-    expect(root.getAnimations()).toHaveLength(0);
-    expect(root.style.translate).toBe('20px');
+    expectKeptTranslate(root);
+    expect(getComputedStyle(root).translate).toBe('20px');
   });
 
   it('jumps to the target under the document reduced policy, read synchronously', () => {
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     controller = createSwitchThumbController({ root: mount() });
     controller.update(0, 20);
-    expect(root.getAnimations()).toHaveLength(0);
-    expect(root.style.translate).toBe('20px');
+    expectKeptTranslate(root);
+    expect(getComputedStyle(root).translate).toBe('20px');
   });
 
   it('settles a running slide at its target when the document policy turns reduced, and does not resume', async () => {
@@ -118,13 +132,51 @@ describe('switch thumb controller in the browser', () => {
     freezeAt(root, 0.25);
 
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
-    await expect.poll(() => root.style.translate).toBe('20px');
-    expect(root.getAnimations()).toHaveLength(0);
+    await expect.poll(() => getComputedStyle(root).translate).toBe('20px');
+    expectKeptTranslate(root);
 
     document.documentElement.removeAttribute('data-motion-policy');
     await expect.poll(() => root.hasAttribute('data-udx-switch-motion-reduce')).toBe(false);
-    expect(root.getAnimations()).toHaveLength(0);
-    expect(root.style.translate).toBe('20px');
+    expectKeptTranslate(root);
+    expect(getComputedStyle(root).translate).toBe('20px');
+  });
+
+  it('a state set at once and then animated shows the animated value', async () => {
+    let reduced = true;
+    controller = createSwitchThumbController({
+      root: mount(),
+      reducedMotion: () => reduced,
+    });
+    controller.update(0, 20);
+    expect(getComputedStyle(root).translate).toBe('20px');
+
+    reduced = false;
+    controller.update(20, 0);
+    expect(motionsOf(root)).toHaveLength(1);
+    freezeAt(root, 0.25);
+    const shown = translateOf(root);
+    expect(shown).toBeGreaterThan(0);
+    expect(shown).toBeLessThan(20);
+
+    for (const animation of motionsOf(root)) animation.play();
+    await finishMotions(root);
+    expect(getComputedStyle(root).translate).toBe('0px');
+  });
+
+  it('a state animated and then set at once shows the value set at once', async () => {
+    let reduced = false;
+    controller = createSwitchThumbController({
+      root: mount(),
+      reducedMotion: () => reduced,
+    });
+    controller.update(0, 20);
+    await finishMotions(root);
+    expect(getComputedStyle(root).translate).toBe('20px');
+
+    reduced = true;
+    controller.update(20, 0);
+    expectKeptTranslate(root);
+    expect(getComputedStyle(root).translate).toBe('0px');
   });
 
   it('marks the root while the policy is reduced, and removes the marker on destroy', () => {
@@ -143,6 +195,23 @@ describe('switch thumb controller in the browser', () => {
     controller.destroy();
     controller = undefined;
     expect(root.getAnimations()).toHaveLength(0);
+    // The style attribute the adapter mounted is unchanged: no animated property is written inline.
+    expect(root.style.cssText).toBe(mountedStyle);
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', async () => {
+    controller = createSwitchThumbController({ root: mount('7px') });
+    controller.update(0, 20);
+    await finishMotions(root);
+    expect(getComputedStyle(root).translate).toBe('20px');
+    // The translate the adapter rendered stays under the kept frame: it is not written over, and it shows once the controller is gone.
+    expect(root.style.translate).toBe('7px');
+
+    controller.destroy();
+    controller = undefined;
+    expect(root.getAnimations()).toHaveLength(0);
+    expect(root.style.cssText).toBe(mountedStyle);
+    expect(getComputedStyle(root).translate).toBe('7px');
   });
 
   it('releases its retained policy if subscription fails', () => {
