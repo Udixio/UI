@@ -3,11 +3,7 @@ import { PluginAbstract, PluginImplAbstract } from '../../plugin';
 export enum FontFamily {
   Expressive = 'expressive',
   Neutral = 'neutral',
-  /** Code and tabular data: no type role uses it by default; Tailwind's `font-mono` and `<code>` read it. */
-  Mono = 'mono',
 }
-/** The font stacks of each family, as `font-family` names in order of preference. */
-export type FontFamilies = Record<FontFamily, string[]>;
 export type FontStyle = {
   fontSize: number;
   lineHeight: number;
@@ -18,7 +14,10 @@ export type FontStyle = {
 export type FontRole = 'display' | 'headline' | 'title' | 'label' | 'body';
 export type FontSize = 'large' | 'medium' | 'small';
 export interface FontPluginOptions {
-  fontFamily?: Partial<FontFamilies>;
+  fontFamily?: {
+    expressive?: string[];
+    neutral?: string[];
+  };
   fontStyles?: Partial<Record<FontRole, Record<FontSize, Partial<FontStyle>>>>;
 }
 
@@ -32,19 +31,22 @@ export class FontPlugin extends PluginAbstract<
 }
 
 class FontPluginImpl extends PluginImplAbstract<FontPluginOptions> {
-  private _fontFamily: FontFamilies | undefined;
+  private _fontFamily: { expressive: string[]; neutral: string[] } | undefined;
 
-  get fontFamily(): FontFamilies {
+  get fontFamily(): { expressive: string[]; neutral: string[] } {
     if (!this._fontFamily) throw new Error('Font family not initialized');
     return this._fontFamily;
   }
 
-  set fontFamily(value: FontFamilies | undefined) {
+  set fontFamily(
+    value: { expressive: string[]; neutral: string[] } | undefined
+  ) {
     this._fontFamily = value;
   }
 
   private _fontStyles:
-    Record<FontRole, Record<FontSize, FontStyle>> | undefined;
+    | Record<FontRole, Record<FontSize, FontStyle>>
+    | undefined;
 
   get fontStyles(): Record<FontRole, Record<FontSize, FontStyle>> {
     if (!this._fontStyles) throw new Error('Font styles not initialized');
@@ -52,7 +54,7 @@ class FontPluginImpl extends PluginImplAbstract<FontPluginOptions> {
   }
 
   set fontStyles(
-    value: Record<FontRole, Record<FontSize, FontStyle>> | undefined,
+    value: Record<FontRole, Record<FontSize, FontStyle>> | undefined
   ) {
     this._fontStyles = value;
   }
@@ -71,11 +73,6 @@ class FontPluginImpl extends PluginImplAbstract<FontPluginOptions> {
         'sans-serif',
       ],
       neutral: this.options?.fontFamily?.neutral ?? ['Roboto', 'sans-serif'],
-      mono: this.options?.fontFamily?.mono ?? [
-        'Roboto Mono',
-        'ui-monospace',
-        'monospace',
-      ],
     };
     this.fontStyles = {
       display: {

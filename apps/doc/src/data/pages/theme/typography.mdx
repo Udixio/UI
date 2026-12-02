@@ -40,13 +40,12 @@ The theme system generates the full Material Design 3 type scale as Tailwind uti
 
 ## Font families
 
-Two conceptual families map to the type roles, and a third serves code:
+Two conceptual families map to different roles:
 
-| Family       | Applied to                                          | Default                                |
-| ------------ | --------------------------------------------------- | -------------------------------------- |
-| `expressive` | `display`, `headline`                               | `Roboto, sans-serif`                   |
-| `neutral`    | `title`, `label`, `body`                            | `Roboto, sans-serif`                   |
-| `mono`       | no role: `font-mono` and `<code>`, `<pre>`, `<kbd>` | `Roboto Mono, ui-monospace, monospace` |
+| Family       | Applied to               | Default              |
+| ------------ | ------------------------ | -------------------- |
+| `expressive` | `display`, `headline`    | `Roboto, sans-serif` |
+| `neutral`    | `title`, `label`, `body` | `Roboto, sans-serif` |
 
 Override them in `defineConfig`:
 
@@ -59,12 +58,9 @@ export default defineConfig({
   fontFamily: {
     expressive: ['Playfair Display', 'Georgia', 'serif'],
     neutral: ['Inter', 'system-ui', 'sans-serif'],
-    mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
   },
 });
 ```
-
-`mono` is emitted as Tailwind's `--font-mono`, so the `font-mono` utility and the browser's default style for `<code>`, `<pre>` and `<kbd>` use it. Pair it with a type role for the size (`text-body-medium font-mono`); no role uses it unless a `fontStyles` entry sets `fontFamily: 'mono'`.
 
 Each name is emitted as a quoted font family name. A CSS generic family (`serif`, `sans-serif`, `monospace`, `system-ui`, `ui-monospace`…), a value that starts with `var(` and an already quoted name are emitted unchanged, so the generic fallback keeps working when a font fails to load.
 

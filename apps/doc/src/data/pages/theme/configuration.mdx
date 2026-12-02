@@ -245,7 +245,7 @@ resolved from the current working directory. The default is
 
 ### `fontFamily`
 
-Overrides the font families: `expressive` and `neutral` for the type roles, and `mono` for code (Tailwind's `font-mono`, see [Typography](/theme/typography)):
+Overrides the two conceptual font families:
 
 ```ts
 export default defineConfig({
@@ -253,7 +253,6 @@ export default defineConfig({
   fontFamily: {
     expressive: ['Playfair Display', 'Georgia', 'serif'],
     neutral: ['Inter', 'system-ui', 'sans-serif'],
-    mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
   },
 });
 ```

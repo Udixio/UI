@@ -25,30 +25,6 @@ describe('generateStaticThemeCss', () => {
     expect(css).toContain('@plugin "@udixio/tailwind";');
   });
 
-  it('gives font-mono the theme mono family, which no type role uses', async () => {
-    const css = await generateStaticThemeCss(
-      defineConfig({
-        sourceColor: '#6750A4',
-        plugins: [
-          new FontPlugin({
-            fontFamily: { mono: ['JetBrains Mono', 'monospace'] },
-          }),
-          new TailwindPlugin({}),
-        ],
-      }),
-    );
-    const resolved = await buildResolvedCss(css, [
-      'font-mono',
-      'text-body-medium',
-    ]);
-
-    expect(resolved).toContain('--font-mono: "JetBrains Mono", monospace;');
-    expect(resolved).toMatch(
-      /\.font-mono\s*\{[^}]*font-family:\s*var\(--font-mono\)/,
-    );
-    expect(resolved).not.toMatch(/\.text-body-medium\s*\{[^}]*JetBrains Mono/);
-  });
-
   it('switches Udixio color utilities from light to dark with the system media query', async () => {
     const css = await generateStaticThemeCss(
       defineConfig({
