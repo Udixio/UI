@@ -524,6 +524,35 @@ export async function mainThreadAnimationFrames(ms: number): Promise<number> {
 }
 
 /**
+ * The durations of the main-thread animation frames of a record, in milliseconds: each `AnimationFrame` of the trace, from its begin to
+ * its end. The cost of an animation that runs on the main thread is read here (spec section 4.6, point 7).
+ * @param run - The run to record.
+ * @returns The duration of each frame, in the order of its begin.
+ */
+export async function animationFrameDurations(
+  run: () => Promise<void>,
+): Promise<readonly number[]> {
+  const events = await traceOf(async () => {
+    await run();
+    await frames(2);
+  });
+  const begins = new Map<string, number>();
+  const durations: number[] = [];
+  for (const event of events) {
+    if (event.name !== 'AnimationFrame') continue;
+    const key = event.id2?.local ?? '';
+    if (event.ph === 'b') {
+      begins.set(key, event.ts);
+    } else if (event.ph === 'e') {
+      const begin = begins.get(key);
+      if (begin !== undefined) durations.push((event.ts - begin) / 1000);
+      begins.delete(key);
+    }
+  }
+  return durations;
+}
+
+/**
  * The frame times of the page during `ms`: the interval, in milliseconds, between each two successive frames the compositor drew
  * (the `MainFrame.Draw` events of the trace).
  * @param ms - The duration of the record, in milliseconds.
