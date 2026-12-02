@@ -1,18 +1,15 @@
-# Écrire un composant (standard multi-framework)
+# Writing a component (multi-framework standard)
 
-Le style et les transitions de comportement vivent **une seule fois** dans
-`@udixio/core` (fonctions pures + données). Chaque framework ajoute une couche
-de liaison fine. Le contrat détaillé des états interactifs est défini dans
-[`component-behavior.md`](./component-behavior.md).
+Style and behaviour transitions live **once** in `@udixio/core` (pure functions and data). Each framework adds a thin binding layer. The detailed contract for interactive states is defined in [`component-behavior.md`](./component-behavior.md).
 
-## 1. Cœur (`@udixio/core`), par composant
+## 1. Core (`@udixio/core`), per component
 
 ```ts
 // xxx.interface.ts
-export interface XxxProps {           // DONNÉES agnostiques réellement câblées (personnalisables)
-  variant?: ...; size?: ...; disabled?: boolean; /* callbacks à signature simple OK */
+export interface XxxProps {           // agnostic DATA actually wired and passed through (customizable)
+  variant?: ...; size?: ...; disabled?: boolean; /* simple-signature callbacks are fine */
 }
-export interface XxxStates { isSelected: boolean } // état sémantique RÉSOLU
+export interface XxxStates { isSelected: boolean } // RESOLVED semantic state
 export interface XxxInterface {
   type: 'button'; props: XxxProps; states: XxxStates; elements: ['xxx', ...];
 }
@@ -20,30 +17,17 @@ export interface XxxInterface {
 export const xxxStyle = defaultClassNames<XxxInterface>('xxx', xxxConfig); // PURE
 ```
 
-Règles :
+Rules:
 
-- **`props`** = données agnostiques exposées ET transmises par le composant (pas « ce que lit le
-  style par défaut »). Une prop déclarée mais non câblée (« creuse ») est **interdite** : la
-  signature `RequiredNullable` force `déclaré == câblé` à la compilation.
-- **`states`** = valeurs calculées (`isPressed`, `isSelected`, `isFocused`,
-  `leadingIconInteractive`…). Jamais
-  dans `props` (sinon ils fuient au DOM via `ReactProps`).
-- Pas de **type framework** dans le cœur (`ReactNode`, `RefObject`, signaux…). Pas
-  d'`ActionOrLink` dans le contrat de style : lien/bouton (`href`, `as`) = couche framework.
-- **Les types agnostiques vont dans le cœur, même « renderables ».** `Icon`
-  (`IconDefinition | SvgImport | string`) est agnostique → `icon?: Icon` vit dans `XxxProps`
-  (partagé entre frameworks). Ne partent en couche framework que les types **réellement** liés à
-  un framework (`ReactNode`, `RefObject`). Le type `Transition` de l'API JavaScript de Motion est
-  agnostique : il vit dans le cœur lorsqu'une animation est exécutée par `@udixio/core/dom` pour
-  tous les adaptateurs.
-- Une icône passée comme chaîne SVG est un **asset statique de confiance**, produit par les
-  packages `@udixio/icons-*`. Les adaptateurs doivent la rendre de la même manière, mais ne doivent
-  jamais accepter du SVG provenant d'un utilisateur ou d'une API sans assainissement préalable.
+- **`props`** = agnostic data exposed AND passed through by the component (not "what the default style reads"). A prop that is declared but not wired ("hollow") is **forbidden**: the `RequiredNullable` signature forces `declared == wired` at compile time.
+- **`states`** = computed values (`isPressed`, `isSelected`, `isFocused`, `leadingIconInteractive`…). Never in `props` (otherwise they leak into the DOM via `ReactProps`).
+- No **framework type** in the core (`ReactNode`, `RefObject`, signals…). No `ActionOrLink` in the style contract: link or button (`href`, `as`) is the framework layer's concern.
+- **Agnostic types belong in the core, even "renderable" ones.** `Icon` (`IconDefinition | SvgImport | string`) is agnostic, so `icon?: Icon` lives in `XxxProps` (shared between frameworks). Only types that are **really** tied to a framework (`ReactNode`, `RefObject`) go to the framework layer. The `Transition` type of Motion's JavaScript API is agnostic: it lives in the core when an animation is run by `@udixio/core/dom` for all adapters.
+- An icon passed as an SVG string is a **static, trusted asset**, produced by the `@udixio/icons-*` packages. Adapters must render it the same way, but must never accept SVG coming from a user or an API without prior sanitization.
 
 ## 2. React (`@udixio/ui-react`)
 
-Le type de props React et le hook vivent **en haut du fichier composant** `Xxx.tsx`
-(pas de fichier `.react.ts` séparé — redondant dans un package mono-framework) :
+The React props type and the hook live **at the top of the component file** `Xxx.tsx` (no separate `.react.ts` file: redundant in a single-framework package):
 
 ```ts
 // Xxx.tsx
@@ -58,33 +42,31 @@ export const Xxx = (props: ReactXxxProps) => {
 };
 ```
 
-Le barrel `components/index.ts` exporte simplement `./Xxx`. Le composant assemble l'état complet
-(toutes les props + states + `className`) et appelle `useXxxStyle(state)`.
+The barrel `components/index.ts` simply exports `./Xxx`. The component assembles the full state (all props, states and `className`) and calls `useXxxStyle(state)`.
 
 ## 3. Angular (`@udixio/ui-angular`)
 
 ```ts
-readonly variant = input<XxxProps['variant']>('...');   // un input par prop, valeur réelle
+readonly variant = input<XxxProps['variant']>('...');   // one input per prop, real value
 readonly className = input<string | ClassNameComponent<XxxInterface>>();
-protected isSelected = /* primitive d'état contrôlable */;
-protected styles = createStyle(xxxStyle, () => ({ /* toutes les props+states+className */ }));
+protected isSelected = /* controllable state primitive */;
+protected styles = createStyle(xxxStyle, () => ({ /* all props, states and className */ }));
 ```
 
-Contenu via `<ng-content>` ; events via `output()` ; `href`/`as` = inputs Angular. Sélecteur
-préfixé `lib-…`.
+Content via `<ng-content>`; events via `output()`; `href`/`as` are Angular inputs. Selector prefixed with `lib-…`.
 
 ## 3 bis. Svelte (`@udixio/ui-svelte`)
 
-Svelte 5, runes uniquement. Deux fichiers par composant dans `src/lib/<xxx>/` :
+Svelte 5, runes only. Two files per component in `src/lib/<xxx>/`:
 
 ```ts
-// xxx.types.ts — le contrat public ET la TSDoc du composant (source du docgen)
+// xxx.types.ts — the public contract AND the component TSDoc (docgen source)
 /** Description… @status … @category … @devx … @a11y … @limitations … */
 export interface SvelteXxxProps extends XxxProps {
-  children?: Snippet;                                     // contenu = snippets, jamais <slot>
-  class?: string;                                         // classe(s) de l'élément racine
+  children?: Snippet;                                     // content = snippets, never <slot>
+  class?: string;                                         // class(es) of the root element
   classes?: ElementClasses<XxxInterface> | ClassNameComponent<XxxInterface>;
-  onSelectedChange?: (selected: boolean) => void;         // callbacks = noms du contrat
+  onSelectedChange?: (selected: boolean) => void;         // callbacks = names from the contract
 }
 ```
 
@@ -97,56 +79,35 @@ export interface SvelteXxxProps extends XxxProps {
     value: () => selected, defaultValue: () => defaultSelected,
     onChange: onSelectedChange, assign: (next) => (selected = next),
   });
-  const styles = createStyle(xxxStyle, () => ({ /* toutes les props+states */,
+  const styles = createStyle(xxxStyle, () => ({ /* all props and states */,
     className: mergeClassNames('xxx', classes, hostClass) }));
   $effect(() => { const c = createXxxController(...); return () => c.destroy(); });
 </script>
 <button {...rest} class={styles.current['xxx']}>{@render children?.()}</button>
 ```
 
-- Pas d'élément hôte : l'élément racine du template porte la sémantique, `class` et les attributs
-  natifs (`...rest`, typé sur les attributs communs aux éléments racines possibles).
-- Valeur contrôlable = `$bindable()` ; en mode contrôlé, une transition acceptée appelle le
-  callback **et** assigne la prop. Le propriétaire refuse via un function binding
-  (`bind:selected={() => v, (next) => { if (ok) v = next }}`) — un enfant ne peut pas savoir si la
-  prop est liée. `default*` initialise le mode non contrôlé ; le mode est fixé pour la vie du
-  composant.
-- Specs colocalisées `xxx.spec.ts` (vitest + `@testing-library/svelte`, jsdom) ; une spec qui
-  utilise des runes s'appelle `xxx.spec.svelte.ts`. Un fixture `.fixture.svelte` exerce `bind:`,
-  le function binding qui refuse, et les snippets.
-- Gates : `nx test ui-svelte`, `nx typecheck ui-svelte` (svelte-check), `nx build ui-svelte`
-  (svelte-package), `nx lint ui-svelte`.
+- No host element: the template's root element carries the semantics, `class` and the native attributes (`...rest`, typed on the attributes common to the possible root elements).
+- Controllable value = `$bindable()`. In controlled mode, an accepted transition calls the callback **and** assigns the prop. The owner refuses through a function binding (`bind:selected={() => v, (next) => { if (ok) v = next }}`): a child cannot know whether the prop is bound. `default*` initialises uncontrolled mode; the mode is fixed for the component's lifetime.
+- Colocated specs `xxx.spec.ts` (vitest + `@testing-library/svelte`, jsdom); a spec that uses runes is named `xxx.spec.svelte.ts`. A `.fixture.svelte` file exercises `bind:`, the refusing function binding, and snippets.
+- Gates: `nx test ui-svelte`, `nx typecheck ui-svelte` (svelte-check), `nx build ui-svelte` (svelte-package), `nx lint ui-svelte`.
 
-## 4. Personnalisation
+## 4. Customization
 
-`className` accepte `string | (state) => Partial<Record<element, string>>`. La fonction reçoit
-l'état complet (résolu `isSelected` + externe `variant`, …) — d'où l'importance de la règle
-« pas de prop creuse ».
+`className` accepts `string | (state) => Partial<Record<element, string>>`. The function receives the full state (resolved `isSelected` plus external `variant`, …), hence the importance of the "no hollow prop" rule.
 
-## 5. Vérification du typage (obligatoire par composant)
+## 5. Type checking (mandatory per component)
 
-La garantie « déclaré == câblé » (via `RequiredNullable`) n'a de valeur que si le type-checker
-tourne. **`nx build`/`nx test` de `ui-react` ne vérifient PAS les types** (Vite + vitest).
-Chaque composant converti doit donc passer :
+The "declared == wired" guarantee (via `RequiredNullable`) is only worth something if the type checker runs. **`nx build`/`nx test` of `ui-react` do NOT check types** (Vite + vitest). Each converted component must therefore pass:
 
 ```
 NX_IGNORE_UNSUPPORTED_TS_SETUP=true node_modules/.bin/tsc -p packages/ui-react/tsconfig.lib.json --noEmit
 ```
 
-sans erreur **sur son fichier** (l'appel `useXxxStyle({...})` doit ne contenir que les clés de
-`XxxProps` + `states` + `className` — ni binding React en trop, ni clé omise). Côté Angular,
-`nx build ui-angular` (ng-packagr) fait un vrai `tsc` : l'erreur est bloquante d'office. Côté
-Svelte, `nx typecheck ui-svelte` (svelte-check) est le gate de typage : `svelte-package` émet les
-déclarations sans bloquer sur les erreurs.
+with no error **in its file** (the `useXxxStyle({...})` call must contain only the keys of `XxxProps` + `states` + `className`: no extra React binding, no omitted key). On the Angular side, `nx build ui-angular` (ng-packagr) runs a real `tsc`: the error is blocking by default. On the Svelte side, `nx typecheck ui-svelte` (svelte-check) is the typing gate; `svelte-package` emits the declarations without blocking on errors.
 
-> **Dette / fin de déroulé :** `ui-react` a des erreurs `tsc` pré-existantes (composants non
-> encore convertis + typage de rendu React). Un **gate CI `tsc --noEmit`** sur `ui-react` sera
-> **activé à la fin du déroulé**, une fois les 26 composants convertis et typecheck-propres —
-> même échéance que le retrait des dépendances React du cœur.
+> **Debt / end of rollout:** `ui-react` has pre-existing `tsc` errors (components not yet converted, plus React render typing). A **CI gate `tsc --noEmit`** on `ui-react` will be **enabled at the end of the rollout**, once the 26 components are converted and type-check clean: same deadline as the removal of the React dependencies from the core.
 
-**Limite connue des primitives :** `createUseStyle`/`createStyle` renvoient `Record<string,string>`,
-donc une faute de frappe sur une clé d'élément (`styles.buton`) n'est pas détectée. Améliorer les
-primitives pour préserver `Record<T['elements'][number], string>` est un chantier séparé.
+**Known limitation of the primitives:** `createUseStyle`/`createStyle` return `Record<string,string>`, so a typo in an element key (`styles.buton`) is not detected. Improving the primitives to preserve `Record<T['elements'][number], string>` is a separate piece of work.
 
 ## 6. What a controller animates (`@udixio/motion`, step 4/8)
 
