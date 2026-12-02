@@ -53,6 +53,7 @@ export function createTabsIndicatorController({
   /** The position and width the indicator is at or moving to, as a key; `undefined` while hidden. */
   let heading: string | undefined;
   let isFirstApply = true;
+  let destroyed = false;
 
   /** Ends the running motion where the indicator is now, and holds that position: the values are read before the cancel. */
   const freeze = () => {
@@ -118,6 +119,8 @@ export function createTabsIndicatorController({
   return {
     update: apply,
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       motion?.cancel();
       motion = undefined;
       // Released whether or not a slide is tracked: a cancelled slide shows the kept frame it replaced.
