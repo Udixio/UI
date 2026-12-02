@@ -146,8 +146,9 @@ export function createSideSheetTransitionController({
   let overlayMotion: MotionHandle | undefined;
   // The sheet shows and hides its panel by animating its width: it holds the panel's presence and layout.
   const release = reserveMotion(container, ['presence', 'layout'], 'SideSheet');
+  let destroyed = false;
 
-  /** Ends the running motions; the end state is then written inline by the caller. */
+  /** Ends the running motions; the end state is then set at once by the caller. */
   const stopMotions = () => {
     containerMotion?.cancel();
     containerMotion = undefined;
@@ -155,15 +156,21 @@ export function createSideSheetTransitionController({
     overlayMotion = undefined;
   };
 
+  /** Sets the width at once: a closed sheet holds zero, and an open one gives its width back to its classes (`null`). */
+  const setWidthAtOnce = (open: boolean) => {
+    animateStyle(container, { width: open ? null : '0px' }, { atOnce: true });
+  };
+
   return {
     setOpen(open, instant = false) {
       if (instant || reducedMotion() || motionPolicy.reduced) {
         stopMotions();
-        // An open sheet keeps no inline width, minimum width or visibility, so its classes set its size and show it.
-        container.style.width = open ? '' : '0px';
+        setWidthAtOnce(open);
+        // An open sheet keeps no minimum width or visibility, so its classes set its size and show it.
         container.style.minWidth = open ? '' : '0px';
         container.style.visibility = open ? '' : 'hidden';
-        if (overlay) overlay.style.opacity = open ? '1' : '0';
+        if (overlay)
+          animateStyle(overlay, { opacity: open ? 1 : 0 }, { atOnce: true });
         return;
       }
 
@@ -202,7 +209,12 @@ export function createSideSheetTransitionController({
       }
     },
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       stopMotions();
+      // A kept frame is an animation this controller made: it is given back whether or not a motion runs.
+      animateStyle(container, { width: null }, { atOnce: true });
+      if (overlay) animateStyle(overlay, { opacity: null }, { atOnce: true });
       release();
     },
   };
