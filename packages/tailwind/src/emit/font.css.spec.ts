@@ -18,6 +18,7 @@ const args = {
   fontFamily: {
     expressive: ['Roboto', 'sans-serif'],
     neutral: ['Roboto', 'sans-serif'],
+    mono: ['Roboto Mono', 'monospace'],
   },
 };
 
