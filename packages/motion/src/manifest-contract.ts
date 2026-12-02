@@ -101,6 +101,19 @@ export const motionManifestBase = freezeDeep({
       reveal: ['instant', 'fade'],
     },
   },
+  // The keys of a spec without a verb, and the reduced forms its validator reads (`validateVerblessSpec`, `define-motion.ts`).
+  verbless: {
+    required: ['keyframes'],
+    optional: [
+      'timing',
+      'timingBy',
+      'delay',
+      'iterations',
+      'alternate',
+      'reduced',
+    ],
+    reducedValues: ['fade', 'end', 'start', 'none'],
+  },
   deferredDomains: {
     direction: { values: ['start', 'end', 'up', 'down'], source: '§8.2.3' },
   },

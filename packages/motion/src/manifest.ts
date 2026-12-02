@@ -1,5 +1,6 @@
 // The manifest entry (`@udixio/motion/manifest`): the contract, with the facts of the built-in triggers, the claim levels and the
 // spatial properties. Only this module builds them: the modules that read the contract or the validator do not load them.
+import { AXIS_PROPERTIES } from './axis-names.js';
 import {
   BUILT_IN_FACTS,
   BUILT_IN_TRIGGERS,
@@ -43,4 +44,8 @@ export const motionManifest = freezeDeep({
   triggers: builtInTriggers(),
   claimLevels: { ...CLAIM_LEVELS },
   spatialProperties: [...SPATIAL_PROPERTIES],
+  axisProperties: Object.entries(AXIS_PROPERTIES).map(([axis, property]) => ({
+    axis,
+    ...property,
+  })),
 } as const);
