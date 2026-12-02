@@ -27,7 +27,7 @@ import {
 import {
   createNavigationRailItemLabelController,
   getComponentTransition,
-  getStaggeredComponentTransition,
+  getNavigationRailItemContainerTransition,
   type NavigationRailItemLabelController,
   resolveComponentMotion,
 } from '@udixio/core/dom';
@@ -199,13 +199,11 @@ export class NavigationRailItem {
   protected readonly hostTransition = computed(() =>
     getComponentTransition(this.resolvedMotion(), 'spring.default.spatial'),
   );
-  // Staggers the container's own `gap` transition behind the label reveal,
-  // as the React adapter does.
+  // The container's `gap` follows the label in the pill, as the React adapter does.
   protected readonly containerTransition = computed(() =>
-    getStaggeredComponentTransition(
+    getNavigationRailItemContainerTransition(
       this.resolvedMotion(),
-      this.resolvedVariant() === 'horizontal' ? 2 : 3,
-      'spring.default.spatial',
+      this.resolvedVariant(),
     ),
   );
 

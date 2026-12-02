@@ -8,7 +8,7 @@
   import {
     createNavigationRailItemLabelController,
     getComponentTransition,
-    getStaggeredComponentTransition,
+    getNavigationRailItemContainerTransition,
     resolveComponentMotion,
     type NavigationRailItemLabelController,
   } from '@udixio/core/dom';
@@ -148,7 +148,7 @@
 {/if}
 
 {#snippet content()}
-  <span class={styles.current['container']} style:transition={getStaggeredComponentTransition(resolvedMotion, resolvedVariant === 'horizontal' ? 2 : 3, 'spring.default.spatial')}>
+  <span class={styles.current['container']} style:transition={getNavigationRailItemContainerTransition(resolvedMotion, resolvedVariant)}>
     <StateLayer class={styles.current['stateLayer']} colorName={isSelected ? 'on-secondary-container' : 'on-surface'} stateClassName="state-ripple-group-[navigation-rail-item]" motion={stateLayerMotion} />
     {#if icon}
       {#if badge}
