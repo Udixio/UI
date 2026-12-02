@@ -170,6 +170,7 @@ function playRead(
   const source: ClaimSource = {
     level: CLAIM_LEVELS.event,
     name: ownerOf(element) ?? 'animateStyle',
+    manual: true,
     ...(reading.name !== undefined && { motion: reading.name }),
   };
   // `events` dispatches motion-start and motion-end with the trigger `manual`, reduced or not (spec §5.1).

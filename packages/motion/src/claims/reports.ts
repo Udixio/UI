@@ -49,16 +49,13 @@ export function listOn(
 }
 
 /**
- * Whether a claim is a manual play: an event with no owner, which is `animateStyle`.
+ * Whether a claim is a manual play: the play of `animateStyle`, which marks its source `manual`. A legacy claim and an event of an
+ * attachment are claims of a trigger, not manual plays.
  * @param owner - The claim, or none for a return to rest.
  * @returns Whether it is a manual play.
  */
 export function isManualPlay(owner: ClaimRecord | undefined): boolean {
-  return (
-    owner !== undefined &&
-    owner.source.level === CLAIM_LEVELS.event &&
-    owner.source.owner === undefined
-  );
+  return owner?.source.manual === true;
 }
 
 /**
