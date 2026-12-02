@@ -1,5 +1,13 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { resolveMotion, type MotionName, type MotionRef, type MotionRegistry } from './define-motion.js';
+import {
+  checkSpec,
+  defineMotion,
+  resolveMotion,
+  validateMotionSpec,
+  type MotionName,
+  type MotionRef,
+  type MotionRegistry,
+} from './define-motion.js';
 import {
   blink,
   breathe,
@@ -11,7 +19,7 @@ import {
   shake,
   trace,
 } from './presets.js';
-import type * as presets from './presets.js';
+import * as presets from './presets.js';
 
 /** The names of the presets, read from their types. */
 type PresetName = { [K in keyof typeof presets]: (typeof presets)[K] extends MotionRef<infer N> ? N : never }[keyof typeof presets];
@@ -90,5 +98,29 @@ describe('motion names', () => {
     expectTypeOf<'fade'>().toMatchTypeOf<MotionName>();
     expectTypeOf<'not-registered-yet'>().toMatchTypeOf<MotionName>();
     expectTypeOf<MotionName>().toMatchTypeOf<string>();
+  });
+});
+
+/** Every preset the entry exports, with the name it exports it under. */
+const presetRefs = Object.entries(presets) as [string, MotionRef][];
+
+describe('preset validity', () => {
+  // The presets register without the validator (`registerPreset`): these tests are what keeps them valid.
+  for (const [exported, ref] of presetRefs) {
+    it(`passes the full validator: ${ref.name} (exported as ${exported})`, () => {
+      expect(() => checkSpec(ref.spec, ref.name)).not.toThrow();
+    });
+
+    it(`is registered as defineMotion registers it: ${ref.name}`, () => {
+      expect(Object.isFrozen(ref)).toBe(true);
+      expect(validateMotionSpec(ref.spec)).toBe(ref.spec);
+      expect(defineMotion(ref.name, ref.spec)).toBe(ref);
+    });
+  }
+
+  it('refuses a second definition of a preset name with another spec, as a definition is refused', () => {
+    expect(() =>
+      defineMotion('fade', { verb: 'appear', keyframes: [{ opacity: 0 }] }),
+    ).toThrow('Motion "fade" is already defined with a different spec');
   });
 });

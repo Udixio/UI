@@ -43,6 +43,17 @@ test('presets entry point is public in both export maps', () => {
   });
 });
 
+test('the presets entry holds no spec validator: its static closure has no issue code of it', async () => {
+  // The presets are valid by construction and register without the validator: the entry must not bundle it. "needs-loop" is an
+  // issue code of the validator alone, so a file that holds it holds the validator.
+  const loaded = closureOf(fileURLToPath(new URL('dist/', root)), 'presets.js');
+  assert.ok(loaded.includes('presets.js'));
+  for (const file of loaded) {
+    const code = await readFile(new URL(`dist/${file}`, root), 'utf8');
+    assert.doesNotMatch(code, /needs-loop/, `${file} holds the spec validator`);
+  }
+});
+
 test('layout entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./layout'], {
     development: './src/layout.ts', types: './dist/layout.d.ts',
