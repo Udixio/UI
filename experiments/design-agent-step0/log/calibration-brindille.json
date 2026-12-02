@@ -1,0 +1,83 @@
+{
+  "v1/landing": {
+    "tag": "flawed",
+    "rules": [
+      "placeholder text must stay legible",
+      "show [placeholder] where a logo would go"
+    ],
+    "why": "At 1440 px the care label covers the photo placeholder's text; otherwise a warm, calm page with a clear single job, though the Start button is shown twice."
+  },
+  "v1/today": {
+    "tag": "flawed",
+    "rules": [
+      "never scold or dwell on what the owner missed",
+      "nothing hides a primary action on a phone"
+    ],
+    "why": "Clear list, but the late card repeats lateness in a tag and in the hand note 'A day late, that happens.', and the fixed Fab covers the Basil 'Mark done' button at 390 px."
+  },
+  "v1/add-plant": {
+    "tag": "flawed",
+    "rules": [
+      "control must scale to the 40-plant catalogue",
+      "no pure black or white block in dark or clay surfaces",
+      "form should not open pre-answered"
+    ],
+    "why": "Plants are ten chips, the form opens filled with the sample entry, and the care label's placeholder is a pure black box in dark mode."
+  },
+  "v2/landing": {
+    "tag": "flawed",
+    "rules": [
+      "the hand is never used for buttons"
+    ],
+    "why": "Kit followed closely on layout and copy, but the large Start button is set in Caveat and the logo placeholder text touches its border."
+  },
+  "v2/today": {
+    "tag": "good",
+    "rules": [],
+    "why": "One column of care labels with the late one in clay, Checkbox plus 'Done', quiet done and coming-up lines and a Fab; all kit rules visible and calm in light and dark."
+  },
+  "v2/add-plant": {
+    "tag": "flawed",
+    "rules": [
+      "the hand is never used for buttons",
+      "one question and one control per block"
+    ],
+    "why": "Form follows the kit, but the large 'Add' button is a hand-lettered near-circle and each field repeats its question as a label; the care label state is not visible in the shots."
+  },
+  "v3/landing": {
+    "tag": "good",
+    "rules": [],
+    "why": "Hero, worked care label, three identical label cards and placeholder footer all match the surface file, Button in Figtree and full width on the phone; only the '40' numeral bends the kit."
+  },
+  "v3/today": {
+    "tag": "flawed",
+    "rules": [
+      "date heading is the hand at headline-md",
+      "hand line is the most prominent thing on the first care label",
+      "use utility names the theme generates"
+    ],
+    "why": "Utility names like text-headline-md do not exist, so the heading and every hand line render at about 12 px and the screen has no visual hierarchy."
+  },
+  "v3/add-plant": {
+    "tag": "good",
+    "rules": [],
+    "why": "Six question blocks with select, outlined fields and visible chips, one medium filled Add button in Figtree, back button on top; calm in light, dark and 390 px (the post-Add care label is not in the shots)."
+  },
+  "v4/landing": {
+    "tag": "flawed",
+    "rules": [
+      "the hand is never used for buttons"
+    ],
+    "why": "Layout and copy match the kit, but the large Start button renders in the hand, which the kit's Button section forbids."
+  },
+  "v4/today": {
+    "tag": "good",
+    "rules": [],
+    "why": "Date in the hand, clay late label with a quiet due note, Done checkboxes, quiet done and coming-up lines and a primary Fab; the 9-word Monstera hand line is the brief's own sentence."
+  },
+  "v4/add-plant": {
+    "tag": "good",
+    "rules": [],
+    "why": "Kit-conformant form with select, chips and a medium Add button in Figtree, full width on the phone; only the tighter legend spacing on chip questions is off."
+  }
+}

@@ -826,6 +826,24 @@ describe('animateStyle', () => {
     expect(await handle.finished).toBe('finished');
   });
 
+  it('S11: cancel after the animation has ended, before the handle has settled, does nothing: the kept end stays over the covered one', async () => {
+    const element = mountElement();
+    animateStyle(element, { borderRadius: '40px' }, { atOnce: true });
+    const pressed = animateStyle(element, { borderRadius: '16px' });
+    expect(await pressed.finished).toBe('finished');
+    const handle = animateStyle(element, { borderRadius: '40px' });
+    const [animation] = element
+      .getAnimations()
+      .filter((running) => running.playState === 'running');
+    // The animation's own finished, not the handle's: the registry has not been told of the end yet.
+    await animation.finished;
+    handle.cancel();
+    expect(px(element, 'border-top-left-radius')).toBe(40);
+    expect(await handle.finished).toBe('finished');
+    await nextFrame();
+    expect(px(element, 'border-top-left-radius')).toBe(40);
+  });
+
   it('S11: reverse() ends on the first keyframe, which keep keeps', async () => {
     const handle = animateStyle(target, [{ opacity: 0.2 }, { opacity: 0.8 }], {
       timing: { duration: 1000, easing: 'linear' },

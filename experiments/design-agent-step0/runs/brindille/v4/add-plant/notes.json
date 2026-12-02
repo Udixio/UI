@@ -1,0 +1,68 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "src/index.css",
+    "src/main.tsx",
+    "index.html",
+    "theme.config.ts",
+    "vite.config.ts",
+    "tsconfig.json",
+    "package.json",
+    "src/udixio.generated.css",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "node_modules/@udixio/icons-rounded-400/dist/arrow_back.d.ts",
+    "node_modules/@udixio/ui-react/dist/lib/components/TextField.d.ts (file name only, checked it exists)"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v4/add-plant",
+      "category": "docs",
+      "summary": "The TextField props table does not list `options`, which `type=\"select\"` needs; only the Select mode example shows it.",
+      "evidence": "http://localhost:4321/components/text-field.react.md (API props table vs \"Select mode\" section)",
+      "workaround": "Followed the Select mode example: options as an array of { value, label }."
+    },
+    {
+      "run": "brindille/v4/add-plant",
+      "category": "docs",
+      "summary": "The brief gives the first care for one entry only (Peace lily, low light, medium pot, watered a few days ago), so no scheduling rule exists for other entries.",
+      "evidence": "Brief, screen add-plant, sample entry",
+      "workaround": "The care label shows the brief's sample care for that entry and \"[placeholder] first care\" and \"[placeholder] date\" for any other entry; no care amount or date was invented."
+    },
+    {
+      "run": "brindille/v4/add-plant",
+      "category": "agent-habit",
+      "summary": "The brief and kit say exactly one chip is selected per group but name no default, so I guessed defaults.",
+      "evidence": "DESIGN.md, Components, Chip: \"exactly one selected (inferred)\"",
+      "workaround": "Defaults are the sample entry's values (Low, Medium pot, A few days ago) so the sample entry only needs a plant chosen; the plant select starts empty."
+    },
+    {
+      "run": "brindille/v4/add-plant",
+      "category": "agent-habit",
+      "summary": "The kit does not say what the filled Button reads when neither a plant nor a nickname is set, nor what question wording and chip labels to use for the light and last-watered choices.",
+      "evidence": "DESIGN.md, Layout, Screen: add-plant, item 6",
+      "workaround": "The Button reads \"Add\" alone until a plant or nickname exists; light chips read Bright, Medium, Low; watered chips read Today, A few days ago, Not known."
+    },
+    {
+      "run": "brindille/v4/add-plant",
+      "category": "agent-habit",
+      "summary": "Not checked in a browser or against a screenshot, because this task allows only the build command; the layout at 390 px and 1440 px rests on the Tailwind classes alone.",
+      "evidence": "npx vite build exits 0; npx tsc --noEmit reports no error",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the top is a text Button \"Back to today\" with a back icon, then the one heading \"Add a plant\" in the hand at headline-md.",
+    "Navigation: only the back Button, which leaves with no confirmation and goes nowhere; no bar, tabs or menu.",
+    "Density: medium; one column in max-w-xl with px-6 margins and gap-8 between question blocks.",
+    "Signature: after \"Add\" with a plant chosen, a filled Card care label appears under the Button: plant name and nickname, place, the instruction in the hand, then the date; its focus moves there so a phone user sees it.",
+    "Each block is a title-md question over one control; the select, nickname and place are outlined TextFields, light, pot size and last watered are three filter Chips each in a fieldset, wrapping rather than scrolling.",
+    "The filled Button is never disabled; with no plant chosen it shows the kit's error sentence as errorText under the select, and clears it once a plant is picked.",
+    "A chip group accepts only a new selection, so exactly one chip stays selected.",
+    "Motion: only what the components do by themselves; no animation of my own."
+  ]
+}

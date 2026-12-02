@@ -1,0 +1,21 @@
+{
+  "reads": [
+    "/home/joel/Documents/projets/udixio/ui/components/.claude/worktrees/design-agent-step0/.superpowers/sdd/2026-12-01-design-agent-step0/subject-derive-halde-v2.md",
+    "experiments/design-agent-step0/brands/halde/theme.config.ts",
+    "experiments/design-agent-step0/brands/halde/kits/v3/DESIGN.md",
+    "experiments/design-agent-step0/brands/halde/kits/v3/design/assets.md",
+    "experiments/design-agent-step0/brands/halde/kits/v3/design/voice.md",
+    "experiments/design-agent-step0/brands/halde/kits/v3/design/surfaces/new-delivery.md",
+    "experiments/design-agent-step0/brands/halde/kits/v3/design/surfaces/landing.md",
+    "experiments/design-agent-step0/brands/halde/kits/v3/design/surfaces/dispatch.md"
+  ],
+  "gaps": [],
+  "decisions": [
+    "Front matter and the ## section order are copied from the v3 root; the Index section and every @design/ reference are removed, including the closing pointer in Voice & Content Strategy.",
+    "Surface files: each screen's Composition (and, for dispatch, Order and emphasis and Assigning) is folded whole into a Layout bullet that names the screen id.",
+    "Voice file: the opening sentences, the name rule, four word-list rows, the main number formats, the errorText error rule, the no-toast success rule and the Labels rules are folded into Voice & Content Strategy.",
+    "Assets file: What exists, the typed name Halde and the Placeholders rule go under Do's and Don'ts, the Typefaces line under Typography, the placeholder logo, contact and legal items inside the landing Layout bullet.",
+    "Dropped whole, ranked last because they touch one screen or one message type: the remaining Word list rows, dates, zone letter, counts and supplement formats, the Message patterns table, the Do and don't table, the per-screen What a screen shows instead rules (no photographs, rider without picture), Illustration and icons, new-delivery Fields, every Density, 1440 px and 390 px (the 390 px parts), Signature and Left out section.",
+    "The dropped list names only headings, one per line, each listed once even when several screens had a section of that name."
+  ]
+}

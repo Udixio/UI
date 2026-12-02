@@ -1,0 +1,69 @@
+{
+  "reads": [
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "node_modules/@udixio/tailwind/README.md",
+    "node_modules/@udixio/theme/README.md",
+    "src/udixio.generated.css (own generated)",
+    "index.html",
+    "theme.config.ts",
+    "package.json",
+    "vite.config.ts",
+    "node_modules/@udixio/tailwind/dist (directory listing only)"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v1/landing",
+      "category": "component",
+      "summary": "Udixio has no component for a handwritten care label (a tag with a hole and free-hand text), so it is a plain div on the tertiary-container tokens.",
+      "evidence": "http://localhost:4321/components.md",
+      "workaround": "Built CareLabel in src/App.tsx with bg-tertiary-container, text-on-tertiary-container, shadow-2 and the expressive font."
+    },
+    {
+      "run": "brindille/v1/landing",
+      "category": "component",
+      "summary": "Udixio has no placeholder component for missing material (photo, illustration), so a dashed-border div labelled [placeholder] is used.",
+      "evidence": "http://localhost:4321/components.md",
+      "workaround": "Built Placeholder in src/App.tsx on surface-container and outline tokens."
+    },
+    {
+      "run": "brindille/v1/landing",
+      "category": "docs",
+      "summary": "The documentation reachable from llms.txt does not list the generated typography and font utilities (text-headline-large, font-expressive, shadow-2); they were found by reading the project's own generated CSS.",
+      "evidence": "src/udixio.generated.css (@utility text-*, --font-expressive)",
+      "workaround": "Read src/udixio.generated.css after one vite build to learn the class names."
+    },
+    {
+      "run": "brindille/v1/landing",
+      "category": "docs",
+      "summary": "No documentation page found for how class overrides on a Card or Button repaint the surface, so Card and Button were used unmodified and the coloured surfaces are plain elements.",
+      "evidence": "http://localhost:4321/components/card.react.md",
+      "workaround": null
+    },
+    {
+      "run": "brindille/v1/landing",
+      "category": "engine",
+      "summary": "The theme gives no radius or spacing tokens, so rounded-3xl, rounded-2xl and the Tailwind spacing scale are used for shapes.",
+      "evidence": "src/udixio.generated.css (no --radius-* variables)",
+      "workaround": "Used Tailwind default rounded utilities."
+    },
+    {
+      "run": "brindille/v1/landing",
+      "category": "agent-habit",
+      "summary": "Layout and copy were not looked at in a browser (forbidden by the instructions), so the overlap of the care label on the photo placeholder at 390 px and 1440 px is reasoned, not checked.",
+      "evidence": "src/App.tsx hero section",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Hero posture: a left-aligned handwritten headline, one sentence of explanation, one filled Start button and a free/in-browser note, beside a labelled photo placeholder.",
+    "Navigation: none beyond the wordmark, because the page has one job and one way in.",
+    "Density: wide margins and one idea per band, like a beginner cookbook; three facts as a numbered row, not a card grid.",
+    "Signature: the tilted care label in the Caveat hand on the tertiary tokens, overlapping the photo placeholder and carrying a sample morning from the brief.",
+    "The Start button appears in the hero and in a closing band and goes nowhere; footer links are [placeholder] and do nothing.",
+    "No custom animation: only the Button's own shape feedback is used.",
+    "Copy stays warm and never scolds; the only figures and dates are the brief's (40 plants, two minutes, Tuesday 14 April, Basil and Monstera tasks)."
+  ]
+}

@@ -30,7 +30,7 @@ export interface TextFieldLabelControllerOptions {
 export interface TextFieldLabelController {
   /** Re-reads `notched` and animates only if it changed since the last call. */
   update(): void;
-  /** Cancels the running change and leaves the notch where it is. */
+  /** Cancels the running change and gives the notch's width back to the stylesheet. */
   destroy(): void;
 }
 
@@ -67,8 +67,12 @@ export function createTextFieldLabelController({
       if (reducedMotion() || motionPolicy.reduced) {
         motion?.cancel();
         motion = undefined;
-        // An open notch takes the width its class gives it; a closed one is pinned at zero.
-        root.style.width = isNotched ? '' : '0px';
+        // An open notch gives its width back to its class; a closed one is held at zero.
+        animateStyle(
+          root,
+          { width: isNotched ? null : '0px' },
+          { atOnce: true },
+        );
         return;
       }
 
@@ -85,12 +89,17 @@ export function createTextFieldLabelController({
       );
       motion = handle;
       void handle.finished.then(() => {
-        if (motion === handle) motion = undefined;
+        if (motion !== handle) return;
+        motion = undefined;
+        // The change ends on the width its class gives, so the end it kept is given back.
+        animateStyle(root, { width: null }, { atOnce: true });
       });
     },
     destroy() {
       motion?.cancel();
       motion = undefined;
+      // A kept end outlives the change that made it, so the width is released whether or not a change is tracked.
+      animateStyle(root, { width: null }, { atOnce: true });
     },
   };
 }

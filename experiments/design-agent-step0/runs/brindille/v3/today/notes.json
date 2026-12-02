@@ -1,0 +1,103 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "design/voice.md",
+    "design/assets.md",
+    "design/surfaces/today.md",
+    "theme.config.ts",
+    "package.json",
+    "vite.config.ts",
+    "index.html",
+    "tsconfig.json",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/checkbox.react.md",
+    "http://localhost:4321/components/fab.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "node_modules/@udixio/tailwind/README.md",
+    "http://localhost:4321/theme/typography.md",
+    "http://localhost:4321/theme/fonts.md (404)",
+    "http://localhost:4321/theme/advanced/plugins/tailwind.md",
+    "http://localhost:4321/theme/advanced/plugins/font.md",
+    "http://localhost:4321/theme.md (404)",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/agents.md",
+    "http://localhost:4321/theme/colors.md",
+    "design/surfaces/landing.md and design/surfaces/add-plant.md: listed only, not opened"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v3/today",
+      "category": "docs",
+      "summary": "The documentation does not say whether a className passed to Card overrides the variant background, so a clay care label could not rely on it.",
+      "evidence": "http://localhost:4321/components/card.react.md (className: \"Root classes (string)\")",
+      "workaround": "Card gets only overflow-hidden; an inner div carries the padding and the clay background (bg-tertiary-container) so the colour does not depend on class precedence."
+    },
+    {
+      "run": "brindille/v3/today",
+      "category": "docs",
+      "summary": "llms.txt lists no theme or typography pages, so the page that gives the type-scale and colour class names had to be guessed from URL patterns; two guesses returned 404.",
+      "evidence": "http://localhost:4321/llms.txt; http://localhost:4321/theme.md and /theme/fonts.md returned the not-found page",
+      "workaround": "Found /theme/typography.md and /theme/colors.md by trying paths."
+    },
+    {
+      "run": "brindille/v3/today",
+      "category": "docs",
+      "summary": "The typography page gives a default type scale (headline-sm 24 px, weight 400) while this theme overrides it (30 px, weight 600), and it does not say whether text-headline-* sets the font family or whether font-expressive must be added.",
+      "evidence": "http://localhost:4321/theme/typography.md; theme.config.ts fontStyles",
+      "workaround": "Added font-expressive explicitly next to text-headline-*; confirmed the font-expressive and font-neutral utilities exist in the built CSS."
+    },
+    {
+      "run": "brindille/v3/today",
+      "category": "docs",
+      "summary": "The Fab page says medium is the default size while its props table says small.",
+      "evidence": "http://localhost:4321/components/fab.react.md (\"medium (the default)\" vs size default 'small')",
+      "workaround": "Left size unset; the extended Fab is used with the component default."
+    },
+    {
+      "run": "brindille/v3/today",
+      "category": "component",
+      "summary": "Checkbox renders no visible label, and the kit requires the word \"Done\" beside it, so each label is composed by hand with a native label and htmlFor.",
+      "evidence": "http://localhost:4321/components/checkbox.react.md (Limitations)",
+      "workaround": "Native label with htmlFor beside each Checkbox; aria-describedby points the care label Checkbox at its plant name."
+    },
+    {
+      "run": "brindille/v3/today",
+      "category": "agent-habit",
+      "summary": "The kit caps a hand line at 6 words, but the Monstera instruction is 9 words; keeping both the cap and the exact sentence was impossible on one hand line.",
+      "evidence": "design/surfaces/today.md and DESIGN.md Typography vs the brief task \"Turn the pot a quarter turn towards the window\"",
+      "workaround": "The hand line reads \"Turn the pot a quarter turn\" and \"Towards the window.\" follows in body-lg; the quiet lines keep the full sentence."
+    },
+    {
+      "run": "brindille/v3/today",
+      "category": "agent-habit",
+      "summary": "I searched the installed core package source for twMerge to learn whether Card merges classes, which is a read of package source outside the published docs.",
+      "evidence": "grep -l twMerge over node_modules/@udixio/core/dist (file names only, no file opened)",
+      "workaround": "Dropped the idea and used the inner-div approach instead."
+    },
+    {
+      "run": "brindille/v3/today",
+      "category": "agent-habit",
+      "summary": "The kit asks for the clay role on a late care label with label-md on-surface-variant; on clay that text has weak contrast, so the place line uses on-tertiary-container there.",
+      "evidence": "design/surfaces/today.md item 2 and 3; src/CareLabel.tsx",
+      "workaround": "on-surface-variant on the other care labels, on-tertiary-container on the late one."
+    },
+    {
+      "run": "brindille/v3/today",
+      "category": "agent-habit",
+      "summary": "The lead sentence must give the count in words (surface file) but a count must not open a sentence (voice file); both are met only by putting the names first.",
+      "evidence": "design/surfaces/today.md item 1 vs design/voice.md Rules",
+      "workaround": "Lead reads \"Gus, Basil and Monstera: three plants need something today.\""
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the top is the date as the one heading in the hand (Caveat, headline-md) with one body-lg sentence naming the plants that need something and how many, in words.",
+    "Navigation: none besides one extended Fab \"Add a plant\" fixed at bottom end (bottom-6 end-6); it is a plain button that goes nowhere, as the add-plant screen is not built.",
+    "Density: medium-low, one column in max-w-2xl with px-6, gap-8 between blocks, gap-4 between care labels, p-5 inside each.",
+    "Signature: the care label, a filled Card with plant name and nickname, place, the instruction in the hand, and a Checkbox with the word \"Done\"; the late one is clay with the quiet note \"Due Monday 13 April\".",
+    "Checking Done only flips the Checkbox and moves the item to \"Done today\" as a quiet line with its time; no snackbar, no confetti, no counter; a polite screen-reader announcement carries the voice pattern \"Done. Basil is set until Thursday 16 April.\"",
+    "The time of a new completion is the device clock in 24 hours, since the brief gives a time only for Mint; unchecking a done line returns it to the list.",
+    "When nothing is left, the lead becomes \"Nothing needs you today. Your plants are fine until Thursday.\" taken from the voice file, and the care label list disappears.",
+    "Coming up is plain lines \"plant: instruction, date\" with no card or checkbox; no filled Button is used, and no icon other than the Fab icon.",
+    "The Fab uses the primary variant, the single leaf-green action of the screen, with the component default size; the page has pb-36 so it never covers the last line."
+  ]
+}

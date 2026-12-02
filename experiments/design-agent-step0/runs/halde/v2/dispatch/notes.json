@@ -1,0 +1,90 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "package.json",
+    "theme.config.ts",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components.md",
+    "node_modules/@udixio/core/dist/index.js (lines 395-500, the Button style)",
+    "node_modules/@udixio/ui-react/dist/lib/components/Button.d.ts",
+    "node_modules/@udixio/ui-react/dist/index.js (imported by a render check, not read)",
+    "dist/assets/index-*.css (built output, to check the utilities exist)"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v2/dispatch",
+      "category": "docs",
+      "summary": "The documentation has no page on the theme: the token utility names, the .dark scope that flips tokens inside a region, and the font-expressive utility had to be found in the generated CSS.",
+      "evidence": "http://localhost:4321/llms.txt (no theme page); src/udixio.generated.css:127-140",
+      "workaround": "Read src/udixio.generated.css and used the token classes and the .dark class it defines."
+    },
+    {
+      "run": "halde/v2/dispatch",
+      "category": "docs",
+      "summary": "The Button page lists the className parts but not the radius classes each part carries, so squaring a squared or disabled button could not be confirmed from the docs.",
+      "evidence": "http://localhost:4321/components/button.react.md; node_modules/@udixio/core/dist/index.js:~440-480",
+      "workaround": "Read the shipped Button style in the core package, then rendered Button to a string in Node to confirm rounded-none replaces the radius on the button and stateLayer parts."
+    },
+    {
+      "run": "halde/v2/dispatch",
+      "category": "component",
+      "summary": "Udixio has no table, no status box and no selectable row, which the dispatch board is made of.",
+      "evidence": "http://localhost:4321/components.md",
+      "workaround": "Native table and list built on theme tokens (JobTable, JobList, RiderTable, StateBox); row selection is a native button with aria-pressed plus a click on the row."
+    },
+    {
+      "run": "halde/v2/dispatch",
+      "category": "engine",
+      "summary": "A filled primary Button on the inverse-surface band has almost no contrast with the band (primary #1f3a93 on #0d0b05), and the theme has no filled pairing for an inverse surface; the focus ring (outline-current) is also dark blue on black.",
+      "evidence": "src/udixio.generated.css:70-76 (light inverse-surface and primary)",
+      "workaround": "Wrapped the header button in an element with the .dark class so primary resolves to the light blue pair, and set focus-visible:outline-on-surface on its button part."
+    },
+    {
+      "run": "halde/v2/dispatch",
+      "category": "docs",
+      "summary": "The kit asks for a status box filled error-container, but a late or problem row is itself filled error-container, so the box would vanish.",
+      "evidence": "DESIGN.md Colors and Components; src/components/StateBox.tsx",
+      "workaround": "Kept the fill and added a 1px on-error-container border so the box and its word stay visible on the red row."
+    },
+    {
+      "run": "halde/v2/dispatch",
+      "category": "agent-habit",
+      "summary": "The kit asks for a record of two ruled lines at 390 px, but ten fields cannot fit in two single text lines; the second line wraps onto a second text row.",
+      "evidence": "src/components/JobList.tsx",
+      "workaround": "Line 1 holds job, state and deliver by; line 2 holds service, load, zone, ready from, pickup, drop-off and rider and may wrap."
+    },
+    {
+      "run": "halde/v2/dispatch",
+      "category": "agent-habit",
+      "summary": "The kit says a state is one or two words, but the brief's \"Picked up, late\" has three; I kept the brief's data rather than dropping that the late job is picked up.",
+      "evidence": "src/board.ts stateLabel",
+      "workaround": "State written \"Picked up, late\" in the box."
+    },
+    {
+      "run": "halde/v2/dispatch",
+      "category": "docs",
+      "summary": "The kit does not say how to assign on a phone, where the rider table sits far below the board, nor which jobs can be assigned.",
+      "evidence": "DESIGN.md Layout, dispatch assigning",
+      "workaround": "Selected job on a phone gets a Go to riders link to the rider table, and the status line is sticky so the success line stays visible; Assign appears only for unassigned and assigned jobs, and a note says why for the others."
+    }
+  ],
+  "decisions": [
+    "Hero posture: there is no hero; the top is the black band, a ruled count strip of three figures, then the board, so the red rows and the unassigned rows are the first thing read.",
+    "Navigation: the black band holds the name, the board moment in the monospaced face, and one filled New delivery button that goes nowhere.",
+    "Density: one ruled line per job at 1440 px, board on 9 of 12 columns and rider table on 3, the 12 jobs and 6 riders together without scrolling.",
+    "Signature: the ruled table with its heavy 2px header rule, figures in the monospaced face flush right, and state words in square boxes.",
+    "Order: late and problem, unassigned, assigned and picked up, delivered; each group sorted by deliver by, groups cut by a 2px outline rule, no group labels.",
+    "Colour: only error-container for late and problem lines, tertiary-container for the unassigned state box, primary for the selected rule; the counts take the same fills while above zero.",
+    "Selection: a job row gets a 2px primary rule at its left, a lowest-surface fill and its street addresses on a line under it; selecting it again clears it.",
+    "Assigning: Assign buttons sit on a line under each rider who can work; a cargo job disables them on non-cargo riders with the reason beside the button; the board and the open-job counts update at once and the status line above the board says \"H-2291 assigned to Ines.\"",
+    "Rider state and open jobs are derived from the jobs, so they stay true after an assignment.",
+    "Counts come from the board state and change when a job is assigned.",
+    "Phone: the board becomes a list of two-line records and the rider table stays a table below it.",
+    "Every Udixio Button goes through one SquareButton wrapper with shape squared, shapeFeedback none and rounded-none on the button and state layer parts.",
+    "No motion was written; only the components' own state layer is used."
+  ]
+}

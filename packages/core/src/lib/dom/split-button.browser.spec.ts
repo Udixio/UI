@@ -1,6 +1,12 @@
 import { resolveWaapiTiming } from '@udixio/motion';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSplitButtonController, type SplitButtonController } from './split-button.js';
+import {
+  finishMotions,
+  keptFramesOf,
+  motionsOf,
+  writersOf,
+} from './testing/animated-style.js';
 
 /** The duration in ms of the shape motion token in this document (expressive scheme). */
 const shapeDuration = (element: HTMLElement) => resolveWaapiTiming(element, 'spring.default.effects', 'expressive')!.duration;
@@ -9,20 +15,46 @@ const radiusOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).
 const menuRadiusOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).borderTopLeftRadius);
 const angleOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).rotate);
 
+/** The properties the keyframes of some animations write, sorted: the timing keys are not properties. */
+const writtenBy = (animations: Animation[]): string[] => {
+  const timingKeys = new Set([
+    'offset',
+    'easing',
+    'composite',
+    'computedOffset',
+  ]);
+  const names = animations.flatMap((animation) =>
+    (animation.effect as KeyframeEffect)
+      .getKeyframes()
+      .flatMap((keyframe) =>
+        Object.keys(keyframe).filter((key) => !timingKeys.has(key)),
+      ),
+  );
+  return [...new Set(names)].sort();
+};
+
+/** The motions of an element that write a property: each property of a play is played by a motion of its own. */
+const motionWritersOf = (element: Element, property: string): Animation[] =>
+  writersOf(element, property).filter((animation) =>
+    motionsOf(element).includes(animation),
+  );
+
+/** The distinct timings of some motions: one play shares one timing across its properties. */
+const timingKeysOf = (animations: Animation[]): string[] => [
+  ...new Set(
+    animations.map((animation) => {
+      const timing = animation.effect!.getComputedTiming();
+      return `${timing.duration}|${timing.delay}|${timing.easing}`;
+    }),
+  ),
+];
+
 /** Pauses the running motions of an element at a fraction of their duration, so their values can be read. */
 function freezeAt(element: Element, fraction: number) {
-  for (const animation of element.getAnimations()) {
+  for (const animation of motionsOf(element)) {
     animation.pause();
     animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
   }
-}
-
-/** Waits until every running motion of an element has ended, and until its controller has written the end state. */
-async function finishMotions(element: Element) {
-  while (element.getAnimations().length > 0) {
-    await Promise.all(element.getAnimations().map((animation) => animation.finished));
-  }
-  await new Promise((resolve) => setTimeout(resolve));
 }
 
 describe('createSplitButtonController in the browser', () => {
@@ -30,6 +62,8 @@ describe('createSplitButtonController in the browser', () => {
   let primary: HTMLElement;
   let menu: HTMLElement;
   let icon: HTMLElement;
+  /** The inline styles and the computed radius of the primary button, read before the controller exists. */
+  let atMount: { styles: string[]; primaryRadius: string };
 
   /**
    * A 40 px split button: the primary expands its right corners on hover, the menu its left corners when open. The
@@ -47,8 +81,20 @@ describe('createSplitButtonController in the browser', () => {
     icon = document.querySelector<HTMLElement>('#icon')!;
   }
 
-  function connect(extra: { reducedMotion?: () => boolean } = {}) {
+  function styles(): string[] {
+    return [primary, menu, icon].map((element) => element.style.cssText);
+  }
+
+  function connect(
+    extra: { reducedMotion?: () => boolean } = {},
+    prepare?: () => void,
+  ) {
     mount();
+    prepare?.();
+    atMount = {
+      styles: styles(),
+      primaryRadius: getComputedStyle(primary).borderTopRightRadius,
+    };
     const root = document.querySelector<HTMLElement>('#split')!;
     controller = createSplitButtonController({
       root,
@@ -71,16 +117,25 @@ describe('createSplitButtonController in the browser', () => {
     connect();
     primary.dispatchEvent(new Event('pointerenter'));
 
-    expect(primary.getAnimations()).toHaveLength(1);
-    expect(primary.getAnimations()[0].effect!.getComputedTiming().duration).toBe(shapeDuration(primary));
+    const morphs = motionsOf(primary);
+    expect(writtenBy(morphs)).toEqual([
+      'borderBottomRightRadius',
+      'borderTopRightRadius',
+    ]);
+    expect(motionWritersOf(primary, 'borderTopRightRadius')).toHaveLength(1);
+    expect(motionWritersOf(primary, 'borderBottomRightRadius')).toHaveLength(1);
+    expect(timingKeysOf(morphs)).toHaveLength(1);
+    expect(morphs[0].effect!.getComputedTiming().duration).toBe(
+      shapeDuration(primary),
+    );
     await finishMotions(primary);
-    expect(primary.style.borderTopRightRadius).toBe('20px');
-    expect(primary.style.borderBottomRightRadius).toBe('20px');
+    expect(getComputedStyle(primary).borderTopRightRadius).toBe('20px');
+    expect(getComputedStyle(primary).borderBottomRightRadius).toBe('20px');
 
     primary.dispatchEvent(new Event('pointerleave'));
     await finishMotions(primary);
-    expect(primary.style.borderTopRightRadius).toBe('4px');
-    expect(primary.style.borderBottomRightRadius).toBe('4px');
+    expect(getComputedStyle(primary).borderTopRightRadius).toBe('4px');
+    expect(getComputedStyle(primary).borderBottomRightRadius).toBe('4px');
   });
 
   it('carries a morph that is running from the radius it shows when the pointer leaves', async () => {
@@ -94,28 +149,33 @@ describe('createSplitButtonController in the browser', () => {
     freezeAt(primary, 0);
     expect(Math.abs(radiusOf(primary) - shown)).toBeLessThanOrEqual(1);
 
-    for (const animation of primary.getAnimations()) animation.play();
+    for (const animation of motionsOf(primary)) animation.play();
     await finishMotions(primary);
-    expect(primary.style.borderTopRightRadius).toBe('4px');
+    expect(getComputedStyle(primary).borderTopRightRadius).toBe('4px');
   });
 
   it('turns the chevron and expands the menu corners on open, on the default effects spring, and turns it back on close', async () => {
     connect();
     controller!.setOpen(true);
 
-    expect(icon.getAnimations()).toHaveLength(1);
-    expect(icon.getAnimations()[0].effect!.getComputedTiming().duration).toBe(shapeDuration(icon));
+    const turns = motionsOf(icon);
+    expect(writtenBy(turns)).toEqual(['rotate']);
+    expect(motionWritersOf(icon, 'rotate')).toHaveLength(1);
+    expect(timingKeysOf(turns)).toHaveLength(1);
+    expect(turns[0].effect!.getComputedTiming().duration).toBe(
+      shapeDuration(icon),
+    );
     await finishMotions(icon);
-    expect(icon.style.rotate).toBe('180deg');
+    expect(getComputedStyle(icon).rotate).toBe('180deg');
     await finishMotions(menu);
-    expect(menu.style.borderTopLeftRadius).toBe('20px');
-    expect(primary.style.borderTopRightRadius).toBe('4px');
+    expect(getComputedStyle(menu).borderTopLeftRadius).toBe('20px');
+    expect(getComputedStyle(primary).borderTopRightRadius).toBe('4px');
 
     controller!.setOpen(false);
     await finishMotions(icon);
-    expect(icon.style.rotate).toBe('0deg');
+    expect(getComputedStyle(icon).rotate).toBe('0deg');
     await finishMotions(menu);
-    expect(menu.style.borderTopLeftRadius).toBe('4px');
+    expect(getComputedStyle(menu).borderTopLeftRadius).toBe('4px');
   });
 
   it('carries a running chevron turn from the angle it shows', async () => {
@@ -129,18 +189,25 @@ describe('createSplitButtonController in the browser', () => {
     freezeAt(icon, 0);
     expect(Math.abs(angleOf(icon) - shown)).toBeLessThanOrEqual(1);
 
-    for (const animation of icon.getAnimations()) animation.play();
+    for (const animation of motionsOf(icon)) animation.play();
     await finishMotions(icon);
-    expect(icon.style.rotate).toBe('0deg');
+    expect(getComputedStyle(icon).rotate).toBe('0deg');
   });
 
   it('applies the end state at once, with no motion, when instant is requested', () => {
     connect();
     controller!.setOpen(true, true);
 
-    expect(icon.getAnimations()).toHaveLength(0);
-    expect(icon.style.rotate).toBe('180deg');
-    expect(menu.style.borderTopLeftRadius).toBe('20px');
+    expect(motionsOf(icon)).toHaveLength(0);
+    expect(writersOf(icon, 'rotate').length).toBeGreaterThan(0);
+    expect(writtenBy(keptFramesOf(icon))).toEqual(['rotate']);
+    expect(getComputedStyle(icon).rotate).toBe('180deg');
+    expect(motionsOf(menu)).toHaveLength(0);
+    expect(writtenBy(keptFramesOf(menu))).toEqual([
+      'borderBottomLeftRadius',
+      'borderTopLeftRadius',
+    ]);
+    expect(getComputedStyle(menu).borderTopLeftRadius).toBe('20px');
     expect(menuRadiusOf(menu)).toBe(20);
   });
 
@@ -149,10 +216,83 @@ describe('createSplitButtonController in the browser', () => {
     primary.dispatchEvent(new Event('pointerenter'));
     controller!.setOpen(true);
 
+    expect(motionsOf(primary)).toHaveLength(0);
+    expect(motionsOf(icon)).toHaveLength(0);
+    expect(writersOf(primary, 'borderTopRightRadius').length).toBeGreaterThan(
+      0,
+    );
+    expect(writtenBy(keptFramesOf(primary))).toEqual([
+      'borderBottomRightRadius',
+      'borderTopRightRadius',
+    ]);
+    expect(getComputedStyle(primary).borderTopRightRadius).toBe('20px');
+    expect(getComputedStyle(icon).rotate).toBe('180deg');
+  });
+
+  it('a state set at once and then animated shows the animated value', async () => {
+    connect();
+    controller!.setOpen(true, true);
+    controller!.setOpen(false);
+
+    freezeAt(menu, 0.25);
+    expect(menuRadiusOf(menu)).toBeLessThan(20);
+    expect(menuRadiusOf(menu)).toBeGreaterThan(4);
+    for (const animation of motionsOf(menu)) animation.play();
+    await finishMotions(menu);
+    await finishMotions(icon);
+    expect(getComputedStyle(menu).borderTopLeftRadius).toBe('4px');
+    expect(getComputedStyle(icon).rotate).toBe('0deg');
+  });
+
+  it('a state animated and then set at once shows the value set at once', async () => {
+    connect();
+    controller!.setOpen(true);
+    await finishMotions(menu);
+    await finishMotions(icon);
+    expect(getComputedStyle(menu).borderTopLeftRadius).toBe('20px');
+
+    controller!.setOpen(false, true);
+    expect(motionsOf(menu)).toHaveLength(0);
+    expect(motionsOf(icon)).toHaveLength(0);
+    expect(getComputedStyle(menu).borderTopLeftRadius).toBe('4px');
+    expect(getComputedStyle(icon).rotate).toBe('0deg');
+  });
+
+  it('keeps an inline radius the author set, under the morph, and shows it again on destroy', async () => {
+    connect({}, () => {
+      primary.style.borderTopRightRadius = '3px';
+    });
+    primary.dispatchEvent(new Event('pointerenter'));
+    await finishMotions(primary);
+    expect(getComputedStyle(primary).borderTopRightRadius).toBe('20px');
+    expect(primary.style.borderTopRightRadius).toBe('3px');
+
+    controller!.destroy();
+    controller = undefined;
+    expect(primary.style.borderTopRightRadius).toBe('3px');
+    expect(getComputedStyle(primary).borderTopRightRadius).toBe('3px');
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', async () => {
+    connect();
+    primary.dispatchEvent(new Event('pointerenter'));
+    controller!.setOpen(true);
+    await finishMotions(primary);
+    await finishMotions(menu);
+    await finishMotions(icon);
+    expect(keptFramesOf(primary).length).toBeGreaterThan(0);
+    expect(keptFramesOf(icon).length).toBeGreaterThan(0);
+
+    controller!.destroy();
+    controller = undefined;
+
     expect(primary.getAnimations()).toHaveLength(0);
+    expect(menu.getAnimations()).toHaveLength(0);
     expect(icon.getAnimations()).toHaveLength(0);
-    expect(primary.style.borderTopRightRadius).toBe('20px');
-    expect(icon.style.rotate).toBe('180deg');
+    expect(getComputedStyle(primary).borderTopRightRadius).toBe(
+      atMount.primaryRadius,
+    );
+    expect(styles()).toEqual(atMount.styles);
   });
 
   it('stops its morphs and its turn on destroy', () => {
@@ -165,5 +305,7 @@ describe('createSplitButtonController in the browser', () => {
     expect(primary.getAnimations()).toHaveLength(0);
     expect(menu.getAnimations()).toHaveLength(0);
     expect(icon.getAnimations()).toHaveLength(0);
+    // The style attribute holds none of the animated properties, the same as at mount.
+    expect(styles()).toEqual(atMount.styles);
   });
 });

@@ -46,9 +46,9 @@ const FADE_IN_DELAY = 150;
  * This controller only owns the *transition*. Each adapter renders the
  * correct resting width/height/opacity/`aria-hidden` declaratively (from the
  * same resolved axis/visible state) so the initial server-rendered and
- * first-paint markup is already correct -- this controller's own first call
- * is a same-value no-op in that case, and only takes over once a later call
- * requests an actual change.
+ * first-paint markup is already correct. This controller's first call sets the
+ * same resting state at once, over that first paint: a hidden label's size is
+ * held by the controller, so the adapter's inline size is removed.
  */
 export function createNavigationRailItemLabelController({
   label,
@@ -65,6 +65,7 @@ export function createNavigationRailItemLabelController({
   // The label clips, so as a flex item it could shrink below its content. While the item still has its previous geometry
   // (the collapsed column is not laid out yet), a shrunk label would measure its `auto` size as 0. It keeps its content size.
   label.style.flexShrink = '0';
+  removeFirstPaintSize(label, sizePropertyOf(axis()));
 
   const apply = () => {
     const currentAxis = axis();
@@ -77,7 +78,7 @@ export function createNavigationRailItemLabelController({
     lastAxis = currentAxis;
     lastVisible = currentVisible;
 
-    const sizeProperty = currentAxis === 'horizontal' ? 'width' : 'height';
+    const sizeProperty = sizePropertyOf(currentAxis);
 
     // The initial call establishes the resting state instantly: it is not a
     // transition between two states the user witnessed, so there is nothing
@@ -85,8 +86,16 @@ export function createNavigationRailItemLabelController({
     if (reducedMotion() || motionPolicy.reduced || wasFirstApply) {
       motion?.cancel();
       motion = undefined;
-      label.style[sizeProperty] = currentVisible ? 'auto' : '0px';
-      label.style.opacity = currentVisible ? '1' : '0';
+      animateStyle(
+        label,
+        { [sizeProperty]: currentVisible ? 'auto' : '0px' },
+        { atOnce: true },
+      );
+      animateStyle(
+        label,
+        { opacity: currentVisible ? 1 : 0 },
+        { atOnce: true },
+      );
       return;
     }
 
@@ -116,6 +125,43 @@ export function createNavigationRailItemLabelController({
     destroy() {
       motion?.cancel();
       motion = undefined;
+      releaseLabel(label);
     },
   };
+}
+
+/**
+ * The size the label animates on its axis: its width, or its height on the vertical axis.
+ * @param axis - The label's axis.
+ * @returns The CSS property of the label's size.
+ */
+function sizePropertyOf(axis: NavigationRailItemLabelAxis): 'width' | 'height' {
+  return axis === 'horizontal' ? 'width' : 'height';
+}
+
+/**
+ * The adapters render `width: 0` (or `height: 0`) on a label mounted hidden, as its first paint. The controller holds that size
+ * itself from its first call, so the inline value is removed. An inline `auto` is the rest of a shown label and is left.
+ * @param label - The label element.
+ * @param property - The size of the label's axis.
+ */
+function removeFirstPaintSize(
+  label: HTMLElement,
+  property: 'width' | 'height',
+): void {
+  if (label.style.getPropertyValue(property) !== 'auto')
+    label.style.removeProperty(property);
+}
+
+/**
+ * Gives the size and the opacity back to the stylesheet. A kept frame outlives the handle of its change, so this runs whether or
+ * not a change is tracked. Both sizes are released: the axis may have changed since a size was held.
+ * @param label - The label element.
+ */
+function releaseLabel(label: HTMLElement): void {
+  animateStyle(
+    label,
+    { width: null, height: null, opacity: null },
+    { atOnce: true },
+  );
 }

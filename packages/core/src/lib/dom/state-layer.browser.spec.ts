@@ -5,6 +5,12 @@ import {
   findStateLayerTrigger,
   type StateLayerController,
 } from './state-layer.js';
+import {
+  finishMotions,
+  keptFramesOf,
+  motionsOf,
+  writersOf,
+} from './testing/animated-style.js';
 
 const shape: StateLayerShapeMotion = {
   restingBorderRadius: '40px',
@@ -36,9 +42,9 @@ function pointer(type: string, init: PointerEventInit = {}): PointerEvent {
   });
 }
 
-/** Resolves once every animation of the element has finished. */
+/** Resolves once every motion of the element has finished: a kept frame is finished for ever, so it is not awaited. */
 const settled = (element: Element) =>
-  Promise.all(element.getAnimations().map((animation) => animation.finished));
+  Promise.all(motionsOf(element).map((animation) => animation.finished));
 
 const ripplesOf = (layer: HTMLElement) =>
   layer.querySelectorAll<HTMLElement>('[data-udixio-ripple]');
@@ -55,9 +61,11 @@ describe('state layer controller in the browser', () => {
 
   it('morphs the trigger to its pressed radius on press, and back to the resting radius on release', async () => {
     const { trigger, layer } = mount();
+    const mounted = trigger.style.cssText;
     controller = createStateLayerController({ trigger, layer });
     controller.updateShape(shape);
-    expect(trigger.style.borderRadius).toBe('40px');
+    expect(getComputedStyle(trigger).borderRadius).toBe('40px');
+    expect(trigger.style.cssText).toBe(mounted);
     expect(layer.style.borderRadius).toBe('inherit');
 
     trigger.dispatchEvent(pointer('pointerdown'));
@@ -68,6 +76,7 @@ describe('state layer controller in the browser', () => {
     await Promise.resolve();
     await settled(trigger);
     expect(getComputedStyle(trigger).borderRadius).toBe('40px');
+    expect(trigger.style.cssText).toBe(mounted);
   });
 
   it('times a curve motion of the shape with its duration token and easing', async () => {
@@ -79,7 +88,7 @@ describe('state layer controller in the browser', () => {
     });
 
     trigger.dispatchEvent(pointer('pointerdown'));
-    const [morph] = trigger.getAnimations();
+    const [morph] = motionsOf(trigger);
     expect(morph!.effect!.getComputedTiming().duration).toBe(500);
     expect((morph!.effect as KeyframeEffect).getTiming().easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
     await settled(trigger);
@@ -92,7 +101,7 @@ describe('state layer controller in the browser', () => {
     controller.updateShape(shape);
 
     trigger.dispatchEvent(pointer('pointerdown'));
-    const [pressing] = trigger.getAnimations();
+    const [pressing] = motionsOf(trigger);
     pressing!.pause();
     pressing!.currentTime = 120;
     const shown = getComputedStyle(trigger).borderRadius;
@@ -100,7 +109,7 @@ describe('state layer controller in the browser', () => {
 
     trigger.dispatchEvent(pointer('pointerup'));
     await Promise.resolve();
-    const [releasing] = trigger.getAnimations();
+    const [releasing] = motionsOf(trigger);
     expect(releasing).toBeDefined();
     expect(releasing).not.toBe(pressing);
     const [first] = (releasing!.effect as KeyframeEffect).getKeyframes();
@@ -114,7 +123,7 @@ describe('state layer controller in the browser', () => {
 
     trigger.dispatchEvent(pointer('pointerdown'));
     const [ripple] = ripplesOf(layer);
-    const [grow] = ripple!.getAnimations();
+    const [grow] = motionsOf(ripple!);
     expect(grow!.effect!.getComputedTiming().duration).toBe(500);
     expect((grow!.effect as KeyframeEffect).getKeyframes()).toHaveLength(2);
     grow!.pause();
@@ -125,7 +134,10 @@ describe('state layer controller in the browser', () => {
 
     grow!.finish();
     await grow!.finished;
-    expect(ripple!.style.getPropertyValue('--udixio-ripple-radius')).toBe('100%');
+    const grown = getComputedStyle(ripple!)
+      .getPropertyValue('--udixio-ripple-radius')
+      .trim();
+    expect(grown).toBe('100%');
   });
 
   it('creates a ripple on press, and removes it once its fade ends after release', async () => {
@@ -138,9 +150,9 @@ describe('state layer controller in the browser', () => {
     expect(ripple!.getAttribute('aria-hidden')).toBe('true');
 
     trigger.dispatchEvent(pointer('pointerup'));
-    const fade = ripple!
-      .getAnimations()
-      .find((animation) => animation.effect!.getComputedTiming().duration === 300);
+    const fade = motionsOf(ripple!).find(
+      (animation) => animation.effect!.getComputedTiming().duration === 300,
+    );
     expect(fade).toBeDefined();
     await vi.waitFor(() => expect(ripple!.isConnected).toBe(false), { timeout: 4000 });
   });
@@ -148,14 +160,18 @@ describe('state layer controller in the browser', () => {
   it('creates no ripple under the reduced motion policy, and shows the pressed radius at once', () => {
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     const { trigger, layer } = mount();
+    const mounted = trigger.style.cssText;
     controller = createStateLayerController({ trigger, layer });
     controller.updateShape(shape);
 
     trigger.dispatchEvent(pointer('pointerdown'));
 
     expect(ripplesOf(layer)).toHaveLength(0);
-    expect(trigger.style.borderRadius).toBe('16px');
-    expect(trigger.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(trigger).borderRadius).toBe('16px');
+    expect(trigger.style.cssText).toBe(mounted);
+    expect(motionsOf(trigger)).toHaveLength(0);
+    expect(keptFramesOf(trigger)).toHaveLength(1);
+    expect(writersOf(trigger, 'borderRadius')).toHaveLength(1);
   });
 
   it('creates no ripple while disabled', () => {
@@ -177,7 +193,9 @@ describe('state layer controller in the browser', () => {
     trigger.dispatchEvent(pointer('pointerdown', { isPrimary: false, pointerId: 2 }));
 
     expect(ripplesOf(layer)).toHaveLength(0);
-    expect(trigger.getAnimations()).toHaveLength(0);
+    expect(motionsOf(trigger)).toHaveLength(0);
+    expect(keptFramesOf(trigger)).toHaveLength(1);
+    expect(writersOf(trigger, 'borderRadius')).toHaveLength(1);
   });
 
   it('presses from the keyboard with Enter and with Space, and centres the ripple', async () => {
@@ -201,6 +219,7 @@ describe('state layer controller in the browser', () => {
 
   it('removes its ripples, restores the resting radius and stops listening on destroy', () => {
     const { trigger, layer } = mount();
+    const mounted = trigger.style.cssText;
     controller = createStateLayerController({ trigger, layer });
     controller.updateShape(shape);
     trigger.dispatchEvent(pointer('pointerdown'));
@@ -210,11 +229,78 @@ describe('state layer controller in the browser', () => {
     controller = undefined;
 
     expect(ripplesOf(layer)).toHaveLength(0);
-    expect(trigger.style.borderRadius).toBe('40px');
+    expect(getComputedStyle(trigger).borderRadius).toBe('40px');
+    expect(trigger.style.cssText).toBe(mounted);
     expect(trigger.getAnimations()).toHaveLength(0);
     trigger.dispatchEvent(pointer('pointerup'));
     trigger.dispatchEvent(pointer('pointerdown'));
     expect(ripplesOf(layer)).toHaveLength(0);
+  });
+
+  it('a state set at once and then animated shows the animated value', async () => {
+    const { trigger, layer } = mount();
+    controller = createStateLayerController({ trigger, layer });
+    controller.updateShape(shape);
+    expect(getComputedStyle(trigger).borderRadius).toBe('40px');
+
+    trigger.dispatchEvent(pointer('pointerdown'));
+    const [morph] = motionsOf(trigger);
+    morph!.pause();
+    morph!.currentTime = 120;
+    const shown = parseFloat(getComputedStyle(trigger).borderRadius);
+    expect(Math.abs(shown - 40)).toBeGreaterThan(1);
+    expect(Math.abs(shown - 16)).toBeGreaterThan(1);
+
+    morph!.finish();
+    await morph!.finished;
+    expect(getComputedStyle(trigger).borderRadius).toBe('16px');
+  });
+
+  it('a state animated and then set at once shows the value set at once', async () => {
+    const { trigger, layer } = mount();
+    let reduce = false;
+    controller = createStateLayerController({
+      trigger,
+      layer,
+      reducedMotion: () => reduce,
+    });
+    controller.updateShape(shape);
+
+    trigger.dispatchEvent(pointer('pointerdown'));
+    await settled(trigger);
+    trigger.dispatchEvent(pointer('pointerup'));
+    await Promise.resolve();
+    await settled(trigger);
+    expect(getComputedStyle(trigger).borderRadius).toBe('40px');
+
+    reduce = true;
+    controller.updateShape({ ...shape, restingBorderRadius: '24px' });
+    expect(getComputedStyle(trigger).borderRadius).toBe('24px');
+    expect(motionsOf(trigger)).toHaveLength(0);
+    expect(keptFramesOf(trigger)).toHaveLength(1);
+    expect(writersOf(trigger, 'borderRadius')).toHaveLength(1);
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', async () => {
+    const { trigger, layer } = mount();
+    const mounted = trigger.style.cssText;
+    controller = createStateLayerController({ trigger, layer });
+    controller.updateShape(shape);
+
+    trigger.dispatchEvent(pointer('pointerdown'));
+    await finishMotions(trigger);
+    expect(keptFramesOf(trigger)).toHaveLength(1);
+    expect(writersOf(trigger, 'borderRadius')).toHaveLength(1);
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(motionsOf(trigger)).toHaveLength(0);
+    expect(keptFramesOf(trigger)).toHaveLength(0);
+    expect(trigger.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(trigger).borderRadius).toBe('40px');
+    expect(trigger.style.getPropertyValue('border-radius')).toBe('40px');
+    expect(trigger.style.cssText).toBe(mounted);
   });
 
   it('resolves the outermost element carrying the named interaction group', () => {

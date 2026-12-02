@@ -46,6 +46,11 @@ export function createSwitchThumbController({
     motion = undefined;
   };
 
+  /** Sets the offset at once, with no motion: the translate it sets is kept until `destroy` gives it back. */
+  const jumpTo = (offset: number) => {
+    animateStyle(root, { translate: `${offset}px` }, { atOnce: true });
+  };
+
   motionPolicy.retain();
   try {
     const applyPolicy = () => {
@@ -53,7 +58,7 @@ export function createSwitchThumbController({
       root.toggleAttribute('data-udx-switch-motion-reduce', reduced);
       if (reduced && target !== undefined) {
         stop();
-        root.style.translate = `${target}px`;
+        jumpTo(target);
       }
     };
     unsubscribe = motionPolicy.subscribe(applyPolicy);
@@ -72,7 +77,7 @@ export function createSwitchThumbController({
       target = to;
       if (motionPolicy.reduced || reducedMotion?.()) {
         stop();
-        root.style.translate = `${to}px`;
+        jumpTo(to);
         return;
       }
       // A running slide is carried from the translate it shows; otherwise the slide starts at `from`.
@@ -92,7 +97,13 @@ export function createSwitchThumbController({
       destroyed = true;
       root.removeAttribute('data-udx-switch-motion-reduce');
       try { unsubscribe?.(); } finally {
-        try { stop(); } finally { motionPolicy.release(); }
+        try {
+          stop();
+          // A kept translate is an animation the controller made: it is given back whether or not a slide runs.
+          animateStyle(root, { translate: null }, { atOnce: true });
+        } finally {
+          motionPolicy.release();
+        }
       }
     },
   };
