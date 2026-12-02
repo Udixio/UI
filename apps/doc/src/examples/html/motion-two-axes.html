@@ -1,0 +1,37 @@
+<div class="flex flex-col items-center gap-6">
+  <button
+    type="button"
+    id="toggle"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Show the card
+  </button>
+  <!-- The card enters on x; hovering it lifts it on y. -->
+  <article
+    id="card"
+    tabindex="0"
+    data-motion-presence="enter-x"
+    data-motion-hover="lift-y"
+    class="grid h-24 w-40 place-items-center rounded-2xl bg-primary-container text-label-large text-on-primary-container"
+    hidden
+  >
+    Two axes
+  </article>
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // The entry moves on x, the hover on y: both are translate, and each axis runs on its own.
+  defineMotion('enter-x', { keyframes: [{ x: -48 }, { x: 0 }] });
+  defineMotion('lift-y', { keyframes: { y: -6 } });
+
+  connectMotion();
+
+  const card = document.getElementById('card');
+  const toggle = document.getElementById('toggle');
+  toggle.addEventListener('click', () => {
+    card.hidden = !card.hidden;
+    toggle.textContent = card.hidden ? 'Show the card' : 'Hide the card';
+  });
+</script>

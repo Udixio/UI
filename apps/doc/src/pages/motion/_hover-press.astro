@@ -12,6 +12,7 @@ import MotionUsage from '@/components/motion/MotionUsage.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { ElementTrace } from '@/components/motion/ElementTrace';
 import { MotionHoverPressReact } from '@/examples/react/motion-hover-press.tsx';
+import { MotionTwoAxesReact } from '@/examples/react/motion-two-axes.tsx';
 import { glossaryHref } from '@/lib/motion-glossary';
 ---
 <MotionPage
@@ -85,6 +86,49 @@ import { glossaryHref } from '@/lib/motion-glossary';
     The two states are separate motions on the same element. A press while the pointer is over the element plays over the hover.
     When the press ends and the pointer stays, the element goes back to the hover, not to rest: the hover still holds.
   </p>
+
+  <h2 id="two-axes">Two motions, two axes</h2>
+  <p>
+    The entry of the card moves it along <code>x</code>, and its hover lifts it along <code>y</code>. Both move
+    <code>translate</code>, but each axis is animated on its own: the hover does not wait for the entry, and the entry does not
+    stop the hover. Each figure traces one axis.
+  </p>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <div data-trace-scope class="flex flex-col gap-4">
+      <MotionUsage name="motion-two-axes" layout="split" previewHeight={200}>
+        <HtmlExample slot="html" name="motion-two-axes" />
+        <MotionTwoAxesReact slot="react" client:visible />
+      </MotionUsage>
+      <ElementTrace
+        client:visible
+        target="article"
+        property="x"
+        from={-48}
+        to={0}
+        fromLabel="Entry"
+        toLabel="Rest"
+        label="The card's x, frame by frame"
+        invitation="Show the card, then hover it: x stays where it is while the card lifts."
+      />
+      <ElementTrace
+        client:visible
+        target="article"
+        property="y"
+        from={0}
+        to={-6}
+        fromLabel="Rest"
+        toLabel="Hover"
+        label="The card's y, frame by frame"
+        invitation="Hover the card, then leave it before it settles."
+      />
+    </div>
+  </ForFramework>
 
   <h2 id="reduced-motion">Reduced motion</h2>
   <p>

@@ -51,6 +51,16 @@ const panel = document.getElementById('panel') as HTMLElement;
 // The transition takes the duration and the easing of the token, so the CSS and the motion match.
 const { duration, easing } = cssTiming('spring.fast.effects');
 panel.style.transition = \`opacity \${duration} \${easing}\`;`;
+const animateNow = `import { animateStyle } from '@udixio/motion/animate';
+import '@udixio/motion/presets';
+
+const card = document.getElementById('card') as HTMLElement;
+// A motion by name, with its events: motion-start and motion-end are dispatched.
+animateStyle(card, 'shake', { events: true });
+// The end frame at once, with no motion. The frame is kept until it is cleared.
+animateStyle(card, { backgroundColor: 'var(--color-tertiary-container)' }, { atOnce: true });
+// A shake that ends on what is under it: a kept frame under it shows again.
+animateStyle(card, [{ x: 0 }, { x: -6 }, { x: 0 }], { atEnd: 'release' });`;
 ---
 <MotionPage
   slug="animate"
@@ -120,6 +130,21 @@ panel.style.transition = \`opacity \${duration} \${easing}\`;`;
     <li>Under reduced motion, the element shows the frame that the <code>reduced</code> option names, at once.</li>
   </ul>
 
+  <h2 id="animate-now">Animate now</h2>
+  <p>
+    A call plays a motion by its name, the one <code>defineMotion()</code> gave, or keyframes of its own. It starts at once,
+    and it holds only the channels it animates: an earlier call on another channel keeps going.
+  </p>
+  <Code data-code={animateNow} data-language="ts" />
+  <h3 id="a-kept-frame">What a kept frame is</h3>
+  <p>
+    A play that keeps leaves its last keyframe on the element until something clears it. That frame is a held animation: the
+    element shows it, the <code>style</code> attribute is not written, and an inline style on the same property is not seen.
+    To clear it, play a <code>null</code> for the property: at once with <code>atOnce</code>, or in the last keyframe of a later
+    play. <code>atEnd: 'release'</code> does not clear a kept frame: a play that releases ends on what is under it, and a kept
+    frame is under it.
+  </p>
+
   <h2 id="variants">Variants</h2>
   <h3 id="follow-a-number-with-a-spring">Follow a number with a spring</h3>
   <p>
@@ -168,6 +193,9 @@ panel.style.transition = \`opacity \${duration} \${easing}\`;`;
       { name: 'iterations', values: 'a number, or Infinity', default: '1', description: 'How many times the motion plays. Infinity makes a loop.' },
       { name: 'carry', values: 'true · false', default: 'true for one keyframe, false for several', description: 'Whether the motion starts from the current computed values of the element.' },
       { name: 'reduced', values: 'end · start · a keyframe', default: 'end, or start for a loop', description: 'The frame that reduced motion, or a scale of 0, shows: the last keyframe, the first, or a keyframe of your own.' },
+      { name: 'atEnd', values: 'keep · release', default: 'keep', description: 'keep leaves the last keyframe as a kept frame. release leaves nothing of the play: what is under it shows.' },
+      { name: 'atOnce', values: 'true · false', default: 'false', description: 'Sets the end frame at once, with no motion: the handle is already finished.' },
+      { name: 'events', values: 'true · false', default: 'false', description: 'Dispatches motion-start and motion-end on the element, with the trigger manual.' },
     ]}
   />
   <h3>createSpring</h3>
