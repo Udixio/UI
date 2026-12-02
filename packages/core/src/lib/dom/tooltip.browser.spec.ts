@@ -1,6 +1,20 @@
 import { resolveWaapiTiming } from '@udixio/motion';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createTooltipTransitionController, type TooltipTransitionController } from './tooltip.js';
+import {
+  createTooltipTransitionController,
+  type TooltipTransitionController,
+  type TooltipTransitionOptions,
+} from './tooltip.js';
+import {
+  animationOf,
+  autoSizeOf,
+  finishMotions,
+  freezeAt,
+  keptFramesOf,
+  motionsOf,
+  propertiesWritten,
+  writersOf,
+} from './testing/animated-style.js';
 
 /** The duration in ms of a motion token in this document (expressive scheme). */
 const tokenDuration = (element: HTMLElement, ref: Parameters<typeof resolveWaapiTiming>[1]) =>
@@ -9,41 +23,35 @@ const tokenDuration = (element: HTMLElement, ref: Parameters<typeof resolveWaapi
 const heightOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).height);
 const opacityOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).opacity);
 
-/** Pauses the running motions of an element at a fraction of their duration, so their values can be read. */
-function freezeAt(element: HTMLElement, fraction: number) {
-  for (const animation of element.getAnimations()) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
-
-/** The running motion of an element that animates the given property. */
-function animationOf(element: HTMLElement, property: string): Animation {
-  const found = element.getAnimations().find((animation) =>
-    (animation.effect as KeyframeEffect).getKeyframes().some((frame) => property in frame),
-  );
-  if (!found) throw new Error(`No running animation of ${property}`);
-  return found;
-}
-
-/** Waits until every running motion of an element has ended, and until its controller has written the end state. */
-async function finishMotions(element: HTMLElement) {
-  while (element.getAnimations().length > 0) {
-    await Promise.all(element.getAnimations().map((animation) => animation.finished));
-  }
-  await new Promise((resolve) => setTimeout(resolve));
+/** At rest on `auto`: no animation writes the height, the inline height is unset or `auto`, and the computed height is the content's. */
+function expectAutoAtRest(element: HTMLElement) {
+  expect(writersOf(element, 'height')).toHaveLength(0);
+  expect(['', 'auto']).toContain(element.style.height);
+  expect(getComputedStyle(element).height).toBe(autoSizeOf(element, 'height'));
 }
 
 describe('tooltip transition controller in the browser', () => {
   let controller: TooltipTransitionController | undefined;
   let element: HTMLElement;
 
-  /** A closed surface 16 px high whose 48 px content overflows it, as a tooltip with a text does. */
+  /** A surface as the adapters render it: its opacity is its only inline value, and its content is 48 px high. */
   function mount(): HTMLElement {
     document.body.innerHTML =
-      '<div id="surface" style="height: 16px; overflow: hidden; opacity: 0; width: 120px"><p style="height: 48px; margin: 0"></p></div>';
+      '<div id="surface" style="overflow: hidden; opacity: 0; width: 120px"><p style="height: 48px; margin: 0"></p></div>';
     element = document.querySelector<HTMLElement>('#surface')!;
     return element;
+  }
+
+  /** Mounts the surface and gives it the first sync of the adapters: an instant closed state, whose 16 px height is held at once. */
+  function mountClosed(
+    options: Omit<TooltipTransitionOptions, 'element'> = {},
+  ): TooltipTransitionController {
+    const mounted = createTooltipTransitionController({
+      element: mount(),
+      ...options,
+    });
+    mounted.setOpen(false, true);
+    return mounted;
   }
 
   afterEach(() => {
@@ -54,16 +62,17 @@ describe('tooltip transition controller in the browser', () => {
   });
 
   it('opens on the fast spatial spring for the height and the fast effects spring for the opacity', async () => {
-    controller = createTooltipTransitionController({ element: mount() });
+    controller = mountClosed();
     controller.setOpen(true);
 
     expect(animationOf(element, 'height').effect!.getComputedTiming().duration).toBe(tokenDuration(element, 'spring.fast.spatial'));
     expect(animationOf(element, 'opacity').effect!.getComputedTiming().duration).toBe(tokenDuration(element, 'spring.fast.effects'));
     expect(element.style.overflow).toBe('hidden');
-    expect(element.style.height).not.toBe('auto');
+    expect(writersOf(element, 'height').length).toBeGreaterThan(0);
+    expect(heightOf(element)).toBe(16);
 
     await finishMotions(element);
-    expect(element.style.height).toBe('auto');
+    expectAutoAtRest(element);
     expect(element.style.overflow).toBe('visible');
     expect(element.style.pointerEvents).toBe('');
     expect(heightOf(element)).toBe(48);
@@ -71,14 +80,16 @@ describe('tooltip transition controller in the browser', () => {
   });
 
   it('closes to the 16 px height and fades out, keeping the overflow hidden', async () => {
-    controller = createTooltipTransitionController({ element: mount() });
+    controller = mountClosed();
     controller.setOpen(true, true);
     expect(heightOf(element)).toBe(48);
 
     controller.setOpen(false);
     await finishMotions(element);
 
-    expect(element.style.height).toBe('16px');
+    expect(getComputedStyle(element).height).toBe('16px');
+    expect(writersOf(element, 'height').length).toBeGreaterThan(0);
+    expect(element.style.height).toBe('');
     expect(element.style.overflow).toBe('hidden');
     expect(element.style.pointerEvents).toBe('none');
     expect(heightOf(element)).toBe(16);
@@ -86,7 +97,7 @@ describe('tooltip transition controller in the browser', () => {
   });
 
   it('carries an interrupted change from the height and opacity it shows, and a cancelled opening never shows its natural height', async () => {
-    controller = createTooltipTransitionController({ element: mount() });
+    controller = mountClosed();
     controller.setOpen(true);
     freezeAt(element, 0.25);
     const height = heightOf(element);
@@ -99,55 +110,99 @@ describe('tooltip transition controller in the browser', () => {
     expect(Math.abs(heightOf(element) - height)).toBeLessThanOrEqual(1);
     expect(Math.abs(opacityOf(element) - opacity)).toBeLessThanOrEqual(0.02);
 
-    for (const animation of element.getAnimations()) animation.play();
+    for (const animation of motionsOf(element)) animation.play();
     await finishMotions(element);
-    expect(element.style.height).toBe('16px');
+    expect(getComputedStyle(element).height).toBe('16px');
+    expect(writersOf(element, 'height').length).toBeGreaterThan(0);
     expect(element.style.overflow).toBe('hidden');
   });
 
   it('applies the instant state at once, with no motion, when instant is requested', () => {
-    controller = createTooltipTransitionController({ element: mount() });
+    controller = mountClosed();
     controller.setOpen(true, true);
-    expect(element.getAnimations()).toHaveLength(0);
-    expect(element.style.height).toBe('auto');
+    expect(motionsOf(element)).toHaveLength(0);
+    expect(propertiesWritten(keptFramesOf(element))).toEqual(['opacity']);
+    expectAutoAtRest(element);
     expect(element.style.overflow).toBe('visible');
     expect(opacityOf(element)).toBe(1);
 
     controller.setOpen(false, true);
-    expect(element.getAnimations()).toHaveLength(0);
-    expect(element.style.height).toBe('16px');
+    expect(motionsOf(element)).toHaveLength(0);
+    expect(propertiesWritten(keptFramesOf(element))).toEqual([
+      'height',
+      'opacity',
+    ]);
+    expect(writersOf(element, 'height').length).toBeGreaterThan(0);
+    expect(getComputedStyle(element).height).toBe('16px');
+    expect(element.style.height).toBe('');
     expect(opacityOf(element)).toBe(0);
   });
 
   it('applies the instant state at once under the reduced override and under the document policy', () => {
-    controller = createTooltipTransitionController({ element: mount(), reducedMotion: () => true });
+    controller = mountClosed({ reducedMotion: () => true });
     controller.setOpen(true);
-    expect(element.getAnimations()).toHaveLength(0);
-    expect(element.style.height).toBe('auto');
+    expect(motionsOf(element)).toHaveLength(0);
+    expect(propertiesWritten(keptFramesOf(element))).toEqual(['opacity']);
+    expectAutoAtRest(element);
 
     controller.destroy();
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
-    controller = createTooltipTransitionController({ element: mount() });
+    controller = mountClosed();
     controller.setOpen(true);
-    expect(element.getAnimations()).toHaveLength(0);
+    expect(motionsOf(element)).toHaveLength(0);
+    expect(propertiesWritten(keptFramesOf(element))).toEqual(['opacity']);
     expect(element.style.overflow).toBe('visible');
     expect(opacityOf(element)).toBe(1);
   });
 
   it('takes the timing it is given for the height and keeps the effects spring for the opacity', () => {
     const timing = { duration: 'duration.long1', easing: 'easing.linear' } as const;
-    controller = createTooltipTransitionController({ element: mount(), timing });
+    controller = mountClosed({ timing });
     controller.setOpen(true);
 
     expect(animationOf(element, 'height').effect!.getComputedTiming().duration).toBe(tokenDuration(element, timing));
     expect(animationOf(element, 'opacity').effect!.getComputedTiming().duration).toBe(tokenDuration(element, 'spring.fast.effects'));
   });
 
-  it('stops its running motions on destroy', () => {
-    controller = createTooltipTransitionController({ element: mount() });
+  it('a state set at once and then animated shows the animated value', async () => {
+    controller = mountClosed();
+    controller.setOpen(true, true);
+    controller.setOpen(false);
+    await finishMotions(element);
+    expect(heightOf(element)).toBe(16);
+    expect(opacityOf(element)).toBe(0);
+  });
+
+  it('a state animated and then set at once shows the value set at once', async () => {
+    controller = mountClosed();
     controller.setOpen(true);
+    await finishMotions(element);
+    controller.setOpen(false, true);
+    expect(heightOf(element)).toBe(16);
+    expect(opacityOf(element)).toBe(0);
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', async () => {
+    controller = mountClosed();
+    controller.setOpen(true);
+    await finishMotions(element);
+    controller.setOpen(false);
+    await finishMotions(element);
     controller.destroy();
     controller = undefined;
     expect(element.getAnimations()).toHaveLength(0);
+    expect(element.style.height).toBe('');
+    expect(element.style.opacity).toBe('0');
+  });
+
+  it('stops its running motions on destroy', () => {
+    controller = mountClosed();
+    controller.setOpen(true);
+    expect(element.style.opacity).toBe('0');
+    controller.destroy();
+    controller = undefined;
+    expect(element.getAnimations()).toHaveLength(0);
+    expect(element.style.height).toBe('');
+    expect(element.style.opacity).toBe('0');
   });
 });
