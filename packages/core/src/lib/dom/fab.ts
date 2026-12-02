@@ -33,7 +33,7 @@ export interface FabLabelControllerOptions {
 export interface FabLabelController {
   /** Re-reads `extended` and animates only if it changed since the last call. */
   update(): void;
-  /** Cancels the running change and leaves the label where it is. */
+  /** Cancels the running change and gives the label's width and opacity back to the stylesheet. */
   destroy(): void;
 }
 
@@ -55,7 +55,8 @@ const FADE_OUT_TIMING: SpringRef = 'spring.fast.effects';
  * values once, as an inline style, so server-rendered and first-paint markup
  * is already correct before the first call here. Mounting is not a transition
  * between two states the user witnessed, so the resting state is applied
- * instantly.
+ * instantly. The first-paint width is removed at mount, since an `auto` width
+ * keeps nothing and the inline value would show over it.
  */
 export function createFabLabelController({
   label,
@@ -66,6 +67,7 @@ export function createFabLabelController({
   let motion: MotionHandle | undefined;
   let lastExtended = extended();
 
+  removeFirstPaintWidth(label);
   applyRestingState(label, lastExtended);
 
   return {
@@ -107,11 +109,36 @@ export function createFabLabelController({
     destroy() {
       motion?.cancel();
       motion = undefined;
+      releaseLabel(label);
     },
   };
 }
 
+/**
+ * The adapters render `width: 0` on a label mounted compact, as its first-paint value. The width of the resting state is `auto` when
+ * extended, which keeps nothing, so that value is removed before the state is applied. An inline `auto` is the rest and is left.
+ * @param label - The label element.
+ */
+function removeFirstPaintWidth(label: HTMLElement): void {
+  if (label.style.getPropertyValue('width') !== 'auto')
+    label.style.removeProperty('width');
+}
+
+/**
+ * Sets the resting state at once: a length is held over the element, and `auto` keeps nothing, so the stylesheet's applies.
+ * @param label - The label element.
+ * @param extended - Whether the label is extended.
+ */
 function applyRestingState(label: HTMLElement, extended: boolean): void {
-  label.style.width = extended ? 'auto' : '0px';
-  label.style.opacity = extended ? '1' : '0';
+  animateStyle(label, { width: extended ? 'auto' : '0px' }, { atOnce: true });
+  animateStyle(label, { opacity: extended ? 1 : 0 }, { atOnce: true });
+}
+
+/**
+ * Gives the width and the opacity back to the stylesheet. A kept frame outlives the handle of its change, so this runs whether or not a
+ * change is tracked.
+ * @param label - The label element.
+ */
+function releaseLabel(label: HTMLElement): void {
+  animateStyle(label, { width: null, opacity: null }, { atOnce: true });
 }
