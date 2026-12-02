@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createCircularProgressController } from './circular-progress.js';
+import {
+  keptFramesOf,
+  motionsOf,
+  propertiesWritten,
+  sharedTiming,
+} from './testing/animated-style.js';
 
 /** Mounts a 48 px indeterminate indicator: an SVG holding one circle, as the adapters render it. */
 function mount() {
@@ -17,10 +23,19 @@ function angleOf(transform: string): number {
   return (Math.atan2(b, a) * 180) / Math.PI;
 }
 
+/**
+ * The motions of an element write exactly `properties`, through one timing. The count of motions is the registry's mechanism, so it
+ * is not asserted (spec §6.3).
+ */
+function expectPlay(element: Element, properties: string[]) {
+  expect(propertiesWritten(motionsOf(element))).toEqual(properties);
+  expect(sharedTiming(motionsOf(element))).toBe(true);
+}
+
 /** Holds every motion of the indicator at a time of its cycle, in ms from its start. */
 function seek(svg: SVGElement, circle: SVGElement, time: number) {
   for (const element of [svg, circle]) {
-    for (const animation of element.getAnimations()) {
+    for (const animation of motionsOf(element)) {
       animation.pause();
       animation.currentTime = time;
     }
@@ -41,18 +56,23 @@ describe('createCircularProgressController in the browser', () => {
     for (const cleanup of cleanups) cleanup();
     cleanups = [];
     document.documentElement.removeAttribute('data-motion-policy');
+    document.documentElement.style.removeProperty('--udx-motion');
     document.body.innerHTML = '';
   });
 
   it('runs a 1500 ms linear rotation and a 3000 ms eased arc, forever', () => {
     const { svg, circle } = mount();
     cleanups.push(createCircularProgressController({ svg, circle }));
-    const [rotation] = svg.getAnimations();
-    const [arc] = circle.getAnimations();
-    expect(svg.getAnimations()).toHaveLength(1);
-    expect(circle.getAnimations()).toHaveLength(1);
+    const [rotation] = motionsOf(svg);
+    expectPlay(svg, ['transform']);
+    expectPlay(circle, ['strokeDasharray', 'transform']);
     expect(rotation.effect!.getComputedTiming()).toMatchObject({ duration: 1500, iterations: Infinity, easing: 'linear' });
-    expect(arc.effect!.getComputedTiming()).toMatchObject({ duration: 3000, iterations: Infinity });
+    for (const arc of motionsOf(circle)) {
+      expect(arc.effect!.getComputedTiming()).toMatchObject({
+        duration: 3000,
+        iterations: Infinity,
+      });
+    }
   });
 
   it('matches the reference samples of the cycle to 1 degree and 1 % of the circumference', () => {
@@ -94,14 +114,14 @@ describe('createCircularProgressController in the browser', () => {
     await settle();
     expect(svg.getAnimations()).toHaveLength(0);
     expect(circle.getAnimations()).toHaveLength(0);
-    expect(svg.style.transform).toBe('rotate(-90deg)');
+    expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
     expect(circle.getAttribute('pathLength')).toBe('1');
     expect(dashOf(circle)).toEqual([0.25, 1]);
 
     document.documentElement.removeAttribute('data-motion-policy');
     await settle();
-    expect(svg.getAnimations()).toHaveLength(1);
-    expect(circle.getAnimations()).toHaveLength(1);
+    expectPlay(svg, ['transform']);
+    expectPlay(circle, ['strokeDasharray', 'transform']);
   });
 
   it('shows the static frame at once when the reduced-motion option is set', () => {
@@ -109,7 +129,7 @@ describe('createCircularProgressController in the browser', () => {
     cleanups.push(createCircularProgressController({ svg, circle, reducedMotion: () => true }));
     expect(svg.getAnimations()).toHaveLength(0);
     expect(circle.getAnimations()).toHaveLength(0);
-    expect(svg.style.transform).toBe('rotate(-90deg)');
+    expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
     expect(dashOf(circle)).toEqual([0.25, 1]);
   });
 
@@ -119,20 +139,88 @@ describe('createCircularProgressController in the browser', () => {
     const svgStyle = svg.getAttribute('style');
     const circleStyle = circle.getAttribute('style');
     const cleanup = createCircularProgressController({ svg, circle });
-    expect(svg.getAnimations()).toHaveLength(1);
+    expectPlay(svg, ['transform']);
     cleanup();
     expect(svg.getAnimations()).toHaveLength(0);
     expect(circle.getAnimations()).toHaveLength(0);
     expect(svg.getAttribute('style') ?? '').toBe(svgStyle ?? '');
     expect(circle.getAttribute('style') ?? '').toBe(circleStyle ?? '');
     expect(circle.hasAttribute('pathLength')).toBe(false);
+    expect(svg.style.getPropertyValue('transform')).toBe('translateX(1px)');
     expect(() => cleanup()).not.toThrow();
   });
 
   it('scales both motions with the cycle option', () => {
     const { svg, circle } = mount();
     cleanups.push(createCircularProgressController({ svg, circle, cycle: 1000 }));
-    expect(svg.getAnimations()[0].effect!.getComputedTiming().duration).toBe(1000);
-    expect(circle.getAnimations()[0].effect!.getComputedTiming().duration).toBe(2000);
+    expectPlay(svg, ['transform']);
+    for (const motion of motionsOf(svg)) {
+      expect(motion.effect!.getComputedTiming().duration).toBe(1000);
+    }
+    expectPlay(circle, ['strokeDasharray', 'transform']);
+    for (const motion of motionsOf(circle)) {
+      expect(motion.effect!.getComputedTiming().duration).toBe(2000);
+    }
+  });
+
+  it('a state set at once and then animated shows the animated value', async () => {
+    const { svg, circle } = mount();
+    cleanups.push(createCircularProgressController({ svg, circle }));
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await settle();
+    document.documentElement.removeAttribute('data-motion-policy');
+    await settle();
+    // At 375 ms of the cycle the rotation is at 0 deg and the arc at 0.203, where the static frame shows -90 deg and 0.25.
+    seek(svg, circle, 375);
+    expect(Math.abs(angleOf(getComputedStyle(svg).transform))).toBeLessThan(1);
+    expect(Math.abs(dashOf(circle)[0] - 0.203)).toBeLessThan(0.01);
+  });
+
+  it('a state animated and then set at once shows the value set at once', async () => {
+    const { svg, circle } = mount();
+    cleanups.push(createCircularProgressController({ svg, circle }));
+    seek(svg, circle, 375);
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await settle();
+    expect(motionsOf(svg)).toEqual([]);
+    expect(motionsOf(circle)).toEqual([]);
+    expect(keptFramesOf(svg)).toEqual([]);
+    expect(keptFramesOf(circle)).toEqual([]);
+    expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
+    expect(dashOf(circle)).toEqual([0.25, 1]);
+  });
+
+  it('a reduced loop keeps its end frame, and the static frame replaces it with none left', async () => {
+    // Under `--udx-motion: none` each loop plays its reduced form at once, and that form is kept.
+    document.documentElement.style.setProperty('--udx-motion', 'none');
+    const { svg, circle } = mount();
+    cleanups.push(createCircularProgressController({ svg, circle }));
+    expect(propertiesWritten(keptFramesOf(svg))).toEqual(['transform']);
+    expect(propertiesWritten(keptFramesOf(circle))).toEqual([
+      'strokeDasharray',
+    ]);
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await settle();
+    expect(keptFramesOf(svg)).toEqual([]);
+    expect(keptFramesOf(circle)).toEqual([]);
+    expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
+    expect(dashOf(circle)).toEqual([0.25, 1]);
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', () => {
+    document.documentElement.style.setProperty('--udx-motion', 'none');
+    const { svg, circle } = mount();
+    const svgStyle = svg.getAttribute('style');
+    const circleStyle = circle.getAttribute('style');
+    const cleanup = createCircularProgressController({ svg, circle });
+    expect(propertiesWritten(keptFramesOf(svg))).toEqual(['transform']);
+    expect(propertiesWritten(keptFramesOf(circle))).toEqual([
+      'strokeDasharray',
+    ]);
+    cleanup();
+    expect(svg.getAnimations()).toHaveLength(0);
+    expect(circle.getAnimations()).toHaveLength(0);
+    expect(svg.getAttribute('style') ?? '').toBe(svgStyle ?? '');
+    expect(circle.getAttribute('style') ?? '').toBe(circleStyle ?? '');
   });
 });

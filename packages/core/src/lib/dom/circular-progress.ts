@@ -23,10 +23,25 @@ export function createCircularProgressController({
   reducedMotion,
 }: CircularProgressControllerOptions): () => void {
   const owned = createProgressOwnedStyles();
+  // The policy controller cancels the loops before it calls `staticFrame` and `restore`: a cancel leaves nothing of a loop, but
+  // a reduced loop (`--udx-motion: none`, a scale of 0) has ended at once and keeps its end frame. The properties the loops
+  // animate are given back to the stylesheet at once, before the static frame is written and the inline values restored.
+  const giveBackLoops = () => {
+    animateStyle(svg, { transform: null }, { atOnce: true });
+    animateStyle(
+      circle,
+      { strokeDasharray: null, transform: null },
+      { atOnce: true },
+    );
+  };
   return createIndeterminatePolicyController({
-    restore: owned.restore,
+    restore: () => {
+      giveBackLoops();
+      owned.restore();
+    },
     reducedMotion,
     staticFrame: () => {
+      giveBackLoops();
       owned.style(svg, 'transform', 'rotate(-90deg)');
       owned.attribute(circle, 'pathLength', '1');
       owned.style(circle, 'transform', '');
