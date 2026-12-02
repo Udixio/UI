@@ -8,7 +8,11 @@ import {
   type ClaimSource,
 } from './claims.js';
 import type { MotionElement } from './contract.js';
-import type { ClaimingVerb, LegacyClaimer } from './legacy-claims.js';
+import {
+  adoptLegacyClaims,
+  type ClaimingVerb,
+  type LegacyClaimer,
+} from './legacy-claims.js';
 
 /** The level of the claim of each verb that claims (spec §5.1), typed on the six verbs so that no other verb falls through to a level. */
 export const LEVEL_OF_VERB: Readonly<Record<ClaimingVerb, number>> = {
@@ -57,3 +61,17 @@ export const legacyClaimer: LegacyClaimer = (element, verb, properties, play) =>
     properties,
     play.animations,
   );
+
+/** Whether `ensureLegacyClaims` has handed the legacy claims over. */
+let adopted = false;
+
+/**
+ * Hands the legacy claims made so far to the registry, once and silently: a second call does nothing and reports nothing, so the engine
+ * entry and any claim of the new model that comes first may both call it, and the registry lists every legacy claim before a claim of
+ * the new model (spec §5.3).
+ */
+export function ensureLegacyClaims(): void {
+  if (adopted) return;
+  adopted = true;
+  adoptLegacyClaims(legacyClaimer);
+}

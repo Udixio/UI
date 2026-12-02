@@ -3,6 +3,7 @@ import { splitKeyframes, type SplitProperty } from './channel-split.js';
 import { composeHandles, settledHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
+  AUTO_SIZES,
   cssName,
   endFrameOf,
   isMotionFrames,
@@ -127,6 +128,50 @@ function keysOf(keyframe: Keyframe): string[] {
 /** Whether the element can animate: `Element.prototype.animate` exists (jsdom and old engines lack it). */
 export function canAnimate(element: MotionElement): boolean {
   return typeof element.animate === 'function';
+}
+
+/**
+ * The used size of a property set to `auto`, in px, read once with the element's own style restored afterwards. The computed size is
+ * the content size for `content-box`, and the border box for `border-box`, as the property itself is.
+ * @param element - The element whose size is read.
+ * @param property - The CSS name of the size.
+ * @returns The size, in px.
+ */
+function measureAuto(element: MotionElement, property: string): string {
+  const { style } = element;
+  const previous = style.getPropertyValue(property);
+  const priority = style.getPropertyPriority(property);
+  style.setProperty(property, 'auto');
+  const size = (element.ownerDocument.defaultView ?? window)
+    .getComputedStyle(element)
+    .getPropertyValue(property);
+  if (previous) style.setProperty(property, previous, priority);
+  else style.removeProperty(property);
+  return size;
+}
+
+/**
+ * The keyframes with each `auto` width, height, inline-size or block-size measured to pixels, since WAAPI cannot interpolate to `auto`.
+ * The keyframes given are not changed: the registry keeps the `auto` it was given.
+ * @param element - The element the keyframes play on, whose sizes are measured.
+ * @param keyframes - The keyframes of a play.
+ * @returns The keyframes, with their sizes measured.
+ */
+export function measuredKeyframes(
+  element: MotionElement,
+  keyframes: readonly StyleKeyframe[],
+): StyleKeyframe[] {
+  return keyframes.map(
+    (frame) =>
+      Object.fromEntries(
+        Object.entries(frame).map(([key, value]) => [
+          key,
+          value === 'auto' && AUTO_SIZES.has(cssName(key))
+            ? measureAuto(element, cssName(key))
+            : value,
+        ]),
+      ) as StyleKeyframe,
+  );
 }
 
 /** The keyframe a hold keeps: its values, without an offset, since a hold is its last keyframe. */
@@ -633,6 +678,10 @@ export function playPlan(
       plan.groups.some((group) => group.channels.has(channel)),
     ),
   );
+  // An `auto` size is measured to pixels for the animations of the play, where WAAPI can interpolate: the frames keep it as written.
+  const played = canAnimate(element)
+    ? measuredKeyframes(element, frames)
+    : frames;
   const groups: PlayGroup[] = groupsOnePerProperty(plan.groups).flatMap(
     (group) => {
       const groupChannels = new Set(
@@ -640,7 +689,7 @@ export function playPlan(
       );
       if (groupChannels.size === 0) return [];
       const keyframes = splitFor(
-        toWaapiKeyframes(frames, groupChannels, options.base, options.shape),
+        toWaapiKeyframes(played, groupChannels, options.base, options.shape),
         groupChannels,
         options.split,
       );

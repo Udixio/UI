@@ -5,6 +5,7 @@ import {
   SPATIAL_PROPERTIES,
   backwardsOf,
   channelsOf,
+  clearedChannelsOf,
   endFrameOf,
   propertyOf,
   readKeyframes,
@@ -365,5 +366,21 @@ describe('endFrameOf', () => {
 
   it('the main entry exports endFrameOf, the same function', () => {
     expect(endFrameOfEntry).toBe(endFrameOf);
+  });
+});
+
+describe('clearedChannelsOf', () => {
+  it('an auto size is cleared as a null is, and any other auto is not', () => {
+    expect([...clearedChannelsOf({ height: null })]).toEqual(['height']);
+    expect([...clearedChannelsOf({ height: 'auto' })]).toEqual(['height']);
+    expect([...clearedChannelsOf({ width: 'auto' })]).toEqual(['width']);
+    expect([...clearedChannelsOf({ inlineSize: 'auto' })]).toEqual([
+      'inline-size',
+    ]);
+    expect([...clearedChannelsOf({ blockSize: 'auto' })]).toEqual([
+      'block-size',
+    ]);
+    expect([...clearedChannelsOf({ opacity: 'auto' })]).toEqual([]);
+    expect([...clearedChannelsOf({ marginTop: 'auto' })]).toEqual([]);
   });
 });

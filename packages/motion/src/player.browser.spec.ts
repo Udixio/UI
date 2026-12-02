@@ -113,6 +113,34 @@ describe('playPlan in the browser', () => {
     expect(getComputedStyle(element).scale).toBe('1.04');
   });
 
+  it('a motion that ends on height auto is played to the measured height', async () => {
+    const element = mount();
+    const content = document.createElement('div');
+    content.style.height = '60px';
+    element.append(content);
+    const frames = readKeyframes([{ height: '20px' }, { height: 'auto' }]);
+    const plan = planTiming(frames, {
+      contract: 'event',
+      timing: { duration: 200, easing: 'linear' },
+      scale: 1,
+    });
+    const { handle, animations } = playPlan(
+      element,
+      frames,
+      channelsOf(frames),
+      plan,
+      { base: readAxisBase(element), from: 'first' },
+    );
+    const [animation] = animations;
+    animation.pause();
+    animation.currentTime = 50;
+    // A quarter of the way from 20px to the 60px that auto measures: 30px, where a discrete flip would show 20px.
+    expect(parseFloat(getComputedStyle(element).height)).toBeCloseTo(30, 0);
+    animation.finish();
+    expect(getComputedStyle(element).height).toBe('60px');
+    expect(await handle.finished).toBe('finished');
+  });
+
   it('liveEnd ends on the underlying value, even when the rest changes half-way', async () => {
     const style = document.createElement('style');
     style.textContent =

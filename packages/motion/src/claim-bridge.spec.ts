@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { claimExternally, legacyClaimer } from './claim-bridge.js';
 import {
   CLAIM_LEVELS,
@@ -91,5 +91,53 @@ describe('claims that something else animates', () => {
     }
     expect(typeof motion.claimLegacy).toBe('function');
     expect(typeof motion.adoptLegacyClaims).toBe('function');
+  });
+});
+
+describe('the legacy claims a play adopts', () => {
+  it('ensureLegacyClaims adopts once: a second call lists nothing twice, and reports nothing', async () => {
+    vi.resetModules();
+    const legacy = await import('./legacy-claims.js');
+    const bridge = await import('./claim-bridge.js');
+    const registry = await import('./claims.js');
+    const warn = vi.spyOn(console, 'warn');
+    const element = {} as MotionElement;
+    legacy.claimLegacy(element, 'appear', ['opacity']);
+
+    bridge.ensureLegacyClaims();
+    bridge.ensureLegacyClaims();
+
+    expect(
+      registry
+        .claimsOf(element)
+        .claims()
+        .map((view) => [view.channel, view.level, view.source]),
+    ).toEqual([['opacity', CLAIM_LEVELS.presence, 'legacy:appear']]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('the engine entry and a direct call give the same list', async () => {
+    const listAdoptedBy = async (adopt: () => Promise<unknown>) => {
+      vi.resetModules();
+      const legacy = await import('./legacy-claims.js');
+      const registry = await import('./claims.js');
+      const element = {} as MotionElement;
+      legacy.claimLegacy(element, 'loop', ['opacity']);
+      legacy.claimLegacy(element, 'emphasize', ['scale'], { name: 'press' });
+      await adopt();
+      return registry
+        .claimsOf(element)
+        .claims()
+        .map((view) => [view.channel, view.level, view.source]);
+    };
+
+    const viaEngine = await listAdoptedBy(() => import('./engine-entry.js'));
+    const direct = await listAdoptedBy(async () =>
+      (await import('./claim-bridge.js')).ensureLegacyClaims(),
+    );
+
+    expect(viaEngine).toHaveLength(3);
+    expect(direct).toEqual(viaEngine);
   });
 });

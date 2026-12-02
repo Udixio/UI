@@ -1,11 +1,12 @@
 import { settledHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import { resolveWaapiTiming } from './play.js';
+import { measuredKeyframes } from './player.js';
 import { motionDisabledIn, motionScaleIn } from './motion-style.js';
 import { getMotionRuntime } from './runtime.js';
 import { checkSources, listRunning, ownerOf, running, unlistRunning, type RunningStyle } from './slots.js';
 import type { MotionScheme, Timing } from './tokens.js';
-import type { StyleKeyframe } from './keyframes.js';
+import { AUTO_SIZES, type StyleKeyframe } from './keyframes.js';
 
 export type { StyleKeyframe } from './keyframes.js';
 
@@ -26,9 +27,6 @@ export interface AnimateStyleOptions {
   /** What reduced motion, `--udx-motion: none` or a motion scale of 0 shows: the last keyframe (the first one for a loop), the first, or a given frame. */
   reduced?: 'end' | 'start' | StyleKeyframe;
 }
-
-/** The properties whose `auto` is measured to pixels, since WAAPI cannot interpolate to `auto`. */
-const SIZES: ReadonlySet<string> = new Set(['width', 'height', 'inline-size', 'block-size']);
 
 /** The CSS name of a camelCase property; a custom property keeps its name. */
 const cssName = (key: string): string => (key.startsWith('--') ? key : key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`));
@@ -84,7 +82,13 @@ export function animateStyle(element: MotionElement, keyframes: StyleKeyframe | 
   }
   let animation: Animation;
   try {
-    animation = element.animate(start.map(frame => waapiKeyframe(element, frame)), { duration: route.duration, easing: route.easing, delay, iterations, fill: 'both' });
+    animation = element.animate(measuredKeyframes(element, start), {
+      duration: route.duration,
+      easing: route.easing,
+      delay,
+      iterations,
+      fill: 'both',
+    });
   } catch (error) {
     writeFrame(element, start[start.length - 1]);
     if (runtime.development) console.error('[@udixio/motion] animateStyle could not animate:', error);
@@ -176,31 +180,6 @@ function carriedFrames(frames: StyleKeyframe[], style: CSSStyleDeclaration): Sty
   return [{ ...from, ...(first.offset !== undefined && { offset: first.offset }) }, ...rest];
 }
 
-/** The keyframe WAAPI plays for a frame: `auto` sizes are measured to pixels, and `null` keeps the underlying value. */
-function waapiKeyframe(element: MotionElement, frame: StyleKeyframe): Keyframe {
-  const keyframe: Keyframe = {};
-  for (const [key, value] of Object.entries(frame)) {
-    if (value === 'auto' && SIZES.has(cssName(key))) keyframe[key] = measureAuto(element, cssName(key));
-    else keyframe[key] = value;
-  }
-  return keyframe;
-}
-
-/**
- * The used size of a property set to `auto`, in px, read once with the element's own style restored afterwards. The
- * computed size is the content size for `content-box`, and the border box for `border-box`, as the property itself is.
- */
-function measureAuto(element: MotionElement, property: string): string {
-  const { style } = element;
-  const previous = style.getPropertyValue(property);
-  const priority = style.getPropertyPriority(property);
-  style.setProperty(property, 'auto');
-  const size = styleOf(element).getPropertyValue(property);
-  if (previous) style.setProperty(property, previous, priority);
-  else style.removeProperty(property);
-  return size;
-}
-
 /**
  * Write the final values of a frame inline, keeping the priority of each property. A `null` value and an `auto` size leave no
  * inline value, so the author's CSS (or the auto size) applies again.
@@ -210,7 +189,8 @@ function writeFrame(element: MotionElement, frame: StyleKeyframe): void {
   for (const [key, value] of Object.entries(frame)) {
     if (key === 'offset') continue;
     const property = cssName(key);
-    if (value === null || (value === 'auto' && SIZES.has(property))) style.removeProperty(property);
+    if (value === null || (value === 'auto' && AUTO_SIZES.has(property)))
+      style.removeProperty(property);
     else style.setProperty(property, String(value), style.getPropertyPriority(property));
   }
 }

@@ -16,6 +16,14 @@ export type StyleKeyframe = Record<string, string | number | null> & {
 /** A channel: a CSS property name (kebab-case), or one of 'x', 'y', 'scaleX', 'scaleY'. */
 export type Channel = string;
 
+/** The sizes an `auto` is measured to pixels for, since WAAPI cannot interpolate to `auto`; a frame that holds one clears its channel. */
+export const AUTO_SIZES: ReadonlySet<string> = new Set([
+  'width',
+  'height',
+  'inline-size',
+  'block-size',
+]);
+
 // SPATIAL_PROPERTIES lives in spatial-properties.ts, which the runtime manifest reads without this reader.
 export { SPATIAL_PROPERTIES } from './spatial-properties.js';
 
@@ -200,14 +208,19 @@ export function channelFrame(
 }
 
 /**
- * The channels a frame clears: those its `null` keys name, which keep nothing. `channelsOf` ignores them.
+ * The channels a frame clears: those its `null` keys name, and those of its `auto` sizes, which keep nothing. `channelsOf` ignores them.
  * @param frame - The keyframe.
- * @returns The channels of its `null` keys.
+ * @returns The channels of its `null` keys and of its `auto` sizes.
  */
 export function clearedChannelsOf(frame: StyleKeyframe): ReadonlySet<Channel> {
   return new Set(
     Object.entries(frame)
-      .filter(([key, value]) => value === null && !NOT_READ.has(key))
+      .filter(
+        ([key, value]) =>
+          (value === null ||
+            (value === 'auto' && AUTO_SIZES.has(cssName(key)))) &&
+          !NOT_READ.has(key),
+      )
       .flatMap(([key]) => channelsOfKey(key)),
   );
 }

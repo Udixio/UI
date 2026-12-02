@@ -6,10 +6,9 @@ import {
   registerBuiltInTrigger,
   registerPresenceTrigger,
 } from './attachment.js';
-import { legacyClaimer } from './claim-bridge.js';
+import { ensureLegacyClaims } from './claim-bridge.js';
 import { claimsOf, settleClaims } from './claims.js';
 import { provideEngine } from './feature-loader.js';
-import { adoptLegacyClaims } from './legacy-claims.js';
 import { defaultStateTween, setStateTween, stateTween } from './player.js';
 import { presenceTrigger } from './triggers/presence.js';
 import {
@@ -20,7 +19,7 @@ import {
 
 // The legacy claims made before the engine landed are the registry's from here on: they are taken before the engine's functions are
 // provided, so that the runs that waited for the engine see every one of them (spec §5.1).
-adoptLegacyClaims(legacyClaimer);
+ensureLegacyClaims();
 provideEngine({
   claimsOf,
   bindAttachment,

@@ -1343,9 +1343,10 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 
 **Files:**
 
-- Modify: `packages/motion/src/animate.ts`, `src/animate-entry.ts`, `src/animate.browser.spec.ts`,
+- Modify: `packages/motion/src/player.ts` **[shared]** and `src/player.browser.spec.ts` (Step 0 only: `measureAuto`),
+  `src/animate.ts`, `src/animate-entry.ts`, `src/animate.browser.spec.ts`,
   `src/timing-oracle.browser.spec.ts` (O6), `src/manifest-types.spec.ts` (T2), `scripts/package-exports.test.mjs` **[shared]**
-  (S12), `size-report.json` **[shared]** (the orchestrator regenerates it)
+  (S12), `size-report.json` **[shared]** (the orchestrator regenerates it). No file of `src/claims/` (rulings 2 and 20).
 
 **Interfaces:**
 
@@ -1361,10 +1362,30 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
   `carriedFrames`, `waapiKeyframe`, `reducedFrame`. It imports the registry, the reader, the timing plan and the player
   statically, and calls `ensureLegacyClaims` before its first claim.
 
+- [ ] **Step 0: The measure of an `auto` size reads above the element's animations (spec §5.2; §12, ruling 20).** Task
+      22/54 found that `replaceVisible` creates the play, and so measures, before it cancels the animation the play
+      replaces: under a hold of `height: 20px` an `auto` height is measured at 20 px, where the content is 60 px high.
+      The fix is in `measureAuto` of `player.ts` and nowhere else: `auto` is written inline as an **important**
+      declaration (`style.setProperty(property, 'auto', 'important')`), which is above every animation in the cascade;
+      the read and the restore of the inline value and its priority are unchanged. Do not change `replaceVisible`, do
+      not cancel, pause or retarget an animation for the measure, and do not measure a clone (all three are refused by
+      ruling 20). **Write the failing test first** in `player.browser.spec.ts`, through `playPlan` as the case of Task
+      22/54 is written (an element whose content is 60 px high):
+      `an auto size is measured above the animations of the element`, with three parts: under a finished
+      `fill: 'forwards'` animation of `height: 20px`, under one of `block-size: 20px`, and under a running animation of
+      height, a play `[{ height: '20px' }, { height: 'auto' }]` with a linear timing reads 30 px at a quarter and not
+      20 px; and `the measure leaves the inline size and its priority as they were` (an inline `height: 45px`, then
+      one with `!important`: `style.getPropertyValue` and `getPropertyPriority` read the same after `playPlan`).
+      **Run** the file in Chromium, Firefox and WebKit, one engine at a time: FAIL (the first test, in each). **Implement.**
+      **Run** the file in the three engines: PASS; `src/animate.browser.spec.ts` in Chromium, unedited: PASS; `tsc`.
+      **Commit** `fix(motion): an auto size is measured above the animations of the element`.
 - [ ] **Step 1: Write the failing tests** in `animate.browser.spec.ts`: S2 (a kept `scale: 1.04` over `transition: scale 200ms`
       for twenty frames: the value, no `transitionrun`, one finished persisted animation, an unchanged `style` attribute), S3
       (`atEnd: 'release'` on rest, then away from it: the jump and one report), S4 (`atOnce`; `{ p: null }`;
-      `{ height: 'auto' }` after a kept `0px`), S5 (a name, a `MotionRef`, an inline spec; a name defined 50 ms later, by a
+      `{ height: 'auto' }` after a kept `0px`: on an element whose content is 60 px high, `animateStyle(el, { height: '0px' }, { atOnce: true })`
+      then `animateStyle(el, { height: 'auto' })` with a linear timing reads 15 px at a quarter of the play and never 0 px
+      after its first frame; at its end the computed height is 60 px, `claims()` lists no kept frame on `height` and the
+      `style` attribute holds no `height`: ruling 20, which Step 0 makes pass; run this case in Chromium, Firefox and WebKit), S5 (a name, a `MotionRef`, an inline spec; a name defined 50 ms later, by a
       paused clock or a promise the test resolves, never a timer; a `disappear` motion plays nothing with one report). O6 in
       `timing-oracle.browser.spec.ts`. T2 (keyframes, a name, a ref and a spec compile; `atEnd: 'hold'` and
       `reduced: 'instant'` do not). S12 in `package-exports.test.mjs`: `staticClosure(dist, 'animate.js')` and
@@ -1372,7 +1393,8 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 - [ ] **Step 2: Carry S1.** Every existing test of `animate.browser.spec.ts` that reads `element.style.p` for an animated `p`
       reads `getComputedStyle` instead, by the rule of spec §6.3; none is dropped or loosened. List them in the report.
 - [ ] **Step 3: Run** in Chromium: the new cases FAIL. **Step 4: Implement.**
-- [ ] **Step 5: Run** `src/animate.browser.spec.ts` and `src/timing-oracle.browser.spec.ts` in Chromium: PASS; `tsc` in
+- [ ] **Step 5: Run** `src/animate.browser.spec.ts` and `src/timing-oracle.browser.spec.ts` in Chromium: PASS; S4 of
+      `src/animate.browser.spec.ts` in Firefox and WebKit too (`-t`, one engine at a time): PASS; `tsc` in
       `packages/motion` and `packages/core` (the callers still compile: only options were added).
 - [ ] **Step 6: Commit** `feat(motion)!: animateStyle plays through the registry and keeps its end as a held animation`. The
       orchestrator builds, runs S12, regenerates `size-report.json` and amends nothing: a second commit
@@ -2212,6 +2234,19 @@ the bridge, is written on another branch and takes number 16 of this list).
     whose axes cannot be twinned index by index (the same count, keyframe offsets, duration, delay, iterations,
     direction and easing). **Ruling 14, (2), amended**: a step of a sequence does not repeat, and a field a step does
     not play is refused (the fix round of Task 20/54, and the branch beside it; Task 21/54 starts after the fix round).
+
+One more was asked by the implementer of Task 22/54 (spec §12, ruling 20).
+
+18. **Where an `auto` size is measured when a hold is on it** [Design] [Doc] [Test]. **In the measure, above the
+    animations; no file of `claims/` changes, and ruling 2 holds.** `replaceVisible` creates the play before it cancels
+    what the play replaces, so `measureAuto` read an `auto` height under the hold that was leaving: 20 px for 60 px, and
+    S4 would play from 0 px to 0 px. The measure now writes `auto` as an important inline declaration, which the
+    cascade puts above every animation: the designer's probe reads 60 px in Chromium, Firefox and WebKit under a
+    finished hold, a running transition and a hold of the logical twin, with the inline value restored and no CSS
+    transition started. **Refused**: cancelling the previous visible before `create()` (safe, since nothing is painted
+    inside a task, but a fourth order of `replaceVisible` asked at four callers, which still misses the logical twin
+    and the animations of others), suspending the animations during the measure, and measuring a clone (Task 23/54 ·
+    Step 0, and its S4).
 
 For the maintainer: none new (rulings 8 to 10 apply his answer to question 3 and are told to him with the parts of Task 44/54). His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
 gate 1/2, the fixture and the eighteen components at gate 2/2.
