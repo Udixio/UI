@@ -1,6 +1,15 @@
 import { resolveWaapiTiming } from '@udixio/motion';
 import { afterEach, describe, expect, it } from 'vitest';
-import { finishMotions, keptFramesOf, motionsOf, writersOf } from './testing/animated-style.js';
+import {
+  animationOf,
+  finishMotions,
+  freezeAt,
+  keptFramesOf,
+  motionsOf,
+  motionWritersOf,
+  propertiesWritten,
+  writersOf,
+} from './testing/animated-style.js';
 import {
   createSnackbarTransitionController,
   type SnackbarTransitionController,
@@ -23,29 +32,9 @@ const scaleOf = (element: Element) => {
   const transform = getComputedStyle(element).transform;
   return transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).a;
 };
-/** The properties the keyframes of an animation set. */
-const keyframeKeys = (animation: Animation) =>
-  Object.keys((animation.effect as KeyframeEffect).getKeyframes()[0] ?? {});
-/** The keys of a keyframe that are not a property it writes. */
-const NOT_PROPERTIES = new Set(['offset', 'computedOffset', 'easing', 'composite']);
-/** The keys that the keyframes of an animation set. */
-const keysOf = (animation: Animation) =>
-  (animation.effect as KeyframeEffect).getKeyframes().flatMap((keyframe) => Object.keys(keyframe));
-/** The properties that the animations write, sorted: what a state keeps on the element, or what a change moves. */
-const propertiesWritten = (animations: Animation[]) =>
-  [...new Set(animations.flatMap(keysOf))].filter((name) => !NOT_PROPERTIES.has(name)).sort();
-
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
 const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
   resolveWaapiTiming(element, timing, 'expressive')!.duration;
-
-/** Freezes every motion of an element at the given fraction of its duration; a kept frame is finished, not frozen. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of motionsOf(element)) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
 
 describe('createSnackbarTransitionController in the browser', () => {
   let controller: SnackbarTransitionController | undefined;
@@ -64,7 +53,10 @@ describe('createSnackbarTransitionController in the browser', () => {
     expect(open.style.height).toBe('auto');
     expect(motionsOf(open)).toHaveLength(0);
     expect(propertiesWritten(keptFramesOf(open))).toEqual(['opacity', 'transform']);
-    expect(writersOf(open, 'opacity').length).toBeGreaterThan(0);
+    expect(writersOf(open, 'opacity')).toHaveLength(1);
+    expect(writersOf(open, 'transform')).toHaveLength(1);
+    expect(opacityOf(open)).toBe(1);
+    expect(scaleOf(open)).toBe(1);
     expect(heightOf(open)).toBeCloseTo(48, 0);
 
     controller.destroy();
@@ -74,6 +66,10 @@ describe('createSnackbarTransitionController in the browser', () => {
     expect(closed.style.height).toBe('0px');
     expect(motionsOf(closed)).toHaveLength(0);
     expect(propertiesWritten(keptFramesOf(closed))).toEqual(['opacity', 'transform']);
+    expect(writersOf(closed, 'opacity')).toHaveLength(1);
+    expect(writersOf(closed, 'transform')).toHaveLength(1);
+    expect(opacityOf(closed)).toBe(0);
+    expect(scaleOf(closed)).toBeCloseTo(0.8, 2);
     expect(heightOf(closed)).toBeCloseTo(0, 0);
   });
 
@@ -86,9 +82,9 @@ describe('createSnackbarTransitionController in the browser', () => {
     // The height is not animated: the panel is at its content height from the first frame.
     expect(panel.style.height).toBe('auto');
     expect(heightOf(panel)).toBeCloseTo(48, 0);
-    const fade = motionsOf(panel).find((animation) => keyframeKeys(animation).includes('opacity'));
-    const scale = motionsOf(panel).find((animation) => keyframeKeys(animation).includes('transform'));
-    expect(panel.getAnimations().some((animation) => keyframeKeys(animation).includes('height'))).toBe(false);
+    const fade = animationOf(panel, 'opacity');
+    const scale = animationOf(panel, 'transform');
+    expect(writersOf(panel, 'height')).toHaveLength(0);
     expect(propertiesWritten(motionsOf(panel))).toEqual(['opacity', 'transform']);
     expect(fade!.effect!.getComputedTiming().duration).toBe(tokenDuration(panel, 'spring.fast.effects'));
     expect(scale!.effect!.getComputedTiming().duration).toBe(tokenDuration(panel, 'spring.fast.spatial'));
@@ -122,13 +118,11 @@ describe('createSnackbarTransitionController in the browser', () => {
 
     // Still in the flow while it exits: the height is only removed when the exit has ended.
     expect(panel.style.height).toBe('auto');
-    expect(panel.getAnimations().some((animation) => keyframeKeys(animation).includes('height'))).toBe(false);
-    expect(motionsOf(panel).some((animation) => keyframeKeys(animation).includes('opacity'))).toBe(true);
-    expect(motionsOf(panel).some((animation) => keyframeKeys(animation).includes('transform'))).toBe(true);
+    expect(writersOf(panel, 'height')).toHaveLength(0);
+    expect(motionWritersOf(panel, 'opacity').length).toBeGreaterThan(0);
+    expect(motionWritersOf(panel, 'transform').length).toBeGreaterThan(0);
 
     await finishMotions(panel);
-    // The controller ends its change one tick after its last animation.
-    await new Promise((resolve) => setTimeout(resolve));
     expect(panel.style.height).toBe('0px');
     expect(heightOf(panel)).toBeCloseTo(0, 0);
     expect(opacityOf(panel)).toBeCloseTo(0, 2);
@@ -147,7 +141,7 @@ describe('createSnackbarTransitionController in the browser', () => {
     expect(shown).toBeLessThan(0.95);
 
     controller.setOpen(true);
-    const fade = motionsOf(panel).find((animation) => keyframeKeys(animation).includes('opacity'))!;
+    const fade = animationOf(panel, 'opacity');
     const [first] = (fade.effect as KeyframeEffect).getKeyframes();
     expect(Math.abs(Number(first!.opacity) - shown)).toBeLessThanOrEqual(0.02);
   });
@@ -162,7 +156,7 @@ describe('createSnackbarTransitionController in the browser', () => {
 
     expect(panel.style.height).toBe('auto');
     expect(heightOf(panel)).toBeCloseTo(48, 0);
-    expect(panel.getAnimations().some((animation) => keyframeKeys(animation).includes('height'))).toBe(false);
+    expect(writersOf(panel, 'height')).toHaveLength(0);
   });
 
   it('snaps to the new state under the document reduced motion policy', () => {
@@ -205,8 +199,8 @@ describe('createSnackbarTransitionController in the browser', () => {
 
     controller.setOpen(true);
 
-    const scale = motionsOf(panel).find((animation) => keyframeKeys(animation).includes('transform'));
-    const fade = motionsOf(panel).find((animation) => keyframeKeys(animation).includes('opacity'));
+    const scale = animationOf(panel, 'transform');
+    const fade = animationOf(panel, 'opacity');
     expect(scale!.effect!.getComputedTiming().duration).toBe(450);
     expect(fade!.effect!.getComputedTiming().duration).toBe(tokenDuration(panel, 'spring.fast.effects'));
   });
@@ -309,5 +303,24 @@ describe('createSnackbarTransitionController in the browser', () => {
 
     expect(panel.getAnimations()).toHaveLength(0);
     expect(panel.getAttribute('style') ?? '').not.toMatch(/opacity|transform/);
+  });
+
+  it('a second destroy keeps the kept frames of the controller that replaced it on the element', () => {
+    const panel = mountPanel();
+    const first = createSnackbarTransitionController({ panel, open: true });
+    first.destroy();
+    controller = createSnackbarTransitionController({ panel, open: true });
+    expect(propertiesWritten(keptFramesOf(panel))).toEqual([
+      'opacity',
+      'transform',
+    ]);
+
+    first.destroy();
+
+    expect(propertiesWritten(keptFramesOf(panel))).toEqual([
+      'opacity',
+      'transform',
+    ]);
+    expect(opacityOf(panel)).toBe(1);
   });
 });

@@ -138,11 +138,12 @@ export function createSnackbarTransitionController({
       });
     },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       stopMotion();
-      release();
       // A kept frame is an animation this controller made: it is given back whether or not a motion runs.
       animateStyle(panel, { opacity: null, transform: null }, { atOnce: true });
+      release();
       panel.style.height = '';
       panel.style.transformOrigin = '';
     },
