@@ -126,7 +126,8 @@ test('a named runtime key import does not include the manifest', async () => {
   });
   const { output } = await bundle.generate({ format: 'es' });
   await bundle.close();
-  const code = output[0].code;
+  // Every chunk of the bundle: the key may sit in a chunk that the entry re-exports from, and a lazy entry it reaches is a chunk too.
+  const code = output.map((chunk) => chunk.code).join('\n');
   assert.match(code, /udixio\.motion@1/);
   assert.doesNotMatch(code, /Motion manifest|validateMotionDocument|motionManifest/);
 });
@@ -1053,4 +1054,30 @@ test('the animate and the engine entries load the same chunk of the claims regis
   const fromAnimate = await holding('animate.js');
   assert.equal(fromAnimate.length, 1, 'animate.js reaches the chunk that holds the registry');
   assert.deepEqual(await holding('engine.js'), fromAnimate);
+});
+
+test('axis-split entry point is public in both export maps', () => {
+  assert.deepEqual(pkg.exports['./axis-split'], {
+    development: './src/axis-split-entry.ts', types: './dist/axis-split-entry.d.ts',
+    import: './dist/axis-split.js', require: './dist/axis-split.cjs', default: './dist/axis-split.js',
+  });
+  assert.deepEqual(defaultConditions('./axis-split'), {
+    types: './dist/axis-split-entry.d.ts', import: './dist/axis-split.js',
+    require: './dist/axis-split.cjs', default: './dist/axis-split.js',
+  });
+});
+
+test('the split per axis is in the axis-split entry and in no entry a page loads before it', async () => {
+  const dist = fileURLToPath(new URL('dist/', root));
+  for (const entry of ['index.js', 'engine.js', 'states.js', 'drivers.js', 'animate.js']) {
+    for (const file of closureOf(dist, entry)) {
+      const code = await readFile(new URL(`dist/${file}`, root), 'utf8');
+      assert.doesNotMatch(code, /registerProperty/, `${entry} loads ${file}, which registers the axis properties`);
+    }
+  }
+  let registered = false;
+  for (const file of closureOf(dist, 'axis-split.js')) {
+    if (/registerProperty/.test(await readFile(new URL(`dist/${file}`, root), 'utf8'))) registered = true;
+  }
+  assert.ok(registered, 'the axis-split entry does not register the axis properties');
 });

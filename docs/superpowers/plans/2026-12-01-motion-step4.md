@@ -1407,7 +1407,7 @@ registerAxisProperties, splitNeeded, AXIS_PROPERTIES } from './channel-split.js'
        press, the step 3/8 reading. Then `restoreLoads` and `await loadAxisSplit()`: in the task after it resolves,
        `claims()` has `top` true on `y` for the hover and on `x` for the press; the trace goes on with no jump until
        `y` reaches -40 and `x` 8; both released, `el.getAnimations()` is empty). Write in the test what `y` did while
-       covered, as it is read: the ruling's "stops where it is" is a hypothesis;
+       covered, as it is read: the ruling's "stops where it is" is a hypothesis. Changed, accepted by the orchestrator on 2026-12-02: the first load fails (`watchLoads(AXIS, 1)`, not `'all'`), which drops the registry that waited (ruling 23); a second claim asks again, and the landing splits both claims in its task;
     3. `an attachment whose motions write the two axes requests the entry at the attach` (a fresh page state is not
        available, so this case runs before case 2 loads the entry: order the file 1, 3, 2, 4; `attach` with a hover on
        `y` and a press on `x`, the load watched and failed: one request within a few frames, before any pointer event);

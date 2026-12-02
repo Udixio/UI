@@ -101,6 +101,7 @@ export const MOTION_ENTRIES: MotionEntry[] = [
   entry('states', '@udixio/motion/states', 'auto'),
   entry('drivers', '@udixio/motion/drivers', 'auto'),
   entry('attributes', '@udixio/motion/attributes', 'auto'),
+  entry('axis-split', '@udixio/motion/axis-split', 'auto'),
   entry('inserted', '@udixio/motion/inserted', 'import'),
   entry('layout', '@udixio/motion/layout', 'auto', ['layout', 'lists', 'shared-elements']),
   entry('value', '@udixio/motion/value', 'auto', ['values', 'counters']),

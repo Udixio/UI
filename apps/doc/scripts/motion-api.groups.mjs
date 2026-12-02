@@ -266,6 +266,9 @@ export const GROUPS = [
           engineModule: null,
           attachedViewsOf: null,
           loadEngine: null,
+          loadAxisSplit: null,
+          axisSplitModule: null,
+          AxisSplitApi: null,
           StatesApi: null,
           statesModule: null,
           loadStates: null,
@@ -718,7 +721,7 @@ export const GROUPS = [
         },
       },
       {
-        title: 'Channel split',
+        title: 'Channel split (@udixio/motion/axis-split)',
         symbols: {
           AXIS_PROPERTIES: null,
           AxisProperty: null,

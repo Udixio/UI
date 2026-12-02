@@ -1,7 +1,6 @@
 // The manual play of `animateStyle` (spec §5.1 to §5.3): a motion, or keyframes, plays through the claims of its element as an event
 // of level 8. What the play keeps at its end is a held animation of the registry, and nothing is written inline. The entry loads the
 // registry, the reader and the player.
-import './axis-split-entry.js';
 import { ensureLegacyClaims } from './claim-bridge.js';
 import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
 import { isMotionDevelopment } from './development.js';

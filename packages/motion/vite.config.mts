@@ -140,6 +140,7 @@ export default defineConfig(({ mode }) => {
         entry: {
           index: 'src/index.ts',
           engine: 'src/engine-entry.ts',
+          'axis-split': 'src/axis-split-entry.ts',
           states: 'src/state-entry.ts',
           drivers: 'src/driver-entry.ts',
           policy: 'src/policy.ts',

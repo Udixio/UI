@@ -21,6 +21,8 @@
         "attributesModule",
         "AxisBase",
         "AxisProgress",
+        "AxisSplitApi",
+        "axisSplitModule",
         "Binding",
         "BindOptions",
         "Box",
@@ -95,6 +97,7 @@
         "listedTarget",
         "Live",
         "loadAttributes",
+        "loadAxisSplit",
         "loadContinuous",
         "loadDrivers",
         "loadEngine",
@@ -559,9 +562,7 @@
         "attachedViewsOf",
         "AXIS_PROPERTIES",
         "AxisChannel",
-        "axisKeyframes",
         "AxisProperty",
-        "bridgeKeyframe",
         "BUILT_IN_FACTS",
         "channelsOf",
         "ChannelTop",
@@ -590,7 +591,6 @@
         "readAxisBase",
         "readMotion",
         "reducedPlan",
-        "registerAxisProperties",
         "registerBuiltInTrigger",
         "registerPresenceTrigger",
         "RESERVED_TRIGGER_PREFIXES",
@@ -599,11 +599,25 @@
         "setStateTween",
         "settleClaims",
         "SPATIAL_PROPERTIES",
-        "splitNeeded",
         "SplitProperty",
         "springEasing",
         "stateTween",
         "toWaapiKeyframes"
+      ]
+    },
+    {
+      "entry": "@udixio/motion/axis-split",
+      "source": "packages/motion/src/axis-split-entry.ts",
+      "exports": [
+        "AXIS_PROPERTIES",
+        "AxisChannel",
+        "axisKeyframes",
+        "AxisProperty",
+        "bridgeKeyframe",
+        "ChannelTop",
+        "registerAxisProperties",
+        "splitNeeded",
+        "SplitProperty"
       ]
     },
     {
@@ -962,6 +976,9 @@
             "api-engineModule",
             "api-attachedViewsOf",
             "api-loadEngine",
+            "api-loadAxisSplit",
+            "api-axisSplitModule",
+            "api-AxisSplitApi",
             "api-StatesApi",
             "api-statesModule",
             "api-loadStates",
@@ -1428,7 +1445,7 @@
           ]
         },
         {
-          "title": "Channel split",
+          "title": "Channel split (@udixio/motion/axis-split)",
           "symbols": [
             "api-AXIS_PROPERTIES",
             "api-AxisProperty",
@@ -2510,7 +2527,7 @@
         "@udixio/motion"
       ],
       "name": "assertMotionName",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/definition-store.ts",
       "kind": "function",
       "signatures": [
         "assertMotionName(name: string): void"
@@ -2914,10 +2931,11 @@
       "id": "api-AXIS_PROPERTIES",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion/engine",
+        "@udixio/motion/axis-split"
       ],
       "name": "AXIS_PROPERTIES",
-      "source": "packages/motion/src/channel-split.ts",
+      "source": "packages/motion/src/axis-names.ts",
       "kind": "constant",
       "signatures": [
         "const AXIS_PROPERTIES: Readonly<Record<AxisChannel, AxisProperty>>"
@@ -3003,10 +3021,11 @@
       "id": "api-AxisChannel",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion/engine",
+        "@udixio/motion/axis-split"
       ],
       "name": "AxisChannel",
-      "source": "packages/motion/src/channel-split.ts",
+      "source": "packages/motion/src/axis-names.ts",
       "kind": "type",
       "signatures": [
         "type AxisChannel = 'x' | 'y' | 'scaleX' | 'scaleY'"
@@ -3023,7 +3042,7 @@
       "id": "api-axisKeyframes",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion/axis-split"
       ],
       "name": "axisKeyframes",
       "source": "packages/motion/src/channel-split.ts",
@@ -3100,10 +3119,11 @@
       "id": "api-AxisProperty",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion/engine",
+        "@udixio/motion/axis-split"
       ],
       "name": "AxisProperty",
-      "source": "packages/motion/src/channel-split.ts",
+      "source": "packages/motion/src/axis-names.ts",
       "kind": "interface",
       "signatures": [
         "interface AxisProperty"
@@ -3146,6 +3166,108 @@
       "tags": {},
       "examples": [],
       "group": "model",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-AxisSplitApi": {
+      "id": "api-AxisSplitApi",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "AxisSplitApi",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "type",
+      "signatures": [
+        "type AxisSplitApi = { … }"
+      ],
+      "type": "{ … }",
+      "members": [
+        {
+          "name": "splitForClaim",
+          "type": "typeof splitForClaim",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "reconsiderSplits",
+          "type": "typeof reconsiderSplits",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "reconcileSplits",
+          "type": "typeof reconcileSplits",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "refreshBridges",
+          "type": "typeof refreshBridges",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "splitBaseOf",
+          "type": "typeof splitBaseOf",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "shownAxisBase",
+          "type": "typeof shownAxisBase",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "splitKeyframes",
+          "type": "typeof splitKeyframes",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "The functions of the split per axis, as the axis-split entry provides them once it has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-axisSplitModule": {
+      "id": "api-axisSplitModule",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "axisSplitModule",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "axisSplitModule(): AxisSplitApi | undefined"
+      ],
+      "params": [],
+      "returns": {
+        "type": "AxisSplitApi | undefined",
+        "description": ""
+      },
+      "description": "The functions of the split per axis, once the axis-split entry has evaluated in this copy of the package.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3386,7 +3508,7 @@
       "id": "api-bridgeKeyframe",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion/axis-split"
       ],
       "name": "bridgeKeyframe",
       "source": "packages/motion/src/channel-split.ts",
@@ -3598,7 +3720,8 @@
       "id": "api-ChannelTop",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion/engine",
+        "@udixio/motion/axis-split"
       ],
       "name": "ChannelTop",
       "source": "packages/motion/src/channel-split.ts",
@@ -4815,7 +4938,7 @@
         "@udixio/motion"
       ],
       "name": "definedMotions",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/definition-store.ts",
       "kind": "function",
       "signatures": [
         "definedMotions(): readonly string[]"
@@ -4982,7 +5105,7 @@
         "@udixio/motion"
       ],
       "name": "defineShared",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/definition-store.ts",
       "kind": "function",
       "signatures": [
         "defineShared<N extends string>(name: N): N"
@@ -7480,7 +7603,7 @@
         "@udixio/motion"
       ],
       "name": "LegacySpec",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/definition-store.ts",
       "kind": "type",
       "signatures": [
         "type LegacySpec = MotionDocument['spec']"
@@ -7691,6 +7814,30 @@
         "description": ""
       },
       "description": "Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the first time it\nmeets one. A failed load rejects, and a later call tries again.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-loadAxisSplit": {
+      "id": "api-loadAxisSplit",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "loadAxisSplit",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "loadAxisSplit(): Promise<void>"
+      ],
+      "params": [],
+      "returns": {
+        "type": "Promise<void>",
+        "description": ""
+      },
+      "description": "Load the axis-split entry, once. A failed load drops the calls that waited for it, and rejects; a later call tries again.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -8696,7 +8843,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Play the motion backwards from where it is."
+          "description": "Play the motion backwards from where it is; called again, forwards. A reversed motion ends at its start, on its first keyframe. The\nhandle of a held state does nothing: a state goes back by its release."
         },
         {
           "name": "seek",
@@ -9204,7 +9351,7 @@
         "@udixio/motion"
       ],
       "name": "MotionRef",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/definition-store.ts",
       "kind": "interface",
       "signatures": [
         "interface MotionRef<N extends string = string, S extends MotionSpec = MotionSpec>"
@@ -9593,7 +9740,7 @@
         "@udixio/motion"
       ],
       "name": "MotionSpec",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/definition-store.ts",
       "kind": "type",
       "signatures": [
         "type MotionSpec = LegacySpec | VerblessSpec"
@@ -10117,7 +10264,7 @@
         "@udixio/motion"
       ],
       "name": "onMotionDefined",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/definition-store.ts",
       "kind": "function",
       "signatures": [
         "onMotionDefined(listener: Listener): () => void"
@@ -10819,7 +10966,7 @@
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "Settles `finished` when the play ends as its `atEnd` says, and `cancelled` when a higher claim stops it, or when it is\ncancelled first. `cancel` stops it now and leaves nothing of it: its `atEnd` is not applied."
+          "description": "Settles `finished` when the play ends as its `atEnd` says, and `cancelled` when a higher claim stops it, or when it is\ncancelled first. `cancel` stops it now and leaves nothing of it: its `atEnd` is not applied. `reverse` plays it backwards from\nwhere it is, on every transition it still shows, and the play then ends on its first keyframe."
         }
       ],
       "description": "An event's play, as the registry plays it.",
@@ -12272,7 +12419,7 @@
       "id": "api-registerAxisProperties",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion/axis-split"
       ],
       "name": "registerAxisProperties",
       "source": "packages/motion/src/channel-split.ts",
@@ -12733,7 +12880,7 @@
         "@udixio/motion"
       ],
       "name": "resolveMotion",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/definition-store.ts",
       "kind": "function",
       "signatures": [
         "resolveMotion(name: string): MotionRef | undefined"
@@ -14574,7 +14721,7 @@
       "id": "api-splitNeeded",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion/axis-split"
       ],
       "name": "splitNeeded",
       "source": "packages/motion/src/channel-split.ts",
@@ -14652,10 +14799,11 @@
       "id": "api-SplitProperty",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine"
+        "@udixio/motion/engine",
+        "@udixio/motion/axis-split"
       ],
       "name": "SplitProperty",
-      "source": "packages/motion/src/channel-split.ts",
+      "source": "packages/motion/src/axis-names.ts",
       "kind": "type",
       "signatures": [
         "type SplitProperty = 'translate' | 'scale'"
@@ -17814,7 +17962,7 @@
         "@udixio/motion"
       ],
       "name": "VerblessSpec",
-      "source": "packages/motion/src/define-motion.ts",
+      "source": "packages/motion/src/definition-store.ts",
       "kind": "interface",
       "signatures": [
         "interface VerblessSpec"

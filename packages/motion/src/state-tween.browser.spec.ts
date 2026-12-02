@@ -5,6 +5,8 @@ import type { StateTween } from './player.js';
 import { springVelocity } from './spring.js';
 import { springStateTween } from './state-tween.js';
 import { springParams } from './tokens.js';
+// The split per axis is warm in this file: its entry is loaded before the first call.
+import './axis-split-entry.js';
 
 type Request = Parameters<StateTween>[0];
 

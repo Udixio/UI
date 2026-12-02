@@ -83,7 +83,7 @@ export function finishPlay(played: PlayedAnimations): void {
  * tween starts with, and the values it showed, by CSS property, from which the new transition starts.
  */
 export interface CarriedTransition {
-  readonly interrupted: NonNullable<StateTweenUse['interrupted']>;
+  readonly interrupted?: NonNullable<StateTweenUse['interrupted']>;
   readonly values: CarriedValues;
 }
 

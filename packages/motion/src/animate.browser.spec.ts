@@ -10,6 +10,8 @@ import { resolveWaapiTiming } from './play.js';
 import { SPRING_EASING_TOLERANCE } from './spring-easing.js';
 import { expectFollows, springOracle } from './test-utils/oracle.js';
 import { createSpring, type SpringNumber } from './spring-number.js';
+// The split per axis is warm in this file: its entry is loaded before the first call.
+import './axis-split-entry.js';
 
 /** A length of the computed style, in px. */
 const px = (element: Element, property: string) => parseFloat(getComputedStyle(element).getPropertyValue(property));

@@ -228,6 +228,17 @@
         "require": "./dist/engine.cjs",
         "default": "./dist/engine.js"
       },
+      "./axis-split": {
+        "types": "./dist/axis-split-entry.d.ts",
+        "development": {
+          "import": "./dist/development/axis-split.js",
+          "require": "./dist/development/axis-split.cjs",
+          "default": "./dist/development/axis-split.js"
+        },
+        "import": "./dist/axis-split.js",
+        "require": "./dist/axis-split.cjs",
+        "default": "./dist/axis-split.js"
+      },
       "./attributes": {
         "types": "./dist/attributes-entry.d.ts",
         "development": {
@@ -420,6 +431,13 @@
       "import": "./dist/engine.js",
       "require": "./dist/engine.cjs",
       "default": "./dist/engine.js"
+    },
+    "./axis-split": {
+      "development": "./src/axis-split-entry.ts",
+      "types": "./dist/axis-split-entry.d.ts",
+      "import": "./dist/axis-split.js",
+      "require": "./dist/axis-split.cjs",
+      "default": "./dist/axis-split.js"
     },
     "./attributes": {
       "development": "./src/attributes-entry.ts",

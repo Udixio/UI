@@ -975,6 +975,7 @@
         "AttributesApi",
         "AxisBase",
         "AxisProgress",
+        "AxisSplitApi",
         "BUILT_IN_TRIGGERS",
         "BindOptions",
         "Binding",
@@ -1113,6 +1114,7 @@
         "attach",
         "attachmentsOf",
         "attributesModule",
+        "axisSplitModule",
         "claimLegacy",
         "composeHandles",
         "connectMotion",
@@ -1145,6 +1147,7 @@
         "layoutScopeOf",
         "listedTarget",
         "loadAttributes",
+        "loadAxisSplit",
         "loadContinuous",
         "loadDrivers",
         "loadEngine",
@@ -1257,6 +1260,21 @@
       ]
     },
     {
+      "name": "@udixio/motion/axis-split",
+      "source": "src/axis-split-entry.ts",
+      "exports": [
+        "AXIS_PROPERTIES",
+        "AxisChannel",
+        "AxisProperty",
+        "ChannelTop",
+        "SplitProperty",
+        "axisKeyframes",
+        "bridgeKeyframe",
+        "registerAxisProperties",
+        "splitNeeded"
+      ]
+    },
+    {
       "name": "@udixio/motion/continuous",
       "source": "src/continuous-entry.ts",
       "exports": [
@@ -1308,8 +1326,6 @@
         "SPATIAL_PROPERTIES",
         "SplitProperty",
         "attachedViewsOf",
-        "axisKeyframes",
-        "bridgeKeyframe",
         "channelsOf",
         "claimExternally",
         "claimsOf",
@@ -1330,13 +1346,11 @@
         "readAxisBase",
         "readMotion",
         "reducedPlan",
-        "registerAxisProperties",
         "registerBuiltInTrigger",
         "registerPresenceTrigger",
         "resolveTrigger",
         "setStateTween",
         "settleClaims",
-        "splitNeeded",
         "springEasing",
         "stateTween",
         "toWaapiKeyframes"

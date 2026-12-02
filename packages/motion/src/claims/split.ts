@@ -2,7 +2,9 @@
 // of its own in the registry: the claims are keyed by axis, the transitions and the holds of the property are made again on its axes,
 // and the bridge of `split-bridge.ts` keeps the property whole. The property merges back when one claim at most is left on it.
 import { readAxisBase, type AxisBase } from '../axis-base.js';
+import { elementLabel } from '../box.js';
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
+import type { MotionElement } from '../contract.js';
 import {
   axesOf,
   registerAxisProperties,
@@ -45,7 +47,7 @@ import {
   renewRuns,
   type RenewedRun,
 } from './split-runs.js';
-import { asksForSplit } from './split-port.js';
+import { asksForSplit, isLanding } from './split-port.js';
 import { startOfSplit, undoSplit } from './split-undo.js';
 import { nameOf, twinVisible } from './split-twin.js';
 import type { ClaimSource } from './types.js';
@@ -154,8 +156,13 @@ function retire(
  * values the axis shows.
  * @param state - The registry of the element.
  * @param axis - The axis.
+ * @param shown - The axis base the element showed when the split began: a covered claim starts on its axis from that value.
  */
-function arrive(state: RegistryState, axis: AxisChannel): void {
+function arrive(
+  state: RegistryState,
+  axis: AxisChannel,
+  shown: AxisBase,
+): void {
   const key = nameOf(axis);
   const top = topOfChannel(state, axis);
   if (top === undefined || top.runs === true || state.visible.has(key)) return;
@@ -169,7 +176,9 @@ function arrive(state: RegistryState, axis: AxisChannel): void {
           key,
           holdKeyframeOn(state, top, key, baseAt(state, top, key)),
         )
-      : startOn(state, top, key, new Set(), 'current'),
+      : startOn(state, top, key, new Set(), 'current', {
+          values: { [key]: shownOf(shown, axis) },
+        }),
   );
 }
 
@@ -204,6 +213,22 @@ function restBaseOf(
   };
 }
 
+/** Whether the late landing report has been made on this page: it is made once. */
+let lateLandingSaid = false;
+
+/**
+ * Reports, in development and once per page, that two motions covered each other on an element until the axis-split entry landed, and
+ * split in the task of the landing. The report names the static import that splits them from the first frame.
+ * @param element - The element whose split entered in the task of the landing.
+ */
+function reportLateLanding(element: MotionElement): void {
+  if (lateLandingSaid) return;
+  lateLandingSaid = true;
+  console.warn(
+    `[@udixio/motion] Two motions covered each other on ${elementLabel(element)} until the axis-split entry landed, and split in the task it landed. Import '@udixio/motion/axis-split' where the page starts to split them from its first frame.`,
+  );
+}
+
 /**
  * Enters the split of a property (spec §4.2), in its order: the axis base is read and the axis properties registered, the holds at rest
  * are made, the claims are keyed by axis, the transition or hold of the property is carried to its axes (twins with the same clock), the
@@ -221,6 +246,7 @@ function enterSplit(state: RegistryState, property: SplitProperty): void {
     !registerAxisProperties(view as Window & typeof globalThis)
   )
     return;
+  if (__MOTION_CHECKS__ && isLanding(state)) reportLateLanding(state.element);
   // The base is read before anything changes: the axes at rest hold the value the element shows now.
   const base = readAxisBase(state.element);
   const rest = restBaseOf(state, property, base);
@@ -236,7 +262,7 @@ function enterSplit(state: RegistryState, property: SplitProperty): void {
       carryOver(state, property, old, base);
     }
     openBridge(state, property);
-    for (const axis of axesOf(property)) arrive(state, axis);
+    for (const axis of axesOf(property)) arrive(state, axis, base);
     renewed = renewRuns(state, property);
     if (old !== undefined) retire(state, property, old);
   } catch (error) {

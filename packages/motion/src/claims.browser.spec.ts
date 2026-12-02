@@ -26,6 +26,8 @@ import { springStateTween } from './state-tween.js';
 import { springVelocity } from './spring.js';
 import type { SpringRef } from './motion-spec.js';
 import { springParams } from './tokens.js';
+// The split per axis is warm in this file: its entry is loaded before the first call.
+import './axis-split-entry.js';
 
 /** The length of a frame, which sizes the sampling of a test; the reads themselves follow requestAnimationFrame. */
 const FRAME_MS = 16;

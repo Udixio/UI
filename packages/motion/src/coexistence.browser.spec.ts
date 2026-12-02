@@ -15,6 +15,8 @@ import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { defineTrigger } from './trigger.js';
 import { planTiming } from './timing-plan.js';
 import { expectNoJump, NO_JUMP, sampleFrames } from './test-utils/no-jump.js';
+// The split per axis is warm in this file: its entry is loaded before the first call.
+import './axis-split-entry.js';
 
 // The old bindings (`motion()`, `motionsWhenDefined()`) and the new triggers (`attach()`) on one element: a legacy binding claims the
 // channels it writes, and a trigger given both ways is the new one (spec §5.1, §5.2).

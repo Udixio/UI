@@ -96,6 +96,7 @@ let states: StatesApi | undefined;
 let drivers: DriversApi | undefined;
 let attributes: AttributesApi | undefined;
 let axisSplit: AxisSplitApi | undefined;
+const axisSplitWaiters = new Set<() => void>();
 const engineWaiters: Array<() => void> = [];
 
 /**
@@ -191,6 +192,9 @@ export function provideText(api: TextApi): void {
  */
 export function provideAxisSplit(api: AxisSplitApi): void {
   axisSplit = api;
+  const runs = [...axisSplitWaiters];
+  axisSplitWaiters.clear();
+  for (const run of runs) run();
 }
 
 /** The functions that bind values, once the values module has evaluated in this copy of the package. */
@@ -241,6 +245,23 @@ export function attributesModule(): AttributesApi | undefined {
 /** The functions of the split per axis, once the axis-split entry has evaluated in this copy of the package. */
 export function axisSplitModule(): AxisSplitApi | undefined {
   return axisSplit;
+}
+
+/**
+ * Calls `run` once the axis-split entry is there: at once when it is, else when the entry evaluates, whichever load brings it in. A
+ * failed load drops the calls that wait (see `loadAxisSplit`).
+ * @param run - The call to make.
+ * @returns The function that drops the call, when it has not been made yet.
+ */
+export function whenAxisSplit(run: () => void): () => void {
+  if (axisSplit !== undefined) {
+    run();
+    return () => undefined;
+  }
+  axisSplitWaiters.add(run);
+  return () => {
+    axisSplitWaiters.delete(run);
+  };
 }
 
 /** A loader of a module: the module loads once, and a failed load rejects, so that a later call tries again. */
@@ -313,3 +334,14 @@ export const loadDrivers = /* @__PURE__ */ loader(async () => {
  * meets one. A failed load rejects, and a later call tries again.
  */
 export const loadAttributes = /* @__PURE__ */ loader(() => import('./attributes-entry.js'));
+
+const axisSplitLoader = loader(() => import('./axis-split-entry.js'));
+
+/**
+ * Load the axis-split entry, once. A failed load drops the calls that waited for it, and rejects; a later call tries again.
+ */
+export const loadAxisSplit = (): Promise<void> =>
+  axisSplitLoader().catch((error: unknown) => {
+    axisSplitWaiters.clear();
+    throw error;
+  });

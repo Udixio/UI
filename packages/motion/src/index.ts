@@ -1,3 +1,5 @@
+import { onMotionDefined } from './define-motion.js';
+import { requestForDefinition } from './axis-split-request.js';
 export { RUNTIME_KEY } from './runtime-key.js';
 export type {
   VisualFrame,
@@ -60,8 +62,8 @@ export { watchView, viewedBox } from './viewport.js';
 export type { ViewAxis } from './viewport.js';
 export { layoutScopeOf } from './scope-of.js';
 export { loadLayoutEngine, layoutEngine, flushLayoutAround } from './layout-loader.js';
-export { loadValues, valuesModule, loadSequences, sequencesModule, loadGestures, gesturesModule, loadText, textModule, loadContinuous, continuousModule, loadEngine, engineModule, loadStates, statesModule, loadDrivers, driversModule, loadAttributes, attributesModule } from './feature-loader.js';
-export type { ValueApi, SequenceApi, GestureApi, TextApi, ContinuousApi, EngineApi, StatesApi, DriversApi, AttributesApi } from './feature-loader.js';
+export { loadValues, valuesModule, loadSequences, sequencesModule, loadGestures, gesturesModule, loadText, textModule, loadContinuous, continuousModule, loadEngine, engineModule, loadStates, statesModule, loadDrivers, driversModule, loadAttributes, attributesModule, loadAxisSplit, axisSplitModule } from './feature-loader.js';
+export type { ValueApi, SequenceApi, GestureApi, TextApi, ContinuousApi, EngineApi, StatesApi, DriversApi, AttributesApi, AxisSplitApi } from './feature-loader.js';
 export { press } from './press.js';
 export type { PressOptions, PressStart } from './press.js';
 export { resolveGesture, onGestureDefined } from './registries.js';
@@ -84,3 +86,6 @@ export type { PresenceTaker } from './hidden-presence.js';
 export type { ConnectOptions } from './connect.js';
 export type { MotionRuntime } from './runtime.js';
 export { schemeOf } from './tokens.js';
+
+// A motion defined with its axes timed apart asks for the axis-split entry at its definition (ruling 23).
+onMotionDefined(requestForDefinition);

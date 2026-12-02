@@ -11,6 +11,8 @@ import { springOffset, springVelocity, type SpringParams } from './spring.js';
 import type { SpringRef } from './motion-spec.js';
 import { springParams } from './tokens.js';
 import { expectNoJump, type Sample } from './test-utils/no-jump.js';
+// The split per axis is warm in this file: its entry is loaded before the first call.
+import './axis-split-entry.js';
 
 // The layout motions of this file follow at once: the engine is loaded before the first case.
 await loadLayoutEngine();

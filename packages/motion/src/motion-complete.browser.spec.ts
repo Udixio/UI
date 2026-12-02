@@ -4,6 +4,8 @@ import { animateStyle } from './animate.js';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
+// The split per axis is warm in this file: its entry is loaded before the first call.
+import './axis-split-entry.js';
 import { driversModule } from './feature-loader.js';
 import { trace } from './presets.js';
 import type { MotionHandle } from './contract.js';

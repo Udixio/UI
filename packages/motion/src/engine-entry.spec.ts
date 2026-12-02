@@ -62,6 +62,20 @@ describe('the engine entry', () => {
   });
 });
 
+describe('the split per axis in the engine entry', () => {
+  it("exports its names, and not its functions: those are the axis-split entry's", async () => {
+    const engine = await import('./engine-entry.js');
+    expect(engine.AXIS_PROPERTIES.x.name).toBe('--udx-motion-axis-x');
+    for (const name of [
+      'axisKeyframes',
+      'bridgeKeyframe',
+      'registerAxisProperties',
+      'splitNeeded',
+    ])
+      expect(name in engine).toBe(false);
+  });
+});
+
 describe('registerBuiltInTrigger', () => {
   it('takes a name the model reserves for a built-in trigger, and refuses any other name', () => {
     const trigger = {
