@@ -1,10 +1,15 @@
-import type { FontRole, FontSize, FontStyle } from '@udixio/theme';
+import type {
+  FontFamilies,
+  FontRole,
+  FontSize,
+  FontStyle,
+} from '@udixio/theme';
 import { fontFamilyValue } from './font-family';
 
 export interface FontCssArgs {
   fontStyles: Record<FontRole, Record<FontSize, FontStyle>>;
   responsiveBreakPoints: Record<string, number>;
-  fontFamily: { expressive: string[]; neutral: string[] };
+  fontFamily: FontFamilies;
 }
 
 /**

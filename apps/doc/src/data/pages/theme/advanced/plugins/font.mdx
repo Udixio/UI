@@ -33,6 +33,7 @@ new FontPlugin({
   fontFamily?: {
     expressive?: string[];  // display, headline roles
     neutral?: string[];     // title, label, body roles
+    mono?: string[];        // no role: Tailwind's font-mono and <code>
   };
   fontStyles?: Partial<Record<FontRole, Partial<Record<FontSize, Partial<FontStyle>>>>>;
 })
@@ -54,7 +55,7 @@ type FontStyle = {
   lineHeight: number; // rem
   fontWeight: number;
   letterSpacing?: number; // rem (optional)
-  fontFamily: FontFamily; // 'expressive' | 'neutral' — auto-assigned, can be overridden
+  fontFamily: FontFamily; // 'expressive' | 'neutral' | 'mono' — auto-assigned, can be overridden
 };
 ```
 
