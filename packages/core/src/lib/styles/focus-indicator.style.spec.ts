@@ -15,6 +15,10 @@ import { tabStyle } from './tab.style';
  * `outline-none` sets to `none` on the same element (Tailwind v4): with both classes the outline is never drawn, so a
  * keyboard user sees no focus. The class of each focus target (the root, or the element that takes the focus) must draw
  * its outline without `outline-none`. The browser spec (`focus-indicator.browser.spec.ts`) checks the drawn outline.
+ *
+ * The outline is drawn outside the component (offset 2), on the surface around it, so its colour is the Material 3 focus
+ * indicator colour (`secondary`), never the label colour (`outline-current`): on a filled button that is `on-primary`,
+ * white on a light page.
  */
 const roots: Record<string, string> = {
   button: buttonStyle({ variant: 'filled', size: 'medium', shape: 'rounded' } as Parameters<typeof buttonStyle>[0]).button,
@@ -38,5 +42,11 @@ describe('focus indicator of the interactive components', () => {
     const tokens = className.split(/\s+/);
     expect(tokens).toContain('focus-visible:outline-2');
     expect(tokens).not.toContain('outline-none');
+  });
+
+  it.each(Object.entries(roots))('%s draws its focus-visible outline in the secondary colour, not the label colour', (_name, className) => {
+    const tokens = className.split(/\s+/);
+    expect(tokens).toContain('focus-visible:outline-secondary');
+    expect(tokens).not.toContain('focus-visible:outline-current');
   });
 });
