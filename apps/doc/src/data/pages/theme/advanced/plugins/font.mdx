@@ -73,18 +73,15 @@ plugins: [
 
 ## Accessing font tokens
 
-After `api.load()`, the plugin instance exposes the computed token map:
+After `api.load()`, `getFonts()` returns the computed `fontStyles`, indexed by role and then by size, with the `fontFamily` map:
 
 ```ts
 const fontPlugin = api.plugins.getPlugin(FontPlugin).getInstance();
-console.log(fontPlugin.tokens);
-// {
-//   'display-lg': { fontSize: 3.5625, lineHeight: 4, fontWeight: 400, ... },
-//   'body-md': { fontSize: 0.875, lineHeight: 1.25, fontWeight: 400, ... },
-//   ...
-// }
+const { fontStyles } = fontPlugin.getFonts();
+console.log(fontStyles.display.large);
+// { fontSize: 3.5625, lineHeight: 4, fontWeight: 400, letterSpacing: -0.015625, fontFamily: 'expressive' }
 ```
 
 ## User-facing documentation
 
-For the Tailwind class reference (`text-display-lg`, `text-body-md`, etc.) and `fontFamily`/`fontStyles` usage in `defineConfig`, see [Typography](/theme/typography).
+For the Tailwind class reference (`text-display-large`, `text-body-medium`, etc.) and `fontFamily`/`fontStyles` usage in `defineConfig`, see [Typography](/theme/typography).
