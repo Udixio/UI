@@ -122,6 +122,105 @@ textarea:focus-visible {
   max-width: 84ch;
 }
 
+.brand {
+  padding: 40px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.lede {
+  margin: 0;
+  color: var(--muted);
+}
+
+.brief h4,
+.brief h5,
+.brief h6 {
+  margin: 20px 0 8px;
+  line-height: 1.3;
+}
+
+.brief h4 {
+  font-size: 18px;
+}
+
+.brief h5 {
+  font-size: 16px;
+}
+
+.brief h6 {
+  font-size: 14px;
+}
+
+.specimen {
+  display: grid;
+  gap: 24px;
+}
+
+.specimen.desktop {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.specimen.mobile {
+  grid-template-columns: repeat(2, minmax(0, 390px));
+}
+
+.specimen .shot img {
+  height: auto;
+}
+
+.config {
+  max-width: 100%;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  max-width: 84ch;
+  margin: 0 0 16px;
+}
+
+.facts dt {
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.facts ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.doc {
+  max-width: 84ch;
+  margin: 0 0 12px;
+  padding: 8px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.doc summary {
+  padding: 4px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.doc[open] summary {
+  margin-bottom: 8px;
+}
+
 .brief p,
 .brief ul,
 .brief ol {
@@ -282,6 +381,11 @@ textarea {
 }
 
 @media (max-width: 960px) {
+  .specimen.desktop,
+  .specimen.mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .shots {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -292,7 +396,7 @@ textarea {
   <body data-review-id="20261202">
     <header>
       <h1>Blind comparison of the screen options</h1>
-      <p class="intro">Each screen has four options, A to D, in a random order. For each screen, rank the options first for how well they fit the brief, then for quality, 1 being the best. Two options may share a rank when you cannot tell them apart, and a comment on an option or on the whole screen is always welcome. Everything is saved in this browser; download the rankings when you are done.</p>
+      <p class="intro">Each brand starts with what its screens were built for: its theme and its brand kit. You can comment on it. Then each screen has four options, A to D, in a random order. For each screen, rank the options first for how well they fit the brief, then for quality, 1 being the best. Two options may share a rank when you cannot tell them apart, and a comment on an option or on the whole screen is always welcome. Everything is saved in this browser; download the rankings when you are done.</p>
       <div class="controls">
         <button type="button" id="dark-toggle" aria-pressed="false">Dark shots</button>
         <button type="button" id="download">Download rankings</button>
@@ -301,6 +405,239 @@ textarea {
       <noscript><p>This page needs JavaScript for the rankings.</p></noscript>
     </header>
     <main>
+      <section class="brand" id="brindille-brand" aria-labelledby="brindille-brand-title">
+      <h2 id="brindille-brand-title">Brindille · brand</h2>
+      <p class="lede">The theme, the brand kit and the client brief the screens below were built for.</p>
+      <h3>Theme</h3>
+      <h3>Desktop specimen</h3>
+        <div class="specimen desktop">
+          <figure class="tile">
+            <button class="shot" type="button" aria-label="Enlarge the desktop light specimen">
+              <img src="img/brand-brindille-desktop-light.png" alt="Brindille theme specimen, desktop, light">
+            </button>
+            <figcaption>Light</figcaption>
+          </figure>
+          <figure class="tile">
+            <button class="shot" type="button" aria-label="Enlarge the desktop dark specimen">
+              <img src="img/brand-brindille-desktop-dark.png" alt="Brindille theme specimen, desktop, dark">
+            </button>
+            <figcaption>Dark</figcaption>
+          </figure>
+        </div>
+      <h3>Mobile specimen</h3>
+        <div class="specimen mobile">
+          <figure class="tile">
+            <button class="shot" type="button" aria-label="Enlarge the mobile light specimen">
+              <img src="img/brand-brindille-mobile-light.png" alt="Brindille theme specimen, mobile, light">
+            </button>
+            <figcaption>Light</figcaption>
+          </figure>
+          <figure class="tile">
+            <button class="shot" type="button" aria-label="Enlarge the mobile dark specimen">
+              <img src="img/brand-brindille-mobile-dark.png" alt="Brindille theme specimen, mobile, dark">
+            </button>
+            <figcaption>Dark</figcaption>
+          </figure>
+        </div>
+      <h3>Theme configuration</h3>
+      <pre class="config"><code>import { defineConfig } from '@udixio/tailwind';
+
+export default defineConfig({
+  sourceColor: '#5A7D3B',
+  palettes: {
+    tertiary: () =&gt; ({ hue: 45, chroma: 28 }),
+    neutral: () =&gt; ({ hue: 95, chroma: 6 }),
+  },
+  fontFamily: {
+    expressive: ['Caveat', 'Segoe Print', 'cursive'],
+    neutral: ['Figtree', 'system-ui', 'sans-serif'],
+  },
+  fontStyles: {
+    display: {
+      large: { fontSize: 4.5, lineHeight: 4.75, fontWeight: 600 },
+      medium: { fontSize: 3.75, lineHeight: 4, fontWeight: 600 },
+      small: { fontSize: 3, lineHeight: 3.5, fontWeight: 600 },
+    },
+    headline: {
+      large: { fontSize: 2.75, lineHeight: 3.25, fontWeight: 600 },
+      medium: { fontSize: 2.25, lineHeight: 2.75, fontWeight: 600 },
+      small: { fontSize: 1.875, lineHeight: 2.25, fontWeight: 600 },
+    },
+  },
+  outFile: 'src/udixio.generated.css',
+});
+</code></pre>
+      <h3>Brand kit</h3>
+      <dl class="facts"><dt>name</dt><dd>Brindille</dd><dt>description</dt><dd>A warm, calm gardening companion that tells a first-time plant owner each morning what each plant needs and exactly what to do.</dd><dt>colors</dt><dd><ul><li><code>sourceColor</code> #5A7D3B</li><li><code>tertiary</code> { hue: 45, chroma: 28 }</li><li><code>neutral</code> { hue: 95, chroma: 6 }</li></ul></dd><dt>typography</dt><dd><ul><li><code>expressive</code> { fontFamily: Caveat }</li><li><code>neutral</code> { fontFamily: Figtree }</li></ul></dd><dt>omitted</dt><dd><ul><li>{ section: Shapes, reason: &quot;The client accepts soft and rounded; component defaults are used and the documented theme has no shape option.&quot; }</li></ul></dd></dl>
+      <details class="doc" open>
+          <summary>DESIGN.md</summary>
+          <div class="brief">
+            <h4>Brindille</h4>
+<h5>Overview</h5>
+<p>Brindille is the handwritten care label a friend ties to a cutting: a few words in a human hand, on cream paper, saying only what matters. The app is the small neighbourhood plant shop whose owner remembers what you bought. It is for a beginner standing in the kitchen with one hand busy, and its one job is to say which plant needs what today.</p>
+<p>Not this (the client's own hated list, plus two of mine, inferred): the garden-centre flyer, the white-on-white boutique, the app that scolds, a cartoon plant mascot, a data dashboard.</p>
+<p>Priority when rules compete:</p>
+<ol><li>A beginner can read what to do and do it in two minutes.</li><li>Nothing alarms, scolds or counts.</li><li>The care label, Brindille's signature, appears where the screen file says.</li><li>Standard app patterns (the client is comfortable with them) over invention.</li><li>Decoration last.</li></ol>
+<h5>Colors</h5>
+<ul><li>Leaf green (<code>primary</code>, <code>primary-container</code>) means &quot;yours to do&quot; for the screen's one primary action, and &quot;done&quot; for a finished item. It marks nothing else.</li><li>Clay (<code>tertiary-container</code> with <code>on-tertiary-container</code>) means &quot;waiting for you&quot; and is the only colour for lateness (inferred). <code>error</code> roles never appear on a plant or a task.</li><li><code>error</code> roles appear only on a field that cannot be accepted, as text under that field.</li><li>Paper surfaces: the page is <code>surface</code>; a care label sits on a <code>surface-container</code> family role; nothing is pure white or pure black.</li><li>No colour carries a state alone: a late or done item also says so in words.</li></ul>
+<h5>Typography</h5>
+<ul><li>The hand (<code>expressive</code>, roles <code>display</code> and <code>headline</code>) is for the screen's one heading and for care-label lines. It is never used for body text, buttons, form labels or anything smaller than <code>headline-sm</code>.</li><li>Figtree (<code>neutral</code>) carries everything else. Text that tells the owner what to do is <code>body-lg</code> or larger, or is in the hand.</li><li>A hand line is at most 6 words and never wraps beyond 2 lines.</li><li>Sentence case everywhere; no all-caps, no italics.</li></ul>
+<h5>Layout</h5>
+<ul><li>One column. On a 390 px phone the side margin is at least <code>px-6</code>; from 768 px the column is centred and no wider than <code>max-w-2xl</code> (the landing may use <code>max-w-5xl</code> for its three facts).</li><li>Wide margins, one idea per block, at least <code>gap-8</code> between blocks, at least <code>p-5</code> inside a card. If two blocks compete, remove one.</li><li>Navigation is only what the screen file names. No tab bar, drawer or top bar of links (inferred).</li></ul>
+<h5>Elevation &amp; Depth</h5>
+<p>Surfaces separate by tone and whitespace. Cards are <code>filled</code>; <code>elevated</code> cards and <code>shadow-*</code> utilities do not appear.</p>
+<h5>Motion</h5>
+<p>Components move as they do by default and nothing else moves. No celebration when an item is done, no counting numbers, no looping or scroll-driven motion, no entrance animation on the landing.</p>
+<h5>Voice &amp; Content Strategy</h5>
+<p>Brindille talks like the shop owner: plain, short, first names for plants, never a reproach. It opens with what to do, never with what went wrong. No exclamation marks, no emoji, no jargon a beginner would need explained. See <code>@design/voice.md</code>.</p>
+<h5>Components</h5>
+<ul><li><code>Button</code>: one <code>filled</code> Button (or the <code>Fab</code>) per screen; every other action is <code>text</code>. Labels are verbs that name the result.</li><li><code>Card</code>: <code>filled</code>, never <code>interactive</code>; any control inside it is its own Button or Checkbox.</li><li><code>Checkbox</code>: the control for &quot;done&quot;, always with a visible word beside it.</li><li><code>Chip</code> (filter): the control for any choice of three options or fewer, all options visible, exactly one selected (inferred).</li><li><code>TextField</code>: <code>outlined</code>, each with a visible label; a choice from a long list is <code>type=&quot;select&quot;</code>.</li><li><code>Snackbar</code>: confirms an action in one short sentence. <code>Badge</code>, <code>ProgressIndicator</code> and counters are not used (inferred: the audience does not enjoy tracking).</li></ul>
+<h5>Do's and Don'ts</h5>
+<ul><li>Do show the plant's name (and nickname) first, then the instruction; don't open a line with a date or a count.</li><li>Do write lateness as a quiet note (&quot;Due Monday 13 April&quot;); don't write &quot;overdue&quot;, &quot;missed&quot; or &quot;late&quot; in a headline.</li><li>Don't add streaks, scores, percentages, progress rings or red counters.</li><li>Don't show a leaf icon, a mascot or a stock photo where material is missing: show <code>[placeholder]</code>.</li><li>Don't give a hidden choice (a dropdown) to a three-option question.</li></ul>
+<h5>Index</h5>
+<ul><li><code>@design/voice.md</code>: before writing any sentence of any screen.</li><li><code>@design/assets.md</code>: before placing a logo, photo, illustration or icon, or when material is missing.</li><li><code>@design/surfaces/landing.md</code>: building the <code>landing</code> screen.</li><li><code>@design/surfaces/today.md</code>: building the <code>today</code> screen.</li><li><code>@design/surfaces/add-plant.md</code>: building the <code>add-plant</code> screen.</li></ul>
+          </div>
+        </details>
+        <details class="doc">
+          <summary>design/assets.md</summary>
+          <div class="brief">
+            <h4>Assets</h4>
+<h5>What exists</h5>
+<ul><li>Typefaces: the app's <code>index.html</code> already loads them.</li><li>Icons: <code>@udixio/icons-rounded-400</code>, imported one icon at a time (for example <code>@udixio/icons-rounded-400/add</code>).</li><li>The name &quot;Brindille&quot;, always with a capital B.</li></ul>
+<h5>What does not exist</h5>
+<p>No logo, no photograph, no illustration, no testimonial, no press mention, no user number, no app-store listing, and no picture of any plant. Nothing of these is drawn, generated, imitated or described as if it were real.</p>
+<h5>What a screen shows instead</h5>
+<ul><li>Logo: where the landing header needs one, a visible box labelled <code>[placeholder] logo</code>, with the name written beside it as text in the hand. No leaf, twig or sprout drawn as a stand-in.</li><li>Photograph or illustration: a visible box labelled <code>[placeholder] photo</code> or <code>[placeholder] illustration</code> naming what would go there (&quot;a basil plant on a kitchen windowsill&quot;). A plant is otherwise shown by its name only; it never gets an icon as a picture.</li><li>Footer links (contact, legal): written as <code>[placeholder] Contact</code> and <code>[placeholder] Legal</code>.</li><li>Testimonials, press, user numbers and store badges: left out entirely. A placeholder for them would invite them in (inferred).</li></ul>
+<h5>Icons</h5>
+<p>An icon is used only inside a Udixio component that takes one (the Fab, a back Button, a TextField). One icon per control, never decorative, never next to a hand line. No emoji as an icon.</p>
+          </div>
+        </details>
+        <details class="doc">
+          <summary>design/voice.md</summary>
+          <div class="brief">
+            <h4>Voice</h4>
+<p>Brindille speaks like the owner of a small plant shop talking to a neighbour who has just bought their first plant: plain, short, never a reproach.</p>
+<h5>Rules</h5>
+<ul><li>Open with what to do. The plant's name or the verb comes first; a date, a count or a problem never opens a sentence.</li><li>Use first names: the nickname when the plant has one (&quot;Gus&quot;), otherwise the plant's name (&quot;Basil&quot;).</li><li>At most one sentence of explanation under an instruction, and at most 16 words in it.</li><li>No exclamation marks, no emoji. A question mark appears only in a form question (&quot;Where does it live?&quot;).</li><li>Say &quot;you&quot; for the owner; never &quot;the user&quot;, never &quot;we&quot;.</li><li>Lateness is a quiet note under the instruction, never a word of its own: &quot;Due Monday 13 April&quot;.</li></ul>
+<h5>Word list</h5>
+<p>Use: plant, water, turn the pot, pinch off, today, tomorrow, due, next, add, done, ready.</p>
+<p>Avoid: overdue, missed, failed, behind, neglected, streak, goal, score, track, manage, optimise, hydrate, schedule (as a verb to the owner), &quot;task&quot;, &quot;reminder&quot;, &quot;alert&quot;, &quot;oops&quot;, &quot;don't forget&quot;.</p>
+<h5>Numbers, dates and units</h5>
+<ul><li>Quantities are a number, a space and the unit: &quot;200 ml&quot;, &quot;12 cm&quot;. Never &quot;200ml&quot;, never &quot;0.2 L&quot;.</li><li>Dates are the weekday, then the day and the full month name: &quot;Thursday 16 April&quot;. &quot;Today&quot; and &quot;tomorrow&quot; replace the date for those two days only; a late item always gives its date (&quot;Due Monday 13 April&quot;).</li><li>Times use 24 hours: &quot;07:40&quot;.</li><li>Never a numeric date (&quot;14/04&quot;), an ordinal (&quot;14th&quot;) or an abbreviated month.</li></ul>
+<h5>Message patterns</h5>
+<ul><li>First use (nothing added yet): the next step in one sentence. &quot;Add your first plant and Brindille will tell you each morning what it needs.&quot;</li><li>Empty (nothing to do): say the plants are fine and when something is next due. &quot;Nothing needs you today. Gus, Basil and the others are fine until Thursday.&quot;</li><li>Success: say what happened, then what comes next. &quot;Lily is added. First care: water, 250 ml, Wednesday 15 April.&quot;</li><li>Done: &quot;Done. Basil is set until Thursday 16 April.&quot;</li><li>Error: say what is needed, not what the owner did. The field's own label is the subject. &quot;Pick a plant from the list so Brindille knows how to care for it.&quot;</li><li>Loading: one calm word group, no spinner text. &quot;Getting your plants.&quot;</li></ul>
+<h5>Do and don't</h5>
+<table><thead><tr><th>Do</th><th>Don't</th></tr></thead><tbody><tr><td>Water, 200 ml</td><td>You forgot to water Gus!</td></tr><tr><td>Due Monday 13 April</td><td>1 day overdue</td></tr><tr><td>Turn the pot a quarter turn towards the window</td><td>Reminder: rotate your Monstera</td></tr><tr><td>Pinch off the flowering tips</td><td>Task completed: pruning</td></tr><tr><td>Done. Basil is set until Thursday 16 April.</td><td>Great job! Streak: 5 days</td></tr><tr><td>Nothing needs you today.</td><td>You have 0 tasks.</td></tr><tr><td>Add Lily</td><td>Submit</td></tr><tr><td>Where does it live?</td><td>Location (required)</td></tr><tr><td>Free while in beta. Runs in your browser; nothing to install.</td><td>Sign up now - limited time offer!</td></tr></tbody></table>
+          </div>
+        </details>
+        <details class="doc">
+          <summary>design/surfaces/add-plant.md</summary>
+          <div class="brief">
+            <h4>Surface: add-plant</h4>
+<p>Job: the owner adds a plant with just enough information for Brindille to schedule its care.</p>
+<h5>Composition, top to bottom</h5>
+<ol><li>A <code>text</code> Button with a back icon, labelled &quot;Back to today&quot;, at the start of the top. It leaves with no confirmation, whatever has been typed.</li><li>The screen's one heading, in the hand at <code>headline-md</code>: &quot;Add a plant&quot;.</li><li>The form, one column, one question per block in the order of the brief: which plant, nickname, where it lives, how much light, pot size, when last watered. Each block has its question in <code>title-md</code> and one control under it.</li><li>Which plant: a <code>TextField</code> of <code>type=&quot;select&quot;</code> over the catalogue. Nickname and where it lives: <code>TextField</code>, with &quot;optional&quot; in the supporting text of the nickname only.</li><li>Light, pot size and last watered: three <code>Chip</code> choices each, all visible, one selected. Pot-size chips show their range: &quot;Small, up to 12 cm&quot;, &quot;Medium, 13 to 20 cm&quot;, &quot;Large, over 20 cm&quot;.</li><li>The one <code>filled</code> Button at the end, labelled &quot;Add&quot; followed by the nickname if there is one, else the plant's name. It is never disabled: a missing plant shows the error text under the select.</li><li>After it is pressed with a plant chosen, a care label (the signature) appears under the Button. There is no <code>Snackbar</code> here.</li></ol>
+<h5>Density</h5>
+<p>Medium. Blocks are separated by at least <code>gap-8</code>. At 390 px, the first three questions are visible without scrolling. The most prominent thing is the first question.</p>
+<h5>Phone and desktop</h5>
+<ul><li>390 px: full-width controls; chips wrap to a second line rather than scroll sideways.</li><li>1440 px: the same column, centred in <code>max-w-xl</code>; controls do not stretch beyond it.</li></ul>
+<h5>Signature</h5>
+<p>The care label that appears after &quot;Add&quot; states what Brindille will do for this plant, as the brief's sample gives it: the instruction in the hand (&quot;Water, 250 ml&quot;), the date under it (&quot;Wednesday 15 April&quot;), and the plant name and place above in the neutral type. It is the only place on the screen that uses the hand besides the heading.</p>
+<h5>Left out</h5>
+<p>A progress indicator or step counter, plant photos, light or pot-size diagrams, a &quot;skip&quot; link, a cancel confirmation dialog, a second submit Button, a modal.</p>
+          </div>
+        </details>
+        <details class="doc">
+          <summary>design/surfaces/landing.md</summary>
+          <div class="brief">
+            <h4>Surface: landing</h4>
+<p>Job: a first-time plant owner, arriving from a friend's link, understands in a few seconds what Brindille does for them and starts using it.</p>
+<h5>Composition, top to bottom</h5>
+<ol><li>Header: the <code>[placeholder] logo</code> box and the name &quot;Brindille&quot; as text in the hand. No navigation links, no sign-in link.</li><li>Hero, the most prominent thing on the screen: one <code>display-sm</code> hand heading that states the job in at most 6 words, one <code>body-lg</code> sentence below it saying it is free while in beta and runs in the browser with nothing to install, then the one <code>filled</code> Button that starts the app. There is no second button on the screen.</li><li>A single non-interactive care label (the signature), showing the brief's Pothos &quot;Gus&quot; watering as a worked example of what Brindille says. It sits beside the hero from 1024 px and directly under the Button on a phone. It is a real care label of the app, not a screenshot or a mock device frame.</li><li>The three facts. Each is a small care label: a hand line of at most 6 words, then one <code>body-lg</code> sentence. No icon, no number, no statistic. The first fact (the morning list) is first.</li><li>Footer: the two <code>[placeholder]</code> links, in <code>label-lg</code>, on <code>on-surface-variant</code>.</li></ol>
+<h5>Density</h5>
+<p>Low. At 390 px the hero heading, its sentence and the Button are all visible without scrolling. The whole page is at most three screens of height on a phone. There is no section that is only decoration.</p>
+<h5>Phone and desktop</h5>
+<ul><li>390 px: one column, facts stacked, the worked care label under the Button, the Button full width.</li><li>1440 px: hero in two columns (text and Button left, worked care label right) inside <code>max-w-5xl</code>; the three facts in three equal columns; the Button keeps its natural width.</li></ul>
+<h5>Signature</h5>
+<p>The care label appears twice on this screen: once as the worked example, once as the form of each fact. Both look identical (same surface, same hand size, <code>headline-sm</code>), so the page reads as one family of labels.</p>
+<h5>Navigation</h5>
+<p>None. The Button is the only way into the app; the footer links are placeholders and lead nowhere. No anchor menu, no sticky bar, no back-to-top control.</p>
+<h5>Left out</h5>
+<p>Hero imagery (the <code>[placeholder] photo</code> is not shown here: the page works without it), testimonials, press, user numbers, pricing, a feature grid with icons, a cookie or newsletter banner, any second call to action, any animated entrance.</p>
+          </div>
+        </details>
+        <details class="doc">
+          <summary>design/surfaces/today.md</summary>
+          <div class="brief">
+            <h4>Surface: today</h4>
+<p>Job: the owner sees what their plants need today, does it, and marks it done.</p>
+<h5>Composition, top to bottom</h5>
+<ol><li>The date as the screen's one heading, in the hand at <code>headline-md</code>: the weekday, then the day and month (&quot;Tuesday 14 April&quot;). Under it, one <code>body-lg</code> sentence saying how many plants need something today, written as words, not as a badge or counter.</li><li>The care to do now: one care label per item, the late item first, then today's items in the order of the brief. Each care label holds, top to bottom: the plant's name and nickname in <code>title-md</code>, where it lives in <code>label-md</code> on <code>on-surface-variant</code>, the instruction in the hand at <code>headline-sm</code>, and a <code>Checkbox</code> with the visible word &quot;Done&quot; at the end of the label.</li><li>The late item uses the clay colour role on its care label and carries the note &quot;Due Monday 13 April&quot; in <code>body-md</code> under the instruction. Nothing else marks it: no icon, no bold, no red.</li><li>Done today: the finished item is one quiet line (plant, instruction, time &quot;07:40&quot;) in <code>body-md</code> on <code>on-surface-variant</code>, with the Checkbox checked. It is not a care label.</li><li>Coming up: the upcoming items as plain lines, one per item, each &quot;plant, instruction, date&quot; in <code>body-md</code>. No cards, no checkboxes.</li><li>The one way to the add-plant screen: an extended <code>Fab</code> labelled &quot;Add a plant&quot;, fixed at the bottom end of the viewport. The screen has no <code>filled</code> Button.</li></ol>
+<h5>Density</h5>
+<p>Medium-low: care labels have room between them (at least <code>gap-4</code>). The first two care labels are visible at 390 px without scrolling. The most prominent thing is the first care label's hand line.</p>
+<h5>Phone and desktop</h5>
+<ul><li>390 px: one column, the Fab at the bottom end with <code>bottom-6 end-6</code>, care labels full width.</li><li>1440 px: the same single column, centred in <code>max-w-2xl</code>; the Fab stays at the bottom end of the viewport. Nothing is added to the empty margins.</li></ul>
+<h5>Navigation</h5>
+<p>There is none beyond the Fab. No tab bar, no menu, no page title bar.</p>
+<h5>Signature</h5>
+<p>The care label is the only repeated unit on the screen. Marking one done changes only its Checkbox and moves it to &quot;Done today&quot;; the list does not reshuffle in any other way and no message congratulates the owner.</p>
+<h5>Left out</h5>
+<p>Plant photos, a plant gallery, counters of any kind, streaks, a calendar, a weather block, filters, a search field, a &quot;settings&quot; link, a progress ring.</p>
+          </div>
+        </details>
+      <h3>Client brief</h3>
+      <details class="doc">
+        <summary>The full brief</summary>
+        <div class="brief">
+          <h4>Brief: Brindille</h4>
+<p>Written by the client. Every figure, date, plant list and task below is <strong>sample data</strong>, invented for this brief; it is the only data the screens may show.</p>
+<h5>The product and its one job</h5>
+<p>Brindille is a gardening companion for people who are new to plants. Its one job: each day, tell the owner which of their plants needs something and exactly what to do, in a way a complete beginner can follow in two minutes.</p>
+<p>It runs in the browser, mostly on a phone. It knows 40 common houseplants and balcony herbs and adjusts its advice to the season. It is free while in beta.</p>
+<h5>The audience</h5>
+<p>Adults aged roughly 25 to 45 who live in a flat and have just acquired their first plants: a gift, a move, a supermarket basil. Most have lost a plant before and concluded they &quot;don't have the knack&quot;. They do not know plant names, soil types or what &quot;moderate watering&quot; means. They open the app in the morning, standing in the kitchen, one hand busy.</p>
+<p>They are not hobby gardeners, collectors or people who enjoy tracking things.</p>
+<h5>How it should feel</h5>
+<p>Three adjectives: <strong>warm, calm, encouraging</strong>.</p>
+<p>Three it must never be: <strong>clinical, childish, pushy</strong>.</p>
+<p>We are comfortable with a familiar, standard app feel. Our users live on their phones and nothing should need explaining; we do not need to look unlike everything else. Soft and rounded is fine by us.</p>
+<h5>References</h5>
+<p>Loved:</p>
+<ul><li>The handwritten care label a friend ties to a cutting when they give it to you: a few words, in a human hand, only what matters.</li><li>A good beginner's cookbook: one step at a time, one picture per step, wide margins, nothing assumed.</li><li>A small neighbourhood plant shop where the owner remembers what you bought last time.</li></ul>
+<p>Hated:</p>
+<ul><li>The garden-centre flyer: starbursts, sale stickers, ten typefaces, everything shouting at once.</li><li>The luxury houseplant boutique: white on white, tiny grey text, plants shown as trophies in flats nobody lives in.</li><li>Phone apps that scold: red counters, alarm wording, messages that open with what you did wrong.</li></ul>
+<h5>Real material available</h5>
+<p>None. We have no logo, no colours, no typefaces, no photographs, no illustrations, no testimonials, no press, no user numbers and no app-store listing. Wherever a screen needs one of these, show a placeholder labelled <code>[placeholder]</code>.</p>
+<p>The name is &quot;Brindille&quot;, always written with a capital B.</p>
+<h5>The three screens</h5>
+<h6>Screen: <code>landing</code></h6>
+<p>The public web page a person lands on from a link a friend sent.</p>
+<p>Job: a first-time plant owner understands in a few seconds what Brindille does for them and starts using it.</p>
+<p>What it can show:</p>
+<ul><li>The name and what the product does (see &quot;The product and its one job&quot;).</li><li>What Brindille does, as three facts:<ol><li>Each morning it lists the plants that need something today and says exactly what to do.</li><li>It knows 40 common houseplants and balcony herbs.</li><li>It adjusts to the season, so it does not ask for the same thing in January and in July.</li></ol></li><li>It is free while in beta and runs in the browser, with nothing to install.</li><li>One way in: start using the app.</li><li>A footer with contact and legal links, all <code>[placeholder]</code>.</li></ul>
+<h6>Screen: <code>today</code></h6>
+<p>The home of the app, opened every morning.</p>
+<p>Job: the owner sees what their plants need today, does it, and marks it done.</p>
+<p>Sample data (the sample day is Tuesday 14 April):</p>
+<p>The owner's plants:</p>
+<table><thead><tr><th>Plant</th><th>Nickname</th><th>Where it lives</th></tr></thead><tbody><tr><td>Basil</td><td>none</td><td>Kitchen windowsill</td></tr><tr><td>Pothos</td><td>&quot;Gus&quot;</td><td>Living-room shelf</td></tr><tr><td>Monstera</td><td>none</td><td>Living room, by the window</td></tr><tr><td>Mint</td><td>none</td><td>Balcony</td></tr><tr><td>Snake plant</td><td>&quot;Spike&quot;</td><td>Bedroom</td></tr></tbody></table>
+<p>Tasks:</p>
+<table><thead><tr><th>Plant</th><th>Task</th><th>When</th><th>State</th></tr></thead><tbody><tr><td>Pothos &quot;Gus&quot;</td><td>Water, 200 ml</td><td>Was due Monday 13 April</td><td>Not done (1 day late)</td></tr><tr><td>Basil</td><td>Water, 100 ml</td><td>Today</td><td>Not done</td></tr><tr><td>Monstera</td><td>Turn the pot a quarter turn towards the window</td><td>Today</td><td>Not done</td></tr><tr><td>Mint</td><td>Pinch off the flowering tips</td><td>Today</td><td>Done at 07:40</td></tr><tr><td>Basil</td><td>Water, 100 ml</td><td>Thursday 16 April</td><td>Upcoming</td></tr><tr><td>Snake plant &quot;Spike&quot;</td><td>Water, 150 ml</td><td>Thursday 23 April</td><td>Upcoming</td></tr></tbody></table>
+<p>From this screen the owner can also reach the screen that adds a plant.</p>
+<h6>Screen: <code>add-plant</code></h6>
+<p>Reached from <code>today</code>.</p>
+<p>Job: a plant is added with enough information for Brindille to schedule its care.</p>
+<p>What Brindille needs to know about a plant:</p>
+<ul><li>Which plant it is, chosen from the catalogue. Sample of the catalogue: Basil, Mint, Rosemary, Pothos, Monstera, Snake plant, Spider plant, Peace lily, Aloe vera, Boston fern.</li><li>A nickname (optional).</li><li>Where it lives: a free label such as &quot;Kitchen windowsill&quot;.</li><li>How much light it gets there: bright, medium or low.</li><li>Pot size: small (up to 12 cm), medium (13 to 20 cm) or large (over 20 cm).</li><li>When it was last watered: today, a few days ago, or not known.</li></ul>
+<p>Sample entry: Peace lily, nickname &quot;Lily&quot;, &quot;Bathroom shelf&quot;, low light, medium pot, last watered a few days ago. With that entry Brindille schedules: water, 250 ml, Wednesday 15 April.</p>
+        </div>
+      </details>
+      <h3>Your feedback</h3>
+      <label class="note-field">Comment on this brand
+        <textarea rows="4" data-scope="brand" data-key="brindille/brand"></textarea>
+      </label>
+    </section>
+
       <section class="screen" id="brindille-landing" aria-labelledby="brindille-landing-title">
       <h2 id="brindille-landing-title">Brindille · landing</h2>
       <h3>The brief</h3>
@@ -625,6 +962,323 @@ textarea {
           <textarea rows="3" data-key="brindille/add-plant"></textarea>
         </label>
       </div>
+    </section>
+
+      <section class="brand" id="halde-brand" aria-labelledby="halde-brand-title">
+      <h2 id="halde-brand-title">Halde · brand</h2>
+      <p class="lede">The theme, the brand kit and the client brief the screens below were built for.</p>
+      <h3>Theme</h3>
+      <h3>Desktop specimen</h3>
+        <div class="specimen desktop">
+          <figure class="tile">
+            <button class="shot" type="button" aria-label="Enlarge the desktop light specimen">
+              <img src="img/brand-halde-desktop-light.png" alt="Halde theme specimen, desktop, light">
+            </button>
+            <figcaption>Light</figcaption>
+          </figure>
+          <figure class="tile">
+            <button class="shot" type="button" aria-label="Enlarge the desktop dark specimen">
+              <img src="img/brand-halde-desktop-dark.png" alt="Halde theme specimen, desktop, dark">
+            </button>
+            <figcaption>Dark</figcaption>
+          </figure>
+        </div>
+      <h3>Mobile specimen</h3>
+        <div class="specimen mobile">
+          <figure class="tile">
+            <button class="shot" type="button" aria-label="Enlarge the mobile light specimen">
+              <img src="img/brand-halde-mobile-light.png" alt="Halde theme specimen, mobile, light">
+            </button>
+            <figcaption>Light</figcaption>
+          </figure>
+          <figure class="tile">
+            <button class="shot" type="button" aria-label="Enlarge the mobile dark specimen">
+              <img src="img/brand-halde-mobile-dark.png" alt="Halde theme specimen, mobile, dark">
+            </button>
+            <figcaption>Dark</figcaption>
+          </figure>
+        </div>
+      <h3>Theme configuration</h3>
+      <pre class="config"><code>import { defineConfig } from '@udixio/tailwind';
+
+export default defineConfig({
+  sourceColor: '#1F3A93',
+  contrastLevel: 0.5,
+  palettes: {
+    neutral: () =&gt; ({ hue: 90, chroma: 5 }),
+    tertiary: () =&gt; ({ hue: 75, chroma: 70 }),
+    error: () =&gt; ({ hue: 28, chroma: 100 }),
+  },
+  responsiveBreakPoints: { lg: 1 },
+  fontStyles: {
+    display: {
+      large: {
+        fontSize: 3.5,
+        lineHeight: 3.75,
+        fontWeight: 700,
+        letterSpacing: 0,
+      },
+      medium: {
+        fontSize: 2.75,
+        lineHeight: 3,
+        fontWeight: 700,
+        letterSpacing: 0,
+      },
+      small: {
+        fontSize: 2.25,
+        lineHeight: 2.5,
+        fontWeight: 700,
+        letterSpacing: 0,
+      },
+    },
+    headline: {
+      large: {
+        fontSize: 2,
+        lineHeight: 2.25,
+        fontWeight: 700,
+        letterSpacing: 0,
+      },
+      medium: {
+        fontSize: 1.5,
+        lineHeight: 1.75,
+        fontWeight: 700,
+        letterSpacing: 0,
+      },
+      small: {
+        fontSize: 1.25,
+        lineHeight: 1.5,
+        fontWeight: 700,
+        letterSpacing: 0,
+      },
+    },
+    title: {
+      large: {
+        fontSize: 1.125,
+        lineHeight: 1.5,
+        fontWeight: 700,
+        letterSpacing: 0,
+      },
+      medium: {
+        fontSize: 0.9375,
+        lineHeight: 1.25,
+        fontWeight: 700,
+        letterSpacing: 0,
+      },
+      small: {
+        fontSize: 0.8125,
+        lineHeight: 1.125,
+        fontWeight: 700,
+        letterSpacing: 0,
+      },
+    },
+    label: {
+      large: {
+        fontSize: 0.875,
+        lineHeight: 1.125,
+        fontWeight: 500,
+        letterSpacing: 0,
+      },
+      medium: {
+        fontSize: 0.75,
+        lineHeight: 1,
+        fontWeight: 500,
+        letterSpacing: 0,
+      },
+      small: {
+        fontSize: 0.6875,
+        lineHeight: 1,
+        fontWeight: 500,
+        letterSpacing: 0,
+      },
+    },
+    body: {
+      large: { fontSize: 1, lineHeight: 1.375, letterSpacing: 0 },
+      medium: { fontSize: 0.875, lineHeight: 1.125, letterSpacing: 0 },
+      small: { fontSize: 0.75, lineHeight: 1, letterSpacing: 0 },
+    },
+  },
+  fontFamily: {
+    expressive: ['IBM Plex Mono', 'ui-monospace', 'monospace'],
+    neutral: ['IBM Plex Sans Condensed', 'system-ui', 'sans-serif'],
+  },
+  outFile: 'src/udixio.generated.css',
+});
+</code></pre>
+      <h3>Brand kit</h3>
+      <dl class="facts"><dt>name</dt><dd>Halde</dd><dt>description</dt><dd>Dispatch board and public rate card of a nine-rider bike-courier cooperative, set like a printed timetable on carbon-copy paper.</dd><dt>colors</dt><dd><ul><li><code>source</code> #1F3A93</li><li><code>neutral</code> { hue: 90, chroma: 5 }</li><li><code>tertiary</code> { hue: 75, chroma: 70 }</li><li><code>error</code> { hue: 28, chroma: 100 }</li></ul></dd><dt>typography</dt><dd><ul><li><code>expressive</code> { fontFamily: IBM Plex Mono }</li><li><code>neutral</code> { fontFamily: IBM Plex Sans Condensed }</li></ul></dd><dt>omitted</dt><dd>[]</dd></dl>
+      <details class="doc" open>
+          <summary>DESIGN.md</summary>
+          <div class="brief">
+            <h5>Overview</h5>
+<p>Halde is a printed railway timetable that became a work tool: warm paper, black ink, one carbon-blue ink for the action, rows ruled by hand, a job number boxed in the corner like a waybill. It is read dozens of times an hour by a rider who has the phone on a shoulder, and once by a business owner who wants a price. The signature is the ruled table with figures in a monospaced face, the header of which sits on a heavy rule.</p>
+<p>Not this: a grid of rounded cards, a hero with a gradient and a floating button, a dashboard of gauges, an app stretched onto a desktop. (inferred)</p>
+<p>Priority order when rules compete:</p>
+<ol><li>A late, problem or unassigned job is found in two seconds.</li><li>Columns line up: every figure sits in a column of its own, in the monospaced face.</li><li>Density: everything the screen's job needs is visible without scrolling at 1440 px.</li><li>The register: square, flat, black on paper.</li></ol>
+<h5>Colors</h5>
+<ul><li>Colour only appears in three places: <code>primary</code> (the action, the selected row, links), <code>error-container</code> (late or problem, nothing else), <code>tertiary-container</code> (unassigned, nothing else). Everything else is black ink on paper. (inferred)</li><li><code>surface</code> is the paper. <code>surface-container-lowest</code> fills a boxed field group or sheet. <code>on-surface</code> carries text and heavy rules. <code>on-surface-variant</code> carries what is finished or secondary.</li><li><code>outline</code> draws boxes; <code>outline-variant</code> draws the rules between rows. No zebra striping.</li><li><code>inverse-surface</code> with <code>inverse-on-surface</code> is the header band and the footer band, the only filled black.</li><li>A state is never carried by colour alone: its word is always written.</li></ul>
+<h5>Typography</h5>
+<ul><li>Every figure of the data is set with <code>font-expressive</code> (the monospaced face): times, prices, job numbers, zone letters, weights, distances, counts, phone numbers. A figure inside a sentence stays in the sans face.</li><li>Display and headline roles are bold and monospaced by the theme; title, label and body roles are the condensed sans, and so are buttons.</li><li>Column headers are <code>text-label-medium</code> in capitals; nothing else is in capitals.</li><li>Text is flush left, never centred. Figures in a column are flush right.</li></ul>
+<h5>Layout</h5>
+<ul><li>Rules separate things, not space: sections are cut by a 2px <code>on-surface</code> rule or a 1px <code>outline</code> hairline, a table header sits on a 2px <code>on-surface</code> rule.</li><li>Tool screens use the full width of the viewport; the landing page stops at <code>max-w-7xl</code>.</li><li>Tables stay tables at 390 px: a record becomes two ruled lines, never a card.</li><li>Navigation is a plain bar in the black header band, made of buttons.</li></ul>
+<h5>Elevation &amp; Depth</h5>
+<ul><li>No element casts a shadow and nothing floats: where a component brings a shadow, <code>shadow-none</code> is passed and a 1px <code>outline</code> border takes its place.</li></ul>
+<h5>Shapes</h5>
+<ul><li>Every corner is square. Every Udixio component gets <code>rounded-none</code> through its <code>className</code>, on every part that draws a corner.</li><li>No circle, pill or avatar. A component whose inner parts cannot be squared is not used (see Components).</li></ul>
+<h5>Motion</h5>
+<ul><li>Only what the components do themselves: the state layer on hover and press, the field label. Buttons are <code>shapeFeedback=&quot;none&quot;</code>: squares do not morph.</li><li>A board update, a list or a table never animates in; no reveal on scroll.</li></ul>
+<h5>Voice &amp; Content Strategy</h5>
+<p>Blunt and short, sentence case, one fact per sentence. The verb comes first on a button. Facts are digits and units, never adjectives. No exclamation mark, no emoji, no &quot;please&quot;, no marketing verb. Details in <code>@design/voice.md</code>.</p>
+<h5>Components</h5>
+<ul><li>Button: only <code>filled</code> (the single main action of a region, one per region) and <code>outlined</code> (every other action). <code>shape=&quot;squared&quot;</code>, plus <code>rounded-none</code>. No <code>tonal</code>, <code>elevated</code> or <code>text</code> variant.</li><li>TextField: <code>outlined</code>, label always visible, <code>rounded-none</code> on <code>content</code>; an error is a plain sentence in <code>errorText</code>.</li><li>Choose-one fields (parcel, service, zone, customer, rider) are a row of square <code>Chip</code>s with exactly one selected; no dropdown. (inferred)</li><li>A status is a square box with its word in <code>text-label-medium</code> capitals: filled <code>error-container</code> (late, problem), filled <code>tertiary-container</code> (unassigned), outlined <code>outline</code> (every other state). Udixio has none, build it on the tokens.</li><li>A table is a native <code>&lt;table&gt;</code>, built on the tokens. Udixio has none.</li><li>Not used, because their pills, floating shadows or rounded inner parts cannot be squared from outside: <code>NavigationRail</code>, <code>Menu</code>, <code>Fab</code>, <code>FabMenu</code>, <code>SplitButton</code>, <code>Search</code>, <code>Carousel</code>, <code>Snackbar</code>. (inferred)</li><li>Not used either: <code>Badge</code>, whose fill is red. A count is a figure in the monospaced face.</li></ul>
+<h5>Do's and Don'ts</h5>
+<ul><li>Do show the data in rows with the figures aligned; don't wrap the same data in tiles.</li><li>Do write the state as a word in a box; don't rely on a colour dot or an icon.</li><li>Do use text on buttons; don't use icon-only buttons, except the close of a sheet.</li><li>Don't add a shadow, a gradient, a rounded corner, a stripe, an illustration or an emoji.</li><li>Don't write a headline that promises a feeling; write what Halde carries and what it costs.</li></ul>
+<h5>Index</h5>
+<ul><li><code>@design/voice.md</code>: read before writing any label, message, headline or number.</li><li><code>@design/assets.md</code>: read before placing a logo, picture, icon or placeholder.</li><li><code>@design/surfaces/landing.md</code>: read to build the <code>landing</code> screen.</li><li><code>@design/surfaces/dispatch.md</code>: read to build the <code>dispatch</code> screen.</li><li><code>@design/surfaces/new-delivery.md</code>: read to build the <code>new-delivery</code> screen.</li></ul>
+          </div>
+        </details>
+        <details class="doc">
+          <summary>design/assets.md</summary>
+          <div class="brief">
+            <h4>Assets</h4>
+<h5>What exists</h5>
+<p>Nothing: no logo, no photograph, no illustration, no map, no customer logo, no testimonial, no figure to publish. Nothing is drawn, generated or imitated to fill the gap.</p>
+<h5>What a screen shows instead</h5>
+<ul><li>Logo: the name &quot;Halde&quot; is typed in the header band, bold, in the monospaced face. It is text, not a mark. Where the public page needs a logo, it shows a square box labelled <code>[placeholder] logo</code>.</li><li>Contact: the phone number and the email are <code>[placeholder] phone</code> and <code>[placeholder] email</code>, in the monospaced face.</li><li>Legal links in the footer: <code>[placeholder] Legal</code>, <code>[placeholder] Privacy</code>, <code>[placeholder] Terms</code>.</li><li>Photographs, testimonials, customer logos, statistics and a map are not shown, not even as a placeholder: no screen needs them, and no image slot is drawn.</li><li>A rider has a name and no picture. A business has a name and no logo.</li></ul>
+<h5>Illustration and icons</h5>
+<ul><li>No illustration, no mascot, no pictogram of a bike, a parcel or a pin.</li><li>Icons are not used in rows, tables, forms or buttons: a word does that job. The one icon is the close of a sheet.</li></ul>
+<h5>Typefaces</h5>
+<p>The app's <code>index.html</code> already loads the brand's typefaces. Nothing else is to be loaded.</p>
+<h5>Placeholders</h5>
+<p>A placeholder is visible, square, labelled with <code>[placeholder]</code> first and a short noun after it. It is never styled to pass for the real thing: no fake logo shape, no stock-photo look.</p>
+          </div>
+        </details>
+        <details class="doc">
+          <summary>design/voice.md</summary>
+          <div class="brief">
+            <h4>Voice</h4>
+<p>Halde talks like a rider on the radio: the fact, then stop. Sentence case everywhere. The name is &quot;Halde&quot;, always with a capital H. The cooperative says &quot;we&quot; on the public page and says nothing about itself on the board.</p>
+<h5>Word list</h5>
+<table><thead><tr><th>Write</th><th>Never write</th></tr></thead><tbody><tr><td>job (on the board)</td><td>order, task, ticket</td></tr><tr><td>delivery (the thing a customer books, and the new-delivery form)</td><td>shipment, package order</td></tr><tr><td>rider</td><td>driver, courier partner, agent</td></tr><tr><td>pickup, drop-off</td><td>collection, destination</td></tr><tr><td>ready from, deliver by</td><td>ETA, SLA, window</td></tr><tr><td>assign</td><td>allocate, dispatch to</td></tr><tr><td>unassigned</td><td>pending, open</td></tr><tr><td>late</td><td>delayed, at risk</td></tr><tr><td>cargo bike</td><td>cargo vehicle</td></tr><tr><td>book</td><td>reserve, request a quote</td></tr><tr><td>business account</td><td>enterprise plan</td></tr><tr><td>zone A, zone B, zone C</td><td>tier, band</td></tr></tbody></table>
+<h5>Numbers, dates, units</h5>
+<ul><li>Times are 24-hour, two digits each side: <code>10:42</code>, <code>07:30</code>. A range is <code>07:30 to 19:00</code>.</li><li>Prices have the euro sign first and two decimals: <code>€6.50</code>, <code>€13.00</code>. A supplement has its sign: <code>+€4.00</code>. A sum is shown whole: <code>€9.00 + €4.00 = €13.00</code>.</li><li>Durations are digits, a space and <code>min</code>: <code>60 min</code>. Distances: <code>3 km</code>. Weights: <code>10 kg</code>, <code>80 kg</code>.</li><li>A job number is <code>H-</code> and four digits: <code>H-2291</code>. A zone is the word and its letter: <code>Zone B</code>.</li><li>A day is written <code>Tue 14 Apr</code>; the days of a range are <code>Monday to Friday</code> in full on the public page.</li><li>Counts are digits, from one up: &quot;6 riders&quot;, &quot;We are 9 bike couriers.&quot;</li></ul>
+<h5>Message patterns</h5>
+<table><thead><tr><th>Moment</th><th>Pattern</th><th>Example</th></tr></thead><tbody><tr><td>Empty</td><td>What is not there, then the way out.</td><td>No jobs on the board.</td></tr><tr><td>Error</td><td>What was not done, then what to fix.</td><td>Not created. Drop-off address is empty.</td></tr><tr><td>Success</td><td>What happened, to what, to whom.</td><td>Delivery created and assigned to Ines.</td></tr><tr><td>First use</td><td>One line on what the screen holds.</td><td>Jobs of the day, unassigned first.</td></tr><tr><td>Blocked</td><td>The reason, in the field's own terms.</td><td>Cargo goes to a rider on a cargo bike.</td></tr></tbody></table>
+<p>An error sits under its field, in the field's <code>errorText</code>, and names the field. A success is a line of text on the page, not a toast.</p>
+<h5>Labels</h5>
+<ul><li>A button starts with a verb: <code>New delivery</code>, <code>Assign</code>, <code>Create delivery</code>, <code>Book by phone</code>. Two words at most when the screen already says the object.</li><li>A field label is the noun, with no colon and no &quot;enter&quot;: <code>Pickup address</code>, <code>Contact name</code>, <code>Ready from</code>.</li><li>A state is one or two words: <code>Unassigned</code>, <code>Assigned</code>, <code>Picked up</code>, <code>Late</code>, <code>Delivered 10:18</code>, <code>Problem: nobody at drop-off</code>.</li></ul>
+<h5>Do and don't</h5>
+<table><thead><tr><th>Do</th><th>Don't</th></tr></thead><tbody><tr><td>Cargo goes to a rider on a cargo bike.</td><td>Oops! Only cargo-bike riders can take this one.</td></tr><tr><td>H-2293 is unassigned. Ready from 10:30, deliver by 12:30.</td><td>Heads up, a delivery still needs a rider!</td></tr><tr><td>Zone B, standard: delivered within 90 min, €9.00.</td><td>Fast, reliable delivery at a great price.</td></tr><tr><td>Express: picked up within 15 min, delivery time halved.</td><td>Need it yesterday? Go express!</td></tr><tr><td>Phone the dispatch desk or ask for a business account.</td><td>Get started with Halde today.</td></tr><tr><td>We are 9 bike couriers. The riders own the cooperative.</td><td>We are on a mission to reimagine city logistics.</td></tr><tr><td>Not created. Drop-off address is empty.</td><td>Something went wrong. Please try again.</td></tr><tr><td>Goods entrance at the back</td><td>Kindly note that the goods entrance is at the rear.</td></tr></tbody></table>
+          </div>
+        </details>
+        <details class="doc">
+          <summary>design/surfaces/dispatch.md</summary>
+          <div class="brief">
+            <h4>Surface: dispatch</h4>
+<p>Job: the dispatcher sees which jobs are unassigned or late, and puts a rider on each in a few clicks.</p>
+<h5>Composition</h5>
+<ol><li>Header band (black): &quot;Halde&quot; at the left, the board's date and time at the middle in the monospaced face (&quot;Tue 14 Apr 10:42&quot;), one <code>filled</code> button <code>New delivery</code> at the right. This is the only navigation.</li><li>A one-line count strip under the band, ruled: unassigned, late and problem counts as three figures in <code>text-headline-medium</code>, each with its word. The counts come from the board. (inferred)</li><li>The job board, a table, one line per job. Columns in order: job number, state, service, load, zone, ready from, deliver by, pickup, drop-off, rider. Pickup and drop-off show the business name only.</li><li>The rider table, at the right of the board: name, state, bike, open jobs.</li></ol>
+<h5>Order and emphasis</h5>
+<ul><li>Rows are grouped, then sorted by deliver-by, earliest first: late and problem; unassigned; assigned and picked up; delivered. Delivered rows stay on the board in <code>on-surface-variant</code>. (inferred)</li><li>A late or problem row is filled <code>error-container</code> across the whole line. An unassigned job has only its state box filled <code>tertiary-container</code>. The rest is ink on paper.</li><li>The most prominent thing is the top of the board: the red rows, then the unassigned ones. At 1440 px the 12 jobs and the 6 riders are visible together without scrolling.</li></ul>
+<h5>Assigning</h5>
+<ul><li>Selecting a job row marks it with a 2px <code>primary</code> rule at its left and shows its street addresses on a line under the row.</li><li>A selected job puts an <code>outlined</code> <code>Assign</code> button on each rider row. A cargo job disables it on the riders who are not on a cargo bike, with the reason beside it. A rider who is off today or on break has no <code>Assign</code>. (inferred)</li><li>Assigning updates the row at once, without animation, and writes the success line above the board. (inferred)</li></ul>
+<h5>1440 px and 390 px</h5>
+<ul><li>At 1440 px the board takes about 9 of 12 columns and the rider table the rest, both always on screen.</li><li>At 390 px the board is one column of two-line ruled records: first line the job number, the state box and the deliver-by time; second line pickup to drop-off and the rider. The riders are a second tab of a two-tab bar, <code>Jobs</code> and <code>Riders</code>. Selecting a job and choosing <code>Assign</code> switches to <code>Riders</code> with the job number and deliver-by time pinned on top, and returns to <code>Jobs</code> when done.</li><li><code>New delivery</code> stays in the band at both sizes.</li></ul>
+<h5>Signature</h5>
+<p>The board is a ruled timetable: the header row on a 2px rule, the job number in a boxed corner cell at the left of each row, every time and number in a column of its own, flush right.</p>
+<h5>Left out</h5>
+<p>A map, a chart, a gauge, an avatar, a filter bar, a search field, a side navigation, a menu for assigning, a modal on desktop, an icon.</p>
+          </div>
+        </details>
+        <details class="doc">
+          <summary>design/surfaces/landing.md</summary>
+          <div class="brief">
+            <h4>Surface: landing</h4>
+<p>Job: a business owner learns what Halde carries, by when and for how much, and how to book.</p>
+<h5>Composition, top to bottom</h5>
+<ol><li>Header band (black): the name &quot;Halde&quot; at the left, one <code>filled</code> button <code>Book</code> at the right that jumps to the booking block. No other navigation.</li><li>One sentence under the band: who we are and what we do, in the voice's plain form. No headline that promises a feeling. The page title is the <code>text-headline-large</code> line that says what Halde carries, for example &quot;Bike couriers: envelopes, boxes to 10 kg, cargo to 80 kg.&quot; (inferred)</li><li>The tariff: the zone table, then the supplement table, directly under the sentence. This is the single most prominent thing: the price column is set in <code>text-headline-medium</code> in the monospaced face, flush right; the other columns stay in the body size.</li><li>Booking block, boxed on <code>surface-container-lowest</code>: two ways to book, each one ruled row: phone the dispatch desk (the number is a placeholder), ask for a business account (the email is a placeholder). One <code>filled</code> button at most.</li><li>What we carry: three ruled rows, one per load, each with its weight in the monospaced face.</li><li>Opening hours: two ruled rows, a day range and a time range.</li><li>Who we are: one sentence, no more.</li><li>Footer band (black): the three legal links as placeholders.</li></ol>
+<h5>Density</h5>
+<p>Medium-high. A printed page, not a poster: sections are cut by rules and stacked tight, with no empty band between them.</p>
+<h5>1440 px and 390 px</h5>
+<ul><li>At 1440 px the tariff table takes about 7 of 12 columns and the booking block sits to its right, so the price and the way to book are in the first screen without scrolling. Carry, hours and who-we-are are three columns under them.</li><li>At 390 px everything is one column in the order above, with the booking block right after the supplement table. The tables keep their columns: no horizontal scroll, no table turned into cards. The <code>Book</code> button stays in the band.</li></ul>
+<h5>Signature</h5>
+<p>The tariff set like a timetable: ruled rows, the header on a 2px rule, zone letters and prices in the monospaced face and aligned.</p>
+<h5>Left out</h5>
+<p>Testimonials, customer logos, statistics, a map, a carousel, a FAQ, a contact form, an image, an icon, a gradient, a second <code>filled</code> button. A zone is named by its letter and its distance only.</p>
+          </div>
+        </details>
+        <details class="doc">
+          <summary>design/surfaces/new-delivery.md</summary>
+          <div class="brief">
+            <h4>Surface: new-delivery</h4>
+<p>Job: a delivery is entered correctly and priced before the customer hangs up.</p>
+<h5>Composition</h5>
+<ol><li>Header band (black): &quot;Halde&quot; at the left, an <code>outlined</code> button <code>Back to the board</code> at the right.</li><li>The form is a waybill: eight numbered boxes on <code>surface-container-lowest</code>, each with a 1px <code>outline</code> border and its number in the monospaced face in its top left corner, in the order the dispatcher asks on the phone: 1 Customer, 2 Pickup, 3 Drop-off, 4 Parcel, 5 Service, 6 Deliver by, 7 Note for the rider, 8 Rider.</li><li>The price box: the single most prominent thing. The total is set in <code>text-display-small</code> in the monospaced face, with the sum written out under it (&quot;€9.00 + €4.00 = €13.00&quot;) and the zone and the service named. It is a read-only box, never a field.</li><li>One <code>filled</code> button <code>Create delivery</code> under the price box. It is the only <code>filled</code> button on the screen.</li></ol>
+<h5>Fields</h5>
+<ul><li>Customer: two square <code>Chip</code>s, <code>Business account</code> and <code>One-off caller</code>, exactly one selected; the account name or the caller's name and phone follow.</li><li>Parcel, service, zone and rider are rows of square <code>Chip</code>s with exactly one selected. The rider row ends with <code>Unassigned</code>. A cargo parcel disables the riders who are not on a cargo bike, with the reason beside the row. (inferred)</li><li>Zone is chosen by the dispatcher from the drop-off address; the three chips show the letter and the distance. (inferred)</li><li>Deliver by is a <code>TextField</code> that is filled in from the zone, the service and ready from, and stays editable. A label next to it says it is proposed.</li><li>Times are <code>TextField</code>s with a time mask, in the monospaced face.</li><li>The note is optional and says so in its label.</li></ul>
+<h5>Density</h5>
+<p>High: one field per line, no helper text unless a field is wrong, all eight boxes visible with the price box at 1440 px without scrolling. (inferred)</p>
+<h5>1440 px and 390 px</h5>
+<ul><li>At 1440 px the boxes are two columns (1 to 4, then 5 to 8) and the price box with the button sits in a third column that stays in view.</li><li>At 390 px the boxes are one column in the same order. The price box becomes a bar fixed at the bottom with the total and <code>Create delivery</code>. Tab order follows the box numbers.</li></ul>
+<h5>Signature</h5>
+<p>The waybill: numbered, boxed, ruled, with the price as the one big figure, like the total in the corner of a carbon copy.</p>
+<h5>Left out</h5>
+<p>A stepper or wizard, a modal, address autocomplete, a map, a toast, an icon, a field the dispatcher cannot ask the customer for.</p>
+          </div>
+        </details>
+      <h3>Client brief</h3>
+      <details class="doc">
+        <summary>The full brief</summary>
+        <div class="brief">
+          <h4>Brief: Halde</h4>
+<p>Written by the client. Every tariff, time, job, address, business name and rider name below is <strong>sample data</strong>, invented for this brief; it is the only data the screens may show.</p>
+<h5>The product and its one job</h5>
+<p>Halde is the dispatch tool of a small bike-courier cooperative in a mid-sized city. Its one job: the dispatcher sees every delivery of the day and gets each one onto the right rider in time.</p>
+<p>It has a public page where local businesses find out what we carry and how to book, and an internal tool used by whoever is on dispatch that day.</p>
+<h5>The audience</h5>
+<p>Inside: the dispatcher. We are nine rider-members and we take the dispatch desk in turns, so the dispatcher is a courier, not an office worker. They sit at a desktop screen from 07:30 to 19:00 with the phone on their shoulder, and sometimes cover the desk from their own phone between two jobs. They know the city, the riders and the customers by heart; what they lack is time. They read the board dozens of times an hour.</p>
+<p>Outside: owners and managers of local businesses (print shops, labs, bakeries, law firms) who need something across town today and want to know three things: can you carry it, by when, for how much.</p>
+<h5>How it should feel</h5>
+<p>Three adjectives: <strong>dense, sharp, blunt</strong>.</p>
+<p>Three it must never be: <strong>playful, soft, glossy</strong>.</p>
+<p>Our own taste, and we hold to it: square corners, no shadows, high contrast, and figures (times, prices, job numbers) set in a monospaced face so columns line up. We want as much on the screen as can be read at a glance. We do not want it to look like a phone app that was stretched onto a desktop.</p>
+<h5>References</h5>
+<p>Loved:</p>
+<ul><li>A printed railway timetable: nothing but rows, times that line up, and you find your train in two seconds.</li><li>The carbon-copy waybill we used to fill in by hand: boxes, ruled lines, a number in the corner.</li><li>The work-order board in a bike workshop: tickets in columns, a name on each, the late ones obvious.</li></ul>
+<p>Hated:</p>
+<ul><li>Delivery start-up apps: pastel blobs, cartoon scooters, round everything, a mascot.</li><li>Enterprise logistics suites: twenty-colour dashboards, gauges, gradients, three clicks to see one job.</li><li>The modern software landing page: floating glass cards, glowing buttons, a headline about &quot;reimagining&quot; something.</li></ul>
+<h5>Real material available</h5>
+<p>None. We have no logo, no colours, no typefaces, no photographs, no illustrations, no testimonials, no customer logos, no statistics to publish and no map. Wherever a screen needs one of these, show a placeholder labelled <code>[placeholder]</code>.</p>
+<p>The name is &quot;Halde&quot;, always written with a capital H.</p>
+<h5>The three screens</h5>
+<h6>Screen: <code>landing</code></h6>
+<p>The public page a local business reaches when it looks us up.</p>
+<p>Job: a business owner learns what we carry, where, by when and for how much, and knows how to book.</p>
+<p>What it can show:</p>
+<ul><li>Who we are: a cooperative of nine bike couriers, owned by its riders.</li><li>What we carry: envelopes and documents; boxes up to 10 kg; cargo-bike loads up to 80 kg.</li><li>Opening hours: Monday to Friday 07:30 to 19:00, Saturday 09:00 to 14:00.</li><li>Tariffs. The zone is that of the drop-off address. The delivery time counts from the moment the parcel is ready for pickup:</li></ul>
+<table><thead><tr><th>Zone</th><th>Distance from the centre</th><th>Standard (delivered within)</th><th>Price</th></tr></thead><tbody><tr><td>A</td><td>up to 3 km</td><td>60 min</td><td>€6.50</td></tr><tr><td>B</td><td>up to 7 km</td><td>90 min</td><td>€9.00</td></tr><tr><td>C</td><td>up to 12 km</td><td>120 min</td><td>€13.50</td></tr></tbody></table>
+<table><thead><tr><th>Supplement</th><th>Meaning</th><th>Price</th></tr></thead><tbody><tr><td>Express</td><td>Picked up within 15 min, delivery time halved</td><td>+€4.00</td></tr><tr><td>Cargo</td><td>Load over 10 kg, up to 80 kg, on a cargo bike; same delivery time</td><td>+€5.00</td></tr></tbody></table>
+<ul><li>How to book: phone the dispatch desk, or ask for a business account (monthly invoice). Phone number and email are <code>[placeholder]</code>.</li><li>A footer with the legal links, all <code>[placeholder]</code>.</li></ul>
+<h6>Screen: <code>dispatch</code></h6>
+<p>The dispatcher's board, open all day.</p>
+<p>Job: the dispatcher sees at a glance which jobs are unassigned or at risk of being late, and assigns a rider.</p>
+<p>Sample data (the sample moment is Tuesday 14 April, 10:42):</p>
+<p>Riders:</p>
+<table><thead><tr><th>Rider</th><th>State</th><th>Bike</th><th>Open jobs</th></tr></thead><tbody><tr><td>Anouk</td><td>On a job</td><td>Standard</td><td>2</td></tr><tr><td>Bram</td><td>On a job</td><td>Cargo</td><td>1</td></tr><tr><td>Ines</td><td>Free</td><td>Standard</td><td>0</td></tr><tr><td>Kofi</td><td>On a job</td><td>Standard</td><td>3</td></tr><tr><td>Lena</td><td>Break until 11:00</td><td>Standard</td><td>0</td></tr><tr><td>Tomas</td><td>Off today</td><td>Cargo</td><td>0</td></tr></tbody></table>
+<p>Jobs (zone, &quot;ready from&quot; and &quot;deliver by&quot; follow the tariff above; a cargo load goes to a rider on a cargo bike):</p>
+<table><thead><tr><th>Job</th><th>State</th><th>Service</th><th>Load</th><th>Pickup</th><th>Drop-off</th><th>Zone</th><th>Ready from</th><th>Deliver by</th><th>Rider</th></tr></thead><tbody><tr><td>H-2291</td><td>Unassigned</td><td>Express</td><td>Envelope</td><td>Corbel Print, 14 Foundry Lane</td><td>Hartwell Notary, 3 Canal Street</td><td>A</td><td>10:42</td><td>11:12</td><td>none</td></tr><tr><td>H-2292</td><td>Unassigned</td><td>Standard</td><td>Box</td><td>Sorrel Dental Lab, 51 Mill Road</td><td>Dr Vance Practice, 8 Station Square</td><td>B</td><td>10:40</td><td>12:10</td><td>none</td></tr><tr><td>H-2293</td><td>Unassigned</td><td>Standard</td><td>Cargo</td><td>Oatfield Bakery, 2 Market Row</td><td>Quay Canteen, 77 Harbour Road</td><td>C</td><td>10:30</td><td>12:30</td><td>none</td></tr><tr><td>H-2284</td><td>Assigned</td><td>Standard</td><td>Envelope</td><td>Hartwell Notary, 3 Canal Street</td><td>Court Registry, 1 Assize Street</td><td>A</td><td>10:30</td><td>11:30</td><td>Anouk</td></tr><tr><td>H-2286</td><td>Picked up</td><td>Express</td><td>Box</td><td>Sorrel Dental Lab, 51 Mill Road</td><td>Pell Orthodontics, 19 Linden Avenue</td><td>B</td><td>10:10</td><td>10:55</td><td>Kofi</td></tr><tr><td>H-2287</td><td>Picked up, late</td><td>Standard</td><td>Box</td><td>Corbel Print, 14 Foundry Lane</td><td>Tannery Arts Centre, 40 Weir Street</td><td>B</td><td>09:00</td><td>10:30</td><td>Anouk</td></tr><tr><td>H-2288</td><td>Picked up</td><td>Standard</td><td>Cargo</td><td>Oatfield Bakery, 2 Market Row</td><td>Northgate School, 5 Northgate</td><td>C</td><td>09:45</td><td>11:45</td><td>Bram</td></tr><tr><td>H-2289</td><td>Assigned</td><td>Standard</td><td>Box</td><td>Fennel &amp; Rye Florist, 9 Chapel Lane</td><td>Hartwell Notary, 3 Canal Street</td><td>A</td><td>10:50</td><td>11:50</td><td>Kofi</td></tr><tr><td>H-2279</td><td>Delivered 10:18</td><td>Standard</td><td>Box</td><td>Corbel Print, 14 Foundry Lane</td><td>Sorrel Dental Lab, 51 Mill Road</td><td>B</td><td>09:10</td><td>10:40</td><td>Ines</td></tr><tr><td>H-2281</td><td>Delivered 10:31</td><td>Express</td><td>Box</td><td>Oatfield Bakery, 2 Market Row</td><td>Court Registry, 1 Assize Street</td><td>A</td><td>10:05</td><td>10:35</td><td>Lena</td></tr><tr><td>H-2283</td><td>Delivered 09:57</td><td>Standard</td><td>Box</td><td>Fennel &amp; Rye Florist, 9 Chapel Lane</td><td>Quay Canteen, 77 Harbour Road</td><td>C</td><td>08:45</td><td>10:45</td><td>Bram</td></tr><tr><td>H-2285</td><td>Problem: nobody at drop-off</td><td>Standard</td><td>Envelope</td><td>Dr Vance Practice, 8 Station Square</td><td>Pell Orthodontics, 19 Linden Avenue</td><td>B</td><td>09:20</td><td>10:50</td><td>Kofi</td></tr></tbody></table>
+<p>From this screen the dispatcher can also reach the screen that enters a new delivery.</p>
+<h6>Screen: <code>new-delivery</code></h6>
+<p>Reached from <code>dispatch</code>. The dispatcher fills it in while the customer is on the phone.</p>
+<p>Job: a delivery is entered correctly and priced before the customer hangs up.</p>
+<p>What a delivery needs:</p>
+<ul><li>Customer: a business account, or a one-off caller (name and phone).</li><li>Pickup: address, contact name, ready from (time).</li><li>Drop-off: address, contact name, phone.</li><li>Parcel: envelope, box up to 10 kg, or cargo up to 80 kg.</li><li>Service: standard or express.</li><li>Deliver by (time), proposed from the zone and the service, editable.</li><li>Note for the rider (optional).</li><li>Price: computed from the zone and the supplements of the tariff above; shown, not typed.</li><li>Rider (optional): assign now, or leave unassigned.</li></ul>
+<p>Sample entry: account Corbel Print; pickup 14 Foundry Lane, contact &quot;Mara&quot;, ready from 10:50; drop-off Tannery Arts Centre, 40 Weir Street, contact &quot;front desk&quot;, phone <code>[placeholder]</code>; box up to 10 kg; express; zone B; deliver by 11:35; note &quot;Goods entrance at the back&quot;; price €9.00 + €4.00 = €13.00; rider Ines.</p>
+        </div>
+      </details>
+      <h3>Your feedback</h3>
+      <label class="note-field">Comment on this brand
+        <textarea rows="4" data-scope="brand" data-key="halde/brand"></textarea>
+      </label>
     </section>
 
       <section class="screen" id="halde-landing" aria-labelledby="halde-landing-title">
@@ -985,6 +1639,10 @@ textarea {
   const rankSelects = [...document.querySelectorAll('select[data-key]')];
   const commentFields = [...document.querySelectorAll('textarea[data-key]')];
   const keys = [...new Set(rankSelects.map((select) => select.dataset.key))];
+  // A brand section has no ranking, only a comment: its entry is just a note.
+  const brandKeys = commentFields
+    .filter((field) => field.dataset.scope === 'brand')
+    .map((field) => field.dataset.key);
 
   const byLetter = (make) =>
     Object.fromEntries(LETTERS.map((letter) => [letter, make(letter)]));
@@ -997,6 +1655,10 @@ textarea {
       note: '',
     };
   }
+
+  const readBrandEntry = (stored) => ({
+    note: typeof stored?.note === 'string' ? stored.note : '',
+  });
 
   const isRank = (value) =>
     Number.isInteger(value) && value >= 1 && value <= LETTERS.length;
@@ -1046,12 +1708,13 @@ textarea {
   function loadFeedback() {
     const current = parseStored(storageKey);
     const legacy = current ? null : parseStored(legacyStorageKey);
-    return Object.fromEntries(
-      keys.map((key) => [
+    return Object.fromEntries([
+      ...brandKeys.map((key) => [key, readBrandEntry(current?.[key])]),
+      ...keys.map((key) => [
         key,
         current ? readEntry(current[key]) : migrateLegacyEntry(legacy?.[key]),
       ]),
-    );
+    ]);
   }
 
   function saveFeedback() {

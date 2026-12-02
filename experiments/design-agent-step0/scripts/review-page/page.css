@@ -115,6 +115,105 @@ textarea:focus-visible {
   max-width: 84ch;
 }
 
+.brand {
+  padding: 40px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.lede {
+  margin: 0;
+  color: var(--muted);
+}
+
+.brief h4,
+.brief h5,
+.brief h6 {
+  margin: 20px 0 8px;
+  line-height: 1.3;
+}
+
+.brief h4 {
+  font-size: 18px;
+}
+
+.brief h5 {
+  font-size: 16px;
+}
+
+.brief h6 {
+  font-size: 14px;
+}
+
+.specimen {
+  display: grid;
+  gap: 24px;
+}
+
+.specimen.desktop {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.specimen.mobile {
+  grid-template-columns: repeat(2, minmax(0, 390px));
+}
+
+.specimen .shot img {
+  height: auto;
+}
+
+.config {
+  max-width: 100%;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  max-width: 84ch;
+  margin: 0 0 16px;
+}
+
+.facts dt {
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.facts ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.doc {
+  max-width: 84ch;
+  margin: 0 0 12px;
+  padding: 8px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.doc summary {
+  padding: 4px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.doc[open] summary {
+  margin-bottom: 8px;
+}
+
 .brief p,
 .brief ul,
 .brief ol {
@@ -275,6 +374,11 @@ textarea {
 }
 
 @media (max-width: 960px) {
+  .specimen.desktop,
+  .specimen.mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .shots {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

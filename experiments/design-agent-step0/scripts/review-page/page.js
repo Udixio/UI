@@ -22,6 +22,10 @@
   const rankSelects = [...document.querySelectorAll('select[data-key]')];
   const commentFields = [...document.querySelectorAll('textarea[data-key]')];
   const keys = [...new Set(rankSelects.map((select) => select.dataset.key))];
+  // A brand section has no ranking, only a comment: its entry is just a note.
+  const brandKeys = commentFields
+    .filter((field) => field.dataset.scope === 'brand')
+    .map((field) => field.dataset.key);
 
   const byLetter = (make) =>
     Object.fromEntries(LETTERS.map((letter) => [letter, make(letter)]));
@@ -34,6 +38,10 @@
       note: '',
     };
   }
+
+  const readBrandEntry = (stored) => ({
+    note: typeof stored?.note === 'string' ? stored.note : '',
+  });
 
   const isRank = (value) =>
     Number.isInteger(value) && value >= 1 && value <= LETTERS.length;
@@ -83,12 +91,13 @@
   function loadFeedback() {
     const current = parseStored(storageKey);
     const legacy = current ? null : parseStored(legacyStorageKey);
-    return Object.fromEntries(
-      keys.map((key) => [
+    return Object.fromEntries([
+      ...brandKeys.map((key) => [key, readBrandEntry(current?.[key])]),
+      ...keys.map((key) => [
         key,
         current ? readEntry(current[key]) : migrateLegacyEntry(legacy?.[key]),
       ]),
-    );
+    ]);
   }
 
   function saveFeedback() {

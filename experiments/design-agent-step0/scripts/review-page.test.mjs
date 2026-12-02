@@ -22,6 +22,7 @@ import {
   renderMarkdown,
   screenIds,
 } from './review-page.mjs';
+import { readBrand, splitFrontMatter } from './review-brand.mjs';
 
 const execFileAsync = promisify(execFile);
 const CLI = join(EXPERIMENT_ROOT, 'scripts', 'review-page.mjs');
@@ -43,6 +44,8 @@ const SHOT_NAMES = [
   'desktop-dark',
   'mobile-dark',
 ];
+// The copies of the brand specimens in review/img, as the page references them.
+const SPECIMEN_IMAGE = /img\/brand-[a-z]+-(desktop|mobile)-(light|dark)\.png/g;
 const BRIEFS = Object.fromEntries(
   await Promise.all(
     BRANDS.map(async (brand) => [
@@ -122,6 +125,73 @@ describe('the brief', () => {
     );
     assert.match(html, /<p>Fennel &amp; &lt;Rye&gt;<\/p>/);
   });
+
+  test('headings render one level below the page, and end the paragraph before them', () => {
+    const html = renderMarkdown(
+      ['# Title', 'Text', '## Part <1>', 'More'].join('\n'),
+    );
+    assert.equal(
+      html,
+      '<h4>Title</h4>\n<p>Text</p>\n<h5>Part &lt;1&gt;</h5>\n<p>More</p>',
+    );
+  });
+});
+
+describe('the brand', () => {
+  test('the front matter of a kit becomes an outline, and the body loses it', () => {
+    const { entries, body } = splitFrontMatter(
+      [
+        '---',
+        'name: Brindille',
+        'colors:',
+        '  source: "#5A7D3B"',
+        '  tertiary: { hue: 45, chroma: 28 }',
+        'omitted:',
+        '  - { section: Shapes }',
+        '---',
+        '',
+        '# Brindille',
+      ].join('\n'),
+    );
+    assert.deepEqual(entries, [
+      { key: 'name', value: 'Brindille', children: [] },
+      {
+        key: 'colors',
+        value: '',
+        children: [
+          { key: 'source', value: '#5A7D3B' },
+          { key: 'tertiary', value: '{ hue: 45, chroma: 28 }' },
+        ],
+      },
+      {
+        key: 'omitted',
+        value: '',
+        children: [{ key: '', value: '{ section: Shapes }' }],
+      },
+    ]);
+    assert.equal(body.trim(), '# Brindille');
+  });
+
+  test('reads the theme config verbatim, the kit documents in order and the brief', async () => {
+    for (const brand of BRANDS) {
+      const data = await readBrand(brand);
+      assert.equal(
+        data.themeConfig,
+        await readFile(
+          join(EXPERIMENT_ROOT, 'brands', brand, 'theme.config.ts'),
+          'utf8',
+        ),
+      );
+      assert.equal(data.brief, BRIEFS[brand]);
+      assert.deepEqual(
+        data.kit.documents.map((document) => document.path).slice(0, 3),
+        ['DESIGN.md', join('design', 'assets.md'), join('design', 'voice.md')],
+      );
+      assert.equal(data.kit.documents.length, 6);
+      assert.doesNotMatch(data.kit.documents[0].markdown, /^---/);
+      assert.ok(data.kit.frontMatter.length > 0);
+    }
+  });
 });
 
 describe('the plan', () => {
@@ -175,7 +245,10 @@ describe('the generated review directory', () => {
       html.replaceAll('udixio-design-review-v2', ''),
       /\bv[1-4]\b/,
     );
-    for (const shot of SHOT_NAMES) assert.doesNotMatch(html, new RegExp(shot));
+    // The brand specimens are not variant shots: their copies are named after the brand and the shot.
+    const withoutSpecimens = html.replaceAll(SPECIMEN_IMAGE, '');
+    for (const shot of SHOT_NAMES)
+      assert.doesNotMatch(withoutSpecimens, new RegExp(shot));
     assert.doesNotMatch(html, /shots\//);
     const key = JSON.parse(
       await readFile(join(REVIEW_DIR, 'key.json'), 'utf8'),
@@ -204,6 +277,17 @@ describe('the generated review directory', () => {
             );
           }
         }
+      }
+    }
+    for (const brand of BRANDS) {
+      for (const shot of SHOT_NAMES) {
+        const name = `brand-${brand}-${shot}.png`;
+        expected.add(name);
+        assert.equal(
+          await sha256(join(REVIEW_DIR, 'img', name)),
+          await sha256(shotPath(brand, 'v1', 'specimen', shot)),
+        );
+        assert.ok(html.includes(`img/${name}`), `page references img/${name}`);
       }
     }
     assert.deepEqual(new Set(await readdir(join(REVIEW_DIR, 'img'))), expected);
@@ -237,6 +321,175 @@ describe('the page opened from disk', { concurrency: false }, () => {
     );
     return { context, page };
   }
+
+  test(
+    'each brand section comes before its screens, with four specimen images that load',
+    { timeout: TIMEOUT_MS },
+    async () => {
+      const { context, page } = await openPage();
+      try {
+        const ids = await page
+          .locator('main > section')
+          .evaluateAll((list) => list.map((section) => section.id));
+        assert.deepEqual(ids, [
+          'brindille-brand',
+          'brindille-landing',
+          'brindille-today',
+          'brindille-add-plant',
+          'halde-brand',
+          'halde-landing',
+          'halde-dispatch',
+          'halde-new-delivery',
+        ]);
+        for (const brand of BRANDS) {
+          const loaded = await page
+            .locator(`#${brand}-brand .specimen img`)
+            .evaluateAll((images) =>
+              images.map((image) => image.naturalWidth > 0),
+            );
+          assert.equal(loaded.length, 4);
+          assert.ok(loaded.every(Boolean), `the ${brand} specimens load`);
+          // Light and dark side by side: the dark toggle leaves them as they are.
+          const sources = await page
+            .locator(`#${brand}-brand .specimen.desktop img`)
+            .evaluateAll((images) =>
+              images.map((image) => image.getAttribute('src')),
+            );
+          assert.deepEqual(sources, [
+            `img/brand-${brand}-desktop-light.png`,
+            `img/brand-${brand}-desktop-dark.png`,
+          ]);
+        }
+      } finally {
+        await context.close();
+      }
+    },
+  );
+
+  test(
+    'a brand section shows its theme config verbatim and its kit, DESIGN.md open and the rest closed',
+    { timeout: TIMEOUT_MS },
+    async () => {
+      const { context, page } = await openPage();
+      try {
+        for (const brand of BRANDS) {
+          const config = await readFile(
+            join(EXPERIMENT_ROOT, 'brands', brand, 'theme.config.ts'),
+            'utf8',
+          );
+          const section = page.locator(`#${brand}-brand`);
+          assert.equal(
+            await section.locator('pre.config').textContent(),
+            config,
+          );
+          assert.match(
+            await section.locator('pre.config').textContent(),
+            /sourceColor/,
+          );
+          const docs = section.locator('details.doc');
+          const open = await docs.evaluateAll((list) =>
+            list.map((d) => d.open),
+          );
+          // DESIGN.md, five more kit files, then the full brief.
+          assert.deepEqual(open, [
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+          ]);
+          assert.equal(
+            await docs.first().locator('summary').textContent(),
+            'DESIGN.md',
+          );
+          assert.ok(
+            await docs
+              .first()
+              .locator('h5')
+              .filter({ hasText: 'Overview' })
+              .isVisible(),
+          );
+          assert.equal(
+            await section.locator('.facts dt').first().textContent(),
+            'name',
+          );
+        }
+        assert.ok(
+          (
+            await page
+              .locator('#brindille-brand details.doc')
+              .first()
+              .textContent()
+          ).includes('handwritten care label'),
+        );
+        assert.ok(
+          (
+            await page.locator('#halde-brand details.doc').first().textContent()
+          ).includes('railway timetable'),
+        );
+        const brief = page.locator('#halde-brand details.doc').last();
+        assert.equal(
+          await brief.locator('summary').textContent(),
+          'The full brief',
+        );
+        await brief.locator('summary').click();
+        assert.ok(await brief.locator('h6').first().isVisible());
+        // Clicking a specimen enlarges it in the lightbox.
+        const specimen = page
+          .locator('#halde-brand .specimen.mobile .shot')
+          .nth(1);
+        const src = await specimen.locator('img').getAttribute('src');
+        await specimen.click();
+        assert.equal(
+          await page.locator('#lightbox img').getAttribute('src'),
+          src,
+        );
+        assert.equal(
+          await page.locator('#lightbox').evaluate((d) => d.open),
+          true,
+        );
+      } finally {
+        await context.close();
+      }
+    },
+  );
+
+  test(
+    'the comment on a brand survives a reload and is in the download',
+    { timeout: TIMEOUT_MS },
+    async () => {
+      const { context, page } = await openPage();
+      try {
+        const field = page.locator('textarea[data-key="brindille/brand"]');
+        await field.fill('The hand font is too thin');
+        await page.reload();
+        await page.waitForLoadState('load');
+        assert.equal(await field.inputValue(), 'The hand font is too thin');
+        assert.equal(
+          await page.locator('textarea[data-key="halde/brand"]').inputValue(),
+          '',
+        );
+        // The comment is stored beside the screens' entries, which stay untouched.
+        const stored = await page.evaluate(
+          (id) =>
+            JSON.parse(localStorage.getItem(`udixio-design-review-v2:${id}`)),
+          String(SEED),
+        );
+        assert.deepEqual(stored['brindille/brand'], {
+          note: 'The hand font is too thin',
+        });
+        const { data } = await download(page);
+        assert.deepEqual(data['brindille/brand'], {
+          note: 'The hand font is too thin',
+        });
+        assert.equal(data['brindille/landing'].note, '');
+      } finally {
+        await context.close();
+      }
+    },
+  );
 
   test(
     'shows six screens, each with four desktop and four mobile shots that load',
@@ -440,7 +693,7 @@ describe('the page opened from disk', { concurrency: false }, () => {
           '0 of 12 rankings complete',
         );
         assert.equal(await page.locator('select[data-key]').count(), 48);
-        assert.equal(await page.locator('textarea[data-key]').count(), 30);
+        assert.equal(await page.locator('textarea[data-key]').count(), 32);
       } finally {
         await context.close();
       }
@@ -554,7 +807,8 @@ describe('the page opened from disk', { concurrency: false }, () => {
         await screenNote(page).fill('Close call');
         const { name, data } = await download(page);
         assert.equal(name, 'design-review-feedback.json');
-        assert.equal(Object.keys(data).length, 6);
+        assert.equal(Object.keys(data).length, 8);
+        assert.deepEqual(data['halde/brand'], { note: '' });
         assert.deepEqual(data['brindille/landing'], {
           fit: { A: 1, B: 1, C: null, D: null },
           quality: { A: null, B: null, C: null, D: null },

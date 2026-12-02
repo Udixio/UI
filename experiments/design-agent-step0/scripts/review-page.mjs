@@ -8,6 +8,7 @@ import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXPERIMENT_ROOT } from './new-run.mjs';
+import { readBrand } from './review-brand.mjs';
 
 export const SEED = 20261202;
 export const BRANDS = ['brindille', 'halde'];
@@ -17,6 +18,18 @@ const ROWS = [
   { label: 'desktop', light: 'desktop-light', dark: 'desktop-dark' },
   { label: 'mobile', light: 'mobile-light', dark: 'mobile-dark' },
 ];
+// The brand's theme specimen, shot once per brand (any variant's capture is the same page).
+const SPECIMEN_VARIANT = 'v1';
+const SPECIMEN = {
+  desktop: [
+    { name: 'desktop-light', label: 'Light' },
+    { name: 'desktop-dark', label: 'Dark' },
+  ],
+  mobile: [
+    { name: 'mobile-light', label: 'Light' },
+    { name: 'mobile-dark', label: 'Dark' },
+  ],
+};
 const CRITERIA = [
   { id: 'fit', label: 'Fits the brief' },
   { id: 'quality', label: 'Quality' },
@@ -83,6 +96,7 @@ function inline(text) {
 }
 
 const LIST_ITEM = /^(\s*)(-|\d+\.) (.*)$/;
+const HEADING = /^(#{1,3}) (.*)$/;
 
 // A list starting at lines[start]; items indented under an item nest inside it.
 function renderList(lines, start) {
@@ -122,14 +136,21 @@ function renderTable(lines) {
   return `<table><thead>${row('th', header)}</thead><tbody>${body.map((values) => row('td', values)).join('')}</tbody></table>`;
 }
 
-// The brief's markdown as HTML: paragraphs, nested lists and pipe tables, the constructs the briefs use.
+// The markdown of the briefs and the brand kit as HTML: headings, paragraphs, nested lists and pipe
+// tables, the constructs they use. A heading is rendered one level below the page's own (# is h4), so
+// that a document never outranks the section it sits in.
 export function renderMarkdown(markdown) {
   const lines = markdown.split('\n');
   const blocks = [];
   let index = 0;
   while (index < lines.length) {
     const line = lines[index];
+    const heading = HEADING.exec(line);
     if (line.trim() === '') {
+      index += 1;
+    } else if (heading) {
+      const level = heading[1].length + 3;
+      blocks.push(`<h${level}>${inline(heading[2])}</h${level}>`);
       index += 1;
     } else if (LIST_ITEM.test(line)) {
       const list = renderList(lines, index);
@@ -146,6 +167,7 @@ export function renderMarkdown(markdown) {
         index < lines.length &&
         lines[index].trim() !== '' &&
         !LIST_ITEM.test(lines[index]) &&
+        !HEADING.test(lines[index]) &&
         !lines[index].trim().startsWith('|')
       ) {
         paragraph.push(lines[index++].trim());
@@ -272,6 +294,78 @@ function renderRankings(screen) {
         </label>`;
 }
 
+const specimenImage = (brand, name) => `brand-${brand}-${name}.png`;
+
+function renderSpecimen(brand, row) {
+  const figures = SPECIMEN[row].map(
+    ({ name, label }) => `<figure class="tile">
+            <button class="shot" type="button" aria-label="Enlarge the ${row} ${label.toLowerCase()} specimen">
+              <img src="img/${specimenImage(brand, name)}" alt="${capitalize(brand)} theme specimen, ${row}, ${label.toLowerCase()}">
+            </button>
+            <figcaption>${label}</figcaption>
+          </figure>`,
+  );
+  return `<h3>${capitalize(row)} specimen</h3>
+        <div class="specimen ${row}">
+          ${figures.join('\n          ')}
+        </div>`;
+}
+
+// The front matter of the kit's DESIGN.md as a key/value list.
+function renderFrontMatter(entries) {
+  const items = entries.map(({ key, value, children }) => {
+    const nested = children.length
+      ? `<ul>${children
+          .map(
+            (child) =>
+              `<li>${child.key ? `<code>${escapeHtml(child.key)}</code> ` : ''}${escapeHtml(child.value)}</li>`,
+          )
+          .join('')}</ul>`
+      : '';
+    return `<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}${nested}</dd>`;
+  });
+  return `<dl class="facts">${items.join('')}</dl>`;
+}
+
+function renderDocument({ path, markdown }, open) {
+  return `<details class="doc"${open ? ' open' : ''}>
+          <summary>${escapeHtml(path)}</summary>
+          <div class="brief">
+            ${renderMarkdown(markdown)}
+          </div>
+        </details>`;
+}
+
+// What a brand's screens were built for: its theme, its brand kit and the client brief, then a field
+// for the reviewer's comment on all of it.
+function renderBrand({ brand, themeConfig, kit, brief }) {
+  const title = `${capitalize(brand)} · brand`;
+  const id = `${brand}-brand`;
+  return `<section class="brand" id="${id}" aria-labelledby="${id}-title">
+      <h2 id="${id}-title">${escapeHtml(title)}</h2>
+      <p class="lede">The theme, the brand kit and the client brief the screens below were built for.</p>
+      <h3>Theme</h3>
+      ${renderSpecimen(brand, 'desktop')}
+      ${renderSpecimen(brand, 'mobile')}
+      <h3>Theme configuration</h3>
+      <pre class="config"><code>${escapeHtml(themeConfig)}</code></pre>
+      <h3>Brand kit</h3>
+      ${renderFrontMatter(kit.frontMatter)}
+      ${kit.documents.map((document, index) => renderDocument(document, index === 0)).join('\n        ')}
+      <h3>Client brief</h3>
+      <details class="doc">
+        <summary>The full brief</summary>
+        <div class="brief">
+          ${renderMarkdown(brief)}
+        </div>
+      </details>
+      <h3>Your feedback</h3>
+      <label class="note-field">Comment on this brand
+        <textarea rows="4" data-scope="brand" data-key="${brand}/brand"></textarea>
+      </label>
+    </section>`;
+}
+
 function renderScreen(screen) {
   const title = `${capitalize(screen.brand)} · ${screen.screen}`;
   const sections = ROWS.map(
@@ -296,7 +390,7 @@ function renderScreen(screen) {
 }
 
 // The whole page. Its script and style are inlined so that it needs nothing beside its images.
-export function renderPage(plan, { css, script }) {
+export function renderPage(plan, { css, script, brands }) {
   const total = plan.screens.length * CRITERIA.length;
   return `<!doctype html>
 <html lang="en">
@@ -311,7 +405,7 @@ ${css}
   <body data-review-id="${SEED}">
     <header>
       <h1>Blind comparison of the screen options</h1>
-      <p class="intro">Each screen has four options, A to D, in a random order. For each screen, rank the options first for how well they fit the brief, then for quality, 1 being the best. Two options may share a rank when you cannot tell them apart, and a comment on an option or on the whole screen is always welcome. Everything is saved in this browser; download the rankings when you are done.</p>
+      <p class="intro">Each brand starts with what its screens were built for: its theme and its brand kit. You can comment on it. Then each screen has four options, A to D, in a random order. For each screen, rank the options first for how well they fit the brief, then for quality, 1 being the best. Two options may share a rank when you cannot tell them apart, and a comment on an option or on the whole screen is always welcome. Everything is saved in this browser; download the rankings when you are done.</p>
       <div class="controls">
         <button type="button" id="dark-toggle" aria-pressed="false">Dark shots</button>
         <button type="button" id="download">Download rankings</button>
@@ -320,7 +414,14 @@ ${css}
       <noscript><p>This page needs JavaScript for the rankings.</p></noscript>
     </header>
     <main>
-      ${plan.screens.map(renderScreen).join('\n\n      ')}
+      ${BRANDS.map((brand) =>
+        [
+          renderBrand(brands[brand]),
+          ...plan.screens
+            .filter((screen) => screen.brand === brand)
+            .map(renderScreen),
+        ].join('\n\n      '),
+      ).join('\n\n      ')}
     </main>
     <dialog id="lightbox" class="lightbox">
       <form method="dialog"><button type="submit">Close</button></form>
@@ -335,7 +436,7 @@ ${script}
 }
 
 // Writes the page, the key and the images into outDir, replacing whatever an earlier run left there.
-export async function writeReview(plan, outDir, { css, script }) {
+export async function writeReview(plan, outDir, { css, script, brands }) {
   const imageDir = join(outDir, 'img');
   await rm(imageDir, { recursive: true, force: true });
   await mkdir(imageDir, { recursive: true });
@@ -351,9 +452,20 @@ export async function writeReview(plan, outDir, { css, script }) {
       }
     }
   }
+  for (const brand of BRANDS) {
+    for (const { name } of Object.values(SPECIMEN).flat()) {
+      await copyFile(
+        join(
+          EXPERIMENT_ROOT,
+          shotSource(brand, SPECIMEN_VARIANT, 'specimen', name),
+        ),
+        join(imageDir, specimenImage(brand, name)),
+      );
+    }
+  }
   await writeFile(
     join(outDir, 'index.html'),
-    renderPage(plan, { css, script }),
+    renderPage(plan, { css, script, brands }),
   );
   await writeFile(
     join(outDir, 'key.json'),
@@ -373,7 +485,16 @@ async function main() {
     readFile(join(PAGE_ASSETS, 'page.css'), 'utf8'),
     readFile(join(PAGE_ASSETS, 'page.js'), 'utf8'),
   ]);
-  await writeReview(planReview({ briefs }), REVIEW_DIR, { css, script });
+  const brands = Object.fromEntries(
+    await Promise.all(
+      BRANDS.map(async (brand) => [brand, await readBrand(brand)]),
+    ),
+  );
+  await writeReview(planReview({ briefs }), REVIEW_DIR, {
+    css,
+    script,
+    brands,
+  });
   console.log(join(REVIEW_DIR, 'index.html'));
 }
 
