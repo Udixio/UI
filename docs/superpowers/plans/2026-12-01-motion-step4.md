@@ -1844,32 +1844,90 @@ write stays; the controller keeps its own checks of `motionPolicy.reduced` and `
       `npx tsc --noEmit -p tsconfig.spec.json` in `packages/core`: no new error.
 - [ ] **Step 6: Commit** `refactor(core): <name> sets and clears what it animates through animateStyle`.
 
-| Task  | Batch (spec §9) | Controller                | Rules of its row (spec §6.2)                                                                                                                   | Effort | Review |
-| ----- | --------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------ |
-| 25/54 | at once         | `fab.ts`                  | R-a (`0px`, the opacity), R-c (`auto`) in `applyRestingState`; R-g for `width` at creation; Step 0                                             | high   | Sonnet |
-| 26/54 | at once         | `text-field.ts`           | R-a (`0px`), R-b in the reduced branch                                                                                                         | high   | —      |
-| 27/54 | at once         | `navigation-rail-item.ts` | R-a, R-c in the reduced and first-apply branch; `flexShrink` is R-f; R-g for the size of its axis at creation                                  | high   | —      |
-| 28/54 | at once         | `navigation-rail.ts`      | R-a in `writeRest`; the inline rest the adapters render stays under the kept frame (test it with that inline rest)                             | high   | —      |
-| 29/54 | at once         | `switch.ts`               | R-a for the two reduced writes                                                                                                                 | high   | —      |
-| 30/54 | at once         | `slider.ts`               | R-a in `settle`                                                                                                                                | high   | —      |
-| 31/54 | at once         | `split-button.ts`         | R-a in `applyRadius` and for the chevron; R-e in `getInlineRadius`                                                                             | high   | —      |
-| 32/54 | at once         | `state-layer.ts`          | R-a for the trigger's radius, R-d for its restore; the layer's radius is R-f; the ripples do not change (after 7/54)                           | max    | —      |
-| 33/54 | release         | `date-picker.ts`          | R-b in `settle`; both calls take `atEnd: 'release'` and the clearing `finished.then` goes                                                      | high   | Sonnet |
-| 34/54 | release         | `tabs.ts`                 | `freeze`: computed values read first, then R-a; R-a when first applied or reduced; the panel: R-b and `release`                                | max    | —      |
-| 35/54 | release         | `menu-motion.ts`          | R-a in `writeFrame`; `release` on the two opening calls; R-b when reduced; R-d                                                                 | max    | —      |
-| 36/54 | release         | `fab-menu.ts`             | Trigger: R-b for the size, R-a for the radius; actions: R-a and R-b, `overflow` inline; R-d; `panel` opacity is R-f                            | max    | —      |
-| 37/54 | surfaces        | `snackbar.ts`             | R-a at creation and when reduced; R-d; `height` and `transformOrigin` are R-f                                                                  | high   | Sonnet |
-| 38/54 | surfaces        | `search.ts`               | R-a, R-c in `applyInstantState`; R-b in the no-box branch; R-d; `hidden` unchanged; R-g for `height` at creation, after `initialState` is read | high   | —      |
-| 39/54 | surfaces        | `side-sheet.ts`           | R-a and R-b in the instant branch; `minWidth` and `visibility` are R-f                                                                         | high   | —      |
-| 40/54 | surfaces        | `tooltip.ts`              | R-a in the instant branch; R-c in `settleOpen`; `overflow` and `pointerEvents` are R-f; the `height = 'auto'` of creation is R-c               | high   | —      |
-| 41/54 | loops           | `circular-progress.ts`    | `stop` clears what a reduced call kept (R-b); `staticFrame` keeps its inline writes through `progress-owned-styles.ts`                         | max    | Sonnet |
-| 42/54 | loops           | `linear-indeterminate.ts` | As 41/54                                                                                                                                       | high   | —      |
+| Task  | Batch (spec §9) | Controller                | Rules of its row (spec §6.2)                                                                                                                   | Effort | Review                 |
+| ----- | --------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------- |
+| 25/54 | at once         | `fab.ts`                  | R-a (`0px`, the opacity), R-c (`auto`) in `applyRestingState`; R-g for `width` at creation; Step 0                                             | high   | Sonnet                 |
+| 26/54 | at once         | `text-field.ts`           | R-a (`0px`), R-b in the reduced branch                                                                                                         | high   | —                      |
+| 27/54 | at once         | `navigation-rail-item.ts` | R-a, R-c in the reduced and first-apply branch; `flexShrink` is R-f; R-g for the size of its axis at creation                                  | high   | —                      |
+| 28/54 | at once         | `navigation-rail.ts`      | R-a in `writeRest`; the inline rest the adapters render stays under the kept frame (test it with that inline rest)                             | high   | —                      |
+| 29/54 | at once         | `switch.ts`               | R-a for the two reduced writes                                                                                                                 | high   | —                      |
+| 30/54 | at once         | `slider.ts`               | R-a in `settle`                                                                                                                                | high   | —                      |
+| 31/54 | at once         | `split-button.ts`         | R-a in `applyRadius` and for the chevron; R-e in `getInlineRadius`                                                                             | high   | —                      |
+| 32/54 | at once         | `state-layer.ts`          | R-a for the trigger's radius, R-d for its restore; the layer's radius is R-f; the ripples do not change (after 7/54)                           | max    | —                      |
+| 33/54 | release         | `date-picker.ts`          | R-b in `settle`; both calls take `atEnd: 'release'` and the clearing `finished.then` goes                                                      | high   | Sonnet                 |
+| 34/54 | release         | `tabs.ts`                 | `freeze`: computed values read first, then R-a; R-a when first applied or reduced; the panel: R-b and `release`                                | max    | —                      |
+| 35/54 | release         | `menu-motion.ts`          | R-a in `writeFrame`; the opening calls keep, and R-b in their `finished.then` (ruling 25; its fix round below); R-b when reduced; R-d          | max    | Sonnet (the fix round) |
+| 36/54 | release         | `fab-menu.ts`             | Trigger: R-b for the size, R-a for the radius; actions: R-a and R-b, `overflow` inline; R-d; `panel` opacity is R-f                            | max    | —                      |
+| 37/54 | surfaces        | `snackbar.ts`             | R-a at creation and when reduced; R-d; `height` and `transformOrigin` are R-f                                                                  | high   | Sonnet                 |
+| 38/54 | surfaces        | `search.ts`               | R-a, R-c in `applyInstantState`; R-b in the no-box branch; R-d; `hidden` unchanged; R-g for `height` at creation, after `initialState` is read | high   | —                      |
+| 39/54 | surfaces        | `side-sheet.ts`           | R-a and R-b in the instant branch; `minWidth` and `visibility` are R-f                                                                         | high   | —                      |
+| 40/54 | surfaces        | `tooltip.ts`              | R-a in the instant branch; R-c in `settleOpen`; `overflow` and `pointerEvents` are R-f; the `height = 'auto'` of creation is R-c               | high   | —                      |
+| 41/54 | loops           | `circular-progress.ts`    | `stop` clears what a reduced call kept (R-b); `staticFrame` keeps its inline writes through `progress-owned-styles.ts`                         | max    | Sonnet                 |
+| 42/54 | loops           | `linear-indeterminate.ts` | As 41/54                                                                                                                                       | high   | —                      |
 
 - **Task 25/54 runs first and alone**: it writes the readings of Step 0, and its review's findings on the carry-over
   table go to the briefs of the seventeen others. They are then independent (disjoint files); two run at a time. The
   reviewed task of a batch runs first, and its review's findings are added to the briefs of the batch's other tasks.
 - A fix a review asks of one controller that applies to the others is applied by each task's own implementer, not by one
   sweep.
+- **R-b has two forms, and the controller's states say which** (spec §6.1; §12, ruling 25). A release shows what is
+  kept under it. `atEnd: 'release'` with no `finished.then` is for a controller that keeps nothing on the property
+  in any state: `date-picker` (merged) and the panel of `tabs` (34/54). A controller that keeps a frame on the
+  property in another state (R-a, R-c or a play that keeps) leaves the default `keep` on the motion that ends on
+  rest, and its `finished.then` stays, with `animateStyle(el, { p: null }, { atOnce: true })` where the inline
+  `''` was: `menu-motion` (35/54), `fab-menu` (36/54); `tooltip` (40/54) does the same with R-c. No controller
+  gives a property back before a motion to make a release work, and none chooses `atEnd` by the path it took. The
+  sentence goes into the briefs of 34/54, 36/54 and 40/54.
+
+#### Fix round of Task 35/54: the menu gives its properties back at the end of an open (spec §6.1, §6.2; ruling 25) — after 35/54; beside anything
+
+Implementer: Haiku, effort `high`. Review: Sonnet. Asked by the orchestrator: `c5e56107` found that a release shows
+the closed frame kept under an open, and worked around it in the controller (a give-back before an open that starts
+at rest; `keep` for an open that covers a close, which leaves two kept frames on an open menu). The designer ruled
+that the registry is right (the model, §3.5; case S7) and that the open keeps and gives back at its end, as it did
+with inline values. The round touches no file of `@udixio/motion`: it waits neither for Task 21b/54 nor for the fix
+round of Task 24/54. The designer ran the edit of Step 3 against the unedited spec in Chromium: sixteen tests pass,
+and the one this round edits fails on its count of kept frames. **A test of Step 1 that still fails after Step 3 stops
+the round and goes back to the designer, with the values read**; no file of `packages/motion` is edited to make it
+pass.
+
+**Files:** Modify `packages/core/src/lib/dom/menu-motion.ts` and `packages/core/src/lib/dom/menu-motion.browser.spec.ts`.
+Nothing else.
+
+**Interfaces:** No change of the controller's public surface, of its keyframes, of its timings or of `carry`.
+`animateStyle` is called with no `atEnd` (the default, `'keep'`) in `setOpen`.
+
+- [ ] **Step 1: The failing tests**, in `menu-motion.browser.spec.ts`.
+  - Edit the one test `c5e56107` wrote on its workaround,
+    `a close set at once over the rest that an interrupting open kept shows the closed frame, and the next open leaves nothing`:
+    it becomes `an open that covers a close leaves nothing once it has ended, as an open from rest does`. After
+    `setOpen(true)`, `freezeAt(menu, 0.15)`, `setOpen(false)`, `freezeAt(menu, 0)`, `setOpen(true)` and
+    `await settle(menu)`: `menu.getAnimations()` has length 0 (it asserted two kept frames), the opacity is 1 and
+    the scale 1. The rest of the test stays: the close set at once then keeps two frames and shows the closed frame,
+    and the next open leaves nothing.
+  - Add `an open keeps its end until the whole change has ended, then holds nothing`: after `setOpen(true)`, finish
+    the opacity motion alone (`animationOf(menu, 'opacity').finish()`, then a microtask): `writersOf(menu, 'opacity')`
+    has length 1, the opacity is 1, and the transform motion still runs; after `await settle(menu)`,
+    `menu.getAnimations()` has length 0.
+  - Add `opens whole a second time`: open, settle, close, settle (two kept frames, the closed frame), open, settle:
+    `menu.getAnimations()` has length 0, the opacity is 1 and the scale 1.
+  - Add `an open that a close interrupts gives nothing back`: `setOpen(true)`, `freezeAt(menu, 0.5)`,
+    `setOpen(false)`, `await settle(menu)`: two kept frames, the opacity 0 and the scale 0.8, and `onExited` called
+    once.
+  - No other test is edited. `opens from 0.8 and transparent, not at its final size, and settles whole with nothing left inline`
+    and the three tests of Step 2 of the template keep passing as they are.
+- [ ] **Step 2: Run** `cd packages/core && CORE_BROWSERS=chromium npx vitest run --project browser src/lib/dom/menu-motion.browser.spec.ts`:
+      FAIL on the edited test (two kept frames are found where none is expected) and on
+      `an open keeps its end until the whole change has ended, then holds nothing` (the opacity is released when its
+      own motion ends). Write in the report which of the two others already pass.
+- [ ] **Step 3: The controller.** In `setOpen`: remove `releases`, the `giveBack()` before the plays, the `atEnd`
+      constant and the two `atEnd` options, and their comment. In the `finished.then`, after the guards that are
+      there (`current !== change`, `result !== 'finished' || destroyed`): `if (open) giveBack(); else onExited?.();`.
+      One comment above it says why: the open kept its end over the closed frame, and an open menu at rest holds
+      nothing. `writeFrame`, `giveBack`, the reduced branch and `destroy` do not change.
+- [ ] **Step 4: Run** the browser spec in Chromium, then in Firefox and WebKit (`CORE_BROWSERS=<engine>`, in series):
+      PASS; `npx tsc --noEmit -p tsconfig.spec.json` in `packages/core`: no new error.
+- [ ] **Step 5: Commit** `fix(core): menu-motion gives its properties back at the end of an open`.
 
 ### Task 43/54: the other callers, then C3, C4 and C5 (spec §6.3, §7.2) — group E, after 25/54 to 42/54
 
@@ -2702,6 +2760,21 @@ One more was asked by the implementer of Task 25/54 (spec §12, ruling 24).
     clears an inline value on `auto` (spec §5.2, rulings 2 and 20; the loops rely on their inline rest), and an edit
     of the three adapters. Spec §6.2 lists the nine inline values of the three adapters and why the six others are
     sound. Step 6 of Task 43/54 (C5) opens the three components mounted collapsed, in the three adapters.
+
+One more was asked by the orchestrator after Task 35/54 (spec §12, ruling 25).
+
+23. **Whether the release of a play should drop what the same caller keeps under it, since the menu showed its closed
+    frame again at the end of an open** [Design] [Doc]. **No: the registry does not change, and R-b is amended.** A
+    release shows what is kept under it, a kept frame included: it is the model's sentence (§3.5), with a shake over
+    a kept position as its example, and case S7 asserts it on two calls of `animateStyle`, which are one caller.
+    `animateStyle` has no owner to compare, and "nothing is kept here any more" already has its word, `null`. **The
+    rule for a controller**: `atEnd: 'release'` only when it keeps nothing on the property in any state
+    (`date-picker`, the panel of `tabs`); otherwise the motion that ends on rest keeps, and the `finished.then` the
+    controller already has gives the property back (`menu-motion`, `fab-menu`, `tooltip` with R-c). **Refused**:
+    the give-back before the motion, which cannot reach the end of a running play that the motion covers, and a last
+    keyframe of `null`s, which changes a controller's keyframes. `c5e56107`'s two workarounds are removed by the
+    fix round of Task 35/54, on the controller and its spec alone; no file of `claims/` changes, so nothing is serial
+    with Task 21b/54 or the fix round of Task 24/54. Nothing for the maintainer to decide.
 
 For the maintainer: **one new, ruling 22** (spec §10, question 5): whether `reverse()` is restored on a play of the
 registry. `AGENTS.md` asks him before an animation is restored; the fix round of Task 24/54 waits for his answer and
