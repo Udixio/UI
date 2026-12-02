@@ -152,9 +152,13 @@ export function createMenuTransitionController({
   // The menu shows and hides its surface: it holds its presence, and a presence motion bound on it is ignored.
   const release = reserveMotion(menu, 'presence', 'Menu');
 
+  /** Sets the opacity and the transform at once: the frame is held over the menu until a change animates it. */
   const writeFrame = (frame: { opacity: number; transform: string }) => {
-    menu.style.opacity = String(frame.opacity);
-    menu.style.transform = frame.transform;
+    animateStyle(
+      menu,
+      { opacity: frame.opacity, transform: frame.transform },
+      { atOnce: true },
+    );
   };
   writeFrame(CLOSED_FRAME);
 
@@ -173,10 +177,9 @@ export function createMenuTransitionController({
     menu.style.transformOrigin = `${origin.x * 100}% ${origin.y * 100}%`;
   };
 
-  /** An open menu at rest keeps nothing inline but its origin: the stylesheet shows it whole. */
-  const settleOpen = () => {
-    menu.style.opacity = '';
-    menu.style.transform = '';
+  /** Gives the opacity and the transform back to the stylesheet, at once: nothing is held over them. */
+  const giveBack = () => {
+    animateStyle(menu, { opacity: null, transform: null }, { atOnce: true });
   };
 
   const stop = () => {
@@ -198,7 +201,7 @@ export function createMenuTransitionController({
         stop();
         writeFrame(open ? OPEN_FRAME : CLOSED_FRAME);
         if (open) {
-          settleOpen();
+          giveBack();
           return;
         }
         queueMicrotask(() => {
@@ -210,9 +213,15 @@ export function createMenuTransitionController({
       // A motion that is running is carried from the opacity and scale the menu shows; a menu at rest starts from its
       // other state, written as the first frame, so the first frame of an open is never the full size.
       const interrupted = current !== undefined;
+      // An open that starts at rest gives back the frame held under the menu first: it ends on rest, which the stylesheet
+      // shows, so it releases what it holds, and a frame held under it would show again at its end. An open that covers a
+      // closing motion keeps its end instead: the closing motion leaves its own closed frame under the open.
+      const releases = open && !interrupted;
+      if (releases) giveBack();
       const from = open ? CLOSED_FRAME : OPEN_FRAME;
       const to = open ? OPEN_FRAME : CLOSED_FRAME;
       const scaleTiming = open ? timing : collapseTimingOf(timing);
+      const atEnd = releases ? 'release' : 'keep';
       const frames = (property: 'opacity' | 'transform') =>
         interrupted
           ? [{ [property]: to[property] }]
@@ -221,10 +230,12 @@ export function createMenuTransitionController({
         animateStyle(menu, frames('opacity'), {
           timing: FADE_TIMING,
           carry: interrupted,
+          atEnd,
         }),
         animateStyle(menu, frames('transform'), {
           timing: scaleTiming,
           carry: interrupted,
+          atEnd,
         }),
       ]);
       current = change;
@@ -232,16 +243,14 @@ export function createMenuTransitionController({
         if (current !== change) return;
         current = undefined;
         if (result !== 'finished' || destroyed) return;
-        if (open) settleOpen();
-        else onExited?.();
+        if (!open) onExited?.();
       });
     },
     destroy() {
       destroyed = true;
       stop();
       release();
-      menu.style.opacity = '';
-      menu.style.transform = '';
+      giveBack();
       menu.style.transformOrigin = '';
       menu.style.pointerEvents = '';
     },
