@@ -34,7 +34,10 @@ export function fontCss({
         `font-size: ${style.fontSize}rem;`,
         `font-weight: ${style.fontWeight};`,
         `line-height: ${style.lineHeight}rem;`,
-        style.letterSpacing ? `letter-spacing: ${style.letterSpacing}rem;` : '',
+        // A tracking of 0 is a value (it resets the tracking it would inherit), so only a missing one is skipped.
+        style.letterSpacing !== undefined
+          ? `letter-spacing: ${style.letterSpacing}rem;`
+          : '',
         `font-family: ${family(style.fontFamily as string)};`,
       ].filter(Boolean);
 

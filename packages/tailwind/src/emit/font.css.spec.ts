@@ -36,4 +36,23 @@ describe('fontCss', () => {
     // responsive: fontSize * 1.125 = 4.0078125rem at the lg breakpoint
     expect(resolved).toContain('4.0078125rem');
   });
+
+  it('emits a letter spacing of 0, and none when the style has no letter spacing', () => {
+    const style = {
+      fontWeight: 400,
+      fontSize: 1,
+      lineHeight: 1.5,
+      fontFamily: 'neutral',
+    };
+    const css = fontCss({
+      ...args,
+      fontStyles: {
+        body: { large: { ...style, letterSpacing: 0 }, medium: style },
+      } as any,
+    });
+    const block = (name: string) =>
+      css.slice(css.indexOf(`@utility ${name} `)).split('\n}')[0];
+    expect(block('text-body-large')).toContain('letter-spacing: 0rem;');
+    expect(block('text-body-medium')).not.toContain('letter-spacing');
+  });
 });
