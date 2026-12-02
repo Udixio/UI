@@ -23,7 +23,11 @@ import {
   reportUnplayed,
   type PlayPart,
 } from './manual-play.js';
-import { readMotion, type UnreadMotion } from './read-motion.js';
+import {
+  readMotion,
+  type TimingOverlay,
+  type UnreadMotion,
+} from './read-motion.js';
 import type { ReducedForm } from './reduced-form.js';
 import { ownerOf } from './slots.js';
 import { AT_ONCE_PLAN, type TimingPlan } from './timing-plan.js';
@@ -76,7 +80,7 @@ export function animateStyle(
 ): MotionHandle {
   validateOptions(options);
   const source = motionOf(what);
-  const read = readMotion(source);
+  const read = readMotion(source, timingOf(options));
   if (read === undefined) return playWhenDefined(element, source, options);
   return playRead(element, read, options);
 }
@@ -114,7 +118,7 @@ function playWhenDefined(
   let stop = (): void => undefined;
   const waiting = deferredHandle(() => stop());
   stop = onMotionDefined(() => {
-    const read = readMotion(source);
+    const read = readMotion(source, timingOf(options));
     if (read === undefined) return;
     stop();
     waiting.resolve(playRead(element, read, options));
@@ -193,6 +197,19 @@ function atOnceOf(reading: MotionReading): TimingPlan {
       iterations: reading.iterations ?? 1,
       alternate: reading.alternate ?? false,
     },
+  };
+}
+
+/**
+ * The timing of the call, which is read with the spec: a keyframe easing is valid under a curve timing only (spec §3.1), so the spec
+ * is validated with the timing the call gives it.
+ * @param options - The options of the call.
+ * @returns The timing of the call, for the keys the call gives.
+ */
+function timingOf(options: AnimateStyleOptions): TimingOverlay {
+  return {
+    ...(options.timing !== undefined && { timing: options.timing }),
+    ...(options.timingBy !== undefined && { timingBy: options.timingBy }),
   };
 }
 
