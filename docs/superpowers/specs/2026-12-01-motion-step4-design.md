@@ -623,6 +623,15 @@ in the form it keeps.
   property), and development reports it once per document.
 - **The third value** of a `translate` or a `scale` (`base.z`, `base.scaleZ` [Doc: `axis-base.ts`]) is not a channel:
   the bridge carries it as it was read when the split began.
+- **The split is loaded on demand** (§12, ruling 23; the maintainer agreed on 2026-12-02). Its code is an entry of its
+  own, `@udixio/motion/axis-split`, which the engine asks for the first time an element may need it: when the motions
+  noted on that element write one axis of a property without the other and another motion writes the other axis, or
+  when a motion times the two axes of a property apart. That is known when a motion is defined, read or attached,
+  before its first play. Until the entry has landed nothing splits, exactly as in a window without
+  `CSS.registerProperty` below: the covering of step 3/8 applies, and a property whose claims ask for a split is
+  split in the task the entry lands, as a split that no starting claim causes. Every rule of this section, the order
+  of "a claim that starts is counted before it shows" included, is the rule of a page that has the entry; a page that
+  imports the entry itself has it from its first frame.
 - **Not "split always"**, whatever F 1/5 shows [Design]. Split everywhere would put a bridge on every animated element
   and make the costs below permanent, for no user-visible gain; so the compositor read confirms or corrects a
   sentence of the docs, and gates nothing.
@@ -735,7 +744,15 @@ export function splitNeeded(
   unit of covering when it is.
 - `ClaimRegistry` keeps its seven methods (`hold`, `play`, `drive`, `external`, `settle`, `claims`, `forget`
   [Doc: `claims.ts`; this spec first wrote five]) and their signatures, in this group and in group D (§12, ruling 2); only the sentences "until step 4/8" leave their
-  comments. The `engine` entry exports everything of `channel-split.ts`, and `springEasing`.
+  comments. The `engine` entry exports `springEasing`, the axis names (`AXIS_PROPERTIES`, from `axis-names.ts`) and the
+  types of `channel-split.ts`; the functions of `channel-split.ts` are exported by the `axis-split` entry, which is the
+  one that holds them (§12, ruling 23).
+- **No file that the engine loads imports the split** (§12, ruling 23). `claims/split-port.ts` is the registry's one
+  door to it: the other files of `claims/` call the port, the port calls the functions that the `axis-split` entry
+  provided through `feature-loader.ts` (`provideAxisSplit`, `axisSplitModule`), and answers as a registry with
+  nothing split while they are not there. `player.ts` rewrites its keyframes through `axisSplitModule()` in the same
+  way. A static import of `claims/split*.ts` or of `channel-split.ts` from a file of the engine is a defect, which the
+  closure test of the build catches.
 - The reserved prefix `axis-` for trigger names is already in place [Doc: the step 3/8 spec, §4.2].
 
 ### 4.4 The spring of a held state on a split axis
@@ -1305,6 +1322,13 @@ A layer count that grows with the holds (F 2/5, K5) does not reopen question 1: 
 For his information, with no answer needed: every page with a Udixio component that animates will load the registry
 (§3.11); the figure comes at gate 1/2.
 
+Also for his information, since he agreed on 2026-12-02 that the split per axis is loaded on demand (§12, ruling 23):
+two things can be seen on a page whose split entry has not landed yet, and only then. Two motions that meet on the two
+axes of one property before the entry is there cover each other for the time of the load, as in step 3/8 (the lower
+one stops where it is and goes on when the entry lands, with no jump); and a motion that times its two axes apart,
+played by `animateStyle` from an inline spec before the entry is there, plays that first time on one timing. A page
+or a component that must not show either imports `@udixio/motion/axis-split` itself.
+
 ---
 
 ## 11. Decisions of this spec, in one list
@@ -1331,6 +1355,8 @@ For his information, with no answer needed: every page with a Udixio component t
   nothing is inline; the bridge is made again whenever an axis under it changes, in every engine, since two of them
   compute it once (§4.6); a legacy claim is never split; the state tween learns the axis properties; `atOnce` is per
   channel. Five facts come first, each with what it decides written in advance; the compositor read gates nothing.
+  Its code is an entry loaded on demand, asked for when an element may need it and never waited for: until it lands,
+  the covering of step 3/8 applies (§12, ruling 23).
 - **`animateStyle`** is a manual play at level 8: it takes a motion, `atEnd` (`keep`), `events` (false) and `atOnce`;
   its default timing is the model's; a kept frame is a hold; it imports the registry statically and adopts the legacy
   claims itself. A play is reversed by the registry, on its own animations, and then ends on its first keyframe (§12,
@@ -2103,3 +2129,118 @@ keeps 0.6.
       `animate.browser.spec.ts`, the two cases of S11 and four beside them (a property whose timing had ended, two
       reversals, a loop, a reverse that does nothing); `claims.browser.spec.ts` and `channel-split.browser.spec.ts`, a
       reversed event covered, and one that crosses a split and a merge.
+
+One more was asked by the orchestrator after group D, on a measure: the split family (`claims/split*.ts` and
+`channel-split.ts`) weighs about 3.9 kB gzipped in the engine entry, which every page of the new model loads, and it
+serves only while two claims are on the two axes of one `translate` or `scale`. The maintainer agreed on 2026-12-02
+that it is loaded on demand. Nothing of this ruling was run: what it says of the code is [Doc], read on `7ed53a27`.
+
+23. **The split per axis is an entry loaded on demand: asked for when an element may need it, never waited for, and
+    absent it is the covering of step 3/8** [Design] [Doc] (§4.1, §4.3). `AGENTS.md` says a weight is an alert and
+    that no behaviour is given up for bytes without the maintainer: he agreed to this one, and the two things a user
+    can then see are written for him in §10.
+    - **The entry.** `src/axis-split-entry.ts`, built as `dist/axis-split.js` and published as
+      `@udixio/motion/axis-split`, is a lazy entry like the others: `feature-loader.ts` gains `loadAxisSplit`,
+      `provideAxisSplit`, `axisSplitModule` and `whenAxisSplit`, written as `loadEngine`, `provideEngine`,
+      `engineModule` and `whenEngine` are, and the main entry exports `loadAxisSplit` and `axisSplitModule` beside
+      them. The entry evaluates `claims/split.ts` and what it imports, provides seven functions (`splitForClaim`,
+      `reconsiderSplits`, `reconcileSplits`, `refreshBridges`, `splitBaseOf`, `shownAxisBase`, `splitKeyframes`),
+      and exports the functions of `channel-split.ts` that the engine entry exported. The name is `axis-split` and not
+      `split`: `split` is already the option that cuts a text, with `split-play.ts` and two spec files of that name.
+    - **How the split stays out of the engine** (§4.3). Three leaves stay in it, and nothing else of the family:
+      - `axis-names.ts`: `AxisChannel`, `SplitProperty`, `AXIS_PROPERTIES` and `axisChannelOf`, which `claims/state.ts`
+        (`keyOf`), `claims/stacks.ts`, `claims/frames.ts` and `state-tween.ts` read whether or not anything is split.
+        `channel-split.ts` re-exports them.
+      - `claims/split-port.ts`: the one door of the registry. It has the seven functions under their names; each calls
+        the function provided, and without one answers for a registry in which nothing is split, which is true since
+        only the entry can add to `state.split`: the first four do nothing, `splitBaseOf` is `undefined`,
+        `shownAxisBase` is `readAxisBase(state.element)`, `splitKeyframes` returns its keyframes. `hold.ts`,
+        `play.ts`, `registry.ts`, `at-once.ts`, `frames.ts`, `reports.ts` and `drive.ts` import the port where they
+        imported `split.ts`, `split-bridge.ts` or `channel-split.ts`, with no other change; `player.ts` calls
+        `axisSplitModule()?.splitKeyframes` when its `split` option is not empty. It also keeps what was noted on each
+        element (below).
+      - `axis-split-request.ts`, which the core can import: `requestAxisSplit()` and the predicate `timesAxesApart`.
+        An interface the entry registers, and not a dynamic import inside `claims/`: the registry's calls stay
+        synchronous, and the direction of the imports is the one of every lazy entry (the entry imports the engine's
+        modules, the engine imports none of the entry's).
+    - **When it is asked for: when a split becomes possible, not when it is needed.** A need cannot be served by a
+      load, since ruling 19 wants the split entered in the call that starts the claim. But a split has a condition
+      that is known earlier. By §4.1 (a) the tops of the two axes are two claims; two claims that each write both
+      axes have one top; so one of them writes one axis of the property without the other. (c) follows from (a), and
+      (b) is a plan that times the two axes apart. So the port notes, per element and per property, which sets of
+      axes the motions on it write (the first axis alone, the second alone, both), and a split is possible there from
+      the moment one of them is alone and another differs. What is noted, and when:
+      - **an attachment** notes each motion it reads when it binds, and when it reads one again: its channels, and
+        whether its `timingBy` times the axes apart (`expectAxes`, exported by `claims.ts`; no registry is made for
+        it). A hover on `y` and a press on `x` attached to one element ask for the entry at the attach, long before a
+        pointer can make them meet;
+      - **the registry** notes each `hold`, `play` and `drive` before it records its claim, with the plan it is
+        given (`asksForSplit`, which reads a plan only and moves to the port). It serves what no attachment
+        announces: `animateStyle`, and so the controllers. What was noted is kept after the claim has ended: an
+        element that had an entry on `x` and now gets a hover on `y` has asked before the two meet again;
+      - **a definition** that times the axes of one property apart (`timesAxesApart`: a key of its `timingBy` names
+        `x`, `y`, `scaleX` or `scaleY`) asks when it is defined, in `define-motion.ts`, whatever element plays it:
+        case (b) is one play, and the first one must find the entry.
+        One motion on one axis asks for nothing: a slide on `y` is most of what a page plays, and it never splits.
+        `requestAxisSplit` does nothing where there is no `document` (a server render) or when the entry is there; it
+        does not test `CSS.registerProperty`, which stays the entry's own check and report.
+    - **Before the entry has landed: the covering of step 3/8, then the split in the task of the landing.** While
+      `axisSplitModule()` is undefined the registry is the one of a window without `CSS.registerProperty`: the higher
+      claim holds the property whole, the lower one is covered and its handle settles as a covered claim's does. That
+      path exists, is tested (A10) and has no jump, since a claim that covers starts from the values shown. A
+      registry call made on an element where a split is possible, while the entry is not there, registers that
+      registry once with `whenAxisSplit`. When the entry evaluates, each registry that waited is reconciled in that
+      task (`working(state, …)` with no work, whose end settles the splits): a property whose tops differ enters its
+      split as one that no starting claim causes (§4.1), the transition shown is twinned on its axes, and the covered
+      claim arrives on its own axis from the value shown there. Not at the next registry call: an element nobody
+      touches again would stay covered for ever.
+      - **What ruling 19 becomes**: its order is unchanged and holds whenever the entry is there, which is every
+        call after the landing and every call of a page that imports the entry. Before the landing there is no split
+        to enter first, and its three symptoms are those of the covering, for the time of a load, once per page: the
+        covered state stops where the covering claim's base read it [Hyp: `claims/frames.ts`, `baseAt`], its handle
+        resolves `'cancelled'`, and its tween's velocity is not carried. No value jumps, at the covering or at the
+        landing [Hyp]; the cold test below asserts both with `expectNoJump`, and a jump it finds goes back to the
+        designer.
+      - **Case (b) before the landing**: a play that times its two axes apart, started before the entry is there,
+        plays its property whole, as it does today where nothing can split [Doc: read what `playPlan` gives the
+        second group and write it in the test]. A split entered later twins what plays and does not give it its
+        second timing back. It is why a definition asks at once; what is left is an inline spec handed to
+        `animateStyle` on a cold page, on its first play only.
+      - **Refused: to hold the claim until the entry lands.** `hold` and `play` return a handle and show in their
+        call; a press that waited for the network would answer late, and never if the load fails. A motion is not
+        made to wait for a load (ruling 10; the step 3/8 spec, §6.6 (b)).
+      - **Refused: to ask for the entry with the engine, or at the first motion on one axis.** Both load it for
+        nearly every page, a little later, which is the measure this ruling answers.
+      - **For a page or a component that must not see it**: a static `import '@udixio/motion/axis-split'`, which is
+        what the tests of the split do. A controller of `@udixio/core` that plays the two axes of one property in
+        two plays that can meet in its first frames imports it, so that its users load it and nobody else does; Task
+        21b/54 lists which of the eighteen do.
+    - **If the entry does not load** (ruling 10). `LazyEntry` gains `'axis-split'`, and development reports it once
+      per page: `[@udixio/motion] The axis-split entry did not load: two motions on the two axes of translate or
+scale cover each other, and the next motion on such an element tries again.` Production says nothing. The
+      registries that waited are dropped with the failed load, so that nothing holds an element for a load that may
+      never come; the next `hold`, `play` or `drive` on an element where a split is possible asks again and waits
+      again, one load at a time (the loader's rule). The covering stays meanwhile: it is the behaviour of step 3/8,
+      not an error state.
+    - **A late landing is said too, in development**, once per page, by the entry: when a registry that waited
+      enters a split in the task of the landing, two motions have covered each other on that element, and the report
+      names the element and the static import that avoids it. A landing that splits nothing says nothing.
+    - **What does not change**: the seven methods of `ClaimRegistry` (ruling 2); every rule of §4.1 and §4.2 once
+      the entry is there; a window without `CSS.registerProperty`, which loads the entry when a split is possible
+      and gets its report from it; the ticker of ruling 18, which lives in the entry with the bridges; a legacy
+      claim; whole mode. The engine entry no longer exports `axisKeyframes`, `bridgeKeyframe`,
+      `registerAxisProperties` and `splitNeeded`; the package is not published, and `apps/doc` names them only in
+      `scripts/motion-api.groups.mjs` and the API data it generates, which follow the move.
+    - **The size check.** `scripts/package-exports.test.mjs`, as it does for the manifest: no file of the static
+      closure of `index.js`, `engine.js`, `states.js`, `drivers.js` or `animate.js` contains `registerProperty`, the
+      one call only the mechanism makes, and a file of the closure of `axis-split.js` does. `.size-limit.mjs` and
+      `size-report.mjs` gain the line `axis-split`, what the entry adds to a page that has the core and the engine;
+      the commit names the figures of `engine`, `animate` and `core-new` before and after. They are reported, and the
+      test above is the only one that fails.
+    - **Tests** (Task 21b/54). `axis-split.cold.browser.spec.ts`, in the three engines: one motion on one axis
+      requests nothing; an attachment with a hover on `y` and a press on `x` requests the entry at the attach, and
+      their first meeting splits in its call; two claims that meet before the entry lands cover each other with no
+      jump, and split in the task it lands with no jump; a play made after the landing follows ruling 19.
+      `axis-split-load-failure.cold.browser.spec.ts`: a failed load is reported once in development and not in
+      production, the claims cover each other, and the next claim loads the entry once the network is back. The files
+      that test the split import the entry, and nothing else of them is edited.

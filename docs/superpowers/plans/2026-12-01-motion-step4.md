@@ -163,7 +163,7 @@ Each is resolved here only where the code leaves one reasonable choice; the othe
 | A     | [1/54 → 2/54] ∥ 3/54 ∥ 4/54 ∥ [5/54 → 6/54] ∥ 7/54 ∥ 8/54 ∥ 9/54                             | seven lanes                                 | 1 and 2 both write `claims*`. The others own new files, core's `press`, or no source. 3, 4, 6 and 7 run a browser file: two at a time.                                   |
 | —     | **Gate 1/2**: Task 10/54                                                                     | orchestrator                                | The split is written on the facts; the motion's tests on the oracle.                                                                                                     |
 | B     | 11/54 → [12/54 ∥ 13/54] → 14/54 → 15/54 → 16/54 → the fix round of 15/54                     | one lane, two wide once                     | See M5. 15, 16 and the fix round of 15 all write `player.ts` and `motion-complete.browser.spec.ts`; the round ends before 18/54 writes `claims/`.                        |
-| C     | 17/54 (from gate 1/2, beside B) → 18/54 → 19/54 → 20/54 → 21/54 (18 after 14/54)             | serial                                      | Alone on `claims/`. 17 is a pure new module.                                                                                                                             |
+| C     | 17/54 (from gate 1/2, beside B) → 18/54 → 19/54 → 20/54 → 21/54 → 21b/54 (18 after 14/54)    | serial                                      | Alone on `claims/`. 17 is a pure new module.                                                                                                                             |
 | D     | 22/54 → 23/54 → 24/54 (after 16/54), beside C                                                | serial                                      | All three write `animate.ts` or what it calls. No file of `claims/` (ruling 2); only its fallback step would wait for 20.                                                |
 | E     | 25/54 to 42/54 in four batches, then 43/54 (after 24/54); the orchestrator's part of 43 last | two implementers at a time, any batch order | One controller and its spec are one task, on disjoint files; each runs a browser file, hence two at a time.                                                              |
 | F     | 44/54 ∥ 45/54 ∥ 46/54 ∥ 47/54 (after 13/54), beside C, D and E                               | four lanes                                  | Disjoint: what the audit names / `attach`, `connect` and React / the layout / hand-written docs. The warning step of 46 writes `claims/` and waits for 21/54 (ruling 3). |
@@ -1294,6 +1294,175 @@ A hold that starts in flight changes its axes at once, and it still enters the s
 - [ ] **Step 5 (orchestrator), after group C:** the group recipe; `channel-split`, `claims`, `coexistence`,
       `layout-held-state`, `state-tween` and the five `triggers/` browser files in the three engines; the weight of `engine`
       and `states`.
+
+### Task 21b/54: the split per axis is loaded on demand (spec §4.1, §4.3; ruling 23) — group C, after 21/54 and group D
+
+Implementer: Haiku, effort `max`. Review: Sonnet. Asked by the orchestrator on a measure (about 3.9 kB gzipped of split
+code in the engine entry, loaded by every page of the new model); the maintainer agreed on 2026-12-02. It is alone on
+`claims/` while it runs: the warning step of Task 46/54 and the fix round of Task 24/54 come before or after it, not
+beside. It moves code and adds one door; **no rule of the split changes**, and no expectation of an existing test is
+edited: the files that test the split gain one import line. A test that fails otherwise goes back to the designer.
+
+**Files:**
+
+- Create: `packages/motion/src/axis-names.ts`, `src/axis-split-request.ts`, `src/axis-split-request.spec.ts`,
+  `src/claims/split-port.ts`, `src/claims/split-port.spec.ts`, `src/axis-split-entry.ts`,
+  `src/axis-split.cold.browser.spec.ts`, `src/axis-split-load-failure.cold.browser.spec.ts`
+- Modify: `src/feature-loader.ts`, `src/load-report.ts`, `src/load-report.spec.ts`, `src/channel-split.ts` (re-exports
+  the names of `axis-names.ts`), `src/state-tween.ts`, `src/player.ts`, `src/define-motion.ts`, `src/attachment.ts`,
+  `src/claims.ts`, `src/claims/state.ts`, `src/claims/stacks.ts`, `src/claims/frames.ts`, `src/claims/reports.ts`,
+  `src/claims/at-once.ts`, `src/claims/drive.ts`, `src/claims/hold.ts`, `src/claims/play.ts`,
+  `src/claims/registry.ts`, `src/claims/split-keys.ts` (`asksForSplit` leaves it), `src/claims/split.ts` (the late
+  landing report), `src/engine-entry.ts`, `src/engine-entry.spec.ts`, `src/index.ts`, `vite.config.mts`,
+  `package.json` **[shared]** (the export `./axis-split`, in both export maps), `.size-limit.mjs`,
+  `scripts/size-report.mjs`, `scripts/package-exports.test.mjs`, `size-report.json`, `README.md` **[shared]**,
+  `apps/doc/scripts/motion-api.groups.mjs`; one import line in each browser spec that needs the split in its first
+  call (Step 5)
+
+**Interfaces:**
+
+- `axis-names.ts` (no import but types): `AxisChannel`, `SplitProperty`, `AxisProperty`, `AXIS_PROPERTIES`,
+  `axisChannelOf`, moved from `channel-split.ts` unchanged.
+- `feature-loader.ts`, written as the engine's four are:
+
+  ```ts
+  /** The functions of the split per axis, as the axis-split entry provides them once it has evaluated in this copy of the package. */
+  export type AxisSplitApi = {
+    readonly splitForClaim: typeof splitForClaim;
+    readonly reconsiderSplits: typeof reconsiderSplits;
+    readonly reconcileSplits: typeof reconcileSplits;
+    readonly refreshBridges: typeof refreshBridges;
+    readonly splitBaseOf: typeof splitBaseOf;
+    readonly shownAxisBase: typeof shownAxisBase;
+    readonly splitKeyframes: typeof splitKeyframes;
+  };
+  /** Called by the axis-split entry when it evaluates; the runs that waited for it are made now. */
+  export function provideAxisSplit(api: AxisSplitApi): void;
+  /** The functions of the split per axis, once the entry has evaluated in this copy of the package. */
+  export function axisSplitModule(): AxisSplitApi | undefined;
+  /** Calls `run` once the entry is there; returns the function that drops the call. */
+  export function whenAxisSplit(run: () => void): () => void;
+  /** Load the axis-split entry, once. A failed load rejects, and a later call tries again. */
+  export const loadAxisSplit: () => Promise<void>;
+  ```
+
+- `axis-split-request.ts` (imports `feature-loader.ts`, `load-report.ts` and `axis-names.ts`; the core may import it):
+
+  ```ts
+  /** Asks for the axis-split entry, once: nothing without a document, or when the entry is there. A failed load is reported in development and drops the registries that waited. */
+  export function requestAxisSplit(): void;
+  /** Whether a `timingBy` times an axis of `translate` or `scale` by itself: a key names `x`, `y`, `scaleX` or `scaleY`. Pure. */
+  export function timesAxesApart(timingBy: object | undefined): boolean;
+  ```
+
+- `claims/split-port.ts` (imports types of `state.ts`, `axis-base.ts`, `axis-split-request.ts`, `feature-loader.ts`;
+  **no** import of `./split*.js` or `../channel-split.js` but `import type`):
+
+  ```ts
+  /** Notes the axes of translate and scale that a motion on an element writes, and asks for the split entry when a split becomes possible there. */
+  export function expectAxes(
+    element: MotionElement,
+    channels: Iterable<Channel>,
+    apart?: boolean,
+  ): void;
+  /** Whether a split is possible on an element, by what was noted on it. */
+  export function maySplit(element: MotionElement): boolean;
+  /** Notes a claim that is about to be recorded, and has its registry reconciled when the entry lands if it is not there. */
+  export function expectClaim(
+    state: RegistryState,
+    channels: ReadonlySet<Channel>,
+    plan: TimingPlan,
+  ): void;
+  // and the seven functions of AxisSplitApi, under their names and with their signatures, plus asksForSplit (moved)
+  ```
+
+  A split is possible on a property when one set of axes noted there is one axis alone and another set differs, or
+  when `apart` was noted. `expectAxes` is exported by `claims.ts`. `LazyEntry` gains `'axis-split'`, with the sentence
+  of ruling 23, verbatim.
+
+- `axis-split-entry.ts`: `provideAxisSplit({ … })`, and `export { axisKeyframes, bridgeKeyframe,
+registerAxisProperties, splitNeeded, AXIS_PROPERTIES } from './channel-split.js'` with its four types.
+- **What does not change**: `ClaimRegistry` and its seven methods; `RegistryState`; every function of
+  `claims/split*.ts` but `asksForSplit`'s place; the tests of `channel-split.spec.ts`.
+
+- [ ] **Step 1: Write the failing tests.**
+  - `axis-split-request.spec.ts` (unit): `timesAxesApart` is true for a key `x`, `y`, `scaleX` or `scaleY`, false for
+    `translate`, `scale`, `opacity`, an empty object and `undefined`.
+  - `claims/split-port.spec.ts` (unit, no mock of the project: the entry is simply not imported):
+    `one motion on one axis makes no split possible`; `the same axis twice makes none`;
+    `one axis, then the other, makes one possible`; `one axis, then both, makes one possible`;
+    `both axes twice makes none`; `a motion that times its axes apart makes one possible alone`;
+    `translate and scale are noted apart` (`x` and `scaleY`: none);
+    `without the entry the port answers for a registry with nothing split` (the four that do nothing return, `splitBaseOf`
+    is `undefined`, `splitKeyframes` returns the keyframes it was given).
+  - `load-report.spec.ts`: the fourth entry, with its sentence.
+  - `axis-split.cold.browser.spec.ts`, written as `feature-loader.cold-drivers.browser.spec.ts` is (nothing in the file
+    imports the entry; the tests run in order; requests are counted with `loadRequests('axis-split-entry')`):
+    1. `one motion on one axis requests nothing` (an attachment with a hover on `y`, hovered and left; an
+       `animateStyle` of `{ y: 20 }`; ten frames: no request, `axisSplitModule()` undefined);
+    2. `two claims that meet before the entry lands cover each other with no jump, and split in the task it lands`
+       (`watchLoads('axis-split-entry', 'all')` first, so the meeting is before any landing; a hover of `{ y: -40 }`
+       by `claimsOf(el).hold`, and at 40 % of it a press of `{ x: 8 }`: one request was made; `translatePx` traced on
+       every frame from before the press, `expectNoJump` on both axes; `claims()` has `top` on `x` only for the
+       press, the step 3/8 reading. Then `restoreLoads` and `await loadAxisSplit()`: in the task after it resolves,
+       `claims()` has `top` true on `y` for the hover and on `x` for the press; the trace goes on with no jump until
+       `y` reaches -40 and `x` 8; both released, `el.getAnimations()` is empty). Write in the test what `y` did while
+       covered, as it is read: the ruling's "stops where it is" is a hypothesis;
+    3. `an attachment whose motions write the two axes requests the entry at the attach` (a fresh page state is not
+       available, so this case runs before case 2 loads the entry: order the file 1, 3, 2, 4; `attach` with a hover on
+       `y` and a press on `x`, the load watched and failed: one request within a few frames, before any pointer event);
+    4. `once the entry is there, a claim that starts is counted before it shows` (the first added case of the fix round
+       of Task 20/54, run here on the entry loaded on demand: `bridgesOf(el)` is 1 and `x` is 20 in the task of the
+       play, the hover resolves `'finished'`);
+    5. `a motion defined with its axes timed apart requests the entry at its definition` (in a file of its own if the
+       order above cannot hold it: say so).
+  - `axis-split-load-failure.cold.browser.spec.ts`, written as `bind-load-failure.cold.browser.spec.ts` is:
+    `production says nothing` (`__MOTION_CHECKS__` off as that file turns it off; first, since the report is once per
+    page); `a split entry that does not load is reported once, and the claims cover each other` (two elements, each with
+    the two holds: one `console.warn` with the sentence and the error; on each, `top` on one axis only);
+    `the next claim on such an element asks again, and splits once the network is back` (`restoreLoads`; one more
+    `hold` on the first element; until `axisSplitModule()` is defined; that element is split in the task of the
+    landing; the second element, which nothing touched, is still covered, and splits at its next call).
+  - `scripts/package-exports.test.mjs`:
+    `the split per axis is in the axis-split entry and in no entry a page loads before it` (no file of
+    `closureOf(dist, entry)` for `index.js`, `engine.js`, `states.js`, `drivers.js`, `animate.js` matches
+    `/registerProperty/`; one of `closureOf(dist, 'axis-split.js')` does);
+    `axis-split has published and development entry points`, as the manifest's test reads its own.
+  - `engine-entry.spec.ts`: the list of exports loses the four functions; `AXIS_PROPERTIES` stays.
+- [ ] **Step 2: Run** the three unit files, then the two cold files in Chromium, one at a time: FAIL (no module). The
+      closure test needs a build: the orchestrator runs it in Step 7; write it now.
+- [ ] **Step 3: Implement the move with nothing lazy yet**: `axis-names.ts`; `split-port.ts` with its seven functions
+      calling `axisSplitModule()`; the seven files of `claims/` and `player.ts` on the port; `axis-split-entry.ts`;
+      `engine-entry.ts` **imports the entry statically for this one commit**. Run `src/channel-split.browser.spec.ts`
+      and `src/claims.browser.spec.ts` in Chromium: PASS, unedited. **Commit**
+      `refactor(motion): the registry reaches the split per axis through a port`.
+- [ ] **Step 4: Implement the load**: the four functions of `feature-loader.ts`; `axis-split-request.ts`; the notes
+      (`expectAxes` where `attachment.ts` reads the motion of a trigger, and reads it again; `expectClaim` in `holdOn`,
+      `playOn` and `driveOn`, before `splitForClaim`; `requestAxisSplit` in `define-motion.ts` when
+      `timesAxesApart`); the failure report; the late landing report in `claims/split.ts`, under `__MOTION_CHECKS__`,
+      once per page, with the element's label (`elementLabel`) and the import to write; the static import leaves
+      `engine-entry.ts`, and its four exports move to the entry; `vite.config.mts`, `package.json`,
+      `.size-limit.mjs` (`LAZY_ENTRIES`, and the line `axis-split` as `states` is written), `size-report.mjs`,
+      `index.ts`, `motion-api.groups.mjs`.
+- [ ] **Step 5: The tests of the split import the entry.** Add `import './axis-split-entry.js';` (with the comment
+      "the split per axis is warm in this file") to `channel-split.browser.spec.ts`, `claims.browser.spec.ts`,
+      `coexistence.browser.spec.ts`, `layout-held-state.browser.spec.ts`, `state-tween.browser.spec.ts`,
+      `animate.browser.spec.ts`, `compositor.browser.spec.ts` and `triggers/states-interruption.browser.spec.ts`, and
+      to any other browser file of `packages/motion` that fails in Chromium for want of it: list each in the report.
+      No other line of them changes. Then, in `packages/core`, grep the eighteen controllers for two `animateStyle`
+      plays on one element that write the two axes of `translate` or of `scale`, or one whose `timingBy` times them
+      apart: **report the list and change none**; the designer rules which import the entry (ruling 23).
+- [ ] **Step 6: Run** the unit files; the two cold files; then `channel-split`, `claims`, `coexistence`,
+      `layout-held-state`, `state-tween`, `animate`, `attach.cold`, `feature-loader.cold` and `animate.cold` browser
+      files in Chromium, one at a time: PASS; `tsc`; R3. Write the three README sentences: the entry, when it is
+      loaded, and the static import that has it from the first frame. **Commit**
+      `perf(motion): the split per axis is loaded on demand`, whose message gives what a page shows before the entry
+      lands.
+- [ ] **Step 7 (orchestrator):** the build; `node --test scripts/*.test.mjs`; the two cold files and the files of Step 5
+      in the three engines, one at a time; `node scripts/size-report.mjs`, with `engine`, `animate`, `core-new` and
+      `axis-split` before and after in the ledger and in the commit of `size-report.json`; `node scripts/page-weight.mjs`
+      for the two reference pages; the doc site's API data generated again. The controllers' list of Step 5 goes to
+      the designer, and what a page shows before the entry lands (spec §10) to the maintainer.
 
 ---
 
@@ -2476,6 +2645,21 @@ One more was asked by the implementer of Task 24/54 (spec §12, ruling 22).
     because it is a command of the one `MotionHandle` that the docs teach, and the no-op is every play's. **It awaits
     the maintainer** (spec §10, question 5). Task 24/54's sentence on offsets that go down is corrected with it: they
     do not throw (the fix round of Task 24/54).
+
+One more was asked by the orchestrator after group D, on a measure (spec §12, ruling 23).
+
+21. **Whether the split per axis, about 3.9 kB gzipped in the engine entry, can be loaded on demand without breaking
+    ruling 19** [Design] [Doc]. **Yes: it is an entry of its own, `@udixio/motion/axis-split`, asked for when a split
+    becomes possible on an element and never waited for.** Possible is known before the need: one motion noted on the
+    element writes one axis of a property alone and another writes the other (an attachment notes its motions when
+    it binds, the registry each claim), or a motion times its axes apart (a definition asks at once). The registry
+    reaches the split through one port, which answers for a registry with nothing split while the entry is not
+    there: that is the covering of step 3/8, already the behaviour of a window without `CSS.registerProperty`, and
+    the registries that waited are split in the task the entry lands. Ruling 19's order holds whenever the entry is
+    there. A failed load is reported once in development (ruling 10) and tried again at the next claim. **Refused**:
+    holding a claim until the load ends (a press would answer late, or never), and loading the entry with the engine
+    or at the first motion on one axis (nearly every page would load it). The maintainer agreed to the principle on
+    2026-12-02; what a page can show before the entry lands is written for him in spec §10 (Task 21b/54).
 
 For the maintainer: **one new, ruling 22** (spec §10, question 5): whether `reverse()` is restored on a play of the
 registry. `AGENTS.md` asks him before an animation is restored; the fix round of Task 24/54 waits for his answer and
