@@ -26,6 +26,8 @@ export function createCircularProgressController({
   // The policy controller cancels the loops before it calls `staticFrame` and `restore`: a cancel leaves nothing of a loop, but
   // a reduced loop (`--udx-motion: none`, a scale of 0) has ended at once and keeps its end frame. The properties the loops
   // animate are given back to the stylesheet at once, before the static frame is written and the inline values restored.
+  // A null clears the kept frames on those properties for any owner: the elements are private to the indicator, so no other
+  // animation holds them.
   const giveBackLoops = () => {
     animateStyle(svg, { transform: null }, { atOnce: true });
     animateStyle(
