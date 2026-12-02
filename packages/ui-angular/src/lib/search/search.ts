@@ -156,7 +156,6 @@ let nextSearchId = 0;
           #results
           [id]="resultsId()"
           [class]="styles()['results']"
-          [hidden]="!hasResults()"
           [attr.role]="hasResults() ? resultsRole() : null"
           [attr.aria-label]="hasResults() ? resultsLabel() : null"
           [attr.aria-hidden]="isExpanded() && hasResults() ? null : 'true'"
@@ -363,21 +362,24 @@ export class Search implements OnInit {
       }
     });
 
+    // The transition controller owns the results' `hidden` state, as in the React adapter: it is connected once, to the
+    // element, and opens only when there are results to show. The template binds no `hidden`, so no later render can
+    // undo the state the controller has applied.
     afterRenderEffect((onCleanup) => {
       const results = this.results().nativeElement;
-      if (!this.hasResults()) return;
 
-      const currentExpanded = untracked(() => this.isExpanded());
+      const currentOpen = untracked(
+        () => this.isExpanded() && this.hasResults(),
+      );
       const animateOnConnect =
-        currentExpanded && !this.initialProjectedContentPresent;
+        currentOpen && !this.initialProjectedContentPresent;
       const controller = createSearchResultsTransitionController({
         element: results,
-        open: animateOnConnect ? false : currentExpanded,
+        open: animateOnConnect ? false : currentOpen,
       });
       this.resultsTransitionControllerInstance = controller;
       onCleanup(() => {
         controller.destroy();
-        if (!this.hasResults()) results.hidden = true;
         if (this.resultsTransitionControllerInstance === controller) {
           this.resultsTransitionControllerInstance = null;
         }
@@ -386,8 +388,9 @@ export class Search implements OnInit {
     });
 
     afterRenderEffect(() => {
-      if (!this.hasResults()) return;
-      this.resultsTransitionControllerInstance?.setOpen(this.isExpanded());
+      this.resultsTransitionControllerInstance?.setOpen(
+        this.isExpanded() && this.hasResults(),
+      );
     });
 
     afterRenderEffect((onCleanup) => {

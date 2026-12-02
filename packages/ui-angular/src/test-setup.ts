@@ -14,6 +14,11 @@ if (typeof (globalThis as { CSS?: unknown }).CSS === 'undefined') {
   (globalThis as { CSS?: unknown }).CSS = {};
 }
 
+// `@udixio/motion` reads its development-checks flag as a free identifier, which a bundler replaces at build time; the
+// Jest run loads the package unbundled, so the flag is defined here with the same test the default build uses.
+(globalThis as { __MOTION_CHECKS__?: boolean }).__MOTION_CHECKS__ ??=
+  typeof process === 'object' && process.env['NODE_ENV'] !== 'production';
+
 // jsdom has no ResizeObserver, which the anchor positioner's fallback
 // controller instantiates as soon as it mounts. Any component composing a
 // Tooltip now drags that in -- a compact Fab does, so a suite that merely

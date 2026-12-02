@@ -100,6 +100,18 @@ class SearchAvatarHost {}
   imports: [Search],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <udx-search label="Search">
+      <div role="option" aria-selected="false" tabindex="-1">Alpha</div>
+    </udx-search>
+  `,
+})
+class ClosedResultsSearchHost {}
+
+@Component({
+  standalone: true,
+  imports: [Search],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
     <udx-search label="Search" [defaultExpanded]="true">
       @if (showResults()) {
         <div role="option" aria-selected="false" tabindex="-1">Alpha</div>
@@ -150,6 +162,23 @@ describe('Search (Angular)', () => {
 
     expect(input.value).toBe('material');
     expect(changes).toEqual(['material']);
+  });
+
+  it('hides projected results before any interaction, as the React adapter does', async () => {
+    const host = TestBed.createComponent(ClosedResultsSearchHost);
+    host.detectChanges();
+    await host.whenStable();
+    host.detectChanges();
+    const results = host.nativeElement.querySelector(
+      '[id$="-results"]',
+    ) as HTMLDivElement;
+
+    expect(results.hidden).toBe(true);
+    expect(results.getAttribute('aria-hidden')).toBe('true');
+    expect(results.hasAttribute('inert')).toBe(true);
+    expect(results.style.height).toBe('0px');
+    expect(results.style.opacity).toBe('0');
+    host.destroy();
   });
 
   it('keeps an empty results surface hidden when the input receives focus', () => {
