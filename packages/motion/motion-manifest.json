@@ -1400,6 +1400,7 @@
         "easingOf",
         "flipFrames",
         "flushLayoutAround",
+        "hasLayout",
         "isFlying",
         "isStretched",
         "layoutScopeOf",
