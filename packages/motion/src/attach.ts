@@ -2,7 +2,7 @@
 // What an attachment binds lives in the engine entry (`attachment.ts`), so that the core stays without it. An attachment made
 // before the engine lands binds when it lands, with no entry (spec §3.7).
 import type { ClaimRegistry } from './claims.js';
-import { deferredHandle } from './compose.js';
+import { cancelledHandle, deferredHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import type {
   MotionKind,
@@ -431,16 +431,6 @@ export function getBinding(
     if (binding !== undefined) return binding;
   }
   return undefined;
-}
-
-/**
- * A handle that is cancelled before it plays: it has nothing to play, and its `finished` says so at once.
- * @returns The handle.
- */
-export function cancelledHandle(): MotionHandle {
-  const waiting = deferredHandle();
-  waiting.handle.cancel();
-  return waiting.handle;
 }
 
 /**
