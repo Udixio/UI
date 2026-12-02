@@ -25,6 +25,7 @@ import {
   loadEngine,
   loadStates,
   statesModule,
+  whenEngine,
   type EngineApi,
 } from './feature-loader.js';
 import { holdAbsent, type InertHold } from './presence-state.js';
@@ -247,6 +248,9 @@ const pending: Array<{ readonly made: Made; readonly owner: Attachment }> = [];
 
 /** The load of the engine, started by the first attachment made before it landed. */
 let engineLoad: Promise<void> | undefined;
+
+/** Whether the attachments made before the engine landed wait for it: they bind as it evaluates, whichever load brings it in. */
+let pendingWaits = false;
 
 /**
  * Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the
@@ -679,9 +683,20 @@ function awaitEntry(
   });
 }
 
-/** Starts the load of the engine, once: a failed load is reported in development, and the next attachment tries again after a short wait. */
+/**
+ * Starts the load of the engine, once: a failed load is reported in development, and the next attachment tries again after a short wait.
+ * The attachments made before it bind as the engine entry evaluates, whichever load brings it in, and not when this load settles: a
+ * page that sees `engineModule()` defined sees them bound (spec §3.7).
+ */
 function awaitEngine(): void {
-  engineLoad ??= loadEngine().then(bindPending, (error: unknown) => {
+  if (!pendingWaits) {
+    pendingWaits = true;
+    whenEngine(() => {
+      pendingWaits = false;
+      bindPending();
+    });
+  }
+  engineLoad ??= loadEngine().then(undefined, (error: unknown) => {
     engineLoad = undefined;
     if (isMotionDevelopment())
       console.warn(
