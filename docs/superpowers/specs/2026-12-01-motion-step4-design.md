@@ -946,8 +946,11 @@ export interface AnimateStyleOptions {
   moves to `timing-plan.ts`, so that `animate.ts` does not import the attachment for it (§12, ruling 2). It is what a component uses to set a state with no motion (§6); it is the word the
   registry already has for a channel that changes with no transition [Doc: `ClaimRegistry.hold`].
 - **A handle.** `cancel()` before the end stops the play and leaves nothing of it: what is under shows, a kept frame
-  included. After the end it does nothing. `reverse()` ends on the first keyframe, which `keep` then keeps; a single
-  keyframe reversed to its start keeps nothing [Doc: `follow`].
+  included. After the end it does nothing. `reverse()` plays the play backwards from where it is, on its own
+  animations and on one clock for all its properties (§12, ruling 22; it awaits the maintainer's answer to question 5
+  of §10): the play then ends on its first keyframe as written, which `keep` keeps; a single keyframe reversed to its
+  start keeps nothing, and what is under it shows. Called again, it plays forward again. In the task of the call it
+  ends at once, and on a play that has ended, or that was set at once, it does nothing.
 - **`events: true`** dispatches `motion-start` and `motion-end` with the trigger `manual`, under reduced motion too.
 
 ### 5.2 What a kept frame is
@@ -1141,7 +1144,7 @@ proved by the oracle of §3.9, never by a twin.
 | S8    | A call on `{ translate, width }`, then one on `{ width }`                                                                                                                                                                                                                                                                | The first keeps moving `translate`; its handle settles `'finished'` when `translate` ends.                                                                                                                                                                                                                                                                                                                                             | same                                                                                                                                   | 3           |
 | S9    | The reduced policy, `--udx-motion: none` and a scale of 0, for `end`, `start`, `none` and a keyframe                                                                                                                                                                                                                     | The form is shown at once and kept or released as `atEnd` says; an infinite play shows `start`.                                                                                                                                                                                                                                                                                                                                        | same                                                                                                                                   | 3           |
 | S10   | A legacy loop on `scale`, then `animateStyle` on `scale`, in a page where the engine entry never loads                                                                                                                                                                                                                   | `claims()` lists the legacy claim and the event above it.                                                                                                                                                                                                                                                                                                                                                                              | `coexistence.cold.browser.spec.ts`                                                                                                     | 3           |
-| S11   | `iterations: Infinity` cancelled                                                                                                                                                                                                                                                                                         | Nothing is left on the element.                                                                                                                                                                                                                                                                                                                                                                                                        | `animate.browser.spec.ts`                                                                                                              | 3           |
+| S11   | `iterations: Infinity` cancelled; a list and a single keyframe reversed (§12, ruling 22)                                                                                                                                                                                                                                 | Nothing is left on the element. The list ends on its first keyframe, which is kept; the single keyframe keeps nothing.                                                                                                                                                                                                                                                                                                                 | `animate.browser.spec.ts`                                                                                                              | 3           |
 | S12   | The built `animate` and `engine` entries                                                                                                                                                                                                                                                                                 | Both reach the same registry chunk (§5.3).                                                                                                                                                                                                                                                                                                                                                                                             | `scripts/package-exports.test.mjs`                                                                                                     | node        |
 | S13   | `carry: false`, the default of a list, over a kept frame and over a play that runs; `carry: true` with a list; a single keyframe with `carry: false`                                                                                                                                                                     | The first starts on its first keyframe as written, the second on the values shown; a channel the first keyframe leaves out starts from the value shown; the single keyframe starts from the kept frame that a covered play leaves under it, 0.4 (spec §5.1).                                                                                                                                                                           | `animate.browser.spec.ts`                                                                                                              | 3           |
 | C1    | Each of the eighteen controllers                                                                                                                                                                                                                                                                                         | Its browser spec passes, migrated by §6.3, with the sentence on the `style` attribute.                                                                                                                                                                                                                                                                                                                                                 | `packages/core/src/lib/dom/*.browser.spec.ts`                                                                                          | 3           |
@@ -1290,6 +1293,15 @@ A layer count that grows with the holds (F 2/5, K5) does not reopen question 1: 
 4. **Prettier's width** (the step 3/8 report, §10, point 9): `.prettierrc` sets no `printWidth`, and the motion files
    are written at 120 columns. **Recommended**: `printWidth: 120`, in a `chore` commit of its own, before group B.
 
+5. **`reverse()` on a play of the registry** (§5.1; §12, ruling 22), asked on 2026-12-02 and not answered yet.
+   `AGENTS.md` asks that he be consulted before an animation is restored. `animateStyle` reversed its play before this
+   step; on the registry the command does nothing, for every play of the model. The ruling restores it with no new
+   animation: each WAAPI animation of the play takes the opposite playback rate, on one clock, and the play ends on
+   its first keyframe. Nobody calls it today in core, the adapters or the docs, which teach it as a command of every
+   handle. **Recommended: yes**, as ruled. If no: the command does nothing on a play of the model, and §5.1, case S11
+   and the docs say so. **This one has no default**: the fix round of Task 24/54 waits for his answer, and nothing
+   else waits for the fix round.
+
 For his information, with no answer needed: every page with a Udixio component that animates will load the registry
 (§3.11); the figure comes at gate 1/2.
 
@@ -1321,7 +1333,8 @@ For his information, with no answer needed: every page with a Udixio component t
   channel. Five facts come first, each with what it decides written in advance; the compositor read gates nothing.
 - **`animateStyle`** is a manual play at level 8: it takes a motion, `atEnd` (`keep`), `events` (false) and `atOnce`;
   its default timing is the model's; a kept frame is a hold; it imports the registry statically and adopts the legacy
-  claims itself.
+  claims itself. A play is reversed by the registry, on its own animations, and then ends on its first keyframe (§12,
+  ruling 22, which awaits the maintainer).
 - **The callers** follow six rules: a controller sets, clears and gives back what it animates through `animateStyle`,
   never through `element.style`. Their tests read the computed style.
 - **`press`** is exported by the main entry of `@udixio/motion` only.
@@ -1979,3 +1992,114 @@ first: animate another property, or bind the motion on another element.` The man
       replaces; ruling 20.
     - **Tests** (Task 23/54): `claims.browser.spec.ts`, the report in the two orders, the three things that are not a
       second source, and a play told where it starts; `animate.browser.spec.ts`, case S13 (§7.2).
+
+One more was asked by the implementer of Task 24/54 (`c2d885ba`), who found that the two reverse cases of S11 cannot
+pass: the handle of a claim does nothing on `reverse()` [Doc: `claims/start.ts`, `handleOf`], so a reversed
+`[{ opacity: 0.2 }, { opacity: 0.8 }]` ends on 0.8 and keeps it, and a single keyframe `{ opacity: 0.6 }` reversed
+keeps 0.6.
+
+22. **A play is reversed on its own animations, by the registry, and ends on the keyframe it then heads for; it awaits
+    the maintainer's answer to question 5 of §10** [Design] [Doc] [Test] (§5.1). Option A of the question, with one
+    clock for the whole claim; option B is refused. The facts marked [Test] were read by the designer in Chromium,
+    Firefox and WebKit, with the same reading in the three, on bare WAAPI animations shaped as the player makes them
+    (two probes of the session's scratchpad, not committed); no code of the package was run, so what is said of the
+    registry is [Doc], read and not run.
+    - **Whether `reverse()` should exist here at all** [Doc]. Nobody calls it today: no file of `packages/core`, of
+      the three adapters or of `apps/doc` calls `reverse()` on a handle of `animateStyle`; the eighteen controllers go
+      back by playing the other way. Three facts keep it. It is a member of `MotionHandle`, the one handle of the
+      package, which the docs teach (`motion-glossary.ts`, "How it works", the TSDoc of `useMotionSequence`) and which
+      the model keeps and builds on ("`play`, `pause`, `reverse`, `seek`, `cancel` … stay"; "on a reversed handle,
+      `finish()` goes to the start"). `animateStyle` had it until `a2545eaa` (`Animation.reverse()`, and the end read
+      from the playback rate), and §5.1 promises it. And the no-op is not `animateStyle`'s: it is `handleOf`'s, so it
+      is true of every play of the registry, and each entry point that moves to the registry (a manual play of an
+      attachment today, the old bindings at the end of step 5/8) would lose a documented command without a word. The
+      no-op was ruled for a state and for nothing else: "`reverse` does nothing: a state goes back by `release()`"
+      [Doc: the step 3/8 spec, §3.4, the commands of a `HeldClaim`'s handle]. `handleOf` serves both kinds of claim
+      and gave it to a play with no decision.
+    - **The rule.** `reverse()` on the handle of a play (an event of the registry: `ClaimRegistry.play`, and so
+      `animateStyle`) plays it backwards from where it is. The whole claim turns: every transition it still shows, on
+      every property, on one clock, so that a time means the same frame before and after (`seek(400)` shows what it
+      showed). The play ends when its time is back to 0, `finished` settles `'finished'` and `motion-end` is
+      dispatched once, and the play ends as its `atEnd` says on its **start frame**: the first keyframe as written for
+      a list, and a frame that writes nothing for a single keyframe. So `keep` keeps the first keyframe, or nothing,
+      and then what is under the play shows; a `null` of the first keyframe clears what was kept; `release` releases.
+      It is the end frame of a play that alternates back (ruling 13, (3)), given by the same function, and every
+      reader of the end frame follows with no change: the kept frame, the frame a covered event leaves (a play covered
+      while it goes backwards keeps its first keyframe on that property: where it was heading), and the "ends away
+      from rest" report, which is then right in both directions. Called again, `reverse()` plays forward again, to the
+      end frame of ruling 13. It does nothing on a play that has ended, on one set at once or reduced (its handle is
+      settled), and on the handle of a state, which is unchanged: `reverse does nothing to the running transition` of
+      `claims.browser.spec.ts` holds as written.
+    - **From where it is, and not WAAPI's rewind** [Test]. `Animation.reverse()` and `Animation.play()` rewind: called
+      on a play at time 0 they jump to its end and play the whole of it backwards, and on an infinite play they throw
+      an `InvalidStateError`; `play()` also sends a paused animation that goes backwards from beyond its end back to
+      that end. The contract says "from where it is" [Doc: `contract.ts`], so the registry sets the playback rate and
+      the time and never calls `Animation.reverse()`. A play reversed in the task that made it ends at once on its
+      start frame. An infinite play reversed comes back to its first keyframe and ends: it is the one way a loop ends
+      otherwise than by `cancel`. A reversed animation that was paused is resumed by its start time, which keeps its
+      time.
+    - **The mechanism: one clock for the claim, on the animations that exist** [Test] [Doc: `player.ts`, `handleOf`,
+      `playPlan`; `claims/animations.ts`, `runningOf`; `claims/split-twin.ts`, `twinVisible`]. The time of the claim
+      is the largest current time of its animations: they are created in one task and share a start, and the ones
+      behind are only those that stopped at their own end. Each animation of each transition the claim shows takes the
+      opposite playback rate and that time. Nothing is created and nothing is cancelled, so the easing of each pass is
+      mirrored by the browser, a sampled spring included.
+      - **A group that had ended** (two timings, `timingBy`, or the default spring of each kind of property: the
+        common case) is finished and fills. Given the claim's time, which is beyond its own end, it runs again, still
+        showing its last keyframe, and enters its keyframes when the clock comes back into them [Test].
+        `Animation.reverse()` on the running transitions only, which is option A to the letter, would leave it on its
+        last keyframe until the claim ends, then cut to the first. Its end was counted (`startDone`), so it is counted
+        again as a transition of the claim that runs, by the path that adopts the twin of a split: a play made from
+        the same animations (`playedAnimations`), `swapStarts`, `transitionVisible`.
+      - **A pair** (ruling 14: the first pass apart) turns as one animation. Its first pass leaves its end when the
+        time comes back into it; at the seam exactly one of the two is in effect, and the pair ends on the first
+        keyframe of the first pass [Test: 0.4 on both sides of the seam, then 0.45 and 0.5, for a first pass from 0.5
+        to 0.4]. The handle of a group reads its direction from its animations at each command: an animation is over
+        at the end it heads for, `seek` clamps a forward animation to its own end and leaves a backward one beyond it,
+        and `play` resumes a backward one by its start time. The sentence "`reverse` is not supported on a pair"
+        leaves `player.ts`.
+      - **Where the direction is kept**: on the claim (one flag of its record, read by `lastFrameOf`) and on the
+        animations (their playback rate), never in the closure of a handle, because a split and a merge make the
+        handles again.
+    - **Splits (rulings 17 to 19): nothing to add** [Doc: `claims/split-twin.ts`, `copyClock`;
+      `claims/split-merge.ts`, `mergeable`]. A twin and a merged animation copy the playback rate, the start time and
+      the pause of their original, so a transition that goes backwards goes on backwards across a split and a merge, a
+      pair as its two animations. The two axes of one claim always share one direction, since the claim turns whole,
+      so `mergeable` has nothing more to compare. A split that a starting claim causes is still entered first (ruling
+      19), with the reversed transition carried by `carryOver`. A state tween is not concerned: an event is never
+      played by one.
+    - **Known, and not changed** [Design]. (i) The delay is passed again at the end: `finished` and `motion-end`
+      settle one delay after the first keyframe is reached. The element shows that keyframe during the wait and after
+      it, so nothing is seen. It is not the case of ruling 13, (1): an exit is another play with its own cause; a
+      reverse is a command on this one, and its clock is not edited. (ii) A play that started from the values shown
+      (`carry: true`, the default of a single keyframe) comes back to those values, then ends on its start frame. For
+      a single keyframe they are the same unless the play had interrupted something that moved. For a list with
+      `carry: true` the first keyframe as written is kept, with a cut when the two differ, as before this step [Doc:
+      `a2545eaa^`, `animate.ts`, "A reversed motion ends on its first frame"]. The values read at the start are the
+      first pass's only (ruling 14): a reverse does not make them an end, and a caller that wants the element back
+      where it was plays that. (iii) `MotionHandle.end` stays the end of the forward play, and `seekToEnd` is not
+      asked of a reversed play; the model's `finish()`, which goes to the start of a reversed handle, is where that is
+      written, with `speed` and `progress`.
+    - **Refused: (B) a wrapper in `animate.ts`** that cancels the play and plays `backwardsOf(frames)` from the values
+      shown over the time elapsed. It is `follow` again, which §5.3 removes, and a second mechanism beside the
+      registry's. The first claim settles `'cancelled'` and dispatches its `motion-end`, so the wrapper must forge one
+      handle and one pair of events over two claims; `pause`, `seek` and `currentTime` no longer speak of one clock,
+      and a second `reverse()` stacks a third claim. The return is a new curve and not the same one mirrored:
+      `backwardsOf` moves the easing of a keyframe, but a spring played over the time elapsed from a value in the
+      middle is another motion. It repairs `animateStyle` and leaves every other play of the registry with a command
+      that does nothing. **Refused: a flag kept by the handle.** The split makes handles again. **Refused: making
+      `reverse()` do nothing by rule** as the designer's choice: it is the maintainer's alternative below, since it
+      withdraws a documented command.
+    - **For the maintainer** [Doc: `AGENTS.md`, "Before adding, restoring or replacing an animation, ask the
+      maintainer about the engine and the mechanism"]. The engine is WAAPI and the mechanism is the playback rate and
+      the time of animations that exist: no animation is added, and nothing here is a layout or a tween. It is still a
+      behaviour restored, and it reaches every play of the registry, so it is asked (§10, question 5). The fix round
+      of Task 24/54 does not start before his answer. Nothing else waits for it: no caller uses the command, and group
+      E goes on. If he says no: `reverse()` does nothing on a play of the registry, §5.1 and case S11 lose their
+      sentence on it, the two cases leave Task 24/54, and the TSDoc of `MotionHandle.reverse` and the glossary say
+      that a play of the model is not reversed.
+    - **Tests** (the fix round of Task 24/54), in the three engines: `player.browser.spec.ts`, a group that had ended
+      and a pair sent back on a time, a paused reversed group resumed, a reverse at time 0 and on an infinite play;
+      `animate.browser.spec.ts`, the two cases of S11 and four beside them (a property whose timing had ended, two
+      reversals, a loop, a reverse that does nothing); `claims.browser.spec.ts` and `channel-split.browser.spec.ts`, a
+      reversed event covered, and one that crosses a split and a merge.
