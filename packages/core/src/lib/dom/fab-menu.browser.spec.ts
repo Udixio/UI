@@ -1,7 +1,13 @@
 import { resolveWaapiTiming } from '@udixio/motion';
+import { animateStyle } from '@udixio/motion/animate';
 import { userEvent } from '@vitest/browser/context';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFabMenuController, type FabMenuController } from './fab-menu.js';
+import {
+  keptFramesOf,
+  motionsOf,
+  writersOf,
+} from './testing/animated-style.js';
 
 /**
  * The closed trigger is 160 x 56 with a 16 px radius, the open trigger 56 x 56 with a 28 px radius. The trigger's CSS
@@ -63,13 +69,11 @@ const animationOf = (
   element: Element,
   property: 'clipPath' | 'opacity' | 'width',
 ) =>
-  element
-    .getAnimations()
-    .find(
-      (animation) =>
-        (animation.effect as KeyframeEffect).getKeyframes()[0]?.[property] !==
-        undefined,
-    )!;
+  motionsOf(element).find(
+    (animation) =>
+      (animation.effect as KeyframeEffect).getKeyframes()[0]?.[property] !==
+      undefined,
+  )!;
 
 /** The first keyframe of an element's animation of the given property. */
 const firstFrame = (
@@ -80,7 +84,7 @@ const firstFrame = (
 
 /** Freezes every animation of an element at a fraction of its own duration, after its delay. */
 function freezeAt(element: Element, fraction: number) {
-  for (const animation of element.getAnimations()) {
+  for (const animation of motionsOf(element)) {
     const timing = animation.effect!.getComputedTiming();
     animation.pause();
     animation.currentTime =
@@ -88,14 +92,32 @@ function freezeAt(element: Element, fraction: number) {
   }
 }
 
-/** Resolves once every running animation of the elements has finished, then lets the controller write its end state. */
+/** Resolves once every running motion of the elements has finished, then lets the controller write its end state. */
 async function settle(...elements: Element[]) {
   await Promise.allSettled(
     elements.flatMap((element) =>
-      element.getAnimations().map((animation) => animation.finished),
+      motionsOf(element).map((animation) => animation.finished),
     ),
   );
   await new Promise((resolve) => setTimeout(resolve));
+}
+
+/**
+ * The computed clip-path and opacity of each action, read with the panel shown: WebKit applies no animation to an element that is not
+ * rendered, so a hidden panel would show the stylesheet's values. The panel is left hidden or shown as it was.
+ * @param panel - The panel of the menu.
+ * @param actions - The actions of the panel, in order.
+ * @returns The clip-path and the opacity of each action.
+ */
+function shownActionStyles(panel: HTMLElement, actions: HTMLElement[]) {
+  const wasHidden = panel.hidden;
+  panel.hidden = false;
+  const styles = actions.map((action) => ({
+    clipPath: getComputedStyle(action).clipPath,
+    opacity: getComputedStyle(action).opacity,
+  }));
+  panel.hidden = wasHidden;
+  return styles;
 }
 
 describe('createFabMenuController in the browser', () => {
@@ -123,11 +145,19 @@ describe('createFabMenuController in the browser', () => {
     await setOpen(menu, true);
     await settle(trigger, ...actions);
 
+    // The size is given back to the stylesheet: no motion writes it and no inline value holds it.
+    expect(writersOf(trigger, 'width')).toHaveLength(0);
+    expect(writersOf(trigger, 'height')).toHaveLength(0);
     expect(trigger.style.width).toBe('');
     expect(trigger.style.height).toBe('');
+    expect(trigger.getAttribute('style')).toBeNull();
+    expect(getComputedStyle(trigger).width).toBe('56px');
+    expect(getComputedStyle(trigger).height).toBe('56px');
     expect(trigger.getBoundingClientRect().width).toBeCloseTo(56, 0);
     expect(trigger.getBoundingClientRect().height).toBeCloseTo(56, 0);
-    expect(trigger.style.borderRadius).toBe('28px');
+    // The radius is held at the open value by a kept frame.
+    expect(writersOf(trigger, 'borderRadius').length).toBeGreaterThan(0);
+    expect(getComputedStyle(trigger).borderRadius).toBe('28px');
     expect(getComputedStyle(trigger).borderTopLeftRadius).toBe('28px');
   });
 
@@ -173,10 +203,16 @@ describe('createFabMenuController in the browser', () => {
     await setOpen(menu, false);
     await settle(trigger, ...actions);
 
+    expect(writersOf(trigger, 'width')).toHaveLength(0);
+    expect(writersOf(trigger, 'height')).toHaveLength(0);
     expect(trigger.style.width).toBe('');
     expect(trigger.style.height).toBe('');
+    expect(trigger.getAttribute('style')).toBeNull();
+    expect(getComputedStyle(trigger).width).toBe('160px');
+    expect(getComputedStyle(trigger).height).toBe('56px');
     expect(trigger.getBoundingClientRect().width).toBeCloseTo(160, 0);
-    expect(trigger.style.borderRadius).toBe('16px');
+    expect(writersOf(trigger, 'borderRadius').length).toBeGreaterThan(0);
+    expect(getComputedStyle(trigger).borderRadius).toBe('16px');
     expect(panel.hidden).toBe(true);
     expect(panel.style.opacity).toBe('0');
   });
@@ -280,8 +316,12 @@ describe('createFabMenuController in the browser', () => {
     await settle(trigger, ...actions);
 
     for (const action of actions) {
+      // The clip is given back, and the opacity is held at 1 by a kept frame; the overflow stays inline.
+      expect(writersOf(action, 'clipPath')).toHaveLength(0);
+      expect(writersOf(action, 'opacity')).toHaveLength(1);
       expect(action.style.clipPath).toBe('');
       expect(action.style.overflow).toBe('visible');
+      expect(action.getAttribute('style')).toBe('overflow: visible;');
       expect(getComputedStyle(action).clipPath).toBe('none');
       expect(getComputedStyle(action).opacity).toBe('1');
     }
@@ -307,10 +347,17 @@ describe('createFabMenuController in the browser', () => {
     expect(panel.style.opacity).toBe('0');
     expect(panel.inert).toBe(true);
     expect(panel.getAttribute('aria-hidden')).toBe('true');
-    for (const action of actions) {
-      expect(action.style.clipPath).toContain('100%');
-      expect(action.style.opacity).toBe('0');
-    }
+    const styles = shownActionStyles(panel, actions);
+    actions.forEach((action, index) => {
+      // The wipe and the fade of the close end on their closed frames, and both are kept.
+      expect(keptFramesOf(action)).toHaveLength(2);
+      expect(motionsOf(action)).toHaveLength(0);
+      expect(writersOf(action, 'clipPath')).toHaveLength(1);
+      expect(writersOf(action, 'opacity')).toHaveLength(1);
+      expect(action.getAttribute('style')).toBe('overflow: hidden;');
+      expect(styles[index]!.clipPath).toContain('100%');
+      expect(styles[index]!.opacity).toBe('0');
+    });
   });
 
   it('an open interrupted by a close carries from the trigger size and the action clips and opacities it shows', async () => {
@@ -370,13 +417,21 @@ describe('createFabMenuController in the browser', () => {
 
     await setOpen(menu, true);
 
-    expect(trigger.getAnimations()).toHaveLength(0);
+    // Under reduced motion the open sets its radius and its opacities at once: kept frames hold them, and no motion runs.
+    expect(motionsOf(trigger)).toHaveLength(0);
+    expect(keptFramesOf(trigger)).toHaveLength(1);
+    expect(writersOf(trigger, 'borderRadius')).toHaveLength(1);
     expect(trigger.getBoundingClientRect().width).toBeCloseTo(56, 0);
     expect(panel.hidden).toBe(false);
     for (const action of actions) {
-      expect(action.getAnimations()).toHaveLength(0);
+      expect(motionsOf(action)).toHaveLength(0);
+      expect(keptFramesOf(action)).toHaveLength(1);
+      expect(writersOf(action, 'clipPath')).toHaveLength(0);
+      expect(writersOf(action, 'opacity')).toHaveLength(1);
       expect(action.style.clipPath).toBe('');
-      expect(action.style.opacity).toBe('1');
+      expect(action.getAttribute('style')).toBe('overflow: visible;');
+      expect(getComputedStyle(action).clipPath).toBe('none');
+      expect(getComputedStyle(action).opacity).toBe('1');
     }
 
     await setOpen(menu, false);
@@ -400,10 +455,15 @@ describe('createFabMenuController in the browser', () => {
 
     await setOpen(menu, true);
 
-    expect(trigger.getAnimations()).toHaveLength(0);
-    expect(actions.every((action) => action.getAnimations().length === 0)).toBe(
+    expect(motionsOf(trigger)).toHaveLength(0);
+    expect(keptFramesOf(trigger)).toHaveLength(1);
+    expect(writersOf(trigger, 'borderRadius')).toHaveLength(1);
+    expect(actions.every((action) => motionsOf(action).length === 0)).toBe(
       true,
     );
+    expect(
+      actions.every((action) => writersOf(action, 'clipPath').length === 0),
+    ).toBe(true);
     expect(panel.hidden).toBe(false);
     expect(panel.inert).toBe(false);
   });
@@ -419,7 +479,15 @@ describe('createFabMenuController in the browser', () => {
       onDismiss: () => undefined,
     });
     await setOpen(menu, true);
-    expect(trigger.getAnimations().length).toBeGreaterThan(0);
+    // The morph writes the size and the radius, each through a motion, and the motions share one timing.
+    for (const property of ['width', 'height', 'borderRadius'] as const) {
+      expect(writersOf(trigger, property)).toHaveLength(1);
+    }
+    for (const motion of motionsOf(trigger)) {
+      expect(motion.effect!.getComputedTiming().duration).toBe(
+        tokenDuration(trigger, 'spring.default.spatial'),
+      );
+    }
 
     controller.destroy();
     controller = undefined;
@@ -429,7 +497,159 @@ describe('createFabMenuController in the browser', () => {
       expect(action.getAnimations()).toHaveLength(0);
     expect(trigger.style.width).toBe('');
     expect(trigger.style.borderRadius).toBe('');
+    expect(writersOf(trigger, 'width')).toHaveLength(0);
+    expect(writersOf(trigger, 'borderRadius')).toHaveLength(0);
+    expect(trigger.getAttribute('style')).toBeNull();
+    expect(getComputedStyle(trigger).width).toBe('56px');
+    expect(getComputedStyle(trigger).borderRadius).toBe('28px');
     expect(panel.hidden).toBe(true);
+  });
+
+  it('a state set at once and then animated shows the animated value', async () => {
+    let reduced = true;
+    const { menu, trigger, closed, open, panel, actions } = mountMenu();
+    controller = createFabMenuController({
+      root: menu,
+      trigger,
+      closedTrigger: closed,
+      openTrigger: open,
+      panel,
+      onDismiss: () => undefined,
+      reducedMotion: () => reduced,
+    });
+
+    await setOpen(menu, true);
+    expect(getComputedStyle(trigger).borderRadius).toBe('28px');
+    expect(getComputedStyle(actions[0]!).opacity).toBe('1');
+
+    reduced = false;
+    await setOpen(menu, false);
+    for (const element of [trigger, ...actions]) freezeAt(element, 0.25);
+
+    // The radius and the opacity that the open set at once do not hide the close that animates over them.
+    const radius = parseFloat(getComputedStyle(trigger).borderRadius);
+    expect(radius).toBeGreaterThan(16);
+    expect(radius).toBeLessThan(28);
+    for (const action of actions) {
+      expect(parseFloat(getComputedStyle(action).opacity)).toBeLessThan(1);
+    }
+
+    for (const element of [trigger, ...actions]) {
+      for (const motion of motionsOf(element)) motion.finish();
+    }
+    await settle(trigger, ...actions);
+    expect(getComputedStyle(trigger).width).toBe('160px');
+    expect(shownActionStyles(panel, actions)[0]!.opacity).toBe('0');
+  });
+
+  it('a state animated and then set at once shows the value set at once', async () => {
+    let reduced = false;
+    const { menu, trigger, closed, open, panel, actions } = mountMenu();
+    controller = createFabMenuController({
+      root: menu,
+      trigger,
+      closedTrigger: closed,
+      openTrigger: open,
+      panel,
+      onDismiss: () => undefined,
+      reducedMotion: () => reduced,
+    });
+
+    await setOpen(menu, true);
+    await settle(trigger, ...actions);
+    expect(getComputedStyle(trigger).borderRadius).toBe('28px');
+    expect(getComputedStyle(actions[0]!).opacity).toBe('1');
+
+    reduced = true;
+    await setOpen(menu, false);
+
+    expect(getComputedStyle(trigger).width).toBe('160px');
+    expect(getComputedStyle(trigger).borderRadius).toBe('16px');
+    for (const style of shownActionStyles(panel, actions)) {
+      expect(style.clipPath).toContain('100%');
+      expect(style.opacity).toBe('0');
+    }
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', async () => {
+    const { menu, trigger, closed, open, panel, actions } = mountMenu();
+    controller = createFabMenuController({
+      root: menu,
+      trigger,
+      closedTrigger: closed,
+      openTrigger: open,
+      panel,
+      onDismiss: () => undefined,
+    });
+    // Closed at mount: each action keeps its clipped, transparent frame.
+    for (const action of actions) {
+      expect(writersOf(action, 'clipPath')).toHaveLength(1);
+      expect(writersOf(action, 'opacity')).toHaveLength(1);
+    }
+
+    await setOpen(menu, true);
+    // Open and settled: no motion is tracked, and the radius and the opacities are kept.
+    await settle(trigger, ...actions);
+    expect(writersOf(trigger, 'borderRadius')).toHaveLength(1);
+    for (const action of actions) {
+      expect(keptFramesOf(action)).toHaveLength(1);
+    }
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(trigger.getAnimations()).toHaveLength(0);
+    for (const action of actions) {
+      expect(action.getAnimations()).toHaveLength(0);
+      expect(action.style.cssText).toBe('');
+    }
+    expect(trigger.getAttribute('style')).toBeNull();
+    expect(getComputedStyle(trigger).borderRadius).toBe('28px');
+  });
+
+  it('an instant change gives the size back to CSS over a hold another caller kept on it', async () => {
+    let reduced = false;
+    const { menu, trigger, closed, open, panel } = mountMenu();
+    controller = createFabMenuController({
+      root: menu,
+      trigger,
+      closedTrigger: closed,
+      openTrigger: open,
+      panel,
+      onDismiss: () => undefined,
+      reducedMotion: () => reduced,
+    });
+    animateStyle(trigger, { width: '40px' }, { atOnce: true });
+    expect(getComputedStyle(trigger).width).toBe('40px');
+
+    reduced = true;
+    await setOpen(menu, true);
+
+    expect(getComputedStyle(trigger).width).toBe('56px');
+  });
+
+  it('keeps an inline width the author wrote on the trigger through a play and after destroy', async () => {
+    const { menu, trigger, closed, open, panel, actions } = mountMenu();
+    trigger.style.width = '120px';
+    controller = createFabMenuController({
+      root: menu,
+      trigger,
+      closedTrigger: closed,
+      openTrigger: open,
+      panel,
+      onDismiss: () => undefined,
+    });
+
+    await setOpen(menu, true);
+    await settle(trigger, ...actions);
+    expect(trigger.style.width).toBe('120px');
+    expect(getComputedStyle(trigger).width).toBe('120px');
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(trigger.style.width).toBe('120px');
+    expect(getComputedStyle(trigger).width).toBe('120px');
   });
 
   describe('focus on open', () => {
@@ -502,7 +722,8 @@ describe('createFabMenuController in the browser', () => {
     });
 
     it('moves focus to the first action when a key opens the menu from the trigger', async () => {
-      const { menu, closed, open, panel, button } = mountScrolledMenu();
+      const { menu, closed, open, panel, button, actions } =
+        mountScrolledMenu();
       controller = createFabMenuController({
         root: menu,
         trigger: button,
@@ -517,6 +738,12 @@ describe('createFabMenuController in the browser', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(document.activeElement?.textContent).toBe('Action 0');
+      // Nothing is written inline on the trigger or on the actions for the animated properties.
+      expect(button.getAttribute('style')).toBeNull();
+      for (const action of actions) {
+        expect(action.style.clipPath).toBe('');
+        expect(action.style.opacity).toBe('');
+      }
     });
   });
 });

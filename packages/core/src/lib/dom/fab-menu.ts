@@ -43,9 +43,7 @@ const REVEALED = 'inset(0 0 0 0%)';
 function getEffectiveBorderRadius(element: HTMLElement, rect: DOMRect): number {
   const computedRadius =
     element.ownerDocument.defaultView?.getComputedStyle(element)
-      .borderTopLeftRadius ||
-    element.style.borderTopLeftRadius ||
-    element.style.borderRadius;
+      .borderTopLeftRadius ?? '';
   const radius = Number.parseFloat(computedRadius);
   if (!Number.isFinite(radius)) return 0;
   return Math.min(radius, rect.width / 2, rect.height / 2);
@@ -72,13 +70,8 @@ export function createFabMenuController({
   const initialPanelInert = panel.inert;
   const initialPanelAriaHidden = panel.getAttribute('aria-hidden');
   const initialPanelOpacity = panel.style.opacity;
-  const initialTriggerWidth = trigger.style.width;
-  const initialTriggerHeight = trigger.style.height;
-  const initialTriggerBorderRadius = trigger.style.borderRadius;
-  const initialActionStyles = new Map<
-    HTMLElement,
-    { clipPath: string; opacity: string; overflow: string }
-  >();
+  /** The overflow each action had before the controller: `overflow` is not animated, so it stays the one inline value kept. */
+  const initialActionOverflows = new Map<HTMLElement, string>();
   /** The morph of the trigger while it runs; a new morph carries from the size it shows. */
   let triggerMotion: MotionHandle | undefined;
   /** The wipe and fade of each action while they run, keyed by action. */
@@ -109,13 +102,9 @@ export function createFabMenuController({
 
   const rememberActionStyles = (actions: HTMLElement[]) => {
     for (const action of actions) {
-      if (!initialActionStyles.has(action)) {
+      if (!initialActionOverflows.has(action)) {
         releases.push(reserveMotion(action, 'presence', 'FabMenu'));
-        initialActionStyles.set(action, {
-          clipPath: action.style.clipPath,
-          opacity: action.style.opacity,
-          overflow: action.style.overflow,
-        });
+        initialActionOverflows.set(action, action.style.overflow);
       }
     }
   };
@@ -142,15 +131,15 @@ export function createFabMenuController({
       ?.focus({ preventScroll: true });
   };
 
+  /** Sets the clip and the opacity of each action at once, and its overflow inline; a `null` clip gives the stylesheet's back. */
   const setActionStyles = (
     actions: HTMLElement[],
-    clipPath: string,
-    opacity: string,
+    clipPath: string | null,
+    opacity: number,
     overflow: string,
   ) => {
     for (const action of actions) {
-      action.style.clipPath = clipPath;
-      action.style.opacity = opacity;
+      animateStyle(action, { clipPath, opacity }, { atOnce: true });
       action.style.overflow = overflow;
     }
   };
@@ -186,9 +175,12 @@ export function createFabMenuController({
     ) {
       triggerMotion?.cancel();
       triggerMotion = undefined;
-      trigger.style.width = '';
-      trigger.style.height = '';
-      trigger.style.borderRadius = nextOpen ? `${nextRadius}px` : '';
+      animateStyle(trigger, { width: null, height: null }, { atOnce: true });
+      animateStyle(
+        trigger,
+        { borderRadius: nextOpen ? `${nextRadius}px` : null },
+        { atOnce: true },
+      );
       return undefined;
     }
 
@@ -218,10 +210,13 @@ export function createFabMenuController({
         generation !== animationGeneration
       )
         return;
-      // The size goes back to CSS, which the adapters already render for the new state.
-      trigger.style.width = '';
-      trigger.style.height = '';
-      trigger.style.borderRadius = `${nextRadius}px`;
+      // The size goes back to CSS, which the adapters already render for the new state; the radius of the new state is held.
+      animateStyle(trigger, { width: null, height: null }, { atOnce: true });
+      animateStyle(
+        trigger,
+        { borderRadius: `${nextRadius}px` },
+        { atOnce: true },
+      );
     });
     return morph;
   };
@@ -269,7 +264,7 @@ export function createFabMenuController({
         if (!open || result !== 'finished' || destroyed || !isOpen) return;
         if (generation !== animationGeneration) return;
         // An open action keeps no clip at rest, so its shadow is not cut.
-        action.style.clipPath = '';
+        animateStyle(action, { clipPath: null }, { atOnce: true });
         action.style.overflow = 'visible';
       });
       return motion;
@@ -302,7 +297,7 @@ export function createFabMenuController({
 
       if (instant) {
         cancelActionMotions();
-        setActionStyles(actions, '', '1', 'visible');
+        setActionStyles(actions, null, 1, 'visible');
       } else {
         for (const action of actions) action.style.overflow = 'hidden';
         playActions(actions, true, generation);
@@ -329,7 +324,7 @@ export function createFabMenuController({
 
     if (initial || instant || actions.length === 0) {
       cancelActionMotions();
-      setActionStyles(actions, CLIPPED, '0', 'hidden');
+      setActionStyles(actions, CLIPPED, 0, 'hidden');
       panel.style.opacity = '0';
       panel.hidden = true;
       return;
@@ -414,6 +409,19 @@ export function createFabMenuController({
     destroy() {
       destroyed = true;
       cancelMotions();
+      // Each kept frame goes, whether or not a motion is tracked; what the author wrote inline shows again.
+      animateStyle(
+        trigger,
+        { width: null, height: null, borderRadius: null },
+        { atOnce: true },
+      );
+      for (const action of initialActionOverflows.keys()) {
+        animateStyle(
+          action,
+          { clipPath: null, opacity: null },
+          { atOnce: true },
+        );
+      }
       for (const release of releases) release();
       observer.disconnect();
       ownerDocument.removeEventListener('keydown', handleKeyDown);
@@ -424,18 +432,13 @@ export function createFabMenuController({
       panel.hidden = initialPanelHidden;
       panel.inert = initialPanelInert;
       panel.style.opacity = initialPanelOpacity;
-      trigger.style.width = initialTriggerWidth;
-      trigger.style.height = initialTriggerHeight;
-      trigger.style.borderRadius = initialTriggerBorderRadius;
       if (initialPanelAriaHidden === null) {
         panel.removeAttribute('aria-hidden');
       } else {
         panel.setAttribute('aria-hidden', initialPanelAriaHidden);
       }
-      for (const [action, styles] of initialActionStyles) {
-        action.style.clipPath = styles.clipPath;
-        action.style.opacity = styles.opacity;
-        action.style.overflow = styles.overflow;
+      for (const [action, overflow] of initialActionOverflows) {
+        action.style.overflow = overflow;
       }
     },
   };
