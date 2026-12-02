@@ -8,7 +8,11 @@ import { defineMotion } from './define-motion.js';
 import { shake } from './presets.js';
 import { resolveWaapiTiming } from './play.js';
 import { SPRING_EASING_TOLERANCE } from './spring-easing.js';
-import { expectFollows, springOracle } from './test-utils/oracle.js';
+import {
+  curveOracle,
+  expectFollows,
+  springOracle,
+} from './test-utils/oracle.js';
 import { createSpring, type SpringNumber } from './spring-number.js';
 // The split per axis is warm in this file: its entry is loaded before the first call.
 import './axis-split-entry.js';
@@ -230,6 +234,46 @@ describe('animateStyle', () => {
     expect(raw.duration).toBe(500);
     expect(target.getAnimations()[0].effect?.getTiming().duration).toBe(500);
     raw.cancel();
+  });
+
+  it('plays a keyframe easing under a curve timing, and follows the curve of its interval', () => {
+    // The easing of the second keyframe applies to the interval after it: 40 % to the end. The first interval is the timing's linear.
+    const points = [0.4, 0, 0.2, 1] as const;
+    const handle = animateStyle(
+      target,
+      [
+        { opacity: 0 },
+        {
+          opacity: 1,
+          easing: `cubic-bezier(${points.join(', ')})`,
+          offset: 0.4,
+        },
+        { opacity: 0.5 },
+      ],
+      { timing: { duration: 1000, easing: 'linear' } },
+    );
+    const curve = curveOracle({ duration: 600, points }, { from: 1, to: 0.5 });
+    expectFollows(
+      target,
+      'opacity',
+      (ms) => (ms < 400 ? ms / 400 : curve(ms - 400)),
+      [0, 200, 400, 500, 700, 1000],
+      0.01,
+    );
+    handle.cancel();
+  });
+
+  it('refuses a keyframe easing under the default spring timing, and reports it once in development', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const handle = animateStyle(target, [
+      { opacity: 0 },
+      { opacity: 1, easing: 'ease-in', offset: 0.4 },
+      { opacity: 0.5 },
+    ]);
+    expect(target.getAnimations()).toHaveLength(0);
+    expect(await handle.finished).toBe('cancelled');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain('spring-timing');
   });
 
   it('takes the one timing grammar: a duration token with a CSS easing, and milliseconds with an easing token', () => {

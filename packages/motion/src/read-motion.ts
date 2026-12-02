@@ -18,6 +18,16 @@ import {
   type StyleKeyframe,
 } from './keyframes.js';
 import { readReducedWord, type ReducedForm } from './reduced-form.js';
+import type { Timing } from './tokens.js';
+
+/**
+ * The timing of a call, which joins the spec before the spec is read and validated: a keyframe easing is valid under a curve timing
+ * only (spec §3.1), so the validation needs the timing the call gives.
+ */
+export interface TimingOverlay {
+  readonly timing?: Timing;
+  readonly timingBy?: Readonly<Record<string, Timing>>;
+}
 
 /** A defined motion that the new model cannot play: it has no frames, and `reason` says why. */
 export interface UnreadMotion {
@@ -49,6 +59,20 @@ function reducedOf(spec: Readonly<MotionSpec>): ReducedForm | undefined {
   return typeof spec.reduced === 'string'
     ? readReducedWord(spec.reduced)
     : undefined;
+}
+
+/**
+ * The spec with the timing of a call, for a spec without a verb: the timing the validator reads. An option wins over the same key of the
+ * spec. A spec with a verb keeps its own timing here, and the reading takes the call's timing over it (`playRead`).
+ * @param spec - The spec, as written.
+ * @param overlay - The timing of the call; a key it does not give keeps the spec's own.
+ * @returns The spec with the timing of the call.
+ */
+function withTiming(
+  spec: Readonly<MotionSpec>,
+  overlay: TimingOverlay,
+): Readonly<MotionSpec> {
+  return isVerbless(spec) ? { ...spec, ...overlay } : spec;
 }
 
 /** An unread motion: its name and key, and the reason it has nothing to play. */
@@ -141,17 +165,21 @@ function isMotionRef(source: unknown): source is MotionRef {
  * and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only, and is unread when its verb is
  * `disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.
  * @param source - The motion to read.
+ * @param overlay - The timing of the call, which joins the spec before it is validated and read.
  * @returns The reading, the unread motion, or undefined for a name that is not defined yet.
  */
 export function readMotion(
   source: MotionSource,
+  overlay: TimingOverlay = {},
 ): MotionReading | UnreadMotion | undefined {
   if (typeof source === 'string') {
     const ref = resolveMotion(source);
-    return ref && readSpec(ref.spec, ref.name);
+    return ref && readSpec(withTiming(ref.spec, overlay), ref.name);
   }
-  if (isMotionRef(source)) return readSpec(source.spec, source.name);
-  const issues = specIssuesOf(source);
+  if (isMotionRef(source))
+    return readSpec(withTiming(source.spec, overlay), source.name);
+  const spec = withTiming(source, overlay);
+  const issues = specIssuesOf(spec);
   if (issues.length > 0) return invalidUnread(issues);
-  return readSpec(canonicalOf(source), undefined);
+  return readSpec(canonicalOf(spec), undefined);
 }

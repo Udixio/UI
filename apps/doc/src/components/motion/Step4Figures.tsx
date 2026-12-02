@@ -190,8 +190,7 @@ export function KeyframesFigure() {
       title="Keyframes"
       sentence="Three keyframes at 0, 40 % and 100 %. The easing of the second keyframe applies to the way to the last one. The mark is the 40 % offset."
       onReplay={() =>
-        replay(box.current, {
-          keyframes: KEYFRAMES,
+        replay(box.current, KEYFRAMES, {
           timing: { duration: KEYFRAMES_MS, easing: 'linear' },
         })
       }
