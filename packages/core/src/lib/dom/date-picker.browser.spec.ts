@@ -60,12 +60,11 @@ describe('createMonthTransitionController in the browser', () => {
     expect(parseFloat(getComputedStyle(grid).opacity)).toBeCloseTo(0, 2);
 
     grid.getAnimations().forEach((animation) => animation.play());
-    // The controller clears the inline offset in the microtasks after the motion ends.
+    // The motion releases its frames at its end: the stylesheet's rest shows, and no animation is left.
     await vi.waitFor(() => expect(grid.getAnimations()).toHaveLength(0));
-    expect(grid.style.translate).toBe('');
     expect(getComputedStyle(grid).translate).toBe('none');
     expect(getComputedStyle(grid).opacity).toBe('1');
-    expect(grid.style.opacity).toBe('');
+    expect(grid.getAttribute('style')).toBe('width: 280px; height: 200px');
   });
 
   it('slides an earlier month in from 24 px to the left', () => {
@@ -106,7 +105,7 @@ describe('createMonthTransitionController in the browser', () => {
     controller.play(1);
 
     expect(grid.getAnimations()).toHaveLength(0);
-    expect(grid.style.translate).toBe('');
+    expect(getComputedStyle(grid).translate).toBe('none');
   });
 
   it('skips the change when the reducedMotion option says so', () => {
@@ -159,6 +158,20 @@ describe('createMonthTransitionController in the browser', () => {
     expect(fade.effect!.getComputedTiming().duration).toBe(tokenDuration(grid, 'spring.default.effects'));
   });
 
+  it('settles a running change at once: no animation is left and the rest of the stylesheet shows', () => {
+    const grid = mountGrid();
+    controller = createMonthTransitionController({ container: grid });
+
+    controller.play(1);
+    freezeAt(grid, 0.5);
+    controller.play(0);
+
+    expect(grid.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(grid).translate).toBe('none');
+    expect(getComputedStyle(grid).opacity).toBe('1');
+    expect(grid.getAttribute('style')).toBe('width: 280px; height: 200px');
+  });
+
   it('cancels the running change on destroy', () => {
     const grid = mountGrid();
     controller = createMonthTransitionController({ container: grid });
@@ -168,5 +181,6 @@ describe('createMonthTransitionController in the browser', () => {
     controller = undefined;
 
     expect(grid.getAnimations()).toHaveLength(0);
+    expect(grid.getAttribute('style')).toBe('width: 280px; height: 200px');
   });
 });
