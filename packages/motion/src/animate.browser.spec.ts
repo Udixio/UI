@@ -461,6 +461,23 @@ describe('animateStyle', () => {
     expect(String(warn.mock.calls[0][0])).toContain('s5-gone');
   });
 
+  it('an atOnce play that alternates over an even count ends on its first keyframe, and over an odd one on its last', () => {
+    const even = mountElement();
+    animateStyle(even, [{ opacity: 0.2 }, { opacity: 0.8 }], {
+      atOnce: true,
+      alternate: true,
+      iterations: 2,
+    });
+    expect(getComputedStyle(even).opacity).toBe('0.2');
+    const odd = mountElement();
+    animateStyle(odd, [{ opacity: 0.2 }, { opacity: 0.8 }], {
+      atOnce: true,
+      alternate: true,
+      iterations: 1,
+    });
+    expect(getComputedStyle(odd).opacity).toBe('0.8');
+  });
+
   it('S13: carry false starts a list from its first keyframe as written, over a value that is shown', async () => {
     const timing = { duration: 1000, easing: 'linear' as const };
     const shown = mountElement();

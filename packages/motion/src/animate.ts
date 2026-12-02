@@ -26,7 +26,7 @@ import {
 import { readMotion, type UnreadMotion } from './read-motion.js';
 import type { ReducedForm } from './reduced-form.js';
 import { ownerOf } from './slots.js';
-import { AT_ONCE_PLAN } from './timing-plan.js';
+import { AT_ONCE_PLAN, type TimingPlan } from './timing-plan.js';
 import type { Timing } from './tokens.js';
 
 export type { StyleKeyframe } from './keyframes.js';
@@ -146,7 +146,7 @@ function playRead(
     (options.carry ?? reading.frames.length === 1) ? 'current' : 'first';
   const cause = reducedCauseOf(element);
   const parts: PlayPart[] = options.atOnce
-    ? [{ frames: reading.frames, plan: AT_ONCE_PLAN, atEnd }]
+    ? [{ frames: reading.frames, plan: atOnceOf(reading), atEnd }]
     : cause === null
       ? [
           {
@@ -174,6 +174,22 @@ function playRead(
     ? partsEventsOf(element, 'manual', 'enter', cause !== null, parts.length)
     : undefined;
   return playParts(claimsOf(element), source, parts, events);
+}
+
+/**
+ * The plan of an `atOnce` play: it has no timing group, so it ends inside its call, and it keeps the repeat of the motion, which says
+ * the keyframe the play ends on (`endFrameOf`).
+ * @param reading - The reading, with the options of the call.
+ * @returns The plan.
+ */
+function atOnceOf(reading: MotionReading): TimingPlan {
+  return {
+    ...AT_ONCE_PLAN,
+    repeat: {
+      iterations: reading.iterations ?? 1,
+      alternate: reading.alternate ?? false,
+    },
+  };
 }
 
 /**
