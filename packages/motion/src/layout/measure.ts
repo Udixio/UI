@@ -5,9 +5,17 @@ import type { MotionRuntime } from '../runtime.js';
 import { sharedOf } from '../shared-registry.js';
 import { easingFnOf, ownAt } from './flight.js';
 
+/** The border box of an element as its layout gives it, untouched by its transform: what a percentage of `translate` resolves against. */
+export function borderBoxOf(element: HTMLElement): {
+  width: number;
+  height: number;
+} {
+  return { width: element.offsetWidth, height: element.offsetHeight };
+}
+
 export function ownOf(element: HTMLElement): OwnTransform {
   const style = getComputedStyle(element);
-  return parseOwnTransform(style.translate, style.scale);
+  return parseOwnTransform(style.translate, style.scale, borderBoxOf(element));
 }
 
 /** The `border-radius` of an element with no radius: the shorthand reads `0px` in each engine, and `''` where it is not serialised. */
@@ -92,7 +100,11 @@ export function contentOf(scope: Scope, element: HTMLElement): readonly ContentN
 
 /** Measure an element at rest, from the computed style its caller has just read. Returns its visual box. */
 export function measureWith(scope: Scope, element: HTMLElement, item: Item, style: CSSStyleDeclaration, rects: ReferenceRects, content = true): Box {
-  item.rest = parseOwnTransform(style.translate, style.scale);
+  item.rest = parseOwnTransform(
+    style.translate,
+    style.scale,
+    borderBoxOf(element),
+  );
   const reference = referenceOf(scope, element);
   const visual = visualBoxOf(scope, element, rects, reference);
   item.visual = visual;

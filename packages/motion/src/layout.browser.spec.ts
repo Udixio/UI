@@ -251,6 +251,31 @@ it('[Review Focus 4] an author transform is the rest state, read back as the sta
   expectNear(local(box, row), { left: 267.25, top: 1, width: 47.5, height: 38 }, 0.5);
 });
 
+it('[Y1] a flight of an element whose rest is translate: -50% 0 starts where the element is, and ends at its rest', async () => {
+  page(
+    css() + '.box.percent { translate: -50% 0; }',
+    '<div class="row end" id="row"><div class="box percent" id="box"></div></div>',
+  );
+  const row = byId('row');
+  const box = byId('box');
+  const binding = bindTo(box);
+  const translateBefore = getComputedStyle(box).translate;
+  const before = local(box, row);
+  expect(before.left).toBe(225);
+  row.classList.remove('end');
+  await Promise.resolve();
+  expect(binding.handle).not.toBeNull();
+  expectNear(local(box, row), before, 1);
+  await moving(binding).finished;
+  expect(getComputedStyle(box).translate).toBe(translateBefore);
+  expect(box.style.translate).toBe('');
+  expectNear(
+    local(box, row),
+    { left: -25, top: 0, width: 50, height: 40 },
+    0.5,
+  );
+});
+
 it('[Review Focus 5] a width change seen only by the ResizeObserver refreshes the cache without animating', async () => {
   page(css(300), '<div class="row end" id="row"><div class="box" id="box"></div></div>');
   const row = byId('row');

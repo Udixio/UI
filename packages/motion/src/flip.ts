@@ -81,18 +81,27 @@ function tokens(value: string): string[] {
   return trimmed === '' || trimmed === 'none' ? [] : trimmed.split(/\s+/);
 }
 
-/** A translate value in px; a percentage is read as 0. */
-function offset(token: string): number {
-  return token.endsWith('%') ? 0 : Number.parseFloat(token);
+/** A translate value in px: a percentage is a share of the box's side on its axis, as the browser resolves it. */
+function offset(token: string, side: number): number {
+  return token.endsWith('%')
+    ? (Number.parseFloat(token) / 100) * side
+    : Number.parseFloat(token);
 }
 
-/** Parse computed `translate` / `scale` values ('none', '10px', '10px 4px', '0.5', '0.5 2'). */
-export function parseOwnTransform(translate: string, scale: string): OwnTransform {
-  const offsets = tokens(translate).map(token => offset(token));
-  const factors = tokens(scale).map(token => Number.parseFloat(token));
+/**
+ * Parse computed `translate` / `scale` values ('none', '10px', '10px 4px', '50%', '0.5', '0.5 2'). A percentage of `translate` is a
+ * share of the border box: its width for `x`, its height for `y`. `box` is the element's border box, measured by the caller.
+ */
+export function parseOwnTransform(
+  translate: string,
+  scale: string,
+  box: { width: number; height: number },
+): OwnTransform {
+  const [tx, ty] = tokens(translate);
+  const factors = tokens(scale).map((token) => Number.parseFloat(token));
   return {
-    x: offsets[0] ?? NEUTRAL.x,
-    y: offsets[1] ?? NEUTRAL.y,
+    x: tx === undefined ? NEUTRAL.x : offset(tx, box.width),
+    y: ty === undefined ? NEUTRAL.y : offset(ty, box.height),
     sx: factors[0] ?? NEUTRAL.sx,
     sy: factors[1] ?? factors[0] ?? NEUTRAL.sy,
   };

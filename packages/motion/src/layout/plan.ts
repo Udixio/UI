@@ -2,7 +2,7 @@ import type { VisualFrame } from '../contract.js';
 import { parseOwnTransform, toVisualBox, type Box, type OwnTransform } from '../flip.js';
 import { isStretched, liveContentBoxes, type ContentPlan, type Stretch } from '../project.js';
 import { velocityOf } from './flight.js';
-import { ownOf, radiiOf, referenceOf, unitOf } from './measure.js';
+import { borderBoxOf, ownOf, radiiOf, referenceOf, unitOf } from './measure.js';
 import type { Change, ContentNode, Item, Scope, Velocity } from './types.js';
 
 /** Whether a velocity is too small to be seen: under 1 px/s, or 0.01 scale per second. No velocity is negligible. */
@@ -54,7 +54,11 @@ export function contentPlanOf(cache: readonly ContentNode[], after: readonly Con
         kind: node.kind,
         before: previous.get(node.element) ?? node.box,
         after: node.box,
-        rest: parseOwnTransform(style.translate, style.scale),
+        rest: parseOwnTransform(
+          style.translate,
+          style.scale,
+          borderBoxOf(node.element),
+        ),
         radii: node.kind === 'box' ? radiiOf(style) : null,
         unit,
         children: node.children.length > 0 ? plan(node.children, unitOf(node.element, node.element.getBoundingClientRect())) : [],

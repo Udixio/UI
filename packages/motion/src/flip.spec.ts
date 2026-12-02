@@ -79,28 +79,74 @@ describe('toLayoutBox and toVisualBox', () => {
 });
 
 describe('parseOwnTransform', () => {
+  const box = { width: 200, height: 100 };
+
   it('reads the neutral forms as no transform', () => {
-    expect(parseOwnTransform('none', 'none')).toEqual(neutral);
-    expect(parseOwnTransform('', '')).toEqual(neutral);
+    expect(parseOwnTransform('none', 'none', box)).toEqual(neutral);
+    expect(parseOwnTransform('', '', box)).toEqual(neutral);
   });
 
   it('reads a single translate value as an x offset', () => {
-    expect(parseOwnTransform('10px', 'none')).toEqual({ x: 10, y: 0, sx: 1, sy: 1 });
+    expect(parseOwnTransform('10px', 'none', box)).toEqual({
+      x: 10,
+      y: 0,
+      sx: 1,
+      sy: 1,
+    });
   });
 
-  it('reads two translate values, ignores a third and reads a percentage as zero', () => {
-    expect(parseOwnTransform('10px 4px', 'none')).toEqual({ x: 10, y: 4, sx: 1, sy: 1 });
-    expect(parseOwnTransform('10px 4px 3px', 'none')).toEqual({ x: 10, y: 4, sx: 1, sy: 1 });
-    expect(parseOwnTransform('50% 4px', 'none')).toEqual({ x: 0, y: 4, sx: 1, sy: 1 });
+  it('reads two translate values and ignores a third', () => {
+    expect(parseOwnTransform('10px 4px', 'none', box)).toEqual({
+      x: 10,
+      y: 4,
+      sx: 1,
+      sy: 1,
+    });
+    expect(parseOwnTransform('10px 4px 3px', 'none', box)).toEqual({
+      x: 10,
+      y: 4,
+      sx: 1,
+      sy: 1,
+    });
+  });
+
+  it('resolves a percentage of translate against the box: its width for x, its height for y', () => {
+    expect(parseOwnTransform('50% 10px', 'none', box)).toEqual({
+      x: 100,
+      y: 10,
+      sx: 1,
+      sy: 1,
+    });
+    expect(parseOwnTransform('0 -100%', 'none', box)).toEqual({
+      x: 0,
+      y: -100,
+      sx: 1,
+      sy: 1,
+    });
   });
 
   it('reads a single scale value for both axes', () => {
-    expect(parseOwnTransform('none', '0.5')).toEqual({ x: 0, y: 0, sx: 0.5, sy: 0.5 });
+    expect(parseOwnTransform('none', '0.5', box)).toEqual({
+      x: 0,
+      y: 0,
+      sx: 0.5,
+      sy: 0.5,
+    });
   });
 
   it('reads two scale values and ignores a third', () => {
-    expect(parseOwnTransform('none', '0.5 2')).toEqual({ x: 0, y: 0, sx: 0.5, sy: 2 });
-    expect(parseOwnTransform('none', '0.5 2 3')).toEqual({ x: 0, y: 0, sx: 0.5, sy: 2 });
+    expect(parseOwnTransform('none', '0.5 2', box)).toEqual({
+      x: 0,
+      y: 0,
+      sx: 0.5,
+      sy: 2,
+    });
+    expect(parseOwnTransform('none', '0.5 2 3', box)).toEqual({
+      x: 0,
+      y: 0,
+      sx: 0.5,
+      sy: 2,
+    });
   });
 });
 
