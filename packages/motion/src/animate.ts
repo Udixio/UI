@@ -148,7 +148,9 @@ function playRead(
   // `carry` is where the play starts (spec §5.1, ruling 21): the registry obeys it, and the keyframes are played as written.
   const from =
     (options.carry ?? reading.frames.length === 1) ? 'current' : 'first';
-  const cause = reducedCauseOf(element);
+  // A play set at once plans no part and reports nothing without events, so it reads no style for the reduced cause (spec §5.1).
+  const cause =
+    options.atOnce && !options.events ? null : reducedCauseOf(element);
   const parts: PlayPart[] = options.atOnce
     ? [{ frames: reading.frames, plan: atOnceOf(reading), atEnd }]
     : cause === null
