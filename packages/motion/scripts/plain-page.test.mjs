@@ -26,6 +26,14 @@ const page = `<!doctype html>
   import { attach, connectMotion, defineMotion, getBinding } from '@udixio/motion';
   import '@udixio/motion/presets';
   import '@udixio/motion/layout';
+  // Records the finished promise of the first animation made on the card, when it is made. Motion cancels the animation once it
+  // has finished, and a cancelled animation hands out a new promise that never settles: the test cannot read it afterwards.
+  const nativeAnimate = Element.prototype.animate;
+  Element.prototype.animate = function (...args) {
+    const animation = nativeAnimate.apply(this, args);
+    if (this.id === 'card' && window.cardFinished === undefined) window.cardFinished = animation.finished;
+    return animation;
+  };
   try {
     defineMotion('plain-page-refused', { keyframes: [] });
   } catch (error) {
@@ -119,7 +127,16 @@ for (const name of browsers) {
         0,
         'the invalid trigger leaves its element at rest',
       );
-      await tab.waitForFunction(() => document.getElementById('card')?.getAnimations().length > 0, null, { timeout: 15_000 });
+      await tab.waitForFunction(
+        () => window.cardFinished !== undefined,
+        null,
+        { timeout: 15_000 },
+      );
+      assert.equal(
+        await tab.evaluate(() => window.cardFinished.then(() => true)),
+        true,
+        'the animation made on the inserted element runs to its end',
+      );
       assert.deepEqual(errors, [], 'no page error while the inserted element animates');
       assert.deepEqual(
         logged,
