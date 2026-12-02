@@ -2,6 +2,11 @@ import { resolveWaapiTiming } from '@udixio/motion';
 import { motionPolicy } from '@udixio/motion/policy';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTextFieldLabelController, type TextFieldLabelController } from './text-field.js';
+import {
+  finishMotions,
+  motionsOf,
+  writersOf,
+} from './testing/animated-style.js';
 
 /**
  * An outlined legend whose class fixes its resting width, as the adapters render it: `closed` is zero wide, `open` is
@@ -35,33 +40,32 @@ const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWa
 
 /** Freezes every running motion of an element at the given fraction of its duration. */
 function freezeAt(element: Element, fraction: number) {
-  for (const animation of element.getAnimations()) {
+  for (const animation of motionsOf(element)) {
     animation.pause();
     animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
   }
 }
 
-/** Waits until every motion of an element has ended, and until the controller has written the end state. */
-async function finishMotions(element: Element) {
-  while (element.getAnimations().length > 0) {
-    await Promise.all(element.getAnimations().map((animation) => animation.finished));
-  }
-  await new Promise((resolve) => setTimeout(resolve));
-}
-
 describe('text field label controller in the browser', () => {
   let controller: TextFieldLabelController | undefined;
   let notched: boolean;
+  let reduced: boolean;
 
   afterEach(() => {
     controller?.destroy();
     controller = undefined;
+    reduced = false;
     document.documentElement.removeAttribute('data-motion-policy');
     document.body.innerHTML = '';
   });
 
   function connect(root: HTMLElement, options: Partial<Parameters<typeof createTextFieldLabelController>[0]> = {}) {
-    controller = createTextFieldLabelController({ root, notched: () => notched, ...options });
+    controller = createTextFieldLabelController({
+      root,
+      notched: () => notched,
+      reducedMotion: () => reduced,
+      ...options,
+    });
     return controller;
   }
 
@@ -70,6 +74,7 @@ describe('text field label controller in the browser', () => {
     const closed = mountLegend(false);
     connect(closed);
     expect(closed.getAnimations()).toHaveLength(0);
+    expect(writersOf(closed, 'width')).toHaveLength(0);
     expect(closed.style.width).toBe('');
     expect(widthOf(closed)).toBeCloseTo(0, 0);
     controller!.destroy();
@@ -90,7 +95,7 @@ describe('text field label controller in the browser', () => {
     renderNotched(legend, true);
     controller!.update();
 
-    const [motion] = legend.getAnimations();
+    const [motion] = motionsOf(legend);
     expect(motion.effect!.getComputedTiming().duration).toBe(tokenDuration(legend, 'spring.fast.effects'));
   });
 
@@ -105,12 +110,14 @@ describe('text field label controller in the browser', () => {
     await finishMotions(legend);
 
     expect(legend.style.width).toBe('');
+    expect(writersOf(legend, 'width')).toHaveLength(0);
     expect(widthOf(legend)).toBeCloseTo(80, 0);
   });
 
-  it('ends a closing at zero width, pinned inline', async () => {
+  it('ends a closing at zero width, with no inline width', async () => {
     notched = true;
     const legend = mountLegend(true);
+    const mounted = legend.style.cssText;
     connect(legend);
 
     notched = false;
@@ -118,7 +125,9 @@ describe('text field label controller in the browser', () => {
     controller!.update();
     await finishMotions(legend);
 
-    expect(legend.style.width).toBe('0px');
+    expect(legend.style.cssText).toBe(mounted);
+    expect(writersOf(legend, 'width')).toHaveLength(0);
+    expect(getComputedStyle(legend).width).toBe('0px');
     expect(widthOf(legend)).toBeCloseTo(0, 0);
   });
 
@@ -169,20 +178,24 @@ describe('text field label controller in the browser', () => {
   it('applies the new state at once when the extra reduced-motion switch is on', () => {
     notched = false;
     const legend = mountLegend(false);
+    const mounted = legend.style.cssText;
     connect(legend, { reducedMotion: () => true });
 
     notched = true;
     renderNotched(legend, true);
     controller!.update();
     expect(legend.getAnimations()).toHaveLength(0);
+    expect(writersOf(legend, 'width')).toHaveLength(0);
     expect(legend.style.width).toBe('');
     expect(widthOf(legend)).toBeCloseTo(80, 0);
 
     notched = false;
     renderNotched(legend, false);
     controller!.update();
-    expect(legend.getAnimations()).toHaveLength(0);
-    expect(legend.style.width).toBe('0px');
+    expect(motionsOf(legend)).toHaveLength(0);
+    expect(writersOf(legend, 'width')).toHaveLength(1);
+    expect(legend.style.cssText).toBe(mounted);
+    expect(getComputedStyle(legend).width).toBe('0px');
   });
 
   it('applies the new state at once under the document reduced policy', () => {
@@ -210,14 +223,92 @@ describe('text field label controller in the browser', () => {
     renderNotched(legend, true);
     controller!.update();
 
-    expect(legend.getAnimations()[0].effect!.getComputedTiming().duration).toBe(
+    expect(motionsOf(legend)[0].effect!.getComputedTiming().duration).toBe(
       resolveWaapiTiming(legend, timing, 'expressive')!.duration,
     );
+  });
+
+  it('a state set at once and then animated shows the animated value', () => {
+    notched = true;
+    const legend = mountLegend(true);
+    connect(legend);
+
+    reduced = true;
+    notched = false;
+    renderNotched(legend, false);
+    controller!.update();
+    expect(widthOf(legend)).toBeCloseTo(0, 0);
+
+    reduced = false;
+    notched = true;
+    renderNotched(legend, true);
+    controller!.update();
+    freezeAt(legend, 0.5);
+    const shown = widthOf(legend);
+    expect(shown).toBeGreaterThan(1);
+    expect(shown).toBeLessThan(80);
+  });
+
+  it('a state animated and then set at once shows the value set at once', () => {
+    notched = false;
+    const legend = mountLegend(false);
+    connect(legend);
+
+    notched = true;
+    renderNotched(legend, true);
+    controller!.update();
+    freezeAt(legend, 0.5);
+    expect(widthOf(legend)).toBeGreaterThan(1);
+
+    reduced = true;
+    notched = false;
+    renderNotched(legend, false);
+    controller!.update();
+    expect(motionsOf(legend)).toHaveLength(0);
+    expect(writersOf(legend, 'width')).toHaveLength(1);
+    expect(widthOf(legend)).toBeCloseTo(0, 0);
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', () => {
+    notched = true;
+    const legend = mountLegend(true);
+    const mounted = legend.style.cssText;
+    reduced = true;
+    connect(legend);
+
+    notched = false;
+    renderNotched(legend, false);
+    controller!.update();
+    expect(writersOf(legend, 'width')).toHaveLength(1);
+
+    controller!.destroy();
+    controller = undefined;
+    expect(legend.getAnimations()).toHaveLength(0);
+    expect(legend.style.cssText).toBe(mounted);
+  });
+
+  it('an inline width the author gives survives a play and destroy', async () => {
+    notched = false;
+    const legend = mountLegend(false);
+    legend.style.width = '33px';
+    connect(legend);
+
+    notched = true;
+    renderNotched(legend, true);
+    controller!.update();
+    await finishMotions(legend);
+    expect(legend.style.width).toBe('33px');
+
+    controller!.destroy();
+    controller = undefined;
+    expect(legend.style.width).toBe('33px');
+    expect(widthOf(legend)).toBeCloseTo(33, 0);
   });
 
   it('cancels its running change on destroy, so no motion outlives the controller', () => {
     notched = false;
     const legend = mountLegend(false);
+    const mounted = legend.style.cssText;
     connect(legend);
 
     notched = true;
@@ -228,5 +319,6 @@ describe('text field label controller in the browser', () => {
     controller = undefined;
 
     expect(legend.getAnimations()).toHaveLength(0);
+    expect(legend.style.cssText).toBe(mounted);
   });
 });
