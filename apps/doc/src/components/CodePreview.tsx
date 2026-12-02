@@ -38,16 +38,21 @@ type Props = SingleSourceProps | MultiFrameworkProps;
 // and the body are rendered on the Astro side (the multi-framework panels hold
 // React/Angular islands that React cannot own), the toolbar on the React side.
 // Code.astro imports them so the two modes cannot diverge.
-// The card is a container (`code`), for the layouts of what it holds. Its overflow is `clip`, not `hidden`: clip still
-// rounds the corners, but keeps the card from becoming a scroll box, so the sticky preview of a split block (below) sticks
-// to the viewport and not to the card.
+// The card is a container (`code`), for the layouts of what it holds. It does not clip: an example's popups (a menu) overflow
+// it. What it paints inside its rounded corners is rounded by its children, which inherit the card's radius (`rounded-[inherit]`):
+// the body, the preview surface and the folded code panel. A card that does not clip is not a scroll box either, so the sticky
+// preview of a split block (below) sticks to the viewport and not to the card.
 export const codeCardClass =
-  'not-prose card-code @container/code mt-4 overflow-clip rounded-2xl border border-outline-variant bg-surface-container-low';
-export const codeBodyClass = 'bg-surface-bright';
+  'not-prose card-code @container/code mt-4 rounded-2xl border border-outline-variant bg-surface-container-low';
+// Its bottom corners follow the card's: its top meets the toolbar, and its bottom is the card's bottom.
+export const codeBodyClass = 'bg-surface-bright rounded-b-[inherit]';
 // The layout of a live preview. Its background is the site's demo surface
 // (DemoSurface.astro, inset in the card): it follows the doc's theme, and its
 // size is reserved by the example when it changes size.
-export const codePreviewClass = 'flex p-5 @min-[560px]/demo:p-8';
+export const codePreviewClass =
+  'flex rounded-[inherit] p-5 @min-[560px]/demo:p-8';
+// The frame of a preview in a tabs block: the last thing of the card, so its bottom corners are the card's.
+export const codePreviewFrameClass = 'rounded-[inherit]';
 // A long line wraps, as everywhere on the site (Code.astro: `text-wrap`), and a word longer than the column (a package
 // path, a long name) breaks inside it rather than pushing the code out of the card: on a phone the column holds about 32
 // characters, and before this the end of such a word was cut off by the panel (review 6, M2).
@@ -61,8 +66,9 @@ export const codePanelClass = 'code-source overflow-auto p-4 [&_pre]:wrap-anywhe
 // The preview's edge with the code is the card's outline colour. On a motion page the block is as wide as every other
 // wide block (MotionPage).
 export const codeSplitBodyClass = 'grid @min-[768px]/code:grid-cols-[minmax(0,2fr)_minmax(18.5rem,1fr)]';
+// Its corners: square, except the bottom-right one beside the code, which is the card's corner when the card is wide.
 export const codeSplitPreviewClass =
-  'border-b border-outline-variant @min-[768px]/code:col-start-2 @min-[768px]/code:row-start-1 @min-[768px]/code:border-b-0 @min-[768px]/code:border-s';
+  'rounded-none border-b border-outline-variant @min-[768px]/code:col-start-2 @min-[768px]/code:row-start-1 @min-[768px]/code:rounded-br-[inherit] @min-[768px]/code:border-b-0 @min-[768px]/code:border-s';
 /** The code of a split block: the left column when the card is wide, on the row of its preview. */
 export const codeSplitCodeClass = '@min-[768px]/code:col-start-1 @min-[768px]/code:row-start-1';
 // Beside its code, the preview cell is as tall as the code: its example sits at the top, by the first lines, where the
@@ -73,7 +79,7 @@ export const codeSplitPreviewTopClass = '@min-[768px]/code:items-start';
 // never leaves its code. It does not grow to the cell's height (flex-none), which would leave no room to stick. Stacked,
 // it is a plain block. The offset is a margin, not a header: the motion pages have no sticky header. The sticky element
 // is the surface, not the panel (the grid cell, which stays static): no ancestor up to the viewport scrolls or clips
-// (the card's overflow is `clip`), so it sticks in every engine.
+// (the card does not clip), so it sticks in every engine.
 export const codeSplitPreviewStickyClass = '@min-[768px]/code:sticky @min-[768px]/code:top-6 @min-[768px]/code:flex-none';
 
 // ─── A long split code ────────────────────────────────────────────────────────
@@ -83,8 +89,12 @@ export const codeSplitPreviewStickyClass = '@min-[768px]/code:sticky @min-[768px
 // source, a screen reader reads all of it, and without JavaScript (`scripting: none`) the code is shown whole.
 /** A split code is folded from this many lines: 24 shown, at least 7 behind the button. */
 export const SPLIT_CODE_CAP_FROM = 31;
-/** The tab panel of a folded code: the bar is placed against its bottom edge. */
-export const codeCapPanelClass = 'relative';
+/**
+ * The tab panel of a folded code: the bar is placed against its bottom edge. The panel scrolls, so its rounded corners clip the
+ * bar: its bottom corners are the card's, on the left column when the card is wide.
+ */
+export const codeCapPanelClass =
+  'relative rounded-b-[inherit] @min-[768px]/code:rounded-b-none @min-[768px]/code:rounded-bl-[inherit]';
 /** The folded source, 24 lines high until its button unfolds it (`data-expanded`, set by CodeExpandButton). */
 export const codeCapSourceClass =
   'peer/source max-h-168 overflow-hidden data-expanded:max-h-none [@media(scripting:none)]:max-h-none';
