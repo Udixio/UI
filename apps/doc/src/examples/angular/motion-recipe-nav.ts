@@ -9,17 +9,20 @@ import { Menu, MenuItem, MenuSubmenu } from '@udixio/ui-angular';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Menu, MenuItem, MenuSubmenu],
   template: `
-    <nav aria-label="Motion guide">
+    <nav aria-label="Motion guide" class="me-auto @min-[560px]/demo:me-0">
       <udx-menu accessibleLabel="Motion guide">
         <udx-menu-item label="Getting started" href="/angular/motion/getting-started" />
-        <udx-menu-submenu label="Appear and leave">
+        <udx-menu-submenu label="Appear">
           <udx-menu-item label="Show and hide" href="/angular/motion/presence/guide" />
           <udx-menu-item label="Make a list appear" href="/angular/motion/lists/guide" />
           <udx-menu-item label="Draw attention" href="/angular/motion/emphasis/guide" />
         </udx-menu-submenu>
         <udx-menu-submenu label="Move">
           <udx-menu-item label="Move to a new place" href="/angular/motion/layout/guide" />
-          <udx-menu-item label="Morph one into another" href="/angular/motion/shared-elements/guide" />
+          <udx-menu-item
+            label="Morph into another"
+            href="/angular/motion/shared-elements/guide"
+          />
         </udx-menu-submenu>
         <udx-menu-item label="Recipes" href="/angular/motion/recipes" />
       </udx-menu>

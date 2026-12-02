@@ -44,6 +44,8 @@ export interface ElementTraceProps {
   ticks?: readonly number[];
   /** Seconds the figure spans from the start of its recording, for figures that share one time axis; it slides by default. */
   span?: number;
+  /** The figure's size, as `ProgressTrace` takes it: `regular` by default. */
+  size?: 'regular' | 'compact';
 }
 
 /** One recording of the target: its samples in seconds from its first frame, and the marks where a state was given back. */
@@ -74,6 +76,7 @@ export function ElementTrace({
   start = 'interaction',
   ticks = [],
   span,
+  size,
 }: ElementTraceProps) {
   const anchor = useRef<HTMLDivElement>(null);
   const recording = useRef<Recording | undefined>(undefined);
@@ -258,6 +261,7 @@ export function ElementTrace({
         marks={[...ticks, ...view.marks]}
         label={label}
         caption={caption}
+        size={size}
         replacement={reduced ? REDUCED_SENTENCE : undefined}
       />
     </div>
