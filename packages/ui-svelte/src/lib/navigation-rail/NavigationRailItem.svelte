@@ -84,11 +84,14 @@
     return unregister;
   });
 
+  // The controllers are created once per label element, as the React adapter does: creating one applies its resting state at
+  // once, so a re-created controller would snap the labels. `untrack` keeps the variant that `visible` reads out of this effect;
+  // a variant change reaches the controllers through the update effect below.
   $effect(() => {
     if (!horizontalLabel || !verticalLabel) return;
     const timing = untrack(() => resolvedMotion?.timing);
-    const horizontal = createNavigationRailItemLabelController({ label: horizontalLabel, axis: () => 'horizontal', visible: () => resolvedVariant === 'horizontal', timing });
-    const vertical = createNavigationRailItemLabelController({ label: verticalLabel, axis: () => 'vertical', visible: () => resolvedVariant === 'vertical', timing });
+    const horizontal = untrack(() => createNavigationRailItemLabelController({ label: horizontalLabel, axis: () => 'horizontal', visible: () => resolvedVariant === 'horizontal', timing }));
+    const vertical = untrack(() => createNavigationRailItemLabelController({ label: verticalLabel, axis: () => 'vertical', visible: () => resolvedVariant === 'vertical', timing }));
     horizontalController = horizontal;
     verticalController = vertical;
     return () => {
