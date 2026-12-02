@@ -55,7 +55,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
     it('takes its content width on the first frame of the collapse, not the width of the rail', async () => {
       const { build } = await compile('@import "tailwindcss";', {
         base: resolve(__dirname, '..'),
-        onDependency: () => {},
+        onDependency: () => undefined,
       });
       const extended = classesOf(true);
       const collapsed = classesOf(false);
