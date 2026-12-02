@@ -64,9 +64,9 @@ const previews = (Object.keys(EXTENSIONS) as ExampleFramework[]).filter(
 {/*
   The block's framework tabs scroll when it is narrow, and its buttons wrap above them (CodePreview). On a motion page it
   is a wide block (`.motion-usage`, MotionPage): as wide as every code block, table and demo of the page, wider than the
-  prose.
+  prose. `data-example` names the example, so that a page with several blocks can be read one block at a time.
 */}
-<div class="motion-usage">
+<div class="motion-usage" data-example={name}>
   <Code codes={shownCodes} previews={previews} previewHeight={previewHeight} layout={live ? layout : 'tabs'}>
     {live && forReading('html') && Astro.slots.has('html') && <Fragment slot="html"><slot name="html" /></Fragment>}
     {live && forReading('react') && Astro.slots.has('react') && <Fragment slot="react"><slot name="react" /></Fragment>}

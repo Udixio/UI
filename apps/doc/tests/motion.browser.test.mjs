@@ -308,18 +308,20 @@ test(`${name}: framework adapters play the toast's exit before removing it, and 
     page.on('pageerror', error => pageErrors.push(error.message));
     for (const label of ['React', 'Angular', 'Svelte']) {
       const key = label.toLowerCase();
-      // The reading of each framework shows its one preview, which hydrates when it comes into view. The demo is the page's
-      // first code block, its code and its preview side by side; the preview is as tall as the code, its example at the
-      // top: the top of the preview is brought into view (scrollIntoViewIfNeeded would centre the tall cell).
+      // The reading of each framework shows the toast's preview, which hydrates when it comes into view. The page holds other
+      // examples (An exit only): the toast's block is read by its name. Its code and its preview are side by side; the preview
+      // is as tall as the code, its example at the top: the top of the preview is brought into view (scrollIntoViewIfNeeded
+      // would centre the tall cell).
       await page.goto(base + motionUrl('presence', key));
-      const panel = `[data-example-panel][data-framework="${key}"][data-view="preview"]`;
+      const usage = '.motion-usage[data-example="motion-presence"]';
+      const panel = `${usage} [data-example-panel][data-framework="${key}"][data-view="preview"]`;
       const toast = `${panel} [role="status"] [data-motion-presence]`;
       await page.locator(panel).evaluate(element => element.scrollIntoView({ block: 'start' }));
       await page.waitForFunction(selector => {
         const island = document.querySelector(`${selector} astro-island`);
         return !island || !island.hasAttribute('ssr');
       }, panel, { timeout: 30000 });
-      assert.equal(await page.locator(`[data-example-panel][data-framework="${key}"][data-view="code"]`).first().isVisible(), true, `${label}: the code is not shown beside its preview`);
+      assert.equal(await page.locator(`${usage} [data-example-panel][data-framework="${key}"][data-view="code"]`).isVisible(), true, `${label}: the code is not shown beside its preview`);
       const save = page.locator(panel).getByRole('button', { name: 'Save to library', exact: true });
       await save.click();
       await page.waitForFunction(selector => document.querySelector(selector)?.getAttribute('data-motion-presence') === 'present', toast);
