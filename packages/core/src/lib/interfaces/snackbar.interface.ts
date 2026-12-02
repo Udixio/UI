@@ -17,6 +17,11 @@ export interface SnackbarProps {
   /** Icon for the built-in close button. */
   closeIcon?: Icon;
   /**
+   * Accessible name (and tooltip) of the built-in close button. Defaults to `Close the snackbar`: pass it whenever the
+   * page is not in English.
+   */
+  closeLabel?: string;
+  /**
    * The motion of the open/close scale, shared by every framework. Defaults to the fast spatial spring; the opacity fades on the fast effects spring.
    */
   motion?: ComponentMotion;

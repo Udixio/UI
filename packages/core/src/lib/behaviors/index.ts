@@ -11,6 +11,8 @@ export * from './menu-item.behavior';
 export * from './navigation-rail.behavior';
 export * from './progress-indicator.behavior';
 export * from './search.behavior';
+export * from './side-sheet.behavior';
+export * from './snackbar.behavior';
 export * from './split-button.behavior';
 export * from './slider.behavior';
 export * from './switch.behavior';

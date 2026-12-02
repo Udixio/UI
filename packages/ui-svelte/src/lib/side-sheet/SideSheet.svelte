@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import { iClose } from '@udixio/icons-rounded-400/close';
-  import { mergeClassNames, sideSheetStyle, type SideSheetInterface } from '@udixio/core';
+  import { mergeClassNames, resolveSideSheetCloseLabel, sideSheetStyle, type SideSheetInterface } from '@udixio/core';
   import { createSideSheetController, createSideSheetTransitionController, type SideSheetController, type SideSheetTransitionController } from '@udixio/core/dom';
   import { untrack } from 'svelte';
   import Divider from '../divider/Divider.svelte';
@@ -22,6 +22,7 @@
     defaultOpen = true,
     onOpenChange,
     closeIcon = iClose,
+    closeLabel,
     divider,
     motion,
     container,
@@ -42,7 +43,7 @@
   const titleId = `side-sheet-title-${nextSideSheetId++}`;
   const isModal = $derived(variant === 'modal');
   const showDivider = $derived(isModal ? false : (divider ?? true));
-  const closeLabel = $derived(title ? `Close ${title}` : 'Close');
+  const resolvedCloseLabel = $derived(resolveSideSheetCloseLabel({ closeLabel, title }));
   const openState = createControllableState({
     value: () => open,
     defaultValue: () => defaultOpen,
@@ -59,6 +60,7 @@
     open,
     defaultOpen,
     closeIcon,
+    closeLabel,
     divider,
     motion,
     isOpen,
@@ -133,7 +135,7 @@
     <div class={styles.current['container']}>
       <div class={styles.current['header']}>
         {#if title}<p id={titleId} class={styles.current['title']}>{title}</p>{/if}
-        <IconButton size="small" label={closeLabel} icon={closeIcon} class={styles.current['closeButton']} onclick={() => openState.set(false)} />
+        <IconButton size="small" label={resolvedCloseLabel} icon={closeIcon} class={styles.current['closeButton']} onclick={() => openState.set(false)} />
       </div>
       <div class={styles.current['content']}>{@render children?.()}</div>
     </div>

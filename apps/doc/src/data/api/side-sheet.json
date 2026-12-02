@@ -86,6 +86,15 @@
             "value": "iClose"
           }
         },
+        "closeLabel": {
+          "name": "closeLabel",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a\ntitle: pass it whenever the page is not in English.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
         "divider": {
           "name": "divider",
           "description": "Show the trailing divider. Defaults to `true` for the standard variant.\nIgnored for `variant=\"modal\"`, which never renders a divider.",
@@ -196,6 +205,15 @@
           "defaultValue": {
             "value": "iClose"
           }
+        },
+        "closeLabel": {
+          "name": "closeLabel",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a title.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null
         },
         "divider": {
           "name": "divider",
@@ -384,6 +402,15 @@
           "defaultValue": {
             "value": "iClose"
           }
+        },
+        "closeLabel": {
+          "name": "closeLabel",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a\ntitle: pass it whenever the page is not in English.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
         },
         "divider": {
           "name": "divider",
