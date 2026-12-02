@@ -167,7 +167,11 @@ export function createSliderIndicatorController({
   const settle = () => {
     motion?.cancel();
     motion = undefined;
-    indicator.style.setProperty('scale', requestedVisible ? '1' : '0');
+    animateStyle(
+      indicator,
+      { scale: requestedVisible ? '1' : '0' },
+      { atOnce: true },
+    );
   };
   motionPolicy.retain();
   try {
@@ -204,7 +208,13 @@ export function createSliderIndicatorController({
       destroyed = true;
       root.removeAttribute('data-udx-slider-motion-reduce');
       try { unsubscribe?.(); } finally {
-        try { motion?.cancel(); } finally { motionPolicy.release(); }
+        try {
+          motion?.cancel();
+          // The scale is given back whether or not a motion runs: a kept frame is an animation the controller made.
+          animateStyle(indicator, { scale: null }, { atOnce: true });
+        } finally {
+          motionPolicy.release();
+        }
       }
     },
   };
