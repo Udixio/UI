@@ -11439,7 +11439,7 @@
         "type": "void",
         "description": ""
       },
-      "description": "Asks for the engine without waiting for it. A Presence calls it on mount, so the engine has landed before the first element that\ntakes a presence is attached, and that element plays its entry. A failed load is forgotten as `loadEngine` forgets it: the next\nattach tries again, and development reports the failure there.",
+      "description": "Asks for the engine without waiting for it. A Presence calls it on mount, so the engine has landed before the first element that\ntakes a presence is attached, and that element plays its entry. A failed load is forgotten as `loadEngine` forgets it: a later\nattach tries again after a short wait (`LOAD_RETRY_MS`), and development reports the failure there.",
       "tags": {},
       "examples": [],
       "group": "triggers",
