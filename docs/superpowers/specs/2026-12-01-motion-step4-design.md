@@ -962,6 +962,14 @@ export interface AnimateStyleOptions {
   the call that makes it: the way a reduced `end` is set today [Doc: `AT_ONCE_PLAN`, `attachment.ts`]. That constant
   moves to `timing-plan.ts`, so that `animate.ts` does not import the attachment for it (§12, ruling 2). It is what a component uses to set a state with no motion (§6); it is the word the
   registry already has for a channel that changes with no transition [Doc: `ClaimRegistry.hold`].
+- **`atEnd`** is the model's (§3.5), and `animateStyle` adds nothing to it (§12, ruling 25). `'keep'`: the last
+  keyframe becomes the kept frame of each channel it names, in place of the one the channel had. `'release'`:
+  what the play wrote is removed and **what is under it shows, a kept frame included**, whoever kept it: an earlier
+  call that kept, a value set with `atOnce`, or the end of a play that kept and that this play covered while it ran
+  (the registry keeps that end as data when the play is covered [Doc: `claims/kept.ts`, `coverEvent`]). So a play
+  that releases is one that ends on what is under it (a shake over a kept position). A `release` never removes a
+  kept frame; a play that must end on rest over a kept frame keeps, and its caller gives the channel back with a
+  `null` when it has ended.
 - **A handle.** `cancel()` before the end stops the play and leaves nothing of it: what is under shows, a kept frame
   included. After the end it does nothing. `reverse()` plays the play backwards from where it is, on its own
   animations and on one clock for all its properties (§12, ruling 22; it awaits the maintainer's answer to question 5
@@ -994,8 +1002,8 @@ export interface AnimateStyleOptions {
   [Hyp: a channel kept and then released in the same call leaves nothing; case S4 proves it]. The registry creates the
   play before it cancels what the play replaces, so the measure is made under the animation it replaces: that is why
   the measure reads above the animations, and the order of the registry does not change (§12, ruling 20).
-- **Two things remove a frame `animateStyle` kept**: a new `keep` on the channel, and a `null` (or an `auto` size). The
-  model's third, the detach of the binding, does not exist here: `animateStyle` has no attachment, so a component
+- **Two things remove a frame `animateStyle` kept**: a new `keep` on the channel, and a `null` (or an `auto` size). A
+  `release` is not one of them: it shows the kept frame again (§5.1; §12, ruling 25). The model's third, the detach of the binding, does not exist here: `animateStyle` has no attachment, so a component
   clears what it kept when it is destroyed (§6.1, R-d).
 - **What a caller must know** [Design]: a property it animates is the registry's. An inline write on it is not seen
   while a frame is kept, and `element.style` no longer holds the end of a motion. §6 is the migration. An inline value
@@ -1036,19 +1044,28 @@ difference the model feared (§7.1) is in the **writes**.
 
 ### 6.1 The rules
 
-| Rule | Today                                                                                                                                                                  | After                                                                                                                                                                                                                                                               |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R-a  | A value set at once on a property the controller also animates (at creation, on a first apply, when `instant` or reduced): `el.style.p = value`                        | `animateStyle(el, { p: value }, { atOnce: true })`. No inline write of `p` is left in the controller.                                                                                                                                                               |
-| R-b  | A property given back to the stylesheet: `el.style.p = ''`                                                                                                             | `animateStyle(el, { p: null }, { atOnce: true })`; or, when it happens at the end of a motion that ends on rest, `atEnd: 'release'` on that motion and no `finished.then`.                                                                                          |
-| R-c  | A size set to `auto` at once                                                                                                                                           | `animateStyle(el, { p: 'auto' }, { atOnce: true })`: it removes the kept frame, and the stylesheet's `auto` applies.                                                                                                                                                |
-| R-d  | `destroy()` restores the inline values it found                                                                                                                        | First R-b for every property the controller animated, then the same inline restore as today.                                                                                                                                                                        |
-| R-e  | A read of `el.style.p` for an animated `p`                                                                                                                             | `getComputedStyle(el)`.                                                                                                                                                                                                                                             |
-| R-f  | An inline write of a property the controller never gives to `animateStyle`                                                                                             | Unchanged.                                                                                                                                                                                                                                                          |
-| R-g  | A size that rests on `auto` in one state (R-c) is written inline by the controller in every state, over whatever inline value the adapter rendered for the first paint | At creation, before its first R-a or R-c, the controller removes an inline value of that size that is not `auto` (`el.style.removeProperty`), after it has recorded it when R-d restores it. It is the one inline write of an animated property a controller keeps. |
+| Rule | Today                                                                                                                                                                  | After                                                                                                                                                                                                                                                                                                                                     |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R-a  | A value set at once on a property the controller also animates (at creation, on a first apply, when `instant` or reduced): `el.style.p = value`                        | `animateStyle(el, { p: value }, { atOnce: true })`. No inline write of `p` is left in the controller.                                                                                                                                                                                                                                     |
+| R-b  | A property given back to the stylesheet: `el.style.p = ''`                                                                                                             | `animateStyle(el, { p: null }, { atOnce: true })`, where the inline write was: in the branch, or in the `finished.then` of the motion that ends on rest, which stays. Only when the controller keeps nothing on `p` in any of its states (no R-a, no R-c, no play that keeps): `atEnd: 'release'` on that motion, and no `finished.then`. |
+| R-c  | A size set to `auto` at once                                                                                                                                           | `animateStyle(el, { p: 'auto' }, { atOnce: true })`: it removes the kept frame, and the stylesheet's `auto` applies.                                                                                                                                                                                                                      |
+| R-d  | `destroy()` restores the inline values it found                                                                                                                        | First R-b for every property the controller animated, then the same inline restore as today.                                                                                                                                                                                                                                              |
+| R-e  | A read of `el.style.p` for an animated `p`                                                                                                                             | `getComputedStyle(el)`.                                                                                                                                                                                                                                                                                                                   |
+| R-f  | An inline write of a property the controller never gives to `animateStyle`                                                                                             | Unchanged.                                                                                                                                                                                                                                                                                                                                |
+| R-g  | A size that rests on `auto` in one state (R-c) is written inline by the controller in every state, over whatever inline value the adapter rendered for the first paint | At creation, before its first R-a or R-c, the controller removes an inline value of that size that is not `auto` (`el.style.removeProperty`), after it has recorded it when R-d restores it. It is the one inline write of an animated property a controller keeps.                                                                       |
 
 - `motion?.cancel()` before an at-once write stays where it is: it settles the handle the controller tracks.
 - The controllers keep their own checks of `motionPolicy.reduced` and `reducedMotion()`: they gate more than the
   write. Nothing else of a controller changes: no timing, no keyframe, no order of calls.
+- **A release shows what is kept under it** (§5.1; §12, ruling 25), so R-b has two forms and the controller's states
+  say which. A controller that keeps a frame on `p` in one state and rests in another (a menu closed at
+  `scale(0.8)` and open at rest) plays the motion to rest with the default `keep` and gives `p` back in the
+  `finished.then` it already has, guarded as it is today (the play finished, and it is still the tracked one): the
+  kept end frame takes the place of whatever was kept under the play, and the `null` then removes it. It is the
+  order the controller had with inline values. A give-back made **before** the motion is not the rule: it cannot
+  reach the end of a running play that the motion covers, which is kept under it in the call that covers it. A
+  controller that never keeps on `p` (`date-picker`, the panel of `tabs`) has nothing under its plays, covered
+  ones included, since they release too: it takes `release`.
 - **What an adapter renders inline on an animated property is what is under the kept frames** (§5.2; §12, ruling 24).
   It is rendered once and never rewritten, and it is sound in two cases: every state of the controller keeps a frame
   on that property, so the inline value is never seen after creation; or the inline value is the rest the property
@@ -1066,7 +1083,7 @@ difference the model feared (§7.1) is in the **writes**.
 | `date-picker.ts`          | 2     | `translate`, `opacity`                                                   | `settle`: R-b. Both calls take `atEnd: 'release'` (they end on rest) and the clearing `finished.then` goes.                                                                                                                                                                                                               |
 | `fab.ts`                  | 2     | `width`, `opacity`                                                       | `applyRestingState`: R-a for `0px` and the opacity, R-c for `auto`. At creation, R-g for `width`: the adapters render `width: 0` on a label mounted compact.                                                                                                                                                              |
 | `fab-menu.ts`             | 3     | trigger `width`, `height`, `borderRadius`; actions `clipPath`, `opacity` | Trigger: the instant branch and the `finished.then` use R-b for the size and R-a for the radius. Actions: `setActionStyles` uses R-a and R-b for `clipPath` and `opacity` and keeps `overflow` inline; the `clipPath = ''` at the end of an opening is R-b; `destroy`: R-d. `panel.style.opacity` is never animated: R-f. |
-| `menu-motion.ts`          | 2     | `opacity`, `transform`                                                   | `writeFrame`: R-a. `settleOpen`: the two opening calls take `atEnd: 'release'`, and the reduced branch uses R-b. `destroy`: R-d. `transformOrigin` and `pointerEvents`: R-f.                                                                                                                                              |
+| `menu-motion.ts`          | 2     | `opacity`, `transform`                                                   | `writeFrame`: R-a. `settleOpen`: R-b, in the `finished.then` of an open and in the reduced branch; the opening calls keep, since the closed frame is kept under them (§12, ruling 25). `destroy`: R-d. `transformOrigin` and `pointerEvents`: R-f.                                                                        |
 | `navigation-rail-item.ts` | 2     | `width` or `height`, `opacity`                                           | The reduced and first-apply branch: R-a, R-c. `flexShrink`: R-f. At creation, R-g for the size of its axis: the adapters render `width: 0` or `height: 0` on the label that is hidden at mount.                                                                                                                           |
 | `navigation-rail.ts`      | 1     | `minWidth`, `maxWidth`                                                   | `writeRest`: R-a. The inline rest the adapters render stays under the kept frame.                                                                                                                                                                                                                                         |
 | `search.ts`               | 2     | `height`, `opacity`                                                      | `applyInstantState`: R-a, R-c; the no-box branch's `height = ''`: R-b. `destroy`: R-d. `hidden`: unchanged. At creation, R-g for `height`, after `initialState` is read: the adapters render `height: 0` on the results, and `destroy` restores it.                                                                       |
@@ -1412,7 +1429,9 @@ or a component that must not show either imports `@udixio/motion/axis-split` its
   ruling 22, which awaits the maintainer).
 - **The callers** follow seven rules: a controller sets, clears and gives back what it animates through `animateStyle`,
   never through `element.style`. Their tests read the computed style. An adapter's first-paint value under a size
-  that rests on `auto` is removed by the controller at creation; no adapter changes (§12, ruling 24).
+  that rests on `auto` is removed by the controller at creation; no adapter changes (§12, ruling 24). A release
+  shows what is kept under it, as the model says: a controller that keeps a frame in one state gives the property
+  back after the motion that ends on rest, and only one that never keeps takes `release` (§12, ruling 25).
 - **`press`** is exported by the main entry of `@udixio/motion` only.
 - **`disappear`**: an `UnreadMotion` for the new entry points; unnamed in the docs; untouched in the type and the old
   entry points.
@@ -2353,3 +2372,81 @@ scale cover each other, and the next motion on such an element tries again.` Pro
       The carry-over table applies to the eighteen. No task of group E edits an adapter, and the template's rule
       stands: a need to touch one stops the task. C5 opens each of the three components mounted collapsed, in the
       three adapters.
+
+One more was asked by the orchestrator after Task 35/54 (`menu-motion.ts`, `c5e56107`), whose implementer found that
+the menu showed its closed frame again at the end of its first open.
+
+25. **A release shows what is kept under it, for `animateStyle` as for every event; the registry does not change, and
+    R-b is amended: `release` is for a property the controller never keeps** [Design] [Doc] (§5.1, §5.2, §6.1, §6.2).
+    - **What happened** [Doc: `c5e56107`; `claims/lifecycle.ts`, `endEventOn`; `claims/kept.ts`, `keepOn`,
+      `coverEvent`]. A value set with `atOnce` is a play that keeps: the closed frame of the menu (R-a) is a kept
+      frame, at level 2. The open, played with `release` as the row of §6.2 said, ended and gave its channels back to
+      what was under it: that kept frame, `scale(0.8)` and transparent. An open that covers a running close meets the
+      same thing by another door: a play that keeps and is covered leaves its last keyframe as data under what covers
+      it. The implementer gave the frame back before an open that starts at rest, and made an open that covers a close
+      keep its end, which leaves two kept frames on an open menu until its next change.
+    - **The registry did what the model says**, and the row of §6.2 was wrong, not the registry. The model, §3.5: "what
+      is under it shows, **a kept frame included**", and "a kept frame survives a later event that ends with
+      `release`: after `animateStyle(el, { x: 100 })`, a `shake` ends back at 100 px"; case S7 of §7.2 asserts it
+      on two calls of `animateStyle`. R-b read `release` as "give the property back to the stylesheet". That is true
+      only when nothing is kept under the play, and §6.1 did not say so.
+    - **Refused: a release that drops what the same caller kept on its channels** ("the last word of a caller replaces
+      its earlier words"). Three reasons. (1) It reverses the model's own example: the position kept and the shake that
+      releases are two calls of one caller on one element, so S7 would end at rest. A rule of the model that the
+      maintainer validated is not changed to spare a controller one line. (2) `animateStyle` has no caller to compare:
+      it has no owner, the name of its claim is the component that reserves the element or `animateStyle`, and the
+      registry keeps one frame per channel "whoever kept it". "The same caller" would be "every manual play of the
+      element", which is the reversal of (1) under another name; an identity given by the caller would be a new option
+      of a public function, for a need the `null` already covers. Step 5/8 reserves by channel and will know who holds
+      a channel; it does not need this rule either, since a surface that is kept closed and rests open is a presence
+      there, whose exit holds its last keyframe until the element is hidden (the model, §3.5). (3) Two words are needed
+      and exist: "leave nothing of this play" is `release`, "nothing is kept here any more" is `null`. One word for
+      both loses the first.
+    - **Refused: the give-back before the motion, as the rule** (what `c5e56107` does). It is right for an open that
+      starts at rest and cannot be for one that covers a running close: the close's end is kept under the open in the
+      call that covers it, after any give-back, and a give-back made later would be a play that covers the open. The
+      controller then needs a second rule for that path (keep, and leave the frames), and an open menu holds two kept
+      frames or none depending on how it was opened: a `transform` held on a menu at rest, which the stylesheet is
+      meant to show whole, and a test that must know the path. **Refused: a last keyframe of `null`s on the open**:
+      it removes the kept frame at the end and when covered, but it changes the keyframes of a controller, which no
+      task of group E does, and the open would aim at the stylesheet's value and no longer at the frame written.
+    - **Ruled: the controller gives back after the motion, where it always did.** Before this step the open kept its
+      end inline and its `finished.then` cleared it (`settleOpen`). The same two steps, in the same order, are the
+      rule: the open plays with the default `keep`, so at its end its last keyframe takes the place of whatever was
+      kept under it (the closed frame of creation, or the end of the close it covered); the `finished.then`, guarded
+      as it is, then gives both properties back with `null`s (R-b), and nothing is held on an open menu, whichever
+      way it was opened. Between the two the kept frame holds the value the last frame of the motion showed. An open
+      that is interrupted settles `'cancelled'` and gives nothing back: the close that covers it starts from what the
+      menu shows and keeps the closed frame at its end. No order of calls changes, and no file of `claims/`.
+      [Test, Chromium, 2026-12-02: with that edit alone and the spec of `c5e56107` unedited, sixteen of its seventeen
+      tests pass, and the seventeenth fails on the one assertion that expects two kept frames after an open that
+      covers a close, where none is left. Firefox and WebKit are the fix round's.]
+    - **R-b, amended** (§6.1): the `null` set at once goes where the inline write was, the `finished.then` included;
+      `atEnd: 'release'` with no `finished.then` is for a controller that keeps nothing on the property in any of
+      its states. Group E, controller by controller [Doc: the files, read on 2026-12-02]:
+
+      | Controller                       | Keeps on the property                                                                         | Its motion that ends on rest                                                                     |
+      | -------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+      | `date-picker.ts` (merged, 33/54) | Nothing: `settle` gives back, and both plays release                                          | `release`, as merged. A covered play releases too, so nothing is kept under the next one.        |
+      | `tabs.ts`, the panel (34/54)     | Nothing                                                                                       | `release`, as its row says.                                                                      |
+      | `menu-motion.ts` (35/54)         | The closed frame (R-a at creation, the end of a close)                                        | Keeps; R-b in its `finished.then`. The fix round of Task 35/54.                                  |
+      | `fab-menu.ts` (36/54)            | The trigger's size during a morph and its radius; an action's closed `clipPath` and `opacity` | Keeps; R-b in the two `finished.then` that clear the size and the clip, as its row already says. |
+      | `tooltip.ts` (40/54)             | The closed height and the opacity                                                             | Keeps a height in pixels; its `finished.then` gives the height back with R-c, as its row says.   |
+
+      `text-field`, `search` and `side-sheet` open to an `auto` size written as their last keyframe, which keeps
+      nothing and removes the kept `0px` by itself (§5.2): they need neither form. `snackbar` keeps a frame in both
+      states. No other controller of the eighteen has a motion that ends on rest. A task that finds one, under which
+      its controller keeps a frame, applies the same rule and never `release`.
+
+    - **`c5e56107`'s two workarounds are removed**, by a fix round of Task 35/54 on `menu-motion.ts` and its spec
+      alone: the give-back before an open, the `atEnd` chosen by the path, and the test that asserts two kept frames
+      after an open that covers a close, which becomes "nothing is left". It touches no file of `@udixio/motion`, so
+      it waits neither for Task 21b/54 nor for the fix round of Task 24/54, and nothing waits for it but Task 43/54.
+    - **What does not change**: the model; the seven methods of `ClaimRegistry` and every file of `claims/`;
+      `AnimateStyleOptions`; case S7 and case S3 (a release over nothing kept leaves nothing); `cancel()`, which
+      leaves nothing of a play and shows what is under it; `date-picker.ts` as merged. §5.1 gains the sentence that
+      was missing, for the reference page of `animateStyle` and the Troubleshooting page (§8.2): "after a
+      `release` my element goes back to an old value" is answered by `null`.
+    - **For the maintainer: nothing to decide.** No rule of the model, no public option and no mechanism of an
+      animation changes: the give-back at the end of the open is the one the controller had. The refused registry
+      rule is the one that would have needed him, since it reverses a sentence of the model he validated.
