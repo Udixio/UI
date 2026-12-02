@@ -354,12 +354,13 @@ describe('A1 to A4: two claims on the two axes of one property (spec §7.2)', ()
     const el = element();
     attached(attach(el, { hover: 'sp-wide', press: 'sp-narrow' }));
     expect(await bound(el, 'press')).toBe(true);
+    // Each state is read once it has settled: a spring passes its target before it rests, and a hover still moving when the press
+    // starts goes on moving on its axis with its velocity (spec §4.4), so a read when y first meets 0.9 would find x off 1.1.
     await userEvent.hover(el);
-    await until(() => near(scalePair(el)[0], 1.1));
+    expect(await getBinding(el, 'hover')?.handle?.finished).toBe('finished');
     el.focus();
     await userEvent.keyboard('{Space>}');
-    const both = await until(() => near(scalePair(el)[1], 0.9));
-    expect(both).toBe(true);
+    expect(await getBinding(el, 'press')?.handle?.finished).toBe('finished');
     expect(near(scalePair(el)[0], 1.1)).toBe(true);
     expect(near(scalePair(el)[1], 0.9)).toBe(true);
     await userEvent.keyboard('{/Space}');
@@ -1109,9 +1110,12 @@ describe('a repeating play that runs as a pair beside a hover (spec §4.1 (c), r
     expect(await until(() => play.handle.currentTime > 700, 200)).toBe(true);
     const back = hover.release();
     // The play is paused while the return of y runs, so that x holds its value across the merge. The pause is applied at a frame:
-    // `before` is read once the animations are ready, not while the pause is pending.
+    // `before` is read in the frame callback after the animations are ready, not while the pause is pending. Not in the `ready` of the
+    // pause itself: Firefox can resolve it before the ticker of its frame has made the bridge again, and a read there then sees the
+    // bridge of the last refresh. The bridge is current in the task of a registry call and in the page's frame callbacks (spec §4.2).
     play.handle.pause();
     await Promise.all(el.getAnimations().map((animation) => animation.ready));
+    await nextFrame();
     const before = translatePx(el)[0];
     expect(await back.finished).toBe('finished');
     expect(writesAnAxis(el)).toBe(false);
@@ -1385,6 +1389,21 @@ describe('a state tween keeps its velocity across a split and a merge (spec §4.
     expect(await twinHeld.handle.finished).toBe('finished');
   });
 
+  /**
+   * Checks that, in the task of a split, y is where the twin is. WebKit samples a running whole translate at the live time, not at the
+   * frame's (as Chromium and Firefox do): the split reads the y it carries once, in its task, and the twin, read again later in the
+   * task, has moved on. So y lies between the twin read before the split and the twin read after it; elsewhere the two reads are one.
+   * @param el - The element that split.
+   * @param twin - The twin, whose hover runs whole.
+   * @param before - The y of the twin, read in the task before the split.
+   */
+  function expectYOfTwin(el: HTMLElement, twin: HTMLElement, before: number) {
+    const y = translatePx(el)[1];
+    const after = translatePx(twin)[1];
+    expect(y).toBeGreaterThanOrEqual(Math.min(before, after) - 1e-3);
+    expect(y).toBeLessThanOrEqual(Math.max(before, after) + 1e-3);
+  }
+
   it('the velocity of a hover on y is kept when an event on x starts at 40 % of it', async () => {
     await loadStates();
     const el = element();
@@ -1393,11 +1412,12 @@ describe('a state tween keeps its velocity across a split and a merge (spec §4.
     const twinHeld = hoverOn(twin, -40);
     expect(await until(() => translatePx(twin)[1] <= -16)).toBe(true);
     const frames: StyleKeyframe[] = [{ x: 20 }, { x: 0 }];
+    const before = translatePx(twin)[1];
     claimsOf(el).play(EVENT, frames, planFor(frames, 'event'), 'release');
     // In the task of the play: the split is in place, the event starts on x from its first keyframe, and y is where the twin is.
     expect(bridgesOf(el)).toBe(1);
     expect(translatePx(el)[0]).toBeCloseTo(20, 3);
-    expect(translatePx(el)[1]).toBeCloseTo(translatePx(twin)[1], 0);
+    expectYOfTwin(el, twin, before);
     const { samples, reference } = await traceY(
       el,
       twin,
@@ -1415,13 +1435,14 @@ describe('a state tween keeps its velocity across a split and a merge (spec §4.
     const twinHeld = hoverOn(twin, -40);
     expect(await until(() => translatePx(twin)[1] <= -16)).toBe(true);
     const frames: StyleKeyframe[] = [{ x: 8 }];
+    const before = translatePx(twin)[1];
     claimsOf(el).hold(PRESS, readKeyframes(frames), planFor(frames, 'state'), {
       atOnce: ['x'],
     });
     // x changes at once in the task of the hold, and y goes on with the velocity of the hover.
     expect(bridgesOf(el)).toBe(1);
     expect(translatePx(el)[0]).toBeCloseTo(8, 3);
-    expect(translatePx(el)[1]).toBeCloseTo(translatePx(twin)[1], 0);
+    expectYOfTwin(el, twin, before);
     const { samples, reference } = await traceY(
       el,
       twin,
