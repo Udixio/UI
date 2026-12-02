@@ -199,10 +199,10 @@ const PLAYS: Record<string, Play> = {
   async svg(preview) {
     const ring = mark(preview, 'ring');
     const tick = mark(preview, 'tick');
-    tick.style.strokeDashoffset = '1';
+    animateStyle(tick, { strokeDashoffset: 1 }, { atOnce: true });
     await to(ring, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 'duration.long4', easing: 'easing.standard' });
     await to(tick, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 'duration.long1', easing: 'easing.standardDecelerate' });
-    tick.style.removeProperty('stroke-dashoffset');
+    animateStyle(tick, { strokeDashoffset: null }, { atOnce: true });
   },
 
   async tokens(preview) {
@@ -273,7 +273,7 @@ function loop(card: HTMLElement, preview: HTMLElement) {
       turning.cancel();
       turning = undefined;
       return animateStyle(spinner, [{ rotate: `${angle}deg` }, { rotate: `${angle > 180 ? 360 : 0}deg` }], { timing: DEFAULT }).finished.then(() => {
-        if (!turning) spinner.style.removeProperty('rotate');
+        if (!turning) animateStyle(spinner, { rotate: null }, { atOnce: true });
       });
     },
     card,
