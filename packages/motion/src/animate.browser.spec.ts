@@ -572,6 +572,24 @@ describe('animateStyle', () => {
     running.cancel();
   });
 
+  it('a reduced fade starts where carry says: a single keyframe from the value shown, a list from its first keyframe as written', () => {
+    const shown = reducedElement('policy');
+    animateStyle(shown, { opacity: 0.5 }, { atOnce: true });
+    const fade = animateStyle(shown, { opacity: 1 }, { reduced: 'fade' });
+    freeze(fade, 0);
+    expect(px(shown, 'opacity')).toBeCloseTo(0.5, 3);
+    const listed = reducedElement('policy');
+    animateStyle(listed, { opacity: 0.5 }, { atOnce: true });
+    const listFade = animateStyle(listed, [{ opacity: 0 }, { opacity: 1 }], {
+      reduced: 'fade',
+      carry: false,
+    });
+    freeze(listFade, 0);
+    expect(px(listed, 'opacity')).toBeCloseTo(0, 3);
+    fade.cancel();
+    listFade.cancel();
+  });
+
   it('S6: events true dispatches motion-start and motion-end with the trigger manual, reduced or not; none by default', async () => {
     const seen: string[] = [];
     const listen = (element: HTMLElement) => {

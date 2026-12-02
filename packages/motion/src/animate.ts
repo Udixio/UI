@@ -163,7 +163,10 @@ function playRead(
           atEnd,
           'enter',
           reading.iterations === Infinity ? 'start' : 'end',
-        ).map((part) => ({ ...part, from }));
+        ).map((part) =>
+          // `from` is the caller's word for the part that plays; a part set at once plays nothing, so it has none (ruling 21).
+          part.plan === AT_ONCE_PLAN ? part : { ...part, from },
+        );
   const source: ClaimSource = {
     level: CLAIM_LEVELS.event,
     name: ownerOf(element) ?? 'animateStyle',
