@@ -1346,7 +1346,9 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
 - Modify: `packages/motion/src/player.ts` **[shared]** and `src/player.browser.spec.ts` (Step 0 only: `measureAuto`),
   `src/animate.ts`, `src/animate-entry.ts`, `src/animate.browser.spec.ts`,
   `src/timing-oracle.browser.spec.ts` (O6), `src/manifest-types.spec.ts` (T2), `scripts/package-exports.test.mjs` **[shared]**
-  (S12), `size-report.json` **[shared]** (the orchestrator regenerates it). No file of `src/claims/` (rulings 2 and 20).
+  (S12), `size-report.json` **[shared]** (the orchestrator regenerates it). In `src/claims/`, only the two steps of
+  ruling 21 (Steps 0b and 0c): `types.ts`, `play.ts`, `hold.ts`, `reports.ts`, `lifecycle.ts`, with `src/slots.ts`,
+  `src/manual-play.ts` and `src/claims.browser.spec.ts`. Nothing else of `src/claims/` (rulings 2 and 20).
 
 **Interfaces:**
 
@@ -1357,9 +1359,12 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
   default: a held animation at level 2, one per property; a `null` and an `auto` size keep nothing and remove the kept frame
   of their channel. `atOnce`: the end frame now, the handle settled `'finished'`. All three go through
   `ClaimRegistry.play` as it is (ruling 2): `atOnce` with `AT_ONCE_PLAN`, and the frames given with their `null` and their
-  `auto` as written. `animate.ts` writes no file of `claims/`.
+  `auto` as written. `carry` is the play's `from` (ruling 21): `options.carry ?? frames.length === 1` gives `'current'`,
+  else `'first'`, passed through `PlayPart.from` to `ClaimRegistry.play`; `animate.ts` reads no value of the element and
+  builds no keyframe for it.
 - Removed from `animate.ts`: `running`, `listRunning`, `checkSources`, `interrupt`, `follow`, `writeFrame`,
-  `carriedFrames`, `waapiKeyframe`, `reducedFrame`. It imports the registry, the reader, the timing plan and the player
+  `carriedFrames`, `waapiKeyframe`, `reducedFrame`, and from the uncommitted rewrite `carriedOf` and `shownValuesOf` with
+  the import of `readAxisBase` (ruling 21). It imports the registry, the reader, the timing plan and the player
   statically, and calls `ensureLegacyClaims` before its first claim.
 
 - [ ] **Step 0: The measure of an `auto` size reads above the element's animations (spec §5.2; §12, ruling 20).** Task
@@ -1379,6 +1384,46 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       **Run** the file in Chromium, Firefox and WebKit, one engine at a time: FAIL (the first test, in each). **Implement.**
       **Run** the file in the three engines: PASS; `src/animate.browser.spec.ts` in Chromium, unedited: PASS; `tsc`.
       **Commit** `fix(motion): an auto size is measured above the animations of the element`.
+- [ ] **Step 0b: An event may be told where it starts (spec §5.1; §12, ruling 21).** `ClaimRegistry.play` takes
+      `options?: ClaimListeners & { readonly from?: 'first' | 'current' }` (`claims/types.ts`; its TSDoc says: where the
+      play starts on each property it is the top of; without it, from the values shown over a property that shows
+      something and from the first keyframe over an idle one). `playOn` (`claims/play.ts`) uses the given `from` and
+      falls back on the rule it has: `const from = given ?? (shown ? 'current' : 'first')`. `PlayPart` gains
+      `readonly from?: 'first' | 'current'` and `playParts` passes it (`manual-play.ts`). No trigger gives one.
+      **Write the failing tests first** in `claims.browser.spec.ts`, beside "release writes nothing at the end", with a
+      linear plan of 1000 ms and the handle paused and sought:
+      `an event told to start from its first keyframe does, over a property that shows something` (a hover held at
+      `{ scale: 1.04 }` and finished; `play(EVENT, [{ scale: 1.2 }, { scale: 1 }], plan, 'release', { from: 'first' })`
+      reads 1.2 at time 0 and 1.1 at half; the same play with no `from` reads 1.04 at time 0);
+      `an event told to start from the values shown does, over an idle property` (an inline `opacity: 0.2`;
+      `play(EVENT, [{ opacity: 1 }, { opacity: 0.6 }], plan, 'release', { from: 'current' })` reads 0.2 at time 0 and
+      0.4 at half; with no `from` it reads 1 at time 0). **Run** the file in Chromium: FAIL (the two cases with a
+      `from`). **Implement. Run**: PASS, the whole file; `tsc`.
+      **Commit** `feat(motion): an event may be told where it starts`.
+- [ ] **Step 0c: The "two sources" report in both orders (spec §5.3; §12, ruling 21).** In `claims/reports.ts`: one
+      predicate for a manual play (an event with no owner), read by `transitionVisible` in place of the inline test of
+      `d1599740`; `checkCoveredOn(element, property, source)`, which in development gives `checkSources` an entry
+      that is **not listed**. `holdOn` and `playOn` call it once, when the claim starts, for each property the claim
+      is not the top of. `RunningStyle.cancel` (`slots.ts`) becomes `manual?: true`: nothing calls it, and
+      `listOn` takes the flag, not a closure. The message of `checkSources` becomes
+      `${property} is animated by two sources: ${manual} and ${other}. One of them is seen at a time, the higher level
+    first: animate another property, or bind the motion on another element.`, the manual play named first.
+      **Tests**, in `claims.browser.spec.ts`: `in development, a component that animates the same property is
+    reported` **stays as written** (the manual play first, then a hover that arrives covered) and now passes. Add,
+      each on a fresh element and with `console.warn` spied as that case does:
+      `in development, a component that animates a property a state shows is reported` (the hover held and finished,
+      then `animateStyle(element, { scale: 1.2 }, { timing: { duration: 1000, easing: 'linear' } })`: the same
+      message, `animateStyle and hover`);
+      `a kept frame, a return and a second call are not a second source` (`animateStyle` of `{ scale: 1.2 }` with
+      `atOnce`, then `animateStyle` of `{ scale: 1 }` cancelled at once; on a second element, `animateStyle` of
+      `{ scale: 1.2 }` awaited to its end, then a hover held on `{ scale: 1.04 }` and released; on a third, a hover
+      held, finished and released, and `animateStyle` of `{ scale: 1.2 }` started while the return runs: no call of
+      `console.warn` contains `two sources`);
+      `the report is made once for an element` (the first case, then a second hover on the same element: one call).
+      If the third case reports, the hold of a kept frame or the return is listed: it is repaired where it is listed
+      (`heldVisible`, `returnedVisible`), not in `checkSources`. **Run** in Chromium: the new cases FAIL or PASS,
+      say which. **Implement. Run**: PASS, the whole file; `src/bind.browser.spec.ts` unedited: PASS; `tsc`.
+      **Commit** `fix(motion): two sources are reported in both orders, a covered claim included`.
 - [ ] **Step 1: Write the failing tests** in `animate.browser.spec.ts`: S2 (a kept `scale: 1.04` over `transition: scale 200ms`
       for twenty frames: the value, no `transitionrun`, one finished persisted animation, an unchanged `style` attribute), S3
       (`atEnd: 'release'` on rest, then away from it: the jump and one report), S4 (`atOnce`; `{ p: null }`;
@@ -1386,13 +1431,31 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       then `animateStyle(el, { height: 'auto' })` with a linear timing reads 15 px at a quarter of the play and never 0 px
       after its first frame; at its end the computed height is 60 px, `claims()` lists no kept frame on `height` and the
       `style` attribute holds no `height`: ruling 20, which Step 0 makes pass; run this case in Chromium, Firefox and WebKit), S5 (a name, a `MotionRef`, an inline spec; a name defined 50 ms later, by a
-      paused clock or a promise the test resolves, never a timer; a `disappear` motion plays nothing with one report). O6 in
+      paused clock or a promise the test resolves, never a timer; a `disappear` motion plays nothing with one report), S13
+      (ruling 21; each play with `timing: { duration: 1000, easing: 'linear' }`, read with `freeze`, on a fresh element:
+      `carry: false starts from the first keyframe as written, over a value that is shown`: after
+      `animateStyle(el, { opacity: 0.2 }, { atOnce: true })`, `animateStyle(el, [{ opacity: 1 }, { opacity: 0.5 }])`
+      reads 1 at share 0 and 0.75 at a half; then, on another element, `[{ opacity: 0 }, { opacity: 1 }]` frozen at a
+      half reads 0.5, the same call made again reads 0 at share 0, and the first handle settles `'cancelled'`.
+      `carry: true starts a list from the values shown`: after the same kept 0.2,
+      `animateStyle(el, [{ opacity: 1 }, { opacity: 0.5 }], { carry: true })` reads 0.2 at share 0 and 0.35 at a half;
+      on an idle element with an inline `translate: 40px 0`, `animateStyle(el, [{ x: 0 }, { x: 100 }], { carry: true })`
+      reads an `x` of 40 px at share 0 and 70 px at a half.
+      `a channel the first keyframe leaves out starts from the value shown`: after the kept 0.2,
+      `animateStyle(el, [{ scale: 1.2 }, { scale: 1, opacity: 1 }])` reads a scale of 1.2 and an opacity of 0.2 at share
+      0, and an opacity of 0.6 at a half.
+      `a single keyframe with carry false starts from what is under the play`: `[{ opacity: 0 }, { opacity: 0.4 }]`
+      frozen at a half reads 0.2; `animateStyle(el, { opacity: 0.6 }, { carry: false })` then reads 1, the rest under
+      it, at share 0 and 0.8 at a half. This last reading is [Hyp]: if the registry gives another start, stop and report
+      it, and do not edit the case). O6 in
       `timing-oracle.browser.spec.ts`. T2 (keyframes, a name, a ref and a spec compile; `atEnd: 'hold'` and
       `reduced: 'instant'` do not). S12 in `package-exports.test.mjs`: `staticClosure(dist, 'animate.js')` and
       `staticClosure(dist, 'engine.js')` share the chunk that holds `claims/registry`.
 - [ ] **Step 2: Carry S1.** Every existing test of `animate.browser.spec.ts` that reads `element.style.p` for an animated `p`
       reads `getComputedStyle` instead, by the rule of spec §6.3; none is dropped or loosened. List them in the report.
-- [ ] **Step 3: Run** in Chromium: the new cases FAIL. **Step 4: Implement.**
+- [ ] **Step 3: Run** in Chromium: the new cases FAIL. **Step 4: Implement.** `carry` is given to the registry as
+      `from` (Step 0b) and to nothing else: no `carriedOf`, no `shownValuesOf`, and the TSDoc of `carry` is the one of
+      spec §5.1 (it no longer says that a property which shows a value starts from it whatever `carry` is).
 - [ ] **Step 5: Run** `src/animate.browser.spec.ts` and `src/timing-oracle.browser.spec.ts` in Chromium: PASS; S4 of
       `src/animate.browser.spec.ts` in Firefox and WebKit too (`-t`, one engine at a time): PASS; `tsc` in
       `packages/motion` and `packages/core` (the callers still compile: only options were added).
@@ -2247,6 +2310,25 @@ One more was asked by the implementer of Task 22/54 (spec §12, ruling 20).
     inside a task, but a fourth order of `replaceVisible` asked at four callers, which still misses the logical twin
     and the animations of others), suspending the animations during the measure, and measuring a clone (Task 23/54 ·
     Step 0, and its S4).
+
+One more was asked by the implementer of Task 23/54 (spec §12, ruling 21).
+
+19. **Whether the "two sources" report depends on the order, and what `carry: false` means over a value that is
+    shown** [Design] [Doc]. **The report is made in both orders, a covered claim included** (option b, in its smallest
+    form): it tells an author that a motion is bound on a property a component animates itself, which does not depend
+    on which started first, and the order where a hover arrives covered is the one where its author sees a hover that
+    does nothing. A claim that starts covered is checked against what runs on the property without being listed; a
+    kept frame, a return to rest and a second manual play are not a second source; the message says that one of the
+    two is seen at a time. **Refused**: swapping the order of the test (it would keep an accident of the listing and
+    test it) and dropping the report (until step 5/8 it is the only word an author gets). Step 5/8's reservation by
+    channel refuses such a motion when it is bound, so the case shrinks to a manual play nobody reserved for, and
+    nothing here has to be undone. **`carry: false` starts from the first keyframe as written, over a shown value
+    too**: a jump on purpose, as before this step, and the default of a list. `carry` is the play's `from`, which
+    `ClaimRegistry.play` takes as an option and obeys; a play that gives none (every trigger) keeps the rule of spec
+    §3.1. **Refused**: no effect over a shown value (with kept frames a property shows something for good, so the
+    option would mean nothing from the second play on, and eight controllers compute `carry: interrupted` to choose),
+    removing the option, and renaming it. Ruling 2 is amended for the two steps (Task 23/54 · Steps 0b and 0c, and its
+    S13).
 
 For the maintainer: none new (rulings 8 to 10 apply his answer to question 3 and are told to him with the parts of Task 44/54). His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
 gate 1/2, the fixture and the eighteen components at gate 2/2.
