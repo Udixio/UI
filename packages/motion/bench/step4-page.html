@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Step 4 measures</title>
+  </head>
+  <body>
+    <main id="stage"></main>
+    <script type="module">
+      // The measures of spec §7.5 (motion step 4/8), one per page: the runner (step4-run.mjs) loads a fresh page for each measure, so that
+      // no measure sees another's elements, holds or splits.
+      import { animateStyle } from '/src/animate.ts';
+      // A page that imports the entry has the split from its first frame (spec §4.1, ruling 23).
+      import '/src/axis-split-entry.ts';
+      import { springEasing } from '/src/spring-easing.ts';
+      import { springOffset } from '/src/spring.ts';
+      import { readMotion } from '/src/read-motion.ts';
+      import { springParams, validateMotionSpec } from '/src/index.ts';
+
+      /** The scheme the token springs are read in: the page sets none, so the package's default applies. */
+      const SCHEME = 'expressive';
+      /** The six spring tokens of the model, by reference. */
+      const TOKEN_REFS = [
+        'spring.fast.spatial',
+        'spring.fast.effects',
+        'spring.default.spatial',
+        'spring.default.effects',
+        'spring.slow.spatial',
+        'spring.slow.effects',
+      ];
+      /** Three free springs, from soft to stiff, each inside the bounds of the model (a damping of at least 0.2, a settle within 5 s). */
+      const FREE_SPRINGS = [
+        { stiffness: 120, dampingRatio: 0.9 },
+        { stiffness: 300, dampingRatio: 0.6 },
+        { stiffness: 800, dampingRatio: 0.3 },
+      ];
+      /** The calls timed by each measure: the median of their times is reported. */
+      const CALLS = 1000;
+      /** The elements of the kept-frame measure and of the split measure, the second one being timed in one task. */
+      const KEPT_ELEMENTS = 200;
+      const SPLIT_ELEMENTS = 100;
+      /** A kept frame: an opacity and a translate, both held at once. */
+      const KEPT_FRAME = { opacity: 0.5, translate: '0px 8px' };
+      /** A split: two axes of translate with a timing each (spec §3.1, A5). */
+      const SPLIT_FRAME = { x: 40, y: 20 };
+      const SPLIT_TIMING = {
+        x: { duration: 100, easing: 'ease-out' },
+        y: { duration: 400, easing: 'ease-out' },
+      };
+      /** An inline spec of two keyframes: read and validated at each call (ruling 16). */
+      const INLINE_SPEC = {
+        keyframes: [
+          { opacity: 0, y: 8 },
+          { opacity: 1, y: 0 },
+        ],
+        timing: { duration: 200, easing: 'ease-out' },
+      };
+
+      const stage = document.querySelector('#stage');
+
+      const round = (value, digits) =>
+        Number.isFinite(value) ? Number(value.toFixed(digits)) : null;
+
+      /** The median of a list of numbers. */
+      function median(values) {
+        const sorted = [...values].sort((a, b) => a - b);
+        const middle = sorted.length >> 1;
+        return sorted.length % 2 === 1
+          ? sorted[middle]
+          : (sorted[middle - 1] + sorted[middle]) / 2;
+      }
+
+      /** The median time, in ms, of CALLS calls of `call`, each given its index: a call with the index is a call that misses the cache. */
+      function timed(call) {
+        const times = [];
+        for (let index = 0; index < CALLS; index++) {
+          const start = performance.now();
+          call(index);
+          times.push(performance.now() - start);
+        }
+        return round(median(times), 4);
+      }
+
+      /** The stops of a `linear()` easing: each value, with its time as a share of the duration. */
+      function stopsOf(easing) {
+        return easing
+          .slice('linear('.length, -1)
+          .split(', ')
+          .map((stop) => {
+            const [value, position] = stop.split(' ');
+            return {
+              value: Number(value),
+              time: Number.parseFloat(position) / 100,
+            };
+          });
+      }
+
+      /**
+       * The largest gap between the easing and the analytic spring from 0 to 1, at its stops and at the midpoints between them: the easing
+       * is linear between stops, so the midpoints are where it departs most from the spring.
+       */
+      function largestGapOf(params, duration, stops) {
+        const analytic = (share) =>
+          1 + springOffset(params, -1, 0, share * duration);
+        let gap = 0;
+        stops.forEach((stop, index) => {
+          gap = Math.max(gap, Math.abs(stop.value - analytic(stop.time)));
+          if (index === 0) return;
+          const before = stops[index - 1];
+          const middle = (before.value + stop.value) / 2;
+          gap = Math.max(
+            gap,
+            Math.abs(middle - analytic((before.time + stop.time) / 2)),
+          );
+        });
+        return gap;
+      }
+
+      /** One spring: its settle time, its stops, the length of its easing, its largest gap, and the median of uncached calls. */
+      function sampleOf(label, params) {
+        const sample = springEasing(params);
+        const stops = stopsOf(sample.easing);
+        return {
+          label,
+          params,
+          settleSeconds: round(sample.duration, 4),
+          stops: stops.length,
+          easingLength: sample.easing.length,
+          largestGap: round(largestGapOf(params, sample.duration, stops), 6),
+          uncachedCallMs: timed((index) =>
+            springEasing({
+              stiffness: params.stiffness + (index + 1) * 1e-6,
+              dampingRatio: params.dampingRatio,
+            }),
+          ),
+        };
+      }
+
+      /** The smallest step the page's clock shows, in ms: the resolution the call times are read with. */
+      function clockStepMs() {
+        let smallest = Infinity;
+        let previous = performance.now();
+        for (let index = 0; index < CALLS; index++) {
+          const now = performance.now();
+          if (now > previous) smallest = Math.min(smallest, now - previous);
+          previous = now;
+        }
+        return round(smallest, 6);
+      }
+
+      /** The kept frames: KEPT_ELEMENTS calls of animateStyle with an end frame set at once, and the animations the page then lists. */
+      function keptFrames() {
+        const elements = Array.from({ length: KEPT_ELEMENTS }, () => {
+          const element = document.createElement('div');
+          stage.append(element);
+          return element;
+        });
+        const start = performance.now();
+        for (const element of elements)
+          animateStyle(element, KEPT_FRAME, { atOnce: true });
+        const callsMs = performance.now() - start;
+        return {
+          elements: KEPT_ELEMENTS,
+          callsMs: round(callsMs, 3),
+          perCallMs: round(callsMs / KEPT_ELEMENTS, 5),
+          animations: document.getAnimations().length,
+        };
+      }
+
+      /** The split: entering it with a play on two timings, and merging it by cancelling that play, on one element and on many in one task. */
+      function split() {
+        const element = document.createElement('div');
+        stage.append(element);
+        const enterStart = performance.now();
+        const handle = animateStyle(element, SPLIT_FRAME, {
+          timingBy: SPLIT_TIMING,
+        });
+        const enterMs = performance.now() - enterStart;
+        const whileSplit = element.getAnimations().length;
+        const mergeStart = performance.now();
+        handle.cancel();
+        const mergeMs = performance.now() - mergeStart;
+        const one = {
+          enterMs: round(enterMs, 4),
+          whileSplit,
+          mergeMs: round(mergeMs, 4),
+          afterMerge: element.getAnimations().length,
+        };
+
+        const elements = Array.from({ length: SPLIT_ELEMENTS }, () => {
+          const item = document.createElement('div');
+          stage.append(item);
+          return item;
+        });
+        const enterManyStart = performance.now();
+        const handles = elements.map((item) =>
+          animateStyle(item, SPLIT_FRAME, { timingBy: SPLIT_TIMING }),
+        );
+        const enterManyMs = performance.now() - enterManyStart;
+        const whileSplitMany = elements.reduce(
+          (count, item) => count + item.getAnimations().length,
+          0,
+        );
+        const mergeManyStart = performance.now();
+        for (const item of handles) item.cancel();
+        const mergeManyMs = performance.now() - mergeManyStart;
+        const many = {
+          elements: SPLIT_ELEMENTS,
+          enterMs: round(enterManyMs, 4),
+          whileSplit: whileSplitMany,
+          mergeMs: round(mergeManyMs, 4),
+          afterMerge: elements.reduce(
+            (count, item) => count + item.getAnimations().length,
+            0,
+          ),
+        };
+        return { one, many };
+      }
+
+      window.measures = {
+        /** The six token springs and three free springs: their sampling, read as an easing. */
+        spring() {
+          const clockStep = clockStepMs();
+          const tokens = TOKEN_REFS.map((ref) =>
+            sampleOf(ref, springParams(ref, SCHEME)),
+          );
+          const free = FREE_SPRINGS.map((params) => sampleOf('free', params));
+          return { scheme: SCHEME, clockStepMs: clockStep, tokens, free };
+        },
+        keptFrames,
+        split,
+        /** An inline spec of two keyframes, read and validated: the median of CALLS calls of each. */
+        check() {
+          const reading = readMotion(INLINE_SPEC);
+          return {
+            readMotionMs: timed(() => readMotion(INLINE_SPEC)),
+            validateMotionSpecMs: timed(() => validateMotionSpec(INLINE_SPEC)),
+            readsAsMotion: reading !== undefined && !('reason' in reading),
+          };
+        },
+      };
+    </script>
+  </body>
+</html>
