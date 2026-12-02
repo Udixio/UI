@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Button, Motion, Presence } from '@udixio/ui-react';
 import '@udixio/motion/presets';
+// Imported with the page's own bundle, the engine binds the first route drawn at once, so it plays its entry.
+import '@udixio/motion/engine';
 
 export function MotionSvgTraceReact() {
   const [shown, setShown] = useState(false);

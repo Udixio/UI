@@ -151,7 +151,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion'],
-    summary: 'Thirteen motions come ready-made: name one on an element and it plays, by the same name in every framework.',
+    summary: 'Sixteen motions come ready-made: name one on an element and it plays, by the same name in every framework.',
     related: ['presence', 'emphasis', 'tokens'],
   },
   {

@@ -77,7 +77,11 @@ test('Hover and press: one attribute per trigger in HTML, the hover and press pr
   assert.doesNotMatch(read(html) + read(react), /verb:|data-motion="/);
   const page = read('pages/motion/_hover-press.astro');
   assert.match(page, /MotionUsage name="motion-hover-press"/);
-  assert.equal(page.match(/Arrives with step 5\/8\./g)?.length, 2, 'Angular and Svelte read the same sentence');
+  assert.equal(
+    page.match(/Arrives with step 5\/8\./g)?.length,
+    4,
+    'Angular and Svelte read the same sentence, in each of the two blocks',
+  );
   assert.doesNotMatch(read('components/motion/root/define-sample.ts'), /verb/, 'the home sample has no verb');
 });
 

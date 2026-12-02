@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { defineMotion } from '@udixio/motion';
+// Imported with the page's own bundle, the engine binds the first card shown at once, so it plays its entry.
+import '@udixio/motion/engine';
 import { Button, Motion, Presence } from '@udixio/ui-react';
 
 // Each keyframe's easing applies to the interval that follows it.

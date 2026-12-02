@@ -1,6 +1,5 @@
 // The verb `disappear` is out of the docs (spec §3.7, §7.4 D2): no source that teaches it names it. The generated API data
-// keeps it, as a fact of the type, and the pages that Tasks 50/54 and 51/54 rewrite are named here one by one, so that each
-// rewrite shrinks the list.
+// keeps it, as a fact of the type, and is the only file allowed to name it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -12,10 +11,6 @@ const VERB = /\bdisappear\b/;
 const ALLOWED = new Set([
   // Generated from the exports: a fact of the type.
   'apps/doc/src/data/motion-api.json',
-  // Rewritten by Task 51/54 (two motions on two axes, animateStyle, troubleshooting).
-  'apps/doc/src/pages/motion/_hover-press.astro',
-  'apps/doc/src/pages/motion/_animate.astro',
-  'apps/doc/src/pages/motion/_troubleshooting.astro',
 ]);
 
 const walk = (dir) =>

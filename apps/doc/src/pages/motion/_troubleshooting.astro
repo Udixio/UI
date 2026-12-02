@@ -2,7 +2,17 @@
 import DocLink from '@/components/DocLink.astro';
 import MotionPage from '@/components/MotionPage.astro';
 import ForFramework from '@/components/ForFramework.astro';
+import Code from '@/components/Code.astro';
 import MotionUsage from '@/components/motion/MotionUsage.astro';
+
+const keptFrameFix = `import { animateStyle } from '@udixio/motion/animate';
+
+const card = document.getElementById('card') as HTMLElement;
+// The kept frame holds opacity at 0.4: an inline opacity is not seen while it is kept.
+animateStyle(card, { opacity: 0.4 }, { atOnce: true });
+card.style.opacity = '1'; // ignored: the frame shows 0.4
+// A null clears the kept frame, and the inline style shows again.
+animateStyle(card, { opacity: null }, { atOnce: true });`;
 ---
 <MotionPage
   slug="troubleshooting"
@@ -174,6 +184,19 @@ import MotionUsage from '@/components/motion/MotionUsage.astro';
     <code>hover:scale-105</code>): a class applies at rest, between motions. Or move the style to a wrapper element that has
     no motion. A gesture writes <code>translate</code> as well, so the same holds for a dragged element.
   </p>
+
+  <h2 id="inline-style-after-animate">My inline style is ignored after animateStyle</h2>
+  <p>
+    <strong>Cause.</strong> The last keyframe of an <code>animateStyle()</code> play stays on the element as a kept frame, a held
+    animation on each property it ends on. While it is kept, the inline style of that property is not seen: the element shows
+    the frame. A <code>release</code> does not remove it either: what is under the play, the kept frame, shows again.
+  </p>
+  <p>
+    <strong>Fix.</strong> Clear the kept frame with a <code>null</code> for the property, at once or in the last keyframe of a
+    later play: then the inline style shows. A play with <code>atEnd: 'release'</code> ends on what is under it, so it leaves the
+    kept frame in place.
+  </p>
+  <Code data-code={keptFrameFix} data-language="ts" />
 
   <h2 id="layout-not-observed">A layout move does not play after a style change</h2>
   <p>
