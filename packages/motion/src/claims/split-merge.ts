@@ -1,7 +1,13 @@
 // The merge of a split property back into one (spec §4.1): the transition or the hold of the property made from its axes, and the drivers
 // made whole again. `split.ts` uses it, and no other file does.
-import type { AxisBase } from '../axis-base.js';
-import type { SplitProperty } from '../channel-split.js';
+import { computedStyleOf, type AxisBase } from '../axis-base.js';
+import {
+  axesOf,
+  axisNamesOf,
+  axisValueIn,
+  wholeValueOf,
+  type SplitProperty,
+} from '../channel-split.js';
 import type { MotionHandle } from '../contract.js';
 import type { StateTweenUse } from '../player.js';
 import { cancelVisible, startDone } from './animations.js';
@@ -12,13 +18,7 @@ import type { ClaimRecord, RegistryState, Visible } from './state.js';
 import { closeBridge, splitBaseOf } from './split-bridge.js';
 import { mergeClaim } from './split-keys.js';
 import { commitRuns, discardRuns, renewRuns } from './split-runs.js';
-import {
-  axisNamesOf,
-  combinedPlay,
-  swapStarts,
-  valueOf,
-  wholeValueOf,
-} from './split-twin.js';
+import { combinedPlay, swapStarts } from './split-twin.js';
 
 /**
  * What two animations of the axes of a transition must share to be merged into one animation of the property (spec §4.1): the offsets
@@ -209,10 +209,12 @@ export function mergeSplit(
   state: RegistryState,
   property: SplitProperty,
 ): void {
+  const axes = axesOf(property);
   const names = axisNamesOf(property);
   const parts = names.map((name) => state.visible.get(name));
   // The values the axes show now, read while the bridge still makes them one value.
-  const shown = names.map((name) => valueOf(state.element, name));
+  const style = computedStyleOf(state.element);
+  const shown = axes.map((axis) => axisValueIn(style, axis));
   const base = splitBaseOf(state, property);
   for (const claim of state.claims) mergeClaim(claim, property);
   const owner = stackOn(state, property)[0];

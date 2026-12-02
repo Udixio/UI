@@ -1048,7 +1048,9 @@ function reportUnread(
       ? `it is invalid (${(read.issues ?? []).join('; ')}).`
       : read.reason === 'no-keyframes'
         ? 'it has no keyframes.'
-        : 'a keyframe holds only draw or along, which are not read before step 4/8.';
+        : read.reason === 'disappear'
+          ? 'the verb disappear is not played by the new model.'
+          : 'a keyframe holds no property, only an offset or an easing.';
   reportOnce(
     element,
     development,

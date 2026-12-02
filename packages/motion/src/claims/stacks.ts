@@ -99,10 +99,7 @@ export function isStateClaim(claim: ClaimRecord): boolean {
 }
 
 /** The properties a claim is the top of: the ones it shows now. */
-export function shownPropertiesOn(
-  state: RegistryState,
-  claim: ClaimRecord,
-): string[] {
+function shownPropertiesOn(state: RegistryState, claim: ClaimRecord): string[] {
   return [...claim.properties.keys()].filter(
     (property) => topOn(state, property) === claim,
   );

@@ -26,7 +26,8 @@ function nextFrame(): Promise<number> {
 
 /**
  * The largest move between two consecutive samples, and the largest ratio of a move to the largest move before it (moves from
- * rest have no ratio). For the calibration's log only: it judges nothing.
+ * rest have no ratio). For the logs and for the calibration of `expectNoJump`: a transition is judged against a reference twin, never
+ * by these numbers.
  */
 export function jumpStats(samples: readonly Sample[]): {
   maxMove: number;

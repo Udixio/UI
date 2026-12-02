@@ -648,7 +648,7 @@ The four registered custom properties of the step 3/8 spec's §4.2, unchanged: `
   - in the task of each registry operation that changes an axis of a split property (entering, a play, a hold, a
     release, a seek, a cancel), so that a read in that task is right;
   - in each frame while an axis of the property has a running animation or a driver whose time changed since the last
-    refresh, and in one more frame after the last one ends. One ticker per window serves every split property, and stops when none moves. The ticker is a target-less animation of one
+    refresh, and in one more frame after the last one ends, whatever the axes show: a browser may have computed the bridge of the last move against lagging style (A11). A bridge is never made while a layout flight runs above it, since it would cover the flight: it is made in the first frame or operation after the flight, and the frames of the window go on until then. One ticker per window serves every split property, and stops when none moves. The ticker is a target-less animation of one
     millisecond, started at the current time, not a frame callback: its finish comes in the step that updates the animations, before
     the frame callbacks of the page, so the bridge is refreshed before what a page reads in its own callbacks. A frame callback of
     the registry would run after the page's callbacks registered first, which in Firefox and WebKit, where a held bridge is frozen,
@@ -656,8 +656,7 @@ The four registered custom properties of the step 3/8 spec's §4.2, unchanged: `
     A registry whose element is no longer connected is left out of the frame: no bridge is made and no ticker is asked for, and the
     next call that refreshes its bridges serves it again.
 
-  A refresh first reads the computed style once (Firefox computes the new keyframe from the axes as they were at the
-  last style flush [Test: F 3/5 (c)]), then makes every bridge that is due. An axis at rest costs nothing.
+  A refresh reads the axes of each bridge that is due before it makes that bridge again: the read flushes the style, and Firefox computes the new keyframe from the axes as they were at the last style flush [Test: F 3/5 (c)]. An axis at rest costs nothing.
 
 - **What is under an axis is a hold too** (§12, ruling 17): the custom property of each axis holds the axis's
   underlying value, which is what the element shows on that axis with nothing of the registry on it. That is the base

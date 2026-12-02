@@ -57,6 +57,60 @@ export function axesOf(
   return AXES_OF[property];
 }
 
+/** The registry properties of a split property: the custom properties that carry its two axes, in the order of `axesOf`. */
+export function axisNamesOf(property: SplitProperty): string[] {
+  return axesOf(property).map((axis) => AXIS_PROPERTIES[axis].name);
+}
+
+/** The value an axis takes from an axis base: a length or a percentage for x and y, a number for a scale axis. */
+export function shownOf(base: AxisBase, axis: AxisChannel): string {
+  if (axis === 'x') return base.x;
+  if (axis === 'y') return base.y;
+  return String(axis === 'scaleX' ? base.scaleX : base.scaleY);
+}
+
+/** The custom property of each axis of a split property, with the value the axis takes from a base: the values the axes rest on. */
+export function restOf(
+  property: SplitProperty,
+  base: AxisBase,
+): [string, string][] {
+  return axesOf(property).map((axis): [string, string] => [
+    AXIS_PROPERTIES[axis].name,
+    shownOf(base, axis),
+  ]);
+}
+
+/** The third value of a base, which the bridge carries: the `z` of a translate, the `scaleZ` of a scale. */
+const thirdValueOf = (
+  property: SplitProperty,
+  base: AxisBase | undefined,
+): string | undefined =>
+  property === 'translate' ? base?.z : base?.scaleZ?.toString();
+
+/**
+ * The value of a whole property from the values of its axes, with the third value of its base when it has one.
+ * @param property - The property.
+ * @param values - The values of its two axes.
+ * @param base - The axis base the split began from, which carries the third value.
+ * @returns The value of the property.
+ */
+export function wholeValueOf(
+  property: SplitProperty,
+  values: readonly string[],
+  base: AxisBase | undefined,
+): string {
+  const third = thirdValueOf(property, base);
+  return [...values, ...(third === undefined ? [] : [third])].join(' ');
+}
+
+/** The value that the custom property of an axis computes to in a computed style, trimmed. */
+export function axisValueIn(
+  style: CSSStyleDeclaration,
+  axis: AxisChannel,
+): string {
+  return style.getPropertyValue(AXIS_PROPERTIES[axis].name).trim();
+}
+
 const AXIS_CHANNEL_BY_NAME: ReadonlyMap<string, AxisChannel> = new Map(
   (Object.keys(AXIS_PROPERTIES) as AxisChannel[]).map((channel) => [
     AXIS_PROPERTIES[channel].name,
@@ -228,13 +282,6 @@ export function splitKeyframes(
     return result;
   });
 }
-
-/** The third value of a base, which the bridge carries: the `z` of a translate, the `scaleZ` of a scale. */
-const thirdValueOf = (
-  property: SplitProperty,
-  base: AxisBase,
-): string | undefined =>
-  property === 'translate' ? base.z : base.scaleZ?.toString();
 
 /**
  * The keyframe of the bridge of a split property: its two axis properties read back through `var()`, with the third value of

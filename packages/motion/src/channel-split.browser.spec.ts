@@ -17,7 +17,7 @@ import './engine-entry.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { curveOracle } from './test-utils/oracle.js';
 import { planTiming } from './timing-plan.js';
-import { expectNoJump, jumpStats, type Sample } from './test-utils/no-jump.js';
+import { expectNoJump, type Sample } from './test-utils/no-jump.js';
 
 // Two claims on the two axes of one property run side by side (spec §4.1, §4.2): a split. The cases are those of spec §7.2
 // (A1 to A4), and what a split must keep: a sought axis read in its task, no ticker left behind.
@@ -246,34 +246,47 @@ describe('A1 to A4: two claims on the two axes of one property (spec §7.2)', ()
 
     const el = element();
     const twin = element();
+    const hovered = element();
     attached(attach(el, { presence: 'sp-slide', hover: 'sp-up' }));
     attached(attach(twin, { presence: 'sp-slide' }));
     expect(getBinding(el, 'hover')).toBeDefined();
-
-    const { samples, reference } = await twinTrace(
-      el,
-      twin,
-      (target) => translatePx(target),
-      async () => {
-        await frames(2);
-        await userEvent.hover(el, { force: true });
-        await frames(12);
-        await userEvent.unhover(el);
-      },
-      () => entryProgress(el) >= 1 && el.getAnimations().length === 0,
-    );
-    expectNoJump(
-      samplesOf(samples, (value) => value[0]),
-      'px',
-      samplesOf(reference, (value) => value[0]),
-    );
-    // y moves by the hover and returns, in steps no larger than a few pixels a frame.
-    const ys = samples.map((sample) => sample.value[1]);
-    expect(Math.min(...ys)).toBeLessThan(-3.5);
-    expect(
-      jumpStats(samplesOf(samples, (value) => value[1])).maxMove,
-    ).toBeLessThan(2);
-    expect(ys[ys.length - 1]).toBeCloseTo(0, 1);
+    // The reference of y is hovered in the task of the element's own hover (its listener runs in the same event), and released with it.
+    let alone: ReturnType<typeof hoverOn> | undefined;
+    el.addEventListener('pointerenter', () => {
+      alone = hoverOn(hovered);
+    });
+    el.addEventListener('pointerleave', () => {
+      alone?.release();
+    });
+    let done = false;
+    const finished = (async () => {
+      await frames(2);
+      await userEvent.hover(el, { force: true });
+      await frames(12);
+      await userEvent.unhover(el);
+    })().then(() => {
+      done = true;
+    });
+    const x: Sample[] = [];
+    const xReference: Sample[] = [];
+    const y: Sample[] = [];
+    const yReference: Sample[] = [];
+    while (
+      x.length < 1200 &&
+      !(done && entryProgress(el) >= 1 && el.getAnimations().length === 0)
+    ) {
+      const t = await nextFrame();
+      x.push({ t, value: translatePx(el)[0] });
+      xReference.push({ t, value: translatePx(twin)[0] });
+      y.push({ t, value: translatePx(el)[1] });
+      yReference.push({ t, value: translatePx(hovered)[1] });
+    }
+    await finished;
+    expectNoJump(x, 'px', xReference);
+    expectNoJump(y, 'px', yReference);
+    // y moves by the hover and returns.
+    expect(Math.min(...y.map((sample) => sample.value))).toBeLessThan(-3.5);
+    expect(y[y.length - 1].value).toBeCloseTo(0, 1);
   });
 
   it('A2: a hover started when the entry is at 40 % differs by less than 0.5 px across the split, and follows the entry within 1 px after', async () => {
@@ -484,6 +497,23 @@ const writesAnAxis = (el: Element): boolean =>
         Object.values(AXIS_PROPERTIES).some((axis) => axis.name in frame),
       );
   });
+
+/** Loads the states entry, so that a hover is played by a state tween: the warm-up that the state tweens of this file wait for. */
+async function loadStates(): Promise<void> {
+  const warm = element();
+  attached(attach(warm, { hover: 'sp-up' }));
+  expect(await bound(warm, 'hover')).toBe(true);
+}
+
+/** A hover of y, held on the element: a state tween of its translate, from rest to `distance` px. */
+function hoverOn(target: HTMLElement, distance = -4) {
+  const frames: StyleKeyframe[] = [{ y: distance }];
+  return claimsOf(target).hold(
+    HOVER,
+    readKeyframes(frames).slice(),
+    planFor(frames, 'state'),
+  );
+}
 
 /** Counts the tickers the window makes while `act` runs: one in each frame in which an axis of a split property moves. */
 async function tickersMadeDuring(act: () => Promise<void>): Promise<number> {
@@ -907,21 +937,49 @@ function playOf(element: Element, name: string): Animation {
   return found[0];
 }
 
-/** The bridges of an element: the holds that read the two axes of `translate` back through `var()`. */
-function bridgesOf(element: Element): number {
+/** Whether a keyframe is one of a bridge: it writes `translate` through `var()`, which reads the two axes back. */
+function isBridgeFrame(frame: Keyframe | ComputedKeyframe): boolean {
+  return (
+    typeof frame.translate === 'string' && frame.translate.includes('var(')
+  );
+}
+
+/** The animations of the bridges of an element: the holds that read the two axes of `translate` back through `var()`. */
+function bridgeAnimationsOf(element: Element): Animation[] {
   return element
     .getAnimations()
     .filter(
       (animation) =>
         animation.effect instanceof KeyframeEffect &&
-        animation.effect
-          .getKeyframes()
-          .some(
-            (frame) =>
-              typeof frame.translate === 'string' &&
-              frame.translate.includes('var('),
-          ),
-    ).length;
+        animation.effect.getKeyframes().some(isBridgeFrame),
+    );
+}
+
+/** The number of bridges of an element. */
+function bridgesOf(element: Element): number {
+  return bridgeAnimationsOf(element).length;
+}
+
+/** The number of bridges an element is given while `act` runs: each is counted as it is made. */
+async function bridgesMadeDuring(
+  element: HTMLElement,
+  act: () => Promise<unknown>,
+): Promise<number> {
+  let made = 0;
+  const animate = element.animate.bind(element);
+  element.animate = ((
+    keyframes: Keyframe[],
+    options?: KeyframeAnimationOptions,
+  ) => {
+    if (keyframes.some(isBridgeFrame)) made += 1;
+    return animate(keyframes, options);
+  }) as Element['animate'];
+  try {
+    await act();
+    return made;
+  } finally {
+    Reflect.deleteProperty(element, 'animate');
+  }
 }
 
 /** A curve timing of a duration, with the easing of the oracle below. */
@@ -1129,55 +1187,55 @@ describe('a repeating play that runs as a pair beside a hover (spec §4.1 (c), r
 
   it('a repeating play that runs as a pair merges while it runs: x moves on without a jump, and ends where its end frame says', async () => {
     const el = element();
-    const claims = claimsOf(el);
-    const press = claims.hold(
-      { level: CLAIM_LEVELS.press, name: 'press' },
-      [{ x: 50 }],
-      planFor([{ x: 50 }], 'state'),
-    );
-    expect(await press.handle.finished).toBe('finished');
+    const twin = element();
     const frames = [{ x: 0 }, { x: 100 }];
-    const play = claims.play(
-      EVENT,
-      frames,
+    const timing = () =>
       planTiming(readKeyframes(frames), {
         contract: 'event',
         scale: 1,
         iterations: 4,
         alternate: true,
         timing: { duration: 600, easing: 'linear' },
-      }),
-      'keep',
-    );
-    const hover = claims.hold(
+      });
+    // The reference is the same press and the same play on a twin, without the hover: both are made in one task, so they run on one clock.
+    const pressOf = (target: HTMLElement) =>
+      claimsOf(target).hold(
+        { level: CLAIM_LEVELS.press, name: 'press' },
+        [{ x: 50 }],
+        planFor([{ x: 50 }], 'state'),
+      );
+    const press = pressOf(el);
+    const twinPress = pressOf(twin);
+    expect(await press.handle.finished).toBe('finished');
+    expect(await twinPress.handle.finished).toBe('finished');
+    const play = claimsOf(el).play(EVENT, frames, timing(), 'keep');
+    const twinPlay = claimsOf(twin).play(EVENT, frames, timing(), 'keep');
+    const hover = claimsOf(el).hold(
       HOVER,
       [{ y: 30 }],
       planFor([{ y: 30 }], 'state'),
     );
     expect(writesAnAxis(el)).toBe(true);
-    // The hover is released in the second pass, and nothing pauses: the return of y ends, and the pair merges, while x runs.
     expect(await until(() => play.handle.currentTime > 700, 200)).toBe(true);
+    // The hover is released in the second pass, and nothing pauses: the return of y ends, and the pair merges, while x runs.
     const back = hover.release();
-    let ended = false;
-    void back.finished.then(() => {
-      ended = true;
-    });
-    const samples: { t: number; x: number }[] = [];
-    for (let frame = 0; frame < 300 && !ended; frame++) {
-      const t = await nextFrame();
-      samples.push({ t, x: translatePx(el)[0] });
-    }
-    expect(ended).toBe(true);
+    const { samples, reference } = await twinTrace(
+      el,
+      twin,
+      (target) => translatePx(target)[0],
+      () => back.finished,
+      () => true,
+    );
     expect(writesAnAxis(el)).toBe(false);
-    // x runs 100 px in 600 ms at most: a jump, such as a pair that starts again, moves it farther than the time of the frames allows.
-    samples.slice(1).forEach((sample, index) => {
-      const elapsed = sample.t - samples[index].t;
-      expect(Math.abs(sample.x - samples[index].x)).toBeLessThan(
-        0.2 * elapsed + 1,
-      );
-    });
+    expectNoJump(
+      samplesOf(samples, (value) => value),
+      'px',
+      samplesOf(reference, (value) => value),
+    );
     expect(await play.handle.finished).toBe('finished');
+    expect(await twinPlay.handle.finished).toBe('finished');
     await press.release().finished;
+    await twinPress.release().finished;
     expect(translatePx(el)[0]).toBeCloseTo(0, 3);
   });
 });
@@ -1238,6 +1296,113 @@ describe('a window that refuses the registration (spec §4.1, §4.2; A10)', () =
   });
 });
 
+describe('the bridge is made again when it must be, and left alone otherwise (spec §4.2, ruling 17)', () => {
+  /** Whether no animation of the element runs: its axes have come to rest, and the frame after that is the last to make a bridge. */
+  const allEnded = (el: Element): boolean =>
+    el.getAnimations().every((animation) => animation.playState !== 'running');
+  const OTHER: ClaimSource = { level: CLAIM_LEVELS.state, name: 'other' };
+
+  it('a bridge is made again while an axis moves, and is left alone once the axes rest', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      [{ x: 8 }],
+      planFor([{ x: 8 }], 'state'),
+    );
+    const hover = claims.hold(
+      HOVER,
+      [{ y: 10 }],
+      planFor([{ y: 10 }], 'state'),
+    );
+    expect(await until(() => allEnded(el), 300)).toBe(true);
+    await frames(3);
+    const [before] = bridgeAnimationsOf(el);
+    // An event on x, above the press, moves x to 16 while the hover holds y: the bridge is made again while x moves.
+    const moving = bridgesMadeDuring(el, async () => {
+      await claims.play(
+        EVENT,
+        [{ x: 16 }],
+        planFor([{ x: 16 }], 'event'),
+        'release',
+      ).handle.finished;
+    });
+    expect(await moving).toBeGreaterThan(0);
+    // The frame after the last move makes the bridge of the new rest: over ten frames at rest, none is made.
+    await frames(3);
+    expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(10, 3);
+    const [rest] = bridgeAnimationsOf(el);
+    expect(rest).not.toBe(before);
+    expect(bridgeAnimationsOf(el)).toHaveLength(1);
+    expect(await bridgesMadeDuring(el, () => frames(10))).toBe(0);
+    expect(bridgeAnimationsOf(el)[0]).toBe(rest);
+    expect(tickers.running()).toHaveLength(0);
+    press.release();
+    hover.release();
+  });
+
+  it('a bridge is left alone while its axes do not change: none is made over ten frames at rest', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      [{ x: 8 }],
+      planFor([{ x: 8 }], 'state'),
+    );
+    const hover = claims.hold(
+      HOVER,
+      [{ y: 10 }],
+      planFor([{ y: 10 }], 'state'),
+    );
+    expect(await until(() => allEnded(el), 300)).toBe(true);
+    await frames(3);
+    expect(bridgeAnimationsOf(el)).toHaveLength(1);
+    const [rest] = bridgeAnimationsOf(el);
+    expect(await bridgesMadeDuring(el, () => frames(10))).toBe(0);
+    expect(bridgeAnimationsOf(el)[0]).toBe(rest);
+    expect(tickers.running()).toHaveLength(0);
+    press.release();
+    hover.release();
+    expect(await until(() => el.getAnimations().length === 0, 600)).toBe(true);
+  });
+
+  it('a bridge cancelled from outside is made again by the next operation: the axes show again in its task', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      [{ x: 8 }],
+      planFor([{ x: 8 }], 'state'),
+    );
+    const hover = claims.hold(
+      HOVER,
+      [{ y: 10 }],
+      planFor([{ y: 10 }], 'state'),
+    );
+    expect(await until(() => allEnded(el), 300)).toBe(true);
+    // One frame after the last move, the bridge of the rest is made: the axes show.
+    await frames(3);
+    expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(10, 3);
+    // The page cancels the bridge: the registry hears of it in the next frame, and until an operation translate shows none of the axes.
+    for (const bridge of bridgeAnimationsOf(el)) bridge.cancel();
+    await nextFrame();
+    expect(translatePx(el)[0]).toBeCloseTo(0, 3);
+    // An operation on another property makes the bridge again in its task: translate shows the axes.
+    const other = claims.hold(
+      OTHER,
+      [{ opacity: 0.5 }],
+      planFor([{ opacity: 0.5 }], 'state'),
+    );
+    expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(10, 3);
+    other.release();
+    press.release();
+    hover.release();
+  });
+});
+
 describe('an author transition of translate under a split (spec §4.6; A11)', () => {
   const tailwind =
     'color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1), translate 150ms cubic-bezier(0.4, 0, 0.2, 1), scale 150ms cubic-bezier(0.4, 0, 0.2, 1), rotate 150ms cubic-bezier(0.4, 0, 0.2, 1)';
@@ -1288,23 +1453,6 @@ describe('a state tween keeps its velocity across a split and a merge (spec §4.
   /** A state of the page, which ranks below the hover: a state that starts on x does not cover the hover on y. */
   const STATE: ClaimSource = { level: CLAIM_LEVELS.state, name: 'state' };
   const PRESS: ClaimSource = { level: CLAIM_LEVELS.press, name: 'press' };
-
-  /** Loads the states entry, so that a hover is played by the state tween (the warm-up of A1). */
-  async function loadStates(): Promise<void> {
-    const warm = element();
-    attached(attach(warm, { hover: 'sp-up' }));
-    expect(await bound(warm, 'hover')).toBe(true);
-  }
-
-  /** A hover of y, held on the element: a state tween of its translate, from rest to `distance` px. */
-  function hoverOn(target: HTMLElement, distance = -4) {
-    const frames: StyleKeyframe[] = [{ y: distance }];
-    return claimsOf(target).hold(
-      HOVER,
-      readKeyframes(frames).slice(),
-      planFor(frames, 'state'),
-    );
-  }
 
   /** The y of two elements at each animation frame, the second being the reference, until `done` resolves. */
   async function traceY(
