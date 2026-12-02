@@ -981,7 +981,9 @@ export interface AnimateStyleOptions {
   model's third, the detach of the binding, does not exist here: `animateStyle` has no attachment, so a component
   clears what it kept when it is destroyed (§6.1, R-d).
 - **What a caller must know** [Design]: a property it animates is the registry's. An inline write on it is not seen
-  while a frame is kept, and `element.style` no longer holds the end of a motion. §6 is the migration.
+  while a frame is kept, and `element.style` no longer holds the end of a motion. §6 is the migration. An inline value
+  that somebody else wrote on that property (an adapter's first paint) is what is under: it shows again in every state
+  that keeps nothing, so it must be the rest of those states or be removed (§6.1, R-g; §12, ruling 23).
 
 ### 5.3 How it reaches the registry
 
@@ -1017,18 +1019,24 @@ difference the model feared (§7.1) is in the **writes**.
 
 ### 6.1 The rules
 
-| Rule | Today                                                                                                                                           | After                                                                                                                                                                      |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R-a  | A value set at once on a property the controller also animates (at creation, on a first apply, when `instant` or reduced): `el.style.p = value` | `animateStyle(el, { p: value }, { atOnce: true })`. No inline write of `p` is left in the controller.                                                                      |
-| R-b  | A property given back to the stylesheet: `el.style.p = ''`                                                                                      | `animateStyle(el, { p: null }, { atOnce: true })`; or, when it happens at the end of a motion that ends on rest, `atEnd: 'release'` on that motion and no `finished.then`. |
-| R-c  | A size set to `auto` at once                                                                                                                    | `animateStyle(el, { p: 'auto' }, { atOnce: true })`: it removes the kept frame, and the stylesheet's `auto` applies.                                                       |
-| R-d  | `destroy()` restores the inline values it found                                                                                                 | First R-b for every property the controller animated, then the same inline restore as today.                                                                               |
-| R-e  | A read of `el.style.p` for an animated `p`                                                                                                      | `getComputedStyle(el)`.                                                                                                                                                    |
-| R-f  | An inline write of a property the controller never gives to `animateStyle`                                                                      | Unchanged.                                                                                                                                                                 |
+| Rule | Today                                                                                                                                                                  | After                                                                                                                                                                                                                                                               |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R-a  | A value set at once on a property the controller also animates (at creation, on a first apply, when `instant` or reduced): `el.style.p = value`                        | `animateStyle(el, { p: value }, { atOnce: true })`. No inline write of `p` is left in the controller.                                                                                                                                                               |
+| R-b  | A property given back to the stylesheet: `el.style.p = ''`                                                                                                             | `animateStyle(el, { p: null }, { atOnce: true })`; or, when it happens at the end of a motion that ends on rest, `atEnd: 'release'` on that motion and no `finished.then`.                                                                                          |
+| R-c  | A size set to `auto` at once                                                                                                                                           | `animateStyle(el, { p: 'auto' }, { atOnce: true })`: it removes the kept frame, and the stylesheet's `auto` applies.                                                                                                                                                |
+| R-d  | `destroy()` restores the inline values it found                                                                                                                        | First R-b for every property the controller animated, then the same inline restore as today.                                                                                                                                                                        |
+| R-e  | A read of `el.style.p` for an animated `p`                                                                                                                             | `getComputedStyle(el)`.                                                                                                                                                                                                                                             |
+| R-f  | An inline write of a property the controller never gives to `animateStyle`                                                                                             | Unchanged.                                                                                                                                                                                                                                                          |
+| R-g  | A size that rests on `auto` in one state (R-c) is written inline by the controller in every state, over whatever inline value the adapter rendered for the first paint | At creation, before its first R-a or R-c, the controller removes an inline value of that size that is not `auto` (`el.style.removeProperty`), after it has recorded it when R-d restores it. It is the one inline write of an animated property a controller keeps. |
 
 - `motion?.cancel()` before an at-once write stays where it is: it settles the handle the controller tracks.
 - The controllers keep their own checks of `motionPolicy.reduced` and `reducedMotion()`: they gate more than the
   write. Nothing else of a controller changes: no timing, no keyframe, no order of calls.
+- **What an adapter renders inline on an animated property is what is under the kept frames** (§5.2; §12, ruling 23).
+  It is rendered once and never rewritten, and it is sound in two cases: every state of the controller keeps a frame
+  on that property, so the inline value is never seen after creation; or the inline value is the rest the property
+  returns to. The third case is R-g's: a first-paint `0px` under a state that rests on `auto`. No adapter is edited
+  for it: the three render the same value once, and the controller removes it once, for the three.
 - **The mechanism does not show in a controller.** If the maintainer chooses inline kept frames for `animateStyle`
   (§10, question 1), the registry's keeper changes and these eighteen files do not.
 
@@ -1039,12 +1047,12 @@ difference the model feared (§7.1) is in the **writes**.
 | `circular-progress.ts`    | 2     | `transform`; `strokeDasharray`, `transform` (loops)                      | The loops never end and a cancel leaves nothing. After its cancels, `stop` clears what a reduced call may have kept (R-b, for the loops' properties); `staticFrame` keeps its inline writes through `progress-owned-styles.ts`, since nothing is held over them then.                                                     |
 | `linear-indeterminate.ts` | 3     | `width`, `marginLeft`, `marginRight` (loops)                             | As above.                                                                                                                                                                                                                                                                                                                 |
 | `date-picker.ts`          | 2     | `translate`, `opacity`                                                   | `settle`: R-b. Both calls take `atEnd: 'release'` (they end on rest) and the clearing `finished.then` goes.                                                                                                                                                                                                               |
-| `fab.ts`                  | 2     | `width`, `opacity`                                                       | `applyRestingState`: R-a for `0px` and the opacity, R-c for `auto`.                                                                                                                                                                                                                                                       |
+| `fab.ts`                  | 2     | `width`, `opacity`                                                       | `applyRestingState`: R-a for `0px` and the opacity, R-c for `auto`. At creation, R-g for `width`: the adapters render `width: 0` on a label mounted compact.                                                                                                                                                              |
 | `fab-menu.ts`             | 3     | trigger `width`, `height`, `borderRadius`; actions `clipPath`, `opacity` | Trigger: the instant branch and the `finished.then` use R-b for the size and R-a for the radius. Actions: `setActionStyles` uses R-a and R-b for `clipPath` and `opacity` and keeps `overflow` inline; the `clipPath = ''` at the end of an opening is R-b; `destroy`: R-d. `panel.style.opacity` is never animated: R-f. |
 | `menu-motion.ts`          | 2     | `opacity`, `transform`                                                   | `writeFrame`: R-a. `settleOpen`: the two opening calls take `atEnd: 'release'`, and the reduced branch uses R-b. `destroy`: R-d. `transformOrigin` and `pointerEvents`: R-f.                                                                                                                                              |
-| `navigation-rail-item.ts` | 2     | `width` or `height`, `opacity`                                           | The reduced and first-apply branch: R-a, R-c. `flexShrink`: R-f.                                                                                                                                                                                                                                                          |
+| `navigation-rail-item.ts` | 2     | `width` or `height`, `opacity`                                           | The reduced and first-apply branch: R-a, R-c. `flexShrink`: R-f. At creation, R-g for the size of its axis: the adapters render `width: 0` or `height: 0` on the label that is hidden at mount.                                                                                                                           |
 | `navigation-rail.ts`      | 1     | `minWidth`, `maxWidth`                                                   | `writeRest`: R-a. The inline rest the adapters render stays under the kept frame.                                                                                                                                                                                                                                         |
-| `search.ts`               | 2     | `height`, `opacity`                                                      | `applyInstantState`: R-a, R-c; the no-box branch's `height = ''`: R-b. `destroy`: R-d. `hidden`: unchanged.                                                                                                                                                                                                               |
+| `search.ts`               | 2     | `height`, `opacity`                                                      | `applyInstantState`: R-a, R-c; the no-box branch's `height = ''`: R-b. `destroy`: R-d. `hidden`: unchanged. At creation, R-g for `height`, after `initialState` is read: the adapters render `height: 0` on the results, and `destroy` restores it.                                                                       |
 | `side-sheet.ts`           | 2     | container `width`; overlay `opacity`                                     | The instant branch: R-a (`0px`, the opacity) and R-b (`''`). `minWidth` and `visibility`: R-f.                                                                                                                                                                                                                            |
 | `slider.ts`               | 1     | `scale`                                                                  | `settle`: R-a.                                                                                                                                                                                                                                                                                                            |
 | `snackbar.ts`             | 2     | `opacity`, `transform`                                                   | Creation and the reduced branch: R-a. `destroy`: R-d. `height` and `transformOrigin`: R-f. Its rebuild on `presence` is step 5/8.                                                                                                                                                                                         |
@@ -1053,7 +1061,25 @@ difference the model feared (§7.1) is in the **writes**.
 | `switch.ts`               | 1     | `translate`                                                              | The two reduced writes: R-a.                                                                                                                                                                                                                                                                                              |
 | `tabs.ts`                 | 3     | indicator `translate`, `width`; panel `translate`, `opacity`             | `freeze`: the computed values, read first, then R-a. The first-apply and reduced branch: R-a. The indicator's `opacity` and `transform`: R-f. The panel: R-b when reduced, and `atEnd: 'release'` on its two calls in place of the `finished.then`.                                                                       |
 | `text-field.ts`           | 1     | `width`                                                                  | The reduced branch: R-a (`0px`), R-b (`''`).                                                                                                                                                                                                                                                                              |
-| `tooltip.ts`              | 2     | `height`, `opacity`                                                      | The instant branch: R-a. `settleOpen`: R-c for the height. `overflow` and `pointerEvents`: R-f.                                                                                                                                                                                                                           |
+| `tooltip.ts`              | 2     | `height`, `opacity`                                                      | The instant branch: R-a. `settleOpen`: R-c for the height. `overflow` and `pointerEvents`: R-f. The `height = 'auto'` of creation is R-c; R-g finds nothing, since no adapter renders a height.                                                                                                                           |
+
+**The inline values the adapters render on a property of the "Animated" column** [Doc: grep of `ui-react`,
+`ui-angular` and `ui-svelte`, 2026-12-02; the three adapters render the same values]:
+
+| Controller                | Element                        | Inline value, rendered once                                                          | Under the new model                                                                                                   |
+| ------------------------- | ------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `fab.ts`                  | the label                      | `width: 0; opacity: 0` when mounted compact, `width: auto; opacity: 1` when extended | `width`: **R-g** (an extended label rests on `auto`). `opacity`: a frame is kept in both states.                      |
+| `navigation-rail-item.ts` | the label hidden at mount      | `width: 0; opacity: 0` (horizontal) or `height: 0; opacity: 0` (vertical)            | The size: **R-g**. `opacity`: kept in both states.                                                                    |
+| `search.ts`               | the results                    | `height: 0; opacity: 0`                                                              | `height`: **R-g**. `opacity`: kept in both states. `destroy` restores both (R-d).                                     |
+| `navigation-rail.ts`      | the rail                       | `min-width`, `max-width` of the state at mount                                       | Kept in both states: it stays under the kept frame.                                                                   |
+| `tooltip.ts`              | the surface                    | `opacity: 0`                                                                         | Kept in both states.                                                                                                  |
+| `slider.ts`               | the value indicator            | `scale: 0`                                                                           | Kept in both states.                                                                                                  |
+| `switch.ts`               | the handle                     | `translate` of the current state, rewritten at each change                           | It is the value the slide ends on and keeps: under a kept frame it is not seen, and without one it is the same value. |
+| `linear-indeterminate.ts` | the two bars and the gap track | `width: 20%`, `margin-left: 6px`                                                     | The rest of the loops: a cancel and `stop`'s R-b show it again, as today.                                             |
+| `circular-progress.ts`    | the spinner and its arc        | `transform: rotate(-90deg)`, `stroke-dasharray: 0.25 1`                              | As above.                                                                                                             |
+
+The nine other controllers have no inline value under them. A `style` a user gives to a host is the user's and is
+not listed.
 
 ### 6.3 Their tests
 
@@ -1062,8 +1088,31 @@ difference the model feared (§7.1) is in the **writes**.
   becomes "the computed value is the stylesheet's, and no animation of `el.getAnimations()` writes `p`". No assertion
   is dropped or loosened; an assertion on a property of R-f is not touched. A test that cannot be carried over this way
   stops its task, with the assertion.
+- **What "the same assertion" is when the computed style cannot hold the value** (§12, ruling 23). An assertion says
+  where the value lives, and it is carried over by what it means:
+
+  | Asserted on `el.style.p`                                                     | It means                                      | Carried over                                                                                                                                                                                                                                                                                                  |
+  | ---------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | A value a computed style holds (`0px`, `20px`, `0`, `1`, `180deg`, a radius) | The element shows it                          | The same value on `getComputedStyle(el)`, written as the engine serialises it.                                                                                                                                                                                                                                |
+  | A value the engine resolves (`%`, `em`, `inherit`)                           | The element shows what it resolves to         | The computed value equals the one the fixture resolves it to (the percentage of the parent's size). When the row keeps that write inline (`staticFrame`), the assertion is of R-f's kind and is not touched.                                                                                                  |
+  | `''`                                                                         | The property is the stylesheet's              | No animation of `el.getAnimations()` writes `p`, a kept frame included; `el.style.p` is `''` (or the value the element had before the controller, where R-d restores it); the computed value is the stylesheet's.                                                                                             |
+  | `'auto'`, for a size                                                         | The size rests on its content, and follows it | **At rest on `auto`**, three assertions: no animation of `el.getAnimations()` writes `p`, a kept frame included; `el.style.p` is `''` or `'auto'`, never a length; the computed size equals the size the element has with `p: auto`, read as the measure of §5.2 reads it. A pixel assertion beside it stays. |
+  | `.not.toBe('auto')`, `.not.toBe('')`                                         | Something holds the property                  | An animation of `el.getAnimations()` writes `p`, and the computed value is the one the test expects.                                                                                                                                                                                                          |
+  | `el.getAnimations()` has length 0, in a state that keeps a frame             | No motion runs                                | `el.getAnimations()` holds the kept frames of that state and nothing else: each is `finished` with a duration of 0, and together they write exactly the properties the state keeps. In a state that keeps nothing (after `destroy`, after a release, a rest on `auto` alone) the length stays 0.              |
+
+  The three `auto` assertions say all the old one said: with no animation and no inline length on `p`, nothing but
+  the stylesheet sizes the element, so it follows its content; the third proves that the stylesheet's value is `auto`
+  and not a length of the fixture. A helper of a spec that counts, finds or awaits `el.getAnimations()`
+  (`finishMotions`, `animationOf`, `freezeAt`) reads the motions only, a kept frame left out: a kept frame is
+  `finished` for ever, and a loop that waits for an empty list would never end. These readings are four functions of
+  one file with no test in it, `packages/core/src/lib/dom/testing/animated-style.ts`, which the specs import and the
+  package does not export: `keptFramesOf(el)`, `motionsOf(el)`, `writersOf(el, p)` and `autoSizeOf(el, p)`.
+
+- **A controller of R-g is tested on the markup the adapters render**: its spec mounts the element with the inline
+  value of the table of §6.2, in the state that keeps a frame, changes to the state that rests on `auto`, and asserts
+  "at rest on `auto`" at the end of the motion and when the change is made at once.
 - One sentence is added to each spec's last test: after the scenario, the element's `style` attribute holds none of
-  the properties of the "Animated" column.
+  the properties of the "Animated" column, but an inline value the table of §6.2 lists as staying under.
 - The unit suites of the three adapters run in jsdom, where a hold is inline: they pass **unedited** (case C3). One
   that fails is a finding, not a test to rewrite.
 - Other callers, read by the task that reaches them for an inline write on an animated property: the seven files of
@@ -1335,8 +1384,9 @@ For his information, with no answer needed: every page with a Udixio component t
   its default timing is the model's; a kept frame is a hold; it imports the registry statically and adopts the legacy
   claims itself. A play is reversed by the registry, on its own animations, and then ends on its first keyframe (§12,
   ruling 22, which awaits the maintainer).
-- **The callers** follow six rules: a controller sets, clears and gives back what it animates through `animateStyle`,
-  never through `element.style`. Their tests read the computed style.
+- **The callers** follow seven rules: a controller sets, clears and gives back what it animates through `animateStyle`,
+  never through `element.style`. Their tests read the computed style. An adapter's first-paint value under a size
+  that rests on `auto` is removed by the controller at creation; no adapter changes (§12, ruling 23).
 - **`press`** is exported by the main entry of `@udixio/motion` only.
 - **`disappear`**: an `UnreadMotion` for the new entry points; unnamed in the docs; untouched in the type and the old
   entry points.
@@ -2103,3 +2153,61 @@ keeps 0.6.
       `animate.browser.spec.ts`, the two cases of S11 and four beside them (a property whose timing had ended, two
       reversals, a loop, a reverse that does nothing); `claims.browser.spec.ts` and `channel-split.browser.spec.ts`, a
       reversed event covered, and one that crosses a split and a merge.
+23. **An `auto` asserted on `el.style` is carried over as "at rest on `auto`"; a first-paint value under a size that
+    rests on `auto` is removed by its controller at creation, and no adapter is edited** [Design] [Doc] (§5.2, §6.1,
+    §6.2, §6.3). Task 25/54 (`fab.ts`) stopped at its first step on two things that every batch of group E meets.
+    Neither amends §5.2 or an earlier ruling: a `null` and an `auto` size keep nothing, and what is under shows.
+    - **(1) The assertion** [Doc: `fab.browser.spec.ts`, `expect(label.style.width).toBe('auto')`, three times; the
+      eighteen specs assert `'auto'` fifteen times and `''` about forty]. A computed width is the used width in
+      pixels and is never `auto`, so "the same assertion on `getComputedStyle`" does not exist. What the assertion
+      meant is that the label rests on its content size and follows its content afterwards. Under the model that is
+      the state "nothing holds the size": no animation writes it (a kept frame is an animation), no inline length is
+      on it, and the stylesheet's value is `auto`. Those are the three assertions of §6.3, the third read as the
+      measure of ruling 20 reads it (`auto` written inline as an important declaration, the computed size read, the
+      inline value restored), compared with the computed size. Nothing is loosened: the old assertion could not tell
+      an `auto` that a later inline write would cover, and these can. **Refused: changing the content and reading
+      the size again.** It proves the same thing through a fixture that each of the specs would have to build, and
+      the three assertions already leave the stylesheet as the only source. **Refused: asserting on the registry**
+      (`claims()`): a controller's spec tests what a user sees, through the DOM.
+    - **(1b) The same rule for every value a computed style cannot hold, and for a count of animations**: the table
+      of §6.3. `''` was already ruled there and gains the inline half. A resolved value (`%`, `inherit`) is asserted
+      as what it resolves to. **An empty `getAnimations()` meant "no motion runs"** [Doc: about a hundred assertions
+      in the eighteen specs; `player.ts`, `holdKeyframe`: a kept frame is a zero-duration animation that fills and is
+      persisted, so the engine lists it, `finished`]: in a state that keeps a frame it becomes "the kept frames of
+      the state and nothing else", which is stricter, and it stays an empty list where the state keeps nothing. The
+      specs' own helpers that loop until the list is empty would never end; they read the motions only.
+    - **(2) The inline rest** [Doc: `Fab.tsx`, `initialLabelStyle`; `fab.ts` of `ui-angular`; `Fab.svelte`]. The
+      three adapters render `width: 0; opacity: 0` on a label mounted compact, once, so that the server's markup and
+      the first paint are right; until now the controller wrote `width: auto` inline over it at each expansion. With
+      R-c nothing is written, the kept `0px` is removed, and the adapter's `0` shows: the label stays collapsed. The
+      table of §6.2 lists every such value in the three adapters. Six of its nine rows are sound as they are (a frame is
+      kept in every state, or the value is the rest the property returns to); three sizes are not: the label of
+      `fab`, the hidden label of `navigation-rail-item`, the results of `search`.
+    - **Ruled: R-g.** The value was the adapter's word for the first paint, and the controller has always replaced
+      it from its first call; it now does so by removing it, once, before its first R-a or R-c, when it is a size of
+      R-c and is not `auto`. The state at creation then keeps `0px` (R-a) or nothing (R-c), over no inline value.
+      One write, in the core, for the three adapters: parity by construction (`AGENTS.md`: the behaviour lives once
+      in the core). `search` records the value first, since its `destroy` restores it (R-d). An inline `auto` (a
+      label mounted extended) is left: it is the rest, and the adapters' unit suites read it. In jsdom a hold is
+      inline and its removal already clears the property, so the two environments now agree, and the suites of the
+      adapters stay unedited (C3) [Hyp, read and not run: `Fab.spec.tsx`, `fab.spec.ts` of the two others,
+      `navigation-rail.spec.ts`, `Search.spec.tsx`; C3 runs them].
+    - **What it asks of an adapter, and already has**: the value is rendered once and never rewritten (a frozen
+      state in React, a field set in the constructor in Angular, a constant in Svelte, a literal for `search`)
+      [Doc]. An adapter that rewrote it would put it back under the kept frames.
+    - **Refused: the adapters stop rendering it.** A FAB rendered compact on the server would show its label until
+      the controller exists. **Refused: the inline value follows the state** (or becomes a class by state). It is
+      written by the render, before the controller is told: a label that leaves a state which keeps nothing would
+      already be at `0` when the motion reads where it starts. `fab` and `search` write both keyframes and would
+      survive it; `navigation-rail-item` plays one keyframe from the value shown and would snap; the rule would then
+      depend on how each controller writes its keyframes, which §6.1 forbids a task to change. It is also three edits
+      per component where one is enough. **Refused: the registry clears an inline value on a `null` or an `auto`.**
+      It contradicts §5.2 and rulings 2 and 20 ("what is under shows"), it would erase an inline value a user wrote,
+      and `circular-progress` and `linear-indeterminate` rely on their inline rest showing again after `stop`.
+      **Refused: an edit of the three adapters to remove the value after the controller is created.** Nine files, a
+      DOM write in each adapter, and the same removal written three times.
+    - **Tasks.** 25/54 first, alone: it writes the helpers of §6.3 and R-g for `fab`, and its review's findings go
+      to the others. R-g: 25/54, 27/54, 38/54; 40/54 (`tooltip`) applies R-c at creation and has nothing to remove.
+      The carry-over table applies to the eighteen. No task of group E edits an adapter, and the template's rule
+      stands: a need to touch one stops the task. C5 opens each of the three components mounted collapsed, in the
+      three adapters.
