@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+@import './udixio.generated.css';
+
+/* lets Tailwind see the utility classes used inside the component library */
+@source '../node_modules/@udixio/ui-react';
+@source '../node_modules/@udixio/core';

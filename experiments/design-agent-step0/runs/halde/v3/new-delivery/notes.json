@@ -1,0 +1,99 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "design/voice.md",
+    "design/assets.md",
+    "design/surfaces/new-delivery.md",
+    "package.json",
+    "vite.config.ts",
+    "tsconfig.json",
+    "index.html",
+    "theme.config.ts",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "node_modules/@udixio/ui-react/dist/lib/components/Chip.d.ts",
+    "node_modules/@udixio/core/dist/lib/styles/chip.style.d.ts",
+    "node_modules/@udixio/core/dist/lib/interfaces/chip.interface.d.ts",
+    "node_modules/@udixio/core/dist/lib/utils/component-helper.d.ts",
+    "node_modules/@udixio/core/dist/lib/utils/styles/get-classname.d.ts"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v3/new-delivery",
+      "category": "docs",
+      "summary": "The Chip, Button and TextField pages do not list the default classes of their elements (rounded corners, heights, state layers), so squaring them needed a probe.",
+      "evidence": "Ran chipStyle, textFieldStyle and buttonStyle from @udixio/core, and server-rendered Chip, Button and TextField from @udixio/ui-react, in a throwaway node script (deleted after use); http://localhost:4321/components/chip.react.md has no className element table.",
+      "workaround": "Read the rendered class strings, then overrode each part that draws a corner with rounded-none through the className object."
+    },
+    {
+      "run": "halde/v3/new-delivery",
+      "category": "docs",
+      "summary": "The Chip page does not say that a selected chip draws a leading check icon in text-primary, which is invisible on a bg-primary fill.",
+      "evidence": "Server-rendered selected Chip: <span class=\"icon ... leading-icon text-primary size-[18px\">; http://localhost:4321/components/chip.react.md",
+      "workaround": "Passed leadingIcon: \"hidden!\" in the Chip className function."
+    },
+    {
+      "run": "halde/v3/new-delivery",
+      "category": "component",
+      "summary": "Chip has no way to switch off the selected check icon and no single-choice group (radio semantics), so exactly-one-selected rows are built from filter chips with aria-pressed.",
+      "evidence": "node_modules/@udixio/ui-react/dist/lib/components/Chip.d.ts (props list); Chips takes items, not a one-of group.",
+      "workaround": "ChoiceRow in src/ui.tsx: controlled selected chips that ignore a deselect, icon hidden through className."
+    },
+    {
+      "run": "halde/v3/new-delivery",
+      "category": "component",
+      "summary": "TextField outlined has no size or density option: its box is h-14 with a py-4 input, too tall for a dense waybill.",
+      "evidence": "textFieldStyle output: content \"... relative flex items-center h-14 border-outline border rounded box-border\"",
+      "workaround": "className content: h-12 rounded-none, input: py-2."
+    },
+    {
+      "run": "halde/v3/new-delivery",
+      "category": "component",
+      "summary": "Udixio has no numbered bordered section, no read-only summary panel and no inline supporting line; the waybill boxes and the price box are built on the tokens.",
+      "evidence": "http://localhost:4321/llms.txt (components catalog); node_modules/@udixio/ui-react/dist/lib/components/ (Card is not square and flat by default)",
+      "workaround": "WaybillBox in src/ui.tsx and PricePanel in src/PricePanel.tsx, plain elements with theme token classes."
+    },
+    {
+      "run": "halde/v3/new-delivery",
+      "category": "component",
+      "summary": "TextField has no time input: type=\"date\" is a date picker and there is no time type, so the time mask is written by the screen.",
+      "evidence": "http://localhost:4321/components/text-field.react.md (Custom mask, Date mode)",
+      "workaround": "maskTime in src/tariff.ts, passed as mask, with the field set in font-expressive."
+    },
+    {
+      "run": "halde/v3/new-delivery",
+      "category": "agent-habit",
+      "summary": "I could not look at the screen: no browser was allowed, so 1440 px \"all eight boxes and the price box without scrolling\" and the 390 px fixed bar are reasoned from the class output, not seen.",
+      "evidence": "npx vite build exits 0; compiled CSS contains lg: rules at width>=64rem.",
+      "workaround": "Kept boxes dense (one field per line, contact and time on one line from sm up) and padded the page bottom on a phone so the fixed bar hides nothing."
+    },
+    {
+      "run": "halde/v3/new-delivery",
+      "category": "agent-habit",
+      "summary": "I guessed two rules the brief does not state: a rider who is off today (Tomas) cannot be chosen, and a deleted Deliver by field is not refilled by the proposal.",
+      "evidence": "src/App.tsx riderChoices (available flag) and deliverByEdit state.",
+      "workaround": "The reason is written under the rider row (\"Tomas is off today.\"), and a \"Use 11:35\" button restores the proposal."
+    },
+    {
+      "run": "halde/v3/new-delivery",
+      "category": "agent-habit",
+      "summary": "The sample entry is prefilled, including the drop-off phone as the visible text \"[placeholder] phone\", so the form can be created as shown.",
+      "evidence": "src/App.tsx SAMPLE.dropPhone",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the top is the black header band with Halde and Back to the board, then a one-line title row on a 2px rule, and the form starts at once.",
+    "Navigation: one plain outlined button, Back to the board, in the header band; it goes nowhere.",
+    "Density: one field per line, contact name and time or phone side by side from 640 px, no helper text except the proposed Deliver by, the rider line and a blocked reason.",
+    "Signature: a waybill of eight numbered, 1px boxed sections with the number in a square at the top left corner, and the price as one big monospaced figure in a 2px boxed column.",
+    "At 1440 px the boxes are two columns (1 to 4, 5 to 8) and the price box is a sticky third column; at 390 px one column in box order with the price as a fixed bottom bar holding the total, the sum and Create delivery.",
+    "The form opens on the brief's sample entry (Corbel Print, express, zone B, Ines), priced live: €9.00 + €4.00 = €13.00.",
+    "Deliver by is proposed from ready from plus the zone time (halved for express), stays editable, and says Edited with a Use button once changed.",
+    "Choose-one fields are square chips, selected in primary ink with the check icon hidden; a cargo parcel disables riders without a cargo bike and clears a rider that no longer fits.",
+    "Errors sit in each field's errorText and the price box says \"Not created.\" with the first error; success is a line of text in the price box, never a toast.",
+    "Only the motion of the components themselves is used; no animation, transition or library was added."
+  ]
+}

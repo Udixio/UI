@@ -1,0 +1,76 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "theme.config.ts",
+    "package.json",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/llms.txt",
+    "node_modules/@udixio/core/dist/index.js (lines 100-140, 295-310, 375-480: Button style contract)",
+    "dist/assets/*.css (own build output, checked that the utility classes were generated)"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v2/landing",
+      "category": "docs",
+      "summary": "The kit asks for the weight of each of the three loads in the monospaced face, but the brief gives no weight for envelopes and documents.",
+      "evidence": "DESIGN.md Layout, landing: \"three ruled rows, one per load, each with its weight\"; brief \"What we carry\"",
+      "workaround": "The envelope row shows an em dash in the weight column; no weight is invented."
+    },
+    {
+      "run": "halde/v2/landing",
+      "category": "docs",
+      "summary": "The kit asks both for a sentence under the band saying who we are and for a separate \"who we are\" section of one sentence, which would say the same thing twice.",
+      "evidence": "DESIGN.md Layout, landing",
+      "workaround": "The sentence under the headline says \"We are a cooperative of nine bike couriers, owned by its riders.\"; the closing section says \"Nine rider-members own Halde and take the dispatch desk in turns.\" (both from the brief)."
+    },
+    {
+      "run": "halde/v2/landing",
+      "category": "component",
+      "summary": "Udixio has no table, and the kit asks for ruled tables that become two ruled lines per record at 390 px.",
+      "evidence": "src/App.tsx ZoneTable and SupplementTable",
+      "workaround": "Native tables on the tokens; below md each row is switched to display grid (header visually hidden), which may weaken table semantics in some browsers."
+    },
+    {
+      "run": "halde/v2/landing",
+      "category": "component",
+      "summary": "Udixio has no placeholder box for missing material (phone, email, legal links).",
+      "evidence": "src/ui.tsx Placeholder",
+      "workaround": "A square dashed 1px outline box in the monospaced face, labelled \"[placeholder] ...\"."
+    },
+    {
+      "run": "halde/v2/landing",
+      "category": "component",
+      "summary": "A filled Button is bg-primary on text-on-primary, which does not read on the black header band (inverse-surface), and the docs give no variant for a button on an inverse surface.",
+      "evidence": "http://localhost:4321/components/button.react.md (stateColor prop; no onDark or inverse variant)",
+      "workaround": "className button part set to bg-inverse-primary text-inverse-surface, with stateColor=\"inverse-surface\"."
+    },
+    {
+      "run": "halde/v2/landing",
+      "category": "docs",
+      "summary": "The Button page does not say that className parts accept rounded-none to square every corner (button, stateLayer, touchTarget), so I read the published core dist to see which classes the button applies.",
+      "evidence": "node_modules/@udixio/core/dist/index.js:375-480",
+      "workaround": "Passed rounded-none and shadow-none on the button, stateLayer and touchTarget parts, shape=\"squared\", shapeFeedback=\"none\"."
+    },
+    {
+      "run": "halde/v2/landing",
+      "category": "docs",
+      "summary": "The kit does not say where a Book or Book by phone button should go when the phone number and email are placeholders, so both buttons go nowhere.",
+      "evidence": "DESIGN.md Layout, landing: \"one filled button at most\"",
+      "workaround": "The booking block has a filled \"Book by phone\" and an outlined \"Ask for an account\" with no href or handler; the footer links are placeholders that prevent default."
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the black header band holds \"Halde\" and a filled Book button that jumps to the booking block, then the page title line and one sentence, then the tariff directly.",
+    "Navigation: none beyond the single Book button in the header band.",
+    "Density: at lg the tariff takes 8 of 12 columns and the booking block, loads, hours and who-we-are stack in the 4 right columns, so the whole page is meant to be read without scrolling at 1440 px; one column in DOM order tariff, book, carry, hours, who at 390 px.",
+    "Signature: ruled timetable tables with a 2px on-surface rule under the header and prices in text-headline-medium monospaced, flush right.",
+    "Colour: only black ink on paper and the primary action; no late, problem or unassigned state exists on this screen, so error and tertiary containers are unused.",
+    "At 390 px each tariff record is two ruled lines (zone and price, then distance and time), never a card.",
+    "No logo box: the name is typed text in the header, so the [placeholder] logo box is not needed.",
+    "No motion of my own: no transitions, no smooth scroll, no reveal; Buttons use shapeFeedback=\"none\".",
+    "Column headers are capitals through the uppercase utility on text-label-medium; nothing else is capitalised."
+  ]
+}

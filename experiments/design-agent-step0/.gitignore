@@ -4,3 +4,4 @@ shared/package-lock.json
 runs/**/node_modules
 **/udixio.generated.css
 shots/**/*.webm
+runs/**/dist/
