@@ -1,0 +1,34 @@
+<div class="flex flex-col items-center gap-6">
+  <button
+    type="button"
+    id="pulse"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Pulse
+  </button>
+  <div
+    id="card"
+    class="grid h-24 w-40 place-items-center rounded-2xl bg-primary-container text-label-large text-on-primary-container"
+  >
+    Card
+  </div>
+</div>
+
+<script type="module">
+  import { defineMotion } from '@udixio/motion';
+  import { animateStyle } from '@udixio/motion/animate';
+
+  // Three passes, back and forth: the play ends on its last keyframe.
+  defineMotion('pulse', {
+    keyframes: [{ scale: 1 }, { scale: 1.08 }],
+    timing: { duration: 'duration.short4', easing: 'easing.standard' },
+    iterations: 3,
+    alternate: true,
+  });
+
+  const card = document.getElementById('card');
+  document.getElementById('pulse').addEventListener('click', () => {
+    // atEnd 'release' gives the card back to its stylesheet at the end.
+    animateStyle(card, 'pulse', { atEnd: 'release' });
+  });
+</script>

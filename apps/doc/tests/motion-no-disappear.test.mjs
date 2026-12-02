@@ -12,13 +12,10 @@ const VERB = /\bdisappear\b/;
 const ALLOWED = new Set([
   // Generated from the exports: a fact of the type.
   'apps/doc/src/data/motion-api.json',
-  // Rewritten by Task 50/54 (the pages that teach presence and the motion).
-  'apps/doc/src/pages/motion/_how-it-works.astro',
-  'apps/doc/src/pages/motion/_presence.astro',
-  'apps/doc/src/pages/motion/_accessibility.astro',
-  'apps/doc/src/pages/motion/_choosing-an-api.astro',
-  'apps/doc/src/pages/motion/limits.astro',
-  'apps/doc/src/pages/motion/roadmap.astro',
+  // Rewritten by Task 51/54 (two motions on two axes, animateStyle, troubleshooting).
+  'apps/doc/src/pages/motion/_hover-press.astro',
+  'apps/doc/src/pages/motion/_animate.astro',
+  'apps/doc/src/pages/motion/_troubleshooting.astro',
 ]);
 
 const walk = (dir) =>

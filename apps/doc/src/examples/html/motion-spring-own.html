@@ -1,0 +1,39 @@
+<div class="flex flex-col items-center gap-6">
+  <button
+    type="button"
+    id="toggle"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Show the card
+  </button>
+  <div
+    id="card"
+    data-motion-presence="spring-in"
+    class="grid h-24 w-40 place-items-center rounded-2xl bg-primary-container text-label-large text-on-primary-container"
+    hidden
+  >
+    Card
+  </div>
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // A free spring: its stiffness and damping ratio, in place of a token.
+  defineMotion('spring-in', {
+    keyframes: [
+      { scale: 0.6, opacity: 0 },
+      { scale: 1, opacity: 1 },
+    ],
+    timing: { stiffness: 260, dampingRatio: 0.7 },
+  });
+
+  connectMotion();
+
+  const card = document.getElementById('card');
+  const toggle = document.getElementById('toggle');
+  toggle.addEventListener('click', () => {
+    card.hidden = !card.hidden;
+    toggle.textContent = card.hidden ? 'Show the card' : 'Hide the card';
+  });
+</script>
