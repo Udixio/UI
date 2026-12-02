@@ -4,14 +4,13 @@ import {
   type MotionFrames,
   type StyleKeyframe,
 } from './keyframes.js';
+import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
 import {
-  motionManifest,
-  NAME_PATTERN,
   timingIssues,
   validateMotionDocument,
   type MotionDocument,
   type MotionValidationCode,
-} from './manifest.js';
+} from './manifest-validation.js';
 import type { ReducedForm } from './reduced-form.js';
 import {
   isSpringParams,
@@ -100,12 +99,12 @@ type Listener = (ref: MotionRef) => void;
 const DEFINITIONS = Symbol.for('udixio.motion.definitions.preview.1');
 const LISTENERS = Symbol.for('udixio.motion.definition-listeners.preview.1');
 const SPEC_KEYS: readonly string[] = [
-  ...motionManifest.spec.required,
-  ...motionManifest.spec.optional,
+  ...motionManifestBase.spec.required,
+  ...motionManifestBase.spec.optional,
 ];
-const reservedNames: readonly string[] = motionManifest.reserved.names;
-const reservedMotionNames: readonly string[] = motionManifest.reserved.motionNames;
-const reservedPrefixes: readonly string[] = motionManifest.reserved.prefixes;
+const reservedNames: readonly string[] = motionManifestBase.reserved.names;
+const reservedMotionNames: readonly string[] = motionManifestBase.reserved.motionNames;
+const reservedPrefixes: readonly string[] = motionManifestBase.reserved.prefixes;
 
 /** Registries live on globalThis so that every copy of the package shares them. */
 const shared = globalThis as unknown as Record<symbol, unknown>;
@@ -167,7 +166,7 @@ function canonicalSpec(spec: LegacySpec): Readonly<LegacySpec> {
   const source: Record<string, unknown> = { keyframes: [], ...(spec as unknown as Record<string, unknown>) };
   const copy = inOrder(source, SPEC_KEYS);
   copy.keyframes = (source.keyframes as Record<string, unknown>[]).map(frame =>
-    Object.freeze(inOrder(frame, motionManifest.domains.visualFields)),
+    Object.freeze(inOrder(frame, motionManifestBase.domains.visualFields)),
   );
   if (typeof source.timing === 'object')
     copy.timing = Object.freeze(
@@ -206,14 +205,14 @@ const VERBLESS_KEYS: readonly string[] = [
   'reduced',
 ];
 /** The easing tokens of the manifest: an `easing.*` name that is not one of them is refused. */
-const EASING_TOKENS: readonly string[] = motionManifest.domains.easings;
+const EASING_TOKENS: readonly string[] = motionManifestBase.domains.easings;
 /** The params of a free spring. */
 const SPRING_PARAM_KEYS: readonly string[] = ['dampingRatio', 'stiffness'];
 /** The reduced forms of a spec without a verb; the old words `instant` and `static` are read by `readMotion` only. */
 const VERBLESS_REDUCED: readonly string[] = ['fade', 'end', 'start', 'none'];
 /** The frame fields that are fractions, from 0 to 1, as the manifest checks them (`constraints.fractionVisualFields`). */
 const FRACTION_FRAME_FIELDS: readonly string[] =
-  motionManifest.constraints.fractionVisualFields;
+  motionManifestBase.constraints.fractionVisualFields;
 
 /** Whether a value is a keyframe offset: a finite number from 0 to 1. */
 function isOffset(value: unknown): value is number {
@@ -451,7 +450,7 @@ export function canonicalOf(spec: unknown): Readonly<MotionSpec> {
 
 /** The issues of a spec with a verb, from the manifest's validator. */
 function legacyIssues(spec: unknown): string[] {
-  const result = validateMotionDocument({ version: motionManifest.version, spec });
+  const result = validateMotionDocument({ version: motionManifestBase.version, spec });
   return result.valid ? [] : result.errors.map(({ path, code }) => `${path}: ${code}`);
 }
 

@@ -1,4 +1,4 @@
-import type { ManifestVisualField } from './manifest.js';
+import type { ManifestVisualField } from './manifest-contract.js';
 export type VisualFrame = Partial<Record<ManifestVisualField, number>>;
 /** An element a motion moves: an HTML element, or an SVG element (a shape can draw its stroke, a path can morph). */
 export type MotionElement = HTMLElement | SVGElement;

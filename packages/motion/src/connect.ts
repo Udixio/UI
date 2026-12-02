@@ -45,7 +45,7 @@ import { restoreTargetOf } from './focus.js';
 import type { GestureBinding } from './gesture-binding.js';
 import type { MotionElement } from './contract.js';
 import { releaseHiddenHold, setPresentByHidden } from './hidden-presence.js';
-import { NAME_PATTERN } from './manifest.js';
+import { NAME_PATTERN } from './manifest-contract.js';
 import {
   onGestureDefined,
   onSequenceDefined,

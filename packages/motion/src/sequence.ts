@@ -2,7 +2,8 @@ import { composeHandles, endOf, seekToEnd, settledHandle } from './compose.js';
 import type { MotionHandle, VisualFrame } from './contract.js';
 import { assertName, kindOf, validateMotionSpec, type LegacySpec } from './define-motion.js';
 import { provideSequences } from './feature-loader.js';
-import { motionManifest, NAME_PATTERN, validateMotionDocument, type MotionValidationCode } from './manifest.js';
+import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
+import { type MotionValidationCode, validateMotionDocument } from './manifest-validation.js';
 import type { ReducedRender } from './motion-spec.js';
 import { timeScaleIn } from './motion-style.js';
 import { paintFrame, playMotion, releaseOwned } from './play.js';
@@ -120,7 +121,7 @@ function issuesOf(spec: unknown): Issue[] {
     for (const key of Object.keys(fields)) if (!isStepField(key)) issues.push({ path: `${base}/${key}`, code: 'unknown_field' });
     const played = Object.fromEntries(Object.entries(fields).filter(([key]) => isStepField(key)));
     // The step is validated as an appear motion: its verb is not written by the author, and its `at` belongs to the sequence.
-    const result = validateMotionDocument({ version: motionManifest.version, spec: { ...played, verb: 'appear' } });
+    const result = validateMotionDocument({ version: motionManifestBase.version, spec: { ...played, verb: 'appear' } });
     if (!result.valid) for (const error of result.errors) issues.push({ path: error.path.replace(/^\/spec/, base), code: error.code });
     const at = (step as { at?: unknown }).at;
     if (at !== undefined) {

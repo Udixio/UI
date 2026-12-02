@@ -7,7 +7,7 @@ import type { MotionElement, MotionHandle, VisualFrame } from './contract.js';
 import { reportPlay, type BindOptions, type MotionBinding } from './bind.js';
 import { settledHandle } from './compose.js';
 import type { LegacySpec } from './define-motion.js';
-import { motionManifest } from './manifest.js';
+import { motionManifestBase } from './manifest-contract.js';
 import { claimLegacy } from './legacy-claims.js';
 import { inlinePropertiesOf, motionDisabled, motionScale } from './play.js';
 import { playedSpec } from './named-motion.js';
@@ -135,7 +135,7 @@ export function createLoopBinding(target: MotionElement, spec: Readonly<Extract<
     if (runtime.policy.reduced || motionDisabled(target)) return;
     const scale = motionScale(target);
     if (scale === 0) return;
-    const { duration, easing } = resolveCurve(active.timing ?? motionManifest.defaults.loop.curve);
+    const { duration, easing } = resolveCurve(active.timing ?? motionManifestBase.defaults.loop.curve);
     // WCAG 2.3.1 (Three Flashes): content that flashes more than three times a second can trigger seizures.
     if (development && !flashReported) {
       const cycles = opacityCycles(target, active.keyframes, duration * scale);

@@ -1,6 +1,6 @@
 import type { VisualFrame } from '../contract.js';
 import type { OwnTransform } from '../flip.js';
-import { motionManifest } from '../manifest.js';
+import { motionManifestBase } from '../manifest-contract.js';
 import type { SpringRef } from '../motion-spec.js';
 import { resolveWaapiTiming } from '../play.js';
 import { correctedRadius, easingOf, sampleContent, type Radii } from '../project.js';
@@ -10,7 +10,7 @@ import { sampleSpring, springSampleCount } from '../spring-samples.js';
 import { waapiProvider } from '../providers/waapi.js';
 import { FIELDS, type Field, type FieldMotion, type Flight, type Item, type PlannedMove, type Playback, type Velocity } from './types.js';
 
-const DEFAULT_TIMING = motionManifest.defaults.layout.timing[0] as SpringRef;
+const DEFAULT_TIMING = motionManifestBase.defaults.layout.timing[0] as SpringRef;
 
 /** The velocity of the spring flight of an item at its current instant; null when no spring is in flight. */
 export function velocityOf({ flight, handle }: Item): Velocity | null {

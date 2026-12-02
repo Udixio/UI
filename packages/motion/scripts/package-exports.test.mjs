@@ -211,6 +211,19 @@ test('the built package refuses an invalid definition when NODE_ENV is productio
   }
 });
 
+test('the value and gesture entries load no built-in trigger table: the manifest entry is the one that builds it', async () => {
+  // The core loads the built-in triggers, as the markup's attributes and the claims need them: the entries below need neither.
+  const dist = fileURLToPath(new URL('dist/', root));
+  const builtIn = /"presence",\s*"hover",\s*"press",\s*"scroll"/;
+  const holding = async (entry) => {
+    const found = [];
+    for (const file of closureOf(dist, entry)) if (builtIn.test(await readFile(new URL(`dist/${file}`, root), 'utf8'))) found.push(file);
+    return found;
+  };
+  assert.ok((await holding('manifest.js')).length > 0, 'the manifest entry does not hold the built-in triggers');
+  for (const entry of ['value.js', 'gesture.js']) assert.deepEqual(await holding(entry), [], `${entry} loads the built-in triggers`);
+});
+
 test('the manifest entry loads neither the trigger registry nor the keyframe reader', async () => {
   const loaded = closureOf(fileURLToPath(new URL('dist/', root)), 'manifest.js');
   assert.ok(loaded.length > 0);

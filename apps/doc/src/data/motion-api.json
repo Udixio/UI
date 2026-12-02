@@ -7872,7 +7872,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "ManifestCurveTiming",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-contract.ts",
       "kind": "type",
       "signatures": [
         "type ManifestCurveTiming = CurveTiming"
@@ -7892,7 +7892,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "ManifestDurationToken",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-contract.ts",
       "kind": "type",
       "signatures": [
         "type ManifestDurationToken = DurationToken"
@@ -7912,7 +7912,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "ManifestEasingToken",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-contract.ts",
       "kind": "type",
       "signatures": [
         "type ManifestEasingToken = EasingToken"
@@ -7933,7 +7933,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "ManifestReduced",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-contract.ts",
       "kind": "type",
       "signatures": [
         "type ManifestReduced = Domain<'reduced'>"
@@ -7954,7 +7954,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "ManifestSpringRef",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-contract.ts",
       "kind": "type",
       "signatures": [
         "type ManifestSpringRef = Domain<'springs'>"
@@ -7975,7 +7975,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "ManifestVerb",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-contract.ts",
       "kind": "type",
       "signatures": [
         "type ManifestVerb = Domain<'verbs'>"
@@ -7996,7 +7996,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "ManifestVisualField",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-contract.ts",
       "kind": "type",
       "signatures": [
         "type ManifestVisualField = Domain<'visualFields'>"
@@ -8435,7 +8435,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "MotionDocument",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-validation.ts",
       "kind": "type",
       "signatures": [
         "type MotionDocument = { … }"
@@ -8444,7 +8444,7 @@
       "members": [
         {
           "name": "version",
-          "type": "typeof motionManifest.version",
+          "type": "typeof motionManifestBase.version",
           "optional": false,
           "readonly": false,
           "default": null,
@@ -9792,7 +9792,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "MotionValidationCode",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-validation.ts",
       "kind": "type",
       "signatures": [
         "type MotionValidationCode = 'type' | 'required' | 'unknown_field' | 'unsupported' | 'invalid_value' | 'empty' | 'conflict' | 'unsupported_version'"
@@ -9812,7 +9812,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "MotionValidationError",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-validation.ts",
       "kind": "type",
       "signatures": [
         "type MotionValidationError = { … }"
@@ -9858,7 +9858,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "MotionValidationResult",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-validation.ts",
       "kind": "type",
       "signatures": [
         "type MotionValidationResult = { valid: true; value: MotionDocument } | { valid: false; errors: MotionValidationError[] }"
@@ -9956,7 +9956,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "NAME_PATTERN",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-contract.ts",
       "kind": "constant",
       "signatures": [
         "const NAME_PATTERN: RegExp"
@@ -16369,7 +16369,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "TimingForm",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-validation.ts",
       "kind": "type",
       "signatures": [
         "type TimingForm = 'spring' | 'curve' | 'none'"
@@ -16426,7 +16426,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "timingIssues",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-validation.ts",
       "kind": "function",
       "signatures": [
         "timingIssues(timing: unknown, forms: readonly TimingForm[]): { path: string; code: MotionValidationCode }[]"
@@ -17228,7 +17228,7 @@
         "@udixio/motion/manifest"
       ],
       "name": "validateMotionDocument",
-      "source": "packages/motion/src/manifest.ts",
+      "source": "packages/motion/src/manifest-validation.ts",
       "kind": "function",
       "signatures": [
         "validateMotionDocument(input: unknown): MotionValidationResult"
