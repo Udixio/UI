@@ -4,8 +4,15 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { navigationRailStyle } from '../styles/navigation-rail.style';
 import {
   createNavigationRailWidthController,
+  getNavigationRailRestStyle,
   type NavigationRailWidthController,
 } from './navigation-rail.js';
+import {
+  finishMotions,
+  keptFramesOf,
+  motionsOf,
+  writersOf,
+} from './testing/animated-style.js';
 
 /**
  * The width of a navigation rail in a real browser: the classes of `navigationRailStyle` compiled by Tailwind v4, the rail
@@ -15,16 +22,21 @@ import {
 const THEME = `@theme { --spacing: 0.25rem; }
 @tailwind utilities;`;
 
+/** The two bounds the controller animates. */
+const BOUNDS = ['minWidth', 'maxWidth'] as const;
+
 type RailState = Parameters<typeof navigationRailStyle>[0];
 
 function railClasses(isExtended: boolean): string {
   return navigationRailStyle({ isExtended, alignment: 'top', variant: 'standard', className: undefined } as RailState).navigationRail;
 }
 
+/** Mounts the rail as the adapters render it: the bounds of its state are inline on first paint. */
 function mountRail(isExtended: boolean, contentWidth = 150): { rail: HTMLElement; content: HTMLElement } {
+  const rest = getNavigationRailRestStyle(isExtended);
   document.body.innerHTML = `
     <div id="row" style="display: flex; align-items: stretch; height: 400px; width: 800px">
-      <nav id="rail" class="${railClasses(isExtended)}">
+      <nav id="rail" class="${railClasses(isExtended)}" style="min-width: ${rest.minWidth}; max-width: ${rest.maxWidth}">
         <div id="content" style="height: 20px; width: ${contentWidth}px"></div>
       </nav>
       <main style="flex: 1"></main>
@@ -42,9 +54,56 @@ const minWidthOf = (element: Element) => parseFloat(getComputedStyle(element).mi
 const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
   resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
-/** Freezes every animation of an element at the given fraction of its duration. */
+/** The bounds an animation writes, of the two the controller animates. */
+const boundsWrittenBy = (element: Element, animation: Animation) =>
+  BOUNDS.filter((bound) => writersOf(element, bound).includes(animation));
+
+/** The timing an animation plays with, as the browser reports it. */
+const timingOf = (animation: Animation) => {
+  const { delay, duration, easing, fill, iterations } = (
+    animation.effect as KeyframeEffect
+  ).getTiming();
+  return JSON.stringify({ delay, duration, easing, fill, iterations });
+};
+
+/**
+ * The motions of one change write the two bounds between them, each through
+ * a motion that writes at least one of them, and they share one timing of the
+ * expected duration.
+ */
+function expectBoundMotions(
+  element: HTMLElement,
+  motions: Animation[],
+  duration: number,
+) {
+  expect(motions.length).toBeGreaterThan(0);
+  for (const motion of motions)
+    expect(boundsWrittenBy(element, motion).length).toBeGreaterThan(0);
+  expect(
+    new Set(motions.flatMap((motion) => boundsWrittenBy(element, motion))),
+  ).toEqual(new Set(BOUNDS));
+  expect(new Set(motions.map(timingOf)).size).toBe(1);
+  for (const motion of motions)
+    expect(motion.effect!.getComputedTiming().duration).toBe(duration);
+}
+
+/**
+ * The kept frames of a state that keeps its bounds: together they write both,
+ * and each writes at least one of them.
+ */
+function expectKeptBounds(element: HTMLElement) {
+  const kept = keptFramesOf(element);
+  expect(kept.length).toBeGreaterThan(0);
+  for (const frame of kept)
+    expect(boundsWrittenBy(element, frame).length).toBeGreaterThan(0);
+  expect(
+    new Set(kept.flatMap((frame) => boundsWrittenBy(element, frame))),
+  ).toEqual(new Set(BOUNDS));
+}
+
+/** Freezes every motion of an element at the given fraction of its duration. */
 function freezeAt(element: Element, fraction: number) {
-  for (const animation of element.getAnimations()) {
+  for (const animation of motionsOf(element)) {
     animation.pause();
     animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
   }
@@ -73,7 +132,7 @@ describe('navigation rail width in the browser', () => {
     expect(widthOf(rail)).toBeCloseTo(96, 0);
 
     controller.setExtended(true);
-    await Promise.all(rail.getAnimations().map((animation) => animation.finished));
+    await finishMotions(rail);
     expect(widthOf(rail)).toBeCloseTo(220, 0);
   });
 
@@ -97,7 +156,9 @@ describe('navigation rail width in the browser', () => {
 
     controller.setExtended(true);
     let finished = false;
-    rail.getAnimations()[0]!.finished.then(() => (finished = true));
+    void Promise.all(
+      motionsOf(rail).map((animation) => animation.finished),
+    ).then(() => (finished = true));
     const widths: number[] = [];
     while (!finished && widths.length < 200) {
       await nextFrame();
@@ -117,16 +178,22 @@ describe('navigation rail width in the browser', () => {
     controller = createNavigationRailWidthController({ rail, extended: false });
 
     controller.setExtended(true);
-    const expanding = rail.getAnimations();
-    expect(expanding).toHaveLength(1);
-    expect(expanding[0]!.effect!.getComputedTiming().duration).toBe(tokenDuration(rail, 'spring.default.spatial'));
-    expect(Object.keys((expanding[0]!.effect as KeyframeEffect).getKeyframes()[0]!)).toEqual(expect.arrayContaining(['minWidth', 'maxWidth']));
+    const expanding = motionsOf(rail);
+    expectBoundMotions(
+      rail,
+      expanding,
+      tokenDuration(rail, 'spring.default.spatial'),
+    );
     await Promise.all(expanding.map((animation) => animation.finished));
 
     controller.setExtended(false);
-    const collapsing = rail.getAnimations();
-    expect(collapsing[0]!.effect!.getComputedTiming().duration).toBe(tokenDuration(rail, 'spring.default.effects'));
-    await Promise.all(collapsing.map((animation) => animation.finished));
+    const collapsing = motionsOf(rail);
+    expectBoundMotions(
+      rail,
+      collapsing,
+      tokenDuration(rail, 'spring.default.effects'),
+    );
+    await finishMotions(rail);
     expect(widthOf(rail)).toBeCloseTo(96, 0);
   });
 
@@ -150,12 +217,109 @@ describe('navigation rail width in the browser', () => {
 
   it('applies its bounds at once, without animating, when reduced motion is requested', () => {
     const { rail } = mountRail(false);
+    const mounted = rail.style.cssText;
     controller = createNavigationRailWidthController({ rail, extended: false });
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
 
     controller.setExtended(true);
 
-    expect(rail.getAnimations()).toHaveLength(0);
+    expect(motionsOf(rail)).toHaveLength(0);
+    expectKeptBounds(rail);
     expect(widthOf(rail)).toBeCloseTo(220, 0);
+    // The rest the adapters rendered stays in the style attribute: no bound the controller wrote is inline.
+    expect(rail.style.cssText).toBe(mounted);
+  });
+
+  it("mounted with the adapters' inline rest, it rests on the extended bounds once a change has run", async () => {
+    const { rail } = mountRail(false);
+    const mounted = rail.style.cssText;
+    controller = createNavigationRailWidthController({ rail, extended: false });
+
+    controller.setExtended(true);
+    await finishMotions(rail);
+
+    expect(widthOf(rail)).toBeCloseTo(220, 0);
+    expect(rail.style.cssText).toBe(mounted);
+  });
+
+  it('a state set at once and then animated shows the animated value', () => {
+    const { rail } = mountRail(false);
+    controller = createNavigationRailWidthController({ rail, extended: false });
+
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    controller.setExtended(true);
+    expect(maxWidthOf(rail)).toBeCloseTo(360, 0);
+    document.documentElement.removeAttribute('data-motion-policy');
+
+    controller.setExtended(false);
+    freezeAt(rail, 0.5);
+    expect(maxWidthOf(rail)).toBeGreaterThan(96);
+    expect(maxWidthOf(rail)).toBeLessThan(360);
+  });
+
+  it('a state animated and then set at once shows the value set at once', () => {
+    const { rail } = mountRail(false);
+    controller = createNavigationRailWidthController({ rail, extended: false });
+
+    controller.setExtended(true);
+    freezeAt(rail, 0.5);
+    expect(maxWidthOf(rail)).toBeGreaterThan(96);
+
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    controller.setExtended(false);
+    expect(motionsOf(rail)).toHaveLength(0);
+    expectKeptBounds(rail);
+    expect(maxWidthOf(rail)).toBeCloseTo(96, 0);
+    expect(minWidthOf(rail)).toBeCloseTo(96, 0);
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', async () => {
+    const { rail } = mountRail(false);
+    const mounted = rail.style.cssText;
+    controller = createNavigationRailWidthController({ rail, extended: false });
+    controller.setExtended(true);
+    await finishMotions(rail);
+    expectKeptBounds(rail);
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(writersOf(rail, 'minWidth')).toHaveLength(0);
+    expect(writersOf(rail, 'maxWidth')).toHaveLength(0);
+    expect(rail.getAnimations()).toHaveLength(0);
+    expect(rail.style.cssText).toBe(mounted);
+  });
+
+  it('destroy during a change leaves no motion of the controller on the element', () => {
+    const { rail } = mountRail(false);
+    const mounted = rail.style.cssText;
+    controller = createNavigationRailWidthController({ rail, extended: false });
+    controller.setExtended(true);
+    freezeAt(rail, 0.5);
+    expect(motionsOf(rail).length).toBeGreaterThan(0);
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(rail.getAnimations()).toHaveLength(0);
+    expect(rail.style.cssText).toBe(mounted);
+  });
+
+  it('an inline min width the author gives survives a play and destroy', async () => {
+    const { rail } = mountRail(false);
+    rail.style.minWidth = '40px';
+    const mounted = rail.style.cssText;
+    controller = createNavigationRailWidthController({ rail, extended: false });
+
+    controller.setExtended(true);
+    await finishMotions(rail);
+    expect(rail.style.minWidth).toBe('40px');
+    expect(rail.style.cssText).toBe(mounted);
+    expect(widthOf(rail)).toBeCloseTo(220, 0);
+
+    controller.destroy();
+    controller = undefined;
+    expect(rail.style.minWidth).toBe('40px');
+    expect(rail.style.cssText).toBe(mounted);
   });
 });

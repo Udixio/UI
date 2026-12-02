@@ -34,7 +34,7 @@ export interface NavigationRailWidthController {
 }
 
 /**
- * The minimum and maximum width of a rail at rest. Adapters render these inline on first paint, and the controller writes
+ * The minimum and maximum width of a rail at rest. Adapters render these inline on first paint, and the controller sets
  * them on every change. The rail's own width stays its content width (`w-fit`), between these bounds.
  */
 export function getNavigationRailRestStyle(extended: boolean): {
@@ -66,12 +66,15 @@ export function createNavigationRailWidthController({
   // The rail animates its own width: it holds its layout.
   const release = reserveMotion(rail, 'layout', 'NavigationRail');
 
-  const writeRest = (value: boolean) => {
+  const setRest = (value: boolean) => {
     const bounds = getNavigationRailRestStyle(value);
-    rail.style.minWidth = bounds.minWidth;
-    rail.style.maxWidth = bounds.maxWidth;
+    animateStyle(
+      rail,
+      { minWidth: bounds.minWidth, maxWidth: bounds.maxWidth },
+      { atOnce: true },
+    );
   };
-  writeRest(extended);
+  setRest(extended);
 
   return {
     setExtended(nextExtended) {
@@ -81,7 +84,7 @@ export function createNavigationRailWidthController({
       if (reducedMotion() || motionPolicy.reduced) {
         motion?.cancel();
         motion = undefined;
-        writeRest(nextExtended);
+        setRest(nextExtended);
         return;
       }
 
@@ -99,6 +102,8 @@ export function createNavigationRailWidthController({
       destroyed = true;
       motion?.cancel();
       motion = undefined;
+      // A kept bound outlives the motion that made it, so both bounds are given back whether or not a motion is tracked.
+      animateStyle(rail, { minWidth: null, maxWidth: null }, { atOnce: true });
       release();
     },
   };
