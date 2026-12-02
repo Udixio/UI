@@ -606,12 +606,13 @@ for (const name of browsers) {
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      // The HTML reading has no island: its preview is markup. Each other reading hydrates its preview once it is in view.
+      // The HTML reading has no island: its preview is markup. Each other reading hydrates its preview once it is in view. The
+      // page holds other examples (An exit only): the toast's block is read by its name.
       for (const framework of ['react', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('presence', framework), {
           waitUntil: 'load',
         });
-        const panel = `[data-example-panel][data-framework="${framework}"][data-view="preview"]`;
+        const panel = `.motion-usage[data-example="motion-presence"] [data-example-panel][data-framework="${framework}"][data-view="preview"]`;
         // The preview beside its code is as tall as the code, its example at the top: bring the top into view.
         await page
           .locator(panel)
