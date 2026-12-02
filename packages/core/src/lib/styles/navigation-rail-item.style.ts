@@ -8,8 +8,9 @@ import { NavigationRailItemInterface } from '../interfaces';
 const navigationRailItemConfig: ClassNameComponent<
   NavigationRailItemInterface
 > = ({ isSelected, icon, label, variant }) => ({
+  // The item is clamped to its segments, so a long label cannot widen the collapsed rail: it keeps its content width.
   navigationRailItem: cx(
-    ' group/navigation-rail-item flex flex-col  pt-1 pb-1.5 cursor-pointer',
+    ' group/navigation-rail-item flex flex-col  pt-1 pb-1.5 cursor-pointer max-w-full',
     {
       'text-on-surface-variant': !isSelected,
       'text-on-secondary-container': isSelected,
