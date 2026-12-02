@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blind comparison of the screen options</title>
+    <style>
+:root {
+  color-scheme: light;
+  --page: #f4f1ea;
+  --ink: #1d1b16;
+  --muted: #5d5a52;
+  --panel: #ffffff;
+  --line: #d9d4c7;
+  --accent: #2f6b3d;
+}
+
+html.dark {
+  color-scheme: dark;
+  --page: #14120d;
+  --ink: #f1eee6;
+  --muted: #aaa597;
+  --panel: #1f1c15;
+  --line: #3a362b;
+  --accent: #8fc79a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  background: var(--page);
+  color: var(--ink);
+}
+
+header,
+main {
+  max-width: 1376px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+header {
+  padding-top: 32px;
+}
+
+h1 {
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+h2 {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+
+h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 28px 0 12px;
+}
+
+.intro {
+  color: var(--muted);
+  max-width: 72ch;
+  margin: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+button,
+select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+button {
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+select {
+  padding: 6px 10px;
+  min-width: 72px;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#progress {
+  margin: 0 0 0 auto;
+  color: var(--muted);
+}
+
+.screen {
+  padding: 40px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.brief {
+  max-width: 84ch;
+}
+
+.brief p,
+.brief ul,
+.brief ol {
+  margin: 0 0 12px;
+}
+
+.brief ul ul,
+.brief ol ul,
+.brief ul ol,
+.brief ol ol {
+  margin-bottom: 0;
+}
+
+.brief table {
+  border-collapse: collapse;
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+
+.brief th,
+.brief td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.shots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.tile {
+  margin: 0;
+}
+
+.shot {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.shots.mobile .shot img {
+  aspect-ratio: 390 / 844;
+  object-fit: cover;
+  object-position: top center;
+}
+
+figcaption {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rankings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 32px;
+}
+
+fieldset {
+  margin: 0;
+  padding: 12px 16px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.lightbox {
+  max-width: min(96vw, 1200px);
+  max-height: 96vh;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.lightbox::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.lightbox form {
+  text-align: right;
+  margin: 0 0 8px;
+}
+
+.lightbox img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(96vh - 72px);
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+@media (max-width: 960px) {
+  .shots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rankings {
+    grid-template-columns: 1fr;
+  }
+}
+
+    </style>
+  </head>
+  <body data-review-id="20261202">
+    <header>
+      <h1>Blind comparison of the screen options</h1>
+      <p class="intro">Each screen has four options, A to D, in a random order. For each screen, rank the options first for how well they fit the brief, then for quality, 1st being the best. Rankings are saved in this browser; download them when you are done.</p>
+      <div class="controls">
+        <button type="button" id="dark-toggle" aria-pressed="false">Dark shots</button>
+        <button type="button" id="download">Download rankings</button>
+        <p id="progress" role="status">0 of 12 rankings complete</p>
+      </div>
+      <noscript><p>This page needs JavaScript for the rankings.</p></noscript>
+    </header>
+    <main>
+      <section class="screen" id="brindille-landing" aria-labelledby="brindille-landing-title">
+      <h2 id="brindille-landing-title">Brindille · landing</h2>
+      <h3>The brief</h3>
+      <div class="brief">
+        <p>The public web page a person lands on from a link a friend sent.</p>
+<p>Job: a first-time plant owner understands in a few seconds what Brindille does for them and starts using it.</p>
+<p>What it can show:</p>
+<ul><li>The name and what the product does (see &quot;The product and its one job&quot;).</li><li>What Brindille does, as three facts:<ol><li>Each morning it lists the plants that need something today and says exactly what to do.</li><li>It knows 40 common houseplants and balcony herbs.</li><li>It adjusts to the season, so it does not ask for the same thing in January and in July.</li></ol></li><li>It is free while in beta and runs in the browser, with nothing to install.</li><li>One way in: start using the app.</li><li>A footer with contact and legal links, all <code>[placeholder]</code>.</li></ul>
+      </div>
+      <h3>Desktop</h3>
+        <div class="shots desktop">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, desktop">
+            <img src="img/e1c0a5dc0961a525.png" data-light-src="img/e1c0a5dc0961a525.png" data-dark-src="img/21771809fadb885e.png" alt="Option A, desktop screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, desktop">
+            <img src="img/3745ae9d7b3fe296.png" data-light-src="img/3745ae9d7b3fe296.png" data-dark-src="img/23d2649ac644184e.png" alt="Option B, desktop screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, desktop">
+            <img src="img/cb1c71b2adc0b046.png" data-light-src="img/cb1c71b2adc0b046.png" data-dark-src="img/ab5da9daa7fc5719.png" alt="Option C, desktop screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, desktop">
+            <img src="img/eb616904b9c2a9c6.png" data-light-src="img/eb616904b9c2a9c6.png" data-dark-src="img/85240ee8edf3941d.png" alt="Option D, desktop screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+        <h3>Mobile</h3>
+        <div class="shots mobile">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, mobile">
+            <img src="img/8fee88b8e4e528d0.png" data-light-src="img/8fee88b8e4e528d0.png" data-dark-src="img/ab29a01dae17e50a.png" alt="Option A, mobile screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, mobile">
+            <img src="img/fcb42ce2f410ba2d.png" data-light-src="img/fcb42ce2f410ba2d.png" data-dark-src="img/f5ba633dabf47637.png" alt="Option B, mobile screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, mobile">
+            <img src="img/5c246a5771c1d2f0.png" data-light-src="img/5c246a5771c1d2f0.png" data-dark-src="img/2f0760a2fd464fae.png" alt="Option C, mobile screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, mobile">
+            <img src="img/330b9924a748872c.png" data-light-src="img/330b9924a748872c.png" data-dark-src="img/b6cdc00608397599.png" alt="Option D, mobile screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+      <h3>Rankings</h3>
+      <div class="rankings">
+        <fieldset>
+          <legend>Fits the brief</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="brindille/landing" data-criterion="fit" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="brindille/landing" data-criterion="fit" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="brindille/landing" data-criterion="fit" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="brindille/landing" data-criterion="fit" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+        <fieldset>
+          <legend>Quality</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="brindille/landing" data-criterion="quality" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="brindille/landing" data-criterion="quality" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="brindille/landing" data-criterion="quality" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="brindille/landing" data-criterion="quality" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+      </div>
+    </section>
+
+      <section class="screen" id="brindille-today" aria-labelledby="brindille-today-title">
+      <h2 id="brindille-today-title">Brindille · today</h2>
+      <h3>The brief</h3>
+      <div class="brief">
+        <p>The home of the app, opened every morning.</p>
+<p>Job: the owner sees what their plants need today, does it, and marks it done.</p>
+<p>Sample data (the sample day is Tuesday 14 April):</p>
+<p>The owner's plants:</p>
+<table><thead><tr><th>Plant</th><th>Nickname</th><th>Where it lives</th></tr></thead><tbody><tr><td>Basil</td><td>none</td><td>Kitchen windowsill</td></tr><tr><td>Pothos</td><td>&quot;Gus&quot;</td><td>Living-room shelf</td></tr><tr><td>Monstera</td><td>none</td><td>Living room, by the window</td></tr><tr><td>Mint</td><td>none</td><td>Balcony</td></tr><tr><td>Snake plant</td><td>&quot;Spike&quot;</td><td>Bedroom</td></tr></tbody></table>
+<p>Tasks:</p>
+<table><thead><tr><th>Plant</th><th>Task</th><th>When</th><th>State</th></tr></thead><tbody><tr><td>Pothos &quot;Gus&quot;</td><td>Water, 200 ml</td><td>Was due Monday 13 April</td><td>Not done (1 day late)</td></tr><tr><td>Basil</td><td>Water, 100 ml</td><td>Today</td><td>Not done</td></tr><tr><td>Monstera</td><td>Turn the pot a quarter turn towards the window</td><td>Today</td><td>Not done</td></tr><tr><td>Mint</td><td>Pinch off the flowering tips</td><td>Today</td><td>Done at 07:40</td></tr><tr><td>Basil</td><td>Water, 100 ml</td><td>Thursday 16 April</td><td>Upcoming</td></tr><tr><td>Snake plant &quot;Spike&quot;</td><td>Water, 150 ml</td><td>Thursday 23 April</td><td>Upcoming</td></tr></tbody></table>
+<p>From this screen the owner can also reach the screen that adds a plant.</p>
+      </div>
+      <h3>Desktop</h3>
+        <div class="shots desktop">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, desktop">
+            <img src="img/e712e562f11e1a89.png" data-light-src="img/e712e562f11e1a89.png" data-dark-src="img/b3fe4cc56c96fb6c.png" alt="Option A, desktop screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, desktop">
+            <img src="img/c1b136d086e984ac.png" data-light-src="img/c1b136d086e984ac.png" data-dark-src="img/2e67dff5ece9cf73.png" alt="Option B, desktop screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, desktop">
+            <img src="img/abd58436737622fa.png" data-light-src="img/abd58436737622fa.png" data-dark-src="img/147679022d648e4d.png" alt="Option C, desktop screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, desktop">
+            <img src="img/224ecfde40501434.png" data-light-src="img/224ecfde40501434.png" data-dark-src="img/71130b46daa0db3e.png" alt="Option D, desktop screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+        <h3>Mobile</h3>
+        <div class="shots mobile">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, mobile">
+            <img src="img/b0fbe13dde68507b.png" data-light-src="img/b0fbe13dde68507b.png" data-dark-src="img/6afa2e3299c0f29d.png" alt="Option A, mobile screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, mobile">
+            <img src="img/774c4afb7a937439.png" data-light-src="img/774c4afb7a937439.png" data-dark-src="img/c1ecb0691f2ed986.png" alt="Option B, mobile screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, mobile">
+            <img src="img/a08bf426e3dbc270.png" data-light-src="img/a08bf426e3dbc270.png" data-dark-src="img/4ca467b613405bf0.png" alt="Option C, mobile screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, mobile">
+            <img src="img/0b662c131f97dd13.png" data-light-src="img/0b662c131f97dd13.png" data-dark-src="img/ec54c7a36830771f.png" alt="Option D, mobile screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+      <h3>Rankings</h3>
+      <div class="rankings">
+        <fieldset>
+          <legend>Fits the brief</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="brindille/today" data-criterion="fit" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="brindille/today" data-criterion="fit" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="brindille/today" data-criterion="fit" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="brindille/today" data-criterion="fit" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+        <fieldset>
+          <legend>Quality</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="brindille/today" data-criterion="quality" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="brindille/today" data-criterion="quality" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="brindille/today" data-criterion="quality" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="brindille/today" data-criterion="quality" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+      </div>
+    </section>
+
+      <section class="screen" id="brindille-add-plant" aria-labelledby="brindille-add-plant-title">
+      <h2 id="brindille-add-plant-title">Brindille · add-plant</h2>
+      <h3>The brief</h3>
+      <div class="brief">
+        <p>Reached from <code>today</code>.</p>
+<p>Job: a plant is added with enough information for Brindille to schedule its care.</p>
+<p>What Brindille needs to know about a plant:</p>
+<ul><li>Which plant it is, chosen from the catalogue. Sample of the catalogue: Basil, Mint, Rosemary, Pothos, Monstera, Snake plant, Spider plant, Peace lily, Aloe vera, Boston fern.</li><li>A nickname (optional).</li><li>Where it lives: a free label such as &quot;Kitchen windowsill&quot;.</li><li>How much light it gets there: bright, medium or low.</li><li>Pot size: small (up to 12 cm), medium (13 to 20 cm) or large (over 20 cm).</li><li>When it was last watered: today, a few days ago, or not known.</li></ul>
+<p>Sample entry: Peace lily, nickname &quot;Lily&quot;, &quot;Bathroom shelf&quot;, low light, medium pot, last watered a few days ago. With that entry Brindille schedules: water, 250 ml, Wednesday 15 April.</p>
+      </div>
+      <h3>Desktop</h3>
+        <div class="shots desktop">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, desktop">
+            <img src="img/47a212ce0d772b9c.png" data-light-src="img/47a212ce0d772b9c.png" data-dark-src="img/fc8631599fc92a7e.png" alt="Option A, desktop screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, desktop">
+            <img src="img/31a83ad06c2ed6f8.png" data-light-src="img/31a83ad06c2ed6f8.png" data-dark-src="img/147c0992a656cc1c.png" alt="Option B, desktop screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, desktop">
+            <img src="img/5b54f7a81d63c0c5.png" data-light-src="img/5b54f7a81d63c0c5.png" data-dark-src="img/c75f7d1d38df0197.png" alt="Option C, desktop screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, desktop">
+            <img src="img/2c474f4d16f88bb7.png" data-light-src="img/2c474f4d16f88bb7.png" data-dark-src="img/f3b54042633f92e6.png" alt="Option D, desktop screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+        <h3>Mobile</h3>
+        <div class="shots mobile">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, mobile">
+            <img src="img/44bd661c6c10278c.png" data-light-src="img/44bd661c6c10278c.png" data-dark-src="img/0559814b6b5590ad.png" alt="Option A, mobile screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, mobile">
+            <img src="img/9e7a9d47ee4c6e5f.png" data-light-src="img/9e7a9d47ee4c6e5f.png" data-dark-src="img/d21ace5072b14d8e.png" alt="Option B, mobile screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, mobile">
+            <img src="img/03139914a89229b3.png" data-light-src="img/03139914a89229b3.png" data-dark-src="img/6c0bd3ab6d27877e.png" alt="Option C, mobile screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, mobile">
+            <img src="img/f320d5010f2d6a6a.png" data-light-src="img/f320d5010f2d6a6a.png" data-dark-src="img/fad5d431845e728c.png" alt="Option D, mobile screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+      <h3>Rankings</h3>
+      <div class="rankings">
+        <fieldset>
+          <legend>Fits the brief</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="brindille/add-plant" data-criterion="fit" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="brindille/add-plant" data-criterion="fit" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="brindille/add-plant" data-criterion="fit" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="brindille/add-plant" data-criterion="fit" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+        <fieldset>
+          <legend>Quality</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="brindille/add-plant" data-criterion="quality" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="brindille/add-plant" data-criterion="quality" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="brindille/add-plant" data-criterion="quality" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="brindille/add-plant" data-criterion="quality" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+      </div>
+    </section>
+
+      <section class="screen" id="halde-landing" aria-labelledby="halde-landing-title">
+      <h2 id="halde-landing-title">Halde · landing</h2>
+      <h3>The brief</h3>
+      <div class="brief">
+        <p>The public page a local business reaches when it looks us up.</p>
+<p>Job: a business owner learns what we carry, where, by when and for how much, and knows how to book.</p>
+<p>What it can show:</p>
+<ul><li>Who we are: a cooperative of nine bike couriers, owned by its riders.</li><li>What we carry: envelopes and documents; boxes up to 10 kg; cargo-bike loads up to 80 kg.</li><li>Opening hours: Monday to Friday 07:30 to 19:00, Saturday 09:00 to 14:00.</li><li>Tariffs. The zone is that of the drop-off address. The delivery time counts from the moment the parcel is ready for pickup:</li></ul>
+<table><thead><tr><th>Zone</th><th>Distance from the centre</th><th>Standard (delivered within)</th><th>Price</th></tr></thead><tbody><tr><td>A</td><td>up to 3 km</td><td>60 min</td><td>€6.50</td></tr><tr><td>B</td><td>up to 7 km</td><td>90 min</td><td>€9.00</td></tr><tr><td>C</td><td>up to 12 km</td><td>120 min</td><td>€13.50</td></tr></tbody></table>
+<table><thead><tr><th>Supplement</th><th>Meaning</th><th>Price</th></tr></thead><tbody><tr><td>Express</td><td>Picked up within 15 min, delivery time halved</td><td>+€4.00</td></tr><tr><td>Cargo</td><td>Load over 10 kg, up to 80 kg, on a cargo bike; same delivery time</td><td>+€5.00</td></tr></tbody></table>
+<ul><li>How to book: phone the dispatch desk, or ask for a business account (monthly invoice). Phone number and email are <code>[placeholder]</code>.</li><li>A footer with the legal links, all <code>[placeholder]</code>.</li></ul>
+      </div>
+      <h3>Desktop</h3>
+        <div class="shots desktop">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, desktop">
+            <img src="img/6ad79901ba237266.png" data-light-src="img/6ad79901ba237266.png" data-dark-src="img/3f4e1909f801dc77.png" alt="Option A, desktop screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, desktop">
+            <img src="img/bc48d57bfc01d85f.png" data-light-src="img/bc48d57bfc01d85f.png" data-dark-src="img/0f801ac0e5bce67b.png" alt="Option B, desktop screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, desktop">
+            <img src="img/b2c4dcd54d9fd291.png" data-light-src="img/b2c4dcd54d9fd291.png" data-dark-src="img/86239c608c1382cb.png" alt="Option C, desktop screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, desktop">
+            <img src="img/50887d76d16a1fc3.png" data-light-src="img/50887d76d16a1fc3.png" data-dark-src="img/0577383f9d6852f3.png" alt="Option D, desktop screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+        <h3>Mobile</h3>
+        <div class="shots mobile">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, mobile">
+            <img src="img/83b8def104b3b85c.png" data-light-src="img/83b8def104b3b85c.png" data-dark-src="img/58771bad8e826694.png" alt="Option A, mobile screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, mobile">
+            <img src="img/00f557a282b4e098.png" data-light-src="img/00f557a282b4e098.png" data-dark-src="img/fbbd8a1680c75370.png" alt="Option B, mobile screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, mobile">
+            <img src="img/4be5ad7736209940.png" data-light-src="img/4be5ad7736209940.png" data-dark-src="img/2c85f36a57ae3eaf.png" alt="Option C, mobile screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, mobile">
+            <img src="img/a2cfe7f2fa8ba2bd.png" data-light-src="img/a2cfe7f2fa8ba2bd.png" data-dark-src="img/09c2e7a9d985ba18.png" alt="Option D, mobile screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+      <h3>Rankings</h3>
+      <div class="rankings">
+        <fieldset>
+          <legend>Fits the brief</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="halde/landing" data-criterion="fit" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="halde/landing" data-criterion="fit" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="halde/landing" data-criterion="fit" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="halde/landing" data-criterion="fit" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+        <fieldset>
+          <legend>Quality</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="halde/landing" data-criterion="quality" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="halde/landing" data-criterion="quality" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="halde/landing" data-criterion="quality" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="halde/landing" data-criterion="quality" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+      </div>
+    </section>
+
+      <section class="screen" id="halde-dispatch" aria-labelledby="halde-dispatch-title">
+      <h2 id="halde-dispatch-title">Halde · dispatch</h2>
+      <h3>The brief</h3>
+      <div class="brief">
+        <p>The dispatcher's board, open all day.</p>
+<p>Job: the dispatcher sees at a glance which jobs are unassigned or at risk of being late, and assigns a rider.</p>
+<p>Sample data (the sample moment is Tuesday 14 April, 10:42):</p>
+<p>Riders:</p>
+<table><thead><tr><th>Rider</th><th>State</th><th>Bike</th><th>Open jobs</th></tr></thead><tbody><tr><td>Anouk</td><td>On a job</td><td>Standard</td><td>2</td></tr><tr><td>Bram</td><td>On a job</td><td>Cargo</td><td>1</td></tr><tr><td>Ines</td><td>Free</td><td>Standard</td><td>0</td></tr><tr><td>Kofi</td><td>On a job</td><td>Standard</td><td>3</td></tr><tr><td>Lena</td><td>Break until 11:00</td><td>Standard</td><td>0</td></tr><tr><td>Tomas</td><td>Off today</td><td>Cargo</td><td>0</td></tr></tbody></table>
+<p>Jobs (zone, &quot;ready from&quot; and &quot;deliver by&quot; follow the tariff above; a cargo load goes to a rider on a cargo bike):</p>
+<table><thead><tr><th>Job</th><th>State</th><th>Service</th><th>Load</th><th>Pickup</th><th>Drop-off</th><th>Zone</th><th>Ready from</th><th>Deliver by</th><th>Rider</th></tr></thead><tbody><tr><td>H-2291</td><td>Unassigned</td><td>Express</td><td>Envelope</td><td>Corbel Print, 14 Foundry Lane</td><td>Hartwell Notary, 3 Canal Street</td><td>A</td><td>10:42</td><td>11:12</td><td>none</td></tr><tr><td>H-2292</td><td>Unassigned</td><td>Standard</td><td>Box</td><td>Sorrel Dental Lab, 51 Mill Road</td><td>Dr Vance Practice, 8 Station Square</td><td>B</td><td>10:40</td><td>12:10</td><td>none</td></tr><tr><td>H-2293</td><td>Unassigned</td><td>Standard</td><td>Cargo</td><td>Oatfield Bakery, 2 Market Row</td><td>Quay Canteen, 77 Harbour Road</td><td>C</td><td>10:30</td><td>12:30</td><td>none</td></tr><tr><td>H-2284</td><td>Assigned</td><td>Standard</td><td>Envelope</td><td>Hartwell Notary, 3 Canal Street</td><td>Court Registry, 1 Assize Street</td><td>A</td><td>10:30</td><td>11:30</td><td>Anouk</td></tr><tr><td>H-2286</td><td>Picked up</td><td>Express</td><td>Box</td><td>Sorrel Dental Lab, 51 Mill Road</td><td>Pell Orthodontics, 19 Linden Avenue</td><td>B</td><td>10:10</td><td>10:55</td><td>Kofi</td></tr><tr><td>H-2287</td><td>Picked up, late</td><td>Standard</td><td>Box</td><td>Corbel Print, 14 Foundry Lane</td><td>Tannery Arts Centre, 40 Weir Street</td><td>B</td><td>09:00</td><td>10:30</td><td>Anouk</td></tr><tr><td>H-2288</td><td>Picked up</td><td>Standard</td><td>Cargo</td><td>Oatfield Bakery, 2 Market Row</td><td>Northgate School, 5 Northgate</td><td>C</td><td>09:45</td><td>11:45</td><td>Bram</td></tr><tr><td>H-2289</td><td>Assigned</td><td>Standard</td><td>Box</td><td>Fennel &amp; Rye Florist, 9 Chapel Lane</td><td>Hartwell Notary, 3 Canal Street</td><td>A</td><td>10:50</td><td>11:50</td><td>Kofi</td></tr><tr><td>H-2279</td><td>Delivered 10:18</td><td>Standard</td><td>Box</td><td>Corbel Print, 14 Foundry Lane</td><td>Sorrel Dental Lab, 51 Mill Road</td><td>B</td><td>09:10</td><td>10:40</td><td>Ines</td></tr><tr><td>H-2281</td><td>Delivered 10:31</td><td>Express</td><td>Box</td><td>Oatfield Bakery, 2 Market Row</td><td>Court Registry, 1 Assize Street</td><td>A</td><td>10:05</td><td>10:35</td><td>Lena</td></tr><tr><td>H-2283</td><td>Delivered 09:57</td><td>Standard</td><td>Box</td><td>Fennel &amp; Rye Florist, 9 Chapel Lane</td><td>Quay Canteen, 77 Harbour Road</td><td>C</td><td>08:45</td><td>10:45</td><td>Bram</td></tr><tr><td>H-2285</td><td>Problem: nobody at drop-off</td><td>Standard</td><td>Envelope</td><td>Dr Vance Practice, 8 Station Square</td><td>Pell Orthodontics, 19 Linden Avenue</td><td>B</td><td>09:20</td><td>10:50</td><td>Kofi</td></tr></tbody></table>
+<p>From this screen the dispatcher can also reach the screen that enters a new delivery.</p>
+      </div>
+      <h3>Desktop</h3>
+        <div class="shots desktop">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, desktop">
+            <img src="img/2cb491bf00047bf9.png" data-light-src="img/2cb491bf00047bf9.png" data-dark-src="img/aa2bcea117471572.png" alt="Option A, desktop screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, desktop">
+            <img src="img/11f374411c3838db.png" data-light-src="img/11f374411c3838db.png" data-dark-src="img/480f7f0415c1ce53.png" alt="Option B, desktop screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, desktop">
+            <img src="img/00fdca75b8c2f00f.png" data-light-src="img/00fdca75b8c2f00f.png" data-dark-src="img/505b33bc714ade46.png" alt="Option C, desktop screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, desktop">
+            <img src="img/98c534cf68db0b60.png" data-light-src="img/98c534cf68db0b60.png" data-dark-src="img/f949711fe39fb354.png" alt="Option D, desktop screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+        <h3>Mobile</h3>
+        <div class="shots mobile">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, mobile">
+            <img src="img/1eec5a3cbc8a6e30.png" data-light-src="img/1eec5a3cbc8a6e30.png" data-dark-src="img/18cb14ec8acabab0.png" alt="Option A, mobile screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, mobile">
+            <img src="img/e6a70c78f9715fb2.png" data-light-src="img/e6a70c78f9715fb2.png" data-dark-src="img/33f09e4715d4ab82.png" alt="Option B, mobile screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, mobile">
+            <img src="img/26d73cc695148540.png" data-light-src="img/26d73cc695148540.png" data-dark-src="img/743dc4847fee1c18.png" alt="Option C, mobile screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, mobile">
+            <img src="img/2feb7de1ba405847.png" data-light-src="img/2feb7de1ba405847.png" data-dark-src="img/ded7fec96e5d5250.png" alt="Option D, mobile screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+      <h3>Rankings</h3>
+      <div class="rankings">
+        <fieldset>
+          <legend>Fits the brief</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="halde/dispatch" data-criterion="fit" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="halde/dispatch" data-criterion="fit" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="halde/dispatch" data-criterion="fit" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="halde/dispatch" data-criterion="fit" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+        <fieldset>
+          <legend>Quality</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="halde/dispatch" data-criterion="quality" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="halde/dispatch" data-criterion="quality" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="halde/dispatch" data-criterion="quality" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="halde/dispatch" data-criterion="quality" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+      </div>
+    </section>
+
+      <section class="screen" id="halde-new-delivery" aria-labelledby="halde-new-delivery-title">
+      <h2 id="halde-new-delivery-title">Halde · new-delivery</h2>
+      <h3>The brief</h3>
+      <div class="brief">
+        <p>Reached from <code>dispatch</code>. The dispatcher fills it in while the customer is on the phone.</p>
+<p>Job: a delivery is entered correctly and priced before the customer hangs up.</p>
+<p>What a delivery needs:</p>
+<ul><li>Customer: a business account, or a one-off caller (name and phone).</li><li>Pickup: address, contact name, ready from (time).</li><li>Drop-off: address, contact name, phone.</li><li>Parcel: envelope, box up to 10 kg, or cargo up to 80 kg.</li><li>Service: standard or express.</li><li>Deliver by (time), proposed from the zone and the service, editable.</li><li>Note for the rider (optional).</li><li>Price: computed from the zone and the supplements of the tariff above; shown, not typed.</li><li>Rider (optional): assign now, or leave unassigned.</li></ul>
+<p>Sample entry: account Corbel Print; pickup 14 Foundry Lane, contact &quot;Mara&quot;, ready from 10:50; drop-off Tannery Arts Centre, 40 Weir Street, contact &quot;front desk&quot;, phone <code>[placeholder]</code>; box up to 10 kg; express; zone B; deliver by 11:35; note &quot;Goods entrance at the back&quot;; price €9.00 + €4.00 = €13.00; rider Ines.</p>
+      </div>
+      <h3>Desktop</h3>
+        <div class="shots desktop">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, desktop">
+            <img src="img/f5c9696ec235af76.png" data-light-src="img/f5c9696ec235af76.png" data-dark-src="img/50c4344406378771.png" alt="Option A, desktop screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, desktop">
+            <img src="img/8a7cb4f4b3b71248.png" data-light-src="img/8a7cb4f4b3b71248.png" data-dark-src="img/5d3b5c94f6bd2b02.png" alt="Option B, desktop screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, desktop">
+            <img src="img/a9a85e6387cc242b.png" data-light-src="img/a9a85e6387cc242b.png" data-dark-src="img/b0d5431fd7f4b44a.png" alt="Option C, desktop screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, desktop">
+            <img src="img/7d5f5d86c2c12bfc.png" data-light-src="img/7d5f5d86c2c12bfc.png" data-dark-src="img/67b42d41a101e3df.png" alt="Option D, desktop screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+        <h3>Mobile</h3>
+        <div class="shots mobile">
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option A, mobile">
+            <img src="img/38ad6ec2e5f6b45c.png" data-light-src="img/38ad6ec2e5f6b45c.png" data-dark-src="img/a3526c83880e2c50.png" alt="Option A, mobile screenshot">
+          </button>
+          <figcaption>Option A</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option B, mobile">
+            <img src="img/d9b183511abba49c.png" data-light-src="img/d9b183511abba49c.png" data-dark-src="img/41b8c09d4b3c0aa2.png" alt="Option B, mobile screenshot">
+          </button>
+          <figcaption>Option B</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option C, mobile">
+            <img src="img/8862afc33a620263.png" data-light-src="img/8862afc33a620263.png" data-dark-src="img/cc99c3379bcec296.png" alt="Option C, mobile screenshot">
+          </button>
+          <figcaption>Option C</figcaption>
+        </figure>
+          <figure class="tile">
+          <button class="shot" type="button" aria-label="Enlarge option D, mobile">
+            <img src="img/02fc8a82335286a1.png" data-light-src="img/02fc8a82335286a1.png" data-dark-src="img/dca7bca5a1d23f01.png" alt="Option D, mobile screenshot">
+          </button>
+          <figcaption>Option D</figcaption>
+        </figure>
+        </div>
+      <h3>Rankings</h3>
+      <div class="rankings">
+        <fieldset>
+          <legend>Fits the brief</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="halde/new-delivery" data-criterion="fit" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="halde/new-delivery" data-criterion="fit" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="halde/new-delivery" data-criterion="fit" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="halde/new-delivery" data-criterion="fit" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+        <fieldset>
+          <legend>Quality</legend>
+          <div class="slots"><label class="slot">1st
+              <select data-key="halde/new-delivery" data-criterion="quality" data-slot="0"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">2nd
+              <select data-key="halde/new-delivery" data-criterion="quality" data-slot="1"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">3rd
+              <select data-key="halde/new-delivery" data-criterion="quality" data-slot="2"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label>
+            <label class="slot">4th
+              <select data-key="halde/new-delivery" data-criterion="quality" data-slot="3"><option value="">—</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </label></div>
+        </fieldset>
+      </div>
+    </section>
+    </main>
+    <dialog id="lightbox" class="lightbox">
+      <form method="dialog"><button type="submit">Close</button></form>
+      <img alt="">
+    </dialog>
+    <script>
+// Behaviour of the blind comparison page: the dark toggle, the enlarged shots and the rankings.
+// The rankings live in localStorage under the seed's key and are exported as JSON. This is a plain
+// browser script (no modules, no network), so the page works opened from disk.
+(() => {
+  'use strict';
+
+  const LETTERS = ['A', 'B', 'C', 'D'];
+  const CRITERIA = ['fit', 'quality'];
+  const SLOT_COUNT = LETTERS.length;
+  const EXPORT_FILE = 'design-review-rankings.json';
+
+  const root = document.documentElement;
+  const storageKey = `udixio-design-review:${document.body.dataset.reviewId}`;
+  const darkToggle = document.getElementById('dark-toggle');
+  const downloadButton = document.getElementById('download');
+  const progress = document.getElementById('progress');
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImage = lightbox.querySelector('img');
+  const shotImages = [...document.querySelectorAll('img[data-dark-src]')];
+  const selects = [...document.querySelectorAll('select[data-key]')];
+  const keys = [...new Set(selects.map((select) => select.dataset.key))];
+
+  function emptyRankings() {
+    return Object.fromEntries(
+      keys.map((key) => [
+        key,
+        Object.fromEntries(
+          CRITERIA.map((criterion) => [
+            criterion,
+            Array(SLOT_COUNT).fill(null),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  // Stored rankings are kept only when they have the expected shape; anything else starts empty.
+  function loadRankings() {
+    const rankings = emptyRankings();
+    let stored = null;
+    try {
+      stored = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+    } catch {
+      return rankings;
+    }
+    if (!stored || typeof stored !== 'object') return rankings;
+    for (const key of keys) {
+      for (const criterion of CRITERIA) {
+        const slots = stored[key]?.[criterion];
+        const valid =
+          Array.isArray(slots) &&
+          slots.length === SLOT_COUNT &&
+          slots.every((slot) => slot === null || LETTERS.includes(slot));
+        if (valid) rankings[key][criterion] = slots.slice();
+      }
+    }
+    return rankings;
+  }
+
+  function saveRankings() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(rankings));
+    } catch {
+      // Storage unavailable: the rankings still work for this page view and can be downloaded.
+    }
+  }
+
+  // Each letter appears in at most one slot. Choosing a letter already used elsewhere in the same
+  // ranking moves it here and gives its old slot the letter this slot held.
+  function chooseLetter(key, criterion, index, letter) {
+    const slots = rankings[key][criterion];
+    const previous = slots[index];
+    const elsewhere = letter === null ? -1 : slots.indexOf(letter);
+    if (elsewhere !== -1 && elsewhere !== index) slots[elsewhere] = previous;
+    slots[index] = letter;
+  }
+
+  function isComplete(key, criterion) {
+    return rankings[key][criterion].every((slot) => slot !== null);
+  }
+
+  function render() {
+    for (const select of selects) {
+      const { key, criterion, slot } = select.dataset;
+      select.value = rankings[key][criterion][Number(slot)] ?? '';
+    }
+    const complete = keys.flatMap((key) =>
+      CRITERIA.filter((criterion) => isComplete(key, criterion)),
+    );
+    progress.textContent = `${complete.length} of ${keys.length * CRITERIA.length} rankings complete`;
+  }
+
+  // The export lists only complete rankings, each best first, so a partial ranking is never sent.
+  function exportRankings() {
+    const exported = {};
+    for (const key of keys) {
+      const entry = {};
+      for (const criterion of CRITERIA) {
+        if (isComplete(key, criterion))
+          entry[criterion] = rankings[key][criterion].slice();
+      }
+      if (Object.keys(entry).length > 0) exported[key] = entry;
+    }
+    return exported;
+  }
+
+  function downloadRankings() {
+    const json = `${JSON.stringify(exportRankings(), null, 2)}\n`;
+    const url = URL.createObjectURL(
+      new Blob([json], { type: 'application/json' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = EXPORT_FILE;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function setDark(dark) {
+    root.classList.toggle('dark', dark);
+    darkToggle.setAttribute('aria-pressed', String(dark));
+    for (const image of shotImages) {
+      image.src = dark ? image.dataset.darkSrc : image.dataset.lightSrc;
+    }
+  }
+
+  for (const button of document.querySelectorAll('button.shot')) {
+    button.addEventListener('click', () => {
+      const image = button.querySelector('img');
+      lightboxImage.src = image.getAttribute('src');
+      lightboxImage.alt = image.alt;
+      lightbox.showModal();
+    });
+  }
+
+  for (const select of selects) {
+    select.addEventListener('change', () => {
+      const { key, criterion, slot } = select.dataset;
+      chooseLetter(
+        key,
+        criterion,
+        Number(slot),
+        select.value === '' ? null : select.value,
+      );
+      saveRankings();
+      render();
+    });
+  }
+
+  darkToggle.addEventListener('click', () =>
+    setDark(!root.classList.contains('dark')),
+  );
+  downloadButton.addEventListener('click', downloadRankings);
+
+  const rankings = loadRankings();
+  setDark(false);
+  render();
+})();
+
+    </script>
+  </body>
+</html>
