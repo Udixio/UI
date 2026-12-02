@@ -56,8 +56,6 @@ const TIMING_VALUES: Record<string, string> = {
 const REDUCED_TEXT: Record<string, string> = {
   appear:
     'What the entry and the exit show under reduced motion. fade: a short fade of the opacity, while the other fields are set at once. instant: the end state at once.',
-  disappear:
-    'What the exit and the entry show under reduced motion. fade: a short fade of the opacity, while the other fields are set at once. instant: the end state at once.',
   emphasize:
     'What a replay shows under reduced motion. static: the end frame at once, with no motion. fade: a short fade of the opacity keyframes, or a fade in from transparent when there are none.',
   reveal:
@@ -73,9 +71,12 @@ const IMPLICIT_DEFAULTS: Record<string, string> = {
 };
 /**
  * The spring a verb's motion plays on without a `timing`, from the manifest (play.ts, planGroups): one spring for every field,
- * except appear and reveal, which have two (a movement, then an opacity). An exit plays the disappear defaults (directedVerb).
+ * except appear and reveal, which have two (a movement, then an opacity). An exit plays the defaults of the verb that the unmount trigger fires.
  */
 const springOf = (verb: string, index = 0): string => ((defaults[verb]?.timing as string[] | undefined) ?? [])[index] ?? '';
+/** The spring an exit plays on: the timing of the verb that the unmount trigger fires, which is what an exit is. */
+const exitEntry = Object.values(defaults).find((entry) => entry.trigger === 'unmount');
+const exitSpring = ((exitEntry?.timing as string[] | undefined) ?? [])[0] ?? '';
 /** Without a stagger, a split's pieces cascade at tight (split-play.ts); the elements that enter together do not. */
 const CASCADE = { default: 'tight, in a split' };
 /**
@@ -85,12 +86,8 @@ const CASCADE = { default: 'tight, in a split' };
 const VERB_ROWS: Record<string, Record<string, { default?: string; description?: string }>> = {
   appear: {
     timing: {
-      description: `${TIMING_LEAD} Without it, an entry moves on ${springOf('appear', 0)} and fades on ${springOf('appear', 1)}; an exit plays every field on ${springOf('disappear')}.`,
+      description: `${TIMING_LEAD} Without it, an entry moves on ${springOf('appear', 0)} and fades on ${springOf('appear', 1)}; an exit plays every field on ${exitSpring}.`,
     },
-    stagger: CASCADE,
-  },
-  disappear: {
-    timing: { description: `${TIMING_LEAD} Without it, every field plays on ${springOf('disappear')}.` },
     stagger: CASCADE,
   },
   emphasize: { timing: { description: `${TIMING_LEAD} Without it, every field plays on ${springOf('emphasize')}.` } },

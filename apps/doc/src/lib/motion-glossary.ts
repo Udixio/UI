@@ -46,6 +46,13 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
       'The call that binds the triggers of an element: `attach(element, triggers)` returns an `Attachment`, whose `update()`, `setPresent()`, `play()` and `detach()` act on them. Before the engine has loaded, the attachment waits for it and binds then. HTML and React for now.',
   },
   {
+    term: 'axis split',
+    slug: 'axis-split',
+    aliases: ['axis splits', 'split per axis'],
+    definition:
+      'The split of `translate` or `scale` into its two axes, so that two motions can write the two axes of one property at once: while two claims need them, the registry animates each axis on its own. It is loaded on demand, from `@udixio/motion/axis-split`, and until it lands the two motions cover each other.',
+  },
+  {
     term: 'backend',
     slug: 'backend',
     aliases: ['backends'],
@@ -70,11 +77,18 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     see: { label: 'Choosing an API', href: '/motion/choosing-an-api#element-or-component' },
   },
   {
+    term: 'bridge',
+    slug: 'bridge',
+    aliases: ['bridges'],
+    definition:
+      'While a property is split, the hold that gives its value back to the property: one zero-duration animation whose keyframe reads the two axes of the split. It is made again when an axis changes, and it is cancelled when the split merges.',
+  },
+  {
     term: 'channel',
     slug: 'channel',
     aliases: ['channels'],
     definition:
-      'One of the two numbers of a pointer value defined with `axis: \'both\'`. The value writes one channel per axis, `--udx-motion-value-<name>-x` and `--udx-motion-value-<name>-y`, each on its own spring. In the registry, a channel is a property that a claim writes (`opacity`, `x`, `scale`): on one channel the claim of the higher level is the one shown.',
+      "One of the two numbers of a pointer value defined with `axis: 'both'`. The value writes one channel per axis, `--udx-motion-value-<name>-x` and `--udx-motion-value-<name>-y`, each on its own spring. In the registry, a channel is a property that a claim writes (`opacity`, `x`, `scale`): on one channel the claim of the higher level is the one shown. `translate` and `scale` have two channels each, one per axis (`x` and `y`, `scaleX` and `scaleY`), which two motions can write side by side.",
     see: { label: 'Values', href: '/motion/values' },
   },
   {
@@ -109,6 +123,13 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     see: { label: 'On change', href: '/motion/emphasis' },
   },
   {
+    term: 'end frame',
+    slug: 'end-frame',
+    aliases: ['end frames'],
+    definition:
+      'The keyframe that a play ends on, as written: the first one when the play alternates over an even number of iterations, the last one otherwise. A channel that keyframe leaves out ends on what is under the play, and a `null` clears what was kept.',
+  },
+  {
     term: 'entry and exit',
     slug: 'entry-and-exit',
     aliases: ['entry', 'entries', 'exit', 'exits', 'enter', 'leave'],
@@ -129,6 +150,13 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     aliases: ['frames'],
     definition:
       'The visual state that the registry paints on an element at one moment: the fields of one keyframe, the last keyframe of a held state, or a kept frame. A motion goes through its frames in the order of its keyframes. A held state and a kept frame are animations that stay on the element: one per property, until the state stops, the frame is replaced or the element is detached. While a property is held, an inline style the page writes on it is not seen: change it with a motion, or let the state stop first. In Firefox, a rest that the stylesheet changes while a motion returns to it (a class, a breakpoint, a `:hover` rule) is followed two frames later than in the other browsers.',
+  },
+  {
+    term: 'free spring',
+    slug: 'free-spring',
+    aliases: ['free springs'],
+    definition:
+      'A spring that you give its own `stiffness` and `dampingRatio`, rather than a token. It plays as a sampled `linear()` easing, and it is accepted when it settles within 5 seconds, with a damping ratio of at least 0.2 and a stiffness of at most 100 000; a spring outside these bounds is refused.',
   },
   {
     term: 'gesture',
@@ -166,7 +194,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'kept-frame',
     aliases: ['kept frames', 'kept'],
     definition:
-      'The frame that a state or a driver leaves on an element when it stops: the value the element shows is kept as an animation of its own, instead of going back to rest at once. A held state and a kept frame are animations that stay on the element: one per property, until the state stops, the frame is replaced or the element is detached. A kept frame survives a release, is replaced by a new keep on the same channel, and is removed by `detach()`.',
+      "The frame that a state or a driver leaves on an element when it stops: the value the element shows is kept as an animation of its own, instead of going back to rest at once. A held state and a kept frame are animations that stay on the element: one per property, until the state stops, the frame is replaced or the element is detached. `animateStyle` with `atEnd: \'keep\'` leaves one per channel its last keyframe names. A kept frame survives a release, is replaced by a new keep on the same channel, is removed by a `null` or an `auto` size on that channel, and by `detach()`. A kept frame of `translate`, `scale`, `rotate` or `opacity` keeps its element on a compositor layer of its own in Chromium until it is removed, and while two motions share `translate` or `scale`, that property is animated on the main thread.",
   },
   {
     term: 'keyframes',
@@ -181,7 +209,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'kind',
     aliases: ['kinds'],
     definition:
-      'The group of a verb: presence (`appear`, `disappear`), emphasis (`emphasize`), view (`reveal`, `scrub`), loop (`loop`) and layout (`layout`). An element holds at most one motion of each kind, and `getMotion(element, kind)` reads it. A component can hold a kind on an element it animates itself: see reserved kind. A gesture has no verb and no kind: its `type`, `drag`, `swipe` or `reorder`, names what it does.',
+      'The group of a verb: presence (`appear`), emphasis (`emphasize`), view (`reveal`, `scrub`), loop (`loop`) and layout (`layout`). An element holds at most one motion of each kind, and `getMotion(element, kind)` reads it. A component can hold a kind on an element it animates itself: see reserved kind. A gesture has no verb and no kind: its `type`, `drag`, `swipe` or `reorder`, names what it does.',
   },
   {
     term: 'loop',
@@ -218,7 +246,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'presence',
     aliases: ['presences'],
     definition:
-      'Whether an element is on the page, and the kind of the motions that show it: the verbs `appear` and `disappear`. Showing the element plays its entry, and hiding or removing it plays its exit first. While it is bound, the element carries `data-motion-presence`: `entering`, `present` or `exiting`.',
+      'Whether an element is on the page, and the kind of the motions that show it: the verb `appear`, and an exit given beside it as `presence: { exit }`. Showing the element plays its entry, and hiding or removing it plays its exit first. While it is bound, the element carries `data-motion-presence`: `entering`, `present` or `exiting`.',
     see: { label: 'Presence', href: '/motion/presence' },
   },
   {
@@ -310,7 +338,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     term: 'split',
     slug: 'split',
     definition:
-      'An option that cuts the text of the element into `words`, `chars` or `lines`, and plays the keyframes on each piece, one after another. It applies to `appear`, `disappear` and `reveal`. It is an option, not a verb.',
+      'An option that cuts the text of the element into `words`, `chars` or `lines`, and plays the keyframes on each piece, one after another. It applies to `appear` and `reveal`. It is an option, not a verb.',
     see: { label: 'Text', href: '/motion/text' },
   },
   {
@@ -318,7 +346,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'stagger',
     aliases: ['cascade', 'staggered'],
     definition:
-      'The delay between elements that enter together: `tight`, `normal` or `loose`, 20, 50 and 100 ms by default. They start one after another, in visual order, from the side that `origin` names. It applies to `appear`, `disappear` and `reveal`.',
+      'The delay between elements that enter together: `tight`, `normal` or `loose`, 20, 50 and 100 ms by default. They start one after another, in visual order, from the side that `origin` names. It applies to `appear` and `reveal`.',
     see: { label: 'Lists', href: '/motion/lists' },
   },
   {
@@ -364,7 +392,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'verb',
     aliases: ['verbs'],
     definition:
-      'What a motion does, and so what triggers it: `appear`, `disappear`, `emphasize`, `reveal`, `scrub`, `loop` or `layout`. Every definition names one.',
+      'What a motion does, and so what triggers it: `appear`, `emphasize`, `reveal`, `scrub`, `loop` or `layout`. An exit is not a verb: it is `presence: { exit }`. Every definition names one.',
   },
   {
     term: 'view motion',

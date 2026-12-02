@@ -39,8 +39,8 @@ defineMotion('card-enter', {
 ```
 
 - The name is kebab-case; reserved names are rejected.
-- Verbs: `appear` (enters through the keyframes, leaves backward), `disappear` (the
-  reverse), `emphasize` (plays the keyframes forward on each replay), `layout`
+- Verbs: `appear` (enters through the keyframes; its exit is given as `presence: { exit }`),
+  `emphasize` (plays the keyframes forward on each replay), `layout`
   (moves with the layout, see [Layout](#layout)), `reveal` (plays when the element
   scrolls into view, see [Reveal](#reveal)), `scrub` (follows the scroll position, see
   [Scrub](#scrub)) and `loop` (plays forever, see [Loop](#loop)).
@@ -186,7 +186,7 @@ presence motion with `stagger: 'normal'`:
   close the gap while it fades. The parent must be positioned (`position: relative`) for
   `out-of-flow`. Under reduced motion the exit is `in-place`.
 
-`stagger`, `origin` and `exit` belong to the `appear` and `disappear` verbs:
+`stagger`, `origin` and `exit` belong to the `appear` verb:
 
 ```ts
 import { defineMotion } from '@udixio/motion';
@@ -663,7 +663,7 @@ import { stepSpring, type SpringState } from '@udixio/motion/gesture';
 
 A definition with `split` cuts the text of its element into pieces, and plays its keyframes on the pieces in a
 cascade, in the order of the text. `split` is `words`, `chars` (the letters, as graphemes) or `lines`, and it applies
-to `appear`, `disappear` and `reveal`. Without a `stagger` the pieces cascade `tight`, and `origin` applies to them. The
+to `appear` and `reveal`. Without a `stagger` the pieces cascade `tight`, and `origin` applies to them. The
 step and the cap of that cascade are multiplied by `--udx-motion-scale`, as the durations are:
 
 ```ts
@@ -797,9 +797,9 @@ and returns a `MotionBinding` (`setPresent`, `play`, `pause`, `destroy`, and `pr
 - `setPresent(present)` runs the exit or entry and resolves to `'finished'` or `'cancelled'`.
   It never rejects; on any failure the element is left in its destination state.
 - `play()` replays an `emphasize` motion or a `reveal` from its first frame, compares a `layout` and moves it now, or
-  resumes a `loop`, and returns the handle of what plays. A `scrub` follows the scroll and a presence (`appear`,
-  `disappear`) is shown or hidden with `setPresent`: their `play()` plays nothing and returns `undefined`, reported once
-  per element in development. `pause()` applies to a `loop` only, and `setPresent` applies to `appear` and `disappear` only.
+  resumes a `loop`, and returns the handle of what plays. A `scrub` follows the scroll and a presence (`appear`)
+  is shown or hidden with `setPresent`: their `play()` plays nothing and returns `undefined`, reported once
+  per element in development. `pause()` applies to a `loop` only, and `setPresent` applies to `appear` only.
 - `playListed(motions, kind?)` plays a list of motions, as `motionsWhenDefined()` returns it: with a kind, the binding of
   that kind; without one, the first listed motion that is bound and not a presence, else the presence
   (`listedTarget(bindings, kind?)`). When nothing bound matches while a listed name is not defined yet, the play waits
@@ -1103,6 +1103,54 @@ The split of `translate` and `scale` into their axes is an entry of its own, `@u
 
 HTML and React for now: Angular and Svelte follow with step 5 of 8. The model is recorded in `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md` of the repository.
 
+### A motion, complete
+
+Beyond `keyframes`, `timing` and `reduced`, a definition takes the keys of the complete spec. Each one is checked in every
+build by the same validator. A definition that breaks one throws, `Invalid motion spec "<name>": <issues>`; an inline spec that
+breaks one is unread: it plays nothing, in every build, and development reports it once per element.
+
+- `timingBy` gives a timing to some keys of the keyframes. `translate` names `x` and `y`, `scale` names `scaleX` and
+  `scaleY`, and when `scale` and `scaleX` are both given the narrower one wins. A key that no keyframe writes is refused, and
+  two keys that name the same channels are refused, on each of them.
+- `iterations` is a whole number above 0 (`Infinity` only for a loop), and `alternate` is a boolean. A play ends on a keyframe,
+  never between two: `endFrameOf(frames, { iterations, alternate })`, exported from the main entry, gives the keyframe it ends
+  on, as written.
+- `offset` on a keyframe must not be lower than the one before it; two equal offsets are a cut.
+- `easing` on a keyframe applies to the interval that follows it. It needs a curve `timing`, and every `timingBy` entry must be a
+  curve too. An `easing.*` token resolves through `easingValue`.
+- `delay` says when the entry starts. An exit does not wait for it: an exit written apart keeps its own `delay`.
+- A free spring is a timing given as `{ stiffness, dampingRatio }`. It plays as a sampled `linear()` easing, and it is accepted when
+  it settles within 5 s, with a damping ratio of at least 0.2 and a stiffness of at most 100 000. `springEasing` and
+  `cssTiming`, called by name, throw a `RangeError` outside these bounds.
+
+### Two axes, and what a kept frame costs
+
+`translate` and `scale` each have two channels, one per axis, and two motions on the two axes of one property (an entry on `x`
+and a hover on `y`) run side by side, as described in [The new model](#the-new-model-preview-html-and-react). A kept frame of
+`translate`, `scale`, `rotate` or `opacity` keeps its element on a compositor layer of its own in Chromium until the frame is
+removed, by a `null` or an `auto` size on its channel. While two motions share `translate` or `scale`, that property is animated
+on the main thread. A hold is not free, and no sentence of this documentation says it is.
+
+### animateStyle
+
+`animateStyle(element, what, options)`, from `@udixio/motion/animate`, plays keyframes on one element as a manual play: an event of
+level 8, owned by the component that reserves the element and otherwise by `animateStyle`. Among events the last one started holds
+a channel, so a call keeps the other channels of an earlier call. Its options are:
+
+- `timing`, `timingBy`, `delay`, `iterations` (a whole number, or `Infinity` for a loop), `alternate` and `reduced`, as in a
+  definition.
+- `carry`: `true` starts from the values the element shows (the default for one keyframe); `false` starts from the first keyframe
+  as written, even over a value that is shown, and jumps there on purpose (the default for a list).
+- `atOnce`: the end frame is set now, with no motion, and the handle is `'finished'`.
+- `atEnd`: `'keep'` (the default) leaves the last keyframe as a **kept** frame of each channel it names. It is an animation that
+  stays on the element, not a value written inline: an inline style the page writes on a kept property is not seen. `'release'`
+  ends the play on what is under it, a kept frame included, and leaves nothing of its own.
+- `events`: dispatches `motion-start` and `motion-end` with the trigger `manual`.
+
+The handle's `cancel()` before the end leaves nothing of the play. Its `reverse()` plays the play backwards from where it is, on one
+clock for all its properties, and ends on its first keyframe as written; calling it again plays forward. To give a kept channel back
+to the stylesheet, give it `null` in a play (`atOnce` for a value at rest); an `auto` size removes its kept frame too.
+
 ### Turning motion off, or reducing it
 
 - `--udx-motion: none` on an element or an ancestor applies the end state without
@@ -1217,7 +1265,8 @@ The binding's own triggers and its view options (`axis`, `repeat`) stay those of
 
 The package is under construction, so:
 
-- All seven verbs exist: `appear`, `disappear`, `emphasize`, `reveal`, `scrub`, `loop` and `layout`.
+- All six verbs exist: `appear`, `emphasize`, `reveal`, `scrub`, `loop` and `layout`. An exit is given
+  as `presence: { exit }`, not as a verb.
 - At the end of a presence, emphasis or reveal motion, the end values stay inline on the element
   (`opacity`, `translate`, `scale`, `rotate`). A class that sets the same property on that element
   is overridden until the binding is destroyed. A loop and a scrub write nothing inline: while
@@ -1300,7 +1349,7 @@ A size that collapses to 0 (a height or a width) moves on the effects spring of 
 overshoots past 0, and the overshoot is clamped at full speed. Components do this when they close or collapse, through
 `collapseTimingOf` in `@udixio/core`. The motion runtime does not choose the timing by value: a timing you set applies to
 every field, so a `scale` that a spatial spring takes to 0 dips below 0 and mirrors the element for a moment. The default
-timing of an exit (`disappear`) is the effects spring, so an exit to 0 does not overshoot unless you set a spatial timing.
+timing of an exit (`presence: { exit }`) is the effects spring, so an exit to 0 does not overshoot unless you set a spatial timing.
 
 ### Static CSS spring tokens
 
