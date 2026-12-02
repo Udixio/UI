@@ -29,6 +29,7 @@ const engines = VERIFIED_ENGINES.map(({ name, version }) => `${name} ${version}`
 {/* Out of the side panel (motion-nav.ts), the search index and the sitemap: reached by its URL only. */}
 <MotionPage slug="roadmap" title="Motion roadmap" description="Current status of the motion families and of the browsers they run on." noindex>
   <p>This page gives the status of each motion family. Each family has its own page, where you read what it covers. The limits of a family are on its page, and the limits of the whole package are on the <DocLink href="/motion/limits">Limits</DocLink> page. "Delivered" means that the family's API is in the package, and that its limits are stated. "Preview" means that the API is in the package for HTML and React only: Angular and Svelte follow with step 5 of 8.</p>
+  <p>Step 4 of 8 is done. It completes the motion of the new model, gives the two axes of <code>translate</code> and <code>scale</code> two claims that run side by side, plays <code>animateStyle</code> through the registry of claims, and takes <code>disappear</code> out of the docs and out of the new entry points. The rows that it changed are "A motion, complete" and "Animate".</p>
   <div class="overflow-x-auto">
     <table>
       <thead><tr><th>Family</th><th>Status</th><th>What it covers</th><th>Page</th></tr></thead>

@@ -31,6 +31,10 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
       wait: the engine is then evaluated with the page's own bundle, and <code class={CODE}>attach</code> binds in the calling task. The weights are increments: <code class={CODE}>engine</code> adds to the core, and <code class={CODE}>states</code> and <code class={CODE}>drivers</code> add to the core and the engine; the other rows are standalone bundles.
     </p>
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
+      A page with a Udixio component that animates loads the registry with <code class={CODE}>@udixio/motion/animate</code>, the entry the components of
+      <code class={CODE}>@udixio/core</code> import for their own animations.
+    </p>
+    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
       <code class={CODE}>@udixio/motion/inserted</code>, which tells an element that a script inserted from the page's own content, is a
       helper of the Svelte adapter. No page of the new model loads it, and it is not counted in the sum of the new model's chunks.
     </p>

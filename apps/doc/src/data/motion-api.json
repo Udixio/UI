@@ -10629,7 +10629,7 @@
       "source": "packages/motion/src/flip.ts",
       "kind": "function",
       "signatures": [
-        "parseOwnTransform(translate: string, scale: string, box: { width: number; height: number }): OwnTransform"
+        "parseOwnTransform(translate: string, scale: string, borderBox: () => Size): OwnTransform"
       ],
       "params": [
         {
@@ -10647,36 +10647,18 @@
           "description": ""
         },
         {
-          "name": "box",
-          "type": "{ width: number; height: number }",
+          "name": "borderBox",
+          "type": "() => Size",
           "optional": false,
           "default": null,
-          "description": "",
-          "fields": [
-            {
-              "name": "width",
-              "type": "number",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "height",
-              "type": "number",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            }
-          ]
+          "description": ""
         }
       ],
       "returns": {
         "type": "OwnTransform",
         "description": ""
       },
-      "description": "Parse computed `translate` / `scale` values ('none', '10px', '10px 4px', '50%', '0.5', '0.5 2'). A percentage of `translate` is a\nshare of the border box: its width for `x`, its height for `y`. `box` is the element's border box, measured by the caller.",
+      "description": "Parse computed `translate` / `scale` values ('none', '10px', '10px 4px', '50%', 'calc(50% + 10px) -25%', '0.5', '0.5 2'). A percentage of\n`translate` is a share of the border box: its width for `x`, its height for `y`. `borderBox` gives that box, and is called only when\na translate value is a percentage, so that a translate in pixels measures nothing.",
       "tags": {},
       "examples": [],
       "group": "layout",
@@ -12068,7 +12050,7 @@
       "source": "packages/motion/src/read-motion.ts",
       "kind": "function",
       "signatures": [
-        "readMotion(source: MotionSource): MotionReading | UnreadMotion | undefined"
+        "readMotion(source: MotionSource, overlay?: TimingOverlay): MotionReading | UnreadMotion | undefined"
       ],
       "params": [
         {
@@ -12077,6 +12059,13 @@
           "optional": false,
           "default": null,
           "description": "The motion to read."
+        },
+        {
+          "name": "overlay",
+          "type": "TimingOverlay",
+          "optional": true,
+          "default": "{}",
+          "description": "The timing of the call, which joins the spec before it is validated and read."
         }
       ],
       "returns": {
