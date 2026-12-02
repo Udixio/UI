@@ -22,6 +22,9 @@
       "path": "../icons/icons-rounded-400/tsconfig.lib.json"
     },
     {
+      "path": "../motion/tsconfig.lib.json"
+    },
+    {
       "path": "../core/tsconfig.lib.json"
     }
   ],
