@@ -26,7 +26,12 @@ export interface TraceWindow {
 }
 
 /** The properties a live trace can read, with the name a sentence gives them. */
-export const TRACE_NAMES = { scale: 'Scale', opacity: 'Opacity' } as const;
+export const TRACE_NAMES = {
+  scale: 'Scale',
+  opacity: 'Opacity',
+  x: 'Translate x',
+  y: 'Translate y',
+} as const;
 export type TraceProperty = keyof typeof TRACE_NAMES;
 
 /** How each property is read from an element at an animation frame; a `scale` that is not set reads 1. */
@@ -39,7 +44,15 @@ export const TRACE_READERS: Record<
     return value === 'none' ? 1 : Number.parseFloat(value);
   },
   opacity: (element) => Number.parseFloat(getComputedStyle(element).opacity),
+  x: (element) => translateAxis(element, 0),
+  y: (element) => translateAxis(element, 1),
 };
+
+/** One axis of the computed `translate` of an element, in px; 0 where it is not set. */
+function translateAxis(element: Element, index: number): number {
+  const parts = getComputedStyle(element).translate.split(' ');
+  return Number.parseFloat(parts[index] ?? '0') || 0;
+}
 
 /**
  * The y of a value in the box: `to` sits a quarter of the height from the top and `from` three quarters down, so the box
