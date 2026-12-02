@@ -77,7 +77,43 @@ describe('defineSequence', () => {
       defineSequence('seq-step-repeat', {
         steps: { title: { keyframes: frames, repeat: 'always' } as never },
       }),
-    ).toThrow(/\/steps\/title\/repeat: unsupported/);
+    ).toThrow(/\/steps\/title\/repeat: unknown_field/);
+  });
+
+  it('refuses a field a step does not play: iterations, alternate, delay and timingBy, each at its path', () => {
+    const fields: [string, unknown][] = [
+      ['iterations', 2],
+      ['alternate', true],
+      ['delay', 100],
+      ['timingBy', { opacity: { duration: 100, easing: 'ease-out' } }],
+      ['split', 'chars'],
+      ['exit', 'in-place'],
+    ];
+    for (const [field, value] of fields) {
+      expect(() =>
+        defineSequence(`seq-step-${field.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`, {
+          steps: { title: { keyframes: frames, [field]: value } as never },
+        }),
+      ).toThrow(`Invalid sequence spec: /steps/title/${field}: unknown_field`);
+    }
+    expect(resolveSequence('seq-step-split')).toBeUndefined();
+  });
+
+  it("refuses a verb on a step, which is the sequence's", () => {
+    expect(() =>
+      defineSequence('seq-step-verb', { steps: { title: { keyframes: frames, verb: 'reveal' } as never } }),
+    ).toThrow('Invalid sequence spec: /steps/title/verb: unknown_field');
+  });
+
+  it('accepts the six fields a step plays', () => {
+    expect(() =>
+      defineSequence('seq-step-six-fields', {
+        steps: {
+          title: { keyframes: frames, timing: 'spring.default.spatial', reduced: 'instant', stagger: 'tight', origin: 'center' },
+          subtitle: { keyframes: frames, at: 'title' },
+        },
+      }),
+    ).not.toThrow();
   });
 
   it('refuses a verb other than appear or reveal, and a sequence without steps', () => {
@@ -151,6 +187,9 @@ describe('production builds', () => {
         }),
       ).toThrow('Invalid sequence spec: /steps/Title-Case: invalid_value');
       expect(resolveSequence('seq-prod-refused')).toBeUndefined();
+      expect(() => defineSequence('seq-prod-step-delay', { steps: { title: { keyframes: frames, delay: 100 } as never } })).toThrow(
+        'Invalid sequence spec: /steps/title/delay: unknown_field',
+      );
     } finally {
       process.env.NODE_ENV = previous;
     }
