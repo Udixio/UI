@@ -1019,6 +1019,7 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
   reads the computed style once, then makes again the bridge of each split property one of whose axis animations is
   running, or has a time that changed since the last refresh; it runs one more frame after the last of them ends, and
   stops when no split property moves. It imports `channel-split.ts` and `player.ts`, and no engine name appears in it.
+- Note (ruling 18, 2026-12-02): the bridges are refreshed from a target-less ticker, not from the frame callback above: its finish comes before the page's frame callbacks in the three engines (F 3/5 (e), spec §4.2, §12).
 
 - [ ] **Step 1: Write the failing tests** A1 ("never meet": `x` within 1 px of a reference entry with no hover at every
       frame; `y` on the hover's oracle and its return), A2 (the hover started at 40 % of the entry: under 0.5 px across the
