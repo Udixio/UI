@@ -104,10 +104,15 @@ export function createSearchResultsTransitionController({
 
   const applyInstantState = (nextOpen: boolean): void => {
     element.hidden = !nextOpen;
-    element.style.height = nextOpen ? 'auto' : '0px';
-    element.style.opacity = nextOpen ? '1' : '0';
+    animateStyle(
+      element,
+      { height: nextOpen ? 'auto' : '0px' },
+      { atOnce: true },
+    );
+    animateStyle(element, { opacity: nextOpen ? 1 : 0 }, { atOnce: true });
   };
 
+  removeFirstPaintHeight(element);
   applyInstantState(open);
 
   return {
@@ -134,7 +139,7 @@ export function createSearchResultsTransitionController({
         motion?.cancel();
         motion = undefined;
         applyInstantState(nextOpen);
-        if (nextOpen) element.style.height = '';
+        if (nextOpen) animateStyle(element, { height: null }, { atOnce: true });
         return;
       }
 
@@ -168,6 +173,8 @@ export function createSearchResultsTransitionController({
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      // A kept frame outlives the handle of its change: the height and the opacity are given back whether or not a change is tracked.
+      animateStyle(element, { height: null, opacity: null }, { atOnce: true });
       motion?.cancel();
       motion = undefined;
       release();
@@ -176,4 +183,14 @@ export function createSearchResultsTransitionController({
       element.style.opacity = initialState.opacity;
     },
   };
+}
+
+/**
+ * The adapters render `height: 0` on the results as their first-paint value. The open state rests on `auto`, which keeps nothing, so
+ * that value is removed at creation: `initialState` has recorded it, and `destroy` restores it. An inline `auto` is the rest and is left.
+ * @param element - The results element.
+ */
+function removeFirstPaintHeight(element: HTMLElement): void {
+  if (element.style.getPropertyValue('height') !== 'auto')
+    element.style.removeProperty('height');
 }
