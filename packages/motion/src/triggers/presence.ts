@@ -8,7 +8,6 @@ import type {
   TriggerRuntime,
 } from '../attach.js';
 import {
-  AT_ONCE_PLAN,
   partsEventsOf,
   planOf,
   playParts,
@@ -16,6 +15,7 @@ import {
   sourceOf,
   type PlayPart,
 } from '../attachment.js';
+import { AT_ONCE_PLAN } from '../timing-plan.js';
 import { CLAIM_LEVELS } from '../claims.js';
 import { seekToEnd } from '../compose.js';
 import type { MotionHandle } from '../contract.js';

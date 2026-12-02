@@ -47,6 +47,14 @@ export interface TimingPlan {
   readonly repeat?: Repeat;
 }
 
+/** A plan with no timing group: its play has nothing to animate, so it ends inside the call that makes it. */
+export const AT_ONCE_PLAN: TimingPlan = {
+  groups: [],
+  delay: 0,
+  scale: 1,
+  repeat: NO_REPEAT,
+};
+
 /** The springs of an event and of a state: spatial properties take the first, the others the second. */
 const SPRINGS: Record<
   'event' | 'state',

@@ -48,7 +48,7 @@ import {
   type ReducedForm,
 } from './reduced-form.js';
 import {
-  NO_REPEAT,
+  AT_ONCE_PLAN,
   planTiming,
   type Contract,
   type TimingPlan,
@@ -720,14 +720,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
 
 /** The spring of a reduced fade: the effects spring, as the presence's fade plays it (spec `3.8). */
 const FADE_TIMING: SpringRef = 'spring.default.effects';
-
-/** A plan with no timing group: its play has nothing to animate, so it ends inside the call that makes it. */
-export const AT_ONCE_PLAN: TimingPlan = {
-  groups: [],
-  delay: 0,
-  scale: 1,
-  repeat: NO_REPEAT,
-};
 
 /**
  * The motion a report names: the first motion the triggers of an attachment give, by its name, or "a motion spec" for one given inline.
