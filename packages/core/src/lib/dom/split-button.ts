@@ -78,17 +78,18 @@ function isDisabled(button: HTMLElement): boolean {
   return button.matches(':disabled, [aria-disabled="true"]');
 }
 
-function getInlineRadius(
+/**
+ * The radius a corner shows, read from its computed style: a held or animated radius is not in the inline style.
+ */
+function getComputedRadius(
   element: HTMLElement,
   property: string,
   fallback: number,
 ): number {
   const value = Number.parseFloat(
-    element.style.getPropertyValue(property) ||
-      element.ownerDocument.defaultView
-        ?.getComputedStyle(element)
-        .getPropertyValue(property) ||
-      '',
+    element.ownerDocument.defaultView
+      ?.getComputedStyle(element)
+      .getPropertyValue(property) ?? '',
   );
   return Number.isFinite(value) ? value : fallback;
 }
@@ -174,21 +175,23 @@ export function createSplitButtonController({
   };
 
   const applyRadius = (shape: ButtonShapeState, radius: number) => {
-    shape.button.style[shape.corners.top] = `${radius}px`;
-    shape.button.style[shape.corners.bottom] = `${radius}px`;
+    animateStyle(shape.button, radiusFrame(shape, radius), { atOnce: true });
+  };
+
+  const releaseCorners = (shape: ButtonShapeState) => {
+    animateStyle(
+      shape.button,
+      { [shape.corners.top]: null, [shape.corners.bottom]: null },
+      { atOnce: true },
+    );
   };
 
   /**
-   * The inner radius the corners show now. A running morph is read where it
-   * shows, since its inline radius is only written when it ends.
+   * The inner radius the corners show now. A running morph and a held
+   * radius are both read where they show.
    */
-  const getShownRadius = (shape: ButtonShapeState) => {
-    if (!shape.motion) {
-      return getInlineRadius(shape.button, shape.corners.topCss, restingInnerRadius);
-    }
-    const style = (shape.button.ownerDocument.defaultView ?? window).getComputedStyle(shape.button);
-    return Number.parseFloat(style.getPropertyValue(shape.corners.topCss));
-  };
+  const getShownRadius = (shape: ButtonShapeState) =>
+    getComputedRadius(shape.button, shape.corners.topCss, restingInnerRadius);
 
   const stopShape = (shape: ButtonShapeState) => {
     shape.motion?.cancel();
@@ -369,7 +372,11 @@ export function createSplitButtonController({
   };
 
   for (const shape of shapes) syncShape(shape, true);
-  menuIcon.style.rotate = isOpen ? '180deg' : '0deg';
+  animateStyle(
+    menuIcon,
+    { rotate: isOpen ? '180deg' : '0deg' },
+    { atOnce: true },
+  );
 
   primaryButton.addEventListener('pointerenter', handlePrimaryPointerEnter);
   primaryButton.addEventListener('pointerleave', handlePrimaryPointerLeave);
@@ -406,7 +413,11 @@ export function createSplitButtonController({
       if (instant || reducedMotion()) {
         iconMotion?.cancel();
         iconMotion = undefined;
-        menuIcon.style.rotate = open ? '180deg' : '0deg';
+        animateStyle(
+          menuIcon,
+          { rotate: open ? '180deg' : '0deg' },
+          { atOnce: true },
+        );
         return;
       }
 
@@ -453,6 +464,10 @@ export function createSplitButtonController({
       for (const shape of shapes) stopShape(shape);
       iconMotion?.cancel();
       iconMotion = undefined;
+      // A kept frame is an animation this controller made: the corners and the chevron are given back whether or not a
+      // motion runs.
+      for (const shape of shapes) releaseCorners(shape);
+      animateStyle(menuIcon, { rotate: null }, { atOnce: true });
     },
   };
 }
