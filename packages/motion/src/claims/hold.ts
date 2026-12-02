@@ -19,6 +19,7 @@ import { flyingOn } from '../layout-loader.js';
 import { allAtOnce, changeAtOnce } from './at-once.js';
 import { settleClaim } from './animations.js';
 import { replaceVisible, releaseOn } from './lifecycle.js';
+import { checkCoveredOn } from './reports.js';
 import { startOn, handleOf } from './start.js';
 import { reconsiderSplits, splitForClaim } from './split.js';
 
@@ -54,7 +55,10 @@ export function holdOn(
   let top = false;
   const show = (): void => {
     for (const [property] of claim.properties) {
-      if (topOn(state, property) !== claim) continue;
+      if (topOn(state, property) !== claim) {
+        checkCoveredOn(state.element, property, claim);
+        continue;
+      }
       top = true;
       replaceVisible(
         state,

@@ -56,6 +56,8 @@ import {
   endsAwayFromRest,
   reportAway,
   reportOutside,
+  isManualPlay,
+  isSource,
 } from './reports.js';
 import { changesAtOnce, changeAtOnce } from './at-once.js';
 import {
@@ -109,7 +111,9 @@ export function heldVisible(
     owner,
     property,
     keyframe,
-    listOn(state.element, property, sourceName(owner)),
+    isSource(owner)
+      ? listOn(state.element, property, sourceName(owner), isManualPlay(owner))
+      : undefined,
   );
 }
 
@@ -130,16 +134,9 @@ export function transitionVisible(
     owner,
     start: start && animated,
     transition: animated ? played : undefined,
-    listed: listOn(
-      state.element,
-      property,
-      sourceName(owner),
-      // A manual play (`animateStyle`) is listed with the cancel of its transition: the component's own motion, which can stop it.
-      owner?.source.level === CLAIM_LEVELS.event &&
-        owner.source.owner === undefined
-        ? () => played.handle.cancel()
-        : undefined,
-    ),
+    listed: isSource(owner)
+      ? listOn(state.element, property, sourceName(owner), isManualPlay(owner))
+      : undefined,
     // Once: a state tween's `replace` cancels the transition it replaces before the registry does.
     cancel: () => {
       if (cancelled) return;

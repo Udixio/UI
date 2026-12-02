@@ -958,6 +958,110 @@ describe('the registry of claims, in the browser', () => {
     expect(opacityOf(plain)).toBeCloseTo(1, 3);
   });
 
+  it('in development, a component that animates a property a state shows is reported', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const hover = claimsOf(element).hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      expect(await hover.handle.finished).toBe('finished');
+      const component = animateStyle(
+        element,
+        { scale: 1.2 },
+        { timing: { duration: 1000, easing: 'linear' } },
+      );
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'scale is animated by two sources: animateStyle and hover',
+        ),
+        element,
+      );
+      component.cancel();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('a kept frame, a return and a second call are not a second source', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      // A kept frame, then a second call of animateStyle that is cancelled at once.
+      const first = mount();
+      animateStyle(first, { scale: 1.2 }, { atOnce: true });
+      animateStyle(
+        first,
+        { scale: 1 },
+        { timing: { duration: 1000, easing: 'linear' } },
+      ).cancel();
+      // A play awaited to its end, which keeps its frame, then a hover held on it and released.
+      const second = mount();
+      expect(
+        await animateStyle(
+          second,
+          { scale: 1.2 },
+          { timing: { duration: 40, easing: 'linear' } },
+        ).finished,
+      ).toBe('finished');
+      claimsOf(second)
+        .hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]))
+        .release();
+      // A hover held, finished and released, then a call of animateStyle while its return runs.
+      const third = mount();
+      const hover = claimsOf(third).hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      expect(await hover.handle.finished).toBe('finished');
+      hover.release();
+      animateStyle(
+        third,
+        { scale: 1.2 },
+        { timing: { duration: 1000, easing: 'linear' } },
+      );
+      expect(
+        warn.mock.calls.some(([message]) =>
+          String(message).includes('two sources'),
+        ),
+      ).toBe(false);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('the report is made once for an element', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const component = animateStyle(
+        element,
+        { scale: 1.2 },
+        { timing: { duration: 1000, easing: 'linear' } },
+      );
+      claimsOf(element).hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      claimsOf(element).hold(
+        HOVER,
+        [{ scale: 1.03 }],
+        planOf([{ scale: 1.03 }]),
+      );
+      expect(
+        warn.mock.calls.filter(([message]) =>
+          String(message).includes('two sources'),
+        ),
+      ).toHaveLength(1);
+      component.cancel();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('release writes nothing at the end', async () => {
     const element = mount();
     const frames = [{ scale: 1.1 }, { scale: 1 }];

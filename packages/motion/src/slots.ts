@@ -103,14 +103,13 @@ export function ownerOf(element: Element): string | undefined {
 }
 
 /**
- * What animates CSS properties of an element now: a motion of `animateStyle`, which a new motion of the same properties
- * cancels (`cancel`), and in development a motion bound by `motion()`, which is only listed (no `cancel`). `source` names it in
- * development.
+ * A motion listed in development for the two-sources report (`checkSources`). A manual play (`animateStyle`, the component's own
+ * motion) is marked `manual`; a motion bound by `motion()`, or a claim of a trigger, is not. `source` names it in the report.
  */
 export interface RunningStyle {
   readonly properties: readonly string[];
   readonly source?: string;
-  readonly cancel?: () => void;
+  readonly manual?: true;
 }
 
 /** The motions running on each element, by the properties they animate. */
@@ -133,18 +132,18 @@ export function unlistRunning(element: Element, entry: RunningStyle): void {
 /**
  * Development: report once per element a property that a component (`animateStyle`) and a motion bound by `motion()` animate at
  * the same time, two kinds on one property: "opacity is animated by two sources: Snackbar and "pulse"". Called when `entry`
- * starts, whichever of the two starts first.
+ * is listed or covered, whichever of the two starts first.
  */
 export function checkSources(element: Element, entry: RunningStyle): void {
   if (reportedSources.has(element)) return;
   for (const other of running.get(element) ?? []) {
-    if (other === entry || !other.cancel === !entry.cancel) continue;
+    if (other === entry || !other.manual === !entry.manual) continue;
     const property = other.properties.find(each => entry.properties.includes(each));
     if (property === undefined) continue;
     reportedSources.add(element);
-    const [style, named] = entry.cancel ? [entry, other] : [other, entry];
+    const [manual, named] = entry.manual ? [entry, other] : [other, entry];
     console.warn(
-      `[@udixio/motion] ${property} is animated by two sources: ${style.source} and ${named.source}. While both run, the one that started last is seen: animate another property, or bind the motion on another element.`,
+      `[@udixio/motion] ${property} is animated by two sources: ${manual.source} and ${named.source}. One of them is seen at a time, the higher level first: animate another property, or bind the motion on another element.`,
       element,
     );
     return;
