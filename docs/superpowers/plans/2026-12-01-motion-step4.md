@@ -2505,6 +2505,40 @@ Implementer: Haiku, effort `high`. Review: none (the generators' `--check` is th
       component loads the registry with `@udixio/motion/animate` (the page reads `size-report.json`).
 - [ ] **Step 4: Commit** `docs(motion): the API, the manifest and the roadmap after step 4/8`.
 
+#### Follow-up of Task 53/54: the three facts ruled (spec §8.1; §12, ruling 27)
+
+Implementer: Haiku, effort `high`. Review: Sonnet, effort `high` (a field of the manifest is an interface).
+`easingValue` goes in no group and no entry; `spec`, `reserved`, `trigger.ts` and the MCP's loader are not touched.
+
+**Files:**
+
+- Modify: `packages/motion/src/manifest-contract.ts` (`verbless`), `packages/motion/src/define-motion.ts`
+  (`VERBLESS_KEYS` and `VERBLESS_REDUCED` read it), `packages/motion/src/manifest.ts` (`axisProperties`, copied from
+  `axis-names.ts`), `packages/motion/src/manifest.spec.ts`, `packages/motion/README.md`,
+  `packages/motion/motion-manifest.json` (regenerated)
+
+- [ ] **Step 1: Write the failing tests**, in `manifest.spec.ts` under "the manifest of the new model", on the public
+      entries only: `lists the keys and the reduced forms of a spec without a verb` (the three lists of ruling 27, in
+      their order); `a spec without a verb takes each key the manifest lists and no other` (`validateVerblessSpec`
+      gives no `unknown_field` for a spec that sets every key of `verbless`, one for a key outside it, and
+      `invalid_value` at `/spec/reduced` for a form outside `reducedValues`); `a spec with a verb still refuses
+  timingBy` (`validateMotionDocument`, `unknown_field` at `/spec/timingBy`); `lists the four axis properties`
+      (equal, field by field, to `AXIS_PROPERTIES` of `@udixio/motion/engine`, and no name of them in `reserved`).
+      The test that compares the runtime manifest with the JSON gains the two fields.
+- [ ] **Step 2: Implement.** The section of ruling 27 in `motionManifestBase`; `define-motion.ts` builds its two
+      lists from it and keeps none of its own; `manifest.ts` adds
+      `axisProperties: Object.entries(AXIS_PROPERTIES).map(([axis, property]) => ({ axis, ...property }))` beside
+      `spatialProperties`. The README's sentence becomes "An `easing.*` token gives its CSS value; anything else is
+      read as a CSS easing."
+- [ ] **Step 3: Regenerate and check.** In `packages/motion`: `node scripts/generate-motion-manifest.mjs && node scripts/generate-motion-manifest.mjs --check`;
+      `npx vitest run --project unit src/manifest.spec.ts src/manifest-types.spec.ts src/define-motion.spec.ts src/presets.spec.ts`;
+      `npx tsc --noEmit -p tsconfig.spec.json`; after a build, `node --test scripts/package-exports.test.mjs` (the
+      presets entry still holds no validator, and the value and gesture entries no manifest). In `apps/doc`:
+      `npm run docgen && npm run docgen:check && node scripts/motion-api.mjs --check` (the type of `motionManifest`
+      is the only thing that can move). In `packages/mcp`: `npx tsx scripts/snapshot.ts` (its copy is not tracked).
+      `npm run size` is reported, not judged.
+- [ ] **Step 4: Commit** `feat(motion): the manifest lists the spec without a verb and the axis properties`.
+
 ### Task 54/54: verification, the weight, the report, the model, gate 2/2 — orchestrator
 
 - [ ] **Step 1: Build** everything (the recipe), then the doc
@@ -2775,6 +2809,18 @@ One more was asked by the orchestrator after Task 35/54 (spec §12, ruling 25).
     keyframe of `null`s, which changes a controller's keyframes. `c5e56107`'s two workarounds are removed by the
     fix round of Task 35/54, on the controller and its spec alone; no file of `claims/` changes, so nothing is serial
     with Task 21b/54 or the fix round of Task 24/54. Nothing for the maintainer to decide.
+
+One more was asked by the implementer of Task 53/54 (spec §12, ruling 27).
+
+24. **Where `easingValue`, the keys `timingBy`, `iterations` and `alternate`, and the axis properties go, since §8.1
+    lists them and none has a place as written** [Design] [Doc]. **`easingValue` is not public and leaves §8.1**: its
+    one caller is `keyframes.ts`, no adapter or controller reads an easing alone, and an author has `resolveCurve`,
+    `cssTiming`, `defineTokens().easing` and the CSS variables. **The manifest gains `verbless`** (the required and
+    optional keys of a spec without a verb and its reduced forms), which `define-motion.ts` reads as its own lists;
+    `spec.optional` stays the contract of a spec with a verb, so T1 holds. **It gains `axisProperties`**, copied from
+    `axis-names.ts` beside `spatialProperties`, as information only: `reserved` is what `definition-store.ts` refuses
+    for a name and does not change, and `axis-` is already refused for a trigger by `trigger.ts`. Version 1 stays
+    (the follow-up of Task 53/54). Nothing for the maintainer to decide.
 
 For the maintainer: **one new, ruling 22** (spec §10, question 5): whether `reverse()` is restored on a play of the
 registry. `AGENTS.md` asks him before an animation is restored; the fix round of Task 24/54 waits for his answer and
