@@ -1,0 +1,134 @@
+{
+  "brindille/brand": {
+    "note": "quelle interet de préciser les regèles de responsive sachant que les règles default de tailwind font déjà le taff?\npourquoi dire \"  palettes: {\n    tertiary: () => ({ hue: 45, chroma: 28 }),\n    neutral: () => ({ hue: 95, chroma: 6 }),\n  },\" avec valeurs mise au hasard alors qu'on pourrait créer une Couleur pour la couleur source puis réutiliser celle-ci avec \"WithHue\", \"withChroma\", etc ?\n\npourquoi les components ne sont pas dans leur propre design.md ?\npour moi les assets ne devrait pas à avoir de fichier md ? au mieux ils doivent être rangé dans le dossier assets/public ?\npourquoi inclure un voix.md + petite intro dans le design.md ?\ntout les docs \"surfaces\" n'ont pour moi rien à faire là, c'est de la doc à maintenir en plus sachant que tout ce qui est \"superpower' etc vont creer leur propre space. Design .md doit seulement contenir le générique, pas le cas par cas\n\npourquoi ce choix coté typo ? quelle justificatif ? ce n'est pas le type de typo que l'on voit régulièrement, est-ce un choix réfléchi ?\n\n"
+  },
+  "halde/brand": {
+    "note": "ok idem que le premeir projet, les valeurs dans theme.config sont géré au hasard.\nJe n'ai rien compris, je pensais qu'on carrement d'un journal ferrovière, je n'ai pas compris le lien avec avec les vélo (avant de savoir ce qu'il s'aggissait vraiement) je pense que le branding complet de ce projet a été raté"
+  },
+  "brindille/landing": {
+    "fit": {
+      "A": 2,
+      "B": 1,
+      "C": 2,
+      "D": 2
+    },
+    "quality": {
+      "A": 2,
+      "B": 1,
+      "C": 2,
+      "D": 2
+    },
+    "comments": {
+      "A": "",
+      "B": "",
+      "C": "",
+      "D": ""
+    },
+    "note": "Option A C et D se ressemble trop, de plus ils possèdent qu'une seul section alors qu'il s'agit d'une landing page\nCette section elle même est trop \"simple\" on dirait un debut de maquette non fini."
+  },
+  "brindille/today": {
+    "fit": {
+      "A": 2,
+      "B": 3,
+      "C": 4,
+      "D": 1
+    },
+    "quality": {
+      "A": 1,
+      "B": 2,
+      "C": 4,
+      "D": 3
+    },
+    "comments": {
+      "A": "Je le met en 1 par rapport à B uniquement car je préfère le checkbox à droite",
+      "B": "",
+      "C": "les titres sont trop petit",
+      "D": "les buttons sont trop gros, j'aime bien le format pc car se differencie plus que les autres mais les l'interface mobile est trop chargé visuellement"
+    },
+    "note": "A B et C se ressemble beaucoup trop"
+  },
+  "brindille/add-plant": {
+    "fit": {
+      "A": 2,
+      "B": 1,
+      "C": 2,
+      "D": 2
+    },
+    "quality": {
+      "A": 1,
+      "B": 2,
+      "C": 1,
+      "D": 1
+    },
+    "comments": {
+      "A": "",
+      "B": "Je ne pense pas que la selection via Chip soit le plus adapté pour u nchoix de ce type au format mobile (il prend beaucoup de place visuellement)\n\npar contre j'aimais bien les cercle vert des étapes",
+      "C": "",
+      "D": ""
+    },
+    "note": "A C et D sont quasiement identique"
+  },
+  "halde/landing": {
+    "fit": {
+      "A": null,
+      "B": null,
+      "C": null,
+      "D": null
+    },
+    "quality": {
+      "A": null,
+      "B": null,
+      "C": null,
+      "D": null
+    },
+    "comments": {
+      "A": "",
+      "B": "",
+      "C": "",
+      "D": ""
+    },
+    "note": "Je vois l'interet de vouloir se séparer de material  material 3, mais le banding étant loupé je ne sais pas ce qu'il fallait vraiment faire, je trouve que le fond trop coloré fait soit material 3 soit IA et il y a trop de border/Divider partout"
+  },
+  "halde/dispatch": {
+    "fit": {
+      "A": null,
+      "B": null,
+      "C": null,
+      "D": null
+    },
+    "quality": {
+      "A": null,
+      "B": null,
+      "C": null,
+      "D": null
+    },
+    "comments": {
+      "A": "",
+      "B": "",
+      "C": "",
+      "D": ""
+    },
+    "note": "On dirait carrement les vieilles interfaces des logiciel de caisse, l'ux/ui est completement nul/raté"
+  },
+  "halde/new-delivery": {
+    "fit": {
+      "A": null,
+      "B": null,
+      "C": null,
+      "D": null
+    },
+    "quality": {
+      "A": null,
+      "B": null,
+      "C": null,
+      "D": null
+    },
+    "comments": {
+      "A": "",
+      "B": "",
+      "C": "",
+      "D": ""
+    },
+    "note": "J'ai l'impression qu'on a voulu exclure material 3 (udixio ui) mais qu'il na p'as été remplacé... je vois des Card dans des Card, des outlines partout, bref c'est tout sauf agreable visuellement. Je pense que la definition du projet même a fortement impacté les resultats"
+  }
+}
