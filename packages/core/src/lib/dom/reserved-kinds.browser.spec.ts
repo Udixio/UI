@@ -133,7 +133,8 @@ it('a motion of a reserved kind bound on the component is ignored, and developme
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const binding = motion(panel, { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }] }, { present: false });
   expect(panel.hasAttribute('data-motion-presence')).toBe(false);
-  expect(panel.style.opacity).toBe('1');
+  expect(getComputedStyle(panel).opacity).toBe('1');
+  expect(panel.style.opacity).toBe('');
   expect(String(error.mock.calls[0]?.[0])).toContain('Snackbar already holds a presence on this element');
   binding.destroy();
   controller.destroy();
