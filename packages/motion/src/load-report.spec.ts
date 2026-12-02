@@ -4,14 +4,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 type LoadReport = typeof import('./load-report.js');
 
 const TEXT =
-  '[@udixio/motion] The text entry did not load: a split motion plays its element whole, and the next bind tries again.';
+  '[@udixio/motion] The text entry did not load: a split motion plays its element whole, and the next bind tries again after a short wait.';
 const CONTINUOUS =
-  '[@udixio/motion] The continuous entry did not load: a scrub or a loop stays in its stylesheet state, and the next bind tries again.';
+  '[@udixio/motion] The continuous entry did not load: a scrub or a loop stays in its stylesheet state, and the next bind tries again after a short wait.';
 const LAYOUT =
-  '[@udixio/motion] The layout entry did not load: a layout motion is not followed, and the next bind tries again.';
+  '[@udixio/motion] The layout entry did not load: a layout motion is not followed, and the next bind tries again after a short wait.';
 
 const AXIS_SPLIT =
-  '[@udixio/motion] The axis-split entry did not load: two motions on the two axes of translate or scale cover each other, and the next motion on such an element tries again.';
+  '[@udixio/motion] The axis-split entry did not load: two motions on the two axes of translate or scale cover each other, and the next motion on such an element tries again after a short wait.';
 
 let reportLoadFailure: LoadReport['reportLoadFailure'];
 let warn: ReturnType<typeof vi.spyOn>;

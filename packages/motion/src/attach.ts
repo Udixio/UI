@@ -664,7 +664,7 @@ const entryLoads: Partial<Record<'states' | 'drivers', Promise<void>>> = {};
 /**
  * Starts the load of an entry that binds with the engine. The entry loads after the engine: when the engine is what failed,
  * `awaitEngine` reports it and this says nothing; when the entry failed, the warning names it. A failed load is forgotten, so the
- * next attachment that needs the entry tries again.
+ * next attachment that needs the entry tries again, after a short wait.
  * @param name - The name of the entry, for the warning.
  * @param defined - Whether the entry has evaluated.
  * @param load - Loads the entry.
@@ -680,19 +680,19 @@ function awaitEntry(
     entryLoads[name] = undefined;
     if (engineModule() !== undefined && isMotionDevelopment())
       console.warn(
-        `[@udixio/motion] The ${name} entry did not load: the triggers it binds stay at rest, and the next attach tries again.`,
+        `[@udixio/motion] The ${name} entry did not load: the triggers it binds stay at rest, and the next attach tries again after a short wait.`,
         error,
       );
   });
 }
 
-/** Starts the load of the engine, once: a failed load is reported in development, and the next attachment tries again. */
+/** Starts the load of the engine, once: a failed load is reported in development, and the next attachment tries again after a short wait. */
 function awaitEngine(): void {
   engineLoad ??= loadEngine().then(bindPending, (error: unknown) => {
     engineLoad = undefined;
     if (isMotionDevelopment())
       console.warn(
-        '[@udixio/motion] The engine did not load: the attachments made before it stay at rest, and the next attach tries again.',
+        '[@udixio/motion] The engine did not load: the attachments made before it stay at rest, and the next attach tries again after a short wait.',
         error,
       );
   });

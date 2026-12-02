@@ -17,7 +17,7 @@ import { planTiming } from './timing-plan.js';
 // for nothing. The last one waits out the cooldown, restores the network and makes a claim again.
 const AXIS = 'axis-split-entry';
 const SENTENCE =
-  '[@udixio/motion] The axis-split entry did not load: two motions on the two axes of translate or scale cover each other, and the next motion on such an element tries again.';
+  '[@udixio/motion] The axis-split entry did not load: two motions on the two axes of translate or scale cover each other, and the next motion on such an element tries again after a short wait.';
 
 const HOVER: ClaimSource = { level: CLAIM_LEVELS.hover, name: 'hover' };
 const PRESS: ClaimSource = { level: CLAIM_LEVELS.press, name: 'press' };

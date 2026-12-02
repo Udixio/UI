@@ -286,7 +286,7 @@ export const LOAD_RETRY_MS = 2000;
  * A loader of a module: the module loads once, and a failed load rejects. A later call tries again once `LOAD_RETRY_MS` has passed
  * since the failure, and rejects with the error of the failure before that.
  */
-function loader(load: () => Promise<unknown>): () => Promise<void> {
+export function loader(load: () => Promise<unknown>): () => Promise<void> {
   let loading: Promise<void> | undefined;
   let failure: { readonly error: unknown; readonly at: number } | undefined;
   return () => {
@@ -307,40 +307,46 @@ function loader(load: () => Promise<unknown>): () => Promise<void> {
 }
 
 /**
- * Load the gestures module, once. A failed load rejects, and a later call tries again.
+ * Load the gestures module, once. A failed load rejects, and a later call tries again after a short wait
+ * (`LOAD_RETRY_MS`).
  */
 export const loadGestures = /* @__PURE__ */ loader(() => import('./gesture-entry.js'));
 
 /**
- * Load the text module, once. A failed load rejects, and a later call tries again.
+ * Load the text module, once. A failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).
  */
 export const loadText = /* @__PURE__ */ loader(() => import('./text-entry.js'));
 
 /**
- * Load the continuous module, once. A failed load rejects, and a later call tries again.
+ * Load the continuous module, once. A failed load rejects, and a later call tries again after a short wait
+ * (`LOAD_RETRY_MS`).
  */
 export const loadContinuous = /* @__PURE__ */ loader(() => import('./continuous-entry.js'));
 
 /**
  * Load the values module, once. The scanner loads it the first time it meets a `data-motion-value`: until it is loaded,
- * the element keeps its content, and its values bind when it is. A failed load rejects, and a later call tries again.
+ * the element keeps its content, and its values bind when it is. A failed load rejects, and a later call tries again
+ * after a short wait (`LOAD_RETRY_MS`).
  */
 export const loadValues = /* @__PURE__ */ loader(() => import('./value-entry.js'));
 
 /**
- * Load the sequences module, once. A failed load rejects, and a later call tries again.
+ * Load the sequences module, once. A failed load rejects, and a later call tries again after a short wait
+ * (`LOAD_RETRY_MS`).
  */
 export const loadSequences = /* @__PURE__ */ loader(() => import('./sequence-entry.js'));
 
 /**
- * Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then reach the
- * main entry through `engineModule()`. A failed load rejects, and a later call tries again.
+ * Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then
+ * reach the main entry through `engineModule()`. A failed load rejects, and a later call tries again after a short wait
+ * (`LOAD_RETRY_MS`).
  */
 export const loadEngine = /* @__PURE__ */ loader(() => import('./engine-entry.js'));
 
 /**
- * Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held states, so it
- * loads after the engine. A failed load rejects, and a later call tries again.
+ * Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held
+ * states, so it loads after the engine. A failed load rejects, and a later call tries again after a short wait
+ * (`LOAD_RETRY_MS`).
  */
 export const loadStates = /* @__PURE__ */ loader(async () => {
   await loadEngine();
@@ -357,8 +363,8 @@ export const loadDrivers = /* @__PURE__ */ loader(async () => {
 });
 
 /**
- * Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the first time it
- * meets one. A failed load rejects, and a later call tries again.
+ * Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the
+ * first time it meets one. A failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).
  */
 export const loadAttributes = /* @__PURE__ */ loader(() => import('./attributes-entry.js'));
 
