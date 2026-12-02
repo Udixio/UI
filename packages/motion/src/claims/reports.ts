@@ -7,6 +7,7 @@ import {
   type StyleKeyframe,
 } from '../keyframes.js';
 import { valuesNow } from '../player.js';
+import { isHtmlElement, layoutEngine } from '../layout-loader.js';
 import {
   checkSources,
   listRunning,
@@ -214,5 +215,29 @@ export function reportOutside(element: MotionElement, name: string): void {
     '[@udixio/motion] an animation of ' +
       name +
       ' was cancelled from outside the registry: its claim is cancelled.',
+  );
+}
+
+/** The elements reported in development for a claim that writes `transform` on an element the layout follows: once per element. */
+const reportedTransform = new WeakSet<MotionElement>();
+
+/**
+ * Development: reports once per element a claim of the new model that writes `transform` on an element with a layout. The layout corrects
+ * `translate` and `scale`, not `transform` (spec §3.8). Nothing is reported while the layout engine is not loaded.
+ * @param element - The element the claim plays on.
+ * @param source - The source of the claim, named in the report.
+ */
+export function reportTransform(
+  element: MotionElement,
+  source: ClaimSource,
+): void {
+  if (!__MOTION_CHECKS__ || reportedTransform.has(element)) return;
+  if (!isHtmlElement(element) || layoutEngine()?.hasLayout(element) !== true)
+    return;
+  reportedTransform.add(element);
+  console.warn(
+    '[@udixio/motion] ' +
+      source.name +
+      ' writes transform on an element with a layout: the layout corrects translate and scale, not transform: use the shorthands.',
   );
 }

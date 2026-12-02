@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { getMotion, motion, motionWhenDefined, type DeferredMotion, type MotionBinding } from './bind.js';
 import type { MotionHandle } from './contract.js';
 import { fade, reflow } from './presets.js';
 import { attach, type Attachment } from './attach.js';
+import { animateStyle } from './animate.js';
 import { loadEngine } from './feature-loader.js';
 import { defineMotion } from './define-motion.js';
 import { springOffset, springVelocity } from './spring.js';
@@ -1343,6 +1344,46 @@ it('a hidden change on an element in a presence is announced by the presence: th
   byId('a').hidden = true;
   await Promise.resolve();
   expect(layoutC.handle).not.toBeNull();
+});
+
+it('[Y2] a play that writes transform on an element with a layout warns once per element, in development', () => {
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div><div class="box" id="other"></div><div class="box" id="free"></div></div>',
+  );
+  const box = byId('box');
+  const other = byId('other');
+  bindTo(box);
+  bindTo(other);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const timing = { duration: 40, easing: 'linear' } as const;
+  const first = animateStyle(
+    box,
+    [{ transform: 'translateX(0px)' }, { transform: 'translateX(4px)' }],
+    { timing },
+  );
+  const second = animateStyle(
+    box,
+    [{ transform: 'translateX(4px)' }, { transform: 'translateX(8px)' }],
+    { timing },
+  );
+  const free = animateStyle(
+    byId('free'),
+    [{ transform: 'translateX(0px)' }, { transform: 'translateX(4px)' }],
+    { timing },
+  );
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(String(warn.mock.calls[0]?.[0])).toContain(
+    'the layout corrects translate and scale, not transform: use the shorthands',
+  );
+  animateStyle(
+    other,
+    [{ transform: 'translateX(0px)' }, { transform: 'translateX(4px)' }],
+    { timing },
+  );
+  expect(warn).toHaveBeenCalledTimes(2);
+  warn.mockRestore();
+  for (const handle of [first, second, free]) handle.cancel();
 });
 
 it('retarget and isFlying on an element at rest: nothing is in flight, and the change runs alone and plans nothing', () => {
