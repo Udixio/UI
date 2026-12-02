@@ -1,6 +1,7 @@
 import { resolveWaapiTiming } from '@udixio/motion';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSplitButtonController, type SplitButtonController } from './split-button.js';
+import { finishMotions } from './testing/animated-style.js';
 
 /** The duration in ms of the shape motion token in this document (expressive scheme). */
 const shapeDuration = (element: HTMLElement) => resolveWaapiTiming(element, 'spring.default.effects', 'expressive')!.duration;
@@ -15,14 +16,6 @@ function freezeAt(element: Element, fraction: number) {
     animation.pause();
     animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
   }
-}
-
-/** Waits until every running motion of an element has ended, and until its controller has written the end state. */
-async function finishMotions(element: Element) {
-  while (element.getAnimations().length > 0) {
-    await Promise.all(element.getAnimations().map((animation) => animation.finished));
-  }
-  await new Promise((resolve) => setTimeout(resolve));
 }
 
 describe('createSplitButtonController in the browser', () => {

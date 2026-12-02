@@ -1115,14 +1115,14 @@ not listed.
   | `''`                                                                         | The property is the stylesheet's              | No animation of `el.getAnimations()` writes `p`, a kept frame included; `el.style.p` is `''` (or the value the element had before the controller, where R-d restores it); the computed value is the stylesheet's.                                                                                             |
   | `'auto'`, for a size                                                         | The size rests on its content, and follows it | **At rest on `auto`**, three assertions: no animation of `el.getAnimations()` writes `p`, a kept frame included; `el.style.p` is `''` or `'auto'`, never a length; the computed size equals the size the element has with `p: auto`, read as the measure of §5.2 reads it. A pixel assertion beside it stays. |
   | `.not.toBe('auto')`, `.not.toBe('')`                                         | Something holds the property                  | An animation of `el.getAnimations()` writes `p`, and the computed value is the one the test expects.                                                                                                                                                                                                          |
-  | `el.getAnimations()` has length 0, in a state that keeps a frame             | No motion runs                                | `el.getAnimations()` holds the kept frames of that state and nothing else: each is `finished` with a duration of 0, and together they write exactly the properties the state keeps. In a state that keeps nothing (after `destroy`, after a release, a rest on `auto` alone) the length stays 0.              |
+  | `el.getAnimations()` has length 0, in a state that keeps a frame             | No motion runs                                | `el.getAnimations()` holds the kept frames of that state and nothing else: each is `finished` and still fills the element (`fill` forwards or both), and together they write exactly the properties the state keeps. In a state that keeps nothing (after `destroy`, after a release, a rest on `auto` alone) the length stays 0.              |
 
   The three `auto` assertions say all the old one said: with no animation and no inline length on `p`, nothing but
   the stylesheet sizes the element, so it follows its content; the third proves that the stylesheet's value is `auto`
   and not a length of the fixture. A helper of a spec that counts, finds or awaits `el.getAnimations()`
   (`finishMotions`, `animationOf`, `freezeAt`) reads the motions only, a kept frame left out: a kept frame is
   `finished` for ever, and a loop that waits for an empty list would never end. These readings are four functions of
-  one file with no test in it, `packages/core/src/lib/dom/testing/animated-style.ts`, which the specs import and the
+  one file, `packages/core/src/lib/dom/testing/animated-style.ts`, tested by `animated-style.browser.spec.ts`, which the specs import and the
   package does not export: `keptFramesOf(el)`, `motionsOf(el)`, `writersOf(el, p)` and `autoSizeOf(el, p)`.
 
 - **A controller of R-g is tested on the markup the adapters render**: its spec mounts the element with the inline

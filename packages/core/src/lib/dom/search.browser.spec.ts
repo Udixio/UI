@@ -5,6 +5,7 @@ import {
   createSearchResultsTransitionController,
   type SearchResultsTransitionController,
 } from './search.js';
+import { finishMotions } from './testing/animated-style.js';
 
 /** The results surface with a 144 px listbox inside it, as the adapters render it. */
 function mountResults(open: boolean, contentHeight = 144): HTMLElement {
@@ -37,14 +38,6 @@ function freezeAt(element: Element, fraction: number) {
     animation.pause();
     animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
   }
-}
-
-/** Waits until every motion of an element has ended, and until the controller has written the end state. */
-async function finishMotions(element: Element) {
-  while (element.getAnimations().length > 0) {
-    await Promise.all(element.getAnimations().map((animation) => animation.finished));
-  }
-  await new Promise((resolve) => setTimeout(resolve));
 }
 
 describe('search results transition controller in the browser', () => {

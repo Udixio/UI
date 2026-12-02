@@ -2,7 +2,13 @@ import { resolveWaapiTiming } from '@udixio/motion';
 import { motionPolicy } from '@udixio/motion/policy';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFabLabelController, type FabLabelController } from './fab.js';
-import { autoSizeOf, keptFramesOf, motionsOf, writersOf } from './testing/animated-style.js';
+import {
+  autoSizeOf,
+  finishMotions,
+  keptFramesOf,
+  motionsOf,
+  writersOf,
+} from './testing/animated-style.js';
 
 /** A label whose `auto` width is its 80 px content, inside a row as in a `Fab`. */
 function mountLabel(extended: boolean): HTMLElement {
@@ -37,14 +43,6 @@ function animationOf(element: Element, property: string): Animation {
   );
   if (!found) throw new Error(`No running animation of ${property}`);
   return found;
-}
-
-/** Waits until every motion of an element has ended, and until the controller has written the end state. */
-async function finishMotions(element: Element) {
-  while (motionsOf(element).length > 0) {
-    await Promise.all(motionsOf(element).map((animation) => animation.finished));
-  }
-  await new Promise((resolve) => setTimeout(resolve));
 }
 
 describe('fab label controller in the browser', () => {
