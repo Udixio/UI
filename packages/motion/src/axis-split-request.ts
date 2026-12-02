@@ -5,12 +5,20 @@ import { axisSplitModule, loadAxisSplit } from './feature-loader.js';
 import { reportLoadFailure } from './load-report.js';
 
 /**
- * Asks for the axis-split entry, once: nothing without a document (a server render), or when the entry is there. A failed load is
- * reported in development, once per page (ruling 10); the calls that waited for the entry are dropped by `loadAxisSplit`.
+ * Whether the entry can still come: a page has a document to load it into, and the entry is not there yet. The condition of a load
+ * that `requestAxisSplit` asks for, and so of a registry that waits for the load: a server render has neither.
+ * @returns Whether a load of the entry is to be asked for and waited for.
+ */
+export function awaitsAxisSplit(): boolean {
+  return typeof document !== 'undefined' && axisSplitModule() === undefined;
+}
+
+/**
+ * Asks for the axis-split entry, once: nothing where `awaitsAxisSplit` is false. A failed load is reported in development, once per
+ * page (ruling 10); the calls that waited for the entry are dropped by `loadAxisSplit`.
  */
 export function requestAxisSplit(): void {
-  if (typeof document === 'undefined' || axisSplitModule() !== undefined)
-    return;
+  if (!awaitsAxisSplit()) return;
   loadAxisSplit().catch((error: unknown) => {
     if (__MOTION_CHECKS__) reportLoadFailure('axis-split', error);
   });

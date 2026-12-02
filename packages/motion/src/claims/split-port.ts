@@ -5,7 +5,7 @@
 import { readAxisBase, type AxisBase } from '../axis-base.js';
 import type { AxisChannel, SplitProperty } from '../axis-names.js';
 import { AXIS_CHANNELS } from '../axes.js';
-import { requestAxisSplit } from '../axis-split-request.js';
+import { awaitsAxisSplit, requestAxisSplit } from '../axis-split-request.js';
 import type { MotionElement } from '../contract.js';
 import { axisSplitModule, whenAxisSplit } from '../feature-loader.js';
 import { propertyOf, type Channel, type StyleKeyframe } from '../keyframes.js';
@@ -177,7 +177,7 @@ export function expectClaim(
   );
   if (!maySplit(state.element)) return;
   requestAxisSplit();
-  if (axisSplitModule() === undefined) whenAxisSplit(landingOf(state));
+  if (awaitsAxisSplit()) whenAxisSplit(landingOf(state));
 }
 
 /**

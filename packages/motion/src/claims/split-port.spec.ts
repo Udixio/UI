@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { TimingPlan } from '../timing-plan.js';
+import type { AxisSplitApi } from '../feature-loader.js';
 import type { MotionElement } from '../contract.js';
 import type { RegistryState } from './state.js';
 import type { ClaimSource } from './types.js';
@@ -90,5 +91,30 @@ describe('without the entry, the port answers for a registry in which nothing is
     );
     expect(split).toEqual(frames);
     expect(split[0]).not.toBe(frames[0]);
+  });
+});
+
+describe('on a server, a claim that may split does not wait for the entry', () => {
+  it('the entry, when it lands, reconciles no registry that a claim left waiting', async () => {
+    vi.resetModules();
+    const port = await import('./split-port.js');
+    const loader = await import('../feature-loader.js');
+    const el = elementOf();
+    const state = {
+      element: el,
+      queue: [],
+      working: false,
+      reconcile: () => port.reconcileSplits(state),
+    } as unknown as RegistryState;
+    port.expectAxes(el, ['x']);
+    port.expectAxes(el, ['y']);
+    port.expectClaim(state, new Set(['y']), {
+      groups: [],
+    } as unknown as TimingPlan);
+    const reconcile = vi.fn();
+    loader.provideAxisSplit({
+      reconcileSplits: reconcile,
+    } as unknown as AxisSplitApi);
+    expect(reconcile).not.toHaveBeenCalled();
   });
 });
