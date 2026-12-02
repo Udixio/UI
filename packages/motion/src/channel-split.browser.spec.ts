@@ -1600,6 +1600,51 @@ describe('a state tween keeps its velocity across a split and a merge (spec §4.
     expect(await held.handle.finished).toBe('finished');
   });
 
+  it('an event that plays backwards goes on backwards across a split and a merge', async () => {
+    await loadStates();
+    const el = element();
+    const frames: StyleKeyframe[] = [{ x: 20 }, { x: 0 }];
+    const event = claimsOf(el).play(
+      EVENT,
+      frames,
+      {
+        groups: [
+          {
+            channels: new Set(['x']),
+            timing: { duration: 1000, easing: 'linear' },
+          },
+        ],
+        delay: 0,
+        scale: 1,
+      },
+      'keep',
+    );
+    event.handle.pause();
+    event.handle.seek(400);
+    event.handle.reverse();
+    expect(translatePx(el)[0]).toBeCloseTo(12, 0);
+
+    const hover = claimsOf(el).hold(
+      HOVER,
+      [{ y: 10 }],
+      planFor([{ y: 10 }], 'state'),
+      { atOnce: ['y'] },
+    );
+    expect(bridgesOf(el)).toBe(1);
+    expect(translatePx(el)[0]).toBeCloseTo(12, 0);
+    expect(translatePx(el)[1]).toBeCloseTo(10, 0);
+    event.handle.seek(200);
+    expect(translatePx(el)[0]).toBeCloseTo(16, 0);
+
+    hover.release({ atOnce: ['y'] });
+    expect(translatePx(el)[0]).toBeCloseTo(16, 0);
+    event.handle.seek(0);
+    event.handle.play();
+    expect(await event.handle.finished).toBe('finished');
+    expect(translatePx(el)[0]).toBeCloseTo(20, 0);
+    expect(el.getAnimations()).toHaveLength(1);
+  });
+
   it('an event on x beside a hover held on y starts from its first keyframe', async () => {
     await loadStates();
     const el = element();

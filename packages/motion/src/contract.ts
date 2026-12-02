@@ -57,7 +57,10 @@ export interface MotionHandle {
   play(): void;
   /** Hold the motion where it is. */
   pause(): void;
-  /** Play the motion backwards from where it is. */
+  /**
+   * Play the motion backwards from where it is; called again, forwards. A reversed motion ends at its start, on its first keyframe. The
+   * handle of a held state does nothing: a state goes back by its release.
+   */
   reverse(): void;
   /** Move to `timeMs` milliseconds, delay included. */
   seek(timeMs: number): void;

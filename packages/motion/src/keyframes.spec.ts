@@ -7,6 +7,7 @@ import {
   channelsOf,
   clearedChannelsOf,
   endFrameOf,
+  startFrameOf,
   propertyOf,
   readKeyframes,
   toWaapiKeyframes,
@@ -366,6 +367,18 @@ describe('endFrameOf', () => {
 
   it('the main entry exports endFrameOf, the same function', () => {
     expect(endFrameOfEntry).toBe(endFrameOf);
+  });
+});
+
+describe('startFrameOf', () => {
+  it('startFrameOf gives the first keyframe of a list as written, and a frame that writes nothing for one keyframe', () => {
+    const fade: StyleKeyframe[] = [
+      { opacity: 0.2, y: 24 },
+      { opacity: 0.8, x: null },
+    ];
+    expect(startFrameOf(fade)).toBe(fade[0]);
+    const pulse: StyleKeyframe[] = [{ scale: 1.1 }];
+    expect(startFrameOf(pulse)).toEqual({});
   });
 });
 

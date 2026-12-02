@@ -858,6 +858,30 @@ describe('the registry of claims, in the browser', () => {
     expect(element.getAnimations()[0].playbackRate).toBe(1);
   });
 
+  it('an event covered while it plays backwards keeps its first keyframe', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const frames = [{ scale: 1.2 }, { scale: 1.1 }];
+    const played = claims.play(EVENT, frames, eventPlanOf(frames), 'keep');
+    played.handle.pause();
+    played.handle.seek(played.handle.duration * 0.4);
+    played.handle.reverse();
+    const press = claims.hold(
+      PRESENCE,
+      [{ scale: 0.96 }],
+      planOf([{ scale: 0.96 }]),
+      { atOnce: ['scaleX', 'scaleY'] },
+    );
+    expect(scaleOf(element)).toBeCloseTo(0.96, 3);
+    expect(await played.handle.finished).toBe('cancelled');
+
+    press.handle.cancel();
+    expect(scaleOf(element)).toBeCloseTo(1.2, 3);
+    expect(
+      claims.claims().some((view) => view.level === CLAIM_LEVELS.kept),
+    ).toBe(true);
+  });
+
   it('after the hold, no command restarts the transition', async () => {
     const element = mount();
     const held = claimsOf(element).hold(

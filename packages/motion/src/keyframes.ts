@@ -369,6 +369,16 @@ export function backwardsOf(frames: readonly StyleKeyframe[]): StyleKeyframe[] {
 }
 
 /**
+ * The keyframe a play starts on, as written: the first one of a list, and a frame that writes nothing for a single keyframe, which
+ * starts from the values shown. `endFrameOf` reads it for a play that alternates back, so that both ends have one definition.
+ * @param frames - The keyframes of the play.
+ * @returns The keyframe the play starts on.
+ */
+export function startFrameOf(frames: readonly StyleKeyframe[]): StyleKeyframe {
+  return frames.length === 1 ? {} : frames[0];
+}
+
+/**
  * The keyframe a play ends on: the first one when the play alternates over an even number of iterations, which brings it back
  * to its start, and the last one otherwise. A play with no `iterations` runs once. Whole iterations only. The keyframe is returned
  * as written: a channel it leaves out ends on what is under the play, and a `null` clears what was kept. A single keyframe that
@@ -383,6 +393,5 @@ export function endFrameOf(
 ): StyleKeyframe {
   const backToStart =
     repeat.alternate === true && (repeat.iterations ?? 1) % 2 === 0;
-  if (backToStart && frames.length === 1) return {};
-  return backToStart ? frames[0] : frames[frames.length - 1];
+  return backToStart ? startFrameOf(frames) : frames[frames.length - 1];
 }

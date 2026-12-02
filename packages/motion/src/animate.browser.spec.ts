@@ -825,6 +825,190 @@ describe('animateStyle', () => {
     expect(target.getAnimations()).toHaveLength(1);
     expect(await handle.finished).toBe('finished');
   });
+
+  it('S11: reverse() ends on the first keyframe, which keep keeps', async () => {
+    const handle = animateStyle(target, [{ opacity: 0.2 }, { opacity: 0.8 }], {
+      timing: { duration: 1000, easing: 'linear' },
+    });
+    freeze(handle, 0.4);
+    expect(parseFloat(getComputedStyle(target).opacity)).toBeCloseTo(0.44, 2);
+    handle.reverse();
+    expect(parseFloat(getComputedStyle(target).opacity)).toBeCloseTo(0.44, 2);
+    handle.seek(200);
+    expect(parseFloat(getComputedStyle(target).opacity)).toBeCloseTo(0.32, 2);
+    handle.seek(0);
+    handle.play();
+
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(target).opacity).toBe('0.2');
+    expect(claimsOf(target).claims()).toHaveLength(1);
+    expect(claimsOf(target).claims()[0]).toMatchObject({
+      channel: 'opacity',
+      level: CLAIM_LEVELS.kept,
+    });
+    expect(target.getAnimations()).toHaveLength(1);
+    expect(target.style.opacity).toBe('');
+  });
+
+  it('S11: a single keyframe reversed keeps nothing', async () => {
+    const handle = animateStyle(
+      target,
+      { opacity: 0.6 },
+      {
+        timing: { duration: 1000, easing: 'linear' },
+      },
+    );
+    freeze(handle, 0.5);
+    handle.reverse();
+    handle.seek(0);
+    handle.play();
+
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(target).opacity).toBe('1');
+    expect(claimsOf(target).claims()).toEqual([]);
+    expect(target.getAnimations()).toHaveLength(0);
+  });
+
+  it('S11: a property whose timing had ended goes back with the others', async () => {
+    const handle = animateStyle(
+      target,
+      [
+        { opacity: 0, x: 0 },
+        { opacity: 1, x: 100 },
+      ],
+      {
+        timingBy: { opacity: { duration: 200, easing: 'linear' } },
+        timing: { duration: 1000, easing: 'linear' },
+      },
+    );
+    freeze(handle, 0.6);
+    expect(parseFloat(getComputedStyle(target).opacity)).toBeCloseTo(1, 3);
+    expect(px(target, 'translate')).toBeCloseTo(60, 0);
+    handle.reverse();
+    expect(parseFloat(getComputedStyle(target).opacity)).toBeCloseTo(1, 3);
+    expect(px(target, 'translate')).toBeCloseTo(60, 0);
+    handle.seek(100);
+    expect(parseFloat(getComputedStyle(target).opacity)).toBeCloseTo(0.5, 2);
+    expect(px(target, 'translate')).toBeCloseTo(10, 0);
+    handle.seek(0);
+    handle.play();
+
+    expect(await handle.finished).toBe('finished');
+    expect(parseFloat(getComputedStyle(target).opacity)).toBeCloseTo(0, 3);
+    expect(px(target, 'translate')).toBeCloseTo(0, 0);
+    expect(
+      claimsOf(target)
+        .claims()
+        .filter((view) => view.level === CLAIM_LEVELS.kept),
+    ).toHaveLength(2);
+  });
+
+  it('S11: a seek of a reversed claim is on one clock: a transition that had ended is not clamped to its own end', async () => {
+    const handle = animateStyle(
+      target,
+      [
+        { opacity: 0, x: 0 },
+        { opacity: 1, x: 100 },
+      ],
+      {
+        timingBy: { opacity: { duration: 200, easing: 'linear' } },
+        timing: { duration: 1000, easing: 'linear' },
+      },
+    );
+    freeze(handle, 0.6);
+    handle.reverse();
+    handle.seek(900);
+
+    const opacity = target
+      .getAnimations()
+      .find((animation) => writes(animation, 'opacity'));
+    expect(Number(opacity?.currentTime)).toBeCloseTo(900, 0);
+    expect(px(target, 'translate')).toBeCloseTo(90, 0);
+  });
+
+  it('S11: a play finished and reversed in the same task is not ended by that finish', async () => {
+    const handle = animateStyle(target, [{ opacity: 0.2 }, { opacity: 0.8 }], {
+      timing: { duration: 1000, easing: 'linear' },
+    });
+    handle.seek(handle.delay + handle.duration);
+    handle.reverse();
+    let settled = false;
+    void handle.finished.then(() => {
+      settled = true;
+    });
+    // The callbacks of the finish it reversed are queued: they run before the test goes on.
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(settled).toBe(false);
+    expect(parseFloat(getComputedStyle(target).opacity)).toBeCloseTo(0.8, 2);
+    handle.seek(0);
+    handle.play();
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(target).opacity).toBe('0.2');
+  });
+
+  it('S11: reversed twice, a play ends on its last keyframe', async () => {
+    const handle = animateStyle(target, [{ opacity: 0.2 }, { opacity: 0.8 }], {
+      timing: { duration: 1000, easing: 'linear' },
+    });
+    freeze(handle, 0.4);
+    handle.reverse();
+    handle.seek(300);
+    handle.reverse();
+    expect(parseFloat(getComputedStyle(target).opacity)).toBeCloseTo(0.38, 2);
+    handle.seek(500);
+    expect(parseFloat(getComputedStyle(target).opacity)).toBeCloseTo(0.5, 2);
+    handle.play();
+
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(target).opacity).toBe('0.8');
+  });
+
+  it('S11: a loop reversed comes back to its first keyframe and ends', async () => {
+    const handle = animateStyle(target, [{ opacity: 0.2 }, { opacity: 0.8 }], {
+      timing: { duration: 1000, easing: 'linear' },
+      iterations: Infinity,
+    });
+    freeze(handle, 2.5);
+    expect(() => handle.reverse()).not.toThrow();
+    handle.seek(0);
+    handle.play();
+
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(target).opacity).toBe('0.2');
+  });
+
+  it('S11: reverse() in the task of the call ends the play on its first keyframe, and after the end it does nothing', async () => {
+    const handle = animateStyle(target, [{ opacity: 0.2 }, { opacity: 0.8 }], {
+      timing: { duration: 40, easing: 'linear' },
+    });
+    handle.reverse();
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(target).opacity).toBe('0.2');
+
+    const ended = mountElement();
+    const after = animateStyle(ended, [{ opacity: 0.2 }, { opacity: 0.8 }], {
+      timing: { duration: 40, easing: 'linear' },
+    });
+    expect(await after.finished).toBe('finished');
+    after.reverse();
+    await nextFrame();
+    await nextFrame();
+    expect(getComputedStyle(ended).opacity).toBe('0.8');
+    expect(ended.getAnimations()).toHaveLength(1);
+
+    const once = mountElement();
+    const atOnce = animateStyle(once, [{ opacity: 0.2 }, { opacity: 0.8 }], {
+      atOnce: true,
+    });
+    expect(await atOnce.finished).toBe('finished');
+    atOnce.reverse();
+    await nextFrame();
+    await nextFrame();
+    expect(getComputedStyle(once).opacity).toBe('0.8');
+    expect(once.getAnimations()).toHaveLength(1);
+  });
 });
 
 describe('createSpring', () => {

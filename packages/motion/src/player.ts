@@ -295,8 +295,8 @@ function effectEndOf(animation: Animation): number {
  * animation of the group, each clamped to its own effect end, so that a pass sought past its end stays there; `currentTime` is the
  * last one's, and its `finished` is the outcome of finishedOf. `play` and `pause` reach the animations still in effect: one whose
  * current time is at its own end is not restarted, so a pass paused there is finished by `play` (which settles its `finished`), and
- * a cancelled one is not revived. `reverse` is not supported on a pair (a first pass apart from the other passes): no caller reaches
- * it, since the claim handle's `reverse` is a no-op.
+ * a cancelled one is not revived. A backward animation (`playbackRate < 0`) is over at time 0, and `reverse` plays the group backwards
+ * from its largest current time (`reversePlay`): the direction is read at each command, never kept in this closure (ruling 22).
  */
 function handleOf(
   animations: readonly Animation[],
@@ -310,7 +310,9 @@ function handleOf(
   const end = duration === 0 ? delay : delay + duration * iterations;
   const last = animations[animations.length - 1];
   const atEnd = (animation: Animation): boolean =>
-    Number(animation.currentTime) >= effectEndOf(animation);
+    animation.playbackRate < 0
+      ? Number(animation.currentTime) <= 0
+      : Number(animation.currentTime) >= effectEndOf(animation);
   const inEffect = (animation: Animation): boolean =>
     animation.playState !== 'finished' &&
     animation.playState !== 'idle' &&
@@ -329,6 +331,7 @@ function handleOf(
       for (const animation of animations) {
         if (animation.playState === 'paused' && atEnd(animation))
           animation.finish();
+        else if (animation.playbackRate < 0) resumeBackwards(animation);
         else if (inEffect(animation)) animation.play();
       }
     },
@@ -336,20 +339,67 @@ function handleOf(
       for (const animation of animations)
         if (inEffect(animation)) animation.pause();
     },
-    reverse: () => {
-      for (const animation of animations)
-        if (inEffect(animation)) animation.reverse();
-    },
-    seek: (timeMs) => {
-      for (const animation of animations)
-        if (animation.playState !== 'idle')
-          animation.currentTime = Math.min(timeMs, effectEndOf(animation));
-    },
+    reverse: () =>
+      reversePlay(
+        { animations },
+        Math.max(
+          ...animations.map((animation) => Number(animation.currentTime)),
+        ),
+      ),
+    seek: (timeMs) => seekAnimations(animations, timeMs),
     cancel: () => {
       frozen ??= Number(last.currentTime);
       for (const animation of animations) animation.cancel();
     },
   };
+}
+
+/**
+ * Plays the animations of a play backwards from the time it is given: each one that is not idle takes the opposite playback rate, then
+ * the time. Nothing is created or cancelled, and neither `Animation.reverse()` nor `play()` is called, since both rewind a play that is
+ * beyond its end or at its start (ruling 22).
+ * @param played - The play, by its animations.
+ * @param timeMs - The time each animation is set to, delay included.
+ */
+export function reversePlay(
+  played: Pick<PlayedAnimations, 'animations'>,
+  timeMs: number,
+): void {
+  for (const animation of played.animations) {
+    if (animation.playState === 'idle') continue;
+    animation.playbackRate = -animation.playbackRate;
+    animation.currentTime = timeMs;
+  }
+}
+
+/**
+ * Moves animations to a time: a forward one is clamped to its own effect end, as it always was, and a backward one is not, since its
+ * time may be beyond its end while the clock of its play comes back to it (ruling 22). An idle one is left alone.
+ * @param animations - The animations.
+ * @param timeMs - The time, delay included.
+ */
+export function seekAnimations(
+  animations: readonly Animation[],
+  timeMs: number,
+): void {
+  for (const animation of animations)
+    if (animation.playState !== 'idle')
+      animation.currentTime =
+        animation.playbackRate < 0
+          ? timeMs
+          : Math.min(timeMs, effectEndOf(animation));
+}
+
+/**
+ * Resumes a paused animation that goes backwards from its own time. `play()` would send it back to its effect end when it is beyond
+ * that end, so its start time is set instead, from the time it holds. A running animation is left as it is.
+ * @param animation - The animation.
+ */
+function resumeBackwards(animation: Animation): void {
+  if (animation.playState !== 'paused' || animation.timeline === null) return;
+  animation.startTime =
+    Number(animation.timeline.currentTime) -
+    Number(animation.currentTime) / animation.playbackRate;
 }
 
 /**

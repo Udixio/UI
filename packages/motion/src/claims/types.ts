@@ -74,7 +74,8 @@ export interface HeldClaim {
 export interface PlayedClaim {
   /**
    * Settles `finished` when the play ends as its `atEnd` says, and `cancelled` when a higher claim stops it, or when it is
-   * cancelled first. `cancel` stops it now and leaves nothing of it: its `atEnd` is not applied.
+   * cancelled first. `cancel` stops it now and leaves nothing of it: its `atEnd` is not applied. `reverse` plays it backwards from
+   * where it is, on every transition it still shows, and the play then ends on its first keyframe.
    */
   readonly handle: MotionHandle;
 }
