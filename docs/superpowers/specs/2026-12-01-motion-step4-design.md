@@ -944,15 +944,22 @@ export interface AnimateStyleOptions {
   today.
 - **`null` and an `auto` size keep nothing, and remove the kept frame of their channel**: what is under shows (the
   stylesheet, or an inline value). An `auto` width, height, inline-size or block-size is measured to pixels for the
-  play, as today; the measure moves from `animate.ts` to `player.ts` (`measuredKeyframes(element, keyframes)`), so that
+  play; the measure moves from `animate.ts` to `player.ts` (`measuredKeyframes(element, keyframes)`), so that
   any motion may end on `auto`.
+- **What the measure reads** [§12, ruling 20]: the size the property has when it is `auto`, whatever animation is on
+  the element. The measure writes `auto` inline as an important declaration, reads the computed size and restores the
+  inline value and its priority; an important declaration is above every animation in the cascade, so a hold, a kept
+  frame or a transition on that size, or on its logical or physical twin, does not change what is read. The values the
+  play starts from are still the ones shown: only its `auto` end is read above the animations.
 - **Who carries them** [§12, ruling 2]. No method is added to the registry. For a `null`, `play` with `'keep'` does it
   today: it releases the kept frames that the `null`s of its last keyframe clear, at its end and when it is covered
   [Doc: `endEventOn`, `coverEvent`, `clearedChannelsOf`]. For an `auto` size, the frames keep `auto` as written down
   to the player: `playPlan`, through which the registry plays, measures it with `measuredKeyframes`; and
   `clearedChannelsOf` of `keyframes.ts`, the one function the registry asks what a frame clears, counts an `auto` size
   with the `null`s. The four size names are one export of `keyframes.ts`, read by both. No file of `claims/` changes
-  [Hyp: a channel kept and then released in the same call leaves nothing; case S4 proves it].
+  [Hyp: a channel kept and then released in the same call leaves nothing; case S4 proves it]. The registry creates the
+  play before it cancels what the play replaces, so the measure is made under the animation it replaces: that is why
+  the measure reads above the animations, and the order of the registry does not change (§12, ruling 20).
 - **Two things remove a frame `animateStyle` kept**: a new `keep` on the channel, and a `null` (or an `auto` size). The
   model's third, the detach of the binding, does not exist here: `animateStyle` has no attachment, so a component
   clears what it kept when it is destroyed (§6.1, R-d).
@@ -1108,7 +1115,7 @@ proved by the oracle of §3.9, never by a twin.
 | S1    | The tests of `animate.browser.spec.ts`                                                                                                                                                                                                                                                                                   | Pass, with the reads of `element.style` carried to the computed style by the rule of §6.3.                                                                                                                                                                                                                                                                                                                                             | that file                                                                                                                              | 3           |
 | S2    | `animateStyle(el, { scale: 1.04 })` on an element with `transition: scale 200ms`                                                                                                                                                                                                                                         | At its end and for twenty frames: the value is 1.04, no `transitionrun`, one finished persisted animation, an unchanged `style` attribute.                                                                                                                                                                                                                                                                                             | same                                                                                                                                   | 3           |
 | S3    | `atEnd: 'release'` ending on rest; then ending away from it                                                                                                                                                                                                                                                              | Nothing is left; then the value jumps to rest and development reports the element once.                                                                                                                                                                                                                                                                                                                                                | same                                                                                                                                   | 3           |
-| S4    | `atOnce`; `{ p: null }`; `{ height: 'auto' }` after a kept `0px`                                                                                                                                                                                                                                                         | The end frame is read in the same task and the handle is settled; a `null` and an `auto` remove the kept frame and what is under shows.                                                                                                                                                                                                                                                                                                | same                                                                                                                                   | 3           |
+| S4    | `atOnce`; `{ p: null }`; `{ height: 'auto' }` after a kept `0px`                                                                                                                                                                                                                                                         | The end frame is read in the same task and the handle is settled; a `null` and an `auto` remove the kept frame and what is under shows; the play to `auto` moves from 0 px to the measured height (ruling 20).                                                                                                                                                                                                                         | same                                                                                                                                   | 3           |
 | S5    | A name, a `MotionRef`, an inline spec; a name defined 50 ms later; a `disappear` motion                                                                                                                                                                                                                                  | The first three play alike; the fourth plays when defined; the fifth plays nothing, with one report.                                                                                                                                                                                                                                                                                                                                   | same                                                                                                                                   | 3           |
 | S6    | `events: true`, then the default                                                                                                                                                                                                                                                                                         | `motion-start` and `motion-end` with the trigger `manual`, under the reduced policy too; then none.                                                                                                                                                                                                                                                                                                                                    | same                                                                                                                                   | 3           |
 | S7    | `animateStyle(el, { x: 100 })`, then a manual `shake` with `release`; and a hover on `scale` during an `animateStyle` on `scale`                                                                                                                                                                                         | The shake ends at 100 px (the model, §3.5); the hover is covered while the event runs and holds above the kept frame afterwards.                                                                                                                                                                                                                                                                                                       | same                                                                                                                                   | 3           |
@@ -1798,3 +1805,63 @@ unknown_field`), in every build.
       no `CSS.registerProperty`, a scale that names no number), where the higher claim covers the other as at step 3/8
       and `'cancelled'` is the right outcome of the claim it covers; the three cases of Task 20/54 on a state tween,
       which pass as written.
+
+One more was asked by the implementer of Task 22/54 (`c61c3596`), who found that the measure of an `auto` size is made
+under the animation its play replaces.
+
+20. **An `auto` size is measured above the element's animations, by the measure itself; no file of `claims/` changes**
+    [Design] [Doc] [Test] (§5.2). Ruling 2 holds. Refused: to cancel what the play replaces before the play is created,
+    to suspend the element's animations for the measure, and to measure a copy of the element.
+    - **What was measured** [Test: Chromium 156, Firefox 157 and WebKit 27.2, with a probe that is not committed]. An
+      element whose content is 60 px high. With no animation, the measure of `measureAuto` (`auto` written inline,
+      the computed height read, the inline value restored) reads 60 px. Under a finished hold of `height: 20px` it
+      reads 20 px; under a running transition of height, the value that transition shows; under a hold of
+      `block-size: 20px`, 20 px too. So `{ height: 'auto' }` after a kept `0px` (case S4) plays from 0 px to 0 px and
+      then cuts to the content's height when its end removes the kept frame.
+    - **One cause** [Doc: `player.ts`, `measureAuto`; `claims/lifecycle.ts`, `replaceVisible`; CSS Cascade 4, §6.1].
+      The measure says it reads "the used size of a property set to `auto`", and it sets the property with a normal
+      inline declaration, which every animation of the element is above in the cascade. `replaceVisible` creates the
+      new animation before it cancels the one it replaces, so that the play starts from the values shown and a state
+      tween is given the transition it replaces: the measure, made inside `playPlan`, always runs under the
+      animation that is leaving. The order of the registry is right for what it was written for; the measure is what
+      does not do what it says.
+    - **The rule** (§5.2). The measure writes `auto` as an **important** inline declaration, reads the computed size,
+      and restores the inline value and its priority, as it does today. An important author declaration is above the
+      animations in the cascade, so the size read is the one `auto` gives, whatever is on the element. The same probe
+      reads 60 px in the three engines under the finished hold, under the running transition, under the hold of the
+      logical twin and over an inline `height: 45px`; after the measure the hold shows 20 px again, the inline value
+      and its priority are as they were, and an element with `transition: height 1s` starts no transition. Played
+      whole, S4 goes from 0 px to 60 px with no frame at another value, and shows 60 px after the kept frame is
+      removed. It is one argument of one call in `measureAuto`.
+    - **Why there, and not in the registry.** It is the cause. It also covers what the registry's order cannot: every
+      `playPlan` measures, and four callers of `replaceVisible` create a play with the replaced animation still in
+      place (`play.ts`, `hold.ts`, `start.ts`, `external.ts`), so a state whose frame is `{ height: 'auto' }` that
+      arrives over a kept frame has the same defect as S4; a hold on the logical twin is another property of the
+      registry, which a cancel of "the previous visible of the property" never reaches; and an animation the registry
+      does not own (a legacy claim, a script of the page) is not its to cancel.
+    - **Refused: (a) cancel the previous visible before `create()` when the new frames hold an `auto` size.** It is
+      safe in itself: the return already does it, the values are read before the cancel and given as `carried`, and
+      nothing is painted between two statements of one task (the probe reads the underlying 60 px in that task, which
+      only a script can see, and 0 px again once the new animation exists). But it gives `replaceVisible` a fourth
+      order and a fifth parameter, makes the registry ask its frames whether they hold an `auto`, which §5.2 gave to
+      `keyframes.ts` and the player, has to be asked at each of the four callers, and leaves the logical twin and the
+      animations of others unsolved. It would also be group D writing in `claims/` after group C has left it.
+    - **Refused: (b) suspend the element's animations during the measure** (pause or cancel them, or take their effect
+      off the element). The player would change animations it does not own, among them the registry's holds, whose
+      cancel the registry listens to, and a running transition taken off the compositor and put back.
+    - **Refused: a measuring copy.** A clone is not the element: it has no place among its siblings for a selector, a
+      container query or a percentage to resolve the same, it costs a subtree, and it would be connected to the page
+      for the time of the measure.
+    - **What the measure still reads under** [Hyp, read and not run]. A CSS transition is above an important
+      declaration: a size that a CSS transition is moving is measured where that transition shows it. The registry
+      makes no CSS transition, and a component that animates a size with `animateStyle` does not also give it one
+      (§6). A size the stylesheet sets with `!important` is measured as `auto`, though the element never shows it;
+      that declaration is above the animations too, so no play on that size shows at all, and nothing is ruled for it.
+      Without `Element.prototype.animate` nothing is measured, as before.
+    - **Not changed**: `replaceVisible` and every file of `claims/`; the start of the play, which is the value shown
+      when it starts (0 px in S4); the frames the registry holds, which keep `auto` as written; `clearedChannelsOf`;
+      what the measure writes on the element, the same inline write and the same restore as before.
+    - **Tests**, in the three engines: `player.browser.spec.ts`, an `auto` height measured under a hold of the same
+      size, under a hold of its logical twin and under a running animation, with the inline value and its priority
+      restored; S4 of `animate.browser.spec.ts`, `{ height: 'auto' }` after a kept `0px` read at a quarter of the play
+      and at its end (Task 23/54).
