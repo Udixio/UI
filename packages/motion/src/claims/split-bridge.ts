@@ -1,6 +1,6 @@
 // The bridge of a split property (spec §4.2) and the holds that keep its axes at rest. The bridge is a hold that reads the two axes
 // back through `var()`, made again whenever an axis changed, since a browser may compute it once. The holds at rest keep each axis at
-// its underlying value, what it shows with nothing of the registry on it. One frame callback per window serves every split property
+// its underlying value, what it shows with nothing of the registry on it. One ticker per window serves every split property
 // while an axis moves, and stops when none does.
 import { readAxisBase, type AxisBase } from '../axis-base.js';
 import {
@@ -26,10 +26,10 @@ interface Holds {
 const SPLIT_PROPERTIES: readonly SplitProperty[] = ['translate', 'scale'];
 /** The holds of the split properties of each registry. */
 const HOLDS = new WeakMap<RegistryState, Map<SplitProperty, Holds>>();
-/** The registries with a split property: the frame callback serves them. */
+/** The registries with a split property: the ticker of their window serves them. */
 const SPLITS = new Set<RegistryState>();
-/** The frame each window has requested, if any: a window that goes away takes its request with it. */
-const REQUESTS = new WeakMap<Window, number>();
+/** The ticker each window has requested, if any: a window that goes away takes its request with it. */
+const REQUESTS = new WeakMap<Window, Animation>();
 /** The current time of each animation of an axis at the last frame: a change of it is a motion. */
 const TIMES = new WeakMap<Animation, number | null>();
 
@@ -118,18 +118,33 @@ function readStyle(element: MotionElement): void {
 }
 
 /**
- * Asks the window for a frame, unless one is pending: its callback serves every split property of the window.
+ * Asks the window for a frame, unless one is pending: its ticker serves every split property of the window. The ticker is a
+ * target-less animation of one millisecond, started at the current time, so that it finishes at the next frame, in the step that
+ * updates the animations and sends their events: before the frame callbacks of the page, which then read the bridges as they are
+ * refreshed. A frame callback would run after the callbacks the page registered first, which read the bridge of the frame before in
+ * Firefox and WebKit, where the held bridge is frozen (F 3/5 (e)).
  * @param view - The window of the element.
  */
 function requestFrame(view: Window | null): void {
   if (view === null || REQUESTS.has(view)) return;
-  REQUESTS.set(
-    view,
-    view.requestAnimationFrame(() => {
-      REQUESTS.delete(view);
-      frame(view);
-    }),
+  // The constructors of the window of the element: its ticker runs on the timeline of that window.
+  const realm = view as Window & typeof globalThis;
+  const { timeline } = realm.document;
+  const ticker = new realm.Animation(
+    new realm.KeyframeEffect(null, [], { duration: 1 }),
+    timeline,
   );
+  // Without a start time, Firefox finishes the ticker only every other frame.
+  ticker.startTime = timeline.currentTime;
+  // A ticker that finishes, or that the page cancels, is over: the frame runs, and asks for the next ticker if one is due.
+  const settle = (): void => {
+    if (REQUESTS.get(view) !== ticker) return;
+    REQUESTS.delete(view);
+    frame(view);
+  };
+  ticker.onfinish = settle;
+  ticker.oncancel = settle;
+  REQUESTS.set(view, ticker);
 }
 
 /** The names of the custom properties that carry the axes of a split property. */
@@ -166,9 +181,9 @@ function movingOf(element: MotionElement): Set<SplitProperty> {
 
 /**
  * One frame of a window: the bridge of each split property whose axes move, or moved in the frame before, is made again, and the frame
- * is requested again while one of them still does. The bridges are decided for every property of every registry first, then the styles
+ * asks for the next ticker while one of them still does. The bridges are decided for every property of every registry first, then the styles
  * are read once per element, then the bridges are made: a browser that computes a bridge once takes the axes as they were at that read.
- * A registry whose element is no longer connected leaves the frame: no bridge is made and no frame is asked for, until `refreshBridges`
+ * A registry whose element is no longer connected leaves the frame: no bridge is made and no ticker is asked for, until `refreshBridges`
  * serves it again.
  * @param view - The window.
  */
@@ -211,7 +226,7 @@ export function openBridge(
 
 /**
  * Makes the bridges of a registry again, in the task of an operation that changed an axis: one computed read, then each bridge is made
- * again, and the frame callback follows the axes while they move.
+ * again, and the ticker of the window follows the axes while they move.
  * @param state - The registry of the element.
  */
 export function refreshBridges(state: RegistryState): void {

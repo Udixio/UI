@@ -20,7 +20,7 @@ import { planTiming } from './timing-plan.js';
 import { expectNoJump, jumpStats, type Sample } from './test-utils/no-jump.js';
 
 // Two claims on the two axes of one property run side by side (spec §4.1, §4.2): a split. The cases are those of spec §7.2
-// (A1 to A4), and what a split must keep: a sought axis read in its task, no frame callback left behind.
+// (A1 to A4), and what a split must keep: a sought axis read in its task, no ticker left behind.
 
 defineMotion('sp-slide', { keyframes: [{ x: 40 }, { x: 0 }] });
 defineMotion('sp-up', { keyframes: { y: -4 } });
@@ -48,6 +48,7 @@ const CSS = `
 
 let root: HTMLElement;
 let parking: HTMLElement;
+let tickers: TickerRecord;
 let style: HTMLStyleElement;
 const made: Attachment[] = [];
 
@@ -62,6 +63,7 @@ afterAll(() => {
 });
 
 beforeEach(async () => {
+  tickers = recordTickers();
   root = document.createElement('div');
   document.body.append(root);
   // The pointer rests on a corner that no element of a test covers, so that no test starts over a stale hover.
@@ -73,6 +75,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  tickers.stop();
   await userEvent.hover(parking);
   parking.remove();
   for (const attachment of made.splice(0)) attachment.detach();
@@ -152,6 +155,48 @@ function entryProgress(el: Element): number {
     );
   return entry?.effect?.getComputedTiming().progress ?? 1;
 }
+
+/** The tickers a window makes: target-less animations, which no engine lists in `document.getAnimations()` (spec §4.2). */
+interface TickerRecord {
+  /** Every ticker made since the record started. */
+  readonly made: Animation[];
+  /** The tickers that run now. */
+  running(): Animation[];
+  /** Gives the window its Animation back. */
+  stop(): void;
+}
+
+/**
+ * Records the tickers that the registry makes in the window: the window's Animation is replaced, while the record runs, by a subclass
+ * that keeps each target-less animation it makes. A ticker of one millisecond ends at the next frame, so a record of what runs is taken
+ * in the frame callbacks of the test, which run after the frame's step that makes the tickers.
+ */
+function recordTickers(): TickerRecord {
+  const Native = window.Animation;
+  const made: Animation[] = [];
+  window.Animation = class extends Native {
+    constructor(
+      effect?: AnimationEffect | null,
+      timeline?: AnimationTimeline | null,
+    ) {
+      super(effect, timeline);
+      if (effect instanceof KeyframeEffect && effect.target === null)
+        made.push(this);
+    }
+  };
+  return {
+    made,
+    running: () =>
+      made.filter((animation) => animation.playState === 'running'),
+    stop: () => {
+      window.Animation = Native;
+    },
+  };
+}
+
+/** Whether two lists hold the same objects, in the same order. */
+const sameObjects = (a: readonly object[], b: readonly object[]): boolean =>
+  a.length === b.length && a.every((item, index) => item === b[index]);
 
 /** A reading of an element at one animation frame, with the frame's timestamp. */
 interface Reading<T> {
@@ -386,34 +431,39 @@ describe('the split keeps what it must (spec §4.2, §7.2)', () => {
     held.release();
   });
 
-  it('no frame callback is left once the split axes are at rest, and none after the merge', async () => {
+  it('the bridge is refreshed by a ticker while an axis moves, and none is left at rest or after the merge', async () => {
     const warm = element();
     attached(attach(warm, { hover: 'sp-up' }));
     expect(await bound(warm, 'hover')).toBe(true);
     const el = element();
     attached(attach(el, { presence: 'sp-slide', hover: 'sp-up' }));
-    const calls = { count: 0 };
-    const original = window.requestAnimationFrame;
-    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
-      calls.count += 1;
-      return realFrame(callback);
-    };
-    try {
-      await userEvent.hover(el, { force: true });
-      // The split's bridge asks for frames while the axes move: a frame is requested through the window.
-      expect(await until(() => calls.count > 0, 60)).toBe(true);
-      expect(await until(() => entryProgress(el) >= 1, 600)).toBe(true);
-      await userEvent.unhover(el);
-      expect(await until(() => el.getAnimations().length === 0, 600)).toBe(
-        true,
-      );
-      // The test's own frames are not counted: only the registry asks for frames through the window.
-      calls.count = 0;
-      await frames(10);
-      expect(calls.count).toBe(0);
-    } finally {
-      window.requestAnimationFrame = original;
-    }
+    await userEvent.hover(el, { force: true });
+    // While the axis moves, the window makes a ticker for the bridge in each frame (spec §4.2).
+    expect(await until(() => tickers.running().length > 0, 60)).toBe(true);
+    expect(await until(() => entryProgress(el) >= 1, 600)).toBe(true);
+    // At rest, the bridge is no longer made again: the animations of the element stay the same objects, and no ticker runs.
+    expect(await until(() => tickers.running().length === 0, 60)).toBe(true);
+    const atRest = el.getAnimations();
+    await frames(10);
+    expect(sameObjects(el.getAnimations(), atRest)).toBe(true);
+    expect(tickers.running()).toHaveLength(0);
+    await userEvent.unhover(el);
+    expect(await until(() => el.getAnimations().length === 0, 600)).toBe(true);
+    // After the merge, nothing changes over ten frames, and no ticker runs.
+    await frames(10);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(tickers.running()).toHaveLength(0);
+  });
+
+  it('a ticker that the page cancels is made again in the next frame, while an axis moves', async () => {
+    const el = element();
+    attached(attach(el, { presence: 'sp-slide', hover: 'sp-up' }));
+    await userEvent.hover(el, { force: true });
+    expect(await until(() => tickers.running().length > 0, 60)).toBe(true);
+    expect(entryProgress(el)).toBeLessThan(1);
+    for (const ticker of tickers.running()) ticker.cancel();
+    // The window does not stop: the cancelled ticker is replaced, and its replacement runs in the frame after it.
+    expect(await until(() => tickers.running().length > 0, 3)).toBe(true);
   });
 });
 
@@ -434,20 +484,11 @@ const writesAnAxis = (el: Element): boolean =>
       );
   });
 
-/** Counts the frames the registry asks the window for while `act` runs: the test's own frames are not requested through it. */
-async function frameRequestsDuring(act: () => Promise<void>): Promise<number> {
-  let requests = 0;
-  const original = window.requestAnimationFrame;
-  window.requestAnimationFrame = (callback: FrameRequestCallback) => {
-    requests += 1;
-    return realFrame(callback);
-  };
-  try {
-    await act();
-  } finally {
-    window.requestAnimationFrame = original;
-  }
-  return requests;
+/** Counts the tickers the window makes while `act` runs: one in each frame in which an axis of a split property moves. */
+async function tickersMadeDuring(act: () => Promise<void>): Promise<number> {
+  const before = tickers.made.length;
+  await act();
+  return tickers.made.length - before;
 }
 
 /** The px translate of the element at each animation frame, until `settled` resolves, and at most `cap` frames. */
@@ -482,8 +523,8 @@ describe('kept frames and drivers beside a split (spec §4.1 (a))', () => {
     expect(x).toBeCloseTo(100, 3);
     expect(y).toBeCloseTo(20, 3);
     expect(writesAnAxis(el)).toBe(false);
-    // Once the plays have ended, no frame is requested in two frames: a split would keep one for its bridge.
-    expect(await frameRequestsDuring(() => frames(2))).toBe(0);
+    // Once the plays have ended, no ticker is made in two frames: a split would keep one for its bridge.
+    expect(await tickersMadeDuring(() => frames(2))).toBe(0);
   });
 
   it('a kept frame beside a hover on the other axis splits, and merges when the hover has left', async () => {
@@ -656,8 +697,8 @@ describe('a registry call made from a notification (spec §4.2)', () => {
   });
 });
 
-describe('the bridge asks for frames while its element is connected (spec §4.2)', () => {
-  it('a split element removed while an axis runs asks for no frame after two frames', async () => {
+describe('the bridge keeps its ticker while its element is connected (spec §4.2)', () => {
+  it('a split element removed while an axis runs makes no ticker after two frames', async () => {
     const el = element();
     const claims = claimsOf(el);
     const hover = claims.hold(
@@ -674,11 +715,11 @@ describe('the bridge asks for frames while its element is connected (spec §4.2)
       'release',
     );
     expect(writesAnAxis(el)).toBe(true);
-    expect(await frameRequestsDuring(() => frames(2))).toBeGreaterThan(0);
+    expect(await tickersMadeDuring(() => frames(2))).toBeGreaterThan(0);
     el.remove();
-    // A frame requested before the removal runs once more; no frame is asked for after it.
+    // A ticker made before the removal finishes once more; no ticker is made after it.
     await frames(2);
-    expect(await frameRequestsDuring(() => frames(2))).toBe(0);
+    expect(await tickersMadeDuring(() => frames(2))).toBe(0);
     endless.handle.cancel();
     hover.release();
   });
