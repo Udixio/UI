@@ -1192,7 +1192,86 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       nothing, with its test in `src/claims.browser.spec.ts`, as a commit of its own
       (`fix(motion): an auto size leaves no kept frame`).
 
-### Task 21/54: a layout flight and a split (spec §7.2, A9) — group C, after 20/54
+#### Fix round of Task 20/54: a split that a starting claim causes is entered before the claim shows (spec §4.1, §4.2, §4.4; ruling 19) — after 20/54, before 21/54
+
+Implementer: Haiku, effort `max`. Review: Sonnet. Asked by the orchestrator: the scenario of Task 20/54, Step 1, "an event
+on `x` started at 40 % of [a hover on `y`]", fails, and Task 20/54 landed it with a state on `x`, which ranks below the
+hover. The decision is the designer's (spec §12, ruling 19), who measured the defect in Chromium on `81b62487`: in the
+task of the play, `y` reads 0 where it read -21.1 px, `x` reads 0 where the event's first keyframe says 20, and the
+hover's `finished` resolves `'cancelled'` while the hover plays on. One cause: the claim is shown on the whole property
+before the split is decided. **One describe is edited, exactly as below**; if another test fails, it goes back to the
+designer: no expectation is loosened here.
+
+**Files:**
+
+- Modify: `packages/motion/src/claims/split.ts`, `src/claims/hold.ts`, `src/claims/play.ts`, `src/timing-plan.ts` (the
+  one comment that names `splitForPlan`), `src/channel-split.browser.spec.ts`
+- Create: none.
+
+**Interfaces** (all in `claims/split.ts`; `splitNeeded`, `channel-split.ts` and `reconsider` do not change):
+
+- `splitForPlan` becomes `splitForClaim`, with the same parameters (`state`, `source`, `plan`, `frames`, `atOnce`) and
+  the same two callers, `holdOn` and `playOn`, at the same place: before `recordOf`. For each property that is not
+  split, it enters the split when the claim about to be recorded will need it, by (a) or by (b) below. In both cases
+  the guards of today stand: `animatedElsewhere`, `unsplittableOn`, `unsplittableFrames`.
+  - by (a): with the claim recorded, the tops of the two axes would be two claims (`splitNeeded` on the tops as they
+    will be: on each axis the claim itself when it writes the axis and outranks the top there, else the top there
+    today, through `channelTop`, so that kept frames stay one holder). The claim's `atOnce` is not read for (a);
+  - by (b): as today, `asksForSplit` and `animatesAxisOn`.
+- `holdOn` and `playOn` keep their `reconsiderSplits` after the claim is shown: it merges (a claim that covers both axes
+  of a split property), and it is the entry of every split no starting claim causes.
+- A split that fails in `splitForClaim` throws before the claim is recorded: `undoSplit` has put the property and the
+  claims back, and nothing else is to undo.
+
+- [ ] **Step 1: Write the failing tests**, in `src/channel-split.browser.spec.ts`.
+  - In `a state tween keeps its velocity across a split and a merge (spec §4.4)`, three cases added, the three that are
+    there unedited:
+    `the velocity of a hover on y is kept when an event on x starts at 40 % of it` (`loadStates`; `hoverOn(el, -40)` and
+    `hoverOn(twin, -40)`; when the twin's `y` is at -16 or beyond, the event `[{ x: 20 }, { x: 0 }]` is played on `el`
+    with `claimsOf(el).play(EVENT, frames, planFor(frames, 'event'), 'release')`. In the task of the play:
+    `bridgesOf(el)` is 1, `translatePx(el)[0]` is 20 to 3 decimals, and `translatePx(el)[1]` is the twin's to 0.5 px.
+    Then `traceY` until the twin's hover has finished, and `expectNoJump(samples, 'px', reference)`; the hover of `el`
+    resolves `'finished'`);
+    `and when a press on x changes at once` (the same, with a hold of `{ x: 8 }` at level `press` and
+    `{ atOnce: ['x'] }` in place of the event: `x` is 8 in the task, `y` follows the twin, the hover resolves
+    `'finished'`);
+    `an event on x beside a hover held on y starts from its first keyframe` (a hover of `{ y: 10 }` awaited
+    `'finished'`, then the same event: `x` is 20 in the task of the play and `y` is 10 at every frame until the event
+    has finished; then the release of the hover resolves `'finished'` and `el.getAnimations()` is empty).
+  - `a split that fails leaves the property as it was (spec §4.2)`: the loop of five cases is edited, as ruling 19
+    names it. The mount and `failingFrom` stay. The loop runs over each call of `animate` that the split makes before
+    the press is recorded (four by reading `enterSplit` on this mount: the two holds at rest, the hover's hold on `y`,
+    the bridge; say the number found, and cover each). In the task of the call, unchanged: the `TypeError`,
+    `writesAnAxis(el)` false, one animation, the two values of `translate`. Changed: the channels on top are `['y']`,
+    the hover's, since the press is not recorded. After it, in place of "the press reaches its frame": two frames
+    later `translate` is still what it was; a press started again splits the property (`writesAnAxis(el)` true) and
+    resolves `'finished'` with `x` at 8 and `y` at 10; both are released, each release resolves `'finished'`, and
+    `el.getAnimations()` is empty. The title becomes
+    `an animate that throws from its call ${from} of a split undoes it: the property is whole, the claim that asked is not recorded, and the others go on`.
+    The case `a merge that fails discards the driver animations it renewed` is not edited.
+- [ ] **Step 2: Run** `MOTION_BROWSERS=chromium npx vitest run --project browser src/channel-split.browser.spec.ts`: the
+      three added cases and the edited loop FAIL (say which do not, and why).
+- [ ] **Step 3: Implement** `splitForClaim`, and rename the two calls and the comment. No note is passed from
+      `replaceVisible` to `arrive`, and `arrive` does not change: option B is refused (ruling 19).
+- [ ] **Step 4: Run** `src/channel-split.browser.spec.ts`, then `src/claims.browser.spec.ts`, then
+      `src/triggers/states-interruption.browser.spec.ts`, in Chromium, one at a time: PASS, with no other test edited;
+      `src/claims.spec.ts`; `tsc`; R3.
+- [ ] **Step 5: Commit** `fix(motion): a split that a starting claim causes is entered before the claim shows`.
+
+**Beside it, on a branch of its own** (it touches no file of `claims/`; Implementer: Haiku, effort `high`): ruling 19
+amends ruling 14, (2): a step of a sequence does not repeat, and a field a step does not play is refused.
+
+- Modify: `packages/motion/src/sequence.ts`, `src/sequence.spec.ts`.
+- [ ] **Step 1: Write the failing test**
+      `a step refuses a field it does not play: iterations, alternate, delay and timingBy` (each, on a step otherwise
+      valid, makes `defineSequence` throw with `/steps/<name>/<key>: unknown_field`; the six fields of `SequenceStep`
+      are accepted). **Step 2: Run** `npx vitest run src/sequence.spec.ts`: FAIL. If it passes, the refusal is there
+      already: commit the test alone, and say so.
+- [ ] **Step 3: Implement** in `issuesOf`: a key of a step that is not in `STEP_FIELDS` is an `unknown_field`, before
+      the step is validated as an appear motion; the separate test on `verb` goes into it. **Step 4: Run** the file and
+      `tsc`: PASS. **Step 5: Commit** `fix(motion): a sequence step refuses the fields it does not play`.
+
+### Task 21/54: a layout flight and a split (spec §7.2, A9) — group C, after the fix round of 20/54
 
 Implementer: Haiku, effort `high`. Review: Sonnet.
 
@@ -1200,6 +1279,9 @@ Implementer: Haiku, effort `high`. Review: Sonnet.
 
 - Modify: `packages/motion/src/layout-held-state.browser.spec.ts` (two cases added; L1 to L4 unedited), and whichever of
   `src/claims/external.ts`, `src/claims/split.ts` or `src/layout/flush.ts` the failing case points at
+
+A hold that starts in flight changes its axes at once, and it still enters the split it causes before it shows (ruling 19:
+`atOnce` is not read for case (a) of spec §4.1), so the second case below runs on that order.
 
 - [ ] **Step 1: Write the failing tests** A9: `a flight that starts on a split element neither jumps nor loses the state`;
       `a split that starts during a flight neither jumps nor loses the state` (`expectNoJump`).
@@ -2106,10 +2188,29 @@ round of Task 44/54, part 1/4).
     test passes unedited now and is edited to read values by Task 19/54, with A7. **Confirmed**: under an axis, its
     underlying value (the base of the lowest claim), not the value shown at the split (spec §4.2, amended); the merge
     waits for a return that no claim owns, which is case (c) until it ends; no split under a legacy claim, which is
-    spec §4.1. **Accepted for now**: the merge waits for a repeating pair until Task 19/54 twins each animation of it,
-    since an endless play must not keep a split; a state tween loses its velocity at the split until Task 20/54
-    carries it. The designer ran the changes: both browser files pass in Chromium (the fix round of Task 18/54; Tasks
-    19/54 and 20/54 carry what is theirs).
+    spec §4.1. **Accepted then, and landed since** (ruling 17 below): the merge waited for a repeating pair until Task
+    19/54, which twins each animation of it, since an endless play must not keep a split; a state tween lost its
+    velocity at the split until Task 20/54, which carries it. The designer ran the changes: both browser files pass
+    in Chromium (the fix round of Task 18/54; Tasks 19/54 and 20/54 carry what is theirs).
+
+One more was asked by the orchestrator after Task 20/54 (spec §12, ruling 19; ruling 18 of the spec, on the ticker of
+the bridge, is written on another branch and takes number 16 of this list).
+
+17. **Whether a claim is shown before the split it causes, and three sentences that Task 19/54 left behind** [Design]
+    [Doc] [Test]. **The split is entered first** (option A, for every split a starting claim causes): before a hold or
+    a play records its claim, the registry reads the tops the two axes will have with it, enters the split they ask
+    for with the claims that are there, then records the claim and shows it on its axis. Measured in Chromium on
+    `81b62487`, an event on `x` started over a hover that moves on `y` sent `y` back to rest in that task (0 for -21.1
+    px), started the event from the values shown (0 for 20) and resolved the hover `'cancelled'` while it played on:
+    three traces of one cause, the claim shown on the whole property for part of a task. **Refused: handing the
+    arrival the velocity of the tween that the showing replaced** (option B): it repairs one trace of the three, with
+    a second way to carry a tween beside `carryOver`. **The five cases of "a split that fails" are edited**: the split
+    now fails before the claim is recorded, so the call throws and leaves no claim that nobody can release.
+    **Confirmed**: a claim that is covered on both axes, or whose channels all change at once, does not split by its
+    two timings (spec §4.1 (b)). **Updated**: the merge no longer waits for a repeating pair; it waits only for a claim
+    whose axes cannot be twinned index by index (the same count, keyframe offsets, duration, delay, iterations,
+    direction and easing). **Ruling 14, (2), amended**: a step of a sequence does not repeat, and a field a step does
+    not play is refused (the fix round of Task 20/54, and the branch beside it; Task 21/54 starts after the fix round).
 
 For the maintainer: none new (rulings 8 to 10 apply his answer to question 3 and are told to him with the parts of Task 44/54). His answers of 2026-12-01 are in spec §10; the audit's rows and the first weights reach him at
 gate 1/2, the fixture and the eighteen components at gate 2/2.

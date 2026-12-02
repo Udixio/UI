@@ -588,11 +588,32 @@ when, in one task:
 - (b) one play has its two channels in two timing groups (`timingBy`, §3.1); or
 - (c) a claim must hold, keep or hand back one channel while another claim is the top of the other.
 
+Case (b) is asked by a claim that animates an axis: it will be the top of one of the axes it writes, and it plays a
+transition there. A claim that is covered on both axes makes no animation, and one whose channels all change at once
+makes a hold: neither has two timings to play, so neither splits a property by (b), whatever its plan says (§12,
+ruling 19). Such a claim still counts for (a) and (c), as any claim does.
+
+**A claim that starts is counted before it shows** (§12, ruling 19). Before a hold or a play records its claim, the
+registry reads the tops the two axes will have with it. When they ask for a split, by (a) or by (b), the split is
+entered first, with the claims that are already there, and the claim is then recorded by axis and shown on its own
+axis. The claim is never shown on the whole property for part of a task, so what the other axis shows is carried by
+the split as it stands (a twin, or a state tween with its velocity, §4.4), its claim is not covered and its handle
+does not settle, and the new claim starts on its axis as on any property of one channel: from its first keyframe when
+that axis is idle. Whether a property splits does not change, only the instant: the question is the same, asked on the
+tops as they will be. A split that no starting claim causes (a release, an end, a cancel, a settle) is decided after
+the work of its call, as a merge is.
+
 It merges, in one task, when one claim at most is left on the property, it has one timing group there, and nothing is
-still being handed back on an axis: a transition that runs is replaced by its whole twin with the same `startTime`, as
-it was split (S 4/10, read the other way). A return that no claim owns any more, and a return to a kept frame, are
-case (c) until they end, so the merge waits for them (§12, ruling 17). A handle whose end causes a split or a merge settles after it: when
-`finished` resolves, the property is in the form it keeps.
+still being handed back on an axis: each animation of a transition that runs is replaced by its whole twin, with the
+timing and the `startTime` of its original, as it was split (S 4/10, read the other way). A play that repeats and runs
+as a pair (§12, ruling 14) merges while it runs, as two whole animations: the merge does not wait for it (§12, rulings
+17 and 19). The transitions of the claim that is left merge when its axes can be twinned index by index: each axis
+that plays a transition plays the same number of animations, and the animations of one index have the same keyframe
+offsets, duration, delay, iterations, direction and easing [Doc: `claims/split-merge.ts`, `mergeable`]. Axes that
+differ in any of these would move at the merge, so the property stays split until those transitions end. A return that
+no claim owns any more, and a return to a kept frame, are case (c) until they end, so the merge waits for them (§12,
+ruling 17). A handle whose end causes a split or a merge settles after it: when `finished` resolves, the property is
+in the form it keeps.
 
 - **A legacy claim holds both channels and is never split** (the step 3/8 spec, §5.1); a claim on the other axis of a
   property a legacy binding animates is covered, as today.
@@ -653,7 +674,9 @@ The four registered custom properties of the step 3/8 spec's §4.2, unchanged: `
   the bridge, which shows their rest: no twin is on such an axis); cancel the original last. The bridge comes before the
   arrivals, and the original after them, so that a failure of an animation before the cancel can still be undone: the holds
   at rest, the twins, the bridge and the arrivals are cancelled, the claims get their keys and fields back, and the property
-  shows what it showed (`claims/split-undo.ts`). [Test: S 4/10 passed in the three engines with an inline bridge; A2 repeats
+  shows what it showed (`claims/split-undo.ts`). When a claim that starts causes the split, the split is entered before
+  that claim is recorded (§4.1), so a failure leaves the claims as they were too: the claim that asked is not recorded,
+  and its call throws (§12, ruling 19). [Test: S 4/10 passed in the three engines with an inline bridge; A2 repeats
   it with the refreshed hold; the throwing-animate cases of `channel-split.browser.spec.ts`.]
 - **While split**, each axis is an ordinary one-channel property: every rule of the registry applies to its custom
   property, the live end keyframe and the driver included [Test: S 3/10 (b)]. `claims()` already lists a view per
@@ -721,8 +744,10 @@ property everywhere and has no branch that declines it.
 A state tween that runs when its property splits, or merges, is carried across with its position and its velocity:
 the tween is started again on the axis property (or on the whole one) from the value and the velocity it has in that
 task, as an interruption starts one. A twin cannot do it, since the tween's keyframes are sampled for one travel.
-Until Task 20/54 lands this, such a tween goes on from the value it shows with a transition of its own and its
-velocity is lost; nothing jumps (§12, ruling 17).
+The tween that is carried is the one the property shows when the split is entered [Doc: `claims/split.ts`,
+`carryOver`]. It is why a split that a starting claim causes is entered before that claim shows (§4.1; §12, ruling
+19): shown first on the whole property, a higher claim on the other axis replaces the tween, its state is settled as
+covered, and the split finds nothing to carry.
 
 ### 4.5 The facts to establish first (gate 1/2)
 
@@ -1478,8 +1503,10 @@ ends on the values read when it started, and by four smaller findings of the sam
       `composeHandles`; `player.ts`, `handleOf`]. `duration` is one iteration, so `delay + duration` is the end of
       the first pass: `composeHandles` cuts each `seek` there, and the callers that jump a play to its end under
       reduced motion (`triggers/presence.ts`, the reveal and the play of `bind.ts`, `sequence.ts`) land on the far
-      keyframe of a play that alternates, which then plays its way back. A sequence also starts its next step after
-      the first iteration of the one before, and the inspection calls a play idle from then on. `end` is optional
+      keyframe of a play that alternates, which then plays its way back. The inspection calls a play idle from then
+      on. A step of a sequence is not one of these plays: it does not repeat (ruling 19, which withdraws the sentence
+      this one replaces, "a sequence also starts its next step after the first iteration of the one before");
+      `sequence.ts` reads `endOf` and `seekToEnd` so that the package has one way to read an end. `end` is optional
       on the contract: a handle without one plays its duration once, which every handle of a provider does today.
       `endOf(handle)` is `handle.end ?? handle.delay + handle.duration`, and `seekToEnd(handle)` seeks there and
       does nothing for a play that never ends; a composition ends with the last of its children and clamps each
@@ -1654,17 +1681,101 @@ see, and its code left the text of §4 on four points.
       another claim is the top of the other" lasts until the return has ended, whether or not its claim is still in
       the registry. A whole twin of it could not be made in any case: the property would have one transition with
       two owners. §4.1 now says so, and says that a handle settles after the split or the merge its end causes.
-    - **The merge waits for a repeating play that runs as a pair: accepted until Task 19/54, refused as a rule.** A
-      play that repeats for ever would keep its property split, on the main thread, with one claim left: the cost of
-      a split with none of its reasons. The merge twins each animation of the transition, the pair as two whole
-      animations with the timing and the `startTime` of each; the two axes of one claim have one timing group, so
-      their pairs line up. Task 19/54 writes it, since it reworks the merge for timing groups; until then the wait
-      stands, as it is safe.
+    - **The merge waits for a repeating play that runs as a pair: refused as a rule, and no longer the case** (amended
+      by ruling 19). A play that repeats for ever would keep its property split, on the main thread, with one claim
+      left: the cost of a split with none of its reasons. The wait stood until Task 19/54, as it was safe. Task 19/54
+      landed the merge that twins each animation of the transition, the pair as two whole animations with the timing
+      and the `startTime` of each (§4.1): a pair merges while it runs. What still holds a merge is a claim whose two
+      axes cannot be twinned index by index, until those transitions end (§4.1).
     - **No split while a legacy claim holds the property: it is §4.1**, written one task early. Case A8 stays with
       Task 19/54, which also tests a legacy claim that arrives on a property already split.
-    - **A state tween is not twinned at the split: accepted until Task 20/54** (§4.4, amended). Nothing jumps; the
-      velocity is lost and the transition starts again from the value shown. Task 20/54, which gives the tween its
-      axis properties, carries it across the split and the merge with its velocity.
+    - **A state tween is not twinned at the split: it is carried with its velocity** (§4.4; amended by ruling 19). A
+      twin cannot do it, since the tween's keyframes are sampled for one travel. Until Task 20/54 the tween went on
+      from the value shown and its velocity was lost. Task 20/54 landed the carry, across the split and the merge, for
+      the tween the property shows when the split is entered; ruling 19 makes that the case whenever a starting claim
+      causes the split.
     - **Not ruled: an animation of the split cancelled from outside** [Hyp]. The bridge is made again by the next
       operation or frame; an underlying hold is not. No test asks for it, and the cancel of a claim's own hold or
       transition keeps its step 3/8 rule on an axis. It is looked at with Task 19/54 if a case shows it.
+
+One more was asked by the orchestrator after Task 20/54 (`e6a33ed9`, `4307fc8e`, `81b62487`): the plan's scenario "an
+event on `x` started at 40 % of a hover on `y`" fails, and three sentences of this spec and of the plan no longer say
+what Task 19/54 landed. (Ruling 18, on the ticker of the bridge, is written on another branch.)
+
+19. **A claim that starts is counted before it shows: the split it causes is entered first** [Design] [Doc] [Test]
+    (§4.1, §4.2, §4.4). Option A of the question, for every split a starting claim causes; option B is refused.
+    - **What was measured** [Test: Chromium, on `81b62487`, with a probe that is not committed]. A hover whose frame
+      is `{ y: -40 }`, played by the state tween, and an event `[{ x: 20 }, { x: 0 }]` (level 8, above the hover's 5)
+      started when `y` reads -21.1 px. In the task of the play: `y` reads 0, and it then starts again from rest (-3.7,
+      -11.8 and -21.1 px at the next three frames); `x` reads 0, where the same event on an idle element reads 20; and
+      the hover's `finished` resolves `'cancelled'`, after which the hover reaches its frame and holds it. When the
+      property is already split (a state on `x` first), none of the three happens: `y` goes on from -21.1 px and the
+      hover resolves `'finished'`. So the defect is wider than a velocity: a position, an outcome and the start of the
+      event.
+    - **One cause** [Doc: `claims/play.ts`, `claims/hold.ts`; `claims/lifecycle.ts`, `replaceVisible` and
+      `settleReplaced`; `claims/split.ts`, `arrive`]. A hold or a play records its claim and shows it on the whole
+      property, which is the covering of step 3/8, and the split is decided after. Shown whole, the event replaces the
+      hover's transition, so the hover is settled as a claim that was covered; it starts from the values shown, since
+      the property shows something, though its own axis is idle; and it leaves the split nothing to carry on `y`: the
+      hover arrives there as a claim that had been covered, from what the bridge shows, which is rest, with no
+      velocity. For part of a task the registry was in a state that the step exists to remove, and each symptom is a
+      trace of it.
+    - **The rule** (§4.1). Before a hold or a play records its claim, the registry reads the tops the two axes will
+      have with it. When they ask for a split, by (a) or by (b), it enters the split first, with the claims that are
+      there: the transition of the property is carried by `carryOver`, the one path that twins a transition and
+      carries a state tween with its velocity (§4.4). The claim is then recorded by axis and shown on its axis, where
+      every rule of a one-channel property applies (§4.2): it starts from its first keyframe when the axis is idle,
+      and it covers nothing on the other axis. The question is the one `reconsider` asks (two tops that differ, no
+      legacy claim, nothing that cannot split), asked on the tops as they will be: no property splits that did not
+      split before, and none stops splitting. For (a) the claim's `atOnce` is not read: a press that changes `x` at
+      once beside a hover that moves on `y` would replace the hover's tween just the same.
+    - **The mechanism is already there for (b)** [Doc: `claims/split.ts`, `splitForPlan`]. Task 19/54 enters the split
+      before the claim is recorded when one play has two timings, so that its animations are made per axis. The same
+      call now serves (a): `splitForPlan` becomes `splitForClaim`, with the same parameters. `reconsiderSplits` stays
+      after the work of each call: it merges, and it enters the splits that no starting claim causes (a release that
+      uncovers two claims, an end, a cancel, a settle). Those are not changed: a press over a state on `x` and a hover
+      on `y`, released, hands both axes back with no jump [Test: the same probe].
+    - **Refused: option B**, to keep "show, then split" and hand the arrival the velocity of the tween that the
+      showing replaced. It repairs one symptom of three, and not all of that one: the arrival would also need the
+      value, since `y` starts again from rest. It needs a note passed from `replaceVisible` to `arrive` inside one
+      task, which is a second way to carry a tween beside `carryOver`. And it leaves the hover resolved `'cancelled'`
+      while it plays on, and the event started from the values shown on an axis where nothing is shown, each of which
+      would then need a repair of its own. Its merit was that no test changes; the tests it keeps record the order of
+      two steps, not something an element shows.
+    - **The five cases of "a split that fails leaves the property as it was" are edited** (§4.2, amended). They expect
+      the press to be recorded and shown before its split fails, and its call to throw. That is a claim nobody can
+      release: `hold` throws, so its caller is given no `HeldClaim` [Doc: `claims/hold.ts`, `holdOn`;
+      `claims/state.ts`, `working`]. With this ruling the split fails before the claim is recorded: the property and
+      the claims are as they were before the call, the call throws, and nothing is left behind. It is what a split
+      asked by (b) already did. The cases keep their title and what they read of the property (no axis written, the
+      one animation it had, the values it showed); the top claim they read is the hover's, on `y`; and "the claims go
+      on" is read on the hover, which still holds, and on a press started again once `animate` works, which splits the
+      property and reaches its frame.
+    - **Not ruled: an `animate` that throws when the claim is shown, after the split it asked for** [Hyp]. The claim
+      is then recorded and shows nothing, as on a whole property today, and the end of the call keeps or merges the
+      split by the claims that are recorded. No test asks for more. It is looked at if a case shows it.
+    - **§4.1 (b), confirmed: a claim that animates no axis does not split by its two timings** [Doc:
+      `claims/split.ts`, `animatesAxisOn`] [Test: "a claim that animates no axis makes no split"]. A split by (b)
+      exists so that two transitions of one claim run on two timings. A claim that is covered on both axes makes no
+      animation, and one whose channels all change at once makes a hold: there is nothing to give two timings to, and
+      a split would cost a bridge and the main thread to show one value. §4.1 now says it.
+    - **§4.1 and ruling 17: the merge does not wait for a repeating pair** [Doc: `claims/split-merge.ts`, `mergeable`,
+      `mergeKeyOf`]. Both still said "until Task 19/54". Task 19/54 twins each animation of the pair, so the wait is
+      gone, and what holds a merge is written as the code reads it: the axes of the claim that is left must play the
+      same number of animations, and those of one index the same keyframe offsets, duration, delay, iterations,
+      direction and easing; otherwise the property stays split until those transitions end.
+    - **Ruling 14, (2), amended: a step of a sequence does not repeat** [Doc: `sequence.ts`, `SequenceStep`,
+      `STEP_FIELDS`]. Ruling 14 said that a sequence starts its next step after the first iteration of the one before.
+      A step has six fields (`keyframes`, `timing`, `reduced`, `stagger`, `origin`, `at`) and neither `iterations` nor
+      `alternate`, so the case cannot be written, and the sentence is withdrawn. Not added in step 4/8: a step is an
+      arrival in a choreography, the next step starts when the ones before have ended, and a step that repeats for
+      ever would have no end to start after; a motion that loops is attached to its element, beside the sequence.
+      `sequence.ts` keeps `endOf` and `seekToEnd`, so that an end is read in one way. One thing follows from ruling 8
+      [Hyp, read and not run]: a step is validated as an appear motion, which accepts `iterations`, `alternate`,
+      `delay` and `timingBy`, and its canonical copy then drops them, so a step written with one of them is accepted
+      and plays without it. A field a step does not play is refused, on its key (`/steps/<name>/<key>:
+unknown_field`), in every build.
+    - **Not changed**: `splitNeeded` and `channel-split.ts`; the merge; a property that cannot split (a legacy claim,
+      no `CSS.registerProperty`, a scale that names no number), where the higher claim covers the other as at step 3/8
+      and `'cancelled'` is the right outcome of the claim it covers; the three cases of Task 20/54 on a state tween,
+      which pass as written.
