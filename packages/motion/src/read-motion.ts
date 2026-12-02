@@ -11,7 +11,7 @@ import {
   type MotionSource,
   type MotionSpec,
 } from './define-motion.js';
-import { isRecord } from './definition-store.js';
+import { isRecord } from './record.js';
 import {
   isMotionFrames,
   keyframeList,
