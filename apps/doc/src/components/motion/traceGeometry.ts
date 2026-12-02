@@ -29,18 +29,10 @@ export interface TraceWindow {
 export const TRACE_NAMES = {
   scale: 'Scale',
   opacity: 'Opacity',
-  x: 'Position x',
-  y: 'Position y',
+  x: 'Translate x',
+  y: 'Translate y',
 } as const;
 export type TraceProperty = keyof typeof TRACE_NAMES;
-
-/** The x and the y of the `translate` an element shows, in px; a `translate` that is not set reads 0 and 0. */
-function translateOf(element: Element): [number, number] {
-  const value = getComputedStyle(element).translate;
-  if (value === 'none') return [0, 0];
-  const [x = '0', y = '0'] = value.split(' ');
-  return [Number.parseFloat(x), Number.parseFloat(y)];
-}
 
 /** How each property is read from an element at an animation frame; a `scale` that is not set reads 1. */
 export const TRACE_READERS: Record<
@@ -52,9 +44,15 @@ export const TRACE_READERS: Record<
     return value === 'none' ? 1 : Number.parseFloat(value);
   },
   opacity: (element) => Number.parseFloat(getComputedStyle(element).opacity),
-  x: (element) => translateOf(element)[0],
-  y: (element) => translateOf(element)[1],
+  x: (element) => translateAxis(element, 0),
+  y: (element) => translateAxis(element, 1),
 };
+
+/** One axis of the computed `translate` of an element, in px; 0 where it is not set. */
+function translateAxis(element: Element, index: number): number {
+  const parts = getComputedStyle(element).translate.split(' ');
+  return Number.parseFloat(parts[index] ?? '0') || 0;
+}
 
 /**
  * The y of a value in the box: `to` sits a quarter of the height from the top and `from` three quarters down, so the box

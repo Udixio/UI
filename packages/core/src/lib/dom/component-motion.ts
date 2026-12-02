@@ -19,9 +19,18 @@ export function resolveComponentMotion(motion?: ComponentMotion): {
 }
 
 /**
+ * The duration of a transition, scaled by the document's motion scale. `--udx-motion-scale` is 0 under the reduced-motion policy
+ * (`motion.css`), so a transition written inline is instant then, as the stylesheet's own transitions are.
+ */
+function scaledDuration(duration: string): string {
+  return `calc(${duration} * var(--udx-motion-scale, 1))`;
+}
+
+/**
  * The inline `transition` of a surface that moves on its motion: a curve gives its duration and easing, and a spring gives
  * its stylesheet variables (with the expressive fallback curve), for each listed property (`all` by default).
  * `defaultTiming` replaces the 300 ms curve when `motion` names none, for a surface that moves on a spring of its own.
+ * The duration is scaled by `--udx-motion-scale`: under the reduced-motion policy the surface changes at once.
  */
 export function getComponentTransition(
   motion?: ComponentMotion,
@@ -29,7 +38,9 @@ export function getComponentTransition(
   properties: readonly string[] = ['all'],
 ): string {
   const { duration, easing } = cssTiming(motion?.timing ?? defaultTiming ?? DEFAULT_TIMING);
-  return properties.map((property) => `${property} ${duration} ${easing}`).join(', ');
+  return properties
+    .map((property) => `${property} ${scaledDuration(duration)} ${easing}`)
+    .join(', ');
 }
 
 /**
@@ -69,5 +80,6 @@ export function getStaggeredComponentTransition(
   defaultTiming?: SpringRef | CurveTiming,
 ): string {
   const { duration, easing } = cssTiming(motion?.timing ?? defaultTiming ?? DEFAULT_TIMING);
-  return `all ${duration} ${easing}, gap calc(${duration} / ${divisor}) ${easing} calc(${duration} - ${duration} / ${divisor})`;
+  const scaled = scaledDuration(duration);
+  return `all ${scaled} ${easing}, gap calc(${scaled} / ${divisor}) ${easing} calc(${scaled} - ${scaled} / ${divisor})`;
 }

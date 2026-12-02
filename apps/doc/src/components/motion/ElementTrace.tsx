@@ -3,6 +3,7 @@ import {
   watchMotionPolicy,
   watchSystemReducedMotion,
 } from '@/components/motion/motionPolicy';
+import type { MotionStartEvent } from '@udixio/motion';
 import { ProgressTrace } from './ProgressTrace';
 import {
   TRACE_IDLE_MS,
@@ -12,11 +13,18 @@ import {
   windowOf,
   type TraceProperty,
   type TraceSample,
+  type TraceWindow,
 } from './traceGeometry';
 
 /** The sentence that replaces the curve under reduced motion: there is nothing to draw. */
 const REDUCED_SENTENCE =
   'Reduced motion is on: a state is applied and given back at once, so there is no curve to draw.';
+
+/**
+ * What starts a recording: a pointer enter, a focus or a press on the target (`interaction`), or a play of the target that
+ * `animateStyle` starts by hand (`replay`), with the `events` option, from a button or a script.
+ */
+export type TraceStart = 'interaction' | 'replay';
 
 export interface ElementTraceProps {
   /** A CSS selector, looked up inside the nearest `[data-trace-scope]` when the island mounts and when its children change. */
@@ -30,6 +38,12 @@ export interface ElementTraceProps {
   label: string;
   /** The caption before the first recording. */
   invitation: string;
+  /** What starts a recording; `interaction` by default. */
+  start?: TraceStart;
+  /** Seconds at which a fixed mark is drawn, such as the offset of a keyframe. */
+  ticks?: readonly number[];
+  /** Seconds the figure spans from the start of its recording, for figures that share one time axis; it slides by default. */
+  span?: number;
 }
 
 /** One recording of the target: its samples in seconds from its first frame, and the marks where a state was given back. */
@@ -45,7 +59,7 @@ interface Recording {
 
 /**
  * The live source of a trace: it records one property of one element, frame by frame, from the first pointer enter, focus or
- * press on it, and hands the samples to `ProgressTrace`. A mark is added when the state is given back before its value has
+ * press on it, or from its replay when `start` is `replay`, and hands the samples to `ProgressTrace`. A mark is added when the state is given back before its value has
  * settled. No loop runs between two recordings, and none runs under reduced motion.
  */
 export function ElementTrace({
@@ -57,6 +71,9 @@ export function ElementTrace({
   toLabel,
   label,
   invitation,
+  start = 'interaction',
+  ticks = [],
+  span,
 }: ElementTraceProps) {
   const anchor = useRef<HTMLDivElement>(null);
   const recording = useRef<Recording | undefined>(undefined);
@@ -120,7 +137,7 @@ export function ElementTrace({
       setView({ samples: current.samples, marks: current.marks, ended: false });
     };
 
-    const start = () => {
+    const begin = () => {
       if (
         reducedRef.current ||
         recording.current !== undefined ||
@@ -155,18 +172,28 @@ export function ElementTrace({
       setView({ samples: current.samples, marks: current.marks, ended: false });
     };
 
-    const events: [string, () => void][] = [
-      ['pointerenter', start],
-      ['focusin', start],
-      ['pointerdown', start],
-      ['pointerleave', mark],
-      ['focusout', mark],
-      ['pointerup', mark],
-    ];
+    /** A manual play of the target starts a new recording; the plays of other triggers are not the figure's. */
+    const replay = (event: Event) => {
+      if ((event as MotionStartEvent).detail.trigger !== 'manual') return;
+      stop(false);
+      begin();
+    };
+
+    const listeners: [string, EventListener][] =
+      start === 'replay'
+        ? [['motion-start', replay]]
+        : [
+            ['pointerenter', begin],
+            ['focusin', begin],
+            ['pointerdown', begin],
+            ['pointerleave', mark],
+            ['focusout', mark],
+            ['pointerup', mark],
+          ];
 
     const unbind = () => {
       if (bound === null) return;
-      for (const [type, listener] of events)
+      for (const [type, listener] of listeners)
         bound.removeEventListener(type, listener);
       bound = null;
     };
@@ -178,7 +205,7 @@ export function ElementTrace({
       unbind();
       if (found === null) return;
       bound = found;
-      for (const [type, listener] of events)
+      for (const [type, listener] of listeners)
         bound.addEventListener(type, listener);
     };
 
@@ -208,9 +235,11 @@ export function ElementTrace({
       stop(false);
       unbind();
     };
-  }, [target, property, to]);
+  }, [target, property, to, start]);
 
   const last = view.samples[view.samples.length - 1];
+  const figureWindow: TraceWindow =
+    span === undefined ? windowOf(last?.seconds ?? 0) : { start: 0, end: span };
   const caption = reduced
     ? ''
     : view.ended && view.samples.length > 1
@@ -221,12 +250,12 @@ export function ElementTrace({
     <div ref={anchor}>
       <ProgressTrace
         samples={view.samples}
-        window={windowOf(last?.seconds ?? 0)}
+        window={figureWindow}
         from={from}
         to={to}
         fromLabel={fromLabel}
         toLabel={toLabel}
-        marks={view.marks}
+        marks={[...ticks, ...view.marks]}
         label={label}
         caption={caption}
         replacement={reduced ? REDUCED_SENTENCE : undefined}

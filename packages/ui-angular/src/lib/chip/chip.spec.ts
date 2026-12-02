@@ -76,7 +76,7 @@ describe('Chip', () => {
 
     const button: HTMLElement =
       fixture.nativeElement.querySelector('button, a');
-    expect(button.style.transition).toContain('background-color var(--udx-motion-spring-default-effects-duration');
+    expect(button.style.transition).toContain('background-color calc(var(--udx-motion-spring-default-effects-duration');
     expect(button.style.transition).not.toContain('all ');
   });
 
@@ -88,6 +88,6 @@ describe('Chip', () => {
 
     const button: HTMLElement =
       fixture.nativeElement.querySelector('button, a');
-    expect(button.style.transition).toContain('padding 450ms cubic-bezier(0.2, 0, 0, 1)');
+    expect(button.style.transition).toContain('padding calc(450ms * var(--udx-motion-scale, 1)) cubic-bezier(0.2, 0, 0, 1)');
   });
 });
