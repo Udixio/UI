@@ -6,7 +6,12 @@ import {
   type SpringRef,
 } from '@udixio/motion/animate';
 import { motionPolicy } from '@udixio/motion/policy';
-import { collapseTimingOf } from './component-motion.js';
+import type { ComponentMotion } from '../interfaces/motion.interface.js';
+import {
+  collapseTimingOf,
+  getComponentTransition,
+  getStaggeredComponentTransition,
+} from './component-motion.js';
 
 export type NavigationRailItemLabelAxis = 'horizontal' | 'vertical';
 
@@ -34,6 +39,29 @@ const DEFAULT_TIMING: SpringRef = 'spring.default.spatial';
 /** The label fades on the default effects spring, and waits for its size to start when it appears. */
 const FADE_TIMING: SpringRef = 'spring.default.effects';
 const FADE_IN_DELAY = 150;
+
+/**
+ * The inline `transition` of a `NavigationRailItem`'s container (its pill), for the variant the item has. The container moves
+ * on the item's timing (`motion`, or `spring.default.spatial`). Its `gap` is the space between the icon and the label inside
+ * the pill, so it follows that label:
+ * - `horizontal`: the label shows in the pill, and the gap opens in the last half of the movement, as the label fades in;
+ * - `vertical`: the label leaves the pill, and the gap closes with it, on the timing the label's size hides on (the effects
+ *   spring of the timing's speed) and with no delay. Staggered behind a spring's whole settle time, the gap would close after
+ *   the pill and the rail have stopped, and the pill would shrink by the gap in a second step.
+ * @param motion - The item's motion.
+ * @param variant - The item's variant.
+ * @returns The container's inline `transition`, scaled by `--udx-motion-scale`.
+ */
+export function getNavigationRailItemContainerTransition(
+  motion: ComponentMotion | undefined,
+  variant: NavigationRailItemLabelAxis,
+): string {
+  if (variant === 'horizontal') {
+    return getStaggeredComponentTransition(motion, 2, DEFAULT_TIMING);
+  }
+  const hideTiming = collapseTimingOf(motion?.timing ?? DEFAULT_TIMING);
+  return `${getComponentTransition(motion, DEFAULT_TIMING)}, ${getComponentTransition({ timing: hideTiming }, undefined, ['gap'])}`;
+}
 
 /**
  * Reveals or hides a `NavigationRailItem` label by animating its width

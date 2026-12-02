@@ -23,7 +23,7 @@ import {
 import {
   createNavigationRailItemLabelController,
   getComponentTransition,
-  getStaggeredComponentTransition,
+  getNavigationRailItemContainerTransition,
   type NavigationRailItemLabelController,
   resolveComponentMotion,
 } from '@udixio/core/dom';
@@ -272,11 +272,7 @@ export const NavigationRailItem = ({
     >
       <span
         style={{
-          transition: getStaggeredComponentTransition(
-            motion,
-            variant == 'horizontal' ? 2 : 3,
-            'spring.default.spatial',
-          ),
+          transition: getNavigationRailItemContainerTransition(motion, variant),
         }}
         className={styles.container}
       >
