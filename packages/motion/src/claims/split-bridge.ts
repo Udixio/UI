@@ -1,26 +1,38 @@
 // The bridge of a split property (spec §4.2) and the holds that keep its axes at rest. The bridge is a hold that reads the two axes
-// back through `var()`, made again whenever an axis changed, since a browser may compute it once. The holds at rest keep each axis at
+// back through `var()`, made again when an axis changed, since a browser may compute it once. The holds at rest keep each axis at
 // its underlying value, what it shows with nothing of the registry on it. One ticker per window serves every split property
 // while an axis moves, and stops when none does.
-import { readAxisBase, type AxisBase } from '../axis-base.js';
+import { computedStyleOf, readAxisBase, type AxisBase } from '../axis-base.js';
 import {
-  AXIS_PROPERTIES,
   axesOf,
+  axisNamesOf,
+  axisValueIn,
   bridgeKeyframe,
+  restOf,
   type AxisChannel,
   type SplitProperty,
 } from '../channel-split.js';
 import type { MotionElement } from '../contract.js';
+import { flyingOn } from '../layout-loader.js';
 import { holdKeyframe } from '../player.js';
 import type { RegistryState } from './state.js';
 
-/** The holds of one split property: its base, the holds at rest, the bridge, and the frames since its axes last moved. */
+/**
+ * The holds of one split property: its base, the holds at rest, the bridge, the axes the bridge was made on, and whether the bridge must
+ * be made again.
+ */
 interface Holds {
   readonly base: AxisBase;
   readonly rest: readonly { cancel(): void }[];
   bridge?: { cancel(): void };
   /** The axes as the bridge was last made: a bridge is made again only once they have changed (spec §4.2). */
   shown?: string;
+  /**
+   * Whether the bridge must be made again: its axes have changed, or it is the frame after their last move, or the page cancelled it. It is
+   * made as soon as no layout flight runs above it (spec §4.2).
+   */
+  stale: boolean;
+  /** The frames since an axis of the property last moved. */
   idle: number;
 }
 
@@ -34,18 +46,6 @@ const SPLITS = new Set<RegistryState>();
 const REQUESTS = new WeakMap<Window, Animation>();
 /** The current time of each animation of an axis at the last frame: a change of it is a motion. */
 const TIMES = new WeakMap<Animation, number | null>();
-
-/** The values of the axes at rest, as the base reads them: the lengths of a translate, the numbers of a scale. */
-function restOf(property: SplitProperty, base: AxisBase): [string, string][] {
-  const values =
-    property === 'translate'
-      ? [base.x, base.y]
-      : [String(base.scaleX), String(base.scaleY)];
-  return axesOf(property).map((axis, index) => [
-    AXIS_PROPERTIES[axis].name,
-    values[index],
-  ]);
-}
 
 /** The holds of a split property, while it is split. */
 function holdsOf(
@@ -62,10 +62,7 @@ function holdsOf(
  * @param property - The property.
  * @returns Whether its bridge is made.
  */
-export function bridgeOpen(
-  state: RegistryState,
-  property: SplitProperty,
-): boolean {
+function bridgeOpen(state: RegistryState, property: SplitProperty): boolean {
   return holdsOf(state, property)?.bridge !== undefined;
 }
 
@@ -94,60 +91,70 @@ export function holdAtRest(
     holds = new Map();
     HOLDS.set(state, holds);
   }
-  holds.set(property, { base, rest, idle: 0 });
-}
-
-/** Makes the bridge of a split property again: the old one is cancelled, and the new one is made above what is under it. */
-function makeBridge(state: RegistryState, property: SplitProperty): void {
-  const holds = holdsOf(state, property);
-  if (holds === undefined) return;
-  // The axes are read first: the record is then the axes the bridge is made on.
-  holds.shown = axesShownOf(state.element, property);
-  holds.bridge?.cancel();
-  holds.bridge = holdKeyframe(
-    state.element,
-    bridgeKeyframe(property, holds.base),
-  );
+  holds.set(property, { base, rest, idle: 0, stale: false });
 }
 
 /**
- * Makes the bridge of a split property again only when its axes have changed since it was made: a bridge that is still right stays where
- * it is, since a bridge made again above a layout flight would cover the flight (spec §4.2).
+ * Makes the bridge of a split property again: the old one is cancelled, and the new one is made above what is under it, on the axes that
+ * `shown` gives. A bridge that the page cancels is told to the registry, which makes it again at the next operation or frame (ruling 17).
+ * @param state - The registry of the element.
+ * @param property - The property that splits.
+ * @param shown - The axes the bridge is made on, as the computed style reads them now.
  */
-function refreshIfChanged(state: RegistryState, property: SplitProperty): void {
+function makeBridge(
+  state: RegistryState,
+  property: SplitProperty,
+  shown: string,
+): void {
   const holds = holdsOf(state, property);
   if (holds === undefined) return;
-  if (axesShownOf(state.element, property) !== holds.shown)
-    makeBridge(state, property);
+  holds.bridge?.cancel();
+  holds.shown = shown;
+  holds.stale = false;
+  holds.bridge = holdKeyframe(
+    state.element,
+    bridgeKeyframe(property, holds.base),
+    () => {
+      holds.stale = true;
+    },
+  );
 }
 
 /** The axes of a split property as the computed style of its element reads them now, as one string. */
 function axesShownOf(element: MotionElement, property: SplitProperty): string {
-  const style = (element.ownerDocument.defaultView ?? window).getComputedStyle(
-    element,
-  );
-  return axisNamesOf(property)
-    .map((name) => style.getPropertyValue(name).trim())
+  const style = computedStyleOf(element);
+  return axesOf(property)
+    .map((axis) => axisValueIn(style, axis))
     .join(' ');
 }
 
 /**
- * Reads the computed style of the element once, so that the bridges made after it see the axes as they are now: a browser that
- * computes a hold once, as Firefox does, would otherwise keep the first value.
- * @param element - The element of the registry.
+ * Makes the bridge of a split property again when it must be (spec §4.2): when its axes have changed since it was made, or when it is
+ * stale. The axes are read first, which flushes the style before the bridge is made: a browser that computes a bridge once takes the axes
+ * as they were at that flush. A bridge is never made while a layout flight runs above it, since it would cover the flight: it stays stale,
+ * and the frames of the window wait for the flight to end.
+ * @param state - The registry of the element.
+ * @param property - The property.
  */
-function readStyle(element: MotionElement): void {
-  void (element.ownerDocument.defaultView ?? window)
-    .getComputedStyle(element)
-    .getPropertyValue('translate');
+function refreshBridge(state: RegistryState, property: SplitProperty): void {
+  const holds = holdsOf(state, property);
+  if (holds === undefined) return;
+  const shown = axesShownOf(state.element, property);
+  if (shown !== holds.shown) {
+    // The axes changed without an animation: the frames follow them, and the frame after they stop makes the bridge again.
+    holds.stale = true;
+    holds.idle = 0;
+  }
+  if (holds.stale && !flyingOn(state.element))
+    makeBridge(state, property, shown);
 }
 
 /**
- * Asks the window for a frame, unless one is pending: its ticker serves every split property of the window. The ticker is a
- * target-less animation of one millisecond, started at the current time, so that it finishes at the next frame, in the step that
- * updates the animations and sends their events: before the frame callbacks of the page, which then read the bridges as they are
- * refreshed. A frame callback would run after the callbacks the page registered first, which read the bridge of the frame before in
- * Firefox and WebKit, where the held bridge is frozen (F 3/5 (e)).
+ * Asks the window for a frame, unless one is pending: its ticker serves every split property of the window. The ticker is a target-less
+ * animation of one millisecond, started at the current time, so that it finishes at the next frame, in the step that updates the animations
+ * and sends their events: before the frame callbacks of the page, which then read the bridges as they are refreshed. A frame callback would
+ * run after the callbacks the page registered first, which read the bridge of the frame before in Firefox and WebKit, where the held bridge
+ * is frozen (F 3/5 (e)).
  * @param view - The window of the element.
  */
 function requestFrame(view: Window | null): void {
@@ -170,11 +177,6 @@ function requestFrame(view: Window | null): void {
   ticker.onfinish = settle;
   ticker.oncancel = settle;
   REQUESTS.set(view, ticker);
-}
-
-/** The names of the custom properties that carry the axes of a split property. */
-function axisNamesOf(property: SplitProperty): string[] {
-  return axesOf(property).map((axis) => AXIS_PROPERTIES[axis].name);
 }
 
 /**
@@ -205,11 +207,10 @@ function movingOf(element: MotionElement): Set<SplitProperty> {
 }
 
 /**
- * One frame of a window: the bridge of each split property whose axes move, or moved in the frame before, is made again if they have
- * changed, and the frame asks for the next ticker while one of them still does. The properties due are decided for every registry first,
- * then the styles are read once per element, then the bridges are made where the axes changed: a browser that computes a bridge once
- * takes the axes as they were at that read. A registry whose element is no longer connected leaves the frame: no bridge is made and no
- * ticker is asked for, until `refreshBridges` serves it again.
+ * One frame of a window: the bridge of each split property is refreshed when it is due, that is while its axes move, in the frame after
+ * they last moved, or while it is stale (`refreshBridge`). The frame asks for the next ticker while one of them is still due. A registry
+ * whose element is no longer connected leaves the frame: no bridge is made and no ticker is asked for, until `refreshBridges` serves it
+ * again.
  * @param view - The window.
  */
 function frame(view: Window): void {
@@ -225,13 +226,14 @@ function frame(view: Window): void {
     const moving = movingOf(state.element);
     for (const [property, entry] of holds) {
       entry.idle = moving.has(property) ? 0 : entry.idle + 1;
-      if (entry.idle <= 1) due.push([state, property]);
+      // The frame after the last move makes the bridge again whatever the axes show: a browser may have computed the bridge of the last
+      // move against lagging style (A11).
+      if (entry.idle === 1) entry.stale = true;
+      if (entry.idle <= 1 || entry.stale) due.push([state, property]);
     }
   }
   if (due.length === 0) return;
-  for (const element of new Set(due.map(([state]) => state.element)))
-    readStyle(element);
-  for (const [state, property] of due) refreshIfChanged(state, property);
+  for (const [state, property] of due) refreshBridge(state, property);
   requestFrame(view);
 }
 
@@ -244,25 +246,21 @@ export function openBridge(
   state: RegistryState,
   property: SplitProperty,
 ): void {
-  makeBridge(state, property);
+  makeBridge(state, property, axesShownOf(state.element, property));
   SPLITS.add(state);
   requestFrame(state.element.ownerDocument.defaultView);
 }
 
 /**
- * Makes the bridges of a registry again, in the task of an operation that changed an axis: one computed read, then each bridge whose axes
- * have changed is made again, and the ticker of the window follows the axes while they move.
+ * Makes the bridges of a registry again, in the task of an operation that changed an axis: each bridge whose axes have changed, or that is
+ * stale, is made again, and the ticker of the window follows the axes while they move.
  * @param state - The registry of the element.
  */
 export function refreshBridges(state: RegistryState): void {
   const holds = HOLDS.get(state);
   if (holds === undefined) return;
   SPLITS.add(state);
-  readStyle(state.element);
-  for (const [property, entry] of holds) {
-    entry.idle = 0;
-    refreshIfChanged(state, property);
-  }
+  for (const [property] of holds) refreshBridge(state, property);
   requestFrame(state.element.ownerDocument.defaultView);
 }
 
@@ -312,10 +310,8 @@ export function shownAxisBase(state: RegistryState): AxisBase {
   const translate = bridgeOpen(state, 'translate');
   const scale = bridgeOpen(state, 'scale');
   if (!translate && !scale) return shown;
-  const view = state.element.ownerDocument.defaultView ?? window;
-  const style = view.getComputedStyle(state.element);
-  const axis = (channel: AxisChannel): string =>
-    style.getPropertyValue(AXIS_PROPERTIES[channel].name).trim();
+  const style = computedStyleOf(state.element);
+  const axis = (channel: AxisChannel): string => axisValueIn(style, channel);
   return {
     ...shown,
     ...(translate && { x: axis('x'), y: axis('y') }),

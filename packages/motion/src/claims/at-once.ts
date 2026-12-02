@@ -1,5 +1,4 @@
-import { layoutEngine } from '../layout-loader.js';
-import type { MotionElement } from '../contract.js';
+import { flyingOn, isHtmlElement, layoutEngine } from '../layout-loader.js';
 import type { Channel } from '../keyframes.js';
 import type { Stop, ClaimRecord, RegistryState } from './state.js';
 import { channelsOn, AXIS } from './stacks.js';
@@ -26,29 +25,11 @@ export function changesAtOnce(
 }
 
 /**
- * Whether an element is in flight, as the layout says: an axis that changes at once on it is then the change of a retarget (spec §3.9).
- * @param element - The element of a registry.
- * @returns Whether the layout has it in flight.
- */
-export function flyingOn(element: MotionElement): boolean {
-  return isHtmlElement(element) && layoutEngine()?.isFlying(element) === true;
-}
-
-/**
- * Whether an element is an HTML element, by its shape: `instanceof HTMLElement` is false for an element of another realm, such as one of a
- * frame. Only an HTML element can be followed by the layout.
- * @param element - The element.
- * @returns Whether it is an HTML element.
- */
-function isHtmlElement(element: MotionElement): element is HTMLElement {
-  return 'offsetParent' in element;
-}
-
-/**
  * Makes a change that the registry shows at once on some channels of its element (spec §3.9). When one of the channels is an axis of a
- * layout move, the change is the change of a retarget: the layout stops the flight of the element, the change runs, and the flight is
- * planned again from where the element is. Otherwise the change runs alone, and so does one on an element that is not in flight. Every
- * change of a claim that shows at once goes through this function, so that no way to change a claim can forget the flight.
+ * layout move, and the element is in flight, the change is the change of a retarget: the layout stops the flight of the element, the change
+ * runs, the bridges of its split properties are made again (spec §4.2), and the flight is planned again from where the element is. Otherwise
+ * the change runs alone. Every change of a claim that shows at once goes through this function, so that no way to change a claim can forget
+ * the flight.
  * @param state - The registry of the element.
  * @param channels - The channels the change writes.
  * @param change - The change.
