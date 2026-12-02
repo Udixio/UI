@@ -154,6 +154,7 @@
         "playFrames",
         "playListed",
         "playMotion",
+        "preloadEngine",
         "prepareDraw",
         "PresenceOptions",
         "PresencePhase",
@@ -977,6 +978,7 @@
             "api-engineModule",
             "api-attachedViewsOf",
             "api-loadEngine",
+            "api-preloadEngine",
             "api-loadAxisSplit",
             "api-axisSplitModule",
             "api-AxisSplitApi",
@@ -11420,6 +11422,30 @@
       "need": "/motion/text",
       "tier": "advanced"
     },
+    "api-preloadEngine": {
+      "id": "api-preloadEngine",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "preloadEngine",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "preloadEngine(): void"
+      ],
+      "params": [],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Asks for the engine without waiting for it. A Presence calls it on mount, so the engine has landed before the first element that\ntakes a presence is attached, and that element plays its entry. A failed load is forgotten as `loadEngine` forgets it: the next\nattach tries again, and development reports the failure there.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-prepareDraw": {
       "id": "api-prepareDraw",
       "package": "@udixio/motion",
@@ -19200,7 +19226,7 @@
       },
       "description": "Keeps the children that leave it rendered until their exit has played, so that a removed `Motion` plays its exit before it\nleaves the page. It renders no element of its own: the children are the elements of the parent.\n\nA `Motion` inside a child is given the presence of the child: a child in the children is present and enters, and a child\nthat left is kept and exits. Once every motion of a child has finished its exit, the child is removed. A child that holds no\nmotion leaves at once. A child added in a render enters in that render, with the others added with it.",
       "tags": {
-        "devx": "- Give each child a `key`: it is how the Presence knows which child left. A child without one is kept by its position, and\n  development reports it.\n- A child that left keeps the props it had when it left, so its content plays its exit as it was.\n- A child keeps its place while it leaves: after the child before it that is still rendered, or first when there is none.\n- Children of a Presence are removed in the order their exits end. A child that comes back before its exit has played is\n  kept, and its exit is cancelled.",
+        "devx": "- Give each child a `key`: it is how the Presence knows which child left. A child without one is kept by its position, and\n  development reports it.\n- A child that left keeps the props it had when it left, so its content plays its exit as it was.\n- A child keeps its place while it leaves: after the child before it that is still rendered, or first when there is none.\n- Mounting a Presence asks for the motion engine: a `Motion` that a later render shows plays its entry, as the engine has landed.\n- Children of a Presence are removed in the order their exits end. A child that comes back before its exit has played is\n  kept, and its exit is cancelled.",
         "limitations": "- The exits exist in the browser only: a server render shows the current children.\n- Only a `Motion` reports its exit to the Presence. A child whose motion is run by a `useMotion` hook instead leaves at once,\n  without its exit."
       },
       "examples": [

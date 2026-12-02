@@ -266,6 +266,7 @@ export const GROUPS = [
           engineModule: null,
           attachedViewsOf: null,
           loadEngine: null,
+          preloadEngine: null,
           loadAxisSplit: null,
           axisSplitModule: null,
           AxisSplitApi: null,

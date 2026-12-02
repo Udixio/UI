@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { defineMotion } from '@udixio/motion';
-// Imported with the page's own bundle, the engine binds the first card shown at once, so it plays its entry.
-import '@udixio/motion/engine';
 import { Button, Motion, Presence } from '@udixio/ui-react';
 
 // The entry moves on x, the hover on y: both are translate, and each axis runs on its own.

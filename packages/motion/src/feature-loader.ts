@@ -344,6 +344,15 @@ export const loadSequences = /* @__PURE__ */ loader(() => import('./sequence-ent
 export const loadEngine = /* @__PURE__ */ loader(() => import('./engine-entry.js'));
 
 /**
+ * Asks for the engine without waiting for it. A Presence calls it on mount, so the engine has landed before the first element that
+ * takes a presence is attached, and that element plays its entry. A failed load is forgotten as `loadEngine` forgets it: a later
+ * attach tries again after a short wait (`LOAD_RETRY_MS`), and development reports the failure there.
+ */
+export function preloadEngine(): void {
+  loadEngine().catch(() => undefined);
+}
+
+/**
  * Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held
  * states, so it loads after the engine. A failed load rejects, and a later call tries again after a short wait
  * (`LOAD_RETRY_MS`).
