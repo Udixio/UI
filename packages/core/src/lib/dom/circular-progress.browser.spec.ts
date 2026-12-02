@@ -7,9 +7,14 @@ import {
   sharedTiming,
 } from './testing/animated-style.js';
 
-/** Mounts a 48 px indeterminate indicator: an SVG holding one circle, as the adapters render it. */
-function mount() {
-  document.body.innerHTML = `<svg id="svg" width="48" height="48" viewBox="0 0 48 48"><circle id="circle" cx="24" cy="24" r="20" fill="none" stroke="#000" stroke-width="4" /></svg>`;
+/**
+ * Mounts a 48 px indeterminate indicator: an SVG holding one circle, as the adapters render it. With `rendered`, the inline
+ * values the adapters give the two elements are set too (the svg's turn, the circle's static arc), so the cleanup gives them back.
+ */
+function mount({ rendered = false } = {}) {
+  const svgStyle = rendered ? ' style="transform: rotate(-90deg);"' : '';
+  const circleStyle = rendered ? ' style="stroke-dasharray: 0.25 1;"' : '';
+  document.body.innerHTML = `<svg id="svg"${svgStyle} width="48" height="48" viewBox="0 0 48 48"><circle id="circle"${circleStyle} cx="24" cy="24" r="20" fill="none" stroke="#000" stroke-width="4" /></svg>`;
   return {
     svg: document.querySelector<SVGSVGElement>('#svg')!,
     circle: document.querySelector<SVGCircleElement>('#circle')!,
@@ -108,12 +113,13 @@ describe('createCircularProgressController in the browser', () => {
   });
 
   it('shows the static frame under the reduced policy, and restarts when the policy lifts', async () => {
-    const { svg, circle } = mount();
+    const { svg, circle } = mount({ rendered: true });
     cleanups.push(createCircularProgressController({ svg, circle }));
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     await settle();
     expect(svg.getAnimations()).toHaveLength(0);
     expect(circle.getAnimations()).toHaveLength(0);
+    expect(svg.style.transform).toBe('rotate(-90deg)');
     expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
     expect(circle.getAttribute('pathLength')).toBe('1');
     expect(dashOf(circle)).toEqual([0.25, 1]);
@@ -129,6 +135,7 @@ describe('createCircularProgressController in the browser', () => {
     cleanups.push(createCircularProgressController({ svg, circle, reducedMotion: () => true }));
     expect(svg.getAnimations()).toHaveLength(0);
     expect(circle.getAnimations()).toHaveLength(0);
+    expect(svg.style.transform).toBe('rotate(-90deg)');
     expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
     expect(dashOf(circle)).toEqual([0.25, 1]);
   });
@@ -207,11 +214,39 @@ describe('createCircularProgressController in the browser', () => {
     expect(dashOf(circle)).toEqual([0.25, 1]);
   });
 
+  it('a reduce over the kept frames of --udx-motion: none, then a lift, restarts the loops with one kept frame each', async () => {
+    document.documentElement.style.setProperty('--udx-motion', 'none');
+    const { svg, circle } = mount({ rendered: true });
+    cleanups.push(createCircularProgressController({ svg, circle }));
+    const [keptSvg] = keptFramesOf(svg);
+    const [keptCircle] = keptFramesOf(circle);
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await settle();
+    expect(keptFramesOf(svg)).toEqual([]);
+    expect(keptFramesOf(circle)).toEqual([]);
+    document.documentElement.removeAttribute('data-motion-policy');
+    await settle();
+    // The loops play their reduced form again: a new kept frame on each property, and none of the earlier ones.
+    expect(keptFramesOf(svg)).toHaveLength(1);
+    expect(keptFramesOf(circle)).toHaveLength(1);
+    expect(keptFramesOf(svg)).not.toContain(keptSvg);
+    expect(keptFramesOf(circle)).not.toContain(keptCircle);
+    expect(propertiesWritten(keptFramesOf(svg))).toEqual(['transform']);
+    expect(propertiesWritten(keptFramesOf(circle))).toEqual([
+      'strokeDasharray',
+    ]);
+    expect(motionsOf(svg)).toEqual([]);
+    expect(motionsOf(circle)).toEqual([]);
+    expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
+    expect(dashOf(circle)).toEqual([0.25, 1]);
+  });
+
   it('after destroy the element keeps no animation the controller made and its inline values are those it had', () => {
     document.documentElement.style.setProperty('--udx-motion', 'none');
-    const { svg, circle } = mount();
-    const svgStyle = svg.getAttribute('style');
-    const circleStyle = circle.getAttribute('style');
+    const { svg, circle } = mount({ rendered: true });
+    // The declarations are compared as cssText writes them: a restore may serialise a value differently from the markup.
+    const svgStyle = svg.style.cssText;
+    const circleStyle = circle.style.cssText;
     const cleanup = createCircularProgressController({ svg, circle });
     expect(propertiesWritten(keptFramesOf(svg))).toEqual(['transform']);
     expect(propertiesWritten(keptFramesOf(circle))).toEqual([
@@ -220,7 +255,7 @@ describe('createCircularProgressController in the browser', () => {
     cleanup();
     expect(svg.getAnimations()).toHaveLength(0);
     expect(circle.getAnimations()).toHaveLength(0);
-    expect(svg.getAttribute('style') ?? '').toBe(svgStyle ?? '');
-    expect(circle.getAttribute('style') ?? '').toBe(circleStyle ?? '');
+    expect(svg.style.cssText).toBe(svgStyle);
+    expect(circle.style.cssText).toBe(circleStyle);
   });
 });
