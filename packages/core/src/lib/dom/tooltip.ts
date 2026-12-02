@@ -124,11 +124,12 @@ export function createTooltipTransitionController({
   let current: MotionHandle | undefined;
   // The tooltip shows and hides its surface by animating its height: it holds the surface's presence and layout.
   const release = reserveMotion(element, ['presence', 'layout'], 'Tooltip');
+  let destroyed = false;
 
-  /** The open surface shows its natural height, and overflow stays visible. */
+  /** The open surface shows its natural height, and overflow stays visible: `auto` keeps nothing, so the kept height goes. */
   const settleOpen = (open: boolean) => {
     if (!open) return;
-    element.style.height = 'auto';
+    animateStyle(element, { height: 'auto' }, { atOnce: true });
     element.style.overflow = 'visible';
   };
 
@@ -146,8 +147,8 @@ export function createTooltipTransitionController({
       if (instant || reducedMotion() || motionPolicy.reduced) {
         current?.cancel();
         current = undefined;
-        element.style.height = height;
-        element.style.opacity = open ? '1' : '0';
+        animateStyle(element, { height }, { atOnce: true });
+        animateStyle(element, { opacity: open ? 1 : 0 }, { atOnce: true });
         settleOpen(open);
         return;
       }
@@ -165,8 +166,12 @@ export function createTooltipTransitionController({
       });
     },
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       current?.cancel();
       current = undefined;
+      // A kept frame outlives the handle of its change: the height and the opacity are given back whether or not a change is tracked.
+      animateStyle(element, { height: null, opacity: null }, { atOnce: true });
       release();
     },
   };
