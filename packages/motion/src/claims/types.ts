@@ -100,14 +100,16 @@ export interface ClaimRegistry {
   ): HeldClaim;
   /**
    * Event contract: play the frames, then end as `atEnd` says (`'hold'` is the exit of a presence). No frame plays nothing: the play
-   * starts and finishes in the call that makes it.
+   * starts and finishes in the call that makes it. `from`, when given, is where the play starts on each property it is the top of:
+   * `'current'` from the values shown, `'first'` from its first keyframe. Without it, a property that shows something starts from
+   * the values shown, and an idle one from its first keyframe.
    */
   play(
     source: ClaimSource,
     frames: readonly StyleKeyframe[],
     plan: TimingPlan,
     atEnd: 'release' | 'keep' | 'hold',
-    options?: ClaimListeners,
+    options?: ClaimListeners & { readonly from?: 'first' | 'current' },
   ): PlayedClaim;
   /**
    * Driver contract: an animation on a timeline, or paused and sought. On a timeline, `range` is the start and the end of the animation

@@ -41,6 +41,8 @@ export interface PlayPart {
   readonly frames: readonly StyleKeyframe[];
   readonly plan: TimingPlan;
   readonly atEnd: 'release' | 'keep' | 'hold';
+  /** Where the part starts on each property it is the top of (`ClaimRegistry.play`); the registry's own rule when it gives none. */
+  readonly from?: 'first' | 'current';
 }
 
 /** The spring of a reduced fade: the effects spring, as the presence's fade plays it (spec `3.8). */
@@ -112,6 +114,7 @@ export function playParts(
     claims.play(source, part.frames, part.plan, part.atEnd, {
       onStart: index === 0 ? events?.onStart : undefined,
       onSettle: events?.onSettle,
+      from: part.from,
     }),
   );
   return plays.length === 1

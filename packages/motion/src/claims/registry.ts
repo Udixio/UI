@@ -71,7 +71,7 @@ function registryOf(element: MotionElement): ClaimRegistry {
         holdOn(state, source, frames, plan, new Set(options.atOnce), options),
       ),
     play: (source, frames, plan, atEnd, options = {}) =>
-      working(state, () => playOn(state, source, frames, plan, atEnd, options)),
+      working(state, () => playOn(state, source, frames, plan, atEnd, options, options.from)),
     drive: (source, frames, timeline, range) =>
       working(state, () => driveOn(state, source, frames, timeline, range)),
     external: (source, channels, animations) =>

@@ -919,6 +919,45 @@ describe('the registry of claims, in the browser', () => {
     }
   });
 
+  it('an event told to start from its first keyframe does, over a property that shows something', async () => {
+    const frames = [{ scale: 1.2 }, { scale: 1 }];
+    const linear = planTiming(readKeyframes(frames), { contract: 'event', timing: { duration: 1000, easing: 'linear' }, scale: 1 });
+    const started = async (from?: 'first' | 'current') => {
+      const element = mount();
+      const hover = claimsOf(element).hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]));
+      expect(await hover.handle.finished).toBe('finished');
+      const played = claimsOf(element).play(EVENT, frames, linear, 'release', from === undefined ? undefined : { from });
+      played.handle.pause();
+      return { element, handle: played.handle };
+    };
+    const told = await started('first');
+    told.handle.seek(0);
+    expect(scaleOf(told.element)).toBeCloseTo(1.2, 3);
+    told.handle.seek(500);
+    expect(scaleOf(told.element)).toBeCloseTo(1.1, 3);
+    const plain = await started();
+    plain.handle.seek(0);
+    expect(scaleOf(plain.element)).toBeCloseTo(1.04, 3);
+  });
+
+  it('an event told to start from the values shown does, over an idle property', () => {
+    const opacityOf = (element: Element) => parseFloat(getComputedStyle(element).opacity);
+    const frames = [{ opacity: 1 }, { opacity: 0.6 }];
+    const linear = planTiming(readKeyframes(frames), { contract: 'event', timing: { duration: 1000, easing: 'linear' }, scale: 1 });
+    const told = mount('opacity: 0.2');
+    const toldPlay = claimsOf(told).play(EVENT, frames, linear, 'release', { from: 'current' });
+    toldPlay.handle.pause();
+    toldPlay.handle.seek(0);
+    expect(opacityOf(told)).toBeCloseTo(0.2, 3);
+    toldPlay.handle.seek(500);
+    expect(opacityOf(told)).toBeCloseTo(0.4, 3);
+    const plain = mount('opacity: 0.2');
+    const plainPlay = claimsOf(plain).play(EVENT, frames, linear, 'release');
+    plainPlay.handle.pause();
+    plainPlay.handle.seek(0);
+    expect(opacityOf(plain)).toBeCloseTo(1, 3);
+  });
+
   it('release writes nothing at the end', async () => {
     const element = mount();
     const frames = [{ scale: 1.1 }, { scale: 1 }];
