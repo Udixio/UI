@@ -79,20 +79,16 @@ export type MotionName = keyof MotionRegistry | (string & {});
 
 /** The keys of a spec without a verb: its keyframes, and its timing, timingBy, delay, iterations, alternate and reduced form. */
 const VERBLESS_KEYS: readonly string[] = [
-  'keyframes',
-  'timing',
-  'timingBy',
-  'delay',
-  'iterations',
-  'alternate',
-  'reduced',
+  ...motionManifestBase.verbless.required,
+  ...motionManifestBase.verbless.optional,
 ];
 /** The easing tokens of the manifest: an `easing.*` name that is not one of them is refused. */
 const EASING_TOKENS: readonly string[] = motionManifestBase.domains.easings;
 /** The params of a free spring. */
 const SPRING_PARAM_KEYS: readonly string[] = ['dampingRatio', 'stiffness'];
 /** The reduced forms of a spec without a verb; the old words `instant` and `static` are read by `readMotion` only. */
-const VERBLESS_REDUCED: readonly string[] = ['fade', 'end', 'start', 'none'];
+const VERBLESS_REDUCED: readonly string[] =
+  motionManifestBase.verbless.reducedValues;
 /** The frame fields that are fractions, from 0 to 1, as the manifest checks them (`constraints.fractionVisualFields`). */
 const FRACTION_FRAME_FIELDS: readonly string[] =
   motionManifestBase.constraints.fractionVisualFields;

@@ -1117,7 +1117,7 @@ breaks one is unread: it plays nothing, in every build, and development reports 
   on, as written.
 - `offset` on a keyframe must not be lower than the one before it; two equal offsets are a cut.
 - `easing` on a keyframe applies to the interval that follows it. It needs a curve `timing`, and every `timingBy` entry must be a
-  curve too. An `easing.*` token resolves through `easingValue`.
+  curve too. An `easing.*` token gives its CSS value; anything else is read as a CSS easing.
 - `delay` says when the entry starts. An exit does not wait for it: an exit written apart keeps its own `delay`.
 - A free spring is a timing given as `{ stiffness, dampingRatio }`. It plays as a sampled `linear()` easing, and it is accepted when
   it settles within 5 s, with a damping ratio of at least 0.2 and a stiffness of at most 100 000. `springEasing` and

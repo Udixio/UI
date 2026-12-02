@@ -7,6 +7,8 @@ import {
 import { BUILT_IN_FACTS } from './trigger.js';
 import { SPATIAL_PROPERTIES } from './keyframes.js';
 import { motionManifest, timingIssues, validateMotionDocument } from './manifest.js';
+import { validateVerblessSpec } from './define-motion.js';
+import { AXIS_PROPERTIES } from './engine-entry.js';
 
 const valid = (verb = 'appear') => ({
   version: 1,
@@ -412,10 +414,82 @@ describe('the manifest of the new model', () => {
     expect(json.spatialProperties).toEqual([...SPATIAL_PROPERTIES]);
   });
 
-  it('the runtime manifest lists the triggers, the claim levels and the spatial properties as the JSON does', () => {
+  it('the runtime manifest lists the triggers, the claim levels, the spatial properties, the verbless section and the axis properties as the JSON does', () => {
     expect(motionManifest.triggers).toEqual(json.triggers);
     expect(motionManifest.claimLevels).toEqual(json.claimLevels);
     expect(motionManifest.spatialProperties).toEqual(json.spatialProperties);
+    expect(motionManifest.verbless).toEqual(json.verbless);
+    expect(motionManifest.axisProperties).toEqual(json.axisProperties);
+  });
+
+  it('lists the keys and the reduced forms of a spec without a verb', () => {
+    expect(motionManifest.verbless).toEqual({
+      required: ['keyframes'],
+      optional: [
+        'timing',
+        'timingBy',
+        'delay',
+        'iterations',
+        'alternate',
+        'reduced',
+      ],
+      reducedValues: ['fade', 'end', 'start', 'none'],
+    });
+  });
+
+  it('a spec without a verb takes each key the manifest lists and no other', () => {
+    const { required, optional, reducedValues } = motionManifest.verbless;
+    const every = {
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+      timing: 'spring.default.spatial',
+      timingBy: { opacity: 'spring.default.effects' },
+      delay: 0.1,
+      iterations: 2,
+      alternate: true,
+      reduced: 'fade',
+    };
+    expect(Object.keys(every).sort()).toEqual(
+      [...required, ...optional].sort(),
+    );
+    expect(validateVerblessSpec(every)).toEqual([]);
+    expect(validateVerblessSpec({ ...every, verb: 'appear' })).toEqual([
+      '/spec/verb: unknown_field',
+    ]);
+    expect(validateVerblessSpec({ ...every, reduced: 'instant' })).toEqual([
+      '/spec/reduced: invalid_value',
+    ]);
+    for (const reduced of reducedValues)
+      expect(validateVerblessSpec({ ...every, reduced })).toEqual([]);
+  });
+
+  it('a spec with a verb still refuses timingBy', () => {
+    expect(
+      errors({
+        version: 1,
+        spec: {
+          verb: 'appear',
+          keyframes: [{ opacity: 1 }],
+          timingBy: { opacity: 'spring.default.effects' },
+        },
+      }),
+    ).toEqual([['/spec/timingBy', 'unknown_field']]);
+  });
+
+  it('lists the four axis properties, and no name of them in reserved', () => {
+    const expected = Object.entries(AXIS_PROPERTIES).map(
+      ([axis, property]) => ({ axis, ...property }),
+    );
+    expect(motionManifest.axisProperties).toEqual(expected);
+    expect(json.axisProperties).toEqual(expected);
+    const reserved = [...json.reserved.names, ...json.reserved.motionNames];
+    for (const { name } of expected) {
+      expect(reserved).not.toContain(name);
+      expect(
+        json.reserved.prefixes.some((prefix: string) =>
+          name.startsWith(prefix),
+        ),
+      ).toBe(false);
+    }
   });
 
   it('the runtime manifest holds frozen copies: the tables it reads are not frozen by it', () => {

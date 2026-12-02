@@ -212,6 +212,25 @@
       ]
     }
   },
+  "verbless": {
+    "required": [
+      "keyframes"
+    ],
+    "optional": [
+      "timing",
+      "timingBy",
+      "delay",
+      "iterations",
+      "alternate",
+      "reduced"
+    ],
+    "reducedValues": [
+      "fade",
+      "end",
+      "start",
+      "none"
+    ]
+  },
   "deferredDomains": {
     "direction": {
       "values": [
@@ -439,6 +458,36 @@
     "border-top-right-radius",
     "border-bottom-right-radius",
     "border-bottom-left-radius"
+  ],
+  "axisProperties": [
+    {
+      "axis": "x",
+      "name": "--udx-motion-axis-x",
+      "property": "translate",
+      "syntax": "<length-percentage>",
+      "initialValue": "0px"
+    },
+    {
+      "axis": "y",
+      "name": "--udx-motion-axis-y",
+      "property": "translate",
+      "syntax": "<length-percentage>",
+      "initialValue": "0px"
+    },
+    {
+      "axis": "scaleX",
+      "name": "--udx-motion-axis-scale-x",
+      "property": "scale",
+      "syntax": "<number>",
+      "initialValue": "1"
+    },
+    {
+      "axis": "scaleY",
+      "name": "--udx-motion-axis-scale-y",
+      "property": "scale",
+      "syntax": "<number>",
+      "initialValue": "1"
+    }
   ],
   "verbs": {
     "appear": {
