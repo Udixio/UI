@@ -1798,52 +1798,73 @@ One controller and its browser spec are one task. Implementer: Haiku, effort as 
 spec §6.1 (the rules R-a to R-f), its row of §6.2 and §6.3, and the controller's file in full before it writes.
 
 **Files:** Modify `packages/core/src/lib/dom/<name>.ts` and `packages/core/src/lib/dom/<name>.browser.spec.ts`. Nothing else: a
-need to touch an adapter, `animate.ts` or another controller stops the task with the reason.
+need to touch an adapter, `animate.ts` or another controller stops the task with the reason. No task of the group edits
+an adapter: the inline rest the adapters render is dealt with in the controller (R-g; spec §12, ruling 24).
+Task 25/54 also creates `packages/core/src/lib/dom/testing/animated-style.ts` (Step 0), which the others import.
 
 **Interfaces:** Consumes `animateStyle` with `atOnce`, `atEnd` and a `null` value (Tasks 23/54 and 24/54). Produces no change of
 the controller's public surface: no timing, no keyframe, no order of calls changes; `motion?.cancel()` before an at-once
 write stays; the controller keeps its own checks of `motionPolicy.reduced` and `reducedMotion()`.
 
-- [ ] **Step 1: Migrate the spec** (C1) by spec §6.3: an assertion on `el.style.p` for a `p` of the "Animated" column becomes
-      the same assertion on `getComputedStyle(el)`; "no inline value at rest" becomes "the computed value is the
-      stylesheet's, and no animation of `el.getAnimations()` writes `p`". No assertion is dropped or loosened; an assertion
-      on a property of R-f is not touched. **An assertion that cannot be carried over this way stops the task, with the
-      assertion.** Add to the last test: after the scenario the `style` attribute holds none of the animated properties.
+- [ ] **Step 0 (Task 25/54 only, before any other task of the group starts): the readings** (spec §6.3; §12, ruling 24).
+      Create `packages/core/src/lib/dom/testing/animated-style.ts`, with no test in it and no import of `vitest`,
+      not exported by the package: `keptFramesOf(el): Animation[]` (the animations that are `finished` with a duration
+      of 0), `motionsOf(el): Animation[]` (every other animation of `el.getAnimations()`),
+      `writersOf(el, p): Animation[]` (those whose keyframes write the CSS property `p`, a kept frame included) and
+      `autoSizeOf(el, p): string` (the computed `p` with `p: auto` written inline as an important declaration, the
+      inline value and its priority restored afterwards). The seventeen other tasks import it and do not edit it.
+- [ ] **Step 1: Migrate the spec** (C1) by spec §6.3 and its table: an assertion on `el.style.p` for a `p` of the "Animated"
+      column becomes the same assertion on `getComputedStyle(el)`; "no inline value at rest" (`''`) becomes "no animation
+      of `el.getAnimations()` writes `p`, `el.style.p` is `''`, and the computed value is the stylesheet's".
+      **`'auto'` for a size** becomes "at rest on `auto`": `writersOf(el, p)` is empty, `el.style.p` is `''` or
+      `'auto'`, and `getComputedStyle(el)[p]` equals `autoSizeOf(el, p)`. **`getAnimations()` of length 0** stays as it
+      is in a state that keeps nothing; in a state that keeps a frame it becomes `motionsOf(el)` of length 0 and
+      `keptFramesOf(el)` writing exactly the properties that state keeps. The spec's own helpers that count, find or
+      await `getAnimations()` (`finishMotions`, `animationOf`, `freezeAt`) read `motionsOf(el)`: a kept frame never
+      leaves the list. No assertion is dropped or loosened; an assertion on a property of R-f, or on a write the row
+      keeps inline, is not touched. **An assertion that the table of spec §6.3 does not carry over stops the task, with
+      the assertion.** Add to the last test: after the scenario the `style` attribute holds none of the animated
+      properties, but an inline value that the table of spec §6.2 lists as staying under.
 - [ ] **Step 2: Add the failing tests** (C2), when the controller has an at-once branch:
       `a state set at once and then animated shows the animated value` and `a state animated and then set at once shows the value set at once`,
       read with `getComputedStyle`; and, when it has a `destroy()` (R-d):
-      `after destroy the element keeps no animation the controller made and its inline values are those it had`.
+      `after destroy the element keeps no animation the controller made and its inline values are those it had`;
+      and, when its row has R-g: `mounted with the adapters' inline rest, it rests on auto once expanded`, on the
+      inline value the table of spec §6.2 gives, once with a motion run to its end and once at once (reduced).
 - [ ] **Step 3: Run** `cd packages/core && CORE_BROWSERS=chromium npx vitest run --project browser src/lib/dom/<name>.browser.spec.ts`:
       FAIL on the cases the orchestrator's baseline listed and on the new ones.
 - [ ] **Step 4: Migrate the controller**, rule by rule, as its row says. Grep the file afterwards: no `.style.<p> =` and no
       read of `.style.<p>` is left for an animated `p`; every remaining inline write is R-f and is named in the report.
+      The one exception is R-g: at creation, before the first R-a or R-c, `el.style.removeProperty` of the size that
+      rests on `auto`, when its inline value is not `auto` (and, for `search`, after `initialState` is read).
 - [ ] **Step 5: Run** the browser spec (Chromium) and the controller's unit spec when it has one: PASS;
       `npx tsc --noEmit -p tsconfig.spec.json` in `packages/core`: no new error.
 - [ ] **Step 6: Commit** `refactor(core): <name> sets and clears what it animates through animateStyle`.
 
-| Task  | Batch (spec §9) | Controller                | Rules of its row (spec §6.2)                                                                                           | Effort | Review |
-| ----- | --------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------ | ------ |
-| 25/54 | at once         | `fab.ts`                  | R-a (`0px`, the opacity), R-c (`auto`) in `applyRestingState`                                                          | high   | Sonnet |
-| 26/54 | at once         | `text-field.ts`           | R-a (`0px`), R-b in the reduced branch                                                                                 | high   | —      |
-| 27/54 | at once         | `navigation-rail-item.ts` | R-a, R-c in the reduced and first-apply branch; `flexShrink` is R-f                                                    | high   | —      |
-| 28/54 | at once         | `navigation-rail.ts`      | R-a in `writeRest`; the inline rest the adapters render stays under the kept frame (test it with that inline rest)     | high   | —      |
-| 29/54 | at once         | `switch.ts`               | R-a for the two reduced writes                                                                                         | high   | —      |
-| 30/54 | at once         | `slider.ts`               | R-a in `settle`                                                                                                        | high   | —      |
-| 31/54 | at once         | `split-button.ts`         | R-a in `applyRadius` and for the chevron; R-e in `getInlineRadius`                                                     | high   | —      |
-| 32/54 | at once         | `state-layer.ts`          | R-a for the trigger's radius, R-d for its restore; the layer's radius is R-f; the ripples do not change (after 7/54)   | max    | —      |
-| 33/54 | release         | `date-picker.ts`          | R-b in `settle`; both calls take `atEnd: 'release'` and the clearing `finished.then` goes                              | high   | Sonnet |
-| 34/54 | release         | `tabs.ts`                 | `freeze`: computed values read first, then R-a; R-a when first applied or reduced; the panel: R-b and `release`        | max    | —      |
-| 35/54 | release         | `menu-motion.ts`          | R-a in `writeFrame`; `release` on the two opening calls; R-b when reduced; R-d                                         | max    | —      |
-| 36/54 | release         | `fab-menu.ts`             | Trigger: R-b for the size, R-a for the radius; actions: R-a and R-b, `overflow` inline; R-d; `panel` opacity is R-f    | max    | —      |
-| 37/54 | surfaces        | `snackbar.ts`             | R-a at creation and when reduced; R-d; `height` and `transformOrigin` are R-f                                          | high   | Sonnet |
-| 38/54 | surfaces        | `search.ts`               | R-a, R-c in `applyInstantState`; R-b in the no-box branch; R-d; `hidden` unchanged                                     | high   | —      |
-| 39/54 | surfaces        | `side-sheet.ts`           | R-a and R-b in the instant branch; `minWidth` and `visibility` are R-f                                                 | high   | —      |
-| 40/54 | surfaces        | `tooltip.ts`              | R-a in the instant branch; R-c in `settleOpen`; `overflow` and `pointerEvents` are R-f                                 | high   | —      |
-| 41/54 | loops           | `circular-progress.ts`    | `stop` clears what a reduced call kept (R-b); `staticFrame` keeps its inline writes through `progress-owned-styles.ts` | max    | Sonnet |
-| 42/54 | loops           | `linear-indeterminate.ts` | As 41/54                                                                                                               | high   | —      |
+| Task  | Batch (spec §9) | Controller                | Rules of its row (spec §6.2)                                                                                                                   | Effort | Review |
+| ----- | --------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------ |
+| 25/54 | at once         | `fab.ts`                  | R-a (`0px`, the opacity), R-c (`auto`) in `applyRestingState`; R-g for `width` at creation; Step 0                                             | high   | Sonnet |
+| 26/54 | at once         | `text-field.ts`           | R-a (`0px`), R-b in the reduced branch                                                                                                         | high   | —      |
+| 27/54 | at once         | `navigation-rail-item.ts` | R-a, R-c in the reduced and first-apply branch; `flexShrink` is R-f; R-g for the size of its axis at creation                                  | high   | —      |
+| 28/54 | at once         | `navigation-rail.ts`      | R-a in `writeRest`; the inline rest the adapters render stays under the kept frame (test it with that inline rest)                             | high   | —      |
+| 29/54 | at once         | `switch.ts`               | R-a for the two reduced writes                                                                                                                 | high   | —      |
+| 30/54 | at once         | `slider.ts`               | R-a in `settle`                                                                                                                                | high   | —      |
+| 31/54 | at once         | `split-button.ts`         | R-a in `applyRadius` and for the chevron; R-e in `getInlineRadius`                                                                             | high   | —      |
+| 32/54 | at once         | `state-layer.ts`          | R-a for the trigger's radius, R-d for its restore; the layer's radius is R-f; the ripples do not change (after 7/54)                           | max    | —      |
+| 33/54 | release         | `date-picker.ts`          | R-b in `settle`; both calls take `atEnd: 'release'` and the clearing `finished.then` goes                                                      | high   | Sonnet |
+| 34/54 | release         | `tabs.ts`                 | `freeze`: computed values read first, then R-a; R-a when first applied or reduced; the panel: R-b and `release`                                | max    | —      |
+| 35/54 | release         | `menu-motion.ts`          | R-a in `writeFrame`; `release` on the two opening calls; R-b when reduced; R-d                                                                 | max    | —      |
+| 36/54 | release         | `fab-menu.ts`             | Trigger: R-b for the size, R-a for the radius; actions: R-a and R-b, `overflow` inline; R-d; `panel` opacity is R-f                            | max    | —      |
+| 37/54 | surfaces        | `snackbar.ts`             | R-a at creation and when reduced; R-d; `height` and `transformOrigin` are R-f                                                                  | high   | Sonnet |
+| 38/54 | surfaces        | `search.ts`               | R-a, R-c in `applyInstantState`; R-b in the no-box branch; R-d; `hidden` unchanged; R-g for `height` at creation, after `initialState` is read | high   | —      |
+| 39/54 | surfaces        | `side-sheet.ts`           | R-a and R-b in the instant branch; `minWidth` and `visibility` are R-f                                                                         | high   | —      |
+| 40/54 | surfaces        | `tooltip.ts`              | R-a in the instant branch; R-c in `settleOpen`; `overflow` and `pointerEvents` are R-f; the `height = 'auto'` of creation is R-c               | high   | —      |
+| 41/54 | loops           | `circular-progress.ts`    | `stop` clears what a reduced call kept (R-b); `staticFrame` keeps its inline writes through `progress-owned-styles.ts`                         | max    | Sonnet |
+| 42/54 | loops           | `linear-indeterminate.ts` | As 41/54                                                                                                                                       | high   | —      |
 
-- The eighteen tasks are independent (disjoint files); two run at a time. The reviewed task of a batch runs first, and its
-  review's findings are added to the briefs of the batch's other tasks.
+- **Task 25/54 runs first and alone**: it writes the readings of Step 0, and its review's findings on the carry-over
+  table go to the briefs of the seventeen others. They are then independent (disjoint files); two run at a time. The
+  reviewed task of a batch runs first, and its review's findings are added to the briefs of the batch's other tasks.
 - A fix a review asks of one controller that applies to the others is applied by each task's own implementer, not by one
   sweep.
 
@@ -1871,7 +1892,9 @@ Implementer: Haiku, effort `high`, for Steps 1 and 2. The orchestrator runs Step
       `pages`, `recipes`, `motion` (`.browser.test.mjs`).
 - [ ] **Step 6 (orchestrator): C5.** Start the doc site; with Playwright, on `/motion/fixtures/components` (and each
       component's own page when the fixture does not hold it), each of the eighteen components opened, closed, interrupted
-      half-way and resized, at 1280 and 375 px, in light, in dark and with reduced motion. Diff each controller against the
+      half-way and resized, at 1280 and 375 px, in light, in dark and with reduced motion. The FAB, the navigation rail
+      item and the search are also mounted collapsed and then opened, in the React, Angular and Svelte examples (R-g;
+      spec §12, ruling 24). Diff each controller against the
       baseline (`git show <base>:packages/core/src/lib/dom/<name>.ts`) and read every conditional branch. Screenshots go in
       the step's report; every defect is a fix task for the controller's implementer.
 
@@ -2660,6 +2683,22 @@ One more was asked by the orchestrator after group D, on a measure (spec §12, r
     holding a claim until the load ends (a press would answer late, or never), and loading the entry with the engine
     or at the first motion on one axis (nearly every page would load it). The maintainer agreed to the principle on
     2026-12-02; what a page can show before the entry lands is written for him in spec §10 (Task 21b/54).
+
+One more was asked by the implementer of Task 25/54 (spec §12, ruling 24).
+
+22. **What `expect(label.style.width).toBe('auto')` becomes, and what to do with the inline rest the adapters
+    render** [Design] [Doc]. **The assertion becomes "at rest on `auto`"** (no animation writes the size, no inline
+    length is on it, and the computed size equals the size measured with `auto`), by a table of spec §6.3 that also
+    carries `''`, resolved values and an empty `getAnimations()` (the kept frames of the state and nothing else,
+    since a kept frame is a listed animation); the readings are one helper file, written by Task 25/54 · Step 0.
+    **The controller removes the adapter's first-paint value of a size that rests on `auto`, once, at creation**
+    (R-g): `fab`, `navigation-rail-item`, `search` (Tasks 25/54, 27/54 and 38/54). **No adapter is edited**, so the
+    three stay in parity and their unit suites stay unedited (C3). **Refused**: adapters that stop rendering the
+    value (the server's markup would show a compact FAB's label), an inline value that follows the state (it moves
+    before the controller reads where a motion starts, and `navigation-rail-item` would snap), a registry that
+    clears an inline value on `auto` (spec §5.2, rulings 2 and 20; the loops rely on their inline rest), and an edit
+    of the three adapters. Spec §6.2 lists the nine inline values of the three adapters and why the six others are
+    sound. Step 6 of Task 43/54 (C5) opens the three components mounted collapsed, in the three adapters.
 
 For the maintainer: **one new, ruling 22** (spec §10, question 5): whether `reverse()` is restored on a play of the
 registry. `AGENTS.md` asks him before an animation is restored; the fix round of Task 24/54 waits for his answer and
