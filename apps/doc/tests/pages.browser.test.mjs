@@ -1,4 +1,6 @@
 // Run against a built site: MOTION_BROWSERS=chromium,firefox,webkit MOTION_DOC_URL=http://localhost:4322 node --test tests/pages.browser.test.mjs
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
@@ -7,7 +9,9 @@ import { motionUrl } from './motion-url.mjs';
 
 const base = process.env.MOTION_DOC_URL ?? 'http://localhost:4322';
 const browserTypes = { chromium, firefox, webkit };
-const browsers = (process.env.MOTION_BROWSERS ?? 'chromium').split(',').map(name => name.trim());
+const browsers = (process.env.MOTION_BROWSERS ?? 'chromium')
+  .split(',')
+  .map((name) => name.trim());
 
 /** The motion documentation: every page loads, with no page error, and the families' live examples hydrate. */
 const motionPages = [
@@ -45,7 +49,15 @@ const motionPages = [
 const islandPages = [
   '/',
   '/theme/builder/',
-  ...['tabs', 'navigation-rail', 'date-picker', 'slider', 'tooltip', 'fab', 'carousel'].flatMap(name => [
+  ...[
+    'tabs',
+    'navigation-rail',
+    'date-picker',
+    'slider',
+    'tooltip',
+    'fab',
+    'carousel',
+  ].flatMap((name) => [
     `/components/${name}/overview/`,
     `/components/${name}/api/`,
   ]),
@@ -56,18 +68,33 @@ const islandPages = [
  * generated data of the API page: each must have its anchor on /motion/api.
  */
 function motionMainExports() {
-  const index = new URL('../../../packages/motion/src/index.ts', import.meta.url).pathname;
+  const index = new URL(
+    '../../../packages/motion/src/index.ts',
+    import.meta.url,
+  ).pathname;
   const program = ts.createProgram({
     rootNames: [index],
-    options: { noEmit: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, skipLibCheck: true },
+    options: {
+      noEmit: true,
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      skipLibCheck: true,
+    },
   });
   const checker = program.getTypeChecker();
-  const moduleSymbol = checker.getSymbolAtLocation(program.getSourceFile(index));
-  return checker.getExportsOfModule(moduleSymbol).map(symbol => symbol.name).sort();
+  const moduleSymbol = checker.getSymbolAtLocation(
+    program.getSourceFile(index),
+  );
+  return checker
+    .getExportsOfModule(moduleSymbol)
+    .map((symbol) => symbol.name)
+    .sort();
 }
 
 /** Messages of a hydration mismatch, in the development build and the production one (minified error #418). */
-const HYDRATION = /hydrat|did not match|didn't match|Minified React error #418|#418/;
+const HYDRATION =
+  /hydrat|did not match|didn't match|Minified React error #418|#418/;
 
 /**
  * Records the errors of the page from its first script on: an uncaught exception, and a `reportError` call (which React
@@ -76,12 +103,15 @@ const HYDRATION = /hydrat|did not match|didn't match|Minified React error #418|#
 async function recordErrors(page) {
   await page.addInitScript(() => {
     window.__udxErrors = [];
-    window.addEventListener('error', event => window.__udxErrors.push(String(event.message ?? event.error)));
+    window.addEventListener('error', (event) =>
+      window.__udxErrors.push(String(event.message ?? event.error)),
+    );
   });
   const found = [];
-  page.on('pageerror', error => found.push(error.message));
-  page.on('console', message => {
-    if (message.type() === 'error' && HYDRATION.test(message.text())) found.push(message.text());
+  page.on('pageerror', (error) => found.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && HYDRATION.test(message.text()))
+      found.push(message.text());
   });
   // Returns the errors of the page since the last call, and forgets them.
   return async () => {
@@ -102,12 +132,15 @@ async function settle(page) {
     const step = Math.max(500, Math.ceil(document.body.scrollHeight / 60));
     for (let y = 0; y < document.body.scrollHeight; y += step) {
       window.scrollTo(0, y);
-      await new Promise(resolve => setTimeout(resolve, 40));
+      await new Promise((resolve) => setTimeout(resolve, 40));
     }
     window.scrollTo(0, 0);
   });
   await page.waitForFunction(
-    () => [...document.querySelectorAll('astro-island[ssr]')].filter(island => island.getClientRects().length > 0).length === 0,
+    () =>
+      [...document.querySelectorAll('astro-island[ssr]')].filter(
+        (island) => island.getClientRects().length > 0,
+      ).length === 0,
     null,
     { timeout: 30000 },
   );
@@ -116,24 +149,30 @@ async function settle(page) {
 
 /** The first keyboard-focused element is drawn with a visible outline: its style is not none and its width is not zero. */
 async function expectVisibleFocus(locator, label) {
-  const focus = await locator.evaluate(element => ({
+  const focus = await locator.evaluate((element) => ({
     focusVisible: element.matches(':focus-visible'),
     style: getComputedStyle(element).outlineStyle,
     width: Number.parseFloat(getComputedStyle(element).outlineWidth),
   }));
   assert.equal(focus.focusVisible, true, `${label} is not focus-visible`);
   assert.notEqual(focus.style, 'none', `${label} has no outline when focused`);
-  assert.ok(focus.width >= 2, `${label} outline is ${focus.width} px wide, expected at least 2 px`);
+  assert.ok(
+    focus.width >= 2,
+    `${label} outline is ${focus.width} px wide, expected at least 2 px`,
+  );
 }
 
 for (const name of browsers) {
-  if (!Object.hasOwn(browserTypes, name)) throw new Error(`Unknown MOTION_BROWSERS entry: ${name}`);
+  if (!Object.hasOwn(browserTypes, name))
+    throw new Error(`Unknown MOTION_BROWSERS entry: ${name}`);
   const browserType = browserTypes[name];
 
   test(`${name}: island pages hydrate without a page error or a hydration mismatch`, async () => {
     const browser = await browserType.launch();
     try {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+      });
       const page = await context.newPage();
       const errors = await recordErrors(page);
       const failures = [];
@@ -142,54 +181,103 @@ for (const name of browsers) {
         assert.equal(response.status(), 200, path);
         await settle(page);
         const found = await errors();
-        if (found.length > 0) failures.push(`${path}: ${[...new Set(found)].join(' | ').slice(0, 400)}`);
+        if (found.length > 0)
+          failures.push(
+            `${path}: ${[...new Set(found)].join(' | ').slice(0, 400)}`,
+          );
       }
       assert.deepEqual(failures, []);
-    } finally { await browser.close(); }
+    } finally {
+      await browser.close();
+    }
   });
 
   for (const width of [1280, 375]) {
     test(`${name}: the carousel's Previous and Next buttons are reachable at ${width} px`, async () => {
       const browser = await browserType.launch();
       try {
-        const page = await browser.newPage({ viewport: { width, height: 900 } });
-        await page.goto(base + '/components/carousel/overview/', { waitUntil: 'load' });
+        const page = await browser.newPage({
+          viewport: { width, height: 900 },
+        });
+        await page.goto(base + '/components/carousel/overview/', {
+          waitUntil: 'load',
+        });
         await settle(page);
-        const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-        assert.ok(documentWidth <= width, `the document is ${documentWidth} px wide at a ${width} px viewport`);
+        const documentWidth = await page.evaluate(
+          () => document.documentElement.scrollWidth,
+        );
+        assert.ok(
+          documentWidth <= width,
+          `the document is ${documentWidth} px wide at a ${width} px viewport`,
+        );
         for (const label of ['Previous', 'Next']) {
-          const button = page.getByRole('button', { name: label, exact: true }).first();
+          const button = page
+            .getByRole('button', { name: label, exact: true })
+            .first();
           const box = await button.boundingBox();
           assert.ok(box, `${label} has no box`);
-          assert.ok(box.x >= 0 && box.x + box.width <= width, `${label} spans ${box.x}..${box.x + box.width} px, outside the ${width} px viewport`);
+          assert.ok(
+            box.x >= 0 && box.x + box.width <= width,
+            `${label} spans ${box.x}..${box.x + box.width} px, outside the ${width} px viewport`,
+          );
         }
-        await page.getByRole('button', { name: 'Next', exact: true }).first().click();
-        await page.getByRole('button', { name: 'Previous', exact: true }).first().click();
-      } finally { await browser.close(); }
+        await page
+          .getByRole('button', { name: 'Next', exact: true })
+          .first()
+          .click();
+        await page
+          .getByRole('button', { name: 'Previous', exact: true })
+          .first()
+          .click();
+      } finally {
+        await browser.close();
+      }
     });
   }
 
   test(`${name}: the token gallery opens its first group on load`, async () => {
     const browser = await browserType.launch();
     try {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
       await page.goto(base + '/', { waitUntil: 'load' });
       await settle(page);
       await page.getByRole('tab', { name: 'Colors', exact: true }).click();
-      await page.waitForFunction(() => [...document.querySelectorAll('h3')].some(h => h.classList.contains('capitalize')), null, { timeout: 30000 });
+      await page.waitForFunction(
+        () =>
+          [...document.querySelectorAll('h3')].some((h) =>
+            h.classList.contains('capitalize'),
+          ),
+        null,
+        { timeout: 30000 },
+      );
       const first = await page.evaluate(() => {
-        const heading = [...document.querySelectorAll('h3')].find(h => h.classList.contains('capitalize'));
+        const heading = [...document.querySelectorAll('h3')].find((h) =>
+          h.classList.contains('capitalize'),
+        );
         // The header row holds the heading and the Show / Hide label.
-        return { group: heading.textContent, label: heading.parentElement.parentElement.textContent };
+        return {
+          group: heading.textContent,
+          label: heading.parentElement.parentElement.textContent,
+        };
       });
-      assert.match(first.label, /Hide/, `the first group "${first.group}" starts collapsed`);
-    } finally { await browser.close(); }
+      assert.match(
+        first.label,
+        /Hide/,
+        `the first group "${first.group}" starts collapsed`,
+      );
+    } finally {
+      await browser.close();
+    }
   });
 
   test(`${name}: the chat input and the tab of the hero draw a focus outline`, async () => {
     const browser = await browserType.launch();
     try {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
       await page.goto(base + '/', { waitUntil: 'load' });
       await settle(page);
       // The chat input is a Udixio outlined TextField: its focus indicator is the field's outline, 3 px of primary.
@@ -197,49 +285,90 @@ for (const name of browsers) {
       await input.focus();
       // The outline's width and colour transition on the fast effects spring: read them once it has settled.
       await page.waitForTimeout(500);
-      const outline = await input.evaluate(element => {
+      const outline = await input.evaluate((element) => {
         const field = getComputedStyle(element.closest('fieldset'));
         const primary = document.createElement('span');
         primary.className = 'text-primary';
         document.body.append(primary);
         const color = getComputedStyle(primary).color;
         primary.remove();
-        return { width: Number.parseFloat(field.borderTopWidth), color: field.borderTopColor, primary: color };
+        return {
+          width: Number.parseFloat(field.borderTopWidth),
+          color: field.borderTopColor,
+          primary: color,
+        };
       });
-      assert.ok(outline.width >= 2, `The chat input outline is ${outline.width} px wide when focused, expected at least 2 px`);
-      assert.equal(outline.color, outline.primary, 'The chat input outline is not primary when focused');
+      assert.ok(
+        outline.width >= 2,
+        `The chat input outline is ${outline.width} px wide when focused, expected at least 2 px`,
+      );
+      assert.equal(
+        outline.color,
+        outline.primary,
+        'The chat input outline is not primary when focused',
+      );
       const tab = page.getByRole('tab', { name: 'Colors', exact: true });
       await tab.focus();
       await expectVisibleFocus(tab, 'The Colors tab');
-    } finally { await browser.close(); }
+    } finally {
+      await browser.close();
+    }
   });
 
   test(`${name}: an html preference falls back to React on a component page, and the preference is kept`, async () => {
     const browser = await browserType.launch();
     try {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-      await context.addInitScript(() => window.localStorage.setItem('udixio:docs:preferred-example-framework', 'html'));
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+      });
+      await context.addInitScript(() =>
+        window.localStorage.setItem(
+          'udixio:docs:preferred-example-framework',
+          'html',
+        ),
+      );
       const page = await context.newPage();
-      await page.goto(base + '/components/switch/overview/', { waitUntil: 'load' });
+      await page.goto(base + '/components/switch/overview/', {
+        waitUntil: 'load',
+      });
       await settle(page);
       // A component page has no html example: each of its examples offers React, Angular and Svelte, with React selected.
-      const selectors = await page.locator('[aria-label="Example framework"]').evaluateAll(groups => groups.map(group => ({
-        tabs: [...group.querySelectorAll('[role="tab"]')].map(tab => tab.textContent.trim()),
-        selected: [...group.querySelectorAll('[role="tab"][aria-selected="true"]')].map(tab => tab.textContent.trim()),
-      })));
+      const selectors = await page
+        .locator('[aria-label="Example framework"]')
+        .evaluateAll((groups) =>
+          groups.map((group) => ({
+            tabs: [...group.querySelectorAll('[role="tab"]')].map((tab) =>
+              tab.textContent.trim(),
+            ),
+            selected: [
+              ...group.querySelectorAll('[role="tab"][aria-selected="true"]'),
+            ].map((tab) => tab.textContent.trim()),
+          })),
+        );
       assert.ok(selectors.length > 0, 'the page has no example');
       for (const selector of selectors) {
         assert.deepEqual(selector.tabs, ['React', 'Angular', 'Svelte']);
         assert.deepEqual(selector.selected, ['React']);
       }
-      assert.equal(await page.evaluate(() => window.localStorage.getItem('udixio:docs:preferred-example-framework')), 'html');
-    } finally { await browser.close(); }
+      assert.equal(
+        await page.evaluate(() =>
+          window.localStorage.getItem(
+            'udixio:docs:preferred-example-framework',
+          ),
+        ),
+        'html',
+      );
+    } finally {
+      await browser.close();
+    }
   });
 
   test(`${name}: every motion page loads without a page error`, async () => {
     const browser = await browserType.launch();
     try {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+      });
       const failures = [];
       // One tab per page: WebKit allows a tab 100 history.replaceState calls per 10 s, and Astro's router makes one on
       // each load, so thirty loads in one tab would trip the limit, which no visitor does.
@@ -250,26 +379,46 @@ for (const name of browsers) {
         assert.equal(response.status(), 200, path);
         await settle(page);
         const found = await errors();
-        if (found.length > 0) failures.push(`${path}: ${[...new Set(found)].join(' | ').slice(0, 400)}`);
+        if (found.length > 0)
+          failures.push(
+            `${path}: ${[...new Set(found)].join(' | ').slice(0, 400)}`,
+          );
         await page.close();
       }
       assert.deepEqual(failures, []);
-    } finally { await browser.close(); }
+    } finally {
+      await browser.close();
+    }
   });
 
   test(`${name}: the API reference renders an anchor per export of the main entry, without a page error`, async () => {
     const exports = motionMainExports();
-    assert.ok(exports.length > 50, `the main entry exports only ${exports.length} names`);
+    assert.ok(
+      exports.length > 50,
+      `the main entry exports only ${exports.length} names`,
+    );
     const browser = await browserType.launch();
     try {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
       const errors = await recordErrors(page);
-      const response = await page.goto(base + '/motion/api', { waitUntil: 'load' });
+      const response = await page.goto(base + '/motion/api', {
+        waitUntil: 'load',
+      });
       assert.equal(response.status(), 200);
       assert.equal(await page.locator('h1').first().textContent(), 'API');
-      const ids = new Set(await page.evaluate(() => [...document.querySelectorAll('[id]')].map(element => element.id)));
-      const missing = exports.filter(name => !ids.has(`api-${name}`));
-      assert.deepEqual(missing, [], 'exports of @udixio/motion with no anchor on /motion/api');
+      const ids = new Set(
+        await page.evaluate(() =>
+          [...document.querySelectorAll('[id]')].map((element) => element.id),
+        ),
+      );
+      const missing = exports.filter((name) => !ids.has(`api-${name}`));
+      assert.deepEqual(
+        missing,
+        [],
+        'exports of @udixio/motion with no anchor on /motion/api',
+      );
       // Review 6, M4: every entry is folded until opened, and the page is no longer a wall.
       const shape = await page.evaluate(() => ({
         entries: document.querySelectorAll('details[data-api-entry]').length,
@@ -280,84 +429,205 @@ for (const name of browsers) {
       assert.equal(shape.open, 0, 'an entry is open on load');
       assert.ok(shape.height < 60000, `the page is ${shape.height} px tall`);
       // Two tiers: the essentials first, then the advanced exports.
-      assert.deepEqual(await page.locator('#api-entries h2').allTextContents(), ['Essentials', 'Advanced']);
-      assert.equal(await page.locator('#essentials ~ div #api-defineMotion').count(), 1, 'defineMotion is not an essential');
-      assert.equal(await page.locator('#advanced ~ div #api-listedTarget').count(), 1, 'listedTarget is not advanced');
+      assert.deepEqual(
+        await page.locator('#api-entries h2').allTextContents(),
+        ['Essentials', 'Advanced'],
+      );
+      assert.equal(
+        await page.locator('#essentials ~ div #api-defineMotion').count(),
+        1,
+        'defineMotion is not an essential',
+      );
+      assert.equal(
+        await page.locator('#advanced ~ div #api-listedTarget').count(),
+        1,
+        'listedTarget is not advanced',
+      );
       // A link of the index opens its entry and lands on it.
-      await page.locator('nav[aria-label="API index"] a[href="#api-motion"]').click();
+      await page
+        .locator('nav[aria-label="API index"] a[href="#api-motion"]')
+        .click();
       await page.waitForFunction(() => location.hash === '#api-motion');
-      assert.equal(await page.locator('#api-motion').evaluate(element => element.open), true, 'its link did not open #api-motion');
-      const top = await page.locator('#api-motion').evaluate(element => element.getBoundingClientRect().top);
-      assert.ok(top >= -1 && top < 300, `#api-motion is at ${top} px after its link`);
+      assert.equal(
+        await page.locator('#api-motion').evaluate((element) => element.open),
+        true,
+        'its link did not open #api-motion',
+      );
+      const top = await page
+        .locator('#api-motion')
+        .evaluate((element) => element.getBoundingClientRect().top);
+      assert.ok(
+        top >= -1 && top < 300,
+        `#api-motion is at ${top} px after its link`,
+      );
       // The filter keeps the entries whose name or summary holds the words, says how many, and has an empty state.
       const filter = page.getByLabel('Filter the reference');
       await filter.fill('stagger');
-      await page.waitForFunction(() => document.querySelector('[role="status"]')?.textContent?.includes(' of '));
-      const shown = await page.evaluate(() => [...document.querySelectorAll('details[data-api-entry]:not([hidden])')].map(entry => entry.id));
-      assert.ok(shown.includes('api-staggerDelay') && !shown.includes('api-defineMotion'), `the filter shows ${shown.join(', ')}`);
-      assert.match(await page.locator('[role="status"]').textContent(), new RegExp(`^${shown.length} of ${shape.entries} entries$`));
+      await page.waitForFunction(() =>
+        document
+          .querySelector('[role="status"]')
+          ?.textContent?.includes(' of '),
+      );
+      const shown = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll('details[data-api-entry]:not([hidden])'),
+        ].map((entry) => entry.id),
+      );
+      assert.ok(
+        shown.includes('api-staggerDelay') &&
+          !shown.includes('api-defineMotion'),
+        `the filter shows ${shown.join(', ')}`,
+      );
+      assert.match(
+        await page.locator('[role="status"]').textContent(),
+        new RegExp(`^${shown.length} of ${shape.entries} entries$`),
+      );
       await filter.fill('zzzq');
       await page.getByText('Nothing matches “zzzq”').waitFor();
       // An anchor to an entry the filter hides clears the filter and opens the entry.
-      await page.evaluate(() => { location.hash = '#api-orderMotions'; });
-      await page.waitForFunction(() => document.getElementById('api-orderMotions')?.open === true);
+      await page.evaluate(() => {
+        location.hash = '#api-orderMotions';
+      });
+      await page.waitForFunction(
+        () => document.getElementById('api-orderMotions')?.open === true,
+      );
       // The filter clears on the render after the entry opens.
-      await page.waitForFunction(() => document.querySelector('input[aria-label="Filter the reference"], [aria-label="Filter the reference"] input')?.value === '' || [...document.querySelectorAll('input')].some(input => input.labels?.[0]?.textContent?.includes('Filter the reference') && input.value === ''), null, { timeout: 5000 });
+      await page.waitForFunction(
+        () =>
+          document.querySelector(
+            'input[aria-label="Filter the reference"], [aria-label="Filter the reference"] input',
+          )?.value === '' ||
+          [...document.querySelectorAll('input')].some(
+            (input) =>
+              input.labels?.[0]?.textContent?.includes(
+                'Filter the reference',
+              ) && input.value === '',
+          ),
+        null,
+        { timeout: 5000 },
+      );
       assert.equal(await filter.inputValue(), '');
-      const hidden = await page.evaluate(() => document.querySelectorAll('details[data-api-entry][hidden]').length);
+      const hidden = await page.evaluate(
+        () =>
+          document.querySelectorAll('details[data-api-entry][hidden]').length,
+      );
       assert.equal(hidden, 0, 'the filter was not cleared');
       // Once the filter's render has settled (Safari has no scroll anchoring: the page scrolls to the entry again).
-      await page.waitForFunction(() => { const top = document.getElementById('api-orderMotions').getBoundingClientRect().top; return top >= -1 && top < 300; }, null, { timeout: 3000 }).catch(() => {});
-      const anchored = await page.locator('#api-orderMotions').evaluate(element => element.getBoundingClientRect().top);
-      assert.ok(anchored >= -1 && anchored < 300, `#api-orderMotions is at ${anchored} px after its anchor`);
-      const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-      assert.ok(documentWidth <= 1280, `the document is ${documentWidth} px wide`);
+      await page
+        .waitForFunction(
+          () => {
+            const top = document
+              .getElementById('api-orderMotions')
+              .getBoundingClientRect().top;
+            return top >= -1 && top < 300;
+          },
+          null,
+          { timeout: 3000 },
+        )
+        .catch(() => {});
+      const anchored = await page
+        .locator('#api-orderMotions')
+        .evaluate((element) => element.getBoundingClientRect().top);
+      assert.ok(
+        anchored >= -1 && anchored < 300,
+        `#api-orderMotions is at ${anchored} px after its anchor`,
+      );
+      const documentWidth = await page.evaluate(
+        () => document.documentElement.scrollWidth,
+      );
+      assert.ok(
+        documentWidth <= 1280,
+        `the document is ${documentWidth} px wide`,
+      );
       assert.deepEqual(await errors(), []);
-    } finally { await browser.close(); }
+    } finally {
+      await browser.close();
+    }
   });
 
   test(`${name}: the API reference at 375 px wraps its signatures and puts the chosen framework first`, async () => {
     const browser = await browserType.launch();
     try {
-      const context = await browser.newContext({ viewport: { width: 375, height: 800 } });
-      await context.addInitScript(() => localStorage.setItem('udixio:docs:preferred-example-framework', 'svelte'));
+      const context = await browser.newContext({
+        viewport: { width: 375, height: 800 },
+      });
+      await context.addInitScript(() =>
+        localStorage.setItem(
+          'udixio:docs:preferred-example-framework',
+          'svelte',
+        ),
+      );
       const page = await context.newPage();
       const errors = await recordErrors(page);
-      await page.goto(base + '/motion/api#api-staggerDelay', { waitUntil: 'load' });
-      await page.waitForFunction(() => document.getElementById('api-staggerDelay')?.open === true);
+      await page.goto(base + '/motion/api#api-staggerDelay', {
+        waitUntil: 'load',
+      });
+      await page.waitForFunction(
+        () => document.getElementById('api-staggerDelay')?.open === true,
+      );
       // "Written for" Svelte: its blocks come first, then the core, in each tier and in the index.
-      const orders = await page.evaluate(() => [...document.querySelectorAll('[data-api-order]')].map(container => container.firstElementChild?.dataset.apiFramework));
+      const orders = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-api-order]')].map(
+          (container) => container.firstElementChild?.dataset.apiFramework,
+        ),
+      );
       assert.deepEqual(orders, ['svelte', 'svelte', 'svelte', 'svelte']);
       await page.getByRole('button', { name: 'Open all' }).click();
       const overflow = await page.evaluate(() => ({
         page: document.documentElement.scrollWidth,
-        pre: [...document.querySelectorAll('#api-entries pre')].filter(pre => pre.scrollWidth > pre.clientWidth + 1).length,
+        pre: [...document.querySelectorAll('#api-entries pre')].filter(
+          (pre) => pre.scrollWidth > pre.clientWidth + 1,
+        ).length,
       }));
-      assert.ok(overflow.page <= 375, `the document is ${overflow.page} px wide`);
-      assert.equal(overflow.pre, 0, 'a signature or an example scrolls sideways');
+      assert.ok(
+        overflow.page <= 375,
+        `the document is ${overflow.page} px wide`,
+      );
+      assert.equal(
+        overflow.pre,
+        0,
+        'a signature or an example scrolls sideways',
+      );
       assert.deepEqual(await errors(), []);
-    } finally { await browser.close(); }
+    } finally {
+      await browser.close();
+    }
   });
 
   test(`${name}: each framework's reading hydrates its one preview island, with its Save button`, async () => {
     const browser = await browserType.launch();
     try {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
       const errors = await recordErrors(page);
       // The HTML reading has no island: its preview is markup. Each other reading hydrates its preview once it is in view.
       for (const framework of ['react', 'angular', 'svelte']) {
-        await page.goto(base + motionUrl('presence', framework), { waitUntil: 'load' });
+        await page.goto(base + motionUrl('presence', framework), {
+          waitUntil: 'load',
+        });
         const panel = `[data-example-panel][data-framework="${framework}"][data-view="preview"]`;
         // The preview beside its code is as tall as the code, its example at the top: bring the top into view.
-        await page.locator(panel).evaluate(element => element.scrollIntoView({ block: 'start' }));
-        await page.waitForFunction(selector => {
-          const island = document.querySelector(`${selector} astro-island`);
-          return island !== null && !island.hasAttribute('ssr');
-        }, panel, { timeout: 30000 });
-        await page.locator(panel).getByRole('button', { name: 'Save to library', exact: true }).waitFor();
+        await page
+          .locator(panel)
+          .evaluate((element) => element.scrollIntoView({ block: 'start' }));
+        await page.waitForFunction(
+          (selector) => {
+            const island = document.querySelector(`${selector} astro-island`);
+            return island !== null && !island.hasAttribute('ssr');
+          },
+          panel,
+          { timeout: 30000 },
+        );
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Save to library', exact: true })
+          .waitFor();
       }
       assert.deepEqual(await errors(), []);
-    } finally { await browser.close(); }
+    } finally {
+      await browser.close();
+    }
   });
 
   test(`${name}: the motion manifest is served as JSON and llms.txt points to it`, async () => {
@@ -369,10 +639,74 @@ for (const name of browsers) {
       assert.match(manifest.headers()['content-type'], /application\/json/);
       const data = await manifest.json();
       assert.equal(data.version, 1);
-      assert.ok(Object.hasOwn(data.presets, 'fade'), 'the manifest lists the presets');
+      assert.ok(
+        Object.hasOwn(data.presets, 'fade'),
+        'the manifest lists the presets',
+      );
       const llms = await page.request.get(base + '/llms.txt');
       assert.equal(llms.status(), 200);
       assert.match(await llms.text(), /\/motion-manifest\.json/);
-    } finally { await browser.close(); }
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: llms.txt lists the get-started and theme pages before the motion pages, and each markdown link answers`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage();
+      const text = await (await page.request.get(base + '/llms.txt')).text();
+      const headings = ['## Get started', '## Theme', '## Motion'].map(
+        (heading) => text.indexOf(heading),
+      );
+      assert.ok(
+        headings.every(
+          (index, i) => index >= 0 && (i === 0 || index > headings[i - 1]),
+        ),
+        'the sections are Get started, Theme, Motion, in that order',
+      );
+      const section = (heading) =>
+        text.slice(
+          text.indexOf(heading) + heading.length,
+          text.indexOf('\n## ', text.indexOf(heading) + heading.length),
+        );
+      const linksOf = (block) =>
+        [...block.matchAll(/\]\((https:\/\/ui\.udixio\.fr\/[^)\s]+\.md)\)/g)]
+          .map((match) => new URL(match[1]).pathname)
+          .sort();
+      // Every theme page on disk is listed, once, with its .md address (an index page collapses into its folder).
+      const themeDir = fileURLToPath(
+        new URL('../src/data/pages/theme/', import.meta.url),
+      );
+      const themePages = readdirSync(themeDir, { recursive: true })
+        .filter((file) => file.endsWith('.mdx'))
+        .map(
+          (file) =>
+            '/theme/' +
+            file
+              .replace(/\.mdx$/, '')
+              .replace(/\\/g, '/')
+              .replace(/\/index$/, '') +
+            '.md',
+        )
+        .sort();
+      assert.deepEqual(linksOf(section('## Theme')), themePages);
+      const getStarted = linksOf(section('## Get started'));
+      assert.deepEqual(getStarted, [
+        '/get-started/angular.md',
+        '/get-started/react.md',
+      ]);
+      for (const path of [...getStarted, ...themePages]) {
+        const response = await page.request.get(base + path);
+        assert.equal(response.status(), 200, path);
+        assert.match(
+          response.headers()['content-type'],
+          /text\/markdown/,
+          path,
+        );
+      }
+    } finally {
+      await browser.close();
+    }
   });
 }
