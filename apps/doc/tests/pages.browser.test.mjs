@@ -427,7 +427,12 @@ for (const name of browsers) {
       }));
       assert.ok(shape.entries > 250, `only ${shape.entries} entries`);
       assert.equal(shape.open, 0, 'an entry is open on load');
-      assert.ok(shape.height < 60000, `the page is ${shape.height} px tall`);
+      // The page grows with the exports, so its budget is per entry: a folded entry is its summary, one to three lines;
+      // the wall it replaced was 309 open entries over 180 000 px, about 580 px each.
+      assert.ok(
+        shape.height / shape.entries < 150,
+        `the page is ${shape.height} px tall for ${shape.entries} entries`,
+      );
       // Two tiers: the essentials first, then the advanced exports.
       assert.deepEqual(
         await page.locator('#api-entries h2').allTextContents(),

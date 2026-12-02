@@ -438,7 +438,7 @@ test(`${name}: a mini-player grows into the player, and its content keeps its sh
       const before = element.getBoundingClientRect().height;
       [...document.querySelector(panelSelector).querySelectorAll('button')].find(button => button.textContent.trim() === text).click();
       return new Promise(resolve => setTimeout(() => resolve({
-        animations: element.getAnimations({ subtree: true }).length,
+        animations: element.getAnimations({ subtree: true }).filter(animation => animation.playState !== 'finished').length,
         height: element.getBoundingClientRect().height,
         before,
       }), 0));
@@ -451,9 +451,10 @@ test(`${name}: a mini-player grows into the player, and its content keeps its sh
     const started = await toggle('Open');
     assert.ok(started.animations >= 1, 'the player has no move in flight');
     assert.ok(Math.abs(started.height - started.before) < 2, `the player jumped from ${started.before}px to ${started.height}px`);
-    // Halfway through the move, the cover keeps its size: its content is not stretched with the player.
+    // Halfway through the move, the cover keeps its size: its content is not stretched with the player. The motions only:
+    // a kept frame (a finished animation that fills, a component's rest) is not part of the move and is not touched.
     await page.evaluate(sel => {
-      for (const animation of document.querySelector(sel).getAnimations({ subtree: true })) {
+      for (const animation of document.querySelector(sel).getAnimations({ subtree: true }).filter(animation => animation.playState !== 'finished')) {
         animation.pause();
         animation.currentTime = 80;
       }
@@ -461,16 +462,16 @@ test(`${name}: a mini-player grows into the player, and its content keeps its sh
     const middle = await rect(cover);
     assert.ok(Math.abs(middle.width - coverAtRest.width) <= 1 && Math.abs(middle.height - coverAtRest.height) <= 1, `the cover is ${middle.width}x${middle.height}px mid-move, ${coverAtRest.width}x${coverAtRest.height}px at rest`);
     await page.evaluate(sel => {
-      for (const animation of document.querySelector(sel).getAnimations({ subtree: true })) animation.play();
+      for (const animation of document.querySelector(sel).getAnimations({ subtree: true }).filter(animation => animation.playState === 'paused')) animation.play();
     }, scope);
-    await page.waitForFunction(sel => document.querySelector(sel).getAnimations({ subtree: true }).length === 0, scope);
+    await page.waitForFunction(sel => document.querySelector(sel).getAnimations({ subtree: true }).every(animation => animation.playState === 'finished'), scope);
     const open = await rect(player);
     assert.ok(open.height > 200, `the player ended at ${open.height}px high`);
     assert.equal(await page.evaluate(sel => { const style = document.querySelector(sel).style; return style.translate !== '' || style.scale !== ''; }, player), false);
 
     const shut = await toggle('Close');
     assert.ok(shut.animations >= 1, 'the player has no move in flight when it closes');
-    await page.waitForFunction(sel => document.querySelector(sel).getAnimations({ subtree: true }).length === 0, scope);
+    await page.waitForFunction(sel => document.querySelector(sel).getAnimations({ subtree: true }).every(animation => animation.playState === 'finished'), scope);
     const closedAgain = await rect(player);
     assert.ok(closedAgain.height < 80, `the player closed at ${closedAgain.height}px high`);
     assert.deepEqual(pageErrors, []);
@@ -851,7 +852,9 @@ test(`${name}: a sequence plays its steps in order`, async () => {
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 500)));
     await page.locator('[data-example-panel][data-framework=react][data-view=preview]').first().getByRole('button', { name: 'Replay' }).click();
     await page.waitForFunction(() => ['kicker', 'title', 'body'].every(name => window.__steps.some(entry => entry.step === name)), null, { timeout: 60000 });
-    await page.waitForFunction(() => document.querySelectorAll('[data-example-panel][data-framework="react"][data-view="preview"]')[0].getAnimations({ subtree: true }).length === 0, null, { timeout: 20000 });
+    // The steps have ended when no animation of the card runs: its Udixio buttons keep their rest radius as finished
+    // animations that fill, which getAnimations() lists for as long as they rest.
+    await page.waitForFunction(() => document.querySelectorAll('[data-example-panel][data-framework="react"][data-view="preview"]')[0].getAnimations({ subtree: true }).every(animation => animation.playState === 'finished'), null, { timeout: 20000 });
     const steps = await page.evaluate(() => window.__steps);
     // The first delay of each step, and the end of its last animation: a step starts when its token says.
     const span = name => {

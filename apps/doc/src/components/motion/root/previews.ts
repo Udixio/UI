@@ -21,10 +21,30 @@ const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve,
 const marks = (preview: HTMLElement, name: string) => [...preview.querySelectorAll<HTMLElement>(`[data-p="${name}"]`)];
 const mark = (preview: HTMLElement, name: string) => marks(preview, name)[0];
 
-/** Plays keyframes on an element and resolves when they end. */
+/** The keys of a keyframe that are not a property. */
+const TIMING_KEYS = new Set(['offset', 'easing', 'composite']);
+
+/**
+ * The properties each mark has animated since it was last given back. `animateStyle` keeps the end of each play as a frame
+ * the registry holds, not in the `style` attribute: a preview gives them back once it has played (`release`).
+ */
+const animated = new WeakMap<HTMLElement, Set<string>>();
+
+/** Plays keyframes on an element and resolves when they end; its end is kept until the preview gives it back. */
 function to(element: Element | undefined, keyframes: StyleKeyframe | StyleKeyframe[], timing: Timing, delay = 0) {
   if (!element) return Promise.resolve();
+  const properties = animated.get(element as HTMLElement) ?? new Set<string>();
+  for (const keyframe of [keyframes].flat()) for (const key of Object.keys(keyframe)) if (!TIMING_KEYS.has(key)) properties.add(key);
+  animated.set(element as HTMLElement, properties);
   return animateStyle(element as HTMLElement, keyframes, { timing, delay, reduced: 'start' }).finished;
+}
+
+/** Gives back what the plays of a mark kept: the mark shows its stylesheet and its own inline style again. */
+function release(element: HTMLElement): void {
+  const properties = animated.get(element);
+  if (!properties) return;
+  animated.delete(element);
+  animateStyle(element, Object.fromEntries([...properties].map((property) => [property, null])), { atOnce: true });
 }
 
 const FAST = 'spring.fast.spatial';
@@ -280,19 +300,27 @@ function loop(card: HTMLElement, preview: HTMLElement) {
   };
 }
 
-/** The tilt follows the pointer over its card, over a fast spring, and comes back flat when the pointer leaves. */
+/**
+ * The tilt follows the pointer over its card, over a fast spring, and comes back flat when the pointer leaves; once flat, it
+ * gives its transform back.
+ */
 function tilt(card: HTMLElement, preview: HTMLElement) {
   const element = mark(preview, 'tilt');
+  let latest: ReturnType<typeof animateStyle> | undefined;
   return {
     move(event: PointerEvent) {
       if (reduced()) return;
       const box = card.getBoundingClientRect();
       const x = (event.clientX - box.left) / box.width - 0.5;
       const y = (event.clientY - box.top) / box.height - 0.5;
-      animateStyle(element, { transform: `rotateX(${(-y * 22).toFixed(2)}deg) rotateY(${(x * 28).toFixed(2)}deg)` }, { timing: FAST });
+      latest = animateStyle(element, { transform: `rotateX(${(-y * 22).toFixed(2)}deg) rotateY(${(x * 28).toFixed(2)}deg)` }, { timing: FAST });
     },
     leave() {
-      animateStyle(element, { transform: 'rotateX(0deg) rotateY(0deg)' }, { timing: DEFAULT });
+      const back = animateStyle(element, { transform: 'rotateX(0deg) rotateY(0deg)' }, { timing: DEFAULT });
+      latest = back;
+      void back.finished.then(() => {
+        if (latest === back) animateStyle(element, { transform: null }, { atOnce: true });
+      });
     },
   };
 }
@@ -301,9 +329,13 @@ function reduced(): boolean {
   return getMotionRuntime().policy.reduced;
 }
 
-/** The inline style of every mark at rest, put back once a preview has played, so nothing it wrote stays (theme colours). */
+/**
+ * The inline style of every mark at rest, put back once a preview has played, and what its plays kept given back, so nothing
+ * it wrote stays (theme colours).
+ */
 function restore(preview: HTMLElement, rest: Map<HTMLElement, string | null>): void {
   for (const [element, style] of rest) {
+    release(element);
     if (style === null) element.removeAttribute('style');
     else element.setAttribute('style', style);
   }
