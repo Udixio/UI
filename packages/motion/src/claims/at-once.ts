@@ -3,6 +3,7 @@ import type { MotionElement } from '../contract.js';
 import type { Channel } from '../keyframes.js';
 import type { Stop, ClaimRecord, RegistryState } from './state.js';
 import { channelsOn, AXIS } from './stacks.js';
+import { refreshBridges } from './split-bridge.js';
 
 /** Whether every channel of a set is one that changes at once. */
 export function allAtOnce(
@@ -66,8 +67,11 @@ export function changeAtOnce<T>(
   )
     return change();
   let result: T | undefined;
+  // The flight is planned again after the change, and reads the computed style: the bridges are made again before it does.
+  const flying = flyingOn(state.element);
   engine.retarget(state.element, () => {
     result = change();
+    if (flying) refreshBridges(state);
   });
   return result as T;
 }

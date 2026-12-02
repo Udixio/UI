@@ -19,6 +19,8 @@ interface Holds {
   readonly base: AxisBase;
   readonly rest: readonly { cancel(): void }[];
   bridge?: { cancel(): void };
+  /** The axes as the bridge was last made: a bridge is made again only once they have changed (spec §4.2). */
+  shown?: string;
   idle: number;
 }
 
@@ -99,11 +101,34 @@ export function holdAtRest(
 function makeBridge(state: RegistryState, property: SplitProperty): void {
   const holds = holdsOf(state, property);
   if (holds === undefined) return;
+  // The axes are read first: the record is then the axes the bridge is made on.
+  holds.shown = axesShownOf(state.element, property);
   holds.bridge?.cancel();
   holds.bridge = holdKeyframe(
     state.element,
     bridgeKeyframe(property, holds.base),
   );
+}
+
+/**
+ * Makes the bridge of a split property again only when its axes have changed since it was made: a bridge that is still right stays where
+ * it is, since a bridge made again above a layout flight would cover the flight (spec §4.2).
+ */
+function refreshIfChanged(state: RegistryState, property: SplitProperty): void {
+  const holds = holdsOf(state, property);
+  if (holds === undefined) return;
+  if (axesShownOf(state.element, property) !== holds.shown)
+    makeBridge(state, property);
+}
+
+/** The axes of a split property as the computed style of its element reads them now, as one string. */
+function axesShownOf(element: MotionElement, property: SplitProperty): string {
+  const style = (element.ownerDocument.defaultView ?? window).getComputedStyle(
+    element,
+  );
+  return axisNamesOf(property)
+    .map((name) => style.getPropertyValue(name).trim())
+    .join(' ');
 }
 
 /**
@@ -180,11 +205,11 @@ function movingOf(element: MotionElement): Set<SplitProperty> {
 }
 
 /**
- * One frame of a window: the bridge of each split property whose axes move, or moved in the frame before, is made again, and the frame
- * asks for the next ticker while one of them still does. The bridges are decided for every property of every registry first, then the styles
- * are read once per element, then the bridges are made: a browser that computes a bridge once takes the axes as they were at that read.
- * A registry whose element is no longer connected leaves the frame: no bridge is made and no ticker is asked for, until `refreshBridges`
- * serves it again.
+ * One frame of a window: the bridge of each split property whose axes move, or moved in the frame before, is made again if they have
+ * changed, and the frame asks for the next ticker while one of them still does. The properties due are decided for every registry first,
+ * then the styles are read once per element, then the bridges are made where the axes changed: a browser that computes a bridge once
+ * takes the axes as they were at that read. A registry whose element is no longer connected leaves the frame: no bridge is made and no
+ * ticker is asked for, until `refreshBridges` serves it again.
  * @param view - The window.
  */
 function frame(view: Window): void {
@@ -206,7 +231,7 @@ function frame(view: Window): void {
   if (due.length === 0) return;
   for (const element of new Set(due.map(([state]) => state.element)))
     readStyle(element);
-  for (const [state, property] of due) makeBridge(state, property);
+  for (const [state, property] of due) refreshIfChanged(state, property);
   requestFrame(view);
 }
 
@@ -225,8 +250,8 @@ export function openBridge(
 }
 
 /**
- * Makes the bridges of a registry again, in the task of an operation that changed an axis: one computed read, then each bridge is made
- * again, and the ticker of the window follows the axes while they move.
+ * Makes the bridges of a registry again, in the task of an operation that changed an axis: one computed read, then each bridge whose axes
+ * have changed is made again, and the ticker of the window follows the axes while they move.
  * @param state - The registry of the element.
  */
 export function refreshBridges(state: RegistryState): void {
@@ -236,7 +261,7 @@ export function refreshBridges(state: RegistryState): void {
   readStyle(state.element);
   for (const [property, entry] of holds) {
     entry.idle = 0;
-    makeBridge(state, property);
+    refreshIfChanged(state, property);
   }
   requestFrame(state.element.ownerDocument.defaultView);
 }

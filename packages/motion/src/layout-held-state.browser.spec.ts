@@ -998,3 +998,61 @@ it('L8 a kept frame removed during a flight: no jump, the card ends in place at 
   expect(run.samples.at(-1)?.left).toBeCloseTo(0, 0);
   expectEventsBalanced(run.events);
 });
+
+// The split of an element that a flight meets (spec §4.1, §4.2; ruling 19): a kept frame of x beside the lift of y are two claims on the two axes of
+// `translate`, so the card is split. Each case compares the card with a twin that has no registry, its rest written inline.
+
+it('A9 a flight that starts on a split element neither jumps nor loses the state', async () => {
+  const alone = await scene((s) => {
+    s.card.style.translate = '8px -4px';
+    return frames(s, 80, new Map([[0, () => removal(s)]]));
+  }, 'none');
+  const run = await scene(async (s) => {
+    await attachmentOf(s).play({ keyframes: { x: 8 } }).finished;
+    await liftCard(s);
+    return frames(s, 80, new Map([[0, () => removal(s)]]));
+  });
+  const left = againstReference(run, 'left', 'removal', alone, 'removal');
+  expectNoJump(left.samples, 'px', left.expected);
+  // The lift holds y at -4 through the flight: the layout moves x, and the held y is not written over.
+  const y = seriesOf(run, 'y');
+  expectNoJump(
+    y,
+    'px',
+    y.map(({ t }) => ({ t, value: -4 })),
+  );
+  expect(run.samples.at(-1)?.y).toBeCloseTo(-4, 1);
+  expect(run.samples.at(-1)?.left).toBeCloseTo(8, 0);
+});
+
+it('A9 a split that starts during a flight neither jumps nor loses the state', async () => {
+  // The kept frame of x is set before the removal; the pointer enters the card during the flight, and the lift of y starts the split in that task.
+  const twin = await retargetedTwin(
+    80,
+    4,
+    (card) => {
+      card.style.translate = '8px -4px';
+    },
+    (s) => {
+      s.card.style.translate = '8px 0px';
+    },
+  );
+  const run = await scene(async (s) => {
+    await attachmentOf(s).play({ keyframes: { x: 8 } }).finished;
+    return frames(
+      s,
+      80,
+      new Map<number, () => unknown>([
+        [0, () => removal(s)],
+        // The card moves in its flight, and a hover waits for a box that is still: the pointer is forced onto it.
+        [4, () => userEvent.hover(s.card, { force: true })],
+      ]),
+    );
+  });
+  const y = againstReference(run, 'y', 'pointerenter', twin, 'retarget');
+  expectNoJump(y.samples, 'px', y.expected);
+  const left = againstReference(run, 'left', 'removal', twin, 'removal');
+  expectNoJump(left.samples, 'px', left.expected);
+  expect(run.samples.at(-1)?.y).toBeCloseTo(-4, 1);
+  expect(run.samples.at(-1)?.left).toBeCloseTo(8, 0);
+});
