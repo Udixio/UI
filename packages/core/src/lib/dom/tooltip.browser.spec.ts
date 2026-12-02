@@ -205,4 +205,23 @@ describe('tooltip transition controller in the browser', () => {
     expect(element.style.height).toBe('');
     expect(element.style.opacity).toBe('0');
   });
+
+  it('a second destroy keeps the kept frames of the controller that replaced it on the element', () => {
+    const first = mountClosed();
+    first.destroy();
+    controller = createTooltipTransitionController({ element });
+    controller.setOpen(false, true);
+    expect(propertiesWritten(keptFramesOf(element))).toEqual([
+      'height',
+      'opacity',
+    ]);
+
+    first.destroy();
+
+    expect(propertiesWritten(keptFramesOf(element))).toEqual([
+      'height',
+      'opacity',
+    ]);
+    expect(heightOf(element)).toBeCloseTo(16, 0);
+  });
 });
