@@ -1,0 +1,36 @@
+<div class="flex flex-col items-center gap-6">
+  <button
+    type="button"
+    id="toggle"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Show the note
+  </button>
+  <!-- The note appears at once; its exit fades it out when it is hidden. -->
+  <div
+    id="note"
+    data-motion-presence-exit="fade-out"
+    class="grid h-24 w-40 place-items-center rounded-2xl bg-secondary-container text-label-large text-on-secondary-container"
+    hidden
+  >
+    Note
+  </div>
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // An exit plays forward, from the first keyframe to the last.
+  defineMotion('fade-out', {
+    keyframes: [{ opacity: 1 }, { opacity: 0 }],
+  });
+
+  connectMotion();
+
+  const note = document.getElementById('note');
+  const toggle = document.getElementById('toggle');
+  toggle.addEventListener('click', () => {
+    note.hidden = !note.hidden;
+    toggle.textContent = note.hidden ? 'Show the note' : 'Hide the note';
+  });
+</script>

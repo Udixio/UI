@@ -5,12 +5,15 @@ import ForFramework from '@/components/ForFramework.astro';
 import Code from '@/components/Code.astro';
 import MotionStage from '@/components/motion/MotionStage.astro';
 import MotionUsage from '@/components/motion/MotionUsage.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
 import MotionOptions from '@/components/motion/MotionOptions.astro';
 import GoodToKnow from '@/components/motion/GoodToKnow.astro';
 import Fact from '@/components/motion/Fact.astro';
 import Springs from '@/components/motion/scenes/Springs.astro';
 import { SpringsControls } from '@/components/motion/scenes/SpringsControls';
 import { SpringTrace } from '@/components/motion/SpringTrace';
+import { FreeSpringTrace } from '@/components/motion/FreeSpringTrace';
+import { MotionSpringOwnReact } from '@/examples/react/motion-spring-own.tsx';
 import { overshoot } from '@/components/motion/traceGeometry';
 import manifest from '@udixio/motion/motion-manifest.json';
 import { glossaryHref } from '@/lib/motion-glossary';
@@ -184,6 +187,26 @@ const TABLES = [
     <Fragment slot="controls"><SpringsControls client:visible size="page" /></Fragment>
     <Springs size="page" />
   </MotionStage>
+
+  <h2 id="a-spring-of-your-own">A spring of your own</h2>
+  <p>
+    A timing can be a spring of your own: its <code>stiffness</code> and <code>dampingRatio</code> in place of a token. The model
+    accepts it when it settles within 5 s, with a damping ratio of at least 0.2 and a stiffness of at most 100 000, and refuses
+    anything else, in every build.
+  </p>
+  <p>
+    A spring of your own plays as a sampled <code>linear()</code> easing: the curve below is that sample, drawn from the spring
+    itself, and it is one curve in CSS like the tokens' springs.
+  </p>
+  <FreeSpringTrace client:visible />
+  <ForFramework>
+    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
+    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
+  </ForFramework>
+  <MotionUsage name="motion-spring-own" layout="split" previewHeight={176}>
+    <HtmlExample slot="html" name="motion-spring-own" />
+    <MotionSpringOwnReact slot="react" client:visible />
+  </MotionUsage>
 
   <h2 id="name-a-token-in-a-motion">Name a token in a motion</h2>
   <p>

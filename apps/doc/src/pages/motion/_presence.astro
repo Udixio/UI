@@ -16,6 +16,7 @@ import MotionOptions from '@/components/motion/MotionOptions.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionPresenceReact } from '@/examples/react/motion-presence.tsx';
 import { MotionPresenceAngular } from '@/examples/angular/motion-presence.ts';
+import { MotionPresenceExitReact } from '@/examples/react/motion-presence-exit.tsx';
 import MotionPresenceSvelte from '@/examples/svelte/motion-presence.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
 
@@ -192,6 +193,20 @@ const exitReact = `<Motion
     <DocLink href="/motion/lists">Lists</DocLink>. To show a text word by word, see <DocLink href="/motion/text">Text</DocLink>.
   </p>
 
+  <h2 id="an-exit-only">An exit only</h2>
+  <p>
+    An element that needs no entry names its exit alone: <code>presence: &#123; exit &#125;</code>. It appears at once, and when it is hidden
+    its exit plays. The exit is a motion of its own, which plays forward from its first keyframe to its last.
+  </p>
+  <ForFramework>
+    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
+    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
+  </ForFramework>
+  <MotionUsage name="motion-presence-exit" layout="split" previewHeight={176}>
+    <HtmlExample slot="html" name="motion-presence-exit" />
+    <MotionPresenceExitReact slot="react" client:visible />
+  </MotionUsage>
+
   <h2 id="an-exit-written-apart">An exit written apart (HTML and React for now)</h2>
   <p>
     An exit is the entry backward by default. Written apart, it names its own motion, and plays that motion forward, from the
@@ -212,8 +227,8 @@ const exitReact = `<Motion
 
   <h2 id="options">Options</h2>
   <p>
-    A presence of your own takes the verb <code>appear</code>, which enters through its keyframes and leaves backward, or
-    <code>disappear</code>, which does the reverse. Both take these options.
+    A presence of your own takes the verb <code>appear</code>, which enters through its keyframes and leaves backward, and an
+    exit of its own as <code>presence: &#123; exit &#125;</code>. Both take these options.
     <code>stagger</code> and <code>origin</code>, for elements that follow one another, are on
     <DocLink href="/motion/lists#options">Lists</DocLink>, and <code>split</code> on <DocLink href="/motion/text#options">Text</DocLink>.
   </p>

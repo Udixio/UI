@@ -30,6 +30,9 @@ const presets = [
   ['rotate', 'loop', 'Turns a full turn in one second. The user can pause it.'],
   ['breathe', 'loop', 'Swells to 104 % and back in one second. The user can pause it.'],
   ['blink', 'loop', 'One dim flash each second. The user can pause it.'],
+  ['grow', 'none', 'Fades in while growing from 80 %: it has no verb, so a state, a sequence or animateStyle() names it.'],
+  ['dip', 'none', 'Scales to 96 % while a state holds it, with no verb: the press names it.'],
+  ['trace', 'none', 'Draws a stroke from nothing to all of it, with no verb: a presence or a scroll names it (see SVG).'],
 ];
 
 const defineCardEnter = `import { defineMotion } from '@udixio/motion';
@@ -53,7 +56,7 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
 <MotionPage
   slug="presets"
   title="Motion: presets"
-  description="The thirteen presets of @udixio/motion, defined by importing @udixio/motion/presets, and how to define a motion of your own with defineMotion."
+  description="The presets of @udixio/motion, defined by importing @udixio/motion/presets, and how to define a motion of your own with defineMotion."
 >
   <ForFramework as="span" slot="summary">
     <Fragment slot="html">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: put its name in <code>data-motion</code> and it plays. Define your own with <code>defineMotion()</code>.</Fragment>
@@ -66,11 +69,11 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
   <Choices size="compact">
     <Choice lead href="#name-a-preset" link="Name a preset">
       <Fragment slot="title"><ApiName html={'data-motion="fade"'} react={'<Motion name="fade">'} angular={'udxMotion="fade"'} svelte={"motion('fade')"} /></Fragment>
-      <Fragment slot="when">the motion you need is one of the thirteen presets below, and its timing suits you.</Fragment>
+      <Fragment slot="when">the motion you need is one of the presets below, and its timing suits you.</Fragment>
       <Fragment slot="because">it needs no definition: importing <code>@udixio/motion/presets</code> defines it, and its name is the same in every framework.</Fragment>
     </Choice>
     <Choice when="Prefer it when" title="defineMotion()" href="#define-a-motion-of-your-own" link="Define a motion of your own">
-      <Fragment slot="when">none of the thirteen fits: you need other <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>, another timing, or a <DocLink href={glossaryHref('verb')}>verb</DocLink> of your own.</Fragment>
+      <Fragment slot="when">none of the presets fits: you need other <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>, another timing, or a <DocLink href={glossaryHref('verb')}>verb</DocLink> of your own.</Fragment>
       <Fragment slot="because">you name the motion yourself, and the validator checks its spec when you define it, in every build.</Fragment>
     </Choice>
     <Choice when="Prefer it when" code={false} title="Presence" href="/motion/presence" link="Presence">
@@ -84,7 +87,7 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
     Press a tile to replay its preset. <code>parallax</code> follows the scroll, so its tile opens Scroll instead. Pause loops holds the
     three loop presets: <code>rotate</code>, <code>breathe</code> and <code>blink</code>.
   </p>
-  <MotionStage scene="presets" label="Live example: the thirteen presets, one tile each" height={[856, 2096]}>
+  <MotionStage scene="presets" label="Live example: the presets, one tile each" height={[856, 2096]}>
     <Fragment slot="controls"><PresetsControls client:visible /></Fragment>
     <Presets />
     <Fragment slot="readout"><span class={`${chipClass} tracking-normal`} data-presets-readout>Press a preset to replay it.</span></Fragment>
@@ -114,8 +117,8 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
   <p>Import the presets once, and each one below is defined. Or import only the ones you use, by name:</p>
   <Code data-code={presetImports} data-language="ts" />
 
-  <h2 id="the-thirteen-presets">The thirteen presets</h2>
-  <p>Each preset is a motion with one verb. The table gives what each one does.</p>
+  <h2 id="the-presets">The presets</h2>
+  <p>Most presets are a motion with one verb. The three that have none, <code>grow</code>, <code>dip</code> and <code>trace</code>, are named by a state, a presence, a scroll or a call. The table gives what each one does.</p>
   <div class="overflow-x-auto">
     <table>
       <thead><tr><th>Preset</th><th>Verb</th><th>Effect</th></tr></thead>

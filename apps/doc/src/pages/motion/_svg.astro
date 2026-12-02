@@ -14,6 +14,7 @@ import HtmlExample from '@/components/motion/HtmlExample.astro';
 import MotionOptions from '@/components/motion/MotionOptions.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionSvgReact } from '@/examples/react/motion-svg.tsx';
+import { MotionSvgTraceReact } from '@/examples/react/motion-svg-trace.tsx';
 import { MotionSvgAngular } from '@/examples/angular/motion-svg.ts';
 import MotionSvgSvelte from '@/examples/svelte/motion-svg.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
@@ -124,6 +125,30 @@ const result = await handle.finished; // 'finished', or 'cancelled' when cancel(
       length. Your own <code>pathLength</code> comes back once no motion draws the shape.
     </li>
   </ul>
+
+  <h2 id="trace">Trace a stroke on its entry</h2>
+  <p>
+    <code>trace</code> is a preset with no verb: <code>&#123; keyframes: [&#123; draw: 0 &#125;, &#123; draw: 1 &#125;] &#125;</code>. Name it on a presence, and the
+    stroke draws from nothing to all of it on the entry, and undraws on the exit. Name it on <code>scroll</code> instead, and the
+    scroll draws it as the element crosses the view.
+  </p>
+  <ForFramework>
+    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
+    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
+  </ForFramework>
+  <MotionUsage name="motion-svg-trace" layout="split" previewHeight={184}>
+    <HtmlExample slot="html" name="motion-svg-trace" />
+    <MotionSvgTraceReact slot="react" client:visible />
+  </MotionUsage>
+  <GoodToKnow>
+    <Fact label="Limits">
+      <ul>
+        <li>The length of a stroke is measured when its first play is created. A shape whose geometry changes while it is drawn keeps the length it had until its next play.</li>
+        <li>A shape with no dash is drawn whole: its dash reads as its length, so a draw from rest starts and ends on a length.</li>
+        <li>With <code>vector-effect: non-scaling-stroke</code>, the dashes are in screen units, so the draw is not exact.</li>
+      </ul>
+    </Fact>
+  </GoodToKnow>
 
   <h2 id="variants">Variants</h2>
   <h3 id="draw-the-check-again">Draw the check again</h3>

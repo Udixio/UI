@@ -545,7 +545,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
   <Choices>
     <Choice href="/motion/lists" link="Lists">
       <Fragment slot="title">stagger: 'normal'</Fragment>
-      <Fragment slot="when">the items of a list enter, leave or reveal together, with a motion of the verbs <code>appear</code>, <code>disappear</code> or <code>reveal</code>.</Fragment>
+      <Fragment slot="when">the items of a list enter, leave or reveal together, with a motion of the verbs <code>appear</code> or <code>reveal</code>.</Fragment>
       <Fragment slot="because">the runtime groups the items of one definition that start in the same task, in the same <DocLink href={glossaryHref('scope')}>scope</DocLink>, ranks them in visual order from <code>origin</code>, and drops the delays under reduced motion.</Fragment>
     </Choice>
     <Choice href="/motion/animate" link="Stagger a cascade">

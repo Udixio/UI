@@ -5,6 +5,10 @@ import ForFramework from '@/components/ForFramework.astro';
 import ApiName from '@/components/ApiName.astro';
 import Code from '@/components/Code.astro';
 import MotionUsage from '@/components/motion/MotionUsage.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import { MotionCompleteTimingReact } from '@/examples/react/motion-complete-timing.tsx';
+import { MotionCompleteRepeatReact } from '@/examples/react/motion-complete-repeat.tsx';
+import { MotionCompleteKeyframesReact } from '@/examples/react/motion-complete-keyframes.tsx';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 /** Text with inline code between backticks, as parts to render. */
@@ -32,7 +36,7 @@ const outcome = binding.setPresent(true);
 console.log(binding.handle?.duration); // in milliseconds
 console.log(await outcome); // 'finished', or 'cancelled' when something interrupted it`;
 
-/** The seven verbs, with the same four facts each. */
+/** The six verbs, with the same four facts each. */
 const verbs: { verb: string; kind: string; trigger: string; keyframes: string; ends: string }[] = [
   {
     verb: 'appear',
@@ -40,13 +44,6 @@ const verbs: { verb: string; kind: string; trigger: string; keyframes: string; e
     trigger: 'Shown or inserted: the entry plays. Hidden or removed: the exit plays.',
     keyframes: 'Required. The entry plays them forward, the exit backward.',
     ends: 'The entry ends at rest on the last keyframe. After the exit, the element is hidden or removed.',
-  },
-  {
-    verb: 'disappear',
-    kind: 'presence',
-    trigger: 'Hidden or removed: the exit plays. Shown: the element is in place at once, with no entry.',
-    keyframes: 'Required. The exit plays them forward.',
-    ends: 'After the exit, the element is hidden or removed.',
   },
   {
     verb: 'emphasize',
@@ -119,7 +116,7 @@ const timingNatures: { what: string; accepts: string; why: string }[] = [
     why: 'A spring keeps its velocity when the target moves again.',
   },
   {
-    what: 'Everything else: the motions (`appear`, `disappear`, `emphasize`, `reveal`, `layout`), a sequence step, `animateStyle()`, `morph()`',
+    what: 'Everything else: the motions (`appear`, `emphasize`, `reveal`, `layout`), a sequence step, `animateStyle()`, `morph()`',
     accepts: 'A spring or a curve',
     why: 'It plays from a start to an end: a spring by default, a curve when you need a set duration.',
   },
@@ -138,7 +135,7 @@ const combinations: { names: string; works: boolean; result: string }[] = [
 const families: { family: string; purpose: string; importPath: string; pages: { label: string; href: string }[] }[] = [
   {
     family: 'Motions',
-    purpose: 'Elements that enter and leave, draw attention, follow the layout, the view or the scroll, or loop. Seven verbs, one definition each.',
+    purpose: 'Elements that enter and leave, draw attention, follow the layout, the view or the scroll, or loop. Six verbs, one definition each.',
     importPath: '`@udixio/motion`, and `@udixio/motion/presets` for the presets',
     pages: [
       { label: 'Presets', href: '/motion/presets' },
@@ -203,13 +200,13 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
 <MotionPage
   slug="how-it-works"
   title="Motion: how it works"
-  description="How @udixio/motion is made: define, attach, trigger, play; the seven verbs; what one element can carry; and the families of the API."
+  description="How @udixio/motion is made: define, attach, trigger, play; the six verbs; what one element can carry; and the families of the API."
 >
   <ForFramework as="span" slot="summary">
-    <Fragment slot="html">You define a motion, attach it with <code>data-motion</code>, and the page triggers it: the runtime plays it. This page names each part, the seven verbs, and what one element can carry.</Fragment>
-    <Fragment slot="react">You define a motion, attach it with <code>&lt;Motion&gt;</code> or <code>useMotion</code>, and your state triggers it: the runtime plays it. This page names each part, the seven verbs, and what one element can carry.</Fragment>
-    <Fragment slot="angular">You define a motion, attach it with <code>udxMotion</code>, and your template triggers it: the runtime plays it. This page names each part, the seven verbs, and what one element can carry.</Fragment>
-    <Fragment slot="svelte">You define a motion, attach it with <code>motion()</code>, and your state triggers it: the runtime plays it. This page names each part, the seven verbs, and what one element can carry.</Fragment>
+    <Fragment slot="html">You define a motion, attach it with <code>data-motion</code>, and the page triggers it: the runtime plays it. This page names each part, the six verbs, and what one element can carry.</Fragment>
+    <Fragment slot="react">You define a motion, attach it with <code>&lt;Motion&gt;</code> or <code>useMotion</code>, and your state triggers it: the runtime plays it. This page names each part, the six verbs, and what one element can carry.</Fragment>
+    <Fragment slot="angular">You define a motion, attach it with <code>udxMotion</code>, and your template triggers it: the runtime plays it. This page names each part, the six verbs, and what one element can carry.</Fragment>
+    <Fragment slot="svelte">You define a motion, attach it with <code>motion()</code>, and your state triggers it: the runtime plays it. This page names each part, the six verbs, and what one element can carry.</Fragment>
   </ForFramework>
 
   <p>
@@ -395,14 +392,14 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
   </p>
   <Code data-code={coreModel} data-language="ts" />
 
-  <h2 id="verbs">The seven verbs</h2>
+  <h2 id="verbs">The six verbs</h2>
   <p>
     The verb of a definition says what triggers the motion and how it ends. Each verb belongs to a
     <DocLink href={glossaryHref('kind')}>kind</DocLink>, and an element holds one motion of each kind.
   </p>
   <div class="not-prose mt-6">
     <table class="hidden w-full border-collapse md:table">
-      <caption class="sr-only">The seven verbs: the kind of each one, what triggers it, its keyframes, and how it ends</caption>
+      <caption class="sr-only">The six verbs: the kind of each one, what triggers it, its keyframes, and how it ends</caption>
       <thead>
         <tr>
           <th scope="col" class={thClass}>Verb</th>
@@ -422,7 +419,7 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
         ))}
       </tbody>
     </table>
-    <ul class="grid gap-3 md:hidden" aria-label="The seven verbs">
+    <ul class="grid gap-3 md:hidden" aria-label="The six verbs">
       {verbs.map((row) => (
         <li class="rounded-3xl bg-surface-container-low p-5">
           <p><code class={inlineCodeClass}>{row.verb}</code></p>
@@ -443,14 +440,14 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
     that rule, or add to it:
   </p>
   <ul>
-    <li><code>appear</code> and <code>disappear</code> exclude each other: both are presence.</li>
+    <li>An exit is not a second presence verb: <code>appear</code> takes its exit as <code>presence: &#123; exit &#125;</code>.</li>
     <li><code>reveal</code> and <code>scrub</code> exclude each other: both are view. Put the scrub on a wrapper element.</li>
     <li><code>layout</code> applies to HTML elements only: on an SVG element, <code>motion()</code> throws, and <code>connectMotion()</code> ignores the name and says so in the console.</li>
   </ul>
   <p>
     <code>shared</code>, <code>split</code> and <code>stagger</code> are options, not verbs. <code>shared</code> gives a layout
     motion a <DocLink href={glossaryHref('shared identity')}>shared identity</DocLink>. <code>split</code> plays an <code>appear</code>,
-    a <code>disappear</code> or a <code>reveal</code> on the words, letters or lines of a text. <code>stagger</code> makes
+    an <code>appear</code> or a <code>reveal</code> on the words, letters or lines of a text. <code>stagger</code> makes
     the elements of those three verbs that start together play one after another. The options of each verb are on its
     page, and <DocLink href="/motion/presets">Presets</DocLink> shows how to write a definition.
   </p>
@@ -509,11 +506,61 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
     values are on <DocLink href="/motion/tokens">Timing and tokens</DocLink>.
   </p>
 
+  <h2 id="a-motion-complete">A motion, complete</h2>
+  <p>
+    Beyond <code>keyframes</code>, <code>timing</code> and <code>reduced</code>, a definition takes the keys of the complete spec:
+    <code>timingBy</code> gives a timing to some keys, <code>iterations</code> and <code>alternate</code> repeat the motion, and a
+    keyframe takes an <code>offset</code> and an <code>easing</code>. The validator checks each one in every build.
+  </p>
+
+  <h3 id="timing-by-key">A timing for each key</h3>
+  <p>
+    <code>timingBy</code> takes one timing per key of the keyframes: <code>translate</code> names <code>x</code> and <code>y</code>, and
+    a channel without its own key takes <code>timing</code>. Here the opacity follows a curve and the offset a spring.
+  </p>
+  <ForFramework>
+    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
+    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
+  </ForFramework>
+  <MotionUsage name="motion-complete-timing" layout="split" previewHeight={176}>
+    <HtmlExample slot="html" name="motion-complete-timing" />
+    <MotionCompleteTimingReact slot="react" client:visible />
+  </MotionUsage>
+
+  <h3 id="repeat">Repeat, and go back and forth</h3>
+  <p>
+    <code>iterations</code> is a whole number, and <code>alternate</code> plays every other pass backward. A play ends on a keyframe,
+    never between two: an odd number of alternating passes ends on the last keyframe. This pulse plays three passes and gives the card
+    back to its stylesheet at the end.
+  </p>
+  <ForFramework>
+    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
+    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
+  </ForFramework>
+  <MotionUsage name="motion-complete-repeat" layout="split" previewHeight={176}>
+    <HtmlExample slot="html" name="motion-complete-repeat" />
+    <MotionCompleteRepeatReact slot="react" client:visible />
+  </MotionUsage>
+
+  <h3 id="offsets-and-easings">Offsets and easings</h3>
+  <p>
+    An <code>offset</code> places a keyframe on the motion's time, from 0 to 1, and offsets never go down. An <code>easing</code> on a
+    keyframe applies to the interval that follows it, and needs a curve timing: a spring is the easing of its motion.
+  </p>
+  <ForFramework>
+    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
+    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
+  </ForFramework>
+  <MotionUsage name="motion-complete-keyframes" layout="split" previewHeight={176}>
+    <HtmlExample slot="html" name="motion-complete-keyframes" />
+    <MotionCompleteKeyframesReact slot="react" client:visible />
+  </MotionUsage>
+
   <h2 id="stacking">What one element can carry</h2>
   <p>An element can carry several motions at once, under these rules.</p>
   <ul>
     <li>
-      <strong>One motion of each kind.</strong> The kinds are presence (<code>appear</code>, <code>disappear</code>), emphasis
+      <strong>One motion of each kind.</strong> The kinds are presence (<code>appear</code>), emphasis
       (<code>emphasize</code>), view (<code>reveal</code>, <code>scrub</code>), loop and layout. So an element carries five
       motions at most, and a reveal and a scrub never share an element.
     </li>
