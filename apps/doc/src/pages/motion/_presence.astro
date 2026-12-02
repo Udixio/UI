@@ -221,9 +221,10 @@ const exitReact = `<Motion
   </ForFramework>
   <ForFramework>
     <p slot="react">
-      The engine that binds <code>presence</code> loads at the first element that takes it, and an element bound before it has landed
-      plays no entry. When that first element is a <code>Motion</code> mounted on a click, such as a card a button shows, import
-      <code>@udixio/motion/engine</code> in its module: the engine binds the element at once, and its first entry plays.
+      A <code>Presence</code> requests the engine when it mounts, so the engine has landed before the first element that takes a
+      presence is attached: a <code>Motion</code> that a button mounts on a click plays its entry at the first click. Without a
+      <code>Presence</code> on the page, the first element that takes a presence is attached before the engine lands, and plays no
+      entry.
     </p>
   </ForFramework>
   <p>
