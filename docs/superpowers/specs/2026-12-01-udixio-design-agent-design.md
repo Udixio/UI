@@ -184,17 +184,19 @@ Framework-free, component-library-free guidance the plugin points to:
   `fromDesignMd()`, the on-demand export, and **checks** (prose naming a colour role, font or token the theme lacks;
   broken references; contrast exceptions in the theme but not recorded; size caps).
 
-### 5.2 What is open, settled by step 0 **[Decided]**
-How the brand layer is split into files. The maintainer did not choose on paper; step 0 builds the same brand and
-screens with each variant and the maintainer decides on the files and pages (§8):
-1. **Theme only**: `theme.config.ts` and no `DESIGN.md` (baseline).
-2. **One short root**: `DESIGN.md` alone, about 100 lines of brand decisions.
-3. **Root plus task files** (S6's recommendation): the root with an index, plus `design/voice.md`,
-   `design/assets.md`, `design/surfaces/<surface>.md` and `design/reference/*.png`, created only when a task needs
-   them, referenced with `@path` (DESIGN.md `main`).
-4. **One long file** in the community style (Stripe/Linear/Vercel size).
-Measure: brand-fit matching and the maintainer's review; the DESIGN.md 0.4.0 lint run on each. If 3 does not beat 2,
-ship the root alone. S6 holds the reasoning, the Brindille example and what each variant leaves out.
+### 5.2 Brand kit structure, decided after step 0 **[Decided]**
+Step 0 (`docs/superpowers/reports/2026-12-02-design-agent-step0.md`) found that per-screen rules made screens converge
+and fit the brief worse than the theme alone. Decided with the maintainer on 2026-12-02:
+- **One short, generic `DESIGN.md`**: what the product is in one plain sentence first, its temperament, the few rules
+  that hold everywhere, and the reason for each theme choice (source colour, typefaces). No per-screen files, no
+  `voice.md`, no `assets.md` (assets live in the project's asset folder), no rules Tailwind already applies.
+- **Theme values derived, not typed**: palettes built from the source colour with the `Color` API.
+- **Component guidance kept beside the kit, for library and custom components alike**, so it also serves projects that
+  use a library without wrappers: `design/components.md` lists every *generic* component (import, one line, when to use)
+  and `design/components/<name>.md` holds its guidelines. Library entries are initialised from the components' TSDoc
+  and manifest; custom ones are written when created. The agent maintains them; a check flags an entry whose component
+  no longer exists and a generic component with no entry. Non-generic components are never listed.
+- **To test** in the next step: this component format against TSDoc alone (no component files).
 
 ### 5.3 The always-loaded context
 `setup` writes an idempotent managed block in `AGENTS.md` (an `@AGENTS.md` import if only `CLAUDE.md` exists). It
