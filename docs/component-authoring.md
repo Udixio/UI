@@ -147,3 +147,24 @@ déclarations sans bloquer sur les erreurs.
 **Limite connue des primitives :** `createUseStyle`/`createStyle` renvoient `Record<string,string>`,
 donc une faute de frappe sur une clé d'élément (`styles.buton`) n'est pas détectée. Améliorer les
 primitives pour préserver `Record<T['elements'][number], string>` est un chantier séparé.
+
+## 6. What a controller animates (`@udixio/motion`, step 4/8)
+
+A controller that sets or clears a property it animates goes through `animateStyle` (`@udixio/motion/animate`), never through
+`element.style`: a kept frame is an animation, and an inline write under it is not seen. The rules of its writes are these (R-a to R-f):
+
+- **R-a**: a value set at once on an animated property is `animateStyle(el, { p: value }, { atOnce: true })`. No inline write of `p` is left
+  in the controller.
+- **R-b**: a property given back to the stylesheet is `animateStyle(el, { p: null }, { atOnce: true })`, where the inline write was: in the
+  branch, or in the `finished.then` of the motion that ends on rest. A controller that keeps nothing on `p` in any of its states may
+  instead use `atEnd: 'release'` on that motion, with no `finished.then`.
+- **R-c**: a size set to `auto` at once is `animateStyle(el, { p: 'auto' }, { atOnce: true })`: it removes the kept frame of that size, and
+  the stylesheet's `auto` applies.
+- **R-d**: `destroy()` first gives back, as R-b does, every property the controller animated, then restores the inline values it found.
+- **R-e**: a read of `el.style.p` for an animated `p` is `getComputedStyle(el)`.
+- **R-f**: an inline write of a property the controller never gives to `animateStyle` is unchanged.
+
+A release shows what is kept under it (`release` never removes a kept frame), so a controller that keeps a frame on `p` in one state
+gives `p` back with `null` in the `finished.then` of its motion, after the motion has ended, and not before it. A value set at once
+(R-a) or an `auto` size (R-c) that is written before a motion of the same property is in the same task as that motion, so no frame
+shows the old value in between. What an adapter renders inline on an animated property is what lies under the kept frames: it is rendered once and never rewritten.
