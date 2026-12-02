@@ -23,15 +23,16 @@ export const sourceName = (owner: ClaimRecord | undefined): string =>
 
 /**
  * In development, lists the registry's animation on a property as running, so that a component which animates the same property
- * is reported.
+ * is reported. A manual play is listed with its `cancel`: it is the component's own motion, which a motion bound by `motion()` has not.
  */
 export function listOn(
   element: MotionElement,
   property: string,
   source: string,
+  cancel?: () => void,
 ): RunningStyle | undefined {
   if (!__MOTION_CHECKS__) return undefined;
-  const entry: RunningStyle = { properties: [property], source };
+  const entry: RunningStyle = { properties: [property], source, cancel };
   listRunning(element, entry);
   checkSources(element, entry);
   return entry;

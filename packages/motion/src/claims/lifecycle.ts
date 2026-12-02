@@ -130,7 +130,16 @@ export function transitionVisible(
     owner,
     start: start && animated,
     transition: animated ? played : undefined,
-    listed: listOn(state.element, property, sourceName(owner)),
+    listed: listOn(
+      state.element,
+      property,
+      sourceName(owner),
+      // A manual play (`animateStyle`) is listed with the cancel of its transition: the component's own motion, which can stop it.
+      owner?.source.level === CLAIM_LEVELS.event &&
+        owner.source.owner === undefined
+        ? () => played.handle.cancel()
+        : undefined,
+    ),
     // Once: a state tween's `replace` cancels the transition it replaces before the registry does.
     cancel: () => {
       if (cancelled) return;
