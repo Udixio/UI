@@ -57,8 +57,11 @@ export function createMonthTransitionController({
     if (!motion) return;
     motion.cancel();
     motion = undefined;
-    container.style.translate = '';
-    container.style.opacity = '';
+    animateStyle(
+      container,
+      { translate: null, opacity: null },
+      { atOnce: true },
+    );
   };
 
   return {
@@ -75,26 +78,22 @@ export function createMonthTransitionController({
       const slide = animateStyle(
         container,
         [{ translate: `${offset}px 0` }, { translate: '0 0' }],
-        { timing, carry: interrupted },
+        { timing, carry: interrupted, atEnd: 'release' },
       );
       const fade = animateStyle(container, [{ opacity: 0 }, { opacity: 1 }], {
         timing: MONTH_FADE_TIMING,
         carry: interrupted,
+        atEnd: 'release',
       });
       const handle = composeHandles([slide, fade]);
       motion = handle;
 
-      void handle.finished.then((result) => {
-        if (motion !== handle) return;
-        motion = undefined;
-        if (result !== 'finished') return;
-        container.style.translate = '';
-        container.style.opacity = '';
+      void handle.finished.then(() => {
+        if (motion === handle) motion = undefined;
       });
     },
     destroy() {
-      motion?.cancel();
-      motion = undefined;
+      settle();
       release();
     },
   };
