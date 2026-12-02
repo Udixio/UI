@@ -224,8 +224,8 @@ function planTiming(
 - **`easing` per keyframe** is WAAPI's own and applies to every property of the keyframe. It is allowed only when the
   spec has a curve `timing` and every `timingBy` entry is a curve; otherwise validation fails
   (`/keyframes/<i>/easing: spring-timing`): the spring is the easing (the model, §3.1). A token is resolved by one new
-  export of `tokens.ts`, `easingValue(easing: string): string` (an `easing.*` token gives its CSS value, anything else
-  is returned as written). `easing` joins `offset` among the keys that are not properties.
+  function of `tokens.ts`, `easingValue(easing: string): string` (an `easing.*` token gives its CSS value, anything else
+  is returned as written). It is exported by its module for `keyframes.ts` and by no entry of the package (§12, ruling 27). `easing` joins `offset` among the keys that are not properties.
 - **`offset`** is accepted by every trigger from this step (the development refusal of step 3/8 goes). The offsets of a
   list never go down: one that is lower than an offset written before it is a validation error on that keyframe
   (`/keyframes/<i>/offset: invalid_value`); two equal offsets are a cut and are valid (§12, ruling 14).
@@ -1284,13 +1284,13 @@ Loading and weight, are group G: groups C and D add exports until then.
 
 | Where                                                             | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The API page (`scripts/motion-api.groups.mjs`, `motion-api.json`) | The new exports in their groups: the spec's new keys, `springEasing`, `easingValue`, `endFrameOf`, the exports of `channel-split.ts`, `AnimateStyleOptions`, `press` under the main entry. Regenerated.                                                                                                                                                                                                                                                                      |
+| The API page (`scripts/motion-api.groups.mjs`, `motion-api.json`) | The new exports in their groups: the spec's new keys, `springEasing`, `endFrameOf`, the exports of `channel-split.ts`, `AnimateStyleOptions`, `press` under the main entry. Regenerated. `easingValue` is not one: no entry exports it (§12, ruling 27).                                                                                                                                                                                                                     |
 | The Glossary (`motion-glossary.ts`)                               | "channel" says that `translate` and `scale` have two, which run side by side; "kept frame" says that `animateStyle` leaves one, and how to remove it; new words: split, bridge, free spring, end frame. No entry names `disappear`: "verb" lists six and says that an exit is `presence: { exit }`.                                                                                                                                                                          |
 | The Glossary and the README, at "kept frame"                      | The three sentences of the step 3/8 spec's §8 on the cost of a hold now cover `animateStyle`. One more: "While two motions share `translate` or `scale`, that property is animated on the main thread", confirmed by F 1/5. And the correction of F 2/5 (§4.6): no sentence says or implies that a hold is free; in Chromium an element that keeps a frame of `translate`, `scale`, `rotate` or `opacity` stays on a compositor layer of its own until the frame is removed. |
 | Loading and weight                                                | The figures (the page reads `size-report.json`); one sentence: a page with a Udixio component loads the registry with `@udixio/motion/animate`.                                                                                                                                                                                                                                                                                                                              |
 | `packages/motion/README.md`                                       | The section of the new model gains the complete spec, the two-axis rule and `animateStyle`'s options; the section on `animateStyle` says "kept", not "written inline"; no `disappear`.                                                                                                                                                                                                                                                                                       |
 | `MotionOptions.astro`                                             | Its `disappear` block goes; the sentence on the timing of an exit stays under the presence options.                                                                                                                                                                                                                                                                                                                                                                          |
-| The manifest and the MCP's bundled copy                           | Fields added only: the spec's new keys, `trace`, the axis properties among the reserved names. Version 1 stays. Both regenerated.                                                                                                                                                                                                                                                                                                                                            |
+| The manifest and the MCP's bundled copy                           | Fields added only: `verbless` (the keys and the reduced forms of a spec without a verb, the lists its validator reads), `trace`, `axisProperties` (the four registered properties of the split, as information). `spec` and `reserved` do not change (§12, ruling 27). Version 1 stays. Both regenerated.                                                                                                                                                                    |
 | Roadmap page                                                      | Step 4/8 done, and what it covers.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `docs/component-authoring.md`                                     | The rules R-a to R-f of §6.1, as the way a controller sets and clears what it animates.                                                                                                                                                                                                                                                                                                                                                                                      |
 
@@ -2462,3 +2462,68 @@ sixteen presets called `defineMotion` at import, so the entry bundled the whole 
     `presets.spec.ts` runs the full validator over each one, naming the preset when it fails, and checks that defining it again
     gives back the same reference; `package-exports.test.mjs` checks that the static closure of the presets entry holds no
     issue code of the validator. Approved by the maintainer on 2026-12-02.
+
+One more was asked by the implementer of Task 53/54, who stopped on three facts that §8.1 lists and that have no place
+to go as written.
+
+27. **`easingValue` is not public; the manifest gains `verbless` and `axisProperties`; `spec` and `reserved` do not
+    change** [Design] [Doc] (§3.1, §8.1).
+    - **(1) `easingValue` stays a function of `tokens.ts`, and leaves the row of the API page** [Doc: `keyframes.ts`,
+      `toWaapiKeyframes`; `tokens.ts`, `resolveCurve`; `index.ts`; `engine-entry.ts`]. Who needs it decides. Its
+      one caller outside its module is `keyframes.ts`, which resolves the `easing` of a keyframe. No adapter and no
+      file of `@udixio/core` reads an easing alone: they pass a timing whole, to `cssTiming` or to a play. An author
+      who wants the CSS value of a timing has `resolveCurve` (the main entry) and `cssTiming` (the `animate` entry);
+      one who wants the value of a token has `defineTokens().easing`, the `--udx-motion-easing-*` variables and the
+      manifest's `tokens.easing`. A fourth way to read one table is a name to learn for nothing gained.
+      `springEasing` is public for the opposite reason: it computes what no table holds. §3.1 said "one new export of
+      `tokens.ts`", which is true of the module and was read in §8.1 as an export of the package; §3.1 now says so.
+      The README names the function in its sentence on a keyframe's `easing`: the sentence keeps the fact and loses
+      the name. **Refused**: the engine entry beside `springEasing` (the engine entry is what the adapters and the
+      controllers call, and none calls it), and the main entry (it would be the only resolver of half a timing there).
+    - **(2) The keys of a spec without a verb go in a section of their own, `verbless`, which its validator reads**
+      [Doc: `manifest-contract.ts`, `spec`; `manifest-validation.ts`, line 244; `definition-store.ts`, `SPEC_KEYS`;
+      `define-motion.ts`, `VERBLESS_KEYS`, `VERBLESS_REDUCED`]. `spec.optional` is the list of the keys a spec **with
+      a verb** takes: `validateMotionDocument` and `SPEC_KEYS` read it, so a key added there is a key a verb accepts,
+      and T1 (§7.3) refuses exactly that. The manifest has no place for a spec without a verb at all: `delay` and its
+      reduced forms, which are of step 3/8, are not in it either. So the three keys are not added alone, and the
+      section is whole:
+
+      ```ts
+      // manifest-contract.ts, in motionManifestBase
+      verbless: {
+        required: ['keyframes'],
+        optional: ['timing', 'timingBy', 'delay', 'iterations', 'alternate', 'reduced'],
+        reducedValues: ['fade', 'end', 'start', 'none'],
+      },
+      ```
+
+      `define-motion.ts` reads its two lists from it, as it already reads the easing tokens and the fraction fields
+      from the same base, and keeps no list of its own: one list is the fact and the refusal, as `spec` is for a
+      verb. It is a field added, which the model allows until version 2 (the model, §7.4), and it is what version 2
+      keeps when the lists per verb go (the model, §3.9): `spec` goes then and `verbless` stays. The grammar of a
+      keyframe is not in it: a keyframe of the new model takes any CSS property, so there is no closed list to
+      publish, and `keyframes.ts` does not import the manifest. **Refused**: `spec.optional` (above); nothing at all
+      until version 2 (the MCP's copy is how an agent learns what a motion takes, and it would describe only the
+      spec that is on its way out); a list copied into the manifest beside the validator's own (two lists, and a test
+      to hold them together).
+
+    - **(3) The axis properties are a fact of their own, `axisProperties`, and are in no reserved list** [Doc:
+      `axis-names.ts`, `AXIS_PROPERTIES`; `definition-store.ts`, `assertName`, `assertMotionName`; `trigger.ts`,
+      `RESERVED_TRIGGER_PREFIXES`]. The three lists of `reserved` are what `definition-store.ts` refuses for the name
+      of a motion, of a shared identity and of a sequence. None of those names is written after `--udx-motion-`, so
+      `axis-` there would refuse a motion called `axis-flip` for nothing. The name that does share the space of the
+      CSS variables is a trigger's, and `trigger.ts` already refuses `axis-` [Doc: line 117]; its lists stay where
+      they are, since the manifest does not import the registry of triggers (ruling 9). What is left to publish is
+      the fact that the package registers four custom properties: `manifest.ts` copies them from `axis-names.ts`,
+      which imports nothing, beside `spatialProperties`, as a list of `{ axis, name, property, syntax, initialValue }`
+      in the order of `AXIS_PROPERTIES`. **It is information only**: nothing refuses a stylesheet that declares or
+      registers `--udx-motion-axis-x`, and no code reads the list. The reader is an author, or an agent, who must
+      know that these four names are the package's. `reserved` is untouched, `exhaustive: false` included.
+    - **What does not change**: `spec`, `reserved`, `SPEC_KEYS`, `validateMotionDocument`, T1, the exports of every
+      entry, `trigger.ts`, the version. The generator spreads the runtime manifest, so both fields reach
+      `motion-manifest.json` with no edit of it. `MOTION_MANIFEST_SECTIONS` of the MCP, which already lacks the three
+      fields of step 3/8, is updated with its tools at version 2 (the model, §7.4). The model's list of the prefixes a
+      trigger name may not take (§3.2 there) gains `axis-` with the deviations of §1.3 (the plan's Task 54/54, Step
+      9): the code has it, the model does not.
+    - **For the maintainer: nothing to decide.** No behaviour, no export and no refusal changes; the manifest is
+      experimental and unpublished, and it gains two fields.
