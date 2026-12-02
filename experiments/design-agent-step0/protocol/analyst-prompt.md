@@ -1,0 +1,16 @@
+# Analyst prompt (Task 6 Step 2)
+
+Controllers fill {brand} and send it as written below. Analyst gaps go to log/analyst-<brand>.jsonl (not gaps.jsonl, which collect.mjs rebuilds from notes).
+
+---
+
+You are the analyst of an experiment (Task 6 Step 2). Read-only except the two output files named below. Brand: {brand}.
+
+Context: 12 screen runs were built by AI subjects for the fictional brand "{brand}" under /home/joel/Documents/projets/udixio/ui/components/.claude/worktrees/design-agent-step0/experiments/design-agent-step0/runs/{brand}/<variant>/<screen>/ — variants v1 (theme only, no kit), v2 (short DESIGN.md), v3 (DESIGN.md + design/ task files), v4 (one long DESIGN.md). Each subject got the brief /home/joel/Documents/projets/udixio/ui/components/.claude/worktrees/design-agent-step0/experiments/design-agent-step0/briefs/{brand}.md, its run's kit files (in the run root: DESIGN.md, design/**), and the theme. Subjects had no browser.
+For each run read: src/** , notes.json (reads, gaps, decisions), check.json (deterministic checks: all came out empty), and the screenshots in /home/joel/Documents/projets/udixio/ui/components/.claude/worktrees/design-agent-step0/experiments/design-agent-step0/shots/{brand}/<variant>/<screen>/ (desktop-light.png, mobile-light.png, desktop-dark.png at least; Read them as images).
+Judge each run against the brief and against the kit it had (for v1: the brief only; for v2-v4: also its own kit files — read them from the run directory).
+
+Write:
+1. /home/joel/Documents/projets/udixio/ui/components/.claude/worktrees/design-agent-step0/experiments/design-agent-step0/log/analyst-{brand}.jsonl — one JSON object per line, exactly this shape: {"run":"{brand}/<variant>/<screen>","category":"docs|engine|component|agent-habit","summary":"…","evidence":"file:line, shot name, or url","workaround":null}. Record: (a) agent-habit gaps — a kit rule visibly ignored (quote the rule), a generic/default composition the brief or kit refuses, a text button used as the secondary action of a filled one, invented content (figures, names, claims not in the brief), placeholders missing where a picture/logo was needed, a read outside the allowed list (from notes.reads: allowed = own run dir incl. node_modules, http://localhost:4321, the instruction file); (b) docs/engine/component gaps the subject hit but did not record; (c) rendering defects visible in the shots (overflow, clipped text, unreadable contrast, broken layout at 390 px, dark-mode problems) as agent-habit with the shot as evidence. Do not repeat gaps the subject already recorded in its notes.json.
+2. /home/joel/Documents/projets/udixio/ui/components/.claude/worktrees/design-agent-step0/experiments/design-agent-step0/log/calibration-{brand}.json — {"<variant>/<screen>": {"tag": "good" | "flawed", "rules": ["short rule broken", ...], "why": "one sentence on what is visible"}} for all 12 runs. "good" means you would ship it for this brand as is.
+Then reply with: per variant, the count of good runs and of agent-habit gaps you added; and the three most frequent problems across runs (one line each). Be concrete and fair; do not invent defects you cannot see or read.
