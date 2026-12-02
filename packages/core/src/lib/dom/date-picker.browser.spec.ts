@@ -1,5 +1,6 @@
 import { resolveWaapiTiming } from '@udixio/motion';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { animationOf, freezeAt, motionsOf } from './testing/animated-style.js';
 import {
   createMonthTransitionController,
   type MonthTransitionController,
@@ -18,23 +19,6 @@ const xOf = (element: Element) => parseFloat(getComputedStyle(element).translate
 const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
   resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
-/** Freezes every animation of an element at the given fraction of its duration. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of element.getAnimations()) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
-
-/** The translate keyframes of an element's running slide: the one whose frames name a translate. */
-function slideOf(element: HTMLElement): Animation {
-  const slide = element.getAnimations().find((animation) =>
-    (animation.effect as KeyframeEffect).getKeyframes().some((frame) => frame.translate !== undefined),
-  );
-  expect(slide).toBeDefined();
-  return slide!;
-}
-
 describe('createMonthTransitionController in the browser', () => {
   let controller: MonthTransitionController | undefined;
 
@@ -51,7 +35,7 @@ describe('createMonthTransitionController in the browser', () => {
 
     controller.play(1);
     expect(grid.getAnimations()).toHaveLength(2);
-    const slide = slideOf(grid);
+    const slide = animationOf(grid, 'translate');
     expect(parseFloat(String((slide.effect as KeyframeEffect).getKeyframes()[0]!.translate))).toBe(24);
     expect(slide.effect!.getComputedTiming().duration).toBe(tokenDuration(grid, 'spring.default.spatial'));
 
@@ -59,7 +43,7 @@ describe('createMonthTransitionController in the browser', () => {
     expect(xOf(grid)).toBeCloseTo(24, 0);
     expect(parseFloat(getComputedStyle(grid).opacity)).toBeCloseTo(0, 2);
 
-    grid.getAnimations().forEach((animation) => animation.play());
+    motionsOf(grid).forEach((animation) => animation.play());
     // The motion releases its frames at its end: the stylesheet's rest shows, and no animation is left.
     await vi.waitFor(() => expect(grid.getAnimations()).toHaveLength(0));
     expect(getComputedStyle(grid).translate).toBe('none');
@@ -128,7 +112,8 @@ describe('createMonthTransitionController in the browser', () => {
     expect(Math.abs(shown)).toBeLessThan(24);
 
     controller.play(-1);
-    const [first] = (slideOf(grid).effect as KeyframeEffect).getKeyframes();
+    const slide = animationOf(grid, 'translate');
+    const [first] = (slide.effect as KeyframeEffect).getKeyframes();
     expect(Math.abs(parseFloat(String(first!.translate)) - shown)).toBeLessThanOrEqual(1);
   });
 
@@ -151,10 +136,10 @@ describe('createMonthTransitionController in the browser', () => {
 
     controller.play(1);
 
-    const slide = slideOf(grid);
+    const slide = animationOf(grid, 'translate');
     expect(slide.effect!.getComputedTiming().duration).toBe(500);
     expect((slide.effect as KeyframeEffect).getTiming().easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
-    const fade = grid.getAnimations().find((animation) => animation !== slide)!;
+    const fade = animationOf(grid, 'opacity');
     expect(fade.effect!.getComputedTiming().duration).toBe(tokenDuration(grid, 'spring.default.effects'));
   });
 
@@ -182,5 +167,20 @@ describe('createMonthTransitionController in the browser', () => {
 
     expect(grid.getAnimations()).toHaveLength(0);
     expect(grid.getAttribute('style')).toBe('width: 280px; height: 200px');
+  });
+
+  it('a second destroy leaves the slide of the controller that replaced it running', () => {
+    const grid = mountGrid();
+    const first = createMonthTransitionController({ container: grid });
+    first.destroy();
+    controller = createMonthTransitionController({ container: grid });
+    controller.play(1);
+    freezeAt(grid, 0);
+    expect(xOf(grid)).toBeCloseTo(24, 0);
+
+    first.destroy();
+
+    expect(motionsOf(grid)).toHaveLength(2);
+    expect(xOf(grid)).toBeCloseTo(24, 0);
   });
 });
