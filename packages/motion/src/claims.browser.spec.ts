@@ -921,12 +921,26 @@ describe('the registry of claims, in the browser', () => {
 
   it('an event told to start from its first keyframe does, over a property that shows something', async () => {
     const frames = [{ scale: 1.2 }, { scale: 1 }];
-    const linear = planTiming(readKeyframes(frames), { contract: 'event', timing: { duration: 1000, easing: 'linear' }, scale: 1 });
+    const linear = planTiming(readKeyframes(frames), {
+      contract: 'event',
+      timing: { duration: 1000, easing: 'linear' },
+      scale: 1,
+    });
     const started = async (from?: 'first' | 'current') => {
       const element = mount();
-      const hover = claimsOf(element).hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]));
+      const hover = claimsOf(element).hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
       expect(await hover.handle.finished).toBe('finished');
-      const played = claimsOf(element).play(EVENT, frames, linear, 'release', from === undefined ? undefined : { from });
+      const played = claimsOf(element).play(
+        EVENT,
+        frames,
+        linear,
+        'release',
+        from === undefined ? undefined : { from },
+      );
       played.handle.pause();
       return { element, handle: played.handle };
     };
@@ -941,11 +955,18 @@ describe('the registry of claims, in the browser', () => {
   });
 
   it('an event told to start from the values shown does, over an idle property', () => {
-    const opacityOf = (element: Element) => parseFloat(getComputedStyle(element).opacity);
+    const opacityOf = (element: Element) =>
+      parseFloat(getComputedStyle(element).opacity);
     const frames = [{ opacity: 1 }, { opacity: 0.6 }];
-    const linear = planTiming(readKeyframes(frames), { contract: 'event', timing: { duration: 1000, easing: 'linear' }, scale: 1 });
+    const linear = planTiming(readKeyframes(frames), {
+      contract: 'event',
+      timing: { duration: 1000, easing: 'linear' },
+      scale: 1,
+    });
     const told = mount('opacity: 0.2');
-    const toldPlay = claimsOf(told).play(EVENT, frames, linear, 'release', { from: 'current' });
+    const toldPlay = claimsOf(told).play(EVENT, frames, linear, 'release', {
+      from: 'current',
+    });
     toldPlay.handle.pause();
     toldPlay.handle.seek(0);
     expect(opacityOf(told)).toBeCloseTo(0.2, 3);
