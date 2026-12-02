@@ -94,7 +94,7 @@ Each is carried into the model spec when this one is accepted [Design].
 | `claims/*.ts` (§2.1); `claims.ts` stays as their one door                                      | The registry, one responsibility per file                                                                                         | `engine`           |
 | `channel-split.ts` (new)                                                                       | The four axis properties, their registration, the keyframes of an axis, the bridge (§4.3). It imports nothing of the registry     | `engine`           |
 | `claims/split.ts` (new)                                                                        | When a property of an element splits and merges, and what the registry does then (§4.2)                                           | `engine`           |
-| `claims/split-bridge.ts` (new)                                                                 | The bridge of a split property: made, made again when an axis changes, cancelled; the frame callback of a window (§4.2, §4.6)     | `engine`           |
+| `claims/split-bridge.ts` (new)                                                                 | The bridge of a split property: made, made again when an axis changes, cancelled; the ticker of a window (§4.2, §4.6)             | `engine`           |
 | `spring-easing.ts` (new)                                                                       | `springEasing`: the duration and the `linear()` easing of a free spring (§3.2)                                                    | `engine`           |
 | `scripts/spring-settle.json` (new), `scripts/generate-springs.mjs`, `spring-data.generated.ts` | The settle epsilon: one datum of the generator, generated into the module the sources read (§3.2)                                 | with the tokens    |
 | `keyframes.ts`, `svg-fields.ts`, `read-motion.ts`                                              | `easing` per keyframe, `draw` and `along`, the length of a shape (§3.1, §3.3)                                                     | `core` / `engine`  |
@@ -648,8 +648,13 @@ The four registered custom properties of the step 3/8 spec's §4.2, unchanged: `
   - in the task of each registry operation that changes an axis of a split property (entering, a play, a hold, a
     release, a seek, a cancel), so that a read in that task is right;
   - in each frame while an axis of the property has a running animation or a driver whose time changed since the last
-    refresh, and in one more frame after the last one ends. One frame callback per window serves every split
-    property, and stops when none moves. A registry whose element is no longer connected is left out of the frame: no bridge is made and no frame is asked for, and the next call that refreshes its bridges serves it again.
+    refresh, and in one more frame after the last one ends. One ticker per window serves every split property, and stops when none moves. The ticker is a target-less animation of one
+    millisecond, started at the current time, not a frame callback: its finish comes in the step that updates the animations, before
+    the frame callbacks of the page, so the bridge is refreshed before what a page reads in its own callbacks. A frame callback of
+    the registry would run after the page's callbacks registered first, which in Firefox and WebKit, where a held bridge is frozen,
+    read the bridge of the frame before [Test: F 3/5 (e); ruling 18]. A ticker that the page cancels is made again at the next frame.
+    A registry whose element is no longer connected is left out of the frame: no bridge is made and no ticker is asked for, and the
+    next call that refreshes its bridges serves it again.
 
   A refresh first reads the computed style once (Firefox computes the new keyframe from the axes as they were at the
   last style flush [Test: F 3/5 (c)]), then makes every bridge that is due. An axis at rest costs nothing.
@@ -725,7 +730,7 @@ export function splitNeeded(
 - `claims/split.ts` is the registry's side: it keeps, in `RegistryState`, the set of split properties of the element,
   calls `splitNeeded` whenever a claim starts, stops or is covered on a channel of `translate` or `scale`, and enters or
   merges. `claims/split-bridge.ts` owns the bridges: it makes one, makes it again (§4.2) and cancels it, and holds
-  the frame callback of the window; `split.ts` and the files that change an axis call it, and nothing else does. The other files of `claims/` ask it one question, "is this property split", and take the channel as their
+  the ticker of the window; `split.ts` and the files that change an axis call it, and nothing else does. The other files of `claims/` ask it one question, "is this property split", and take the channel as their
   unit of covering when it is.
 - `ClaimRegistry` keeps its seven methods (`hold`, `play`, `drive`, `external`, `settle`, `claims`, `forget`
   [Doc: `claims.ts`; this spec first wrote five]) and their signatures, in this group and in group D (§12, ruling 2); only the sentences "until step 4/8" leave their
@@ -800,7 +805,7 @@ const AXIS_LIVE_END = 'sum'; // the three engines, <length-percentage> and <numb
    author's CSS transition in the three engines** (F 3/5 (d)), on the very declarations Tailwind's `transition` utility
    writes, and the element then runs up to 80 px off its path. That is the defect S 10/10 found for an inline hold,
    and the reason the registry writes nothing inline. The alternatives, and what each costs:
-   - _Inline everywhere_: no frame callback and no added layer, but broken under any author transition that covers
+   - _Inline everywhere_: no ticker and no added layer, but broken under any author transition that covers
      the property, and the one exception to "nothing inline" (A3 could no longer read the `style` attribute). Refused.
    - _The hold made again only where it freezes_: saves about 1 ms per hundred moving split elements in Chromium, and
      costs a probe at the first split of a window (an element inserted in the page and two forced style reads) or a
@@ -812,7 +817,7 @@ const AXIS_LIVE_END = 'sum'; // the three engines, <length-percentage> and <numb
    - **The `var()` hold made again after one style read** follows in the three engines, starts no transition, writes
      nothing inline, and keeps `bridgeKeyframe` and §4.3 as written.
 
-   Its costs, accepted: one frame callback per window while a split axis moves; one forced style read per refresh
+   Its costs, accepted: one ticker per window while a split axis moves (§4.2, ruling 18); one forced style read per refresh
    (once for the document, before the bridges are made: not one per element, which measured 3 to 8 ms per hundred);
    one animation object per moving split property per frame (the script time of the table); a few tens of lines in
    `claims/`, whose weight is reported with group C. A split property is already animated on the main thread (F 1/5),
@@ -1698,9 +1703,23 @@ see, and its code left the text of §4 on four points.
       operation or frame; an underlying hold is not. No test asks for it, and the cancel of a claim's own hold or
       transition keeps its step 3/8 rule on an axis. It is looked at with Task 19/54 if a case shows it.
 
+One more was asked by the review of the bridge's refresh, which F 3/5 (e) measured after §4.2 was written.
+
+18. **The bridge is refreshed by a target-less WAAPI ticker; approved by the maintainer on 2026-12-02** [Design] [Test: F 3/5 (e)]
+    (§4.2). A frame callback runs after the callbacks that the page registered before it, and in Firefox and WebKit, where the held
+    bridge is frozen (F 3/5 (a)), a page's callback that reads its element there sees the bridge of the frame before: one frame late,
+    for each callback that runs first. The registry refreshes the bridges from a ticker instead: a one-millisecond animation with no
+    target, started at the current time, whose finish is sent in the step that updates the animations, before any frame callback.
+    Its finish does what the frame callback did (the two-pass frame, the idle stop, the `isConnected` guard) and asks for the next
+    ticker while one is due. The registry keeps the ticker it asked for until it finishes or is cancelled; a ticker the page cancels
+    is made again at the next frame, so a cancel does not stop the bridges of the window for good. Chromium is unchanged: its bridge
+    follows the axes (F 3/5 (a)). No engine lists a running target-less animation in `document.getAnimations()`, so the tests that
+    count tickers record them as the window makes them. Tests: A1 and C1 in Firefox and WebKit; the mechanism test of
+    `channel-split.browser.spec.ts`, no ticker at rest or after the merge.
+
 One more was asked by the orchestrator after Task 20/54 (`e6a33ed9`, `4307fc8e`, `81b62487`): the plan's scenario "an
 event on `x` started at 40 % of a hover on `y`" fails, and three sentences of this spec and of the plan no longer say
-what Task 19/54 landed. (Ruling 18, on the ticker of the bridge, is written on another branch.)
+what Task 19/54 landed.
 
 19. **A claim that starts is counted before it shows: the split it causes is entered first** [Design] [Doc] [Test]
     (§4.1, §4.2, §4.4). Option A of the question, for every split a starting claim causes; option B is refused.
