@@ -1,6 +1,6 @@
 // The five figures of the step 4/8 fixture (spec §8.2, D3): each one replays its motion from a ReplayButton, and ElementTrace draws
-// the curve that play made. Under reduced motion each trace gives its replacement sentence instead. Not a documentation example.
-import { useRef, useState, type ReactNode } from 'react';
+// the curve that play made. Under reduced motion a figure drops its traces and shows one sentence in their place. Not a documentation example.
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { defineMotion } from '@udixio/motion';
 import {
   animateStyle,
@@ -9,8 +9,9 @@ import {
 } from '@udixio/motion/animate';
 import type { MotionSource } from '@udixio/motion';
 import { Motion, Slider } from '@udixio/ui-react';
-import { ElementTrace } from './ElementTrace';
+import { ElementTrace, REDUCED_SENTENCE } from './ElementTrace';
 import { ReplayButton } from './ReplayButton';
+import { useReducedMotion } from './useReducedMotion';
 
 /** The hover of the axes figure's card: it lifts on y while the pointer is over it. */
 defineMotion('step4-lift-y', { keyframes: { y: -8 } });
@@ -19,16 +20,21 @@ defineMotion('step4-lift-y', { keyframes: { y: -8 } });
 const TILE =
   'grid h-24 w-40 place-items-center rounded-2xl bg-primary-container text-label-large text-on-primary-container';
 
-/** The shell of a figure: its title, its replay, the sentence that says what to look at, and its traces. */
+/**
+ * The shell of a figure: its title and replay, the sentence that says what to look at, the stage its targets and controls sit
+ * on, and the traces that draw their curves beside it.
+ */
 interface FigureProps {
   id: string;
   title: string;
   sentence: string;
   onReplay: () => void;
-  children: ReactNode;
+  stage: ReactNode;
+  traces: ReactNode;
 }
 
-function Figure({ id, title, sentence, onReplay, children }: FigureProps) {
+function Figure({ id, title, sentence, onReplay, stage, traces }: FigureProps) {
+  const reduced = useReducedMotion();
   return (
     <section
       data-step4-figure={id}
@@ -36,16 +42,32 @@ function Figure({ id, title, sentence, onReplay, children }: FigureProps) {
       aria-labelledby={`${id}-title`}
       className="flex flex-col gap-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={`${id}-title`} className="text-title-large text-on-surface">
+      <div className="flex items-center justify-between gap-3">
+        <h2
+          id={`${id}-title`}
+          className="min-w-0 text-title-large text-on-surface"
+        >
           {title}
         </h2>
-        <ReplayButton onClick={onReplay} />
+        <div className="shrink-0">
+          <ReplayButton onClick={onReplay} />
+        </div>
       </div>
       <p className="max-w-[60ch] text-body-medium text-on-surface-variant">
         {sentence}
       </p>
-      {children}
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="flex flex-col gap-4">{stage}</div>
+        <div className="flex flex-col gap-4 self-start">
+          {reduced ? (
+            <p className="text-body-medium text-on-surface-variant">
+              {REDUCED_SENTENCE}
+            </p>
+          ) : (
+            traces
+          )}
+        </div>
+      </div>
     </section>
   );
 }
@@ -80,8 +102,7 @@ export function AxesFigure() {
       onReplay={() =>
         replay(card.current, ENTRY, { timing: 'spring.default.spatial' })
       }
-    >
-      <div className="grid gap-6 md:grid-cols-2">
+      stage={
         <Motion
           as="div"
           ref={card}
@@ -91,29 +112,33 @@ export function AxesFigure() {
         >
           Card
         </Motion>
-        <ElementTrace
-          start="replay"
-          target="[data-step4-target='axes']"
-          property="x"
-          from={-48}
-          to={0}
-          fromLabel="Off"
-          toLabel="Rest"
-          label="Translate x of the card, frame by frame"
-          invitation="Replay: the card enters on x, and its curve is drawn here."
-        />
-        <ElementTrace
-          target="[data-step4-target='axes']"
-          property="y"
-          from={0}
-          to={-8}
-          fromLabel="Rest"
-          toLabel="Hover"
-          label="Translate y of the card, frame by frame"
-          invitation="Hover the card, then leave before it settles: the mark is where the pointer left."
-        />
-      </div>
-    </Figure>
+      }
+      traces={
+        <>
+          <ElementTrace
+            start="replay"
+            target="[data-step4-target='axes']"
+            property="x"
+            from={-48}
+            to={0}
+            fromLabel="Off"
+            toLabel="Rest"
+            label="Translate x of the card, frame by frame"
+            invitation="Replay: the card enters on x, and its curve is drawn here."
+          />
+          <ElementTrace
+            target="[data-step4-target='axes']"
+            property="y"
+            from={0}
+            to={-8}
+            fromLabel="Rest"
+            toLabel="Hover"
+            label="Translate y of the card, frame by frame"
+            invitation="Hover the card, then leave before it settles: the mark is where the pointer left."
+          />
+        </>
+      }
+    />
   );
 }
 
@@ -138,37 +163,40 @@ export function TimingByFigure() {
           timingBy: { opacity: { duration: 100, easing: 'linear' } },
         })
       }
-    >
-      <div className="grid gap-6 md:grid-cols-2">
+      stage={
         <div ref={box} data-step4-target="timing-by" className={TILE}>
           Box
         </div>
-        <ElementTrace
-          start="replay"
-          target="[data-step4-target='timing-by']"
-          property="opacity"
-          from={0}
-          to={1}
-          fromLabel="Hidden"
-          toLabel="Shown"
-          label="Opacity of the box, frame by frame"
-          invitation="Replay: the opacity curve is drawn here."
-          span={SHARED_SPAN}
-        />
-        <ElementTrace
-          start="replay"
-          target="[data-step4-target='timing-by']"
-          property="y"
-          from={24}
-          to={0}
-          fromLabel="Start"
-          toLabel="Rest"
-          label="Translate y of the box, frame by frame"
-          invitation="Replay: the spring curve of y is drawn here, on the same axis."
-          span={SHARED_SPAN}
-        />
-      </div>
-    </Figure>
+      }
+      traces={
+        <>
+          <ElementTrace
+            start="replay"
+            target="[data-step4-target='timing-by']"
+            property="opacity"
+            from={0}
+            to={1}
+            fromLabel="Hidden"
+            toLabel="Shown"
+            label="Opacity of the box, frame by frame"
+            invitation="Replay: the opacity curve is drawn here."
+            span={SHARED_SPAN}
+          />
+          <ElementTrace
+            start="replay"
+            target="[data-step4-target='timing-by']"
+            property="y"
+            from={24}
+            to={0}
+            fromLabel="Start"
+            toLabel="Rest"
+            label="Translate y of the box, frame by frame"
+            invitation="Replay: the spring curve of y is drawn here, on the same axis."
+            span={SHARED_SPAN}
+          />
+        </>
+      }
+    />
   );
 }
 
@@ -195,11 +223,12 @@ export function KeyframesFigure() {
           timing: { duration: KEYFRAMES_MS, easing: 'linear' },
         })
       }
-    >
-      <div className="grid gap-6 md:grid-cols-2">
+      stage={
         <div ref={box} data-step4-target="keyframes" className={TILE}>
           Box
         </div>
+      }
+      traces={
         <ElementTrace
           start="replay"
           target="[data-step4-target='keyframes']"
@@ -212,8 +241,8 @@ export function KeyframesFigure() {
           invitation="Replay: the curve is drawn here, with its mark at 40 %."
           ticks={[(KEY_OFFSET * KEYFRAMES_MS) / 1000]}
         />
-      </div>
-    </Figure>
+      }
+    />
   );
 }
 
@@ -234,11 +263,12 @@ export function IterationsFigure() {
           alternate: true,
         })
       }
-    >
-      <div className="grid gap-6 md:grid-cols-2">
+      stage={
         <div ref={box} data-step4-target="iterations" className={TILE}>
           Box
         </div>
+      }
+      traces={
         <ElementTrace
           start="replay"
           target="[data-step4-target='iterations']"
@@ -250,8 +280,8 @@ export function IterationsFigure() {
           label="Scale of the box over three passes, frame by frame"
           invitation="Replay: the three passes are drawn here."
         />
-      </div>
-    </Figure>
+      }
+    />
   );
 }
 
@@ -268,11 +298,13 @@ export function SpringFigure() {
   const free = useRef<HTMLDivElement>(null);
   const [stiffness, setStiffness] = useState(SPRING_START.stiffness);
   const [dampingRatio, setDampingRatio] = useState(SPRING_START.dampingRatio);
+  const stiffnessLabel = useId();
+  const dampingLabel = useId();
   return (
     <Figure
       id="spring"
       title="A free spring"
-      sentence="The token on the left, and a spring of your own on the right, given by its stiffness and its damping ratio. Move the sliders, then replay."
+      sentence="The token and a spring of your own, given by its stiffness and its damping ratio. Move the sliders, then replay."
       onReplay={() => {
         replay(token.current, SPRING_PASSES, {
           timing: 'spring.default.spatial',
@@ -281,12 +313,61 @@ export function SpringFigure() {
           timing: { stiffness, dampingRatio },
         });
       }}
-    >
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="flex flex-col gap-4">
+      stage={
+        <>
           <div ref={token} data-step4-target="spring-token" className={TILE}>
             Token
           </div>
+          <div ref={free} data-step4-target="spring-free" className={TILE}>
+            Free spring
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <span
+                id={stiffnessLabel}
+                className="text-label-large text-on-surface"
+              >
+                Stiffness
+              </span>
+              <span className="text-label-large text-on-surface-variant">
+                {stiffness}
+              </span>
+            </div>
+            <Slider
+              aria-labelledby={stiffnessLabel}
+              min={50}
+              max={1000}
+              step={10}
+              value={stiffness}
+              onChange={setStiffness}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <span
+                id={dampingLabel}
+                className="text-label-large text-on-surface"
+              >
+                Damping ratio
+              </span>
+              <span className="text-label-large text-on-surface-variant">
+                {dampingRatio.toFixed(2)}
+              </span>
+            </div>
+            <Slider
+              aria-labelledby={dampingLabel}
+              min={0.2}
+              max={1}
+              step={0.05}
+              value={dampingRatio}
+              onChange={setDampingRatio}
+              valueFormatter={(value) => value.toFixed(2)}
+            />
+          </div>
+        </>
+      }
+      traces={
+        <>
           <ElementTrace
             start="replay"
             target="[data-step4-target='spring-token']"
@@ -298,38 +379,6 @@ export function SpringFigure() {
             label="Scale of the token spring, frame by frame"
             invitation="Replay: the curve of spring.default.spatial is drawn here."
           />
-        </div>
-        <div className="flex flex-col gap-4">
-          <div ref={free} data-step4-target="spring-free" className={TILE}>
-            Free spring
-          </div>
-          <div className="flex flex-col gap-2">
-            <p className="text-label-large text-on-surface-variant">
-              Stiffness: {stiffness}
-            </p>
-            <Slider
-              aria-label="Stiffness"
-              min={50}
-              max={1000}
-              step={10}
-              value={stiffness}
-              onChange={setStiffness}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <p className="text-label-large text-on-surface-variant">
-              Damping ratio: {dampingRatio.toFixed(2)}
-            </p>
-            <Slider
-              aria-label="Damping ratio"
-              min={0.2}
-              max={1}
-              step={0.05}
-              value={dampingRatio}
-              onChange={setDampingRatio}
-              valueFormatter={(value) => value.toFixed(2)}
-            />
-          </div>
           <ElementTrace
             start="replay"
             target="[data-step4-target='spring-free']"
@@ -341,8 +390,8 @@ export function SpringFigure() {
             label="Scale of the free spring, frame by frame"
             invitation="Replay: the curve of the free spring is drawn here."
           />
-        </div>
-      </div>
-    </Figure>
+        </>
+      }
+    />
   );
 }
