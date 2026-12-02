@@ -507,6 +507,27 @@ describe('animateStyle', () => {
     expect(String(warn.mock.calls[0][0])).toContain('s5-gone');
   });
 
+  it('a defined motion whose keyframe easing a spring timing of the call refuses is unread: nothing plays, one report, no throw', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    defineMotion('s5-easing-under-spring', {
+      keyframes: [{ opacity: 0, easing: 'easing.standard' }, { opacity: 0.5 }],
+      timing: { duration: 40, easing: 'linear' },
+    });
+    const element = mountElement();
+    const handle: MotionHandle = animateStyle(
+      element,
+      's5-easing-under-spring',
+      {
+        timing: { stiffness: 300, dampingRatio: 0.8 },
+      },
+    );
+    expect(element.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(element).opacity).toBe('1');
+    expect(await handle.finished).toBe('cancelled');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain('s5-easing-under-spring');
+  });
+
   it('an atOnce play that alternates over an even count ends on its first keyframe, and over an odd one on its last', () => {
     const even = mountElement();
     animateStyle(even, [{ opacity: 0.2 }, { opacity: 0.8 }], {

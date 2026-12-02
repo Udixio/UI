@@ -2,6 +2,7 @@ import { NAME_PATTERN } from './manifest-contract.js';
 import { timingIssues, type MotionValidationCode } from './manifest-validation.js';
 import type { SpringRef } from './motion-spec.js';
 import { gestureDefinitions, gestureListeners } from './registries.js';
+import { isRecord } from './record.js';
 
 /** What a gesture does with the pointer: drags the element, throws it away sideways, or reorders it among its siblings. */
 export type GestureType = 'drag' | 'swipe' | 'reorder';
@@ -51,10 +52,6 @@ export const DEFAULT_AXIS: Readonly<Record<GestureType, 'x' | 'y' | 'both'>> = {
 
 function oneOf(values: readonly string[], value: unknown): boolean {
   return typeof value === 'string' && values.includes(value);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 /** The issues of a gesture spec, sorted by path then code, as the value validator sorts them. */

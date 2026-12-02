@@ -16,10 +16,10 @@ import {
   isValidSpringParams,
   type SpringParams,
 } from './spring.js';
+import { isRecord } from './record.js';
 import type { Timing } from './tokens.js';
 import {
   canonicalOf,
-  isRecord,
   isVerblessInput,
   register,
   setKeys,

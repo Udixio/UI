@@ -1,4 +1,5 @@
 import type { MotionElement } from './contract.js';
+import { loader } from './feature-loader.js';
 import { isHtmlElement } from './html-element.js';
 
 export { isHtmlElement };
@@ -6,24 +7,20 @@ export { isHtmlElement };
 type LayoutEngine = typeof import('./layout.js');
 
 let engine: LayoutEngine | undefined;
-let loading: Promise<void> | undefined;
+
+const loadModule = loader(() =>
+  import('./layout.js').then(module => {
+    engine = module;
+  }),
+);
 
 /**
  * Load the layout engine, once. A layout motion bound before it is loaded starts following when it is: the
- * engine is a separate chunk, which only a site that binds a layout motion downloads. A failed load rejects,
- * and a later call tries again.
+ * engine is a separate chunk, which only a site that binds a layout motion downloads. A failed load rejects, and a later
+ * call tries again after a short wait (`LOAD_RETRY_MS`), as every lazy entry does.
  */
 export function loadLayoutEngine(): Promise<void> {
-  loading ??= import('./layout.js').then(
-    module => {
-      engine = module;
-    },
-    error => {
-      loading = undefined;
-      throw error;
-    },
-  );
-  return loading;
+  return loadModule();
 }
 
 /** The layout engine, when it is loaded. */

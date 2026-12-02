@@ -3,6 +3,7 @@
 import type { StyleKeyframe } from './keyframes.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
 import type { MotionDocument } from './manifest-validation.js';
+import { isRecord } from './record.js';
 import type { Timing } from './tokens.js';
 
 /** A motion spec with a verb: the old model, as `validateMotionDocument` accepts it. */
@@ -143,11 +144,6 @@ function canonicalSpec(spec: LegacySpec): Readonly<LegacySpec> {
 
 /** Canonical specs by structure: structurally equal specs share one object, so bindings of one spec form one group. */
 const canonicalSpecs = new Map<string, Readonly<MotionSpec>>();
-
-/** Whether a value is an object that is not an array. */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** The keys of an object whose value is set: an undefined value is an absent option. */
 export function setKeys(value: Record<string, unknown>): string[] {

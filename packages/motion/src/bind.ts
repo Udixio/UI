@@ -1061,7 +1061,7 @@ function createRevealBinding(
 /**
  * A scrub or a loop: its code is the continuous module, loaded the first time one is bound. Until it is loaded, the element
  * keeps its stylesheet state, and a play or a pause asked meanwhile is applied once the binding exists (the last one asked
- * wins). A failed load leaves the element in its stylesheet state, and a later bind tries again.
+ * wins). A failed load leaves the element in its stylesheet state, and a later bind tries again after a short wait.
  */
 function createContinuousBinding(
   target: MotionElement,

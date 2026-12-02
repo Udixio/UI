@@ -2740,7 +2740,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does."
+          "description": "Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. A motion with\nnothing to play, unread or invalid, gives a cancelled handle."
         },
         {
           "name": "binding",
@@ -7847,7 +7847,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the first time it\nmeets one. A failed load rejects, and a later call tries again.",
+      "description": "Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the\nfirst time it meets one. A failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -7895,7 +7895,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the continuous module, once. A failed load rejects, and a later call tries again.",
+      "description": "Load the continuous module, once. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "scroll-pages",
@@ -7943,7 +7943,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then reach the\nmain entry through `engineModule()`. A failed load rejects, and a later call tries again.",
+      "description": "Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then\nreach the main entry through `engineModule()`. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -7967,7 +7967,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the gestures module, once. A failed load rejects, and a later call tries again.",
+      "description": "Load the gestures module, once. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "gestures",
@@ -7991,7 +7991,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the layout engine, once. A layout motion bound before it is loaded starts following when it is: the\nengine is a separate chunk, which only a site that binds a layout motion downloads. A failed load rejects,\nand a later call tries again.",
+      "description": "Load the layout engine, once. A layout motion bound before it is loaded starts following when it is: the\nengine is a separate chunk, which only a site that binds a layout motion downloads. A failed load rejects, and a later\ncall tries again after a short wait (`LOAD_RETRY_MS`), as every lazy entry does.",
       "tags": {},
       "examples": [],
       "group": "layout",
@@ -8015,7 +8015,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the sequences module, once. A failed load rejects, and a later call tries again.",
+      "description": "Load the sequences module, once. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "sequences",
@@ -8039,7 +8039,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held states, so it\nloads after the engine. A failed load rejects, and a later call tries again.",
+      "description": "Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held\nstates, so it loads after the engine. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -8063,7 +8063,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the text module, once. A failed load rejects, and a later call tries again.",
+      "description": "Load the text module, once. A failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "text-svg",
@@ -8087,7 +8087,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the values module, once. The scanner loads it the first time it meets a `data-motion-value`: until it is loaded,\nthe element keeps its content, and its values bind when it is. A failed load rejects, and a later call tries again.",
+      "description": "Load the values module, once. The scanner loads it the first time it meets a `data-motion-value`: until it is loaded,\nthe element keeps its content, and its values bind when it is. A failed load rejects, and a later call tries again\nafter a short wait (`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "values",
@@ -12072,7 +12072,7 @@
         "type": "MotionReading | UnreadMotion | undefined",
         "description": "The reading, the unread motion, or undefined for a name that is not defined yet."
       },
-      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. An inline spec is validated in every build and kept nowhere; an invalid one is unread, with its issues,\nand is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only, and is unread when its verb is\n`disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.",
+      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. A spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid\none is unread, with its issues, and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only,\nand is unread when its verb is `disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is\nan `UnreadMotion`, whole.",
       "tags": {},
       "examples": [],
       "group": "model",

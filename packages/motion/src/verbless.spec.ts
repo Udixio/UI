@@ -227,3 +227,66 @@ describe('motion() and a motion without a verb', () => {
     );
   });
 });
+
+describe('readMotion: an overlay that changes a defined spec is validated with it', () => {
+  const curve = {
+    duration: 'duration.medium4',
+    easing: 'easing.standard',
+  } as const;
+  const spring = { stiffness: 300, dampingRatio: 0.8 } as const;
+
+  it('a keyframe easing under a spring timing of the call is an unread motion, named, invalid, and never thrown', () => {
+    const ref = defineMotion('verbless-overlay-spring', {
+      keyframes: [{ opacity: 0, easing: 'easing.standard' }, { opacity: 1 }],
+      timing: curve,
+    });
+    expect(
+      readMotion('verbless-overlay-spring', { timing: curve }),
+    ).toMatchObject({
+      frames: expect.any(Array),
+    });
+    for (const source of ['verbless-overlay-spring', ref] as const) {
+      expect(() => readMotion(source, { timing: spring })).not.toThrow();
+      expect(readMotion(source, { timing: spring })).toMatchObject({
+        name: 'verbless-overlay-spring',
+        frames: null,
+        reason: 'invalid',
+        issues: expect.any(Array),
+      });
+    }
+  });
+
+  it('a bad timingBy from a JS caller on a defined motion is an unread motion, invalid, and never thrown', () => {
+    defineMotion('verbless-overlay-timing-by', {
+      keyframes: { opacity: 0 },
+      timing: curve,
+    });
+    const bad = {
+      timingBy: { opacity: { stiffness: 0, dampingRatio: 1 } },
+    } as never;
+    expect(() => readMotion('verbless-overlay-timing-by', bad)).not.toThrow();
+    expect(readMotion('verbless-overlay-timing-by', bad)).toMatchObject({
+      name: 'verbless-overlay-timing-by',
+      frames: null,
+      reason: 'invalid',
+      issues: ['/spec/timingBy/opacity: invalid_value'],
+    });
+  });
+
+  it('an overlay that keeps the spec valid reads it, and no overlay reads it as defined', () => {
+    defineMotion('verbless-overlay-valid', {
+      keyframes: [{ opacity: 0, easing: 'easing.standard' }, { opacity: 1 }],
+      timing: curve,
+    });
+    expect(
+      readMotion('verbless-overlay-valid', { timing: curve }),
+    ).toMatchObject({
+      frames: expect.any(Array),
+      timing: curve,
+    });
+    expect(readMotion('verbless-overlay-valid')).toMatchObject({
+      frames: expect.any(Array),
+      timing: curve,
+    });
+  });
+});

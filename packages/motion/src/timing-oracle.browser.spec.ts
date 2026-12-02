@@ -39,7 +39,10 @@ const DEFAULT_EFFECTS_MS = 231;
 /** spring.fast.spatial over the 0.04 of a hover or a press, a state: 230.518 ms at a scale of 1. */
 const FAST_TRAVEL_MS = 230.518;
 
-/** The error a spring's linear() easing may have, as a share of the span it moves (spec §3.2). Local to this file for now. */
+/**
+ * The error a spring's linear() easing may have, as a share of the span it moves (spec §3.2). A literal, on purpose: the oracle owes
+ * nothing to the code under test, so a change of the constant there must not move the bound the oracle checks it against.
+ */
 const SPRING_EASING_TOLERANCE = 0.002;
 /** What a value loses when the browser reads it back, rounded to a few decimals: added to the easing error of a case. */
 const READ_MARGIN = 5e-4;

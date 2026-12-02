@@ -2,7 +2,7 @@
 // What an attachment binds lives in the engine entry (`attachment.ts`), so that the core stays without it. An attachment made
 // before the engine lands binds when it lands, with no entry (spec §3.7).
 import type { ClaimRegistry } from './claims.js';
-import { deferredHandle } from './compose.js';
+import { cancelledHandle, deferredHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import type {
   MotionKind,
@@ -123,7 +123,10 @@ export interface Attachment {
   update(what: Attached): void;
   /** Show or hide the element; resolves when the entry or the exit has ended. Never rejects. */
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
-  /** Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. */
+  /**
+   * Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. A motion with
+   * nothing to play, unread or invalid, gives a cancelled handle.
+   */
   play(what: MotionSource, options?: ManualPlayOptions): MotionHandle;
   /** The binding of a trigger of this attachment, once its trigger is bound, which may be after its entry has loaded; undefined until then. */
   binding(trigger: string): Binding | undefined;
@@ -431,16 +434,6 @@ export function getBinding(
 }
 
 /**
- * A handle that is cancelled before it plays: it has nothing to play, and its `finished` says so at once.
- * @returns The handle.
- */
-export function cancelledHandle(): MotionHandle {
-  const waiting = deferredHandle();
-  waiting.handle.cancel();
-  return waiting.handle;
-}
-
-/**
  * Before the engine lands, the hold of an element attached absent gives way once the element is shown, or once it has no presence: the
  * element is then what the stylesheet makes it (spec §3.7).
  * @param made - The attachment.
@@ -664,7 +657,7 @@ const entryLoads: Partial<Record<'states' | 'drivers', Promise<void>>> = {};
 /**
  * Starts the load of an entry that binds with the engine. The entry loads after the engine: when the engine is what failed,
  * `awaitEngine` reports it and this says nothing; when the entry failed, the warning names it. A failed load is forgotten, so the
- * next attachment that needs the entry tries again.
+ * next attachment that needs the entry tries again, after a short wait.
  * @param name - The name of the entry, for the warning.
  * @param defined - Whether the entry has evaluated.
  * @param load - Loads the entry.
@@ -680,19 +673,19 @@ function awaitEntry(
     entryLoads[name] = undefined;
     if (engineModule() !== undefined && isMotionDevelopment())
       console.warn(
-        `[@udixio/motion] The ${name} entry did not load: the triggers it binds stay at rest, and the next attach tries again.`,
+        `[@udixio/motion] The ${name} entry did not load: the triggers it binds stay at rest, and the next attach tries again after a short wait.`,
         error,
       );
   });
 }
 
-/** Starts the load of the engine, once: a failed load is reported in development, and the next attachment tries again. */
+/** Starts the load of the engine, once: a failed load is reported in development, and the next attachment tries again after a short wait. */
 function awaitEngine(): void {
   engineLoad ??= loadEngine().then(bindPending, (error: unknown) => {
     engineLoad = undefined;
     if (isMotionDevelopment())
       console.warn(
-        '[@udixio/motion] The engine did not load: the attachments made before it stay at rest, and the next attach tries again.',
+        '[@udixio/motion] The engine did not load: the attachments made before it stay at rest, and the next attach tries again after a short wait.',
         error,
       );
   });

@@ -119,7 +119,7 @@ place and size when the layout around it changes, and nothing is left inline at 
 defineMotion('card-move', { verb: 'layout' }); // timing is optional
 ```
 
-The layout engine is loaded the first time a layout motion is bound: it is not in the main entry. A change made before it is loaded is not animated. `await loadLayoutEngine()` (from `@udixio/motion`) preloads it, and `@udixio/motion/layout` exports the engine's functions for advanced use. If it does not load, a layout motion is not followed, and in development a warning says so once per page; the next bind tries again.
+The layout engine is loaded the first time a layout motion is bound: it is not in the main entry. A change made before it is loaded is not animated. `await loadLayoutEngine()` (from `@udixio/motion`) preloads it, and `@udixio/motion/layout` exports the engine's functions for advanced use. If it does not load, a layout motion is not followed, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure.
 
 The preset `reflow` is a layout motion:
 
@@ -356,7 +356,7 @@ turning it off resumes it at the current scroll position.
 
 A loop plays its keyframes forever, from the moment it is bound. The scrub and the loop are the
 `@udixio/motion/continuous` entry, which the main entry loads the first time one is bound: until it has
-loaded, the element keeps its stylesheet state, and a pause asked meanwhile holds once the loop starts. If the entry does not load, a scrub or a loop stays in its stylesheet state, and in development a warning says so once per page; the next bind tries again. It pauses by itself while its
+loaded, the element keeps its stylesheet state, and a pause asked meanwhile holds once the loop starts. If the entry does not load, a scrub or a loop stays in its stylesheet state, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure. It pauses by itself while its
 element is out of view or its tab is hidden, and plays again once it is in view with the tab shown. An element that an ancestor clips
 with `overflow: hidden` is in view while that ancestor is, so its own motion can bring it into view. The presets `rotate` (a
 full turn each second), `breathe` (swells to 104 % and back) and `blink` (one dim flash each
@@ -690,7 +690,7 @@ rule of its verb.
 The split lives in `@udixio/motion/text`, which the main entry loads the first time a split definition is bound.
 `loadText()`, exported from `@udixio/motion`, loads it ahead of time. `splitText(element, { by })` cuts an element by
 hand and returns `undefined` when it has no text or an interactive descendant; `getSplit(element)` returns its split,
-and `revert()` puts the original nodes back in place. Both come from `@udixio/motion/text`. If the text module does not load, a split motion plays its element whole, and in development a warning says so once per page; the next bind tries again.
+and `revert()` puts the original nodes back in place. Both come from `@udixio/motion/text`. If the text module does not load, a split motion plays its element whole, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure.
 
 ### SVG
 
