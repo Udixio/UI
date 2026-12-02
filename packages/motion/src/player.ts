@@ -132,7 +132,8 @@ export function canAnimate(element: MotionElement): boolean {
 
 /**
  * The used size of a property set to `auto`, in px, read once with the element's own style restored afterwards. The computed size is
- * the content size for `content-box`, and the border box for `border-box`, as the property itself is.
+ * the content size for `content-box`, and the border box for `border-box`, as the property itself is. The `auto` is an important
+ * declaration, above the animations of the element in the cascade: the content is measured whatever is under it.
  * @param element - The element whose size is read.
  * @param property - The CSS name of the size.
  * @returns The size, in px.
@@ -141,7 +142,7 @@ function measureAuto(element: MotionElement, property: string): string {
   const { style } = element;
   const previous = style.getPropertyValue(property);
   const priority = style.getPropertyPriority(property);
-  style.setProperty(property, 'auto');
+  style.setProperty(property, 'auto', 'important');
   const size = (element.ownerDocument.defaultView ?? window)
     .getComputedStyle(element)
     .getPropertyValue(property);
