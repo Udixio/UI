@@ -112,7 +112,7 @@ with no error **in its file** (the `useXxxStyle({...})` call must contain only t
 ## 6. What a controller animates (`@udixio/motion`, step 4/8)
 
 A controller that sets or clears a property it animates goes through `animateStyle` (`@udixio/motion/animate`), never through
-`element.style`: a kept frame is an animation, and an inline write under it is not seen. The rules of its writes are these (R-a to R-f):
+`element.style`: a kept frame is an animation, and an inline write under it is not seen. The rules of its writes are these (R-a to R-g):
 
 - **R-a**: a value set at once on an animated property is `animateStyle(el, { p: value }, { atOnce: true })`. No inline write of `p` is left
   in the controller.
@@ -124,8 +124,9 @@ A controller that sets or clears a property it animates goes through `animateSty
 - **R-d**: `destroy()` first gives back, as R-b does, every property the controller animated, then restores the inline values it found.
 - **R-e**: a read of `el.style.p` for an animated `p` is `getComputedStyle(el)`.
 - **R-f**: an inline write of a property the controller never gives to `animateStyle` is unchanged.
+- **R-g**: a size that rests on `auto` in one state (R-c), but that the adapter renders inline on its first paint (a `width: 0` on a label mounted compact), is cleared once, at creation, before the controller's first R-a or R-c: `el.style.removeProperty`, after the value is recorded for R-d. It is the one inline write of an animated property that a controller keeps (`fab`, `navigation-rail-item`, `search`).
 
 A release shows what is kept under it (`release` never removes a kept frame), so a controller that keeps a frame on `p` in one state
 gives `p` back with `null` in the `finished.then` of its motion, after the motion has ended, and not before it. A value set at once
 (R-a) or an `auto` size (R-c) that is written before a motion of the same property is in the same task as that motion, so no frame
-shows the old value in between. What an adapter renders inline on an animated property is what lies under the kept frames: it is rendered once and never rewritten.
+shows the old value in between. What an adapter renders inline on an animated property is what lies under the kept frames: it is rendered once and never rewritten, with one exception: R-g removes, once at creation, the first-paint value of a size that rests on `auto`.
