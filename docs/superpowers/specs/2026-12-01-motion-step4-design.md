@@ -2446,3 +2446,17 @@ the menu showed its closed frame again at the end of its first open.
     - **For the maintainer: nothing to decide.** No rule of the model, no public option and no mechanism of an
       animation changes: the give-back at the end of the open is the one the controller had. The refused registry
       rule is the one that would have needed him, since it reverses a sentence of the model he validated.
+
+One more was asked by the maintainer on 2026-12-02, after the size report showed the presets entry at 5.96 kB gzipped: its
+sixteen presets called `defineMotion` at import, so the entry bundled the whole validator.
+
+26. **The presets are registered pre-validated; their validity is a test** [Design] [Test] (ruling 8). The presets are the
+    package's own static data, so they register without the validator, through `registerPreset`: a canonical spec, the
+    registration `defineMotion` makes, and no check at run time. The presets entry then holds no validator code and weighs
+    2.64 kB gzipped, down from 5.96 kB. `registerPreset` lives in `definition-store.ts`, beside the registry, and not in
+    `define-motion.ts`: that module holds `defineMotion` and so the validator, and the presets entry would reach it through a
+    chunk shared with the main entry. Ruling 8 is unchanged: `defineMotion` and `validateMotionSpec` check a definition in every
+    build, and only `presets.ts` calls `registerPreset`, which no public entry exports. The validity of each preset is a test:
+    `presets.spec.ts` runs the full validator over each one, naming the preset when it fails, and checks that defining it again
+    gives back the same reference; `package-exports.test.mjs` checks that the static closure of the presets entry holds no
+    issue code of the validator. Approved by the maintainer on 2026-12-02.
