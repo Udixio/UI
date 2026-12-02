@@ -10,7 +10,7 @@ import {
 } from '../channel-split.js';
 import type { MotionHandle } from '../contract.js';
 import type { StateTweenUse } from '../player.js';
-import { cancelVisible, startDone } from './animations.js';
+import { cancelVisible, startDone, swapStarts } from './animations.js';
 import { heldVisible, settleReplaced, transitionVisible } from './lifecycle.js';
 import { startOn } from './start.js';
 import { stackOn } from './stacks.js';
@@ -18,7 +18,7 @@ import type { ClaimRecord, RegistryState, Visible } from './state.js';
 import { closeBridge, splitBaseOf } from './split-bridge.js';
 import { mergeClaim } from './split-keys.js';
 import { commitRuns, discardRuns, renewRuns } from './split-runs.js';
-import { combinedPlay, swapStarts } from './split-twin.js';
+import { combinedPlay } from './split-twin.js';
 
 /**
  * What two animations of the axes of a transition must share to be merged into one animation of the property (spec §4.1): the offsets

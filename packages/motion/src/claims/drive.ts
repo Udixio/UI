@@ -1,5 +1,5 @@
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
-import { splitKeyframes } from '../channel-split.js';
+import { splitKeyframes } from './split-port.js';
 import {
   channelsOf,
   readKeyframes,

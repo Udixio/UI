@@ -8,11 +8,10 @@ import {
   type AxisChannel,
   type SplitProperty,
 } from '../channel-split.js';
-import { endOf } from '../compose.js';
-import type { MotionElement, MotionHandle } from '../contract.js';
+import type { MotionElement } from '../contract.js';
 import type { Channel } from '../keyframes.js';
 import { playedAnimations, type PlayedAnimations } from '../player.js';
-import { persistTransition } from './animations.js';
+import { persistTransition, swapStarts, timingOfHandle } from './animations.js';
 import { transitionVisible } from './lifecycle.js';
 import type { AxisBase } from '../axis-base.js';
 import type { ClaimRecord, RegistryState, Visible } from './state.js';
@@ -20,25 +19,6 @@ import type { ClaimRecord, RegistryState, Visible } from './state.js';
 /** The registry property an axis channel is kept under while its property is split. */
 export const nameOf = (channel: Channel): string =>
   AXIS_PROPERTIES[channel as AxisChannel].name;
-
-/**
- * Replaces, in a claim's starts, the handles that a transition made again replaces with the new one.
- * @param claim - The claim.
- * @param previous - The handles replaced.
- * @param next - The handle that takes their place, if one does.
- */
-export function swapStarts(
-  claim: ClaimRecord,
-  previous: readonly MotionHandle[],
-  next?: MotionHandle,
-): void {
-  const at = claim.starts.findIndex((handle) => previous.includes(handle));
-  const rest = claim.starts.filter(
-    (handle) => !previous.includes(handle) && handle !== next,
-  );
-  if (next !== undefined) rest.splice(at < 0 ? rest.length : at, 0, next);
-  claim.starts.splice(0, claim.starts.length, ...rest);
-}
 
 /**
  * Makes a transition again on one axis: the same keyframes, restricted to that axis, the same timing and the same progress.
@@ -78,24 +58,6 @@ function copyClock(from: Animation, to: Animation): void {
   if (from.startTime !== null) to.startTime = from.startTime;
   else to.currentTime = from.currentTime ?? 0;
   if (from.playState === 'paused') to.pause();
-}
-
-/**
- * The timing of a handle, as a play is given it back: its delay, its duration of one iteration and its iterations, from its end.
- * @param handle - The handle of the play.
- * @returns The timing.
- */
-export function timingOfHandle(handle: MotionHandle): {
-  readonly delay: number;
-  readonly duration: number;
-  readonly iterations: number;
-} {
-  const { delay, duration } = handle;
-  return {
-    delay,
-    duration,
-    iterations: duration > 0 ? (endOf(handle) - delay) / duration : 1,
-  };
 }
 
 /**

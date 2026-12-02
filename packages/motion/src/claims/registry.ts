@@ -15,7 +15,7 @@ import { holdOn } from './hold.js';
 import { playOn } from './play.js';
 import { driveOn } from './drive.js';
 import { externalOn } from './external.js';
-import { reconcileSplits } from './split.js';
+import { reconcileSplits } from './split-port.js';
 
 /** The registries, by element. */
 const registries = new WeakMap<MotionElement, ClaimRegistry>();

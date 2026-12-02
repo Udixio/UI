@@ -11,7 +11,7 @@ import { stackOn, topOn } from './stacks.js';
 import { replaceVisible, endEvent } from './lifecycle.js';
 import { checkCoveredOn } from './reports.js';
 import { startOn, handleOf } from './start.js';
-import { reconsiderSplits, splitForClaim } from './split.js';
+import { reconsiderSplits, splitForClaim } from './split-port.js';
 
 /**
  * Starts an event: it plays every keyframe on each property it is the top of. An event that interrupts what shows a property starts

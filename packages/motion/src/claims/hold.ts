@@ -21,7 +21,7 @@ import { settleClaim } from './animations.js';
 import { replaceVisible, releaseOn } from './lifecycle.js';
 import { checkCoveredOn } from './reports.js';
 import { startOn, handleOf } from './start.js';
-import { reconsiderSplits, splitForClaim } from './split.js';
+import { reconsiderSplits, splitForClaim } from './split-port.js';
 
 /**
  * Starts a state: it is the top on each property it writes, or it is covered there. A covered property gets no animation, and its

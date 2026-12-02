@@ -55,13 +55,13 @@ export {
   bridgeKeyframe,
   registerAxisProperties,
   splitNeeded,
-} from './channel-split.js';
+} from './axis-split-entry.js';
 export type {
   AxisChannel,
   AxisProperty,
   ChannelTop,
   SplitProperty,
-} from './channel-split.js';
+} from './axis-split-entry.js';
 export { DRIVER_TIMING, EXIT_SPRING, planTiming } from './timing-plan.js';
 export { springEasing } from './spring-easing.js';
 export { reducedPlan } from './reduced-form.js';

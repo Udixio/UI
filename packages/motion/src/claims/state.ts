@@ -4,7 +4,7 @@ import {
   AXIS_PROPERTIES,
   type AxisChannel,
   type SplitProperty,
-} from '../channel-split.js';
+} from '../axis-names.js';
 import type { MotionElement, MotionHandle } from '../contract.js';
 import {
   channelsOf,

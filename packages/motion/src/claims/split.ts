@@ -29,7 +29,6 @@ import { holdAtRest, openBridge, refreshBridges } from './split-bridge.js';
 import {
   animatedElsewhere,
   animatesAxisOn,
-  asksForSplit,
   channelTop,
   incomingTop,
   returnsOn,
@@ -46,6 +45,7 @@ import {
   renewRuns,
   type RenewedRun,
 } from './split-runs.js';
+import { asksForSplit } from './split-port.js';
 import { startOfSplit, undoSplit } from './split-undo.js';
 import { nameOf, twinVisible } from './split-twin.js';
 import type { ClaimSource } from './types.js';

@@ -195,3 +195,40 @@ export function velocityOfPlay(
   });
   return velocities;
 }
+
+/**
+ * Replaces, in a claim's starts, the handles that a transition made again replaces with the new one.
+ * @param claim - The claim.
+ * @param previous - The handles replaced.
+ * @param next - The handle that takes their place, if one does.
+ */
+export function swapStarts(
+  claim: ClaimRecord,
+  previous: readonly MotionHandle[],
+  next?: MotionHandle,
+): void {
+  const at = claim.starts.findIndex((handle) => previous.includes(handle));
+  const rest = claim.starts.filter(
+    (handle) => !previous.includes(handle) && handle !== next,
+  );
+  if (next !== undefined) rest.splice(at < 0 ? rest.length : at, 0, next);
+  claim.starts.splice(0, claim.starts.length, ...rest);
+}
+
+/**
+ * The timing of a handle, as a play is given it back: its delay, its duration of one iteration and its iterations, from its end.
+ * @param handle - The handle of the play.
+ * @returns The timing.
+ */
+export function timingOfHandle(handle: MotionHandle): {
+  readonly delay: number;
+  readonly duration: number;
+  readonly iterations: number;
+} {
+  const { delay, duration } = handle;
+  return {
+    delay,
+    duration,
+    iterations: duration > 0 ? (endOf(handle) - delay) / duration : 1,
+  };
+}

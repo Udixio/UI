@@ -1,6 +1,6 @@
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
 import { AXIS_CHANNELS } from '../axes.js';
-import { axisChannelOf } from '../channel-split.js';
+import { axisChannelOf } from '../axis-names.js';
 import {
   channelsOf,
   endFrameOf,

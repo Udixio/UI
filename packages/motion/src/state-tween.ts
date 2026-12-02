@@ -3,7 +3,7 @@
 // state keeps its velocity and stays a WAAPI animation. A live end (one keyframe) of translate and scale is an offset from the rest, added to
 // what is under; a live end of rotate or opacity declines to candidate A. It imports no module of the engine: the entry installs it.
 import type { MotionElement, MotionHandle } from './contract.js';
-import { AXIS_PROPERTIES, type AxisChannel } from './channel-split.js';
+import { AXIS_PROPERTIES, type AxisChannel } from './axis-names.js';
 import type { StateTween } from './player.js';
 import {
   isValidSpringParams,
