@@ -3,6 +3,7 @@
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
 import {
   axesOf,
+  axisNamesOf,
   splittableScale,
   splitNeeded,
   type ChannelTop,
@@ -14,7 +15,7 @@ import { allAtOnce } from './at-once.js';
 import { compareClaims, type ClaimEntry } from './order.js';
 import { keyOf, type ClaimRecord, type RegistryState } from './state.js';
 import { channelsOn, stackOn } from './stacks.js';
-import { axisNamesOf, nameOf } from './split-twin.js';
+import { nameOf } from './split-twin.js';
 
 /**
  * The highest claim that writes a channel, whatever property it is kept under.

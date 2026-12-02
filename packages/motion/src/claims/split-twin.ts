@@ -2,8 +2,9 @@
 // property made from its axes when it merges back (spec §4.1). The copies keep the timing and the progress of the originals.
 import {
   AXIS_PROPERTIES,
-  axesOf,
+  axisNamesOf,
   splitKeyframes,
+  wholeValueOf,
   type AxisChannel,
   type SplitProperty,
 } from '../channel-split.js';
@@ -19,10 +20,6 @@ import type { ClaimRecord, RegistryState, Visible } from './state.js';
 /** The registry property an axis channel is kept under while its property is split. */
 export const nameOf = (channel: Channel): string =>
   AXIS_PROPERTIES[channel as AxisChannel].name;
-
-/** The registry properties of a split property, its two axes. */
-export const axisNamesOf = (property: SplitProperty): string[] =>
-  axesOf(property).map((axis) => AXIS_PROPERTIES[axis].name);
 
 /**
  * Replaces, in a claim's starts, the handles that a transition made again replaces with the new one.
@@ -128,30 +125,6 @@ export function twinVisible(
   persistTransition(owner, played);
   swapStarts(owner, [transition.handle], played.handle);
   return transitionVisible(state, owner, key, played, start);
-}
-
-/** The value a registry property shows now, as the computed style gives it. */
-export function valueOf(element: MotionElement, name: string): string {
-  return (element.ownerDocument.defaultView ?? window)
-    .getComputedStyle(element)
-    .getPropertyValue(name)
-    .trim();
-}
-
-/**
- * The value of a whole property from the values of its axes, with the third value of its base when it has one.
- * @param property - The property.
- * @param values - The values of its two axes.
- * @param base - The axis base the split began from, which carries the third value.
- * @returns The value of the property.
- */
-export function wholeValueOf(
-  property: SplitProperty,
-  values: readonly string[],
-  base: AxisBase | undefined,
-): string {
-  const third = property === 'translate' ? base?.z : base?.scaleZ?.toString();
-  return [...values, ...(third === undefined ? [] : [third])].join(' ');
 }
 
 /**

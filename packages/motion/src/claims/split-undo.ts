@@ -2,13 +2,12 @@
 // leaves the original running: putting the registry back is restoring the claims' fields, cancelling what the split made, and keeping
 // the visible the property showed.
 import type { AxisBase } from '../axis-base.js';
-import type { SplitProperty } from '../channel-split.js';
+import { axisNamesOf, type SplitProperty } from '../channel-split.js';
 import type { MotionHandle } from '../contract.js';
 import type { Channel } from '../keyframes.js';
 import { cancelVisible } from './animations.js';
 import type { ClaimRecord, RegistryState, Visible } from './state.js';
 import { closeBridge } from './split-bridge.js';
-import { axisNamesOf } from './split-twin.js';
 
 /** The fields of a claim that a split changes, as they were before it began. */
 interface ClaimFields {
@@ -26,7 +25,7 @@ interface ClaimFields {
  * What a split found before it changed anything: the claims' fields, and the visible of the property with its start flag, which a split
  * can clear (`startDone`).
  */
-export interface SplitStart {
+interface SplitStart {
   readonly fields: readonly ClaimFields[];
   readonly visible: Visible | undefined;
   readonly visibleStart: boolean;
