@@ -1,9 +1,5 @@
 import type { IconButtonInterface } from '../interfaces/icon-button.interface';
-import {
-  type ClassNameComponent,
-  cx,
-  defaultClassNames,
-} from '../utils';
+import { type ClassNameComponent, cx, defaultClassNames } from '../utils';
 
 const iconButtonConfig: ClassNameComponent<IconButtonInterface> = ({
   variant,
@@ -77,7 +73,8 @@ const iconButtonConfig: ClassNameComponent<IconButtonInterface> = ({
       disabled && 'text-on-surface/[0.38]',
     ),
     touchTarget: cx(
-      'absolute left-1/2 top-1/2 h-12 w-full -translate-x-1/2 -translate-y-1/2',
+      // At least 48 x 48 (M3 touch target), even when the button is drawn smaller.
+      'absolute left-1/2 top-1/2 h-12 w-full min-w-12 -translate-x-1/2 -translate-y-1/2',
     ),
     stateLayer: cx('overflow-hidden'),
     icon: cx(
