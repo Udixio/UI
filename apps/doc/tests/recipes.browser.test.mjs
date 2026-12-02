@@ -109,7 +109,7 @@ const RECIPES = {
   async 'navigation-menu'(page, panel, framework) {
     // The closed submenu's links are in the DOM already.
     assert.ok((await panel.locator(`a[href="${motionUrl('lists', framework)}"]`).count()) > 0, 'the closed submenu keeps its links');
-    const trigger = panel.getByRole('menuitem', { name: 'Appear and leave' });
+    const trigger = panel.getByRole('menuitem', { name: 'Appear', exact: true });
     await trigger.click();
     await page.waitForFunction(element => element.getAttribute('aria-expanded') === 'true', await trigger.elementHandle());
     await panel.getByRole('menuitem', { name: 'Make a list appear' }).waitFor({ state: 'visible' });
