@@ -10,6 +10,7 @@ import {
 } from '../player.js';
 import type { TimingPlan } from '../timing-plan.js';
 import { compareClaims } from './order.js';
+import { endReachedOn } from './reached.js';
 import { unlistOn } from './reports.js';
 import { swapStarts, timingOfHandle } from './split-twin.js';
 import {
@@ -114,7 +115,7 @@ export function startOn(
  * The handle of a claim: its span is the timing of its transitions. Its commands reach the transitions that run now, and no other: a
  * transition that has reached its hold, or was stopped, is not restarted. `reverse` plays an event backwards (`reverseOn`), and does
  * nothing to a state. `cancel` releases the claim with every channel at
- * once, so that it leaves nothing.
+ * once, so that it leaves nothing; an event whose transitions have all reached their end has ended first, and is left as it ended.
  */
 export function handleOf(
   state: RegistryState,
@@ -144,7 +145,10 @@ export function handleOf(
     reverse: () => working(state, () => reverseOn(state, claim)),
     seek: (timeMs) => working(state, () => seekOn(state, claim, timeMs)),
     cancel: () => {
-      working(state, () => releaseOn(state, claim, 'cancel'));
+      working(state, () => {
+        endReachedOn(state, claim);
+        releaseOn(state, claim, 'cancel');
+      });
     },
   };
 }
