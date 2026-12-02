@@ -17,7 +17,7 @@ import {
 } from './traceGeometry';
 
 /** The sentence that replaces the curve under reduced motion: there is nothing to draw. */
-const REDUCED_SENTENCE =
+export const REDUCED_SENTENCE =
   'Reduced motion is on: a state is applied and given back at once, so there is no curve to draw.';
 
 /**
