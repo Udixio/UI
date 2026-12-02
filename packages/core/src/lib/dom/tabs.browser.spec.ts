@@ -1,5 +1,11 @@
 import { resolveWaapiTiming } from '@udixio/motion';
+import { animateStyle } from '@udixio/motion/animate';
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+  keptFramesOf,
+  motionsOf,
+  writersOf,
+} from './testing/animated-style.js';
 import {
   animateTabPanelEnter,
   createTabsIndicatorController,
@@ -31,12 +37,72 @@ const widthOf = (element: Element) => parseFloat(getComputedStyle(element).width
 const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
   resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
-/** Freezes every animation of an element at the given fraction of its duration. */
+/** Freezes every motion of an element at the given fraction of its duration; the kept frames of `animateStyle` are not moved. */
 function freezeAt(element: Element, fraction: number) {
-  for (const animation of element.getAnimations()) {
+  for (const animation of motionsOf(element)) {
     animation.pause();
     animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
   }
+}
+
+/**
+ * Waits for the motions of an element to finish, and for the frame in which the registry turns them into kept frames: the
+ * conversion follows the finish of the last motion in the same task, so one frame after it is settled.
+ */
+async function finishMotions(element: Element): Promise<void> {
+  await Promise.all(
+    motionsOf(element).map((motion: Animation) => motion.finished),
+  );
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+/**
+ * The state of an element that holds `properties` and nothing else: no motion runs, and its kept frames write exactly those
+ * properties, each once (spec §5.2, §6.3).
+ */
+function expectHeld(element: HTMLElement, properties: readonly string[]): void {
+  expect(motionsOf(element)).toHaveLength(0);
+  expect(keptFramesOf(element)).toHaveLength(properties.length);
+  for (const property of properties) {
+    expect(writersOf(element, property)).toHaveLength(1);
+  }
+}
+
+/**
+ * One slide of an element: its motions write exactly `properties`, each one through a motion, and they share one timing.
+ * The number of animations is mechanism (rulings 17 and 24), so it is not counted (spec §6.3).
+ */
+function expectOneSlide(
+  element: HTMLElement,
+  properties: readonly string[],
+): void {
+  const motions = motionsOf(element);
+  expect(motions.length).toBeGreaterThan(0);
+  for (const motion of motions) {
+    expect(
+      properties.some((property) =>
+        writersOf(element, property).includes(motion),
+      ),
+    ).toBe(true);
+  }
+  for (const property of properties) {
+    expect(
+      writersOf(element, property).some((animation: Animation) =>
+        motions.includes(animation),
+      ),
+    ).toBe(true);
+  }
+  const timings = new Set(
+    motions.map((motion: Animation) => {
+      const { duration, delay } = motion.effect!.getComputedTiming();
+      return JSON.stringify([
+        duration,
+        delay,
+        (motion.effect as KeyframeEffect).getTiming().easing,
+      ]);
+    }),
+  );
+  expect(timings.size).toBe(1);
 }
 
 describe('createTabsIndicatorController in the browser', () => {
@@ -57,7 +123,7 @@ describe('createTabsIndicatorController in the browser', () => {
       selectedTab: () => tabs[0]!,
     });
 
-    expect(indicator.getAnimations()).toHaveLength(0);
+    expectHeld(indicator, ['translate', 'width']);
     expect(xOf(indicator)).toBeCloseTo(0, 0);
     expect(widthOf(indicator)).toBeCloseTo(100, 0);
     expect(indicator.style.opacity).toBe('1');
@@ -87,16 +153,16 @@ describe('createTabsIndicatorController in the browser', () => {
 
     selected = tabs[1]!;
     controller.update();
-    const [slide] = indicator.getAnimations();
+    const [slide] = motionsOf(indicator);
     expect(slide).toBeDefined();
     expect(slide!.effect!.getComputedTiming().duration).toBe(
       tokenDuration(indicator, 'spring.default.spatial'),
     );
 
-    await slide!.finished;
+    await finishMotions(indicator);
     expect(xOf(indicator)).toBeCloseTo(100, 0);
     expect(widthOf(indicator)).toBeCloseTo(120, 0);
-    expect(indicator.getAnimations()).toHaveLength(0);
+    expectHeld(indicator, ['translate', 'width']);
   });
 
   it('continues from the position it shows when the selection changes mid-slide', () => {
@@ -116,10 +182,10 @@ describe('createTabsIndicatorController in the browser', () => {
 
     selected = tabs[2]!;
     controller.update();
-    const [next] = indicator.getAnimations();
+    const [next] = motionsOf(indicator);
     const [first] = (next!.effect as KeyframeEffect).getKeyframes();
     expect(Math.abs(parseFloat(String(first!.translate)) - shown)).toBeLessThanOrEqual(1);
-    expect(indicator.getAnimations()).toHaveLength(1);
+    expectOneSlide(indicator, ['translate', 'width']);
   });
 
   it('does not restart a slide that already heads for the selected tab', () => {
@@ -133,14 +199,14 @@ describe('createTabsIndicatorController in the browser', () => {
 
     selected = tabs[1]!;
     controller.update();
-    const [slide] = indicator.getAnimations();
+    const [slide] = motionsOf(indicator);
     freezeAt(indicator, 0.25);
 
     // A re-measure with the same tab, as a render or a resize without a change of tab makes.
     controller.update();
 
-    expect(indicator.getAnimations()).toHaveLength(1);
-    expect(indicator.getAnimations()[0]).toBe(slide);
+    expectOneSlide(indicator, ['translate', 'width']);
+    expect(motionsOf(indicator)[0]).toBe(slide);
   });
 
   it('hides the indicator without a selected tab, and shows it again on a tab', () => {
@@ -171,7 +237,7 @@ describe('createTabsIndicatorController in the browser', () => {
     selected = tabs[1]!;
     controller.update();
 
-    expect(indicator.getAnimations()).toHaveLength(0);
+    expectHeld(indicator, ['translate', 'width']);
     expect(xOf(indicator)).toBeCloseTo(100, 0);
     expect(widthOf(indicator)).toBeCloseTo(120, 0);
   });
@@ -189,7 +255,7 @@ describe('createTabsIndicatorController in the browser', () => {
     selected = tabs[2]!;
     controller.update();
 
-    expect(indicator.getAnimations()).toHaveLength(0);
+    expectHeld(indicator, ['translate', 'width']);
     expect(xOf(indicator)).toBeCloseTo(220, 0);
   });
 
@@ -205,7 +271,7 @@ describe('createTabsIndicatorController in the browser', () => {
 
     selected = tabs[1]!;
     controller.update();
-    const [slide] = indicator.getAnimations();
+    const [slide] = motionsOf(indicator);
     expect(slide!.effect!.getComputedTiming().duration).toBe(450);
     expect((slide!.effect as KeyframeEffect).getTiming().easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
   });
@@ -221,11 +287,115 @@ describe('createTabsIndicatorController in the browser', () => {
 
     selected = tabs[1]!;
     controller.update();
-    expect(indicator.getAnimations()).toHaveLength(1);
+    expectOneSlide(indicator, ['translate', 'width']);
     controller.destroy();
     controller = undefined;
 
     expect(indicator.getAnimations()).toHaveLength(0);
+  });
+
+  it('a state set at once and then animated shows the animated value', () => {
+    const { root, indicator, tabs } = mountTabs();
+    let selected = tabs[0]!;
+    controller = createTabsIndicatorController({
+      root,
+      indicator,
+      selectedTab: () => selected,
+    });
+
+    selected = tabs[2]!;
+    controller.update();
+    freezeAt(indicator, 0.25);
+
+    expect(xOf(indicator)).toBeGreaterThan(1);
+    expect(xOf(indicator)).toBeLessThan(219);
+  });
+
+  it('a state animated and then set at once shows the value set at once', () => {
+    const { root, indicator, tabs } = mountTabs();
+    let selected = tabs[0]!;
+    let reduced = false;
+    controller = createTabsIndicatorController({
+      root,
+      indicator,
+      selectedTab: () => selected,
+      reducedMotion: () => reduced,
+    });
+
+    selected = tabs[1]!;
+    controller.update();
+    freezeAt(indicator, 0.25);
+    expect(xOf(indicator)).toBeGreaterThan(1);
+
+    reduced = true;
+    selected = tabs[2]!;
+    controller.update();
+
+    expectHeld(indicator, ['translate', 'width']);
+    expect(xOf(indicator)).toBeCloseTo(220, 0);
+    expect(widthOf(indicator)).toBeCloseTo(80, 0);
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', async () => {
+    const { root, indicator, tabs } = mountTabs();
+    let selected = tabs[0]!;
+    controller = createTabsIndicatorController({
+      root,
+      indicator,
+      selectedTab: () => selected,
+    });
+
+    selected = tabs[1]!;
+    controller.update();
+    await finishMotions(indicator);
+    expectHeld(indicator, ['translate', 'width']);
+
+    selected = tabs[2]!;
+    controller.update();
+    expectOneSlide(indicator, ['translate', 'width']);
+    controller.destroy();
+    controller = undefined;
+
+    expect(indicator.getAnimations()).toHaveLength(0);
+    expect(indicator.style.translate).toBe('');
+    expect(indicator.style.width).toBe('');
+  });
+
+  it('after destroy without a slide running the element keeps no animation the controller made', () => {
+    const { root, indicator, tabs } = mountTabs();
+    controller = createTabsIndicatorController({
+      root,
+      indicator,
+      selectedTab: () => tabs[0]!,
+    });
+    expectHeld(indicator, ['translate', 'width']);
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(indicator.getAnimations()).toHaveLength(0);
+  });
+
+  it('keeps an inline width the author set through a slide and its destroy', async () => {
+    const { root, indicator, tabs } = mountTabs();
+    indicator.style.width = '30px';
+    let selected = tabs[0]!;
+    controller = createTabsIndicatorController({
+      root,
+      indicator,
+      selectedTab: () => selected,
+    });
+
+    selected = tabs[1]!;
+    controller.update();
+    await finishMotions(indicator);
+    expect(indicator.style.width).toBe('30px');
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(indicator.style.width).toBe('30px');
+    expect(widthOf(indicator)).toBeCloseTo(30, 0);
   });
 });
 
@@ -255,8 +425,11 @@ describe('animateTabPanelEnter in the browser', () => {
 
     await expect(motion!.finished).resolves.toBe('finished');
     expect(panel.getAnimations()).toHaveLength(0);
+    expect(writersOf(panel, 'translate')).toHaveLength(0);
+    expect(writersOf(panel, 'opacity')).toHaveLength(0);
     expect(panel.style.translate).toBe('');
     expect(panel.style.opacity).toBe('');
+    expect(panel.getAttribute('style')).toBe('width: 200px; height: 50px');
     expect(getComputedStyle(panel).translate).toBe('none');
     expect(getComputedStyle(panel).opacity).toBe('1');
   });
@@ -282,13 +455,17 @@ describe('animateTabPanelEnter in the browser', () => {
 
   it('rests the panel at once, without a motion, when the direction is 0', () => {
     const panel = mountPanel();
-    panel.style.translate = '40px 0';
+    animateStyle(panel, { translate: '40px 0' }, { atOnce: true });
+    expect(writersOf(panel, 'translate')).toHaveLength(1);
     const motion = animateTabPanelEnter({ panel, direction: 0 });
 
     expect(motion).toBeUndefined();
     expect(panel.getAnimations()).toHaveLength(0);
+    expect(writersOf(panel, 'translate')).toHaveLength(0);
     expect(panel.style.translate).toBe('');
     expect(panel.style.opacity).toBe('');
+    expect(panel.getAttribute('style')).toBe('width: 200px; height: 50px');
+    expect(getComputedStyle(panel).translate).toBe('none');
   });
 
   it('rests the panel at once, without a motion, under the document reduced motion policy', () => {
@@ -309,5 +486,6 @@ describe('animateTabPanelEnter in the browser', () => {
 
     await expect(motion!.finished).resolves.toBe('cancelled');
     expect(panel.getAnimations()).toHaveLength(0);
+    expect(panel.getAttribute('style')).toBe('width: 200px; height: 50px');
   });
 });

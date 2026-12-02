@@ -54,14 +54,13 @@ export function createTabsIndicatorController({
   let heading: string | undefined;
   let isFirstApply = true;
 
-  /** Ends the running motion where the indicator is now, and keeps that position inline. */
+  /** Ends the running motion where the indicator is now, and holds that position: the values are read before the cancel. */
   const freeze = () => {
     if (!motion) return;
     const { translate, width } = getComputedStyle(indicator);
     motion.cancel();
     motion = undefined;
-    indicator.style.translate = translate;
-    indicator.style.width = width;
+    animateStyle(indicator, { translate, width }, { atOnce: true });
   };
 
   const apply = () => {
@@ -92,8 +91,7 @@ export function createTabsIndicatorController({
       heading = `${translate}|${width}`;
       isFirstApply = false;
       indicator.style.transform = '';
-      indicator.style.translate = translate;
-      indicator.style.width = width;
+      animateStyle(indicator, { translate, width }, { atOnce: true });
       return;
     }
 
@@ -122,6 +120,12 @@ export function createTabsIndicatorController({
     destroy() {
       motion?.cancel();
       motion = undefined;
+      // Released whether or not a slide is tracked: a cancelled slide shows the kept frame it replaced.
+      animateStyle(
+        indicator,
+        { translate: null, width: null },
+        { atOnce: true },
+      );
       resizeObserver?.disconnect();
     },
   };
@@ -150,26 +154,19 @@ export function animateTabPanelEnter({
   // A panel is shown and hidden by its tabs: it holds its presence, whether or not it slides, for as long as it exists.
   reserveMotion(panel, 'presence', 'TabPanel');
   if (motionPolicy.reduced || reducedMotion() || direction === 0) {
-    panel.style.translate = '';
-    panel.style.opacity = '';
+    animateStyle(panel, { translate: null, opacity: null }, { atOnce: true });
     return undefined;
   }
 
+  // Each play releases what it holds at its end, so the panel then rests on its stylesheet.
   const slide = animateStyle(
     panel,
     [{ translate: `${direction * 100}% 0` }, { translate: '0 0' }],
-    { timing },
+    { timing, atEnd: 'release' },
   );
   const fade = animateStyle(panel, [{ opacity: 0 }, { opacity: 1 }], {
     timing: PANEL_FADE_TIMING,
+    atEnd: 'release',
   });
-  const motion = composeHandles([slide, fade]);
-
-  // At rest the panel keeps no inline translate or opacity: its CSS applies.
-  void motion.finished.then((result) => {
-    if (result !== 'finished') return;
-    panel.style.translate = '';
-    panel.style.opacity = '';
-  });
-  return motion;
+  return composeHandles([slide, fade]);
 }
