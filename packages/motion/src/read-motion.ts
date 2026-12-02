@@ -112,15 +112,42 @@ export function unreadReasonOf(read: UnreadMotion): string {
   }
 }
 
-/** The unread motion of an inline spec that its validator refuses: it has no name, and its key is its issues. */
-function invalidUnread(issues: readonly string[]): UnreadMotion {
+/** The unread motion of a spec that its validator refuses: its name if it is defined, and its key is its issues. */
+function invalidUnread(issues: readonly string[], name?: string): UnreadMotion {
   const read: UnreadMotion = {
+    ...(name !== undefined && { name }),
     key: `invalid:${issues.join('; ')}`,
     frames: null,
     reason: 'invalid',
     issues: Object.freeze([...issues]),
   };
   return Object.freeze(read);
+}
+
+/** Whether a call gives a timing, which changes a spec without a verb: only then is the spec validated again. */
+function changesSpec(overlay: TimingOverlay): boolean {
+  return overlay.timing !== undefined || overlay.timingBy !== undefined;
+}
+
+/**
+ * The reading of a defined spec under the timing of a call. A call that changes a spec without a verb validates the merged spec, as an
+ * inline spec is validated: a keyframe easing under a spring, or a bad timingBy, is an unread motion, never a throw.
+ * @param spec - The defined spec, as it was defined.
+ * @param name - The name the spec is defined with.
+ * @param overlay - The timing of the call.
+ * @returns The reading, or the unread motion.
+ */
+function readDefined(
+  spec: Readonly<MotionSpec>,
+  name: string,
+  overlay: TimingOverlay,
+): MotionReading | UnreadMotion {
+  if (!isVerbless(spec) || !changesSpec(overlay)) return readSpec(spec, name);
+  const merged = withTiming(spec, overlay);
+  const issues = specIssuesOf(merged);
+  return issues.length > 0
+    ? invalidUnread(issues, name)
+    : readSpec(canonicalOf(merged), name);
 }
 
 /** The reading of a validated spec, under the name it is defined with, if any: a motion the new model cannot play is unread. */
@@ -163,9 +190,10 @@ function isMotionRef(source: unknown): source is MotionRef {
 
 /**
  * Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a
- * spec of either shape. An inline spec is validated in every build and kept nowhere; an invalid one is unread, with its issues,
- * and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only, and is unread when its verb is
- * `disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.
+ * spec of either shape. A spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid
+ * one is unread, with its issues, and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only,
+ * and is unread when its verb is `disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is
+ * an `UnreadMotion`, whole.
  * @param source - The motion to read.
  * @param overlay - The timing of the call, which joins the spec before it is validated and read.
  * @returns The reading, the unread motion, or undefined for a name that is not defined yet.
@@ -176,10 +204,10 @@ export function readMotion(
 ): MotionReading | UnreadMotion | undefined {
   if (typeof source === 'string') {
     const ref = resolveMotion(source);
-    return ref && readSpec(withTiming(ref.spec, overlay), ref.name);
+    return ref && readDefined(ref.spec, ref.name, overlay);
   }
   if (isMotionRef(source))
-    return readSpec(withTiming(source.spec, overlay), source.name);
+    return readDefined(source.spec, source.name, overlay);
   const spec = withTiming(source, overlay);
   const issues = specIssuesOf(spec);
   if (issues.length > 0) return invalidUnread(issues);
