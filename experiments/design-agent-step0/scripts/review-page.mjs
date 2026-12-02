@@ -13,7 +13,6 @@ export const SEED = 20261202;
 export const BRANDS = ['brindille', 'halde'];
 export const VARIANTS = ['v1', 'v2', 'v3', 'v4'];
 export const LETTERS = ['A', 'B', 'C', 'D'];
-const ORDINALS = ['1st', '2nd', '3rd', '4th'];
 const ROWS = [
   { label: 'desktop', light: 'desktop-light', dark: 'desktop-dark' },
   { label: 'mobile', light: 'mobile-light', dark: 'mobile-dark' },
@@ -240,20 +239,37 @@ function renderTile(tile, row) {
 function renderRankings(screen) {
   const options = [
     '<option value="">—</option>',
-    ...LETTERS.map((letter) => `<option value="${letter}">${letter}</option>`),
+    ...LETTERS.map(
+      (_, index) => `<option value="${index + 1}">${index + 1}</option>`,
+    ),
   ];
-  return CRITERIA.map((criterion) => {
-    const slots = ORDINALS.map(
-      (ordinal, slot) =>
-        `<label class="slot">${ordinal}
-              <select data-key="${screen.key}" data-criterion="${criterion.id}" data-slot="${slot}">${options.join('')}</select>
-            </label>`,
-    );
-    return `<fieldset>
-          <legend>${criterion.label}</legend>
-          <div class="slots">${slots.join('\n            ')}</div>
-        </fieldset>`;
-  }).join('\n        ');
+  const cells = (letter) =>
+    CRITERIA.map(
+      (criterion) =>
+        `<td><select data-key="${screen.key}" data-criterion="${criterion.id}" data-letter="${letter}" aria-label="${criterion.label}, option ${letter}">${options.join('')}</select></td>`,
+    ).join('\n              ');
+  const rows = LETTERS.map(
+    (letter) => `<tr>
+              <th scope="row">Option ${letter}</th>
+              ${cells(letter)}
+              <td><textarea rows="2" data-key="${screen.key}" data-letter="${letter}" aria-label="Comment on option ${letter}"></textarea></td>
+            </tr>`,
+  );
+  return `<table class="ranking-table">
+          <thead>
+            <tr>
+              <th scope="col">Option</th>
+              ${CRITERIA.map((criterion) => `<th scope="col">${criterion.label}</th>`).join('\n              ')}
+              <th scope="col">Comment</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.join('\n            ')}
+          </tbody>
+        </table>
+        <label class="note-field">Comment on this screen
+          <textarea rows="3" data-key="${screen.key}"></textarea>
+        </label>`;
 }
 
 function renderScreen(screen) {
@@ -272,7 +288,7 @@ function renderScreen(screen) {
         ${renderMarkdown(screen.brief)}
       </div>
       ${sections}
-      <h3>Rankings</h3>
+      <h3>Your feedback</h3>
       <div class="rankings">
         ${renderRankings(screen)}
       </div>
@@ -295,11 +311,10 @@ ${css}
   <body data-review-id="${SEED}">
     <header>
       <h1>Blind comparison of the screen options</h1>
-      <p class="intro">Each screen has four options, A to D, in a random order. For each screen, rank the options first for how well they fit the brief, then for quality, 1st being the best. Rankings are saved in this browser; download them when you are done.</p>
+      <p class="intro">Each screen has four options, A to D, in a random order. For each screen, rank the options first for how well they fit the brief, then for quality, 1 being the best. Two options may share a rank when you cannot tell them apart, and a comment on an option or on the whole screen is always welcome. Everything is saved in this browser; download the rankings when you are done.</p>
       <div class="controls">
         <button type="button" id="dark-toggle" aria-pressed="false">Dark shots</button>
         <button type="button" id="download">Download rankings</button>
-        <p id="download-note" class="note" role="note" hidden>Incomplete rankings are left out of the download.</p>
         <p id="progress" role="status">0 of ${total} rankings complete</p>
       </div>
       <noscript><p>This page needs JavaScript for the rankings.</p></noscript>

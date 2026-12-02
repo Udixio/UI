@@ -1,113 +1,128 @@
-// Behaviour of the blind comparison page: the dark toggle, the enlarged shots and the rankings.
-// The rankings live in localStorage under the seed's key and are exported as JSON. This is a plain
-// browser script (no modules, no network), so the page works opened from disk.
+// Behaviour of the blind comparison page: the dark toggle, the enlarged shots, the rankings and the
+// comments. Everything the reviewer enters lives in localStorage under the seed's key and is exported
+// as JSON. This is a plain browser script (no modules, no network), so the page works opened from disk.
 (() => {
   'use strict';
 
   const LETTERS = ['A', 'B', 'C', 'D'];
   const CRITERIA = ['fit', 'quality'];
-  const SLOT_COUNT = LETTERS.length;
-  const EXPORT_FILE = 'design-review-rankings.json';
+  const EXPORT_FILE = 'design-review-feedback.json';
 
   const root = document.documentElement;
-  const storageKey = `udixio-design-review:${document.body.dataset.reviewId}`;
+  const reviewId = document.body.dataset.reviewId;
+  const storageKey = `udixio-design-review-v2:${reviewId}`;
+  // The first version of the page ranked by slot: a list of four letters, best first.
+  const legacyStorageKey = `udixio-design-review:${reviewId}`;
   const darkToggle = document.getElementById('dark-toggle');
   const downloadButton = document.getElementById('download');
   const progress = document.getElementById('progress');
-  const downloadNote = document.getElementById('download-note');
   const lightbox = document.getElementById('lightbox');
   const lightboxImage = lightbox.querySelector('img');
   const shotImages = [...document.querySelectorAll('img[data-dark-src]')];
-  const selects = [...document.querySelectorAll('select[data-key]')];
-  const keys = [...new Set(selects.map((select) => select.dataset.key))];
+  const rankSelects = [...document.querySelectorAll('select[data-key]')];
+  const commentFields = [...document.querySelectorAll('textarea[data-key]')];
+  const keys = [...new Set(rankSelects.map((select) => select.dataset.key))];
 
-  function emptyRankings() {
+  const byLetter = (make) =>
+    Object.fromEntries(LETTERS.map((letter) => [letter, make(letter)]));
+
+  function emptyEntry() {
+    return {
+      fit: byLetter(() => null),
+      quality: byLetter(() => null),
+      comments: byLetter(() => ''),
+      note: '',
+    };
+  }
+
+  const isRank = (value) =>
+    Number.isInteger(value) && value >= 1 && value <= LETTERS.length;
+
+  // Stored entries are kept field by field when they have the expected shape; the rest stays empty.
+  function readEntry(stored) {
+    const entry = emptyEntry();
+    if (!stored || typeof stored !== 'object') return entry;
+    for (const criterion of CRITERIA) {
+      for (const letter of LETTERS) {
+        const rank = stored[criterion]?.[letter];
+        if (isRank(rank)) entry[criterion][letter] = rank;
+      }
+    }
+    for (const letter of LETTERS) {
+      const comment = stored.comments?.[letter];
+      if (typeof comment === 'string') entry.comments[letter] = comment;
+    }
+    if (typeof stored.note === 'string') entry.note = stored.note;
+    return entry;
+  }
+
+  // A slot list of the first version becomes ranks: the letter in slot i gets rank i + 1, and a
+  // letter that was never placed stays unranked.
+  function migrateLegacyEntry(stored) {
+    const entry = emptyEntry();
+    if (!stored || typeof stored !== 'object') return entry;
+    for (const criterion of CRITERIA) {
+      const slots = stored[criterion];
+      if (!Array.isArray(slots)) continue;
+      slots.slice(0, LETTERS.length).forEach((letter, index) => {
+        if (LETTERS.includes(letter)) entry[criterion][letter] = index + 1;
+      });
+    }
+    return entry;
+  }
+
+  function parseStored(storageName) {
+    try {
+      const stored = JSON.parse(localStorage.getItem(storageName) ?? 'null');
+      return stored && typeof stored === 'object' ? stored : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function loadFeedback() {
+    const current = parseStored(storageKey);
+    const legacy = current ? null : parseStored(legacyStorageKey);
     return Object.fromEntries(
       keys.map((key) => [
         key,
-        Object.fromEntries(
-          CRITERIA.map((criterion) => [
-            criterion,
-            Array(SLOT_COUNT).fill(null),
-          ]),
-        ),
+        current ? readEntry(current[key]) : migrateLegacyEntry(legacy?.[key]),
       ]),
     );
   }
 
-  // Stored rankings are kept only when they have the expected shape; anything else starts empty.
-  function loadRankings() {
-    const rankings = emptyRankings();
-    let stored = null;
+  function saveFeedback() {
     try {
-      stored = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+      localStorage.setItem(storageKey, JSON.stringify(feedback));
     } catch {
-      return rankings;
-    }
-    if (!stored || typeof stored !== 'object') return rankings;
-    for (const key of keys) {
-      for (const criterion of CRITERIA) {
-        const slots = stored[key]?.[criterion];
-        const valid =
-          Array.isArray(slots) &&
-          slots.length === SLOT_COUNT &&
-          slots.every((slot) => slot === null || LETTERS.includes(slot));
-        if (valid) rankings[key][criterion] = slots.slice();
-      }
-    }
-    return rankings;
-  }
-
-  function saveRankings() {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(rankings));
-    } catch {
-      // Storage unavailable: the rankings still work for this page view and can be downloaded.
+      // Storage unavailable: the feedback still works for this page view and can be downloaded.
     }
   }
 
-  // Each letter appears in at most one slot. Choosing a letter already used elsewhere in the same
-  // ranking moves it here and gives its old slot the letter this slot held.
-  function chooseLetter(key, criterion, index, letter) {
-    const slots = rankings[key][criterion];
-    const previous = slots[index];
-    const elsewhere = letter === null ? -1 : slots.indexOf(letter);
-    if (elsewhere !== -1 && elsewhere !== index) slots[elsewhere] = previous;
-    slots[index] = letter;
-  }
-
+  // A ranking is complete once each of the four options has a rank; ties are allowed.
   function isComplete(key, criterion) {
-    return rankings[key][criterion].every((slot) => slot !== null);
+    return LETTERS.every((letter) => feedback[key][criterion][letter] !== null);
   }
 
   function render() {
-    for (const select of selects) {
-      const { key, criterion, slot } = select.dataset;
-      select.value = rankings[key][criterion][Number(slot)] ?? '';
+    for (const select of rankSelects) {
+      const { key, criterion, letter } = select.dataset;
+      select.value = String(feedback[key][criterion][letter] ?? '');
+    }
+    for (const field of commentFields) {
+      const { key, letter } = field.dataset;
+      const text = letter ? feedback[key].comments[letter] : feedback[key].note;
+      if (field.value !== text) field.value = text;
     }
     const complete = keys.flatMap((key) =>
       CRITERIA.filter((criterion) => isComplete(key, criterion)),
     );
     progress.textContent = `${complete.length} of ${keys.length * CRITERIA.length} rankings complete`;
-    downloadNote.hidden = complete.length === keys.length * CRITERIA.length;
   }
 
-  // The export lists only complete rankings, each best first, so a partial ranking is never sent.
-  function exportRankings() {
-    const exported = {};
-    for (const key of keys) {
-      const entry = {};
-      for (const criterion of CRITERIA) {
-        if (isComplete(key, criterion))
-          entry[criterion] = rankings[key][criterion].slice();
-      }
-      if (Object.keys(entry).length > 0) exported[key] = entry;
-    }
-    return exported;
-  }
-
-  function downloadRankings() {
-    const json = `${JSON.stringify(exportRankings(), null, 2)}\n`;
+  // The export is everything entered so far, partial rankings and empty sections included.
+  function downloadFeedback() {
+    const json = `${JSON.stringify(feedback, null, 2)}\n`;
     const url = URL.createObjectURL(
       new Blob([json], { type: 'application/json' }),
     );
@@ -137,16 +152,22 @@
     });
   }
 
-  for (const select of selects) {
+  for (const select of rankSelects) {
     select.addEventListener('change', () => {
-      const { key, criterion, slot } = select.dataset;
-      chooseLetter(
-        key,
-        criterion,
-        Number(slot),
-        select.value === '' ? null : select.value,
-      );
-      saveRankings();
+      const { key, criterion, letter } = select.dataset;
+      feedback[key][criterion][letter] =
+        select.value === '' ? null : Number(select.value);
+      saveFeedback();
+      render();
+    });
+  }
+
+  for (const field of commentFields) {
+    field.addEventListener('input', () => {
+      const { key, letter } = field.dataset;
+      if (letter) feedback[key].comments[letter] = field.value;
+      else feedback[key].note = field.value;
+      saveFeedback();
       render();
     });
   }
@@ -154,9 +175,11 @@
   darkToggle.addEventListener('click', () =>
     setDark(!root.classList.contains('dark')),
   );
-  downloadButton.addEventListener('click', downloadRankings);
+  downloadButton.addEventListener('click', downloadFeedback);
 
-  const rankings = loadRankings();
+  const feedback = loadFeedback();
+  // Saved straight away so that a migrated first-version ranking is kept under the new key.
+  saveFeedback();
   setDark(false);
   render();
 })();

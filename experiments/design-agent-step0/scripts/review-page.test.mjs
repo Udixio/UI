@@ -170,7 +170,11 @@ describe('the generated review directory', () => {
 
   test('the page names no variant and no shot, and its key maps every letter to a variant', async () => {
     const html = await readFile(PAGE, 'utf8');
-    assert.doesNotMatch(html, /\bv[1-4]\b/);
+    // The storage key of the page legitimately ends in "-v2"; it names no variant.
+    assert.doesNotMatch(
+      html.replaceAll('udixio-design-review-v2', ''),
+      /\bv[1-4]\b/,
+    );
     for (const shot of SHOT_NAMES) assert.doesNotMatch(html, new RegExp(shot));
     assert.doesNotMatch(html, /shots\//);
     const key = JSON.parse(
@@ -345,45 +349,6 @@ describe('the page opened from disk', { concurrency: false }, () => {
   );
 
   test(
-    'a ranking keeps each letter in one slot and downloads as the letters in rank order',
-    { timeout: TIMEOUT_MS },
-    async () => {
-      const { context, page } = await openPage();
-      try {
-        const slot = (criterion, index) =>
-          page.locator(
-            `select[data-key="brindille/landing"][data-criterion="${criterion}"][data-slot="${index}"]`,
-          );
-        for (const [index, letter] of ['C', 'A', 'D', 'B'].entries())
-          await slot('fit', index).selectOption(letter);
-        // Choosing B for the first slot moves B down from the last slot, which takes the old C.
-        await slot('fit', 0).selectOption('B');
-        assert.equal(
-          await page.textContent('#progress'),
-          '1 of 12 rankings complete',
-        );
-
-        const [download] = await Promise.all([
-          page.waitForEvent('download'),
-          page.click('#download'),
-        ]);
-        assert.equal(
-          download.suggestedFilename(),
-          'design-review-rankings.json',
-        );
-        const exported = JSON.parse(
-          await readFile(await download.path(), 'utf8'),
-        );
-        assert.deepEqual(exported, {
-          'brindille/landing': { fit: ['B', 'A', 'D', 'C'] },
-        });
-      } finally {
-        await context.close();
-      }
-    },
-  );
-
-  test(
     'an enlarged tall mobile shot is at least as wide as its thumbnail, and the dialog scrolls',
     { timeout: TIMEOUT_MS },
     async () => {
@@ -420,39 +385,156 @@ describe('the page opened from disk', { concurrency: false }, () => {
     },
   );
 
+  const rank = (page, criterion, letter, key = 'brindille/landing') =>
+    page.locator(
+      `select[data-key="${key}"][data-criterion="${criterion}"][data-letter="${letter}"]`,
+    );
+  const optionComment = (page, letter, key = 'brindille/landing') =>
+    page.locator(`textarea[data-key="${key}"][data-letter="${letter}"]`);
+  const screenNote = (page, key = 'brindille/landing') =>
+    page.locator(`textarea[data-key="${key}"]:not([data-letter])`);
+
+  async function download(page) {
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#download'),
+    ]);
+    return {
+      name: file.suggestedFilename(),
+      data: JSON.parse(await readFile(await file.path(), 'utf8')),
+    };
+  }
+
   test(
-    'the download note shows while rankings are incomplete, and the export holds all of them once complete',
+    'two options can share a rank, and the ranking is complete once all four have one',
     { timeout: TIMEOUT_MS },
     async () => {
       const { context, page } = await openPage();
       try {
-        const note = page.locator('#download-note');
-        assert.equal(await note.isVisible(), true);
-        const selects = page.locator('select[data-key]');
-        const count = await selects.count();
-        assert.equal(count, 48);
-        // Each ranking is four selects in slot order, so the slot index is the position modulo 4.
-        for (let index = 0; index < count; index++) {
-          await selects
-            .nth(index)
-            .selectOption(['A', 'B', 'C', 'D'][index % 4]);
-        }
-        assert.equal(await note.isVisible(), false);
         assert.equal(
           await page.textContent('#progress'),
-          '12 of 12 rankings complete',
+          '0 of 12 rankings complete',
         );
-        const [download] = await Promise.all([
-          page.waitForEvent('download'),
-          page.click('#download'),
-        ]);
-        const exported = JSON.parse(
-          await readFile(await download.path(), 'utf8'),
+        for (const [letter, value] of [
+          ['A', '2'],
+          ['B', '1'],
+          ['C', '2'],
+        ])
+          await rank(page, 'fit', letter).selectOption(value);
+        assert.equal(
+          await page.textContent('#progress'),
+          '0 of 12 rankings complete',
         );
-        assert.equal(Object.keys(exported).length, 6);
-        assert.deepEqual(exported['halde/new-delivery'], {
-          fit: ['A', 'B', 'C', 'D'],
-          quality: ['A', 'B', 'C', 'D'],
+        await rank(page, 'fit', 'D').selectOption('3');
+        assert.equal(
+          await page.textContent('#progress'),
+          '1 of 12 rankings complete',
+        );
+        assert.equal(await rank(page, 'fit', 'A').inputValue(), '2');
+        assert.equal(await rank(page, 'fit', 'C').inputValue(), '2');
+        // Back to the unset choice.
+        await rank(page, 'fit', 'D').selectOption('');
+        assert.equal(await rank(page, 'fit', 'D').inputValue(), '');
+        assert.equal(
+          await page.textContent('#progress'),
+          '0 of 12 rankings complete',
+        );
+        assert.equal(await page.locator('select[data-key]').count(), 48);
+        assert.equal(await page.locator('textarea[data-key]').count(), 30);
+      } finally {
+        await context.close();
+      }
+    },
+  );
+
+  test(
+    'ties and comments survive a reload of the page',
+    { timeout: TIMEOUT_MS },
+    async () => {
+      const { context, page } = await openPage();
+      try {
+        await rank(page, 'quality', 'B', 'halde/dispatch').selectOption('2');
+        await rank(page, 'quality', 'D', 'halde/dispatch').selectOption('2');
+        await optionComment(page, 'C', 'halde/dispatch').fill('Too dense');
+        await screenNote(page, 'halde/dispatch').fill('All four look alike');
+        await page.reload();
+        await page.waitForLoadState('load');
+        assert.equal(
+          await rank(page, 'quality', 'B', 'halde/dispatch').inputValue(),
+          '2',
+        );
+        assert.equal(
+          await rank(page, 'quality', 'D', 'halde/dispatch').inputValue(),
+          '2',
+        );
+        assert.equal(
+          await rank(page, 'quality', 'A', 'halde/dispatch').inputValue(),
+          '',
+        );
+        assert.equal(
+          await optionComment(page, 'C', 'halde/dispatch').inputValue(),
+          'Too dense',
+        );
+        assert.equal(
+          await screenNote(page, 'halde/dispatch').inputValue(),
+          'All four look alike',
+        );
+      } finally {
+        await context.close();
+      }
+    },
+  );
+
+  test(
+    'answers saved by the first version of the page become ranks, and the old key is kept',
+    { timeout: TIMEOUT_MS },
+    async () => {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+      });
+      try {
+        const page = await context.newPage();
+        const legacy = {
+          'brindille/landing': {
+            fit: ['C', 'A', null, null],
+            quality: ['B', 'D', 'A', 'C'],
+          },
+        };
+        await page.addInitScript(
+          ([id, value]) => {
+            if (!localStorage.getItem(`udixio-design-review:${id}`))
+              localStorage.setItem(`udixio-design-review:${id}`, value);
+          },
+          [String(SEED), JSON.stringify(legacy)],
+        );
+        await page.goto(pathToFileURL(PAGE).href);
+        const ranks = async (criterion) =>
+          Promise.all(
+            LETTERS.map((letter) => rank(page, criterion, letter).inputValue()),
+          );
+        assert.deepEqual(await ranks('fit'), ['2', '', '1', '']);
+        assert.deepEqual(await ranks('quality'), ['3', '1', '4', '2']);
+        assert.equal(
+          await rank(page, 'fit', 'A', 'halde/dispatch').inputValue(),
+          '',
+        );
+        assert.equal(
+          await page.textContent('#progress'),
+          '1 of 12 rankings complete',
+        );
+        const stored = await page.evaluate(
+          (id) => ({
+            old: localStorage.getItem(`udixio-design-review:${id}`),
+            current: localStorage.getItem(`udixio-design-review-v2:${id}`),
+          }),
+          String(SEED),
+        );
+        assert.deepEqual(JSON.parse(stored.old), legacy);
+        assert.deepEqual(JSON.parse(stored.current)['brindille/landing'].fit, {
+          A: 2,
+          B: null,
+          C: 1,
+          D: null,
         });
       } finally {
         await context.close();
@@ -461,26 +543,61 @@ describe('the page opened from disk', { concurrency: false }, () => {
   );
 
   test(
-    'rankings survive a reload of the page',
+    'the download holds ranks, comments and the screen note, partial rankings included',
     { timeout: TIMEOUT_MS },
     async () => {
       const { context, page } = await openPage();
       try {
-        await page
-          .locator(
-            'select[data-key="halde/dispatch"][data-criterion="quality"][data-slot="0"]',
-          )
-          .selectOption('D');
-        await page.reload();
-        await page.waitForLoadState('load');
+        await rank(page, 'fit', 'A').selectOption('1');
+        await rank(page, 'fit', 'B').selectOption('1');
+        await optionComment(page, 'B').fill('Warm palette');
+        await screenNote(page).fill('Close call');
+        const { name, data } = await download(page);
+        assert.equal(name, 'design-review-feedback.json');
+        assert.equal(Object.keys(data).length, 6);
+        assert.deepEqual(data['brindille/landing'], {
+          fit: { A: 1, B: 1, C: null, D: null },
+          quality: { A: null, B: null, C: null, D: null },
+          comments: { A: '', B: 'Warm palette', C: '', D: '' },
+          note: 'Close call',
+        });
+        assert.deepEqual(data['halde/new-delivery'], {
+          fit: { A: null, B: null, C: null, D: null },
+          quality: { A: null, B: null, C: null, D: null },
+          comments: { A: '', B: '', C: '', D: '' },
+          note: '',
+        });
+      } finally {
+        await context.close();
+      }
+    },
+  );
+
+  test(
+    'a fully ranked page reports 12 of 12 and exports every rank',
+    { timeout: TIMEOUT_MS },
+    async () => {
+      const { context, page } = await openPage();
+      try {
+        const selects = page.locator('select[data-key]');
+        const count = await selects.count();
+        for (let index = 0; index < count; index++) {
+          const letter = await selects.nth(index).getAttribute('data-letter');
+          await selects
+            .nth(index)
+            .selectOption(String(LETTERS.indexOf(letter) + 1));
+        }
         assert.equal(
-          await page
-            .locator(
-              'select[data-key="halde/dispatch"][data-criterion="quality"][data-slot="0"]',
-            )
-            .inputValue(),
-          'D',
+          await page.textContent('#progress'),
+          '12 of 12 rankings complete',
         );
+        const { data } = await download(page);
+        assert.deepEqual(data['halde/new-delivery'].fit, {
+          A: 1,
+          B: 2,
+          C: 3,
+          D: 4,
+        });
       } finally {
         await context.close();
       }
