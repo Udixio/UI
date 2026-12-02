@@ -78,6 +78,10 @@ type Token = NonNullable<SequenceStep['stagger']>;
 const TOKENS: readonly Token[] = ['tight', 'normal', 'loose'];
 const VERBS: readonly string[] = ['appear', 'reveal'];
 const STEP_FIELDS = ['keyframes', 'timing', 'reduced', 'stagger', 'origin', 'at'] as const;
+/** Whether a key is a field a step plays (`STEP_FIELDS`). */
+function isStepField(key: string): key is (typeof STEP_FIELDS)[number] {
+  return (STEP_FIELDS as readonly string[]).includes(key);
+}
 /** The sequence bound to each root. */
 const bindings = new WeakMap<Element, SequenceBinding>();
 
@@ -111,9 +115,12 @@ function issuesOf(spec: unknown): Issue[] {
       return;
     }
     const fields = Object.fromEntries(Object.entries(step).filter(([key, value]) => value !== undefined && key !== 'at'));
-    if ('verb' in fields) issues.push({ path: `${base}/verb`, code: 'unknown_field' });
-    // The step is an appear motion: its verb is not written by the author, and its `at` belongs to the sequence.
-    const result = validateMotionDocument({ version: motionManifest.version, spec: { ...fields, verb: 'appear' } });
+    // A step plays the fields of STEP_FIELDS and no others: whatever an appear motion takes, the rest is refused here,
+    // so that canonicalStep never drops a field the author wrote (a verb, split, exit, iterations, delay...).
+    for (const key of Object.keys(fields)) if (!isStepField(key)) issues.push({ path: `${base}/${key}`, code: 'unknown_field' });
+    const played = Object.fromEntries(Object.entries(fields).filter(([key]) => isStepField(key)));
+    // The step is validated as an appear motion: its verb is not written by the author, and its `at` belongs to the sequence.
+    const result = validateMotionDocument({ version: motionManifest.version, spec: { ...played, verb: 'appear' } });
     if (!result.valid) for (const error of result.errors) issues.push({ path: error.path.replace(/^\/spec/, base), code: error.code });
     const at = (step as { at?: unknown }).at;
     if (at !== undefined) {
