@@ -24,6 +24,10 @@ defineMotion('triggers-lift', { keyframes: { scale: 1.04 } });
 defineMotion('triggers-dip', { keyframes: { scale: 0.96 } });
 // A presence-shaped motion: its entry ends at rest, so a presence plays it without a jump.
 defineMotion('triggers-rise', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
+defineMotion('triggers-gone', {
+  verb: 'disappear',
+  keyframes: [{ opacity: 1 }, { opacity: 0 }],
+});
 
 beforeAll(async () => {
   await loadEngine();
@@ -371,6 +375,27 @@ describe('useMotion object form', () => {
     await waitFor(() =>
       expect(controls?.binding('presence')?.active).toBe(true),
     );
+  });
+
+  it('a disappear motion given to presence leaves the element unwritten, and is reported once across two renders', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { container, rerender } = render(
+      <Motion as="div" data-testid="card" presence="triggers-gone" />,
+    );
+    await act(async () => {});
+    rerender(<Motion as="div" data-testid="card" presence="triggers-gone" />);
+    await act(async () => {});
+    const card = byId(container, 'card');
+    expect(card.style.opacity).toBe('');
+    expect(getBinding(card, 'presence')).toBeUndefined();
+    expect(
+      warn.mock.calls.filter(([message]) =>
+        String(message).includes(
+          'a disappear motion is the old writing: define its keyframes without a verb and give them to presence as { exit }.',
+        ),
+      ),
+    ).toHaveLength(1);
+    warn.mockRestore();
   });
 
   it('useMotion({ verb: "layout" }) is the form of today: a spec is the first argument', () => {

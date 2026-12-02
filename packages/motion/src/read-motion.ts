@@ -59,6 +59,33 @@ function unread(
   return Object.freeze({ ...named, frames: null, reason });
 }
 
+/**
+ * The subject of a report about an unread motion: its name, or a motion spec for one given inline.
+ * @param read - The unread motion.
+ * @returns The subject, as a noun phrase.
+ */
+export function unreadSubjectOf(read: UnreadMotion): string {
+  return read.name === undefined ? 'a motion spec' : `"${read.name}"`;
+}
+
+/**
+ * Why an unread motion has nothing to play, as the clause that a report puts after its colon.
+ * @param read - The unread motion.
+ * @returns The reason, as a sentence in lower case.
+ */
+export function unreadReasonOf(read: UnreadMotion): string {
+  switch (read.reason) {
+    case 'disappear':
+      return 'a disappear motion is the old writing: define its keyframes without a verb and give them to presence as { exit }.';
+    case 'invalid':
+      return `it is invalid (${(read.issues ?? []).join('; ')}).`;
+    case 'no-keyframes':
+      return 'it has no keyframes.';
+    case 'empty-keyframe':
+      return 'a keyframe holds no property, only an offset or an easing.';
+  }
+}
+
 /** The unread motion of an inline spec that its validator refuses: it has no name, and its key is its issues. */
 function invalidUnread(issues: readonly string[]): UnreadMotion {
   const read: UnreadMotion = {

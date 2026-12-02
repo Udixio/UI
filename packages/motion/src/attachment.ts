@@ -29,7 +29,12 @@ import {
   styleOf,
   type PlayPart,
 } from './manual-play.js';
-import { readMotion, type UnreadMotion } from './read-motion.js';
+import {
+  readMotion,
+  unreadReasonOf,
+  unreadSubjectOf,
+  type UnreadMotion,
+} from './read-motion.js';
 import { isMotionDevelopment } from './development.js';
 import type { MotionPhase } from './events.js';
 import { dispatchMotionEnd, dispatchMotionStart } from './events.js';
@@ -929,20 +934,11 @@ function reportUnread(
   read: UnreadMotion,
   development: boolean,
 ): void {
-  const subject = read.name === undefined ? 'a motion spec' : `"${read.name}"`;
-  const reason =
-    read.reason === 'invalid'
-      ? `it is invalid (${(read.issues ?? []).join('; ')}).`
-      : read.reason === 'no-keyframes'
-        ? 'it has no keyframes.'
-        : read.reason === 'disappear'
-          ? 'the verb disappear is not played by the new model.'
-          : 'a keyframe holds no property, only an offset or an easing.';
   reportOnce(
     element,
     development,
     `unread:${trigger}:${read.key}`,
-    `[@udixio/motion] ${subject} gives ${trigger} nothing to play: ${reason}`,
+    `[@udixio/motion] ${unreadSubjectOf(read)} gives ${trigger} nothing to play: ${unreadReasonOf(read)}`,
   );
 }
 
