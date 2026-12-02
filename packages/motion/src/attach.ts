@@ -123,7 +123,10 @@ export interface Attachment {
   update(what: Attached): void;
   /** Show or hide the element; resolves when the entry or the exit has ended. Never rejects. */
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
-  /** Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. */
+  /**
+   * Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. A motion with
+   * nothing to play, unread or invalid, gives a cancelled handle.
+   */
   play(what: MotionSource, options?: ManualPlayOptions): MotionHandle;
   /** The binding of a trigger of this attachment, once its trigger is bound, which may be after its entry has loaded; undefined until then. */
   binding(trigger: string): Binding | undefined;
