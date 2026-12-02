@@ -1,0 +1,36 @@
+{
+  "reads": [
+    "experiments/design-agent-step0/brands/brindille/kits/v3/design/assets.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/DESIGN.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/design/surfaces/add-plant.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/design/surfaces/landing.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/design/surfaces/today.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/design/voice.md",
+    "experiments/design-agent-step0/brands/brindille/theme.config.ts"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v2/kit",
+      "category": "docs",
+      "summary": "The source kit refers to \"the brief\" (its sample care label, the order of the form questions, the order of today's items, the Pothos \"Gus\" example) but the brief is not among the readable files, so those references are kept verbatim without being checked.",
+      "evidence": "experiments/design-agent-step0/brands/brindille/kits/v3/design/surfaces/add-plant.md:6, experiments/design-agent-step0/brands/brindille/kits/v3/design/surfaces/landing.md:9, experiments/design-agent-step0/brands/brindille/kits/v3/design/surfaces/today.md:7",
+      "workaround": "Kept the wording \"the brief's ...\" unchanged and added no content of my own."
+    },
+    {
+      "run": "brindille/v2/kit",
+      "category": "docs",
+      "summary": "The source root says the care label appears \"where the screen file says\", which has no meaning without separate screen files.",
+      "evidence": "experiments/design-agent-step0/brands/brindille/kits/v3/DESIGN.md:Overview priority 3",
+      "workaround": "Reworded to \"where the Layout section says\" and put the care-label placement in the screen lines under Layout."
+    }
+  ],
+  "decisions": [
+    "Front matter and the ## section order of the source root are kept; the Index section is removed because no other file exists.",
+    "voice.md rules, word list, numbers/dates/units and the Error and Done message patterns went under Voice & Content Strategy as five bullets.",
+    "assets.md: the typefaces statement went under Typography, the placeholder and absent-material rules under Do's and Don'ts, the icon rule under Components as one bullet.",
+    "The three surface files went under Layout as one line group per screen id (landing, today, add-plant): Composition and Signature and Navigation content are kept, grouped by screen.",
+    "Dropped whole: voice Message patterns (first use, empty, success, loading), voice Do and don't table, the Density, Phone and desktop and Left out sections of every screen; they change the fewest screens or repeat rules held elsewhere (Motion, Do's and Don'ts, Layout widths), so they ranked last.",
+    "The closing HTML comment lists the dropped headings only: Message patterns, Do and don't, Density, Phone and desktop, Left out.",
+    "Parity fix: restored the negative number-format rule (never \"200ml\", never \"0.2 L\"), the numeric-date and ordinal examples, \"never gets an icon as a picture\", \"no leaf, twig or sprout as a logo stand-in\", \"described as if it were real\" and the name written beside the logo box; no new heading dropped."
+  ]
+}

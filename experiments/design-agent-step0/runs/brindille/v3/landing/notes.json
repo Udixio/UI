@@ -1,0 +1,101 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "design/voice.md",
+    "design/assets.md",
+    "design/surfaces/landing.md",
+    "src/App.tsx",
+    "src/index.css",
+    "src/main.tsx",
+    "index.html",
+    "package.json",
+    "theme.config.ts",
+    "vite.config.ts",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components.md",
+    "node_modules/@udixio/tailwind/README.md",
+    "node_modules/@udixio/tailwind/CHANGELOG.md (grep)",
+    "http://localhost:4321/theme.md",
+    "http://localhost:4321/docs.md",
+    "http://localhost:4321/getting-started.md",
+    "http://localhost:4321/typography.md",
+    "http://localhost:4321/installation.md",
+    "http://localhost:4321/docs/typography.md",
+    "http://localhost:4321/docs/theme.md",
+    "http://localhost:4321/theme/typography.md",
+    "node_modules/@udixio/core/dist/index.js (grep for the card style)",
+    "src/udixio.generated.css (grep)"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v3/landing",
+      "category": "docs",
+      "summary": "The typography page documents utilities named text-display-sm, text-headline-sm, text-body-lg and text-label-lg, but the theme generates text-display-small, text-headline-small, text-body-large and text-label-large.",
+      "evidence": "http://localhost:4321/theme/typography.md vs src/udixio.generated.css:362-393 (@utility text-display-small, text-headline-large ...)",
+      "workaround": "Read the generated stylesheet after the first build, found the first-build CSS lacked the -sm/-lg classes, and used the -small/-large names."
+    },
+    {
+      "run": "brindille/v3/landing",
+      "category": "docs",
+      "summary": "Guessed top-level doc URLs (theme, docs, getting-started, typography, installation) without a .md suffix returned HTML pages, not markdown, and no index page lists the theme pages.",
+      "evidence": "http://localhost:4321/theme.md and four others returned <!DOCTYPE html>; only /theme/typography.md answered in markdown",
+      "workaround": "Found /theme/typography.md by trying paths; llms.txt does not link any theme page."
+    },
+    {
+      "run": "brindille/v3/landing",
+      "category": "docs",
+      "summary": "The docs do not say which element receives a Button className string, nor how a className merges with the filled Card background; I assumed the className reaches the native element and that classes are merged.",
+      "evidence": "http://localhost:4321/components/button.react.md and card.react.md (className prop row)",
+      "workaround": "Applied width classes (w-full md:w-auto md:self-start) on the Button and kept the default Card background; looked at no browser, so the result at 390 and 1440 px is unchecked."
+    },
+    {
+      "run": "brindille/v3/landing",
+      "category": "engine",
+      "summary": "The check was the build only, with no browser allowed: the Button full width on a phone, the hero fitting above the fold at 390 px and the 2-line limit of the hand heading are unverified.",
+      "evidence": "npx vite build exit 0; tsc --noEmit prints nothing",
+      "workaround": null
+    },
+    {
+      "run": "brindille/v3/landing",
+      "category": "agent-habit",
+      "summary": "I read the published dist of @udixio/core to learn which background the filled Card uses, which is outside the documented sources (a package file, allowed as published files, but not documentation).",
+      "evidence": "node_modules/@udixio/core/dist/index.js:493 (cardStyle: filled = bg-surface-container-highest)",
+      "workaround": "Kept the default filled Card background as the care label surface."
+    },
+    {
+      "run": "brindille/v3/landing",
+      "category": "component",
+      "summary": "There is no component for the care label, the signature element (a hand line over one sentence on a paper-toned surface), nor for a placeholder box; the Card gives only the surface.",
+      "evidence": "http://localhost:4321/components.md",
+      "workaround": "Built CareLabel in src/App.tsx on a filled Card with the theme tokens, and the logo placeholder as a dashed box with text-label-large."
+    },
+    {
+      "run": "brindille/v3/landing",
+      "category": "component",
+      "summary": "The Button has no href-less \"goes nowhere\" mode that is documented; the start button renders as a plain action button with no onClick.",
+      "evidence": "http://localhost:4321/components/button.react.md",
+      "workaround": "Left Button without href or onClick; footer links use href=\"#\" with preventDefault."
+    },
+    {
+      "run": "brindille/v3/landing",
+      "category": "engine",
+      "summary": "The theme gives no option for a hand-written look beyond the family and the type scale: Caveat is set for display and headline only, so the care label hand line is bound to headline-small (30 px) and cannot be tuned for the longest fact line.",
+      "evidence": "theme.config.ts fontFamily.expressive; src/udixio.generated.css:362-393",
+      "workaround": "Kept hand lines at 6 words or fewer so they stay within 2 lines."
+    }
+  ],
+  "decisions": [
+    "Hero posture: a plain first-viewport block, one display-small hand heading (\"Know what your plants need today\"), one body-large sentence about beta and browser, and the single filled Button, with the worked care label beside it from 1024 px and under it on a phone.",
+    "Navigation: none; the header holds only the [placeholder] logo box and the name in the hand, and the Button is the only way in.",
+    "Density: low, one column on a phone and a two-column hero then three equal fact columns inside max-w-5xl from 1024 px, with gap-8 between blocks and p-6 inside every card.",
+    "Signature: the care label, one filled Card with a headline-small hand line over a body-large sentence, used identically for the Pothos \"Gus\" worked example and for each of the three facts.",
+    "The worked example uses the brief's Gus data only (water, 200 ml, Pothos, living-room shelf, due Monday 13 April) and is a plain Card, not interactive, with a short caption \"This is how Brindille words it.\"",
+    "The Button label is \"Start using Brindille\", a verb that names the result, full width below md and natural width from md.",
+    "Facts keep the brief's three claims in its order and make no new claim; the 40-plant fact names only basil and monstera, both in the brief.",
+    "Footer links are written \"[placeholder] Contact\" and \"[placeholder] Legal\" in label-large on-surface-variant, as anchors that do nothing; testimonials, press and counts are left out.",
+    "No animation, entrance effect or transition was written; only the Button and Card default motion remains.",
+    "Changed the page title in index.html from \"Udixio template\" to \"Brindille\"."
+  ]
+}

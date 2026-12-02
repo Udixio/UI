@@ -1,0 +1,139 @@
+{
+  "reads": [
+    "experiments/design-agent-step0/brands/halde/kits/v3/DESIGN.md",
+    "experiments/design-agent-step0/brands/halde/kits/v3/design/assets.md",
+    "experiments/design-agent-step0/brands/halde/kits/v3/design/voice.md",
+    "experiments/design-agent-step0/brands/halde/kits/v3/design/surfaces/dispatch.md",
+    "experiments/design-agent-step0/brands/halde/kits/v3/design/surfaces/landing.md",
+    "experiments/design-agent-step0/brands/halde/kits/v3/design/surfaces/new-delivery.md",
+    "experiments/design-agent-step0/brands/halde/theme.config.ts",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/theme/typography.md",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/chips.react.md",
+    "http://localhost:4321/components/tabs.react.md",
+    "http://localhost:4321/components/tab-group.react.md",
+    "http://localhost:4321/components/divider.react.md",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/package.json",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/README.md",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/API.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/loader/*.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/plugin/plugin.abstract.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/plugin/plugin.api.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/config/config.interface.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/color/color.api.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/context/*.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/plugins/font/*.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/index.node.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/node.cjs (executed through loadFromPath)",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/tailwind/dist/config/define-config.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/tailwind/dist/browser/tailwind.plugin.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/core/dist/index.js (style functions: buttonStyle, chipStyle, textFieldStyle, tabStyle, tabsStyle)",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/core/dist/lib (directory listing)",
+    "grep over .d.ts of @udixio/core and @udixio/ui-react for colour roles (no match)",
+    "experiments/design-agent-step0/brands/halde/notes/kit-v3.json (first 1500 characters, by mistake)",
+    "scratchpad src/udixio.generated.css (written by the loader, outside the repository)"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v4/kit",
+      "category": "engine",
+      "summary": "loadFromPath cannot load the brand theme.config.ts: it imports @udixio/tailwind, which does not resolve from the brand directory (the install lives in shared/node_modules, a sibling).",
+      "evidence": "node resolve.mjs: Error: Cannot find module '@udixio/tailwind' (stack through jiti, from brands/halde/theme.config.ts)",
+      "workaround": "Ran the script from the scratchpad with NODE_PATH=experiments/design-agent-step0/shared/node_modules."
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "engine",
+      "summary": "With the config loading, the ESM entry of @udixio/theme fails on the first colour: the config is loaded by jiti with its own copy of the package, so the Color instances are of another realm.",
+      "evidence": "Error: Invalid color input provided for surface (ColorManager.createOrUpdate), when calling loadFromPath from @udixio/theme/dist/node.js",
+      "workaround": "Called loadFromPath from the CommonJS entry dist/node.cjs, which shares the instance with the config."
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "docs",
+      "summary": "The theme README shows loader() with an inline config but not how to resolve a theme.config.ts written with defineConfig of @udixio/tailwind, nor how to read the font styles and families from the result.",
+      "evidence": "shared/node_modules/@udixio/theme/README.md; font access found only in dist/plugins/font/font.plugin.d.ts",
+      "workaround": "Used loadFromPath (which calls loader) for the config, api.colors.getAll() with api.context.darkMode for light and dark, and api.plugins.getPlugin(FontPlugin).getInstance().getFonts() for the type scale and families."
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "engine",
+      "summary": "loader() writes the configured outFile (src/udixio.generated.css) to the current directory as a side effect of resolving the theme.",
+      "evidence": "node resolve.cjs created src/udixio.generated.css in the working directory",
+      "workaround": "Ran from the scratchpad so nothing was written in the repository; read the shadow utilities and the state-layer utility values from that generated file, since loader() returns no object for them."
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "docs",
+      "summary": "The loader resolves no shape scale and no spacing scale, so the Shapes section and the spacing line carry a statement that the theme has none instead of a table.",
+      "evidence": "api.colors.getAll() and the font plugin hold colours and type; the generated CSS holds no radius or spacing token",
+      "workaround": "Stated in Layout and Shapes that the theme resolves neither; the shadow utilities the theme emits are listed under Elevation & Depth."
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "docs",
+      "summary": "The component pages do not state which colour roles, type role or shape a component takes by default, so I read the published style functions of @udixio/core.",
+      "evidence": "http://localhost:4321/components/button.react.md, text-field.react.md, chip.react.md, tabs.react.md; shared/node_modules/@udixio/core/dist/index.js",
+      "workaround": "Read buttonStyle, chipStyle, textFieldStyle, tabsStyle and tabStyle in core/dist/index.js and listed only the default tokens they hold."
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "docs",
+      "summary": "The source kit says headlines and titles are bold and monospaced by the theme, but the resolved theme sets the title roles in the neutral (condensed sans) family and only display and headline in the monospaced one.",
+      "evidence": "kits/v3/DESIGN.md Typography line 2 against the resolved type scale (title-large, title-medium, title-small: neutral)",
+      "workaround": "Kept the source sentence and copied the resolved table as is; no decision changed."
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "docs",
+      "summary": "The source kit says column headers are in capitals and nothing else is, but also sets the status word in a box in text-label-medium capitals.",
+      "evidence": "kits/v3/DESIGN.md Typography line 3 against Components, status line",
+      "workaround": "Kept both rules as written."
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "docs",
+      "summary": "The source kit says colour appears only on primary, error-container and tertiary-container, but says nothing on the selected state of a square Chip, whose default fill is secondary-container.",
+      "evidence": "kits/v3/DESIGN.md Colors line 1 and Components Chip line; core chipStyle",
+      "workaround": "Listed the default tokens of Chip without a rule of my own."
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "docs",
+      "summary": "The source kit allows the close of a sheet as the one icon and the one icon-only button, but no screen composition holds a sheet, so no IconButton or SideSheet entry exists under Components.",
+      "evidence": "kits/v3/design/assets.md, Illustration and icons; the three surface files",
+      "workaround": "Kept the rule where it stands and wrote no component entry."
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "agent-habit",
+      "summary": "I printed the first 1500 characters of notes/kit-v3.json, a note of another kit, while looking for the notes format; I did not use its content.",
+      "evidence": "command output of cat notes/kit-v3.json | head -c 1500",
+      "workaround": null
+    },
+    {
+      "run": "halde/v4/kit",
+      "category": "engine",
+      "summary": "FontPlugin maps title roles to the neutral family; a brand cannot make titles use the expressive family",
+      "evidence": "http://localhost:4321/theme/typography.md",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Front matter holds name, description, the theme inputs, the resolved light and dark colour roles and the resolved type scale; the kit front matter field omitted is dropped as it is not a decision.",
+    "The root DESIGN.md of v3 became the ten standard sections in order; its rules are kept in their original wording under the section of the same name.",
+    "The Index section and every @design/ reference are dropped, since there is one file.",
+    "voice.md is folded whole under Voice & Content Strategy as the subsection Voice, with its headings demoted.",
+    "assets.md is folded under Voice & Content Strategy as the subsection Assets, except its Typefaces paragraph, which sits under Typography.",
+    "Each surface file is folded whole under Layout in a subsection named Screen with its id: landing, dispatch, new-delivery.",
+    "The Components bullets of v3 became one subsection per Udixio component used (Button, TextField, Chip, Tabs) plus a subsection for the status box and the table, which Udixio does not provide.",
+    "Default tokens per component come from the published style functions of @udixio/core; the source rules are repeated beside them with no addition.",
+    "Colours and type scale are copied from the loader output; shadow utilities and state-layer values are copied from the CSS the loader emits.",
+    "Elevation & Depth, Shapes and Motion hold the rules of v3 and, where the theme has a table, that table.",
+    "Tabs is listed because the dispatch surface names a two-tab bar; Divider, Card and the others are not listed because the source gives them no role."
+  ]
+}

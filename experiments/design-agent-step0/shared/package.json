@@ -1,0 +1,31 @@
+{
+  "name": "design-agent-step0-shared",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The one install every run links to: the packed workspace tarballs plus the template's third-party dependencies.",
+  "dependencies": {
+    "@udixio/theme": "file:../tarballs/udixio-theme-5.0.1-next.12.tgz",
+    "@udixio/tailwind": "file:../tarballs/udixio-tailwind-5.0.1-next.14.tgz",
+    "@udixio/motion": "file:../tarballs/udixio-motion-0.0.0.tgz",
+    "@udixio/core": "file:../tarballs/udixio-core-0.2.2-next.17.tgz",
+    "@udixio/ui-react": "file:../tarballs/udixio-ui-react-5.1.0-next.22.tgz",
+    "@udixio/icons-rounded-400": "file:../tarballs/udixio-icons-rounded-400-0.2.2-next.8.tgz",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "@tailwindcss/vite": "^4.1.11",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "tailwindcss": "^4.1.11",
+    "typescript": "^5.9.3",
+    "vite": "8.1.5"
+  },
+  "overrides": {
+    "@udixio/theme": "file:../tarballs/udixio-theme-5.0.1-next.12.tgz",
+    "@udixio/tailwind": "file:../tarballs/udixio-tailwind-5.0.1-next.14.tgz",
+    "@udixio/motion": "file:../tarballs/udixio-motion-0.0.0.tgz",
+    "@udixio/core": "file:../tarballs/udixio-core-0.2.2-next.17.tgz",
+    "@udixio/ui-react": "file:../tarballs/udixio-ui-react-5.1.0-next.22.tgz",
+    "@udixio/icons-rounded-400": "file:../tarballs/udixio-icons-rounded-400-0.2.2-next.8.tgz"
+  }
+}

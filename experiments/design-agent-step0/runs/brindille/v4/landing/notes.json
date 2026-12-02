@@ -1,0 +1,71 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "index.html",
+    "package.json",
+    "theme.config.ts",
+    "tsconfig.json",
+    "vite.config.ts",
+    "src/App.tsx",
+    "src/index.css",
+    "src/main.tsx",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components.md"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v4/landing",
+      "category": "docs",
+      "summary": "The Card page does not say which surface colour the filled variant paints, so a care label on a surface-container role could not be verified from the docs.",
+      "evidence": "http://localhost:4321/components/card.react.md; node_modules/@udixio/core/dist/index.js (filled card uses bg-surface-container-highest)",
+      "workaround": "Read the published core bundle once to find the default, then set bg-surface-container explicitly through className on every care label."
+    },
+    {
+      "run": "brindille/v4/landing",
+      "category": "docs",
+      "summary": "The documentation does not state whether a string className passed to Button or Card is merged over the component classes or appended.",
+      "evidence": "http://localhost:4321/components/button.react.md, http://localhost:4321/components/card.react.md; grep of node_modules/@udixio/core/dist/index.js showing tailwind-merge",
+      "workaround": "Relied on the tailwind-merge import found in the core bundle; w-full lg:w-auto on the Button and bg-surface-container on Card are unverified in a browser."
+    },
+    {
+      "run": "brindille/v4/landing",
+      "category": "docs",
+      "summary": "No documented way to make a Button start the app while going nowhere: href is for navigation and the brief wants a button that leads nowhere yet.",
+      "evidence": "http://localhost:4321/components/button.react.md",
+      "workaround": "Rendered the Button with no onClick and no href."
+    },
+    {
+      "run": "brindille/v4/landing",
+      "category": "component",
+      "summary": "Udixio has no care-label component, no logo placeholder box and no plain footer link, so these are built from Card and plain elements on theme tokens.",
+      "evidence": "http://localhost:4321/components.md",
+      "workaround": "CareLabel wraps a filled Card; the logo placeholder is a dashed bordered div; footer links are anchors with preventDefault."
+    },
+    {
+      "run": "brindille/v4/landing",
+      "category": "agent-habit",
+      "summary": "The brand asks for no number on the facts, but the brief states 40 plants; I kept 40 as plain text inside one sentence rather than drop a fact the brief makes.",
+      "evidence": "DESIGN.md Layout, Screen: landing, item 4",
+      "workaround": "The number appears only inside the body-lg sentence, with no emphasis or statistic styling."
+    },
+    {
+      "run": "brindille/v4/landing",
+      "category": "agent-habit",
+      "summary": "The worked care label shows plant, place and instruction but no lateness note, since the kit says the landing label is non-interactive and identical to the facts; the brief gives no date for this example as seen from the landing.",
+      "evidence": "DESIGN.md Layout, Screen: landing, items 3 and Signature",
+      "workaround": "Showed Pothos \"Gus\", Living-room shelf and \"Water, 200 ml\" only, with a short caption \"What Brindille says\" in label-md that the kit does not name."
+    }
+  ],
+  "decisions": [
+    "Hero posture: a plain text-led hero with one display-small hand heading, one body-lg sentence and the one filled Button, no imagery; the worked care label sits beside it from 1024 px and under the Button on a phone.",
+    "Navigation: none; the header holds only the [placeholder] logo box and the name in the hand, and the footer links are placeholders that go nowhere.",
+    "Density: low, one column at 390 px with the Button full width, max-w-5xl at 1440 px with a two-column hero and three equal fact columns, gap-8 between the facts.",
+    "Signature: the care label is a filled Card on bg-surface-container with the hand at headline-small, used identically for the worked example and for each of the three facts.",
+    "Hand lines of the facts are short phrases of at most five words, opening with what Brindille does, with no icon, no numeral treatment and no statistic.",
+    "Colour: leaf green appears only on the one filled Button; all text sits on on-surface or on-surface-variant, with no error or clay role used.",
+    "Motion: none written; only the components own default behaviour, and no entrance animation.",
+    "The page title in index.html was changed from the template name to Brindille."
+  ]
+}
