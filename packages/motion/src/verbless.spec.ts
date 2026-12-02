@@ -3,9 +3,23 @@ import type { MotionElement } from './contract.js';
 import { motion } from './bind.js';
 import { contentKeyOf, defineMotion } from './define-motion.js';
 import { readMotion } from './engine-entry.js';
+import { unreadReasonOf } from './read-motion.js';
 import { grow } from './presets.js';
 
 describe('readMotion', () => {
+  it('the reason of a disappear motion has no colon: the report that carries it has one', () => {
+    defineMotion('verbless-gone', {
+      verb: 'disappear',
+      keyframes: [{ opacity: 1 }, { opacity: 0 }],
+    });
+    const reading = readMotion('verbless-gone');
+    if (reading === undefined || !('reason' in reading))
+      throw new Error('expected an unread motion');
+    const reason = unreadReasonOf(reading);
+    expect(reason).toMatch(/^a disappear motion is the old writing/);
+    expect(reason).not.toContain(':');
+  });
+
   it('under a new entry, rise gives no stagger: its reading has the keys of a motion and no others', () => {
     const reading = readMotion('rise');
     expect(reading && Object.keys(reading).sort()).toEqual([

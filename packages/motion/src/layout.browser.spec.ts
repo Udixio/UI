@@ -10,6 +10,7 @@ import { springOffset, springVelocity } from './spring.js';
 import { springParams } from './tokens.js';
 import { loadLayoutEngine } from './layout-loader.js';
 import { isFlying, retarget } from './layout.js';
+import { ownOf } from './layout/measure.js';
 
 // Every test here binds a layout motion and expects it to follow at once: the engine is loaded before the first test.
 await loadLayoutEngine();
@@ -277,6 +278,41 @@ it('[Y1] a flight of an element whose rest is translate: -50% 0 starts where the
   );
 });
 
+it('[Y3] a flight of an element whose rest is translate: calc(50% + 10px) -25% starts where the element is, and ends at its rest', async () => {
+  page(
+    css() + '.box.calc { translate: calc(50% + 10px) -25%; }',
+    '<div class="row end" id="row"><div class="box calc" id="box"></div></div>',
+  );
+  const row = byId('row');
+  const box = byId('box');
+  const binding = bindTo(box);
+  const before = local(box, row);
+  expect(before.left).toBe(285);
+  expect(before.top).toBe(-10);
+  row.classList.remove('end');
+  await Promise.resolve();
+  expect(binding.handle).not.toBeNull();
+  expectNear(local(box, row), before, 1);
+  await moving(binding).finished;
+  expect(box.style.translate).toBe('');
+  expectNear(local(box, row), { left: 35, top: -10, width: 50, height: 40 }, 0.5);
+});
+
+it('[Y4] a percentage of translate resolves against the exact border box, a fraction of a pixel included', () => {
+  page(
+    css() +
+      '.box.fraction { width: 126.6px; height: 40.4px; translate: -100% -100%; } ' +
+      '.box.framed { box-sizing: content-box; width: 100px; padding: 0 5.25px; border: 0 solid; border-width: 0 2px; translate: -100% 0; }',
+    '<div class="row end" id="row"><div class="box fraction" id="box"></div><div class="box framed" id="framed"></div></div>',
+  );
+  const box = byId('box');
+  const own = ownOf(box);
+  expect(Math.abs(own.x + box.getBoundingClientRect().width)).toBeLessThan(0.01);
+  expect(Math.abs(own.y + box.getBoundingClientRect().height)).toBeLessThan(0.01);
+  const framed = byId('framed');
+  expect(framed.getBoundingClientRect().width).toBe(114.5);
+  expect(Math.abs(ownOf(framed).x + 114.5)).toBeLessThan(0.01);
+});
 it('[Review Focus 5] a width change seen only by the ResizeObserver refreshes the cache without animating', async () => {
   page(css(300), '<div class="row end" id="row"><div class="box" id="box"></div></div>');
   const row = byId('row');

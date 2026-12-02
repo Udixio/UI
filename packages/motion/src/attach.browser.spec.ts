@@ -1067,7 +1067,7 @@ describe('attach: the names of an attachment', () => {
 describe('attach: a disappear motion stays out of sight (spec §3.7)', () => {
   // The sentence of spec §3.7, as the report carries it.
   const sentence =
-    'a disappear motion is the old writing: define its keyframes without a verb and give them to presence as { exit }.';
+    'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.';
   const reportsOf = (spy: { mock: { calls: unknown[][] } }) =>
     spy.mock.calls.filter(([message]) => String(message).includes(sentence));
 

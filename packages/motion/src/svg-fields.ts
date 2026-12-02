@@ -1,5 +1,8 @@
 import type { MotionElement, VisualFrame } from './contract.js';
 import type { MotionKind } from './define-motion.js';
+import { isHtmlElement } from './html-element.js';
+
+export { isHtmlElement };
 
 /** The owner of a draw: the kind of the motion that draws the shape, or `external` for a direct call of `prepareDraw`. */
 export type DrawOwner = MotionKind | 'external';
@@ -10,11 +13,6 @@ const warned = new WeakSet<Element>();
 const authorPathLength = new WeakMap<Element, string | null>();
 /** The owners that draw each shape now: its `pathLength` is the author's only when this set is empty. */
 const drawers = new WeakMap<Element, Set<DrawOwner>>();
-
-/** Whether an element is an HTML element: layout, gestures, values and text splits apply to HTML elements only. */
-export function isHtmlElement(element: Element): element is HTMLElement {
-  return element.namespaceURI === 'http://www.w3.org/1999/xhtml';
-}
 
 /** Whether `draw` applies to an element: a path or a basic shape. Another element keeps its stroke, with a development warning once. */
 export function canDraw(element: Element): boolean {

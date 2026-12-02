@@ -54,11 +54,7 @@ export function contentPlanOf(cache: readonly ContentNode[], after: readonly Con
         kind: node.kind,
         before: previous.get(node.element) ?? node.box,
         after: node.box,
-        rest: parseOwnTransform(
-          style.translate,
-          style.scale,
-          borderBoxOf(node.element),
-        ),
+        rest: parseOwnTransform(style.translate, style.scale, () => borderBoxOf(style)),
         radii: node.kind === 'box' ? radiiOf(style) : null,
         unit,
         children: node.children.length > 0 ? plan(node.children, unitOf(node.element, node.element.getBoundingClientRect())) : [],

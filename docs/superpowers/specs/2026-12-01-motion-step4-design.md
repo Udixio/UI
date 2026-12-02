@@ -451,7 +451,7 @@ property the rule of today stays, since one animation writes it.
 - **The new entry points refuse it** [Design]. Today `readMotion` reads a spec with a verb and ignores the verb, so
   `presence: someDisappearMotion` would play an exit forwards as an entry. `UnreadMotion.reason` gains `'disappear'`:
   `attach`, the new attributes of `connectMotion`, React's trigger props and `animateStyle` leave the element at rest and
-  development reports once per motion: "a disappear motion is the old writing: define its keyframes without a verb and
+  development reports once per motion: "a disappear motion is the old writing; define its keyframes without a verb and
   give them to presence as { exit }". The `exit` slot refuses it too: one rule.
 - **Two tasks** [Design; §12, ruling 1]. The reason is a fact of the reader and is written with it, in group B (3):
   S5 of group D reads it. Group F keeps what the entry points do with it: the sentence above, case D1 and the docs.
@@ -464,12 +464,14 @@ property the rule of today stays, since one animation writes it.
 
 ### 3.8 The layout engine: `%`, and the `transform` warning
 
-- `flip.ts` reads a percentage of `translate` as 0 [Doc: `offset`, line 84]. `parseOwnTransform(translate, scale, box)`
-  takes the element's border box, measured in the read that calls it, and resolves a percentage against its width (the
-  first value) or its height (the second) (the model, §3.1.1). It is called three times, in two files: by `ownOf` and `measureWith` of
-  `layout/measure.ts`, and by `layout/plan.ts`; `layout.ts` only re-exports it [Doc: grep, 2026-12-01]. Each call
-  passes the box it holds [Hyp: `measureWith` and the plan have it; `ownOf` holds a computed style only and measures
-  the box in the same read].
+- `flip.ts` reads a percentage of `translate` as 0 [Doc: `offset`, line 84]. `parseOwnTransform(translate, scale, borderBox)`
+  resolves a percentage against its width (the first value) or its height (the second) of the border box (the model,
+  §3.1.1). The box comes from a function that the caller passes, called only when a translate value is a percentage: a
+  translate in pixels measures nothing. It is called three times, in two files: by `ownOf` and `measureWith` of
+  `layout/measure.ts`, and by `layout/plan.ts`; `layout.ts` only re-exports it [Doc: grep, 2026-12-01]. Each call passes
+  `borderBoxOf` of the computed style it holds: the content box with the padding and the border added under
+  `box-sizing: content-box`, unrounded (`offsetWidth` rounds to whole pixels). A `calc()` of percentages and pixels is their
+  sum; any other value reads as 0, with a development report.
 - Development warns once per element when a play of the new model writes `transform` on an element that has a layout
   binding: "the layout corrects translate and scale, not transform: use the shorthands".
 - **Where the warning lives** [Design; §12, ruling 3]. The play checks, not the layout. Every claim of the new model

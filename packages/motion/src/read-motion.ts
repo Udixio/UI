@@ -76,7 +76,7 @@ export function unreadSubjectOf(read: UnreadMotion): string {
 export function unreadReasonOf(read: UnreadMotion): string {
   switch (read.reason) {
     case 'disappear':
-      return 'a disappear motion is the old writing: define its keyframes without a verb and give them to presence as { exit }.';
+      return 'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.';
     case 'invalid':
       return `it is invalid (${(read.issues ?? []).join('; ')}).`;
     case 'no-keyframes':
