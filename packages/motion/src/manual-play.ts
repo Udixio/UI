@@ -1,0 +1,217 @@
+// The manual play of the engine (spec §5.1, §3.8): the parts a play takes from the registry, the timing and the claim source of a motion
+// played by hand, the reduced parts of a play, and the events of its parts. The triggers of the attachments and `animateStyle` play
+// through this module, so that neither imports the other.
+import type {
+  ClaimListeners,
+  ClaimOutcome,
+  ClaimRegistry,
+  ClaimSource,
+} from './claims.js';
+import { composeHandles } from './compose.js';
+import type { MotionElement, MotionHandle } from './contract.js';
+import type { MotionReading } from './define-motion.js';
+import {
+  dispatchMotionEnd,
+  dispatchMotionStart,
+  type MotionPhase,
+} from './events.js';
+import { readKeyframes, type StyleKeyframe } from './keyframes.js';
+import type { SpringRef } from './motion-spec.js';
+import {
+  motionDisabledIn,
+  motionScaleIn,
+  timeScaleIn,
+} from './motion-style.js';
+import { getMotionRuntime } from './runtime.js';
+import {
+  namesOpacity,
+  reducedPlan,
+  type ReducedCause,
+  type ReducedForm,
+} from './reduced-form.js';
+import {
+  AT_ONCE_PLAN,
+  planTiming,
+  type Contract,
+  type TimingPlan,
+} from './timing-plan.js';
+
+/** One part of a play: its frames, the plan that times them, and how it ends. */
+export interface PlayPart {
+  readonly frames: readonly StyleKeyframe[];
+  readonly plan: TimingPlan;
+  readonly atEnd: 'release' | 'keep' | 'hold';
+}
+
+/** The spring of a reduced fade: the effects spring, as the presence's fade plays it (spec `3.8). */
+export const FADE_TIMING: SpringRef = 'spring.default.effects';
+
+/**
+ * The parts of a reduced play, in order (spec §3.8): the fade of the opacity on the effects spring, then the frame that is set at once.
+ * A fade the motion does not name is one the form adds: it is released, except on the exit of a presence, which holds it. Only an opacity
+ * the motion names is kept as written. A form that sets nothing is one part with no frames, which starts and ends in the call that makes it.
+ * @param element - The element the play is on.
+ * @param reading - The motion that is played; its reduced form is `fallback` when it has none.
+ * @param cause - Why the motion is reduced.
+ * @param atEnd - How the play ends, for the parts that keep what they show.
+ * @param phase - `exit` for the exit of a presence.
+ * @param fallback - The form of a motion that names none: `end` for a manual play, the default of its trigger otherwise.
+ * @returns The parts, each with its frames, its plan and how it ends.
+ */
+export function reducedPartsOf(
+  element: MotionElement,
+  reading: MotionReading,
+  cause: ReducedCause,
+  atEnd: PlayPart['atEnd'],
+  phase: MotionPhase = 'enter',
+  fallback: ReducedForm = 'end',
+): PlayPart[] {
+  const { fade, set } = reducedPlan(
+    reading.frames,
+    reading.reduced ?? fallback,
+    {
+      contract: 'event',
+      phase,
+      cause,
+      repeat: { iterations: reading.iterations, alternate: reading.alternate },
+    },
+  );
+  const parts: PlayPart[] = [];
+  if (fade !== null)
+    parts.push({
+      frames: readKeyframes(fade),
+      plan: planTiming(fade, {
+        contract: 'event',
+        timing: FADE_TIMING,
+        scale: timeScaleIn(styleOf(element)),
+      }),
+      atEnd:
+        namesOpacity(reading.frames) || phase === 'exit' ? atEnd : 'release',
+    });
+  if (set !== null)
+    parts.push({ frames: readKeyframes(set), plan: AT_ONCE_PLAN, atEnd });
+  return parts.length > 0 ? parts : [{ frames: [], plan: AT_ONCE_PLAN, atEnd }];
+}
+
+/**
+ * Plays the parts of one motion in the registry, in order. The first part is given `onStart`, and every part `onSettle`. The handle is
+ * the registry's own for one part, else the composition of the parts' handles.
+ * @param claims - The registry of the element the play is on.
+ * @param source - The claim source of the play.
+ * @param parts - The parts, in order.
+ * @param events - The listeners of the play, when it has any.
+ * @returns The handle of the play.
+ */
+export function playParts(
+  claims: ClaimRegistry,
+  source: ClaimSource,
+  parts: readonly PlayPart[],
+  events?: ClaimListeners,
+): MotionHandle {
+  const plays = parts.map((part, index) =>
+    claims.play(source, part.frames, part.plan, part.atEnd, {
+      onStart: index === 0 ? events?.onStart : undefined,
+      onSettle: events?.onSettle,
+    }),
+  );
+  return plays.length === 1
+    ? plays[0].handle
+    : composeHandles(plays.map((played) => played.handle));
+}
+
+/**
+ * The events of a play made of parts: `motion-start` when the first part starts, and `motion-end` once every part has settled, with
+ * `cancelled` when one of them was. The registry calls the listeners; no other code dispatches the events of a play.
+ * @param element - The element the play is on.
+ * @param trigger - The trigger the events name: `manual` for a manual play, `presence` for an entry or an exit.
+ * @param phase - `enter` for a play that comes in, `exit` for a return.
+ * @param reduced - Whether the play is reduced.
+ * @param parts - How many parts the play is made of.
+ * @returns The listeners of the play.
+ */
+export function partsEventsOf(
+  element: MotionElement,
+  trigger: string,
+  phase: MotionPhase,
+  reduced: boolean,
+  parts: number,
+): ClaimListeners {
+  let open = parts;
+  let outcome: ClaimOutcome = 'finished';
+  return {
+    onStart: () => dispatchMotionStart(element, { trigger, phase, reduced }),
+    onSettle(result) {
+      if (result === 'cancelled') outcome = 'cancelled';
+      open -= 1;
+      if (open === 0)
+        dispatchMotionEnd(element, { trigger, phase, reduced, outcome });
+    },
+  };
+}
+
+/** The computed style of an element, in its own window. */
+export function styleOf(element: Element): CSSStyleDeclaration {
+  return (element.ownerDocument.defaultView ?? window).getComputedStyle(
+    element,
+  );
+}
+
+/** Why an element's motion is reduced now: the policy, `--udx-motion: none`, or a scale of 0; null when it is not. */
+export function reducedCauseOf(element: MotionElement): ReducedCause | null {
+  if (getMotionRuntime().policy.reduced) return 'policy';
+  const style = styleOf(element);
+  if (motionDisabledIn(style)) return 'disabled';
+  return motionScaleIn(style) === 0 ? 'zero-scale' : null;
+}
+
+/**
+ * The timing of a reading for an element now: its timing, its delay, and the time scale of the element. An exit takes the exit spring
+ * unless the motion has a timing of its own.
+ * @param element - The element.
+ * @param reading - The motion.
+ * @param contract - The contract the motion plays on.
+ * @param exit - Whether the play is an exit.
+ * @returns The plan.
+ */
+export function planOf(
+  element: MotionElement,
+  reading: MotionReading,
+  contract: Contract,
+  exit = false,
+): TimingPlan {
+  return planTiming(reading.frames, {
+    contract,
+    exit,
+    ...(reading.timing !== undefined && { timing: reading.timing }),
+    timingBy: reading.timingBy,
+    iterations: reading.iterations,
+    alternate: reading.alternate,
+    delay: reading.delay,
+    scale: timeScaleIn(styleOf(element)),
+  });
+}
+
+/**
+ * The claim source of a trigger: its level, its name, its owner, the motion it plays, and its rank when it has one.
+ * @param name - The name of the trigger.
+ * @param level - Its level in the claims.
+ * @param owner - The attachment that owns the claim.
+ * @param reading - The motion it plays, when it plays one.
+ * @param order - The rank at its level, when the caller owns one.
+ * @returns The source.
+ */
+export function sourceOf(
+  name: string,
+  level: number,
+  owner: object,
+  reading: MotionReading | undefined,
+  order?: number,
+): ClaimSource {
+  return {
+    level,
+    name,
+    owner,
+    ...(reading?.name !== undefined && { motion: reading.name }),
+    ...(order !== undefined && { order }),
+  };
+}
