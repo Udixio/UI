@@ -680,6 +680,8 @@ for (const name of browsers) {
     });
   }
 
+  // The drawer's opening has ended when no animation of it runs: its components keep their rest frames (their radius, a
+  // label's size) as finished animations that fill, which stay listed by getAnimations() for as long as the state lasts.
   /** The top app bar's buttons of a compact screen: the Astro dev toolbar has a "Menu" button of its own. */
   const topBarButton = (page, label) => page.locator(`button[aria-label="${label}"][aria-controls="site-drawer"]`);
   const navigationIsLive = page =>
@@ -734,7 +736,7 @@ for (const name of browsers) {
         await button.click();
         const sheet = page.getByRole('dialog', { name: dialog });
         await sheet.waitFor({ state: 'visible' });
-        await page.waitForFunction(() => document.getElementById('site-drawer').getAnimations({ subtree: true }).length === 0);
+        await page.waitForFunction(() => document.getElementById('site-drawer').getAnimations({ subtree: true }).every(animation => animation.playState === 'finished'));
         assert.equal(await button.getAttribute('aria-expanded'), 'true');
         const box = await sheet.boundingBox();
         assert.ok(Math.abs(box.width - Math.min(320, 375 * 0.85)) <= 1, `the drawer is ${box.width} px wide`);
@@ -777,7 +779,7 @@ for (const name of browsers) {
     await topBarButton(page, control).click();
     const sheet = page.getByRole('dialog', { name: control === 'Menu' ? 'Site menu' : 'Search documentation' });
     await sheet.waitFor({ state: 'visible' });
-    await page.waitForFunction(() => document.getElementById('site-drawer').getAnimations({ subtree: true }).length === 0);
+    await page.waitForFunction(() => document.getElementById('site-drawer').getAnimations({ subtree: true }).every(animation => animation.playState === 'finished'));
     return sheet;
   }
 
