@@ -2,12 +2,12 @@
   "generatedBy": "scripts/size-report.mjs",
   "node": "v24.21.0",
   "entries": {
-    "core": 30253,
-    "engine": 24214,
-    "states": 3025,
+    "core": 30250,
+    "engine": 24903,
+    "states": 3026,
     "drivers": 2627,
     "attributes": 1448,
-    "core-new": 36959,
+    "core-new": 37039,
     "inserted": 467,
     "layout": 15106,
     "value": 11034,
@@ -15,8 +15,8 @@
     "gesture": 13243,
     "text": 13015,
     "svg": 20766,
-    "animate": 11175,
-    "continuous": 8534,
+    "animate": 29988,
+    "continuous": 8543,
     "presets": 5956,
     "policy": 870,
     "active": 1160,
@@ -25,7 +25,7 @@
     "waapi": 1112,
     "animejs": 14191,
     "testing": 1542,
-    "scope": 3638
+    "scope": 3628
   },
   "adapters": {
     "react": 4279,

@@ -2201,7 +2201,7 @@
       "source": "packages/motion/src/animate.ts",
       "kind": "function",
       "signatures": [
-        "animateStyle(element: MotionElement, keyframes: StyleKeyframe | StyleKeyframe[], options?: AnimateStyleOptions): MotionHandle"
+        "animateStyle(element: MotionElement, what: StyleKeyframe | readonly StyleKeyframe[] | MotionSource, options?: AnimateStyleOptions): MotionHandle"
       ],
       "params": [
         {
@@ -2209,28 +2209,28 @@
           "type": "MotionElement",
           "optional": false,
           "default": null,
-          "description": "The element whose style is animated."
+          "description": "The element the motion plays on."
         },
         {
-          "name": "keyframes",
-          "type": "StyleKeyframe | StyleKeyframe[]",
+          "name": "what",
+          "type": "StyleKeyframe | readonly StyleKeyframe[] | MotionSource",
           "optional": false,
           "default": null,
-          "description": "One keyframe (the end, from the current values) or several, in CSS property names."
+          "description": "The keyframes (one, or a list), a motion name (a name not defined yet plays once it is), a definition, or a spec."
         },
         {
           "name": "options",
           "type": "AnimateStyleOptions",
           "optional": true,
           "default": "{}",
-          "description": "The timing, the delay, the iterations, and whether to start from the current values."
+          "description": "The options of the play."
         }
       ],
       "returns": {
         "type": "MotionHandle",
-        "description": "The handle of the animation."
+        "description": "The handle of the play."
       },
-      "description": "Animates CSS properties of an element over a motion token, and leaves the element at its last frame.",
+      "description": "Plays a motion on an element (spec §5.1): keyframes, a motion name, a definition, or a spec of the motion model. The play is an event\nof level 8 on the claims of the element. What it keeps at its end is a held animation of the registry: nothing is written inline.",
       "tags": {},
       "examples": [],
       "group": "play",
@@ -2255,8 +2255,16 @@
           "type": "Timing",
           "optional": true,
           "readonly": false,
-          "default": "spring.default.spatial",
-          "description": "The motion of the keyframes: a spring token, or a curve (`{ duration, easing }`, each a token, or milliseconds and a CSS\neasing); `spring.default.spatial` by default. `--udx-motion-scale` multiplies its duration and its delay, and a scale of 0 shows the\nend frame at once."
+          "default": null,
+          "description": "The timing of the motion: a spring token, or a curve (`{ duration, easing }`, each a token, or milliseconds and a CSS easing). An\noption wins over the same key of the motion. Without one, each property takes the default spring of its kind."
+        },
+        {
+          "name": "timingBy",
+          "type": "Readonly<Record<string, Timing>>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The timing of some keys of the keyframes, as written; a key that is not named takes `timing`."
         },
         {
           "name": "delay",
@@ -2275,23 +2283,55 @@
           "description": "How many times the motion plays, `Infinity` for a loop; 1 by default."
         },
         {
+          "name": "alternate",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": "false",
+          "description": "Whether each iteration plays back and forth; false by default."
+        },
+        {
           "name": "carry",
           "type": "boolean",
           "optional": true,
           "readonly": false,
-          "default": "true for a single keyframe",
-          "description": "Start from the element's current computed values; true by default for a single keyframe."
+          "default": "True for a single keyframe, false for a list",
+          "description": "Where the play starts: true, from the values the element shows; false, from the first keyframe as written, even when the property\nshows another value. True by default for a single keyframe, false for a list."
         },
         {
           "name": "reduced",
-          "type": "'end' | 'start' | StyleKeyframe",
+          "type": "ReducedForm",
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "What reduced motion, `--udx-motion: none` or a motion scale of 0 shows: the last keyframe (the first one for a loop), the first, or a given frame."
+          "description": "What reduced motion shows: the end, the start, a fade, nothing, or a given frame; the start for an infinite play, the end otherwise."
+        },
+        {
+          "name": "atEnd",
+          "type": "'release' | 'keep'",
+          "optional": true,
+          "readonly": false,
+          "default": "'keep'",
+          "description": "What the play leaves at its end: a held animation, or nothing; 'keep' by default."
+        },
+        {
+          "name": "events",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": "false",
+          "description": "Whether `motion-start` and `motion-end` are dispatched with the trigger `manual`; false by default."
+        },
+        {
+          "name": "atOnce",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": "false",
+          "description": "Go to the end frame now, with no motion, and settle the handle; false by default."
         }
       ],
-      "description": "The options of `animateStyle`: its timing, its delay and repeats, whether it starts from the element, and its reduced frame.",
+      "description": "The options of `animateStyle` (spec §5.1): the timing, the repeats, the start, the reduced form and the end of the play.",
       "tags": {},
       "examples": [],
       "group": "play",
@@ -3842,11 +3882,11 @@
         },
         {
           "name": "play",
-          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], plan: TimingPlan, atEnd: 'release' | 'keep' | 'hold', options?: ClaimListeners) => PlayedClaim",
+          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], plan: TimingPlan, atEnd: 'release' | 'keep' | 'hold', options?: ClaimListeners & { readonly from?: 'first' | 'current' }) => PlayedClaim",
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Event contract: play the frames, then end as `atEnd` says (`'hold'` is the exit of a presence). No frame plays nothing: the play\nstarts and finishes in the call that makes it."
+          "description": "Event contract: play the frames, then end as `atEnd` says (`'hold'` is the exit of a presence). No frame plays nothing: the play\nstarts and finishes in the call that makes it. `from`, when given, is where the play starts on each property it is the top of:\n`'current'` from the values shown, `'first'` from its first keyframe. Without it, a property that shows something starts from\nthe values shown, and an idle one from its first keyframe."
         },
         {
           "name": "drive",
@@ -3980,6 +4020,14 @@
           "readonly": true,
           "default": null,
           "description": "The name of the motion the claim plays, when it is defined by name: the development report names it."
+        },
+        {
+          "name": "manual",
+          "type": "true",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Set on a manual play, the play of `animateStyle`: the two-sources report names it as the component's own motion."
         }
       ],
       "description": "Who makes a claim: its level, its name (the trigger's, or `legacy:<kind>`), and its rank at that level when the caller owns it.",
