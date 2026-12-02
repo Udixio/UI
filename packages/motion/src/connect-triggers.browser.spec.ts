@@ -499,3 +499,39 @@ describe('the scanner of the trigger attributes', () => {
     expect(attachmentsOf(el)).toHaveLength(0);
   });
 });
+
+describe('connectMotion: a disappear motion stays out of sight (spec §3.7)', () => {
+  const sentence =
+    'a disappear motion is the old writing: define its keyframes without a verb and give them to presence as { exit }.';
+  defineMotion('trig-gone', {
+    verb: 'disappear',
+    keyframes: [{ opacity: 1 }, { opacity: 0 }],
+  });
+
+  it('data-motion-presence with a disappear motion leaves the element at rest, and is reported once in development', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    connect({ development: true });
+    const el = markup('<p data-motion-presence="trig-gone">x</p>');
+    root.append(el);
+    await nextFrame();
+    await nextFrame();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(el).opacity).toBe('1');
+    el.setAttribute('hidden', '');
+    await nextFrame();
+    await nextFrame();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(
+      warn.mock.calls.filter(([message]) => String(message).includes(sentence)),
+    ).toHaveLength(1);
+  });
+
+  it('the same motion on data-motion still plays its exit', async () => {
+    connect();
+    const el = markup('<p data-motion="trig-gone">x</p>');
+    root.append(el);
+    await until(() => getMotion(el, 'presence') !== undefined);
+    el.setAttribute('hidden', '');
+    await until(() => el.getAnimations().length > 0);
+  });
+});

@@ -23,7 +23,11 @@ import {
   timeScaleIn,
 } from './motion-style.js';
 import { getMotionRuntime } from './runtime.js';
-import type { UnreadMotion } from './read-motion.js';
+import {
+  unreadReasonOf,
+  unreadSubjectOf,
+  type UnreadMotion,
+} from './read-motion.js';
 import {
   namesOpacity,
   reducedPlan,
@@ -242,26 +246,7 @@ export function reportUnplayed(
   }
   if (made.has(read.key)) return;
   made.add(read.key);
-  const subject = read.name === undefined ? 'a motion spec' : `"${read.name}"`;
   console.warn(
-    `[@udixio/motion] ${subject} plays nothing with animateStyle. ${reasonOf(read)}`,
+    `[@udixio/motion] ${unreadSubjectOf(read)} plays nothing with animateStyle: ${unreadReasonOf(read)}`,
   );
-}
-
-/**
- * Why a motion is unread, in the words of its report.
- * @param read - The unread motion.
- * @returns The reason, as a sentence.
- */
-function reasonOf(read: UnreadMotion): string {
-  switch (read.reason) {
-    case 'disappear':
-      return 'A disappear motion is the old writing: define its keyframes without a verb and give them to presence as { exit }.';
-    case 'invalid':
-      return `It is invalid (${(read.issues ?? []).join('; ')}).`;
-    case 'no-keyframes':
-      return 'It has no keyframes.';
-    case 'empty-keyframe':
-      return 'A keyframe holds no property, only an offset or an easing.';
-  }
 }
