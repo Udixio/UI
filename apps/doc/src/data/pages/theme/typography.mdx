@@ -62,7 +62,7 @@ export default defineConfig({
 });
 ```
 
-Each name is emitted as a quoted font family name. A value that starts with `var(` is emitted unchanged.
+Each name is emitted as a quoted font family name. A CSS generic family (`serif`, `sans-serif`, `monospace`, `system-ui`, `ui-monospace`…), a value that starts with `var(` and an already quoted name are emitted unchanged, so the generic fallback keeps working when a font fails to load.
 
 ## Loading fonts
 

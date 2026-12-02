@@ -218,7 +218,7 @@ exports[`new emitter equivalence > resolved CSS matches the characterization gol
     font-weight: 400;
     line-height: 1.25rem;
     letter-spacing: 0.015625rem;
-    font-family: "Roboto", "sans-serif";
+    font-family: "Roboto", sans-serif;
     @media (min-width: 64rem) {
       font-size: 0.984375rem;
       line-height: 1.40625rem;
@@ -229,7 +229,7 @@ exports[`new emitter equivalence > resolved CSS matches the characterization gol
     font-weight: 400;
     line-height: 4rem;
     letter-spacing: -0.015625rem;
-    font-family: "Roboto", "sans-serif";
+    font-family: "Roboto", sans-serif;
     @media (min-width: 64rem) {
       font-size: 4.0078125rem;
       line-height: 4.5rem;
@@ -255,7 +255,7 @@ exports[`new emitter equivalence > resolved CSS matches the characterization gol
       font-weight: 400;
       line-height: 4rem;
       letter-spacing: -0.015625rem;
-      font-family: "Roboto", "sans-serif";
+      font-family: "Roboto", sans-serif;
     }
     @media (min-width: 64rem) {
       .lg\\:text-display-large {
@@ -487,7 +487,7 @@ body {
   font-weight: 400;
   line-height: 1.25rem;
   letter-spacing: 0.015625rem;
-  font-family: "Roboto", "sans-serif";
+  font-family: "Roboto", sans-serif;
   @media (min-width: 64rem) {
     font-size: 0.984375rem;
     line-height: 1.40625rem;

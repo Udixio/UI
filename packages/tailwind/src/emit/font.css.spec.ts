@@ -30,7 +30,7 @@ describe('fontCss', () => {
     ]);
     expect(resolved).toMatch(/\.text-display-large\s*\{/);
     expect(resolved).toContain('font-size: 3.5625rem');
-    expect(resolved).toContain('"Roboto", "sans-serif"');
+    expect(resolved).toContain('"Roboto", sans-serif');
     // theme(--breakpoint-lg) resolves to 64rem (validated in the Task 1 spike)
     expect(resolved).toContain('64rem');
     // responsive: fontSize * 1.125 = 4.0078125rem at the lg breakpoint

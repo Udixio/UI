@@ -5,6 +5,7 @@ import {
   PluginImplAbstract,
 } from '@udixio/theme';
 import { fontCss } from '../emit/font.css';
+import { fontFamilyValue } from '../emit/font-family';
 import { stateCss } from '../emit/state.css';
 import { shadowCss } from '../emit/shadow.css';
 
@@ -118,7 +119,9 @@ function createFlexibleSelector(...classes: (string | undefined)[]): string {
  */
 const TOGGLE = '--udx-on-dark';
 
-function paletteStyles(colors: Record<string, { light: string; dark: string }>) {
+function paletteStyles(
+  colors: Record<string, { light: string; dark: string }>,
+) {
   return Object.entries(colors)
     .flatMap(([key, value]) => [
       `--udx-light-${key}: ${value.light};`,
@@ -305,9 +308,7 @@ ${resetColors ? '  --color-*: initial;\n' : ''}  ${keys
     this.outputCss += `\n@theme {\n  ${Object.entries(fontFamily)
       .map(
         ([key, values]) =>
-          `--font-${key}: ${(values as string[])
-            .map((v) => (v.trim().startsWith('var(') ? v : `"${v}"`))
-            .join(', ')};`,
+          `--font-${key}: ${fontFamilyValue(values as string[])};`,
       )
       .join('\n  ')}\n}`;
     if (this.options.includeDefaultStyles ?? true) {
