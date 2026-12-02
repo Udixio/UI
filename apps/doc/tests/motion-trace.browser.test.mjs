@@ -265,3 +265,35 @@ describe('the three tabs of Which spring to use', () => {
     }
   });
 });
+
+describe('the replay of a trace', () => {
+  it('a trace with start replay records from its replay', async () => {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    try {
+      await page.goto(base + '/motion/fixtures/step4');
+      const figure = page.locator('[data-step4-figure="keyframes"]');
+      await hydratedAt(page, figure);
+      const target = figure.locator('[data-step4-target="keyframes"]');
+      // A pointer enter on the target is not a replay: nothing is drawn.
+      await target.hover();
+      await page.waitForTimeout(400);
+      assert.equal(
+        (await curveOf(figure.locator('figure').first())).points,
+        '',
+      );
+      await figure.getByRole('button', { name: 'Replay' }).click();
+      await page.waitForTimeout(1500);
+      const curve = await curveOf(figure.locator('figure').first());
+      assert.ok(curve.points.split(' ').length > 3, 'the replay draws a curve');
+      assert.equal(curve.marks, 1, 'the mark of the keyframe offset');
+      assert.match(
+        (await figure.locator('figcaption').first().textContent()).trim(),
+        /^Scale went from 1 to /,
+      );
+    } finally {
+      await page.close();
+    }
+  });
+});
