@@ -247,7 +247,7 @@
                       aria-current={isTodayDate ? 'date' : undefined}
                       aria-disabled={disabledDay || undefined}
                       onclick={() => selectDate(day.date)}
-                      onkeydown={(event) => dayKeydown(event, day.date)}
+                      onkeydown={(event: KeyboardEvent) => dayKeydown(event, day.date)}
                     />
                   </div>
                 {/if}
