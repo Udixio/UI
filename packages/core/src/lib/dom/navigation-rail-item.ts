@@ -61,6 +61,7 @@ export function createNavigationRailItemLabelController({
   let lastAxis: NavigationRailItemLabelAxis | undefined;
   let lastVisible: boolean | undefined;
   let isFirstApply = true;
+  let destroyed = false;
 
   // The label clips, so as a flex item it could shrink below its content. While the item still has its previous geometry
   // (the collapsed column is not laid out yet), a shrunk label would measure its `auto` size as 0. It keeps its content size.
@@ -123,6 +124,8 @@ export function createNavigationRailItemLabelController({
   return {
     update: apply,
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       motion?.cancel();
       motion = undefined;
       releaseLabel(label);

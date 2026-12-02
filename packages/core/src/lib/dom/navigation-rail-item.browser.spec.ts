@@ -6,10 +6,13 @@ import {
   type NavigationRailItemLabelController,
 } from './navigation-rail-item.js';
 import {
+  animationOf,
   autoSizeOf,
   finishMotions,
+  freezeAt,
   keptFramesOf,
   motionsOf,
+  motionWritersOf,
   writersOf,
 } from './testing/animated-style.js';
 
@@ -42,32 +45,6 @@ const tokenDuration = (
   element: HTMLElement,
   timing: Parameters<typeof resolveWaapiTiming>[1],
 ) => resolveWaapiTiming(element, timing, 'expressive')!.duration;
-
-/** Freezes every motion of an element at the given fraction of its duration. A kept frame is left as it is. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of motionsOf(element)) {
-    animation.pause();
-    animation.currentTime =
-      Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
-
-/** The motion of an element that animates the given property, found among its running ones. */
-function animationOf(element: Element, property: string): Animation {
-  const found = motionsOf(element).find((animation) =>
-    Object.keys(
-      (animation.effect as KeyframeEffect).getKeyframes()[0] ?? {},
-    ).includes(property),
-  );
-  if (!found) throw new Error(`No running animation of ${property}`);
-  return found;
-}
-
-/** The motions of an element that write the given property. */
-function motionsWriting(element: Element, property: string): Animation[] {
-  const writers = writersOf(element, property);
-  return motionsOf(element).filter((animation) => writers.includes(animation));
-}
 
 describe('createNavigationRailItemLabelController in the browser', () => {
   let controller: NavigationRailItemLabelController | undefined;
@@ -186,9 +163,7 @@ describe('createNavigationRailItemLabelController in the browser', () => {
       resolveWaapiTiming(label, 'spring.default.effects', 'expressive')!
         .duration,
     );
-    await Promise.all(
-      label.getAnimations().map((animation) => animation.finished),
-    );
+    await finishMotions(label);
 
     expect(getComputedStyle(label).width).toBe('0px');
     expect(widthOf(label)).toBeCloseTo(0, 0);
@@ -206,9 +181,7 @@ describe('createNavigationRailItemLabelController in the browser', () => {
     expect(
       animationOf(label, 'width').effect!.getComputedTiming().duration,
     ).toBe(tokenDuration(label, 'spring.default.spatial'));
-    await Promise.all(
-      label.getAnimations().map((animation) => animation.finished),
-    );
+    await finishMotions(label);
 
     state.visible = false;
     controller!.update();
@@ -358,8 +331,8 @@ describe('createNavigationRailItemLabelController in the browser', () => {
     const running = motionsOf(label);
     controller!.update();
 
-    expect(motionsWriting(label, 'width')).toHaveLength(1);
-    expect(motionsWriting(label, 'opacity')).toHaveLength(1);
+    expect(motionWritersOf(label, 'width')).toHaveLength(1);
+    expect(motionWritersOf(label, 'opacity')).toHaveLength(1);
     expect(
       motionsOf(label).every((animation) => running.includes(animation)),
     ).toBe(true);
@@ -395,7 +368,7 @@ describe('createNavigationRailItemLabelController in the browser', () => {
     state.reduced = false;
     state.visible = false;
     controller!.update();
-    expect(motionsWriting(label, 'width')).toHaveLength(1);
+    expect(motionWritersOf(label, 'width')).toHaveLength(1);
 
     freezeAt(label, 0.5);
     expect(widthOf(label)).toBeGreaterThan(1);
@@ -523,8 +496,8 @@ describe('createNavigationRailItemLabelController in the browser', () => {
 
     state.visible = true;
     controller!.update();
-    expect(motionsWriting(label, 'width')).toHaveLength(1);
-    expect(motionsWriting(label, 'opacity')).toHaveLength(1);
+    expect(motionWritersOf(label, 'width')).toHaveLength(1);
+    expect(motionWritersOf(label, 'opacity')).toHaveLength(1);
     controller!.destroy();
     controller = undefined;
 
@@ -533,5 +506,19 @@ describe('createNavigationRailItemLabelController in the browser', () => {
     expect(label.getAttribute('style')).toBe(
       'display: inline-block; overflow: hidden; vertical-align: top; opacity: 0; flex-shrink: 0;',
     );
+  });
+
+  it('a second destroy keeps the kept frames of the controller that replaced it on the element', () => {
+    const hidden = mountLabel();
+    const state = { visible: false };
+    const first = connect(hidden, state);
+    first.destroy();
+    connect(hidden, state);
+    expect(keptFramesOf(hidden)).toHaveLength(2);
+
+    first.destroy();
+
+    expect(keptFramesOf(hidden)).toHaveLength(2);
+    expect(widthOf(hidden)).toBeCloseTo(0, 0);
   });
 });
