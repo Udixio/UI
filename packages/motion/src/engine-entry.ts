@@ -18,8 +18,10 @@ import {
 } from './trigger.js';
 
 // The legacy claims made before the engine landed are the registry's from here on: they are taken before the engine's functions are
-// provided, so that the runs that waited for the engine see every one of them (spec §5.1).
+// provided, so that the runs that waited for the engine see every one of them (spec §5.1). The presence trigger is registered before
+// them too: the attachments made before the engine landed bind in those runs, and a presence among them binds at once.
 ensureLegacyClaims();
+registerPresenceTrigger(presenceTrigger);
 provideEngine({
   claimsOf,
   bindAttachment,
@@ -33,7 +35,6 @@ provideEngine({
   stateTween,
   defaultStateTween,
 });
-registerPresenceTrigger(presenceTrigger);
 export { presenceTrigger } from './triggers/presence.js';
 export {
   CLAIM_LEVELS,
