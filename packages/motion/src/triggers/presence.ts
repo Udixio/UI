@@ -14,7 +14,7 @@ import {
   reducedPartsOf,
   sourceOf,
   type PlayPart,
-} from '../attachment.js';
+} from '../manual-play.js';
 import { AT_ONCE_PLAN } from '../timing-plan.js';
 import { CLAIM_LEVELS } from '../claims.js';
 import { seekToEnd } from '../compose.js';

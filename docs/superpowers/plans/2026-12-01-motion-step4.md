@@ -1445,9 +1445,9 @@ Implementer: Haiku, effort `max`. Review: Sonnet.
       `animateStyle(el, [{ scale: 1.2 }, { scale: 1, opacity: 1 }])` reads a scale of 1.2 and an opacity of 0.2 at share
       0, and an opacity of 0.6 at a half.
       `a single keyframe with carry false starts from what is under the play`: `[{ opacity: 0 }, { opacity: 0.4 }]`
-      frozen at a half reads 0.2; `animateStyle(el, { opacity: 0.6 }, { carry: false })` then reads 1, the rest under
-      it, at share 0 and 0.8 at a half. This last reading is [Hyp]: if the registry gives another start, stop and report
-      it, and do not edit the case). O6 in
+      frozen at a half reads 0.2; `animateStyle(el, { opacity: 0.6 }, { carry: false })` then reads 0.4, the kept frame
+      that the covered play leaves under it, at share 0 and 0.5 at a half. The reading is 0.4, not the rest, because a
+      play that keeps leaves its kept frame under the play that covers it (spec §5.1). O6 in
       `timing-oracle.browser.spec.ts`. T2 (keyframes, a name, a ref and a spec compile; `atEnd: 'hold'` and
       `reduced: 'instant'` do not). S12 in `package-exports.test.mjs`: `staticClosure(dist, 'animate.js')` and
       `staticClosure(dist, 'engine.js')` share the chunk that holds `claims/registry`.

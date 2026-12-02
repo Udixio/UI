@@ -919,6 +919,184 @@ describe('the registry of claims, in the browser', () => {
     }
   });
 
+  it('an event told to start from its first keyframe does, over a property that shows something', async () => {
+    const frames = [{ scale: 1.2 }, { scale: 1 }];
+    const linear = planTiming(readKeyframes(frames), { contract: 'event', timing: { duration: 1000, easing: 'linear' }, scale: 1 });
+    const started = async (from?: 'first' | 'current') => {
+      const element = mount();
+      const hover = claimsOf(element).hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]));
+      expect(await hover.handle.finished).toBe('finished');
+      const played = claimsOf(element).play(EVENT, frames, linear, 'release', from === undefined ? undefined : { from });
+      played.handle.pause();
+      return { element, handle: played.handle };
+    };
+    const told = await started('first');
+    told.handle.seek(0);
+    expect(scaleOf(told.element)).toBeCloseTo(1.2, 3);
+    told.handle.seek(500);
+    expect(scaleOf(told.element)).toBeCloseTo(1.1, 3);
+    const plain = await started();
+    plain.handle.seek(0);
+    expect(scaleOf(plain.element)).toBeCloseTo(1.04, 3);
+  });
+
+  it('an event told to start from the values shown does, over an idle property', () => {
+    const opacityOf = (element: Element) => parseFloat(getComputedStyle(element).opacity);
+    const frames = [{ opacity: 1 }, { opacity: 0.6 }];
+    const linear = planTiming(readKeyframes(frames), { contract: 'event', timing: { duration: 1000, easing: 'linear' }, scale: 1 });
+    const told = mount('opacity: 0.2');
+    const toldPlay = claimsOf(told).play(EVENT, frames, linear, 'release', { from: 'current' });
+    toldPlay.handle.pause();
+    toldPlay.handle.seek(0);
+    expect(opacityOf(told)).toBeCloseTo(0.2, 3);
+    toldPlay.handle.seek(500);
+    expect(opacityOf(told)).toBeCloseTo(0.4, 3);
+    const plain = mount('opacity: 0.2');
+    const plainPlay = claimsOf(plain).play(EVENT, frames, linear, 'release');
+    plainPlay.handle.pause();
+    plainPlay.handle.seek(0);
+    expect(opacityOf(plain)).toBeCloseTo(1, 3);
+  });
+
+  it('in development, a component that animates a property a state shows is reported', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const hover = claimsOf(element).hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      expect(await hover.handle.finished).toBe('finished');
+      const component = animateStyle(
+        element,
+        { scale: 1.2 },
+        { timing: { duration: 1000, easing: 'linear' } },
+      );
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'scale is animated by two sources: animateStyle and hover',
+        ),
+        element,
+      );
+      component.cancel();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('a kept frame, a return and a second call are not a second source', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      // A kept frame, then a second call of animateStyle that is cancelled at once.
+      const first = mount();
+      animateStyle(first, { scale: 1.2 }, { atOnce: true });
+      animateStyle(
+        first,
+        { scale: 1 },
+        { timing: { duration: 1000, easing: 'linear' } },
+      ).cancel();
+      // A play awaited to its end, which keeps its frame, then a hover held on it and released.
+      const second = mount();
+      expect(
+        await animateStyle(
+          second,
+          { scale: 1.2 },
+          { timing: { duration: 40, easing: 'linear' } },
+        ).finished,
+      ).toBe('finished');
+      claimsOf(second)
+        .hold(HOVER, [{ scale: 1.04 }], planOf([{ scale: 1.04 }]))
+        .release();
+      // A hover held, finished and released, then a call of animateStyle while its return runs.
+      const third = mount();
+      const hover = claimsOf(third).hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      expect(await hover.handle.finished).toBe('finished');
+      hover.release();
+      animateStyle(
+        third,
+        { scale: 1.2 },
+        { timing: { duration: 1000, easing: 'linear' } },
+      );
+      expect(
+        warn.mock.calls.some(([message]) =>
+          String(message).includes('two sources'),
+        ),
+      ).toBe(false);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('the report is made once for an element', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const element = mount();
+      const component = animateStyle(
+        element,
+        { scale: 1.2 },
+        { timing: { duration: 1000, easing: 'linear' } },
+      );
+      claimsOf(element).hold(
+        HOVER,
+        [{ scale: 1.04 }],
+        planOf([{ scale: 1.04 }]),
+      );
+      claimsOf(element).hold(
+        HOVER,
+        [{ scale: 1.03 }],
+        planOf([{ scale: 1.03 }]),
+      );
+      expect(
+        warn.mock.calls.filter(([message]) =>
+          String(message).includes('two sources'),
+        ),
+      ).toHaveLength(1);
+      component.cancel();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('a single keyframe told to start from its first keyframe starts from the kept frame that a covered keeping play leaves under it', () => {
+    const element = mount();
+    const runningFrames = [{ opacity: 0 }, { opacity: 0.4 }];
+    const running = claimsOf(element).play(
+      EVENT,
+      runningFrames,
+      planTiming(readKeyframes(runningFrames), {
+        contract: 'event',
+        timing: { duration: 1000, easing: 'linear' },
+        scale: 1,
+      }),
+      'keep',
+    );
+    running.handle.pause();
+    running.handle.seek(500);
+    const singleFrames = [{ opacity: 0.6 }];
+    const single = claimsOf(element).play(
+      EVENT,
+      singleFrames,
+      planTiming(readKeyframes(singleFrames), {
+        contract: 'event',
+        timing: { duration: 1000, easing: 'linear' },
+        scale: 1,
+      }),
+      'keep',
+      { from: 'first' },
+    );
+    single.handle.pause();
+    single.handle.seek(0);
+    // The covered play keeps its last keyframe under the new one (spec §5.1): 0.4, not the 0.2 shown nor the rest.
+    expect(parseFloat(getComputedStyle(element).opacity)).toBeCloseTo(0.4, 3);
+    single.handle.cancel();
+    running.handle.cancel();
+  });
+
   it('release writes nothing at the end', async () => {
     const element = mount();
     const frames = [{ scale: 1.1 }, { scale: 1 }];

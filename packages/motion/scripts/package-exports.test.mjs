@@ -1026,3 +1026,20 @@ test('claims.ts is the one door of src/claims: it declares nothing, and it re-ex
   for (const [, specifier] of code.matchAll(EXPORT_FROM))
     assert.match(specifier, /^\.\/claims\//);
 });
+
+test('the animate and the engine entries load the same chunk of the claims registry', async () => {
+  // The registry is one WeakMap of its module, and its object of methods is the only one with a `forget` key: both entries must
+  // reach the chunk that holds it, and no other (spec §5.3).
+  const dist = fileURLToPath(new URL('dist/', root));
+  const holding = async (entry) => {
+    const found = [];
+    for (const file of closureOf(dist, entry)) {
+      const code = await readFile(new URL(`dist/${file}`, root), 'utf8');
+      if (/\bforget:/.test(code)) found.push(file);
+    }
+    return found;
+  };
+  const fromAnimate = await holding('animate.js');
+  assert.equal(fromAnimate.length, 1, 'animate.js reaches the chunk that holds the registry');
+  assert.deepEqual(await holding('engine.js'), fromAnimate);
+});

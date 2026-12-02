@@ -142,6 +142,7 @@ function axesOf(computed: string): { x: number; y: number } {
 
 /** The y of a computed translate (see axesOf). */
 const yOf = (computed: string): number => axesOf(computed).y;
+const xOf = (computed: string): number => axesOf(computed).x;
 
 /** The scale of a computed value: `none` is the identity, 1. */
 const scaleOf = (computed: string): number =>
@@ -284,6 +285,38 @@ describe('the timing of every trigger, against the oracle (spec §7.2, O1 to O7)
         Math.abs(yOf(getComputedStyle(el).translate) - linear(share * 1000)),
       ).toBeLessThanOrEqual(tolerance);
     }
+  });
+
+  it('O6: animateStyle on x follows the oracle of its curve, then the oracle of spring.default.spatial with no timing', async () => {
+    const span = { from: 0, to: 100 };
+    const curved = element();
+    animateStyle(
+      curved,
+      { x: 100 },
+      { timing: { duration: 400, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' } },
+    );
+    expect(await until(() => curved.getAnimations().length > 0)).toBe(true);
+    expectDuration(curved, 'translate', 400);
+    expectFollows(
+      curved,
+      'translate',
+      curveOracle({ duration: 400, points: [0.3, 0, 0.2, 1] }, span),
+      instantsOf(400),
+      toleranceOf(span, 0),
+      xOf,
+    );
+    const springed = element();
+    animateStyle(springed, { x: 100 });
+    expect(await until(() => springed.getAnimations().length > 0)).toBe(true);
+    expectDuration(springed, 'translate', DEFAULT_SPATIAL_MS);
+    expectFollows(
+      springed,
+      'translate',
+      springOracle(DEFAULT_SPATIAL, span),
+      instantsOf(DEFAULT_SPATIAL_MS),
+      toleranceOf(span),
+      xOf,
+    );
   });
 
   it('O7: a delay of 100 ms at a scale of 2 holds the first keyframe until 200 ms, then follows the oracle shifted by 200 ms', async () => {

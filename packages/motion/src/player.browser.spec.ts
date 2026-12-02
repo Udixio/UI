@@ -141,6 +141,90 @@ describe('playPlan in the browser', () => {
     expect(await handle.finished).toBe('finished');
   });
 
+  it('an auto size is measured above the animations of the element', async () => {
+    // Under each animation the element is 20px high, and its content is 60px: the measure reads the content, not the 20px.
+    const underAnimation: [string, (element: HTMLElement) => void][] = [
+      [
+        'a finished hold of height',
+        (element) =>
+          element
+            .animate([{ height: '20px' }], { duration: 100, fill: 'forwards' })
+            .finish(),
+      ],
+      [
+        'a finished hold of block-size',
+        (element) =>
+          element
+            .animate([{ blockSize: '20px' }], {
+              duration: 100,
+              fill: 'forwards',
+            })
+            .finish(),
+      ],
+      [
+        'a running animation of height',
+        (element) =>
+          element.animate([{ height: '20px' }, { height: '20px' }], {
+            duration: 10000,
+          }),
+      ],
+    ];
+    for (const [name, animate] of underAnimation) {
+      const element = mount();
+      const content = document.createElement('div');
+      content.style.height = '60px';
+      element.append(content);
+      animate(element);
+      const frames = readKeyframes([{ height: '20px' }, { height: 'auto' }]);
+      const plan = planTiming(frames, {
+        contract: 'event',
+        timing: { duration: 200, easing: 'linear' },
+        scale: 1,
+      });
+      const { handle, animations } = playPlan(
+        element,
+        frames,
+        channelsOf(frames),
+        plan,
+        { base: readAxisBase(element), from: 'first' },
+      );
+      const [animation] = animations;
+      animation.pause();
+      animation.currentTime = 50;
+      // A quarter of the way from 20px to the 60px the content measures: 30px, where a measure under the animation gives 20px.
+      expect(parseFloat(getComputedStyle(element).height), name).toBeCloseTo(
+        30,
+        0,
+      );
+      animation.finish();
+      expect(getComputedStyle(element).height, name).toBe('60px');
+      expect(await handle.finished, name).toBe('finished');
+    }
+  });
+
+  it('the measure leaves the inline size and its priority as they were', () => {
+    for (const style of ['height: 45px', 'height: 45px !important']) {
+      const element = mount(style);
+      const content = document.createElement('div');
+      content.style.height = '60px';
+      element.append(content);
+      const frames = readKeyframes([{ height: '20px' }, { height: 'auto' }]);
+      const plan = planTiming(frames, {
+        contract: 'event',
+        timing: { duration: 200, easing: 'linear' },
+        scale: 1,
+      });
+      playPlan(element, frames, channelsOf(frames), plan, {
+        base: readAxisBase(element),
+        from: 'first',
+      });
+      expect(element.style.getPropertyValue('height')).toBe('45px');
+      expect(element.style.getPropertyPriority('height')).toBe(
+        style.endsWith('!important') ? 'important' : '',
+      );
+    }
+  });
+
   it('liveEnd ends on the underlying value, even when the rest changes half-way', async () => {
     const style = document.createElement('style');
     style.textContent =

@@ -9,12 +9,13 @@ import type { ClaimSource, ClaimListeners, PlayedClaim } from './types.js';
 import { type AtEnd, type RegistryState, recordOf } from './state.js';
 import { stackOn, topOn } from './stacks.js';
 import { replaceVisible, endEvent } from './lifecycle.js';
+import { checkCoveredOn } from './reports.js';
 import { startOn, handleOf } from './start.js';
 import { reconsiderSplits, splitForClaim } from './split.js';
 
 /**
  * Starts an event: it plays every keyframe on each property it is the top of. An event that interrupts what shows a property starts
- * from the values shown; on an idle property it starts from its first keyframe. An event with nothing to animate ends at once.
+ * from the values shown; on an idle property it starts from its first keyframe. An event with nothing to animate ends at once. `given`, when the caller gives one, is where it starts on each property.
  */
 export function playOn(
   state: RegistryState,
@@ -23,6 +24,7 @@ export function playOn(
   plan: TimingPlan,
   atEnd: AtEnd,
   listeners: ClaimListeners,
+  given?: 'first' | 'current',
 ): PlayedClaim {
   // A play of no keyframe plays nothing: it starts and finishes in this call, and writes nothing.
   if (keyframes.length === 0) {
@@ -45,12 +47,15 @@ export function playOn(
   state.claims.push(claim);
   let top = false;
   for (const property of [...claim.properties.keys()]) {
-    if (topOn(state, property) !== claim) continue;
+    if (topOn(state, property) !== claim) {
+      checkCoveredOn(state.element, property, claim);
+      continue;
+    }
     top = true;
     const shown =
       state.visible.has(property) ||
       stackOn(state, property).some((other) => other.runs === true);
-    const from = shown ? 'current' : 'first';
+    const from = given ?? (shown ? 'current' : 'first');
     replaceVisible(
       state,
       property,

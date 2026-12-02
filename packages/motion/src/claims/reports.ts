@@ -1,3 +1,4 @@
+import { CLAIM_LEVELS } from '../built-in-triggers.js';
 import type { MotionElement } from '../contract.js';
 import {
   channelFrame,
@@ -22,19 +23,72 @@ export const sourceName = (owner: ClaimRecord | undefined): string =>
   owner?.source.name ?? 'return to rest';
 
 /**
- * In development, lists the registry's animation on a property as running, so that a component which animates the same property
- * is reported.
+ * In development, lists the registry's animation on a property as running, so that a claim which animates the same property is
+ * reported. A manual play is listed with the mark `manual`: the component's own motion, which a motion bound by `motion()` is not.
+ * @param element - The element.
+ * @param property - The property the animation writes.
+ * @param source - The name the listing gives its source.
+ * @param manual - Whether the listing is a manual play.
+ * @returns The listing, or undefined outside development.
  */
 export function listOn(
   element: MotionElement,
   property: string,
   source: string,
+  manual = false,
 ): RunningStyle | undefined {
   if (!__MOTION_CHECKS__) return undefined;
-  const entry: RunningStyle = { properties: [property], source };
+  const entry: RunningStyle = {
+    properties: [property],
+    source,
+    ...(manual && { manual: true }),
+  };
   listRunning(element, entry);
   checkSources(element, entry);
   return entry;
+}
+
+/**
+ * Whether a claim is a manual play: an event with no owner, which is `animateStyle`.
+ * @param owner - The claim, or none for a return to rest.
+ * @returns Whether it is a manual play.
+ */
+export function isManualPlay(owner: ClaimRecord | undefined): boolean {
+  return (
+    owner !== undefined &&
+    owner.source.level === CLAIM_LEVELS.event &&
+    owner.source.owner === undefined
+  );
+}
+
+/**
+ * Whether a claim is a source for the two-sources report: a claim of a trigger, or a manual play. A kept frame is the data of a play
+ * that ended, and a return to rest the tail of a claim that is gone: neither is a source (spec §5.3, ruling 21).
+ * @param owner - The claim, or none for a return to rest.
+ * @returns Whether it is a source.
+ */
+export function isSource(owner: ClaimRecord | undefined): boolean {
+  return owner !== undefined && owner.source.level !== CLAIM_LEVELS.kept;
+}
+
+/**
+ * In development, reports a claim that starts covered on a property: it animates nothing and is not listed, so it is checked against
+ * the claims that run on the property, as a listed one is.
+ * @param element - The element.
+ * @param property - The property the claim is covered on.
+ * @param owner - The claim, which starts covered there.
+ */
+export function checkCoveredOn(
+  element: MotionElement,
+  property: string,
+  owner: ClaimRecord,
+): void {
+  if (!__MOTION_CHECKS__) return;
+  checkSources(element, {
+    properties: [property],
+    source: sourceName(owner),
+    ...(isManualPlay(owner) && { manual: true }),
+  });
 }
 
 /** Forgets a listing made by `listOn`. */
