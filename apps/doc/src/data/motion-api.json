@@ -355,6 +355,7 @@
         "easingOf",
         "flipFrames",
         "flushLayoutAround",
+        "hasLayout",
         "isFlying",
         "isStretched",
         "layoutScopeOf",
@@ -1200,6 +1201,7 @@
             "api-layoutScopeOf",
             "api-retarget",
             "api-isFlying",
+            "api-hasLayout",
             "api-pinOutOfFlow",
             "api-LayoutTracking",
             "api-trackLayout",
@@ -6829,6 +6831,38 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-hasLayout": {
+      "id": "api-hasLayout",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/layout"
+      ],
+      "name": "hasLayout",
+      "source": "packages/motion/src/layout.ts",
+      "kind": "function",
+      "signatures": [
+        "hasLayout(element: HTMLElement): boolean"
+      ],
+      "params": [
+        {
+          "name": "element",
+          "type": "HTMLElement",
+          "optional": false,
+          "default": null,
+          "description": "The element."
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "Whether the layout follows it."
+      },
+      "description": "Whether an element has a layout binding: `trackLayout` follows it, so the layout corrects its `translate` and `scale`.",
+      "tags": {},
+      "examples": [],
+      "group": "layout",
+      "need": "/motion/layout",
+      "tier": "advanced"
+    },
     "api-hasNoBox": {
       "id": "api-hasNoBox",
       "package": "@udixio/motion",
@@ -7837,7 +7871,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the axis-split entry, once. A failed load drops the calls that waited for it, and rejects; a later call tries again.",
+      "description": "Load the axis-split entry, once. A failed load drops the calls that waited for it, and rejects; a later call tries again once\n`LOAD_RETRY_MS` has passed.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -10595,7 +10629,7 @@
       "source": "packages/motion/src/flip.ts",
       "kind": "function",
       "signatures": [
-        "parseOwnTransform(translate: string, scale: string): OwnTransform"
+        "parseOwnTransform(translate: string, scale: string, box: { width: number; height: number }): OwnTransform"
       ],
       "params": [
         {
@@ -10611,13 +10645,38 @@
           "optional": false,
           "default": null,
           "description": ""
+        },
+        {
+          "name": "box",
+          "type": "{ width: number; height: number }",
+          "optional": false,
+          "default": null,
+          "description": "",
+          "fields": [
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "default": null,
+              "description": ""
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "default": null,
+              "description": ""
+            }
+          ]
         }
       ],
       "returns": {
         "type": "OwnTransform",
         "description": ""
       },
-      "description": "Parse computed `translate` / `scale` values ('none', '10px', '10px 4px', '0.5', '0.5 2').",
+      "description": "Parse computed `translate` / `scale` values ('none', '10px', '10px 4px', '50%', '0.5', '0.5 2'). A percentage of `translate` is a\nshare of the border box: its width for `x`, its height for `y`. `box` is the element's border box, measured by the caller.",
       "tags": {},
       "examples": [],
       "group": "layout",
