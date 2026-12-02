@@ -3,8 +3,10 @@ import { motionPolicy } from '@udixio/motion/policy';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFabLabelController, type FabLabelController } from './fab.js';
 import {
+  animationOf,
   autoSizeOf,
   finishMotions,
+  freezeAt,
   keptFramesOf,
   motionsOf,
   writersOf,
@@ -27,23 +29,6 @@ const opacityOf = (element: Element) => parseFloat(getComputedStyle(element).opa
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
 const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
   resolveWaapiTiming(element, timing, 'expressive')!.duration;
-
-/** Freezes every running motion of an element at the given fraction of its duration. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of motionsOf(element)) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
-
-/** The running motion of an element that animates the given property. */
-function animationOf(element: Element, property: string): Animation {
-  const found = motionsOf(element).find((animation) =>
-    Object.keys((animation.effect as KeyframeEffect).getKeyframes()[0] ?? {}).includes(property),
-  );
-  if (!found) throw new Error(`No running animation of ${property}`);
-  return found;
-}
 
 describe('fab label controller in the browser', () => {
   let controller: FabLabelController | undefined;
@@ -400,5 +385,20 @@ describe('fab label controller in the browser', () => {
     expect(label.getAttribute('style')).toBe(
       'display: block; overflow: visible; white-space: nowrap; opacity: 0;',
     );
+  });
+
+  it('a second destroy keeps the kept frames of the controller that replaced it on the element', () => {
+    extended = false;
+    const label = mountLabel(false);
+    const first = connect(label);
+    first.destroy();
+    connect(label);
+    expect(keptFramesOf(label)).toHaveLength(2);
+
+    first.destroy();
+
+    expect(keptFramesOf(label)).toHaveLength(2);
+    expect(widthOf(label)).toBeCloseTo(0, 0);
+    expect(opacityOf(label)).toBe(0);
   });
 });

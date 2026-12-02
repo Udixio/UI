@@ -66,6 +66,7 @@ export function createFabLabelController({
 }: FabLabelControllerOptions): FabLabelController {
   let motion: MotionHandle | undefined;
   let lastExtended = extended();
+  let destroyed = false;
 
   removeFirstPaintWidth(label);
   applyRestingState(label, lastExtended);
@@ -107,6 +108,8 @@ export function createFabLabelController({
       });
     },
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       motion?.cancel();
       motion = undefined;
       releaseLabel(label);
