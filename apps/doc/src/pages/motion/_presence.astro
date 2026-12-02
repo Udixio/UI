@@ -219,6 +219,13 @@ const exitReact = `<Motion
     <p slot="angular">Arrives with step 5/8.</p>
     <p slot="svelte">Arrives with step 5/8.</p>
   </ForFramework>
+  <ForFramework>
+    <p slot="react">
+      The engine that binds <code>presence</code> loads at the first element that takes it, and an element bound before it has landed
+      plays no entry. When that first element is a <code>Motion</code> mounted on a click, such as a card a button shows, import
+      <code>@udixio/motion/engine</code> in its module: the engine binds the element at once, and its first entry plays.
+    </p>
+  </ForFramework>
   <p>
     While it is in a presence, the element writes its phase to <code>data-motion-phase</code>: <code>enter</code>,
     <code>rest</code> or <code>exit</code>. A legacy presence keeps its own marks in <code>data-motion-presence</code>
