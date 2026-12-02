@@ -9,34 +9,34 @@ The theme system generates the full Material Design 3 type scale as Tailwind uti
 
 ## Type scale
 
-5 roles × 3 sizes = 15 classes. Use them as Tailwind text utilities:
+5 roles × 3 sizes = 15 classes, named `text-<role>-<size>`, where the size is `large`, `medium` or `small`. Use them as Tailwind text utilities:
 
 ```html
-<h1 class="text-display-lg">Display Large</h1>
-<h2 class="text-headline-md">Headline Medium</h2>
-<p class="text-body-lg">Body Large</p>
-<span class="text-label-sm">Label Small</span>
+<h1 class="text-display-large">Display Large</h1>
+<h2 class="text-headline-medium">Headline Medium</h2>
+<p class="text-body-large">Body Large</p>
+<span class="text-label-small">Label Small</span>
 ```
 
 ### Full reference
 
-| Class              | Font size | Line height | Weight |
-| ------------------ | --------- | ----------- | ------ |
-| `text-display-lg`  | 57px      | 64px        | 400    |
-| `text-display-md`  | 45px      | 52px        | 400    |
-| `text-display-sm`  | 36px      | 44px        | 400    |
-| `text-headline-lg` | 32px      | 40px        | 400    |
-| `text-headline-md` | 28px      | 36px        | 400    |
-| `text-headline-sm` | 24px      | 32px        | 400    |
-| `text-title-lg`    | 22px      | 28px        | 400    |
-| `text-title-md`    | 16px      | 24px        | 500    |
-| `text-title-sm`    | 14px      | 20px        | 500    |
-| `text-label-lg`    | 14px      | 20px        | 500    |
-| `text-label-md`    | 12px      | 16px        | 500    |
-| `text-label-sm`    | 11px      | 16px        | 500    |
-| `text-body-lg`     | 16px      | 25px        | 400    |
-| `text-body-md`     | 14px      | 20px        | 400    |
-| `text-body-sm`     | 12px      | 16px        | 400    |
+| Class                  | Font size | Line height | Weight |
+| ---------------------- | --------- | ----------- | ------ |
+| `text-display-large`   | 57px      | 64px        | 400    |
+| `text-display-medium`  | 45px      | 52px        | 400    |
+| `text-display-small`   | 36px      | 44px        | 400    |
+| `text-headline-large`  | 32px      | 40px        | 400    |
+| `text-headline-medium` | 28px      | 36px        | 400    |
+| `text-headline-small`  | 24px      | 32px        | 400    |
+| `text-title-large`     | 22px      | 28px        | 400    |
+| `text-title-medium`    | 16px      | 24px        | 500    |
+| `text-title-small`     | 14px      | 20px        | 500    |
+| `text-label-large`     | 14px      | 20px        | 500    |
+| `text-label-medium`    | 12px      | 16px        | 500    |
+| `text-label-small`     | 11px      | 16px        | 500    |
+| `text-body-large`      | 16px      | 25px        | 400    |
+| `text-body-medium`     | 14px      | 20px        | 400    |
+| `text-body-small`      | 12px      | 16px        | 400    |
 
 ## Font families
 
@@ -62,7 +62,7 @@ export default defineConfig({
 });
 ```
 
-Values are used directly as CSS `font-family` — include fallbacks at the end.
+Each name is emitted as a quoted font family name. A value that starts with `var(` is emitted unchanged.
 
 ## Loading fonts
 
@@ -107,7 +107,7 @@ export default defineConfig({
       medium: { fontWeight: 600 },
     },
     body: {
-      large: { lineHeight: 1.75 },
+      large: { lineHeight: 1.75 }, // rem
     },
   },
 });
@@ -115,19 +115,19 @@ export default defineConfig({
 
 ### `FontStyle` properties
 
-| Property        | Type                | Description      |
-| --------------- | ------------------- | ---------------- |
-| `fontSize`      | `number`            | Size in `rem`    |
-| `lineHeight`    | `number`            | Height in `rem`  |
-| `fontWeight`    | `number`            | CSS font-weight  |
-| `letterSpacing` | `number` (optional) | Spacing in `rem` |
+| Property        | Type                | Description                                            |
+| --------------- | ------------------- | ------------------------------------------------------ |
+| `fontSize`      | `number`            | Size in `rem`                                          |
+| `lineHeight`    | `number`            | Line height in `rem`, like `fontSize` (`1.75` is 28px) |
+| `fontWeight`    | `number`            | CSS font-weight                                        |
+| `letterSpacing` | `number` (optional) | Spacing in `rem`                                       |
 
 ## Using `text-*` with color tokens
 
 Combine typography classes with color tokens for complete text styling:
 
 ```html
-<h1 class="text-display-lg text-on-surface">Page title</h1>
-<p class="text-body-lg text-on-surface-variant">Supporting text</p>
-<span class="text-label-md text-primary">Category</span>
+<h1 class="text-display-large text-on-surface">Page title</h1>
+<p class="text-body-large text-on-surface-variant">Supporting text</p>
+<span class="text-label-medium text-primary">Category</span>
 ```

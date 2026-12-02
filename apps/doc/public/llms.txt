@@ -4,6 +4,30 @@
 
 The component and data pages are also available as markdown: append `.md` to their URL. Insert `.react`, `.angular` or `.svelte` before `.md` to get one framework only, for example https://ui.udixio.fr/components/switch.react.md. The motion pages are HTML pages; use the motion manifest below for the exact names.
 
+## Get started
+
+- [Get started — React](https://ui.udixio.fr/get-started/react.md): Install @udixio/ui-react, wire the theme build step, and render your first Material Design 3 component.
+- [Get started — Angular](https://ui.udixio.fr/get-started/angular.md): Install @udixio/ui-angular, wire the theme build step, and render your first Material Design 3 component.
+
+## Theme
+
+- [Theme — Introduction](https://ui.udixio.fr/theme/introduction.md): Configure the shared theme.config.ts and runtime theme provider for React, Angular and Svelte.
+- [Configuration](https://ui.udixio.fr/theme/configuration.md): Configure a theme from theme.config.ts with @udixio/tailwind — sourceColor, variant, palettes, colors, dark mode, sub-themes and typography.
+- [Color tokens](https://ui.udixio.fr/theme/colors.md): Reference for generated semantic tokens — surfaces, primary, secondary, tertiary, error.
+- [Color palettes](https://ui.udixio.fr/theme/palettes.md): Standard palettes, overrides and custom palettes — PaletteCallback, hue and chroma.
+- [Theme variants](https://ui.udixio.fr/theme/variants.md): The 5 available variants — TonalSpot, Expressive, Neutral, Vibrant, Udixio — and their visual differences.
+- [Typography](https://ui.udixio.fr/theme/typography.md): Material Design 3 type scale — Tailwind classes, font family setup, customization via defineConfig.
+- [Sub-themes](https://ui.udixio.fr/theme/sub-themes.md): Apply named color variants to any element using .theme-* classes — subThemes, hue rotation, multi-tenant patterns.
+- [Dark mode](https://ui.udixio.fr/theme/dark-mode.md): Configure dark mode in theme.config.ts for React, Angular and Svelte, with optional runtime web updates.
+- [@udixio/theme — Overview](https://ui.udixio.fr/theme/advanced.md): When and why to use @udixio/theme directly — architecture, packages, and responsibilities.
+- [Using loader()](https://ui.udixio.fr/theme/advanced/loader.md): Headless theme generation with loader() — Node scripts, Vite plugins, api.load(), api.context.update().
+- [Colors API](https://ui.udixio.fr/theme/advanced/colors.md): api.colors.get(), Color, tone adjusters — contrastAgainst, onColor, applyToneDelta, avoidBackgroundGap — custom semantic tokens.
+- [Palettes API](https://ui.udixio.fr/theme/advanced/palettes.md): PaletteCallback, api.palettes.get(), sync(), override() — direct palette manipulation via @udixio/theme.
+- [Variants API](https://ui.udixio.fr/theme/advanced/variants.md): variant(), palettes, customPalettes, colors, getRotatedHue, getPiecewiseHue — build your own palette derivation algorithm.
+- [Plugin system](https://ui.udixio.fr/theme/advanced/plugins.md): Plugin architecture — PluginAbstract, PluginImplAbstract, lifecycle, creating custom plugins.
+- [TailwindPlugin internals](https://ui.udixio.fr/theme/advanced/plugins/tailwind.md): TailwindPlugin reference — CSS generation, .dynamic selector mechanism, darkMode, responsiveBreakPoints and outFile.
+- [FontPlugin internals](https://ui.udixio.fr/theme/advanced/plugins/font.md): FontPlugin reference — token generation, FontStyle type, initialization order, direct instantiation.
+
 ## Motion
 
 - [Motion overview](https://ui.udixio.fr/motion): what @udixio/motion does, need by need, with a live example of each.
