@@ -18,7 +18,7 @@ const coreFiles = staticClosure(dist, 'index.js');
 const engineFiles = staticClosure(dist, 'engine.js');
 
 /** The lazy entries: a page loads each on first use, so the core's line leaves them out. */
-const LAZY_ENTRIES = [
+export const LAZY_ENTRIES = [
   './layout.js',
   './value.js',
   './sequence.js',

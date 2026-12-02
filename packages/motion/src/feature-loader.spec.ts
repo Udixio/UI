@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { EngineApi } from './feature-loader.js';
+import type { AxisSplitApi, EngineApi } from './feature-loader.js';
 
 // The module keeps the engine it was given, so each case loads a fresh copy of it.
 
@@ -35,5 +35,33 @@ describe('whenEngine', () => {
     const stop = loader.whenEngine(run);
     expect(run).toHaveBeenCalledTimes(1);
     expect(() => stop()).not.toThrow();
+  });
+});
+
+describe('provideAxisSplit', () => {
+  it('a waiting run that throws does not stop the others: they land, and the error is reported in development', async () => {
+    vi.resetModules();
+    const loader = await import('./feature-loader.js');
+    const failure = new Error('animate');
+    const landed = vi.fn();
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    try {
+      loader.whenAxisSplit(() => {
+        throw failure;
+      });
+      loader.whenAxisSplit(landed);
+      expect(() => loader.provideAxisSplit({} as AxisSplitApi)).not.toThrow();
+      expect(landed).toHaveBeenCalledTimes(1);
+      expect(loader.axisSplitModule()).toBeDefined();
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining('[@udixio/motion]'),
+        failure,
+      );
+    } finally {
+      error.mockRestore();
+    }
   });
 });

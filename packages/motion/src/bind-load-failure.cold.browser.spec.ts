@@ -5,6 +5,7 @@ import { continuousModule, textModule } from './feature-loader.js';
 import { layoutEngine } from './layout-loader.js';
 import { parallax, reflow } from './presets.js';
 import {
+  afterLoadCooldown,
   loadRequests,
   restoreLoads,
   watchLoads,
@@ -16,6 +17,7 @@ import {
 // once-per-entry report is seen by the test that makes it. The last test restores the network and binds again. (The text entry
 // is reported by the play that loads it too, a site that bind-play-load-failure.cold.browser.spec.ts isolates on its own page.)
 const TEXT = 'text-entry';
+
 const CONTINUOUS = 'continuous-entry';
 const LAYOUT = 'layout\\.ts';
 
@@ -126,6 +128,8 @@ it('[Load 2] with no development option, a split entry whose text entry does not
 
 it('[Load 3] once the text entry is reported, a later split bind plays whole and development does not report it again', async () => {
   expect(textModule()).toBeUndefined();
+  // Load 2 failed the text entry: a bind asks again once the cooldown of that failure has passed.
+  await afterLoadCooldown();
   await watchLoads(TEXT, 'all');
   const first = element('Hello big world');
   const second = element('Another line');
@@ -180,6 +184,7 @@ it('[Load 5] a layout motion whose layout entry does not load is not followed, a
 
 it('[Load 6] a later bind loads the text entry once the network is back, and the split motion plays', async () => {
   expect(textModule()).toBeUndefined();
+  await afterLoadCooldown();
   await restoreLoads(TEXT);
   const el = element('Hello big world');
   const binding = motion(el, appear, { present: false, development: true });

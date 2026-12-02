@@ -3,6 +3,7 @@ import { attach, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
 import { engineModule, statesModule } from './feature-loader.js';
 import {
+  afterLoadCooldown,
   loadRequests,
   restoreLoads,
   watchLoads,
@@ -75,6 +76,7 @@ it('[States 1] an engine that fails to load is the one reported: the states entr
 });
 
 it('[States 2] a failed load of the states entry is reported once, naming it, and leaves the element at rest', async () => {
+  await afterLoadCooldown();
   expect(statesModule()).toBeUndefined();
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   await watchLoads(STATES, 1);
@@ -96,6 +98,7 @@ it('[States 2] a failed load of the states entry is reported once, naming it, an
 });
 
 it('[States 3] a hover or a press that an update adds starts the load, a press attached alone too; an update that keeps the trigger asks for nothing', async () => {
+  await afterLoadCooldown();
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   await watchLoads(STATES, 'all');
   const attachment = attach(element(), {});
@@ -113,12 +116,14 @@ it('[States 3] a hover or a press that an update adds starts the load, a press a
   await frames(10);
   expect(await loadRequests(STATES)).toBe(1);
 
+  await afterLoadCooldown();
   attachments.push(attach(element(), { press: 'cold-states-lift' }));
   expect(await until(async () => (await loadRequests(STATES)) === 2, 20)).toBe(
     true,
   );
   expect(await until(() => warn.mock.calls.length === 2, 20)).toBe(true);
 
+  await afterLoadCooldown();
   const pressed = attach(element(), {});
   attachments.push(pressed);
   pressed.update({ press: 'cold-states-lift' });
@@ -129,6 +134,7 @@ it('[States 3] a hover or a press that an update adds starts the load, a press a
 });
 
 it('[States 4] a later attach tries the load again, and once the entry is loaded the engine is too', async () => {
+  await afterLoadCooldown();
   expect(statesModule()).toBeUndefined();
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   await watchLoads(STATES, 1);
@@ -137,6 +143,7 @@ it('[States 4] a later attach tries the load again, and once the entry is loaded
   expect(await until(() => warn.mock.calls.length === 1, 20)).toBe(true);
   expect(statesModule()).toBeUndefined();
 
+  await afterLoadCooldown();
   attachments.push(attach(element(), { hover: 'cold-states-lift' }));
   expect(await until(() => statesModule() !== undefined)).toBe(true);
   expect(await loadRequests(STATES)).toBe(2);

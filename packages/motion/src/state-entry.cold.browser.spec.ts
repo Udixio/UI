@@ -4,6 +4,7 @@ import { attach, getBinding, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
 import { engineModule, loadEngine } from './feature-loader.js';
 import {
+  afterLoadCooldown,
   loadRequests,
   restoreLoads,
   watchLoads,
@@ -71,6 +72,7 @@ it('the states entry imported with the engine failing to load leaves no unhandle
   expect(rejections).toHaveLength(0);
   expect(engineModule()).toBeUndefined();
 
+  await afterLoadCooldown();
   await restoreLoads(ENGINE);
   await loadEngine();
   expect(engineModule()).toBeDefined();

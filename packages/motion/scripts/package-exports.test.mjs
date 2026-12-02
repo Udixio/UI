@@ -321,6 +321,30 @@ test('no line of the size configuration has a limit: size-limit measures every e
   for (const line of lines) assert.equal('limit' in line, false, `${line.name} has a limit`);
 });
 
+test('no lazy entry is in the static closure of a size line: the ignore of a line cannot hide weight that an entry loads at once', async () => {
+  const { default: lines, LAZY_ENTRIES } = await import(
+    new URL('.size-limit.mjs', root)
+  );
+  const dist = fileURLToPath(new URL('dist/', root));
+  const lazy = LAZY_ENTRIES.map((entry) => entry.slice('./'.length));
+  for (const line of lines) {
+    const measured = (
+      typeof line.path === 'string' ? [line.path] : line.path
+    ).map((path) => path.slice('dist/'.length));
+    // A line measures its own lazy entry (core-new and engine do), so an entry is checked by what it loads, not by its being measured.
+    for (const file of measured.filter((path) => path.endsWith('.js'))) {
+      const reached = closureOf(dist, file).filter(
+        (name) => name !== file && lazy.includes(name),
+      );
+      assert.deepEqual(
+        reached,
+        [],
+        `${line.name} loads ${reached.join(', ')} at once, through ${file}`,
+      );
+    }
+  }
+});
+
 test('policy entry is public in both export maps and internal-policy is gone', () => {
   for (const exportsMap of [pkg.exports, pkg.publishConfig.exports]) {
     assert.equal(exportsMap['./internal-policy'], undefined);

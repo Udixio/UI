@@ -4,6 +4,7 @@ import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
 import { axisSplitModule } from './feature-loader.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import {
+  afterLoadCooldown,
   loadRequests,
   restoreLoads,
   watchLoads,
@@ -12,7 +13,8 @@ import { planTiming } from './timing-plan.js';
 
 // The axis-split entry is cold in this file, and its load fails while the page watches it (src/test-utils/module-loads.ts). The tests
 // run in order: the first one checks that production says nothing, and the second is the first failure of the entry on the page, so
-// the once-per-entry report is seen by the test that makes it. The last one restores the network and makes a claim again.
+// the once-per-entry report is seen by the test that makes it. The third makes a claim inside the cooldown of that failure, which asks
+// for nothing. The last one waits out the cooldown, restores the network and makes a claim again.
 const AXIS = 'axis-split-entry';
 const SENTENCE =
   '[@udixio/motion] The axis-split entry did not load: two motions on the two axes of translate or scale cover each other, and the next motion on such an element tries again.';
@@ -131,8 +133,21 @@ it('[Load 2] a split entry that does not load is reported once, with its error, 
   }
 });
 
-it('[Load 3] the next claim on such an element asks again, and splits it once the network is back; the other element splits at its next claim', async () => {
+it('[Load 3] a claim inside the cooldown of the failed load asks for nothing: no request reaches the network, and the claim stays covered', async () => {
+  const [a] = covered;
+  const requests = await loadRequests(AXIS);
+  const hover = [{ y: -40 }];
+  claimsOf(a).hold(HOVER, hover, planFor(hover, 'state'));
+  await frames(10);
+  expect(await loadRequests(AXIS)).toBe(requests);
+  expect(axisSplitModule()).toBeUndefined();
+  expect(topOf(a, PRESS, 'x')).toBe(true);
+  expect(topOf(a, HOVER, 'y')).toBe(false);
+});
+
+it('[Load 4] once the cooldown has passed, the next claim on such an element asks again, and splits it once the network is back; the other element splits at its next claim', async () => {
   const [a, b] = covered;
+  await afterLoadCooldown();
   await restoreLoads(AXIS);
   // One more hover on a asks again: the load succeeds, and the landing splits a in its task.
   const hover = [{ y: -40 }];
