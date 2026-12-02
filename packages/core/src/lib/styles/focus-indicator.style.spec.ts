@@ -27,8 +27,8 @@ const roots: Record<string, string> = {
   switch: switchStyle({} as Parameters<typeof switchStyle>[0]).switch,
   fab: fabStyle({} as Parameters<typeof fabStyle>[0]).fab,
   tab: tabStyle({ variant: 'primary', label: 'Tab' } as Parameters<typeof tabStyle>[0]).tab,
-  chip: chipStyle({ variant: 'filled', isInteractive: true, isFocused: true } as Parameters<typeof chipStyle>[0]).chip,
-  chipLabelWhileEditing: chipStyle({ variant: 'filled', isEditing: true } as Parameters<typeof chipStyle>[0]).label,
+  chip: chipStyle({ variant: 'filled', isInteractive: true, isFocused: true } as unknown as Parameters<typeof chipStyle>[0]).chip,
+  chipLabelWhileEditing: chipStyle({ variant: 'filled', isEditing: true } as unknown as Parameters<typeof chipStyle>[0]).label,
   chips: chipsStyle({ scrollable: false } as Parameters<typeof chipsStyle>[0]).chips,
   menuItem: menuItemStyle({ variant: 'standard' } as Parameters<typeof menuItemStyle>[0]).menuItem,
   datePickerDay: [
