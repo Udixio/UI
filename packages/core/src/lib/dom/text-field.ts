@@ -57,6 +57,7 @@ export function createTextFieldLabelController({
 }: TextFieldLabelControllerOptions): TextFieldLabelController {
   let motion: MotionHandle | undefined;
   let lastNotched = notched();
+  let destroyed = false;
 
   return {
     update() {
@@ -96,6 +97,8 @@ export function createTextFieldLabelController({
       });
     },
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       motion?.cancel();
       motion = undefined;
       // A kept end outlives the change that made it, so the width is released whether or not a change is tracked.

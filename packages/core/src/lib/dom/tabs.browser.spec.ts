@@ -2,6 +2,9 @@ import { resolveWaapiTiming } from '@udixio/motion';
 import { animateStyle } from '@udixio/motion/animate';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  animationOf,
+  finishMotions,
+  freezeAt,
   keptFramesOf,
   motionsOf,
   writersOf,
@@ -36,25 +39,6 @@ const widthOf = (element: Element) => parseFloat(getComputedStyle(element).width
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
 const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
   resolveWaapiTiming(element, timing, 'expressive')!.duration;
-
-/** Freezes every motion of an element at the given fraction of its duration; the kept frames of `animateStyle` are not moved. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of motionsOf(element)) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
-
-/**
- * Waits for the motions of an element to finish, and for the frame in which the registry turns them into kept frames: the
- * conversion follows the finish of the last motion in the same task, so one frame after it is settled.
- */
-async function finishMotions(element: Element): Promise<void> {
-  await Promise.all(
-    motionsOf(element).map((motion: Animation) => motion.finished),
-  );
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-}
 
 /**
  * The state of an element that holds `properties` and nothing else: no motion runs, and its kept frames write exactly those
@@ -294,6 +278,32 @@ describe('createTabsIndicatorController in the browser', () => {
     expect(indicator.getAnimations()).toHaveLength(0);
   });
 
+  it('a second destroy keeps the kept frames of the controller that replaced it on the element', async () => {
+    const { root, indicator, tabs } = mountTabs();
+    let selected = tabs[0]!;
+    const first = createTabsIndicatorController({
+      root,
+      indicator,
+      selectedTab: () => selected,
+    });
+    first.destroy();
+    controller = createTabsIndicatorController({
+      root,
+      indicator,
+      selectedTab: () => selected,
+    });
+    selected = tabs[1]!;
+    controller.update();
+    await finishMotions(indicator);
+    expectHeld(indicator, ['translate', 'width']);
+
+    first.destroy();
+
+    expectHeld(indicator, ['translate', 'width']);
+    expect(xOf(indicator)).toBeCloseTo(100, 0);
+    expect(widthOf(indicator)).toBeCloseTo(120, 0);
+  });
+
   it('a state set at once and then animated shows the animated value', () => {
     const { root, indicator, tabs } = mountTabs();
     let selected = tabs[0]!;
@@ -417,7 +427,7 @@ describe('animateTabPanelEnter in the browser', () => {
 
     expect(motion).toBeDefined();
     expect(panel.getAnimations()).toHaveLength(2);
-    const slide = panel.getAnimations().find((a) => 'translate' in ((a.effect as KeyframeEffect).getKeyframes()[0] ?? {}))!;
+    const slide = animationOf(panel, 'translate');
     expect(String((slide.effect as KeyframeEffect).getKeyframes()[0]!.translate)).toMatch(/^100%/);
     expect(slide.effect!.getComputedTiming().duration).toBe(
       tokenDuration(panel, 'spring.default.spatial'),

@@ -3,8 +3,10 @@ import { motionPolicy } from '@udixio/motion/policy';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   finishMotions,
+  freezeAt,
   keptFramesOf,
   motionsOf,
+  propertiesWritten,
 } from './testing/animated-style.js';
 import {
   createSliderIndicatorController,
@@ -26,39 +28,9 @@ function mountBubble() {
 
 const scaleOf = (element: Element) => parseFloat(getComputedStyle(element).scale);
 
-/** The timing keys of a keyframe: they are not properties it writes. */
-const TIMING_KEYS = new Set([
-  'offset',
-  'easing',
-  'composite',
-  'computedOffset',
-]);
-
-/** The properties the keyframes of some animations write, each once and sorted. */
-const writtenBy = (animations: Animation[]) =>
-  [
-    ...new Set(
-      animations.flatMap((animation) =>
-        (animation.effect as KeyframeEffect)
-          .getKeyframes()
-          .flatMap((keyframe) =>
-            Object.keys(keyframe).filter((key) => !TIMING_KEYS.has(key)),
-          ),
-      ),
-    ),
-  ].sort();
-
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
 const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
   resolveWaapiTiming(element, timing, 'expressive')!.duration;
-
-/** Freezes every animation of an element at the given fraction of its duration. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of motionsOf(element)) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
 
 describe('createSliderIndicatorController in the browser', () => {
   let controller: SliderIndicatorController | undefined;
@@ -87,7 +59,7 @@ describe('createSliderIndicatorController in the browser', () => {
     controller.setVisible(true);
     const [show] = motionsOf(bubble);
     expect(show).toBeDefined();
-    expect(writtenBy([show!])).toEqual(['scale']);
+    expect(propertiesWritten([show!])).toEqual(['scale']);
     expect(show!.effect!.getComputedTiming().duration).toBe(
       tokenDuration(bubble, 'spring.fast.effects'),
     );
@@ -107,7 +79,7 @@ describe('createSliderIndicatorController in the browser', () => {
     await Promise.all(motionsOf(bubble).map((animation) => animation.finished));
 
     expect(motionsOf(bubble)).toHaveLength(0);
-    expect(writtenBy(keptFramesOf(bubble))).toEqual(['scale']);
+    expect(propertiesWritten(keptFramesOf(bubble))).toEqual(['scale']);
     expect(getComputedStyle(bubble).scale).toBe('0');
     expect(scaleOf(bubble)).toBe(0);
   });
@@ -139,7 +111,7 @@ describe('createSliderIndicatorController in the browser', () => {
     controller.setVisible(true);
 
     expect(motionsOf(bubble)).toHaveLength(0);
-    expect(writtenBy(keptFramesOf(bubble))).toEqual(['scale']);
+    expect(propertiesWritten(keptFramesOf(bubble))).toEqual(['scale']);
     expect(getComputedStyle(bubble).scale).toBe('1');
     expect(root.hasAttribute('data-udx-slider-motion-reduce')).toBe(true);
   });
@@ -149,12 +121,12 @@ describe('createSliderIndicatorController in the browser', () => {
     controller = createSliderIndicatorController({ indicator: bubble, root });
     controller.setVisible(true);
     expect(motionsOf(bubble)).toHaveLength(1);
-    expect(writtenBy(motionsOf(bubble))).toEqual(['scale']);
+    expect(propertiesWritten(motionsOf(bubble))).toEqual(['scale']);
 
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
 
     await vi.waitFor(() => expect(motionsOf(bubble)).toHaveLength(0));
-    expect(writtenBy(keptFramesOf(bubble))).toEqual(['scale']);
+    expect(propertiesWritten(keptFramesOf(bubble))).toEqual(['scale']);
     expect(getComputedStyle(bubble).scale).toBe('1');
   });
 
@@ -173,7 +145,7 @@ describe('createSliderIndicatorController in the browser', () => {
     reduced = true;
     controller.setVisible(false);
     expect(motionsOf(bubble)).toHaveLength(0);
-    expect(writtenBy(keptFramesOf(bubble))).toEqual(['scale']);
+    expect(propertiesWritten(keptFramesOf(bubble))).toEqual(['scale']);
     expect(getComputedStyle(bubble).scale).toBe('0');
   });
 
@@ -266,7 +238,7 @@ describe('createSliderIndicatorController in the browser', () => {
     controller = createSliderIndicatorController({ indicator: bubble, root });
     controller.setVisible(true);
     await finishMotions(bubble);
-    expect(writtenBy(keptFramesOf(bubble))).toEqual(['scale']);
+    expect(propertiesWritten(keptFramesOf(bubble))).toEqual(['scale']);
 
     controller.destroy();
     controller = undefined;
@@ -292,5 +264,23 @@ describe('createSliderIndicatorController in the browser', () => {
 
     subscribe.mockRestore();
     release.mockRestore();
+  });
+
+  it('a second destroy keeps the kept scale of the controller that replaced it on the element', () => {
+    const { root, bubble } = mountBubble();
+    const first = createSliderIndicatorController({ indicator: bubble, root });
+    first.destroy();
+    controller = createSliderIndicatorController({
+      indicator: bubble,
+      root,
+      reducedMotion: () => true,
+    });
+    controller.setVisible(true);
+    expect(propertiesWritten(keptFramesOf(bubble))).toEqual(['scale']);
+
+    first.destroy();
+
+    expect(propertiesWritten(keptFramesOf(bubble))).toEqual(['scale']);
+    expect(scaleOf(bubble)).toBe(1);
   });
 });

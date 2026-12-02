@@ -99,6 +99,7 @@ export function createNavigationRailWidthController({
       );
     },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       motion?.cancel();
       motion = undefined;

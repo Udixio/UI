@@ -7,6 +7,8 @@ import {
   type MenuTransitionController,
 } from './menu-motion.js';
 import {
+  animationOf,
+  freezeAt,
   keptFramesOf,
   motionsOf,
   writersOf,
@@ -33,26 +35,11 @@ const scaleOf = (element: Element) => {
   const transform = getComputedStyle(element).transform;
   return transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).a;
 };
-/** The motion of the menu that animates the given property: a kept frame is not a motion. */
-const animationOf = (element: Element, property: 'opacity' | 'transform') =>
-  motionsOf(element).find(
-    (animation: Animation) =>
-      (animation.effect as KeyframeEffect).getKeyframes()[0]?.[property] !==
-      undefined,
-  )!;
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
 const tokenDuration = (
   element: HTMLElement,
   timing: Parameters<typeof resolveWaapiTiming>[1],
 ) => resolveWaapiTiming(element, timing, 'expressive')!.duration;
-/** Freezes every motion of an element at the given fraction of its duration: a kept frame is not a motion. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of motionsOf(element)) {
-    animation.pause();
-    animation.currentTime =
-      Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
 /** Resolves once the element's animations have finished, then lets the controller write its rest state. */
 async function settle(element: Element) {
   await Promise.allSettled(
@@ -457,5 +444,19 @@ describe('createMenuTransitionController in the browser', () => {
     expect(opacityOf(menu)).toBe(0);
     expect(scaleOf(menu)).toBeCloseTo(0.8);
     expect(onExited).toHaveBeenCalledOnce();
+  });
+
+  it('a second destroy keeps the kept frames of the controller that replaced it on the element', () => {
+    const { menu, trigger } = mount();
+    const first = createMenuTransitionController({ menu, anchor: trigger });
+    first.destroy();
+    controller = createMenuTransitionController({ menu, anchor: trigger });
+    expect(keptFramesOf(menu)).toHaveLength(2);
+
+    first.destroy();
+
+    expect(keptFramesOf(menu)).toHaveLength(2);
+    expect(opacityOf(menu)).toBe(0);
+    expect(scaleOf(menu)).toBeCloseTo(0.8);
   });
 });

@@ -3,8 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createSplitButtonController, type SplitButtonController } from './split-button.js';
 import {
   finishMotions,
+  freezeAt,
   keptFramesOf,
   motionsOf,
+  motionWritersOf,
+  propertiesWritten,
+  timingKeysOf,
   writersOf,
 } from './testing/animated-style.js';
 
@@ -14,48 +18,6 @@ const shapeDuration = (element: HTMLElement) => resolveWaapiTiming(element, 'spr
 const radiusOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).borderTopRightRadius);
 const menuRadiusOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).borderTopLeftRadius);
 const angleOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).rotate);
-
-/** The properties the keyframes of some animations write, sorted: the timing keys are not properties. */
-const writtenBy = (animations: Animation[]): string[] => {
-  const timingKeys = new Set([
-    'offset',
-    'easing',
-    'composite',
-    'computedOffset',
-  ]);
-  const names = animations.flatMap((animation) =>
-    (animation.effect as KeyframeEffect)
-      .getKeyframes()
-      .flatMap((keyframe) =>
-        Object.keys(keyframe).filter((key) => !timingKeys.has(key)),
-      ),
-  );
-  return [...new Set(names)].sort();
-};
-
-/** The motions of an element that write a property: each property of a play is played by a motion of its own. */
-const motionWritersOf = (element: Element, property: string): Animation[] =>
-  writersOf(element, property).filter((animation) =>
-    motionsOf(element).includes(animation),
-  );
-
-/** The distinct timings of some motions: one play shares one timing across its properties. */
-const timingKeysOf = (animations: Animation[]): string[] => [
-  ...new Set(
-    animations.map((animation) => {
-      const timing = animation.effect!.getComputedTiming();
-      return `${timing.duration}|${timing.delay}|${timing.easing}`;
-    }),
-  ),
-];
-
-/** Pauses the running motions of an element at a fraction of their duration, so their values can be read. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of motionsOf(element)) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
 
 describe('createSplitButtonController in the browser', () => {
   let controller: SplitButtonController | undefined;
@@ -118,7 +80,7 @@ describe('createSplitButtonController in the browser', () => {
     primary.dispatchEvent(new Event('pointerenter'));
 
     const morphs = motionsOf(primary);
-    expect(writtenBy(morphs)).toEqual([
+    expect(propertiesWritten(morphs)).toEqual([
       'borderBottomRightRadius',
       'borderTopRightRadius',
     ]);
@@ -159,7 +121,7 @@ describe('createSplitButtonController in the browser', () => {
     controller!.setOpen(true);
 
     const turns = motionsOf(icon);
-    expect(writtenBy(turns)).toEqual(['rotate']);
+    expect(propertiesWritten(turns)).toEqual(['rotate']);
     expect(motionWritersOf(icon, 'rotate')).toHaveLength(1);
     expect(timingKeysOf(turns)).toHaveLength(1);
     expect(turns[0].effect!.getComputedTiming().duration).toBe(
@@ -200,10 +162,10 @@ describe('createSplitButtonController in the browser', () => {
 
     expect(motionsOf(icon)).toHaveLength(0);
     expect(writersOf(icon, 'rotate').length).toBeGreaterThan(0);
-    expect(writtenBy(keptFramesOf(icon))).toEqual(['rotate']);
+    expect(propertiesWritten(keptFramesOf(icon))).toEqual(['rotate']);
     expect(getComputedStyle(icon).rotate).toBe('180deg');
     expect(motionsOf(menu)).toHaveLength(0);
-    expect(writtenBy(keptFramesOf(menu))).toEqual([
+    expect(propertiesWritten(keptFramesOf(menu))).toEqual([
       'borderBottomLeftRadius',
       'borderTopLeftRadius',
     ]);
@@ -221,7 +183,7 @@ describe('createSplitButtonController in the browser', () => {
     expect(writersOf(primary, 'borderTopRightRadius').length).toBeGreaterThan(
       0,
     );
-    expect(writtenBy(keptFramesOf(primary))).toEqual([
+    expect(propertiesWritten(keptFramesOf(primary))).toEqual([
       'borderBottomRightRadius',
       'borderTopRightRadius',
     ]);
@@ -307,5 +269,25 @@ describe('createSplitButtonController in the browser', () => {
     expect(icon.getAnimations()).toHaveLength(0);
     // The style attribute holds none of the animated properties, the same as at mount.
     expect(styles()).toEqual(atMount.styles);
+  });
+
+  it('a second destroy keeps the kept frames of the controller that replaced it on the element', async () => {
+    const first = connect();
+    first.destroy();
+    controller = createSplitButtonController({
+      root: document.querySelector<HTMLElement>('#split')!,
+      primaryButton: primary,
+      menuButton: menu,
+      menuIcon: icon,
+      onDismiss: () => undefined,
+    });
+    controller.setOpen(true);
+    await finishMotions(icon);
+    expect(propertiesWritten(keptFramesOf(icon))).toEqual(['rotate']);
+
+    first.destroy();
+
+    expect(propertiesWritten(keptFramesOf(icon))).toEqual(['rotate']);
+    expect(angleOf(icon)).toBeCloseTo(180, 0);
   });
 });

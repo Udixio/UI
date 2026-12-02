@@ -134,12 +134,11 @@ export function createSearchResultsTransitionController({
         return;
       }
 
-      // No layout box: the new state is applied as an animation would leave it, with no inline height when open.
+      // No layout box: the new state is applied as an animation would leave it; an open height is `auto`, which keeps nothing.
       if (element.getClientRects().length === 0) {
         motion?.cancel();
         motion = undefined;
         applyInstantState(nextOpen);
-        if (nextOpen) animateStyle(element, { height: null }, { atOnce: true });
         return;
       }
 

@@ -9,6 +9,7 @@ import {
 } from './navigation-rail.js';
 import {
   finishMotions,
+  freezeAt,
   keptFramesOf,
   motionsOf,
   writersOf,
@@ -99,14 +100,6 @@ function expectKeptBounds(element: HTMLElement) {
   expect(
     new Set(kept.flatMap((frame) => boundsWrittenBy(element, frame))),
   ).toEqual(new Set(BOUNDS));
-}
-
-/** Freezes every motion of an element at the given fraction of its duration. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of motionsOf(element)) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
 }
 
 describe('navigation rail width in the browser', () => {
@@ -321,5 +314,24 @@ describe('navigation rail width in the browser', () => {
     controller = undefined;
     expect(rail.style.minWidth).toBe('40px');
     expect(rail.style.cssText).toBe(mounted);
+  });
+
+  it('a second destroy keeps the kept bounds of the controller that replaced it on the element', () => {
+    const { rail } = mountRail(false);
+    const first = createNavigationRailWidthController({
+      rail,
+      extended: false,
+    });
+    first.destroy();
+    controller = createNavigationRailWidthController({
+      rail,
+      extended: false,
+    });
+    expectKeptBounds(rail);
+
+    first.destroy();
+
+    expectKeptBounds(rail);
+    expect(widthOf(rail)).toBeCloseTo(96, 0);
   });
 });

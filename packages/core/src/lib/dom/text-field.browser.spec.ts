@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createTextFieldLabelController, type TextFieldLabelController } from './text-field.js';
 import {
   finishMotions,
+  freezeAt,
+  keptFramesOf,
   motionsOf,
   writersOf,
 } from './testing/animated-style.js';
@@ -37,14 +39,6 @@ const widthOf = (element: Element) => parseFloat(getComputedStyle(element).width
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
 const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
   resolveWaapiTiming(element, timing, 'expressive')!.duration;
-
-/** Freezes every running motion of an element at the given fraction of its duration. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of motionsOf(element)) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
 
 describe('text field label controller in the browser', () => {
   let controller: TextFieldLabelController | undefined;
@@ -320,5 +314,24 @@ describe('text field label controller in the browser', () => {
 
     expect(legend.getAnimations()).toHaveLength(0);
     expect(legend.style.cssText).toBe(mounted);
+  });
+
+  it('a second destroy keeps the kept width of the controller that replaced it on the element', () => {
+    notched = true;
+    reduced = true;
+    const legend = mountLegend(true);
+    const first = connect(legend);
+    first.destroy();
+
+    const second = connect(legend);
+    notched = false;
+    renderNotched(legend, false);
+    second.update();
+    expect(keptFramesOf(legend)).toHaveLength(1);
+
+    first.destroy();
+
+    expect(keptFramesOf(legend)).toHaveLength(1);
+    expect(widthOf(legend)).toBeCloseTo(0, 0);
   });
 });

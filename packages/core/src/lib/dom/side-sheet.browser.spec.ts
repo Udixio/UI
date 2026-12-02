@@ -8,6 +8,7 @@ import {
 } from './side-sheet.js';
 import {
   autoSizeOf,
+  finishMotions,
   freezeAt,
   keptFramesOf,
   motionsOf,
@@ -37,9 +38,9 @@ const opacityOf = (element: Element) => parseFloat(getComputedStyle(element).opa
 const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
   resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
-/** Resolves once every animation of the given elements has finished, without a cancelled one. */
+/** Resolves once the motions of the given elements have finished and the controller has written their end state. */
 const settle = (...elements: Element[]) =>
-  Promise.all(elements.flatMap((element) => element.getAnimations().map((animation) => animation.finished)));
+  Promise.all(elements.map((element) => finishMotions(element)));
 
 /**
  * At rest on `auto`, as a sheet is once it has opened: no motion and no kept frame writes its width, its style holds no width,
@@ -272,6 +273,22 @@ describe('createSideSheetTransitionController in the browser', () => {
     expect(overlay.getAnimations()).toHaveLength(0);
     expect(container.style.width).toBe('');
     expect(overlay.style.cssText).toBe(mounted);
+  });
+
+  it('a second destroy keeps the kept frames of the controller that replaced it on the element', () => {
+    const { container, overlay } = mountSheet();
+    const first = createSideSheetTransitionController({ container, overlay });
+    first.destroy();
+    controller = createSideSheetTransitionController({ container, overlay });
+    controller.setOpen(false, true);
+    expect(propertiesWritten(keptFramesOf(container))).toEqual(['width']);
+    expect(writersOf(overlay, 'opacity')).toHaveLength(1);
+
+    first.destroy();
+
+    expect(propertiesWritten(keptFramesOf(container))).toEqual(['width']);
+    expect(writersOf(overlay, 'opacity')).toHaveLength(1);
+    expect(widthOf(container)).toBeCloseTo(0, 0);
   });
 });
 

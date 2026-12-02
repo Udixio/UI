@@ -407,6 +407,7 @@ export function createFabMenuController({
       restoreFocusOnClose = true;
     },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       cancelMotions();
       // Each kept frame goes, whether or not a motion is tracked; what the author wrote inline shows again.

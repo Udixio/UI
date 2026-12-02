@@ -4,6 +4,7 @@ import { userEvent } from '@vitest/browser/context';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFabMenuController, type FabMenuController } from './fab-menu.js';
 import {
+  animationOf,
   keptFramesOf,
   motionsOf,
   writersOf,
@@ -64,17 +65,6 @@ const tokenDuration = (
   timing: Parameters<typeof resolveWaapiTiming>[1],
 ) => resolveWaapiTiming(element as HTMLElement, timing, 'expressive')!.duration;
 
-/** The animation of an element that animates the given property, found among its own motions. */
-const animationOf = (
-  element: Element,
-  property: 'clipPath' | 'opacity' | 'width',
-) =>
-  motionsOf(element).find(
-    (animation) =>
-      (animation.effect as KeyframeEffect).getKeyframes()[0]?.[property] !==
-      undefined,
-  )!;
-
 /** The first keyframe of an element's animation of the given property. */
 const firstFrame = (
   element: Element,
@@ -82,7 +72,10 @@ const firstFrame = (
 ) =>
   (animationOf(element, property).effect as KeyframeEffect).getKeyframes()[0]!;
 
-/** Freezes every animation of an element at a fraction of its own duration, after its delay. */
+/**
+ * Freezes every animation of an element at a fraction of its own duration, after its delay. Kept here, not the shared `freezeAt`
+ * of testing/animated-style.ts: the actions of the menu are staggered, so their position counts the delay too.
+ */
 function freezeAt(element: Element, fraction: number) {
   for (const animation of motionsOf(element)) {
     const timing = animation.effect!.getComputedTiming();
@@ -745,5 +738,29 @@ describe('createFabMenuController in the browser', () => {
         expect(action.style.opacity).toBe('');
       }
     });
+  });
+
+  it('a second destroy keeps the kept frames of the controller that replaced it on the element', async () => {
+    const { menu, trigger, closed, open, panel } = mountMenu();
+    const options = {
+      root: menu,
+      trigger,
+      closedTrigger: closed,
+      openTrigger: open,
+      panel,
+      onDismiss: () => undefined,
+    };
+    const first = createFabMenuController(options);
+    first.destroy();
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    controller = createFabMenuController(options);
+
+    await setOpen(menu, true);
+    expect(keptFramesOf(trigger)).toHaveLength(1);
+
+    first.destroy();
+
+    expect(keptFramesOf(trigger)).toHaveLength(1);
+    expect(writersOf(trigger, 'borderRadius')).toHaveLength(1);
   });
 });

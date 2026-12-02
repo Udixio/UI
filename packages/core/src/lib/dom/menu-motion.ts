@@ -242,10 +242,11 @@ export function createMenuTransitionController({
       });
     },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       stop();
-      release();
       giveBack();
+      release();
       menu.style.transformOrigin = '';
       menu.style.pointerEvents = '';
     },

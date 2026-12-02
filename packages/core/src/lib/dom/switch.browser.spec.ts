@@ -3,6 +3,7 @@ import { motionPolicy } from '@udixio/motion/policy';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   finishMotions,
+  freezeAt,
   keptFramesOf,
   motionsOf,
   writersOf,
@@ -13,14 +14,6 @@ const translateOf = (element: HTMLElement) => parseFloat(getComputedStyle(elemen
 
 /** The duration in ms of the default thumb timing in this document (expressive scheme). */
 const durationOf = (element: HTMLElement) => resolveWaapiTiming(element, 'spring.fast.spatial', 'expressive')!.duration;
-
-/** Pauses the motions of an element at a fraction of their duration, so their values can be read. */
-function freezeAt(element: HTMLElement, fraction: number) {
-  for (const animation of motionsOf(element)) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
 
 /** The state of a thumb after a slide or a jump: no motion runs, and a kept frame writes its translate. */
 function expectKeptTranslate(element: HTMLElement) {
@@ -221,5 +214,21 @@ describe('switch thumb controller in the browser', () => {
     });
     expect(() => createSwitchThumbController({ root: mount() })).toThrow('subscription failed');
     expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('a second destroy keeps the kept translate of the controller that replaced it on the element', () => {
+    const first = createSwitchThumbController({ root: mount() });
+    first.destroy();
+    controller = createSwitchThumbController({
+      root,
+      reducedMotion: () => true,
+    });
+    controller.update(0, 20);
+    expectKeptTranslate(root);
+
+    first.destroy();
+
+    expectKeptTranslate(root);
+    expect(translateOf(root)).toBeCloseTo(20, 0);
   });
 });

@@ -149,6 +149,7 @@ export function createStateLayerController({
   let shapeMotion: MotionHandle | undefined;
   let isPressing = false;
   let requestedBorderRadius: string | undefined;
+  let destroyed = false;
   /**
    * Gives the trigger's radius back to the stylesheet, or to the author's inline value, which the controller never writes.
    * A kept end outlives the motion that made it, so this runs whether or not a motion is tracked.
@@ -261,6 +262,8 @@ export function createStateLayerController({
       }
     },
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       stopPress();
       shapeMotion?.cancel();
       shapeMotion = undefined;

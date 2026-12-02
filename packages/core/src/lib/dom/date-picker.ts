@@ -49,13 +49,13 @@ export function createMonthTransitionController({
   reducedMotion = () => false,
 }: MonthTransitionControllerOptions): MonthTransitionController {
   let motion: MotionHandle | undefined;
+  let destroyed = false;
   // The grid plays its slide at each change of month, as an emphasis on interaction: it holds its emphasis.
   const release = reserveMotion(container, 'emphasis', 'DatePicker');
 
   /** Ends a running change, if any, and leaves the grid at rest with no inline offset. */
   const settle = () => {
-    if (!motion) return;
-    motion.cancel();
+    motion?.cancel();
     motion = undefined;
     animateStyle(
       container,
@@ -93,6 +93,8 @@ export function createMonthTransitionController({
       });
     },
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       settle();
       release();
     },
