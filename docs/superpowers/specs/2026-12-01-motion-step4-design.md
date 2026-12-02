@@ -631,7 +631,7 @@ in the form it keeps.
   `CSS.registerProperty` below: the covering of step 3/8 applies, and a property whose claims ask for a split is
   split in the task the entry lands, as a split that no starting claim causes. Every rule of this section, the order
   of "a claim that starts is counted before it shows" included, is the rule of a page that has the entry; a page that
-  imports the entry itself has it from its first frame.
+  imports the entry itself has it from its first frame. Known and not fixed: a single claim that times its two axes apart and is already running when the entry lands plays unsplit for its whole run.
 - **Not "split always"**, whatever F 1/5 shows [Design]. Split everywhere would put a bridge on every animated element
   and make the costs below permanent, for no user-visible gain; so the compositor read confirms or corrects a
   sentence of the docs, and gates nothing.
@@ -2270,7 +2270,7 @@ that it is loaded on demand. Nothing of this ruling was run: what it says of the
         plays its property whole, as it does today where nothing can split [Doc: read what `playPlan` gives the
         second group and write it in the test]. A split entered later twins what plays and does not give it its
         second timing back. It is why a definition asks at once; what is left is an inline spec handed to
-        `animateStyle` on a cold page, on its first play only.
+        `animateStyle` on a cold page, on its first play only. Known and not fixed: a single claim that times its two axes apart and is already running when the entry lands plays unsplit for its whole run.
       - **Refused: to hold the claim until the entry lands.** `hold` and `play` return a handle and show in their
         call; a press that waited for the network would answer late, and never if the load fails. A motion is not
         made to wait for a load (ruling 10; the step 3/8 spec, §6.6 (b)).
@@ -2285,7 +2285,7 @@ that it is loaded on demand. Nothing of this ruling was run: what it says of the
 scale cover each other, and the next motion on such an element tries again.` Production says nothing. The
       registries that waited are dropped with the failed load, so that nothing holds an element for a load that may
       never come; the next `hold`, `play` or `drive` on an element where a split is possible asks again and waits
-      again, one load at a time (the loader's rule). The covering stays meanwhile: it is the behaviour of step 3/8,
+      again, one load at a time, and not before `LOAD_RETRY_MS` (2000 ms) has passed since the failure: a call inside that window asks for nothing, so a lost network is asked once per window and not once per claim. The window is the loader's, so it holds for every lazy entry. The covering stays meanwhile: it is the behaviour of step 3/8,
       not an error state.
     - **A late landing is said too, in development**, once per page, by the entry: when a registry that waited
       enters a split in the task of the landing, two motions have covered each other on that element, and the report
