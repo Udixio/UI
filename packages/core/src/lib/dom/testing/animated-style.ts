@@ -56,6 +56,36 @@ function keyframeName(property: string): string {
       );
 }
 
+/** The keys of a keyframe that are timing, not a property written. */
+const TIMING_KEYS = new Set([
+  'offset',
+  'easing',
+  'composite',
+  'computedOffset',
+]);
+
+/**
+ * The keyframes of an animation, or none when it is not a keyframe effect.
+ * @param animation - An animation.
+ * @returns The keyframes the animation plays.
+ */
+function keyframesOf(animation: Animation): Keyframe[] {
+  return (animation.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
+}
+
+/**
+ * Whether an animation writes a property: one of its keyframes has it, in any name form.
+ * @param animation - An animation.
+ * @param property - The property, in camelCase or in CSS form; a custom property by its name.
+ * @returns True when a keyframe of the animation writes the property.
+ */
+function writesProperty(animation: Animation, property: string): boolean {
+  const name = keyframeName(property);
+  return keyframesOf(animation).some((keyframe) =>
+    Object.keys(keyframe).some((key) => keyframeName(key) === name),
+  );
+}
+
 /**
  * The kept frames of an element: the held values `animateStyle` keeps over its properties at rest.
  * @param element - The element.
@@ -81,14 +111,9 @@ export function motionsOf(element: Element): Animation[] {
  * @returns The animations that write the property.
  */
 export function writersOf(element: Element, property: string): Animation[] {
-  const name = keyframeName(property);
-  return element.getAnimations().filter((animation) => {
-    const keyframes =
-      (animation.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
-    return keyframes.some((keyframe) =>
-      Object.keys(keyframe).some((key) => keyframeName(key) === name),
-    );
-  });
+  return element
+    .getAnimations()
+    .filter((animation) => writesProperty(animation, property));
 }
 
 /**
@@ -135,4 +160,91 @@ export async function finishMotions(element: Element): Promise<void> {
     await macrotask();
   }
   await macrotask();
+}
+
+/**
+ * The property names the keyframes of some animations write, sorted and without repeats. The names are camelCase, as
+ * `getKeyframes()` gives them (`borderBottomRightRadius`); a custom property keeps its name. The timing keys
+ * (`offset`, `easing`, `composite`, `computedOffset`) are not properties and are left out.
+ * @param animations - The animations to read.
+ * @returns The sorted names of the properties they write.
+ */
+export function propertiesWritten(animations: Animation[]): string[] {
+  const names = new Set<string>();
+  for (const animation of animations)
+    for (const keyframe of keyframesOf(animation))
+      for (const key of Object.keys(keyframe))
+        if (!TIMING_KEYS.has(key)) names.add(keyframeName(key));
+  return [...names].sort();
+}
+
+/**
+ * The motions of an element that write a property: the motions only, a kept frame left out (see `writersOf` for both).
+ * @param element - The element.
+ * @param property - The property, in camelCase or in CSS form; a custom property by its name.
+ * @returns The motions whose keyframes write the property.
+ */
+export function motionWritersOf(
+  element: Element,
+  property: string,
+): Animation[] {
+  return motionsOf(element).filter((animation) =>
+    writesProperty(animation, property),
+  );
+}
+
+/**
+ * The first motion of an element that writes a property, whichever keyframe of it writes the property. Motions only, as
+ * `motionWritersOf`. Throws rather than return nothing, so that a missing motion fails at the read, not later.
+ * @param element - The element.
+ * @param property - The property, in camelCase or in CSS form; a custom property by its name.
+ * @returns The motion that writes the property.
+ * @throws When no motion of the element writes the property.
+ */
+export function animationOf(element: Element, property: string): Animation {
+  const [found] = motionWritersOf(element, property);
+  if (!found) throw new Error(`No running animation of ${property}`);
+  return found;
+}
+
+/**
+ * The distinct timings of some animations, each as `duration|delay|easing` from `getComputedTiming()`. An animation
+ * without an effect has no timing of its own and reads as `undefined` in each field.
+ * @param animations - The animations to read.
+ * @returns The distinct timing keys, in the order they first appear.
+ */
+export function timingKeysOf(animations: Animation[]): string[] {
+  return [
+    ...new Set(
+      animations.map((animation) => {
+        const timing = animation.effect?.getComputedTiming();
+        return `${timing?.duration}|${timing?.delay}|${timing?.easing}`;
+      }),
+    ),
+  ];
+}
+
+/**
+ * Whether some animations share one timing: the same duration, delay and easing. Vacuously true for no animation. A set
+ * of motions that share one timing is one slide of a controller (spec §6.3, the count row).
+ * @param animations - The animations to read.
+ * @returns True when at most one distinct timing appears among them.
+ */
+export function sharedTiming(animations: Animation[]): boolean {
+  return timingKeysOf(animations).length <= 1;
+}
+
+/**
+ * Pauses the motions of an element at a fraction of their duration, so that their values can be read. The position is
+ * `duration * fraction`: the delay is not counted, and a motion with a delay is read by its active time. A kept frame is
+ * finished and is not touched.
+ * @param element - The element.
+ * @param fraction - The position, from 0 (the start) to 1 (the end) of the duration.
+ */
+export function freezeAt(element: Element, fraction: number): void {
+  for (const animation of motionsOf(element)) {
+    const duration = animation.effect?.getComputedTiming().duration;
+    animation.pause();
+    animation.currentTime = Number(duration ?? 0) * fraction;
+  }
 }

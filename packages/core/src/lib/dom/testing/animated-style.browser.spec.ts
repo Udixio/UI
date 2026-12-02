@@ -1,9 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  animationOf,
   autoSizeOf,
   finishMotions,
+  freezeAt,
   keptFramesOf,
+  motionWritersOf,
   motionsOf,
+  propertiesWritten,
+  sharedTiming,
+  timingKeysOf,
   writersOf,
 } from './animated-style.js';
 
@@ -173,6 +179,165 @@ describe('readings of the animations of an element in the browser', () => {
       } finally {
         stopped = true;
       }
+    });
+  });
+
+  describe('propertiesWritten', () => {
+    it('reads the sorted camelCase names the keyframes write, without the timing keys', async () => {
+      const element = mountElement();
+      const motion = element.animate(
+        [
+          { minWidth: '10px', offset: 0, easing: 'linear' },
+          { minWidth: '20px', opacity: 1 },
+        ],
+        { duration: 10000 },
+      );
+      const hold = element.animate(
+        [{ borderBottomRightRadius: '4px', opacity: 0.5 }],
+        { duration: 0, fill: 'forwards' },
+      );
+      await hold.finished;
+      expect(propertiesWritten([hold, motion])).toEqual([
+        'borderBottomRightRadius',
+        'minWidth',
+        'opacity',
+      ]);
+      expect(propertiesWritten([])).toEqual([]);
+      motion.cancel();
+    });
+
+    it('keeps the name of a custom property', () => {
+      const element = mountElement();
+      const animation = element.animate(
+        [{ '--udx-motion-axis-x': '4px' }, { '--udx-motion-axis-x': '8px' }],
+        { duration: 10000 },
+      );
+      expect(propertiesWritten([animation])).toEqual(['--udx-motion-axis-x']);
+      animation.cancel();
+    });
+  });
+
+  describe('motionWritersOf and animationOf', () => {
+    it('reads the motions that write a property, never a kept frame', async () => {
+      const element = mountElement();
+      const motion = element.animate([{ width: '10px' }, { width: '20px' }], {
+        duration: 10000,
+      });
+      const hold = element.animate([{ width: '30px' }], {
+        duration: 0,
+        fill: 'forwards',
+      });
+      await hold.finished;
+      expect(motionWritersOf(element, 'width')).toEqual([motion]);
+      expect(writersOf(element, 'width')).toHaveLength(2);
+      expect(motionWritersOf(element, 'height')).toHaveLength(0);
+      motion.cancel();
+    });
+
+    it('finds a motion by its property in camelCase or in CSS form', () => {
+      const element = mountElement();
+      const motion = element.animate(
+        [{ minWidth: '10px' }, { minWidth: '20px' }],
+        { duration: 10000 },
+      );
+      expect(motionWritersOf(element, 'min-width')).toEqual([motion]);
+      expect(animationOf(element, 'minWidth')).toBe(motion);
+      expect(animationOf(element, 'min-width')).toBe(motion);
+      motion.cancel();
+    });
+
+    it('returns the motion that writes the property, whichever of its keyframes writes it', () => {
+      const element = mountElement();
+      const motion = element.animate(
+        [{ opacity: 0 }, { opacity: 0.5 }, { opacity: 1, transform: 'none' }],
+        { duration: 10000 },
+      );
+      expect(animationOf(element, 'opacity')).toBe(motion);
+      motion.cancel();
+    });
+
+    it('throws when no motion writes the property, a kept frame not counted', async () => {
+      const element = mountElement();
+      const hold = element.animate([{ width: '30px' }], {
+        duration: 0,
+        fill: 'forwards',
+      });
+      await hold.finished;
+      expect(() => animationOf(element, 'width')).toThrow(
+        'No running animation of width',
+      );
+    });
+  });
+
+  describe('timingKeysOf and sharedTiming', () => {
+    it('reads animations that share a duration, a delay and an easing as one timing', () => {
+      const element = mountElement();
+      const options = { duration: 100, delay: 10, easing: 'linear' };
+      const first = element.animate(
+        [{ width: '10px' }, { width: '20px' }],
+        options,
+      );
+      const second = element.animate([{ opacity: 0 }, { opacity: 1 }], options);
+      expect(timingKeysOf([first, second])).toHaveLength(1);
+      expect(sharedTiming([first, second])).toBe(true);
+      expect(sharedTiming([])).toBe(true);
+      first.cancel();
+      second.cancel();
+    });
+
+    it('tells a timing apart by its duration, its delay or its easing', () => {
+      const element = mountElement();
+      const base = { duration: 100, delay: 10, easing: 'linear' };
+      const reference = element.animate(
+        [{ width: '10px' }, { width: '20px' }],
+        base,
+      );
+      const longer = element.animate([{ opacity: 0 }, { opacity: 1 }], {
+        ...base,
+        duration: 200,
+      });
+      const later = element.animate([{ opacity: 0 }, { opacity: 1 }], {
+        ...base,
+        delay: 20,
+      });
+      const eased = element.animate([{ opacity: 0 }, { opacity: 1 }], {
+        ...base,
+        easing: 'ease-in',
+      });
+      expect(sharedTiming([reference, longer])).toBe(false);
+      expect(sharedTiming([reference, later])).toBe(false);
+      expect(sharedTiming([reference, eased])).toBe(false);
+      expect(timingKeysOf([reference, longer, later, eased])).toHaveLength(4);
+      for (const animation of [reference, longer, later, eased])
+        animation.cancel();
+    });
+  });
+
+  describe('freezeAt', () => {
+    it('pauses a motion at a fraction of its duration, so that its value can be read', () => {
+      const element = mountElement();
+      const motion = element.animate([{ width: '0px' }, { width: '100px' }], {
+        duration: 1000,
+        easing: 'linear',
+        fill: 'forwards',
+      });
+      freezeAt(element, 0.5);
+      expect(motion.playState).toBe('paused');
+      expect(motion.currentTime).toBe(500);
+      expect(getComputedStyle(element).width).toBe('50px');
+      motion.cancel();
+    });
+
+    it('leaves a kept frame finished, and does not count it as a motion', async () => {
+      const element = mountElement();
+      const hold = element.animate([{ opacity: 0.5 }], {
+        duration: 0,
+        fill: 'forwards',
+      });
+      await hold.finished;
+      freezeAt(element, 0.3);
+      expect(hold.playState).toBe('finished');
+      expect(motionsOf(element)).toHaveLength(0);
     });
   });
 });
