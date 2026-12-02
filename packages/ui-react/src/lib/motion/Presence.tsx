@@ -1,7 +1,9 @@
+import { preloadEngine } from '@udixio/motion';
 import {
   Children,
   cloneElement,
   isValidElement,
+  useEffect,
   useLayoutEffect,
   useReducer,
   useState,
@@ -192,6 +194,7 @@ function registryOf(
  *   development reports it.
  * - A child that left keeps the props it had when it left, so its content plays its exit as it was.
  * - A child keeps its place while it leaves: after the child before it that is still rendered, or first when there is none.
+ * - Mounting a Presence asks for the motion engine: a `Motion` that a later render shows plays its entry, as the engine has landed.
  * - Children of a Presence are removed in the order their exits end. A child that comes back before its exit has played is
  *   kept, and its exit is cancelled.
  * @limitations
@@ -226,6 +229,12 @@ export function Presence({ children }: PresenceProps): ReactNode {
   const [registry] = useState<PresenceRegistryValue>(() =>
     registryOf(slots, dispatch),
   );
+
+  // The engine is asked for on mount, in the browser only: the first element that a later render shows is attached once it has
+  // landed, so it plays its entry.
+  useEffect(() => {
+    preloadEngine();
+  }, []);
 
   // A child that left with no motion in it, or whose motions have all ended their exits, goes now.
   useLayoutEffect(() => {
