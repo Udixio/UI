@@ -1,7 +1,8 @@
 # @udixio/motion: every trigger, the three adapters, then the old model goes (step 5/8)
 
 Date: 2026-12-03. Branch: `feat/anime` (this spec: `docs/motion-step5-spec`, based on `feat/anime` at
-`30a39c99`). Status: design, nothing coded. It implements what the model spec
+`30a39c99`). Status: design, nothing coded; the maintainer answered the six questions of §10 on 2026-12-03 ("ok" to every
+recommendation), and §10 and §11 record it. It implements what the model spec
 (`docs/superpowers/specs/2026-11-28-motion-model-design.md`, "the model" below), the step 3/8 spec and the step 4/8 spec
 (`docs/superpowers/specs/2026-12-01-motion-step4-design.md`) assign to step 5/8, and what the step 4/8 report
 (`docs/superpowers/reports/2026-12-01-motion-step4.md`, "What is left for step 5/8 and after") lists. A "ruling" is one of
@@ -51,7 +52,7 @@ groups of work A to K.
 | The removals                      | The old entry points, `verb`, `kind`, the old presets, the old mark, the old path's player, `slots.ts`, `prepareDraw` (§5.2) | 5c       |
 | `reserveMotion` by channel        | A component reserves channels, a presence and a layout; the "two sources" report goes (§5.3)                                 | 5c       |
 | The components                    | The snackbar on a motion and the `presence` trigger; the badge off `motion()`; three controllers on the shorthands (§5.4)    | 5c       |
-| The engine with the main entry    | The audit rows `e1c18883` and `6eec8163` restored (§3.1; at the start of 5a if question 1 is answered yes, else in 5c)       | 5a or 5c |
+| The engine with the main entry    | The audit rows `e1c18883` and `6eec8163` restored (§3.1; at the start of 5a: question 1, answered yes)                       | 5a       |
 | The manifest, version 2           | The closed lists per verb go; the MCP's sections and tools follow (§5.5)                                                     | 5c       |
 | Docs, three fixture pages, report | §8                                                                                                                           | each     |
 
@@ -61,7 +62,7 @@ groups of work A to K.
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | The handle's `speed`, `progress`, `finish()`; the new surface of sequences (a free `at`); the presence group and `<Presence mode>`; derived values             | 6/8                 |
 | `SequenceSpec.verb` (`appear` or `reveal`): the one field named `verb` that survives 5c, since it is the sequence's own "when" and step 6/8 rewrites it (§5.2) | 6/8                 |
-| `enterOnAttach: true` on server content, with the first keyframe rendered by the server (the model, §7.6)                                                      | question 6          |
+| `enterOnAttach: true` on server content, with the first keyframe rendered by the server (the model, §7.6)                                                      | 6/8 (question 6)    |
 | `drag` complete, `swipe` and `reorder` rebuilt                                                                                                                 | 7/8                 |
 | The slugs of the pages, the Examples tabs, the Recipes and Presets pages moved                                                                                 | 8/8                 |
 | The components' `motion` prop renamed `timing`                                                                                                                 | a change of its own |
@@ -1025,7 +1026,8 @@ suites in series after each group (`AGENTS.md`).
 
 ## 10. Questions for the maintainer
 
-Each has a default, applied if he has not answered when the work reaches it.
+**Answered by the maintainer on 2026-12-03: "ok" to the six recommendations.** Each question keeps its text, and its
+answer follows it. No default is left open.
 
 1. **Load the engine with the main entry now, at the start of the step, instead of at its end?** (§3.1.) Today the
    engine is a second file loaded on first use, and that is why "the first thing shown after a click had no entry"
@@ -1034,29 +1036,40 @@ Each has a default, applied if he has not answered when the work reaches it.
    weighs about 22 kB gzipped more during the step, for pages that only use the old writing; nothing is published, so
    nobody pays it but our own docs. If no: it happens at the end as planned, and Angular and Svelte get a temporary
    request for the engine.
+   **Answer (2026-12-03): yes.** The engine is loaded with the main entry by the first task of 5a; the "if no" branches
+   of §3.1 and §4.4 are not built.
 2. **When someone puts their own motion on one of our components and it touches something the component animates
    itself, what happens?** (§5.3.) Example: a hover that scales a Snackbar, which already scales when it opens.
    **Recommended: their motion is ignored whole**, with a console message that names the component and the property;
    a motion that touches something else (a hover that lifts it) plays. The other choice plays the half that does not
    collide, which is more permissive and harder to understand. Cost of the recommendation: none in code; some motions
    that "half worked" by luck stop.
+   **Answer (2026-12-03): as recommended.** An author's motion that touches a property the component owns is ignored
+   whole, with a message that names the component and the property.
 3. **Engine and mechanism of what this step replaces** (`AGENTS.md` asks). All on WAAPI through the registry, all
    plain tweens, no anime.js, no layout/FLIP: the loop (infinite iterations, paused out of view as today); "in view"
    and "on change" (were the old player); the snackbar and the badge (the presence trigger, same springs, reduced
    motion still instant); the circular progress and the menu (same motion, written with `rotate` and `scale` instead
    of a `transform` string). The layout engine is not touched. **Recommended: yes to all five.** Cost: each is
    compared with production at gate 3/3. If no for one: it keeps its mechanism of today and its row leaves the step.
+   **Answer (2026-12-03): yes to all five.** Every replaced mechanism is on WAAPI through the registry, as a plain
+   tween; no anime.js; the layout engine is not touched.
 4. **A loop written without "paused" or "essential" is ignored and reported, instead of throwing in development?**
    (§3.8.) The model said "throws"; since then the rule everywhere is that a motion on a page never throws.
    **Recommended: ignored and reported.** Cost: a forgotten `paused` is a console line, not a red screen.
+   **Answer (2026-12-03): as recommended.** Such a loop is not attached and is reported once in development; it never
+   throws.
 5. **Three gates, so three looks from you?** (§2.) Gate 1/3 is the one with new things to see (seven triggers, about
    fifteen minutes on one page). Gate 2/3 is syntax: it can be accepted on the parity table without you. Gate 3/3 is
    your components against production. **Recommended: you look at 1/3 and 3/3; 2/3 is accepted on its tests, with the
    page ready if you want it.** Cost of looking at all three: one more session; of one look at the end: what step 4/8
    showed.
+   **Answer (2026-12-03): as recommended.** The maintainer looks at gates 1/3 and 3/3; gate 2/3 is accepted on its
+   tests, with its page ready.
 6. **An entry replayed on server-rendered content (`enterOnAttach: true` with the first frame rendered by the
    server): in this step or later?** It needs each adapter to render a style on the server. **Recommended: later, with
    step 6/8.** Cost: until then such an entry is not played and development says so; nothing of today regresses.
+   **Answer (2026-12-03): later.** It is deferred to step 6/8.
 
 For his information, with no answer needed:
 
@@ -1071,8 +1084,8 @@ For his information, with no answer needed:
 
 - **Three sub-steps, three gates**: every trigger (core, HTML, React); the Angular and Svelte adapters; the old model
   goes. Nothing old is removed before 5c, and 5c adds no trigger.
-- **The engine** joins the main entry at the first task (recommended; question 1), and the pending attachments, the
-  loader and React's request go.
+- **The engine** joins the main entry at the first task of 5a, at the start of the step (question 1, answered yes on
+  2026-12-03), and the pending attachments, the loader and React's request go.
 - **`attachment.ts`** is cut by binder, as a pure move, before a binder is added; the facts of the built-in triggers
   are tables, and no binder names a trigger in a branch.
 - **`focus`** is a state on `:focus-visible`, level 6, in the `states` entry. **App states** are holds at level 4
@@ -1081,18 +1094,25 @@ For his information, with no answer needed:
 - **`change`** fires on a live `watch` that attaches nothing again; `Attachment.play({ trigger })` replays.
   **`inView`** holds the first keyframe out of view by a hold, never inline, and leaves content in view at rest.
 - **`pointer`** is a driver with no timeline. **`loop`** is the time driver: the registry's `drive` takes a period,
-  and the loop is a binder of its own that keeps today's guards; a loop that is neither pausable nor essential is not
-  attached and never throws. **`spin`** arrives with it.
+  and the loop is a binder of its own that keeps today's guards; a loop that is neither pausable nor essential is
+  ignored (not attached), reported once in development, and never throws (question 4, answered). **`spin`** arrives with it.
 - **The layout** keeps its engine and takes `{ timing, interrupt }`; `watch` flushes it. **`stagger`, `split` and
   `shared`** are the element's; one module says where a play goes.
 - **Angular** is one directive whose selector is the trigger inputs; **Svelte** is `motion(what, live?)` and
   `transition:presence`; both make one `attach` and hold no rule. Parity is a table with a test per cell.
 - **Per breakpoint**: one variable per trigger, read at each play by one function.
 - **A reservation** names channels, a presence and a layout, and is an object; an author's trigger that touches it is
-  refused whole (question 2); a manual play is never refused; the "two sources" report goes.
+  refused whole, with a message that names the component and the property (question 2, answered); a manual play is
+  never refused; the "two sources" report goes.
 - **The snackbar** is a motion and the presence trigger, with its two springs in `timingBy` and `reduced: 'end'`; the
   **badge** leaves `motion()`; three controllers write the shorthands.
 - **Sequences** play their steps through the registry in 5c, surface unchanged; their `verb` waits for step 6/8.
 - **The old tests** are deleted only against a table that maps each to a new test or to a removed behaviour.
 - **The manifest** is version 2, and the MCP's sections are tested against it.
+- **Engine and mechanism of what is replaced** (question 3, answered yes to all five): everything this step replaces
+  plays on WAAPI through the registry, as a plain tween, with no anime.js; the layout engine is untouched.
 - **A gate** runs on one commit, in parts, with its figures written as it goes and a logged re-run after each fix.
+  **The maintainer looks at gates 1/3 and 3/3**; gate 2/3 is accepted on its tests, with its page ready (question 5,
+  answered).
+- **`enterOnAttach: true` on server-rendered content** is not in this step: it is deferred to step 6/8 (question 6,
+  answered).
