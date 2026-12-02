@@ -327,7 +327,7 @@ describe('createMenuTransitionController in the browser', () => {
     expect(menu.getAttribute('style')).toBe(authored);
   });
 
-  it('a close set at once over the rest that an interrupting open kept shows the closed frame, and the next open leaves nothing', async () => {
+  it('an open that covers a close leaves nothing once it has ended, as an open from rest does', async () => {
     let reduce = false;
     const { menu, trigger } = mount();
     controller = createMenuTransitionController({
@@ -341,8 +341,9 @@ describe('createMenuTransitionController in the browser', () => {
     freezeAt(menu, 0);
     controller.setOpen(true);
     await settle(menu);
-    expect(keptFramesOf(menu)).toHaveLength(2);
+    expect(menu.getAnimations()).toHaveLength(0);
     expect(opacityOf(menu)).toBe(1);
+    expect(scaleOf(menu)).toBe(1);
 
     reduce = true;
     controller.setOpen(false);
@@ -407,5 +408,54 @@ describe('createMenuTransitionController in the browser', () => {
     expect(menu.style.transform).toBe('');
     expect(menu.style.transformOrigin).toBe('');
     expect(menu.getAttribute('style')).toBe(authored);
+  });
+
+  it('an open keeps its end until the whole change has ended, then holds nothing', async () => {
+    const { menu, trigger } = mount();
+    controller = createMenuTransitionController({ menu, anchor: trigger });
+    controller.setOpen(true);
+    const fade = animationOf(menu, 'opacity');
+    fade.finish();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(writersOf(menu, 'opacity')).toHaveLength(1);
+    expect(opacityOf(menu)).toBe(1);
+    expect(animationOf(menu, 'transform').playState).not.toBe('finished');
+
+    await settle(menu);
+    expect(menu.getAnimations()).toHaveLength(0);
+  });
+
+  it('opens whole a second time', async () => {
+    const { menu, trigger } = mount();
+    controller = createMenuTransitionController({ menu, anchor: trigger });
+    controller.setOpen(true);
+    await settle(menu);
+    controller.setOpen(false);
+    await settle(menu);
+    expect(keptFramesOf(menu)).toHaveLength(2);
+
+    controller.setOpen(true);
+    await settle(menu);
+    expect(menu.getAnimations()).toHaveLength(0);
+    expect(opacityOf(menu)).toBe(1);
+    expect(scaleOf(menu)).toBe(1);
+  });
+
+  it('an open that a close interrupts gives nothing back', async () => {
+    const { menu, trigger } = mount();
+    const onExited = vi.fn();
+    controller = createMenuTransitionController({
+      menu,
+      anchor: trigger,
+      onExited,
+    });
+    controller.setOpen(true);
+    freezeAt(menu, 0.5);
+    controller.setOpen(false);
+    await settle(menu);
+    expect(keptFramesOf(menu)).toHaveLength(2);
+    expect(opacityOf(menu)).toBe(0);
+    expect(scaleOf(menu)).toBeCloseTo(0.8);
+    expect(onExited).toHaveBeenCalledOnce();
   });
 });

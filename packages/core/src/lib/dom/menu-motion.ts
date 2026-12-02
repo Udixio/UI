@@ -213,15 +213,9 @@ export function createMenuTransitionController({
       // A motion that is running is carried from the opacity and scale the menu shows; a menu at rest starts from its
       // other state, written as the first frame, so the first frame of an open is never the full size.
       const interrupted = current !== undefined;
-      // An open that starts at rest gives back the frame held under the menu first: it ends on rest, which the stylesheet
-      // shows, so it releases what it holds, and a frame held under it would show again at its end. An open that covers a
-      // closing motion keeps its end instead: the closing motion leaves its own closed frame under the open.
-      const releases = open && !interrupted;
-      if (releases) giveBack();
       const from = open ? CLOSED_FRAME : OPEN_FRAME;
       const to = open ? OPEN_FRAME : CLOSED_FRAME;
       const scaleTiming = open ? timing : collapseTimingOf(timing);
-      const atEnd = releases ? 'release' : 'keep';
       const frames = (property: 'opacity' | 'transform') =>
         interrupted
           ? [{ [property]: to[property] }]
@@ -230,12 +224,10 @@ export function createMenuTransitionController({
         animateStyle(menu, frames('opacity'), {
           timing: FADE_TIMING,
           carry: interrupted,
-          atEnd,
         }),
         animateStyle(menu, frames('transform'), {
           timing: scaleTiming,
           carry: interrupted,
-          atEnd,
         }),
       ]);
       current = change;
@@ -243,7 +235,10 @@ export function createMenuTransitionController({
         if (current !== change) return;
         current = undefined;
         if (result !== 'finished' || destroyed) return;
-        if (!open) onExited?.();
+        // An open keeps its end over the closed frame it covers, so an open menu at rest gives both
+        // properties back here.
+        if (open) giveBack();
+        else onExited?.();
       });
     },
     destroy() {
