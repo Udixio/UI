@@ -15,6 +15,7 @@ import {
   type Sample,
 } from './test-utils/no-jump.js';
 import {
+  afterLoadCooldown,
   loadRequests,
   restoreLoads,
   watchLoads,
@@ -178,6 +179,8 @@ describe('the split per axis, cold: the entry is asked for when a split may beco
   });
 
   it('[Axis 3] an attachment whose motions write the two axes asks for the entry at the attach, before any pointer event', async () => {
+    // Axis 0 failed a load of the entry: the next request is made once its cooldown has passed.
+    await afterLoadCooldown();
     await watchLoads(AXIS, 'all');
     defineMotion('cold-axis-x', { keyframes: [{ x: 8 }] });
     attached(attach(element(), { hover: 'cold-axis-y', press: 'cold-axis-x' }));
@@ -190,6 +193,8 @@ describe('the split per axis, cold: the entry is asked for when a split may beco
   it('[Axis 2] two claims that meet before the entry lands cover each other with no jump, and split in the task it lands', async () => {
     // The first request fails: the registry that waited is dropped with it (ruling 23), so the covering is what the page shows until
     // a claim asks again. The second request lands, and the landing splits both claims in its task.
+    // Axis 3 failed a load of the entry just before: the first request is made once its cooldown has passed.
+    await afterLoadCooldown();
     await watchLoads(AXIS, 1);
     const hoverFrames = [{ y: -40 }];
     const pressFrames = [{ x: 8 }];
@@ -231,7 +236,9 @@ describe('the split per axis, cold: the entry is asked for when a split may beco
     expect(topOf(el, PRESS, 'x')).toBe(true);
     expect(topOf(el, HOVER, 'y')).toBe(false);
 
-    // A claim asks again: the network is back, the entry lands, and both claims split in its task.
+    // A claim asks again, once the cooldown of the failed request has passed: the network is back, the entry lands, and both claims split
+    // in its task.
+    await afterLoadCooldown();
     await restoreLoads(AXIS);
     const again = claims.hold(PRESS, pressFrames, pressPlan);
     expect(await until(() => axisSplitModule() !== undefined, 300)).toBe(true);

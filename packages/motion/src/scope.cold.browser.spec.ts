@@ -3,7 +3,11 @@ import { attach, getBinding, triggerNamesOf } from './attach.js';
 import { defineMotion } from './define-motion.js';
 import { engineModule } from './feature-loader.js';
 import { inspect, revert } from './scope-entry.js';
-import { restoreLoads, watchLoads } from './test-utils/module-loads.js';
+import {
+  afterLoadCooldown,
+  restoreLoads,
+  watchLoads,
+} from './test-utils/module-loads.js';
 
 // The engine's load is held until the one case that lands it: before it, `inspect` lists the attachments the engine has not bound.
 const ENGINE = 'engine-entry';
@@ -60,7 +64,8 @@ it('inspect lists an attachment the engine has not bound, with its names and no 
     warn.mockRestore();
   }
 
-  // Another attachment starts the engine's load again: it lands, and binds the first attachment with it.
+  // Another attachment starts the engine's load again once its cooldown has passed: it lands, and binds the first attachment with it.
+  await afterLoadCooldown();
   const other = document.createElement('div');
   page.append(other);
   attach(other, { hover: 'scope-lift' });

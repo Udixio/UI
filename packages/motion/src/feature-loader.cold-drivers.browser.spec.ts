@@ -3,6 +3,7 @@ import { attach, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
 import { driversModule, engineModule } from './feature-loader.js';
 import {
+  afterLoadCooldown,
   loadRequests,
   restoreLoads,
   watchLoads,
@@ -75,6 +76,7 @@ it('[Drivers 1] an engine that fails to load is the one reported: the drivers en
 });
 
 it('[Drivers 2] a failed load of the drivers entry is reported once, naming it, and leaves the element at rest', async () => {
+  await afterLoadCooldown();
   expect(driversModule()).toBeUndefined();
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   await watchLoads(DRIVERS, 1);
@@ -96,6 +98,7 @@ it('[Drivers 2] a failed load of the drivers entry is reported once, naming it, 
 });
 
 it('[Drivers 3] a scroll that an update adds starts the load, a scroll attached alone too; an update that keeps the trigger asks for nothing', async () => {
+  await afterLoadCooldown();
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   await watchLoads(DRIVERS, 'all');
   const attachment = attach(element(), {});
@@ -113,6 +116,7 @@ it('[Drivers 3] a scroll that an update adds starts the load, a scroll attached 
   await frames(10);
   expect(await loadRequests(DRIVERS)).toBe(1);
 
+  await afterLoadCooldown();
   attachments.push(attach(element(), { scroll: 'cold-drivers-drift' }));
   expect(await until(async () => (await loadRequests(DRIVERS)) === 2, 20)).toBe(
     true,
@@ -121,6 +125,7 @@ it('[Drivers 3] a scroll that an update adds starts the load, a scroll attached 
 });
 
 it('[Drivers 4] a later attach tries the load again, and once the entry is loaded the engine is too', async () => {
+  await afterLoadCooldown();
   expect(driversModule()).toBeUndefined();
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   await watchLoads(DRIVERS, 1);
@@ -129,6 +134,7 @@ it('[Drivers 4] a later attach tries the load again, and once the entry is loade
   expect(await until(() => warn.mock.calls.length === 1, 20)).toBe(true);
   expect(driversModule()).toBeUndefined();
 
+  await afterLoadCooldown();
   attachments.push(attach(element(), { scroll: 'cold-drivers-drift' }));
   expect(await until(() => driversModule() !== undefined)).toBe(true);
   expect(await loadRequests(DRIVERS)).toBe(2);

@@ -1,4 +1,5 @@
 import { commands } from 'vitest/browser';
+import { LOAD_RETRY_MS } from '../feature-loader.js';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -37,3 +38,9 @@ export function loadRequests(pattern: string): Promise<number> {
 export function restoreLoads(pattern: string): Promise<void> {
   return commands.restoreModuleLoads(pattern);
 }
+
+/**
+ * Resolves once the cooldown of a failed load has passed (`LOAD_RETRY_MS`): the next call of a lazy entry after it makes a request.
+ */
+export const afterLoadCooldown = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, LOAD_RETRY_MS));
