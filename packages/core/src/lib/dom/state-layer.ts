@@ -143,13 +143,19 @@ export function createStateLayerController({
 }: StateLayerControllerOptions): StateLayerController {
   const motions = new Set<MotionHandle>();
   const ripples = new Set<HTMLElement>();
-  const initialTriggerBorderRadius = trigger.style.borderRadius;
   const initialLayerBorderRadius = layer.style.borderRadius;
   const reduced = () => motionPolicy.reduced || reducedMotion();
   let shape: StateLayerShapeMotion | undefined;
   let shapeMotion: MotionHandle | undefined;
   let isPressing = false;
   let requestedBorderRadius: string | undefined;
+  /**
+   * Gives the trigger's radius back to the stylesheet, or to the author's inline value, which the controller never writes.
+   * A kept end outlives the motion that made it, so this runs whether or not a motion is tracked.
+   */
+  const releaseRadius = (): void => {
+    animateStyle(trigger, { borderRadius: null }, { atOnce: true });
+  };
 
   const applyShape = (
     borderRadius: string,
@@ -164,7 +170,7 @@ export function createStateLayerController({
     if (!animated || reducedMotion()) {
       shapeMotion?.cancel();
       shapeMotion = undefined;
-      trigger.style.borderRadius = borderRadius;
+      animateStyle(trigger, { borderRadius }, { atOnce: true });
       return;
     }
 
@@ -244,7 +250,7 @@ export function createStateLayerController({
         shapeMotion?.cancel();
         shapeMotion = undefined;
         requestedBorderRadius = undefined;
-        trigger.style.borderRadius = initialTriggerBorderRadius;
+        releaseRadius();
         layer.style.borderRadius = initialLayerBorderRadius;
         return;
       }
@@ -263,7 +269,7 @@ export function createStateLayerController({
       motions.clear();
       ripples.forEach((ripple) => ripple.remove());
       ripples.clear();
-      trigger.style.borderRadius = initialTriggerBorderRadius;
+      releaseRadius();
       layer.style.borderRadius = initialLayerBorderRadius;
     },
   };
