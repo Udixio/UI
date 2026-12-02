@@ -3838,7 +3838,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "State contract: go to the last keyframe on every channel the claim is the top of, and hold it. Only the last keyframe is\nclaimed: an earlier one animates nothing. `atOnce` names the channels that change at once, with no transition. Until step\n4/8 it is all or nothing per property: a property changes at once only when every one of its channels is named."
+          "description": "State contract: go to the last keyframe on every channel the claim is the top of, and hold it. Only the last keyframe is\nclaimed: an earlier one animates nothing. `atOnce` names the channels that change at once, with no transition. A whole property changes at once only when every one of its channels is named, and a split one per axis."
         },
         {
           "name": "play",
@@ -6724,7 +6724,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Stops holding: hands the channels back, and returns the handle of the return. `atOnce` names the channels that change with no\ntransition; until step 4/8 it is all or nothing per property. The return's `onStart` is queued now, and its `onSettle` tells how it\nended: `'cancelled'` when something replaces it first."
+          "description": "Stops holding: hands the channels back, and returns the handle of the return. `atOnce` names the channels that change with no\ntransition; a whole property changes at once only when every one of its channels is named. The return's `onStart` is queued now, and its `onSettle` tells how it\nended: `'cancelled'` when something replaces it first."
         }
       ],
       "description": "A state held on an element.",
@@ -11022,7 +11022,7 @@
       "source": "packages/motion/src/player.ts",
       "kind": "function",
       "signatures": [
-        "playPlan(element: MotionElement, frames: MotionFrames, channels: ReadonlySet<Channel>, plan: TimingPlan, options: { base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */ shape?: { readonly length: number }; /** The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`). */ start?: CarriedValues; }): PlayedAnimations"
+        "playPlan(element: MotionElement, frames: MotionFrames, channels: ReadonlySet<Channel>, plan: TimingPlan, options: { base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */ shape?: { readonly length: number }; /** The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`). */ start?: CarriedValues; /** The properties split into their axes now: the axes they play are written as their own properties (spec §4.2). */ split?: ReadonlySet<SplitProperty>; }): PlayedAnimations"
       ],
       "params": [
         {
@@ -11055,7 +11055,7 @@
         },
         {
           "name": "options",
-          "type": "{ base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */ shape?: { readonly length: number }; /** The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`). */ start?: CarriedValues; }",
+          "type": "{ base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */ shape?: { readonly length: number }; /** The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`). */ start?: CarriedValues; /** The properties split into their axes now: the axes they play are written as their own properties (spec §4.2). */ split?: ReadonlySet<SplitProperty>; }",
           "optional": false,
           "default": null,
           "description": "The axis base of the element, where the first keyframe starts, whether the end is live, the length of a draw's\nshape, the state tween, if the play is a state's, and the values the first pass starts from, for the keys its first keyframe leaves out.",
@@ -11115,6 +11115,14 @@
               "readonly": false,
               "default": null,
               "description": "The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`)."
+            },
+            {
+              "name": "split",
+              "type": "ReadonlySet<SplitProperty>",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": "The properties split into their axes now: the axes they play are written as their own properties (spec §4.2)."
             }
           ]
         }
@@ -12237,7 +12245,7 @@
         "type": "boolean",
         "description": "False when the window has no `CSS.registerProperty` or refuses one of the properties, so that nothing splits in it."
       },
-      "description": "Registers the four axis properties in a window, once. Another copy of the package may have registered them already, which\nthe window reports as an `InvalidModificationError`: that is not a failure.",
+      "description": "Registers the four axis properties in a window, once. Another copy of the package may have registered them already, which\nthe window reports as an `InvalidModificationError`: that is not a failure. The answer is kept for the window, failure\nincluded, so that a window is asked once and reported once in development.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -14674,7 +14682,7 @@
         "const SPRING_PROPERTIES: Readonly<Record<SpringProperty, PropertyRule>>"
       ],
       "type": "Readonly<Record<SpringProperty, PropertyRule>>",
-      "description": "The properties a spring tween moves (spec §9.2, point 1). A missing component is zero for translate, `y` is `x` and `z` is 1 for scale, and\nthe rotation and the opacity have one component. A live end is played for translate and scale only (point 4).",
+      "description": "The properties a spring tween moves (spec §9.2, point 1). A missing component is zero for translate, `y` is `x` and `z` is 1 for scale, and\nthe rotation and the opacity have one component. A live end is played for translate, scale and their axes (point 4, spec §4.4), and each\naxis has one component, with the unit of its syntax.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -15095,10 +15103,10 @@
       "source": "packages/motion/src/state-tween.ts",
       "kind": "type",
       "signatures": [
-        "type SpringProperty = 'translate' | 'scale' | 'rotate' | 'opacity'"
+        "type SpringProperty = 'translate' | 'scale' | 'rotate' | 'opacity' | AxisSpringProperty"
       ],
-      "type": "'translate' | 'scale' | 'rotate' | 'opacity'",
-      "description": "A property a spring tween moves.",
+      "type": "'translate' | 'scale' | 'rotate' | 'opacity' | AxisSpringProperty",
+      "description": "A property a spring tween moves: a whole one, or the axis property of a split (spec §4.4).",
       "tags": {},
       "examples": [],
       "group": "triggers",
