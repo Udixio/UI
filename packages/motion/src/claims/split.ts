@@ -10,19 +10,12 @@ import {
   type AxisChannel,
   type SplitProperty,
 } from '../channel-split.js';
-import {
-  channelsOf,
-  propertyOf,
-  type Channel,
-  type StyleKeyframe,
-} from '../keyframes.js';
+import { channelsOf, type Channel, type StyleKeyframe } from '../keyframes.js';
 import { canAnimate } from '../player.js';
 import type { TimingPlan } from '../timing-plan.js';
-import { allAtOnce } from './at-once.js';
 import { cancelVisible, startDone } from './animations.js';
 import { baseAt, holdKeyframeOn } from './frames.js';
 import { heldVisible, settleReplaced } from './lifecycle.js';
-import { compareClaims, type ClaimEntry } from './order.js';
 import { startOn } from './start.js';
 import { channelsOn, stackOn } from './stacks.js';
 import {
@@ -34,9 +27,13 @@ import {
 import { holdAtRest, openBridge, refreshBridges } from './split-bridge.js';
 import {
   animatedElsewhere,
+  animatesAxisOn,
+  asksForSplit,
   channelTop,
+  incomingTop,
   returnsOn,
   splitClaim,
+  splitsByTops,
   topOfChannel,
   unsplittableFrames,
   unsplittableOn,
@@ -283,67 +280,17 @@ function reconsider(state: RegistryState, property: SplitProperty): void {
 }
 
 /**
- * Whether a plan plays two timings on the channels of a property: the request for its split (spec §4.1 (b)).
- * @param plan - The timing plan of a claim.
- * @param channels - The channels the claim plays.
- * @param property - The property.
- * @returns Whether two of its timing groups hold a channel of the property.
- */
-function asksForSplit(
-  plan: TimingPlan,
-  channels: ReadonlySet<Channel>,
-  property: SplitProperty,
-): boolean {
-  return (
-    plan.groups.filter((group) =>
-      [...group.channels].some(
-        (channel) => channels.has(channel) && propertyOf(channel) === property,
-      ),
-    ).length > 1
-  );
-}
-
-/**
- * Whether a claim that is about to be recorded animates an axis of a property: it will be the top of one of the axes it writes there,
- * and it plays a transition on the property (a play always does; a hold does unless its channels change at once). A claim that is covered
- * on both axes, or that changes at once, makes no animation there, so there is nothing to split for it.
- * @param state - The registry of the element, before the claim is recorded.
- * @param entry - The place the claim will take among the claims.
- * @param channels - The channels the claim plays.
- * @param property - The property.
- * @param atOnce - The channels that change at once when the claim shows.
- * @returns Whether the claim animates an axis of the property.
- */
-function animatesAxisOn(
-  state: RegistryState,
-  entry: ClaimEntry,
-  channels: ReadonlySet<Channel>,
-  property: SplitProperty,
-  atOnce: ReadonlySet<Channel>,
-): boolean {
-  const written = new Set(
-    [...channels].filter((channel) => propertyOf(channel) === property),
-  );
-  if (written.size === 0 || allAtOnce(written, atOnce)) return false;
-  return axesOf(property).some((axis) => {
-    if (!written.has(axis)) return false;
-    const top = topOfChannel(state, axis);
-    return top === undefined || compareClaims(entry, top) > 0;
-  });
-}
-
-/**
- * Enters the split of each property that a play or a hold asks for with two timings on its axes (spec §4.1 (b)), where the claim will
- * animate an axis of it. It is called before the claim is recorded, so that the animations of the claim are made per axis, each on the
- * timing of its own group; the claims already on the property are carried over as the split carries them. A property that cannot split
- * is left whole, as `reconsider` leaves it.
+ * Enters the split of each property that a claim about to be recorded needs, before the claim is recorded (spec §4.1): by (a), the tops
+ * of its two axes, as they will be, are two claims; by (b), a play or a hold asks for two timings on its axes where the claim animates
+ * one of them. The claims already on the property are carried over as the split carries them, and the claim is then recorded by axis and
+ * shown on its own axis. A property that cannot split is left whole, as `reconsider` leaves it.
  * @param state - The registry of the element.
  * @param source - The source of the claim, which gives its level and its rank.
  * @param plan - The timing plan of the claim.
  * @param frames - The keyframes the claim plays.
  * @param atOnce - The channels that change at once when the claim shows: none for a play.
  */
-export function splitForPlan(
+export function splitForClaim(
   state: RegistryState,
   source: ClaimSource,
   plan: TimingPlan,
@@ -352,11 +299,15 @@ export function splitForPlan(
 ): void {
   const channels = channelsOf(frames);
   const entry = entryOf(source, state.nextSequence);
+  const incoming = incomingTop(source.level);
   for (const property of SPLITTABLE) {
     if (
       state.split.has(property) ||
-      !asksForSplit(plan, channels, property) ||
-      !animatesAxisOn(state, entry, channels, property, atOnce)
+      !(
+        splitsByTops(state, entry, incoming, channels, property) ||
+        (asksForSplit(plan, channels, property) &&
+          animatesAxisOn(state, entry, channels, property, atOnce))
+      )
     )
       continue;
     if (

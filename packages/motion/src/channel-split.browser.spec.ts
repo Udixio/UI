@@ -758,8 +758,9 @@ describe('a split that fails leaves the property as it was (spec §4.2)', () => 
     };
   }
 
-  for (const from of [2, 3, 4, 5, 6]) {
-    it(`an animate that throws from its call ${from} of a split undoes it: the property is whole, and the claims go on`, async () => {
+  // The animations a split makes before a press is recorded: the two holds at rest, the carried visible of the hover on y, and the bridge.
+  for (const from of [1, 2, 3, 4]) {
+    it(`an animate that throws from its call ${from} of a split undoes it: the property is whole, the claim that asked is not recorded, and the others go on`, async () => {
       const el = element();
       const claims = claimsOf(el);
       const hover = claims.hold(
@@ -782,8 +783,8 @@ describe('a split that fails leaves the property as it was (spec §4.2)', () => 
       } finally {
         restore();
       }
-      // Checked in the task of the call: the failure is thrown, nothing writes an axis, the press is the only claim on top, the
-      // element has the one animation of the property it had, and it shows what it showed.
+      // Checked in the task of the call: the failure is thrown, nothing writes an axis, the press is not recorded, so the hover is the only
+      // claim on top, the element has the one animation of the property it had, and it shows what it showed.
       expect(thrown).toBeInstanceOf(TypeError);
       expect(writesAnAxis(el)).toBe(false);
       expect(el.getAnimations()).toHaveLength(1);
@@ -792,22 +793,27 @@ describe('a split that fails leaves the property as it was (spec §4.2)', () => 
           .claims()
           .filter((view) => view.top)
           .map((view) => view.channel),
-      ).toEqual(['x']);
+      ).toEqual(['y']);
       expect(translatePx(el)[0]).toBeCloseTo(before[0], 3);
       expect(translatePx(el)[1]).toBeCloseTo(before[1], 3);
-      // The claims go on: the press reaches its frame, and a split enters again when the animate works.
-      expect(await until(() => translatePx(el)[0] > 7.99, 300)).toBe(true);
-      const again = claims.hold(
-        HOVER,
-        readKeyframes([{ y: 20 }]),
-        planFor([{ y: 20 }], 'state'),
+      // The claims go on: two frames later the element still shows what it showed, and a press started again splits the property.
+      await frames(2);
+      expect(translatePx(el)[0]).toBeCloseTo(before[0], 3);
+      expect(translatePx(el)[1]).toBeCloseTo(before[1], 3);
+      const press = claims.hold(
+        { level: CLAIM_LEVELS.press, name: 'press' },
+        readKeyframes([{ x: 8 }]),
+        planFor([{ x: 8 }], 'state'),
       );
       expect(writesAnAxis(el)).toBe(true);
-      expect(await again.handle.finished).toBe('finished');
+      expect(await press.handle.finished).toBe('finished');
       expect(translatePx(el)[0]).toBeCloseTo(8, 3);
-      expect(translatePx(el)[1]).toBeCloseTo(20, 3);
-      again.release();
-      hover.release();
+      expect(translatePx(el)[1]).toBeCloseTo(10, 3);
+      const pressBack = press.release();
+      const hoverBack = hover.release();
+      expect(await pressBack.finished).toBe('finished');
+      expect(await hoverBack.finished).toBe('finished');
+      expect(el.getAnimations()).toHaveLength(0);
     });
   }
 
@@ -1277,6 +1283,7 @@ describe('an author transition of translate under a split (spec §4.6; A11)', ()
 describe('a state tween keeps its velocity across a split and a merge (spec §4.4)', () => {
   /** A state of the page, which ranks below the hover: a state that starts on x does not cover the hover on y. */
   const STATE: ClaimSource = { level: CLAIM_LEVELS.state, name: 'state' };
+  const PRESS: ClaimSource = { level: CLAIM_LEVELS.press, name: 'press' };
 
   /** Loads the states entry, so that a hover is played by the state tween (the warm-up of A1). */
   async function loadStates(): Promise<void> {
@@ -1376,5 +1383,80 @@ describe('a state tween keeps its velocity across a split and a merge (spec §4.
     }
     expectNoJump(samples, 'px', reference);
     expect(await twinHeld.handle.finished).toBe('finished');
+  });
+
+  it('the velocity of a hover on y is kept when an event on x starts at 40 % of it', async () => {
+    await loadStates();
+    const el = element();
+    const twin = element();
+    const held = hoverOn(el, -40);
+    const twinHeld = hoverOn(twin, -40);
+    expect(await until(() => translatePx(twin)[1] <= -16)).toBe(true);
+    const frames: StyleKeyframe[] = [{ x: 20 }, { x: 0 }];
+    claimsOf(el).play(EVENT, frames, planFor(frames, 'event'), 'release');
+    // In the task of the play: the split is in place, the event starts on x from its first keyframe, and y is where the twin is.
+    expect(bridgesOf(el)).toBe(1);
+    expect(translatePx(el)[0]).toBeCloseTo(20, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(translatePx(twin)[1], 0);
+    const { samples, reference } = await traceY(
+      el,
+      twin,
+      twinHeld.handle.finished,
+    );
+    expectNoJump(samples, 'px', reference);
+    expect(await held.handle.finished).toBe('finished');
+  });
+
+  it('and when a press on x changes at once', async () => {
+    await loadStates();
+    const el = element();
+    const twin = element();
+    const held = hoverOn(el, -40);
+    const twinHeld = hoverOn(twin, -40);
+    expect(await until(() => translatePx(twin)[1] <= -16)).toBe(true);
+    const frames: StyleKeyframe[] = [{ x: 8 }];
+    claimsOf(el).hold(PRESS, readKeyframes(frames), planFor(frames, 'state'), {
+      atOnce: ['x'],
+    });
+    // x changes at once in the task of the hold, and y goes on with the velocity of the hover.
+    expect(bridgesOf(el)).toBe(1);
+    expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(translatePx(twin)[1], 0);
+    const { samples, reference } = await traceY(
+      el,
+      twin,
+      twinHeld.handle.finished,
+    );
+    expectNoJump(samples, 'px', reference);
+    expect(await held.handle.finished).toBe('finished');
+  });
+
+  it('an event on x beside a hover held on y starts from its first keyframe', async () => {
+    await loadStates();
+    const el = element();
+    const held = hoverOn(el, 10);
+    expect(await held.handle.finished).toBe('finished');
+    const frames: StyleKeyframe[] = [{ x: 20 }, { x: 0 }];
+    const event = claimsOf(el).play(
+      EVENT,
+      frames,
+      planFor(frames, 'event'),
+      'release',
+    );
+    // In the task of the play, x starts from its first keyframe, since its axis is idle, and the hover on y is not covered.
+    expect(translatePx(el)[0]).toBeCloseTo(20, 3);
+    let ended = false;
+    void event.handle.finished.then(() => {
+      ended = true;
+    });
+    const ys: Sample[] = [];
+    for (let frame = 0; frame < 400 && !ended; frame++) {
+      const t = await nextFrame();
+      ys.push({ t, value: translatePx(el)[1] });
+    }
+    expect(ys.length).toBeGreaterThan(0);
+    expect(ys.every((sample) => near(sample.value, 10))).toBe(true);
+    expect(await held.release().finished).toBe('finished');
+    expect(el.getAnimations()).toHaveLength(0);
   });
 });

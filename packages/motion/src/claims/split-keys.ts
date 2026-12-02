@@ -2,11 +2,16 @@
 // back, and the tests of a split that read them. `split.ts` and `split-merge.ts` use them, and no other file does.
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
 import {
+  axesOf,
   splittableScale,
+  splitNeeded,
   type ChannelTop,
   type SplitProperty,
 } from '../channel-split.js';
-import type { Channel, StyleKeyframe } from '../keyframes.js';
+import { propertyOf, type Channel, type StyleKeyframe } from '../keyframes.js';
+import type { TimingPlan } from '../timing-plan.js';
+import { allAtOnce } from './at-once.js';
+import { compareClaims, type ClaimEntry } from './order.js';
 import { keyOf, type ClaimRecord, type RegistryState } from './state.js';
 import { channelsOn, stackOn } from './stacks.js';
 import { axisNamesOf, nameOf } from './split-twin.js';
@@ -167,4 +172,93 @@ export function unsplittableOn(
   return state.claims.some((claim) =>
     unsplittableFrames(claim.frames, property),
   );
+}
+
+/**
+ * Whether a plan plays two timings on the channels of a property: the request for its split (spec §4.1 (b)).
+ * @param plan - The timing plan of a claim.
+ * @param channels - The channels the claim plays.
+ * @param property - The property.
+ * @returns Whether two of its timing groups hold a channel of the property.
+ */
+export function asksForSplit(
+  plan: TimingPlan,
+  channels: ReadonlySet<Channel>,
+  property: SplitProperty,
+): boolean {
+  return (
+    plan.groups.filter((group) =>
+      [...group.channels].some(
+        (channel) => channels.has(channel) && propertyOf(channel) === property,
+      ),
+    ).length > 1
+  );
+}
+
+/**
+ * Whether a claim that is about to be recorded animates an axis of a property: it will be the top of one of the axes it writes there,
+ * and it plays a transition on the property (a play always does; a hold does unless its channels change at once). A claim that is covered
+ * on both axes, or that changes at once, makes no animation there, so there is nothing to split for it.
+ * @param state - The registry of the element, before the claim is recorded.
+ * @param entry - The place the claim will take among the claims.
+ * @param channels - The channels the claim plays.
+ * @param property - The property.
+ * @param atOnce - The channels that change at once when the claim shows.
+ * @returns Whether the claim animates an axis of the property.
+ */
+export function animatesAxisOn(
+  state: RegistryState,
+  entry: ClaimEntry,
+  channels: ReadonlySet<Channel>,
+  property: SplitProperty,
+  atOnce: ReadonlySet<Channel>,
+): boolean {
+  const written = new Set(
+    [...channels].filter((channel) => propertyOf(channel) === property),
+  );
+  if (written.size === 0 || allAtOnce(written, atOnce)) return false;
+  return axesOf(property).some((axis) => {
+    if (!written.has(axis)) return false;
+    const top = topOfChannel(state, axis);
+    return top === undefined || compareClaims(entry, top) > 0;
+  });
+}
+
+/**
+ * The top a claim takes on its channels once it is recorded, as far as the split can tell before it is (spec §4.1 (a)). A kept frame is
+ * one holder; any other claim has played nothing yet, so it is one claim with one timing group. The caller makes one per claim, so that
+ * the two axes it writes share it.
+ * @param level - The level of the claim.
+ * @returns The top of the claim on each channel it writes.
+ */
+export function incomingTop(level: number): ChannelTop {
+  if (level === CLAIM_LEVELS.kept) return KEPT_TOP;
+  const claim = {};
+  return { claim, group: claim };
+}
+
+/**
+ * Whether the tops of the two axes of a property, once a claim is recorded on them, are two claims (spec §4.1 (a)): on each axis the
+ * claim writes and outranks, its top is the claim's, else the top the axis has now. The claim's `atOnce` is not read: a change at once
+ * splits the property too.
+ * @param state - The registry of the element, before the claim is recorded.
+ * @param entry - The place the claim will take among the claims.
+ * @param incoming - The top the claim takes on its channels (`incomingTop`).
+ * @param channels - The channels the claim writes.
+ * @param property - The property.
+ * @returns Whether the property splits by the claim.
+ */
+export function splitsByTops(
+  state: RegistryState,
+  entry: ClaimEntry,
+  incoming: ChannelTop,
+  channels: ReadonlySet<Channel>,
+  property: SplitProperty,
+): boolean {
+  const [first, second] = axesOf(property).map((axis) => {
+    const top = topOfChannel(state, axis);
+    const outranks = top === undefined || compareClaims(entry, top) > 0;
+    return channels.has(axis) && outranks ? incoming : channelTop(top, axis);
+  });
+  return splitNeeded([first, second]);
 }

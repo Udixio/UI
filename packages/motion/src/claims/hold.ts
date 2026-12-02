@@ -19,7 +19,7 @@ import { allAtOnce, flyingOn, changeAtOnce } from './at-once.js';
 import { settleClaim } from './animations.js';
 import { replaceVisible, releaseOn } from './lifecycle.js';
 import { startOn, handleOf } from './start.js';
-import { reconsiderSplits, splitForPlan } from './split.js';
+import { reconsiderSplits, splitForClaim } from './split.js';
 
 /**
  * Starts a state: it is the top on each property it writes, or it is covered there. A covered property gets no animation, and its
@@ -40,7 +40,7 @@ export function holdOn(
   const at = flyingOn(state.element)
     ? new Set([...atOnce, ...AXIS_CHANNELS])
     : atOnce;
-  splitForPlan(state, source, plan, [last], at);
+  splitForClaim(state, source, plan, [last], at);
   const claim = recordOf(
     state,
     source,
