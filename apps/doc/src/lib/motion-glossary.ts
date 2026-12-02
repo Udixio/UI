@@ -254,7 +254,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'preset',
     aliases: ['presets'],
     definition:
-      'A motion that the library has already defined. Importing `@udixio/motion/presets` defines thirteen of them, such as `fade`, `slide`, `press` and `reflow`, so that you can name them on an element.',
+      'A motion that the library has already defined. Importing `@udixio/motion/presets` defines sixteen of them, such as `fade`, `slide`, `press` and `reflow`, so that you can name them on an element.',
     see: { label: 'Presets', href: '/motion/presets' },
   },
   {
