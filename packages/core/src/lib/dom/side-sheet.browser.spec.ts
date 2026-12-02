@@ -6,6 +6,15 @@ import {
   createSideSheetTransitionController,
   type SideSheetTransitionController,
 } from './side-sheet.js';
+import {
+  autoSizeOf,
+  freezeAt,
+  keptFramesOf,
+  motionsOf,
+  propertiesWritten,
+  sharedTiming,
+  writersOf,
+} from './testing/animated-style.js';
 
 /** A container that sizes to its 300 px content when its width is `auto`, and a backdrop. */
 function mountSheet() {
@@ -28,17 +37,34 @@ const opacityOf = (element: Element) => parseFloat(getComputedStyle(element).opa
 const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
   resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
-/** Freezes every animation of an element at the given fraction of its duration. */
-function freezeAt(element: Element, fraction: number) {
-  for (const animation of element.getAnimations()) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * fraction;
-  }
-}
-
 /** Resolves once every animation of the given elements has finished, without a cancelled one. */
 const settle = (...elements: Element[]) =>
   Promise.all(elements.flatMap((element) => element.getAnimations().map((animation) => animation.finished)));
+
+/**
+ * At rest on `auto`, as a sheet is once it has opened: no motion and no kept frame writes its width, its style holds no width,
+ * no other inline value has changed, and the computed width is the one the stylesheet gives (spec §6.3; ruling 24).
+ */
+function expectWidthAtRest(
+  element: HTMLElement,
+  mountedCss: string,
+  stylesheetWidth: string,
+) {
+  expect(writersOf(element, 'width')).toHaveLength(0);
+  expect(element.style.width).toBe('');
+  expect(element.style.cssText).toBe(mountedCss);
+  expect(getComputedStyle(element).width).toBe(stylesheetWidth);
+}
+
+/** The width the stylesheet gives an element with the classes it carries and no inline value, read on a probe beside it. */
+function stylesheetWidthOf(element: HTMLElement): string {
+  const probe = document.createElement('div');
+  probe.className = element.className;
+  element.after(probe);
+  const width = getComputedStyle(probe).width;
+  probe.remove();
+  return width;
+}
 
 describe('createSideSheetTransitionController in the browser', () => {
   let controller: SideSheetTransitionController | undefined;
@@ -52,20 +78,21 @@ describe('createSideSheetTransitionController in the browser', () => {
 
   it('opens to the width of its content, then hands the width back to the content', async () => {
     const { container, overlay } = mountSheet();
+    const mounted = container.style.cssText;
     controller = createSideSheetTransitionController({ container, overlay });
 
     controller.setOpen(false, true);
     controller.setOpen(true);
 
-    const [slide] = container.getAnimations();
+    const [slide] = motionsOf(container);
     expect(slide!.effect!.getComputedTiming().duration).toBe(
       tokenDuration(container, 'spring.default.spatial'),
     );
-    await settle(container, overlay);
+    await settled(container, overlay);
 
-    expect(container.style.width).toBe('');
+    expectWidthAtRest(container, mounted, autoSizeOf(container, 'width'));
     expect(widthOf(container)).toBeCloseTo(300, 0);
-    expect(overlay.style.opacity).toBe('1');
+    expect(getComputedStyle(overlay).opacity).toBe('1');
     expect(opacityOf(overlay)).toBe(1);
   });
 
@@ -77,7 +104,7 @@ describe('createSideSheetTransitionController in the browser', () => {
     controller.setOpen(false);
     await settle(container, overlay);
 
-    expect(container.style.width).toBe('0px');
+    expect(getComputedStyle(container).width).toBe('0px');
     expect(widthOf(container)).toBeCloseTo(0, 0);
     expect(opacityOf(overlay)).toBe(0);
   });
@@ -88,7 +115,7 @@ describe('createSideSheetTransitionController in the browser', () => {
 
     controller.setOpen(true);
 
-    const [fade] = overlay.getAnimations();
+    const [fade] = motionsOf(overlay);
     expect(fade!.effect!.getComputedTiming().duration).toBe(
       tokenDuration(overlay, 'spring.default.effects'),
     );
@@ -106,7 +133,7 @@ describe('createSideSheetTransitionController in the browser', () => {
     expect(shown).toBeLessThan(299);
 
     controller.setOpen(true);
-    const [reverse] = container.getAnimations();
+    const [reverse] = motionsOf(container);
     const [first] = (reverse!.effect as KeyframeEffect).getKeyframes();
     expect(Math.abs(parseFloat(String(first!.width)) - shown)).toBeLessThanOrEqual(1);
   });
@@ -117,25 +144,28 @@ describe('createSideSheetTransitionController in the browser', () => {
 
     controller.setOpen(false, true);
 
-    expect(container.getAnimations()).toHaveLength(0);
-    expect(container.style.width).toBe('0px');
-    expect(overlay.style.opacity).toBe('0');
+    expect(motionsOf(container)).toHaveLength(0);
+    expect(propertiesWritten(keptFramesOf(container))).toEqual(['width']);
+    expect(getComputedStyle(container).width).toBe('0px');
+    expect(getComputedStyle(overlay).opacity).toBe('0');
   });
 
   it('applies the end state at once under the document reduced motion policy', () => {
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     const { container, overlay } = mountSheet();
+    const mounted = container.style.cssText;
     controller = createSideSheetTransitionController({ container, overlay });
 
     controller.setOpen(true);
 
     expect(container.getAnimations()).toHaveLength(0);
-    expect(container.style.width).toBe('');
-    expect(overlay.style.opacity).toBe('1');
+    expectWidthAtRest(container, mounted, autoSizeOf(container, 'width'));
+    expect(getComputedStyle(overlay).opacity).toBe('1');
   });
 
   it('applies the end state at once when the reducedMotion option says so', () => {
     const { container, overlay } = mountSheet();
+    const mounted = container.style.cssText;
     controller = createSideSheetTransitionController({
       container,
       overlay,
@@ -145,7 +175,7 @@ describe('createSideSheetTransitionController in the browser', () => {
     controller.setOpen(true);
 
     expect(container.getAnimations()).toHaveLength(0);
-    expect(container.style.width).toBe('');
+    expectWidthAtRest(container, mounted, autoSizeOf(container, 'width'));
   });
 
   it('plays the timing option for the width', () => {
@@ -159,7 +189,7 @@ describe('createSideSheetTransitionController in the browser', () => {
     controller.setOpen(false, true);
     controller.setOpen(true);
 
-    const [slide] = container.getAnimations();
+    const [slide] = motionsOf(container);
     expect(slide!.effect!.getComputedTiming().duration).toBe(450);
     expect((slide!.effect as KeyframeEffect).getTiming().easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
   });
@@ -170,14 +200,78 @@ describe('createSideSheetTransitionController in the browser', () => {
 
     controller.setOpen(false, true);
     controller.setOpen(true);
-    expect(container.getAnimations()).toHaveLength(1);
-    expect(overlay.getAnimations()).toHaveLength(1);
+    expect(propertiesWritten(motionsOf(container))).toEqual(['width']);
+    expect(propertiesWritten(motionsOf(overlay))).toEqual(['opacity']);
+    expect(sharedTiming(motionsOf(container))).toBe(true);
 
     controller.destroy();
     controller = undefined;
 
     expect(container.getAnimations()).toHaveLength(0);
     expect(overlay.getAnimations()).toHaveLength(0);
+  });
+
+  it('a state set at once and then animated shows the animated value', async () => {
+    const { container, overlay } = mountSheet();
+    controller = createSideSheetTransitionController({ container, overlay });
+
+    controller.setOpen(false, true);
+    controller.setOpen(true);
+
+    expect(propertiesWritten(motionsOf(container))).toEqual(['width']);
+    expect(propertiesWritten(motionsOf(overlay))).toEqual(['opacity']);
+    await settle(container, overlay);
+    expect(widthOf(container)).toBeCloseTo(300, 0);
+    expect(opacityOf(overlay)).toBe(1);
+  });
+
+  it('a state animated and then set at once shows the value set at once', async () => {
+    const { container, overlay } = mountSheet();
+    controller = createSideSheetTransitionController({ container, overlay });
+
+    controller.setOpen(true);
+    await settle(container, overlay);
+    controller.setOpen(false, true);
+
+    expect(motionsOf(container)).toHaveLength(0);
+    expect(motionsOf(overlay)).toHaveLength(0);
+    expect(getComputedStyle(container).width).toBe('0px');
+    expect(opacityOf(overlay)).toBe(0);
+  });
+
+  it('an inline value the author gives an animated property survives a play and destroy', async () => {
+    // mountSheet gives the backdrop an inline opacity of 0: the controller never writes it inline.
+    const { container, overlay } = mountSheet();
+    controller = createSideSheetTransitionController({ container, overlay });
+
+    controller.setOpen(true);
+    await settle(container, overlay);
+    expect(overlay.style.opacity).toBe('0');
+    expect(opacityOf(overlay)).toBe(1);
+
+    controller.destroy();
+    controller = undefined;
+    expect(overlay.style.opacity).toBe('0');
+  });
+
+  it('after destroy the element keeps no animation the controller made and its inline values are those it had', async () => {
+    const { container, overlay } = mountSheet();
+    const mounted = overlay.style.cssText;
+    controller = createSideSheetTransitionController({ container, overlay });
+
+    controller.setOpen(true);
+    await settle(container, overlay);
+    controller.setOpen(false, true);
+    expect(writersOf(container, 'width').length).toBeGreaterThan(0);
+    expect(writersOf(overlay, 'opacity').length).toBeGreaterThan(0);
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(container.getAnimations()).toHaveLength(0);
+    expect(overlay.getAnimations()).toHaveLength(0);
+    expect(container.style.width).toBe('');
+    expect(overlay.style.cssText).toBe(mounted);
   });
 });
 
@@ -323,6 +417,7 @@ describe('a modal side sheet with the classes its author gives it, in the browse
 
   it('shows a panel that reopens in the middle of its exit at once, and keeps it shown', async () => {
     const { panel, overlay, candidates } = mountModal('w-96 max-w-none');
+    const mounted = panel.style.cssText;
     style = await compileUtilities(candidates);
     controller = createSideSheetTransitionController({
       container: panel,
@@ -337,7 +432,7 @@ describe('a modal side sheet with the classes its author gives it, in the browse
 
     await settled(panel, overlay);
     expect(getComputedStyle(panel).visibility).toBe('visible');
-    expect(panel.style.width).toBe('');
+    expectWidthAtRest(panel, mounted, stylesheetWidthOf(panel));
     expect(panel.getBoundingClientRect().width).toBeGreaterThan(0);
   });
 
@@ -378,5 +473,8 @@ describe('a modal side sheet with the classes its author gives it, in the browse
     controller.setOpen(true, true);
 
     expect(document.elementFromPoint(5, 5)).toBe(overlay);
+    // The style attribute holds none of the animated properties: the open state is held over the stylesheet.
+    expect(overlay.style.getPropertyValue('opacity')).toBe('');
+    expect(panel.style.getPropertyValue('width')).toBe('');
   });
 });
