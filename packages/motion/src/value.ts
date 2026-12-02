@@ -2,6 +2,7 @@ import { NAME_PATTERN } from './manifest-contract.js';
 import { timingIssues, type MotionValidationCode } from './manifest-validation.js';
 import type { SpringRef } from './motion-spec.js';
 import { valueDefinitions, valueListeners } from './registries.js';
+import { isRecord } from './record.js';
 
 export { onValueDefined, resolveValue } from './registries.js';
 
@@ -74,10 +75,6 @@ const COUNTER_SPRING: SpringRef = 'spring.default.effects';
 
 function oneOf(values: readonly string[], value: unknown): boolean {
   return typeof value === 'string' && values.includes(value);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function isFiniteNumber(value: unknown): value is number {

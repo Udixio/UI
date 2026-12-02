@@ -4,7 +4,7 @@
 import { ensureLegacyClaims } from './claim-bridge.js';
 import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
 import { isMotionDevelopment } from './development.js';
-import { deferredHandle } from './compose.js';
+import { cancelledHandle, deferredHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
   onMotionDefined,
@@ -248,14 +248,4 @@ function validateOptions(options: AnimateStyleOptions): void {
   const delay = options.delay ?? 0;
   if (!Number.isFinite(delay) || delay < 0)
     throw new RangeError('Invalid delay');
-}
-
-/**
- * A handle that is cancelled at once: the handle of a motion that plays nothing.
- * @returns The cancelled handle.
- */
-function cancelledHandle(): MotionHandle {
-  const { handle } = deferredHandle();
-  handle.cancel();
-  return handle;
 }

@@ -39,7 +39,7 @@ import { isMotionDevelopment } from './development.js';
 import type { MotionPhase } from './events.js';
 import { dispatchMotionEnd, dispatchMotionStart } from './events.js';
 import { elementLabel, motionBox } from './box.js';
-import { deferredHandle } from './compose.js';
+import { cancelledHandle, deferredHandle } from './compose.js';
 import { bindings } from './kind-bindings.js';
 import { presencePhaseOf, type InertHold } from './presence-state.js';
 import { reportNoBox, reportReserved } from './ignored-report.js';
@@ -70,7 +70,6 @@ import type {
   TriggerBinding,
   TriggerRuntime,
 } from './attach.js';
-import { cancelledHandle } from './attach.js';
 
 /** The binder of the presence trigger: the one built-in trigger that reads the presence runtime. */
 type PresenceBinder = (first: PresenceRuntime) => TriggerBinding;

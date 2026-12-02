@@ -131,6 +131,16 @@ export function deferredHandle(onCancel?: () => void): { handle: MotionHandle; r
   };
 }
 
+/**
+ * A handle that is cancelled before it plays: it has nothing to play, and its `finished` says so at once.
+ * @returns The handle.
+ */
+export function cancelledHandle(): MotionHandle {
+  const { handle } = deferredHandle();
+  handle.cancel();
+  return handle;
+}
+
 function keepFields(
   keyframes: VisualFrame[],
   keep: (field: string) => boolean,

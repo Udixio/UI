@@ -2527,3 +2527,12 @@ to go as written.
       9): the code has it, the model does not.
     - **For the maintainer: nothing to decide.** No behaviour, no export and no refusal changes; the manifest is
       experimental and unpublished, and it gains two fields.
+28. **A Presence requests the engine when it mounts; the first element it shows later plays its entry** [Design] [Test] (§3.7;
+    the model, §7.6). The engine loads at the first element that takes a presence, so that element was attached before the engine
+    landed and was taken for content painted before attach: its entry was skipped. A `<Presence>` now asks for the engine on mount,
+    in the browser only, through `preloadEngine()` of `@udixio/motion` (the one place that makes the request; `loadEngine` is its
+    load). A `Motion` that a later render shows is attached once the engine has landed, and plays its entry. An element outside a
+    Presence keeps the rule of §7.6: the first one attached before the engine lands plays no entry. The React examples that imported
+    `@udixio/motion/engine` for this drop the import; the docs page says what happens now. Angular and Svelte have no `Presence`:
+    their presence is the element's own (`udxMotion`, `transition:presence`), so nothing changes there. The engine's weight is
+    loaded earlier on a page with a `Presence`, and no budget changes. Approved by the maintainer on 2026-12-02.

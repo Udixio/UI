@@ -154,6 +154,7 @@
         "playFrames",
         "playListed",
         "playMotion",
+        "preloadEngine",
         "prepareDraw",
         "PresenceOptions",
         "PresencePhase",
@@ -977,6 +978,7 @@
             "api-engineModule",
             "api-attachedViewsOf",
             "api-loadEngine",
+            "api-preloadEngine",
             "api-loadAxisSplit",
             "api-axisSplitModule",
             "api-AxisSplitApi",
@@ -2740,7 +2742,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does."
+          "description": "Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. A motion with\nnothing to play, unread or invalid, gives a cancelled handle."
         },
         {
           "name": "binding",
@@ -7847,7 +7849,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the first time it\nmeets one. A failed load rejects, and a later call tries again.",
+      "description": "Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the\nfirst time it meets one. A failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -7895,7 +7897,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the continuous module, once. A failed load rejects, and a later call tries again.",
+      "description": "Load the continuous module, once. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "scroll-pages",
@@ -7943,7 +7945,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then reach the\nmain entry through `engineModule()`. A failed load rejects, and a later call tries again.",
+      "description": "Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then\nreach the main entry through `engineModule()`. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -7967,7 +7969,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the gestures module, once. A failed load rejects, and a later call tries again.",
+      "description": "Load the gestures module, once. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "gestures",
@@ -7991,7 +7993,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the layout engine, once. A layout motion bound before it is loaded starts following when it is: the\nengine is a separate chunk, which only a site that binds a layout motion downloads. A failed load rejects,\nand a later call tries again.",
+      "description": "Load the layout engine, once. A layout motion bound before it is loaded starts following when it is: the\nengine is a separate chunk, which only a site that binds a layout motion downloads. A failed load rejects, and a later\ncall tries again after a short wait (`LOAD_RETRY_MS`), as every lazy entry does.",
       "tags": {},
       "examples": [],
       "group": "layout",
@@ -8015,7 +8017,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the sequences module, once. A failed load rejects, and a later call tries again.",
+      "description": "Load the sequences module, once. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "sequences",
@@ -8039,7 +8041,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held states, so it\nloads after the engine. A failed load rejects, and a later call tries again.",
+      "description": "Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held\nstates, so it loads after the engine. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -8063,7 +8065,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the text module, once. A failed load rejects, and a later call tries again.",
+      "description": "Load the text module, once. A failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "text-svg",
@@ -8087,7 +8089,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the values module, once. The scanner loads it the first time it meets a `data-motion-value`: until it is loaded,\nthe element keeps its content, and its values bind when it is. A failed load rejects, and a later call tries again.",
+      "description": "Load the values module, once. The scanner loads it the first time it meets a `data-motion-value`: until it is loaded,\nthe element keeps its content, and its values bind when it is. A failed load rejects, and a later call tries again\nafter a short wait (`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "values",
@@ -11420,6 +11422,30 @@
       "need": "/motion/text",
       "tier": "advanced"
     },
+    "api-preloadEngine": {
+      "id": "api-preloadEngine",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "preloadEngine",
+      "source": "packages/motion/src/feature-loader.ts",
+      "kind": "function",
+      "signatures": [
+        "preloadEngine(): void"
+      ],
+      "params": [],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Asks for the engine without waiting for it. A Presence calls it on mount, so the engine has landed before the first element that\ntakes a presence is attached, and that element plays its entry. A failed load is forgotten as `loadEngine` forgets it: a later\nattach tries again after a short wait (`LOAD_RETRY_MS`), and development reports the failure there.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-prepareDraw": {
       "id": "api-prepareDraw",
       "package": "@udixio/motion",
@@ -12072,7 +12098,7 @@
         "type": "MotionReading | UnreadMotion | undefined",
         "description": "The reading, the unread motion, or undefined for a name that is not defined yet."
       },
-      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. An inline spec is validated in every build and kept nowhere; an invalid one is unread, with its issues,\nand is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only, and is unread when its verb is\n`disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is an `UnreadMotion`, whole.",
+      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. A spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid\none is unread, with its issues, and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only,\nand is unread when its verb is `disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is\nan `UnreadMotion`, whole.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -19200,7 +19226,7 @@
       },
       "description": "Keeps the children that leave it rendered until their exit has played, so that a removed `Motion` plays its exit before it\nleaves the page. It renders no element of its own: the children are the elements of the parent.\n\nA `Motion` inside a child is given the presence of the child: a child in the children is present and enters, and a child\nthat left is kept and exits. Once every motion of a child has finished its exit, the child is removed. A child that holds no\nmotion leaves at once. A child added in a render enters in that render, with the others added with it.",
       "tags": {
-        "devx": "- Give each child a `key`: it is how the Presence knows which child left. A child without one is kept by its position, and\n  development reports it.\n- A child that left keeps the props it had when it left, so its content plays its exit as it was.\n- A child keeps its place while it leaves: after the child before it that is still rendered, or first when there is none.\n- Children of a Presence are removed in the order their exits end. A child that comes back before its exit has played is\n  kept, and its exit is cancelled.",
+        "devx": "- Give each child a `key`: it is how the Presence knows which child left. A child without one is kept by its position, and\n  development reports it.\n- A child that left keeps the props it had when it left, so its content plays its exit as it was.\n- A child keeps its place while it leaves: after the child before it that is still rendered, or first when there is none.\n- Mounting a Presence asks for the motion engine: a `Motion` that a later render shows plays its entry, as the engine has landed.\n- Children of a Presence are removed in the order their exits end. A child that comes back before its exit has played is\n  kept, and its exit is cancelled.",
         "limitations": "- The exits exist in the browser only: a server render shows the current children.\n- Only a `Motion` reports its exit to the Presence. A child whose motion is run by a `useMotion` hook instead leaves at once,\n  without its exit."
       },
       "examples": [
