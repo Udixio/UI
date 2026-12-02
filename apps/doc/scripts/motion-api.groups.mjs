@@ -476,6 +476,7 @@ export const GROUPS = [
           layoutScopeOf: 'layout',
           retarget: 'layout',
           isFlying: 'layout',
+          hasLayout: 'layout',
           pinOutOfFlow: 'lists',
           LayoutTracking: 'layout',
           trackLayout: 'layout',

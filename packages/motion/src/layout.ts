@@ -87,6 +87,15 @@ export { sharedOf } from './shared-registry.js';
 export type { SharedRegistry } from './shared-registry.js';
 
 /**
+ * Whether an element has a layout binding: `trackLayout` follows it, so the layout corrects its `translate` and `scale`.
+ * @param element - The element.
+ * @returns Whether the layout follows it.
+ */
+export function hasLayout(element: HTMLElement): boolean {
+  return scopeOf.has(element);
+}
+
+/**
  * Whether an element is in flight: its move is planned and running, and the layout keeps its place. An element the layout does not follow
  * (removed, entering, leaving or held by a gesture) is not in flight.
  */

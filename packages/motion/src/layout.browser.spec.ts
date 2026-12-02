@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { getMotion, motion, motionWhenDefined, type DeferredMotion, type MotionBinding } from './bind.js';
 import type { MotionHandle } from './contract.js';
 import { fade, reflow } from './presets.js';
 import { attach, type Attachment } from './attach.js';
+import { animateStyle } from './animate.js';
 import { loadEngine } from './feature-loader.js';
 import { defineMotion } from './define-motion.js';
 import { springOffset, springVelocity } from './spring.js';
@@ -249,6 +250,31 @@ it('[Review Focus 4] an author transform is the rest state, read back as the sta
   expect(box.style.translate).toBe('');
   expect(box.style.scale).toBe('');
   expectNear(local(box, row), { left: 267.25, top: 1, width: 47.5, height: 38 }, 0.5);
+});
+
+it('[Y1] a flight of an element whose rest is translate: -50% 0 starts where the element is, and ends at its rest', async () => {
+  page(
+    css() + '.box.percent { translate: -50% 0; }',
+    '<div class="row end" id="row"><div class="box percent" id="box"></div></div>',
+  );
+  const row = byId('row');
+  const box = byId('box');
+  const binding = bindTo(box);
+  const translateBefore = getComputedStyle(box).translate;
+  const before = local(box, row);
+  expect(before.left).toBe(225);
+  row.classList.remove('end');
+  await Promise.resolve();
+  expect(binding.handle).not.toBeNull();
+  expectNear(local(box, row), before, 1);
+  await moving(binding).finished;
+  expect(getComputedStyle(box).translate).toBe(translateBefore);
+  expect(box.style.translate).toBe('');
+  expectNear(
+    local(box, row),
+    { left: -25, top: 0, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('[Review Focus 5] a width change seen only by the ResizeObserver refreshes the cache without animating', async () => {
@@ -1318,6 +1344,46 @@ it('a hidden change on an element in a presence is announced by the presence: th
   byId('a').hidden = true;
   await Promise.resolve();
   expect(layoutC.handle).not.toBeNull();
+});
+
+it('[Y2] a play that writes transform on an element with a layout warns once per element, in development', () => {
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div><div class="box" id="other"></div><div class="box" id="free"></div></div>',
+  );
+  const box = byId('box');
+  const other = byId('other');
+  bindTo(box);
+  bindTo(other);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const timing = { duration: 40, easing: 'linear' } as const;
+  const first = animateStyle(
+    box,
+    [{ transform: 'translateX(0px)' }, { transform: 'translateX(4px)' }],
+    { timing },
+  );
+  const second = animateStyle(
+    box,
+    [{ transform: 'translateX(4px)' }, { transform: 'translateX(8px)' }],
+    { timing },
+  );
+  const free = animateStyle(
+    byId('free'),
+    [{ transform: 'translateX(0px)' }, { transform: 'translateX(4px)' }],
+    { timing },
+  );
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(String(warn.mock.calls[0]?.[0])).toContain(
+    'the layout corrects translate and scale, not transform: use the shorthands',
+  );
+  animateStyle(
+    other,
+    [{ transform: 'translateX(0px)' }, { transform: 'translateX(4px)' }],
+    { timing },
+  );
+  expect(warn).toHaveBeenCalledTimes(2);
+  warn.mockRestore();
+  for (const handle of [first, second, free]) handle.cancel();
 });
 
 it('retarget and isFlying on an element at rest: nothing is in flight, and the change runs alone and plans nothing', () => {

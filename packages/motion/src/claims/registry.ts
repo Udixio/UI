@@ -1,6 +1,11 @@
 import type { MotionElement } from '../contract.js';
-import type { Channel } from '../keyframes.js';
-import type { ClaimView, SettledVelocities, ClaimRegistry } from './types.js';
+import { channelsOf, type Channel, type StyleKeyframe } from '../keyframes.js';
+import type {
+  ClaimView,
+  ClaimSource,
+  SettledVelocities,
+  ClaimRegistry,
+} from './types.js';
 import { keyOf, type RegistryState, working } from './state.js';
 import {
   channelSetOf,
@@ -16,6 +21,7 @@ import { playOn } from './play.js';
 import { driveOn } from './drive.js';
 import { externalOn } from './external.js';
 import { reconcileSplits } from './split-port.js';
+import { reportTransform } from './reports.js';
 
 /** The registries, by element. */
 const registries = new WeakMap<MotionElement, ClaimRegistry>();
@@ -66,22 +72,40 @@ function registryOf(element: MotionElement): ClaimRegistry {
   const settle = (channels: Iterable<Channel>) =>
     working(state, () => settleOn(state, channels));
   return {
-    hold: (source, frames, plan, options = {}) =>
-      working(state, () =>
+    hold: (source, frames, plan, options = {}) => {
+      checkTransform(element, source, frames);
+      return working(state, () =>
         holdOn(state, source, frames, plan, new Set(options.atOnce), options),
-      ),
-    play: (source, frames, plan, atEnd, options = {}) =>
-      working(state, () =>
+      );
+    },
+    play: (source, frames, plan, atEnd, options = {}) => {
+      checkTransform(element, source, frames);
+      return working(state, () =>
         playOn(state, source, frames, plan, atEnd, options, options.from),
-      ),
-    drive: (source, frames, timeline, range) =>
-      working(state, () => driveOn(state, source, frames, timeline, range)),
+      );
+    },
+    drive: (source, frames, timeline, range) => {
+      checkTransform(element, source, frames);
+      return working(state, () =>
+        driveOn(state, source, frames, timeline, range),
+      );
+    },
     external: (source, channels, animations) =>
       working(state, () => externalOn(state, source, channels, animations)),
     settle,
     claims: () => viewsOf(state),
     forget: (owner) => working(state, () => forgetOn(state, owner)),
   };
+}
+
+/** Development: reports a claim of the new model whose frames write `transform` on an element with a layout (spec §3.8). */
+function checkTransform(
+  element: MotionElement,
+  source: ClaimSource,
+  frames: readonly StyleKeyframe[],
+): void {
+  if (__MOTION_CHECKS__ && channelsOf(frames).has('transform'))
+    reportTransform(element, source);
 }
 
 /** Cancels every claim of an owner, and with them the kept frames it left: each one ends as its `handle.cancel()` ends it. */
