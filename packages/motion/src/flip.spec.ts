@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { flipFrames, parseOwnTransform, sameBox, toLayoutBox, toVisualBox } from './flip.js';
 
 const neutral = { x: 0, y: 0, sx: 1, sy: 1 };
@@ -79,15 +79,15 @@ describe('toLayoutBox and toVisualBox', () => {
 });
 
 describe('parseOwnTransform', () => {
-  const box = { width: 200, height: 100 };
+  const measure = () => ({ width: 200, height: 100 });
 
   it('reads the neutral forms as no transform', () => {
-    expect(parseOwnTransform('none', 'none', box)).toEqual(neutral);
-    expect(parseOwnTransform('', '', box)).toEqual(neutral);
+    expect(parseOwnTransform('none', 'none', measure)).toEqual(neutral);
+    expect(parseOwnTransform('', '', measure)).toEqual(neutral);
   });
 
   it('reads a single translate value as an x offset', () => {
-    expect(parseOwnTransform('10px', 'none', box)).toEqual({
+    expect(parseOwnTransform('10px', 'none', measure)).toEqual({
       x: 10,
       y: 0,
       sx: 1,
@@ -96,13 +96,13 @@ describe('parseOwnTransform', () => {
   });
 
   it('reads two translate values and ignores a third', () => {
-    expect(parseOwnTransform('10px 4px', 'none', box)).toEqual({
+    expect(parseOwnTransform('10px 4px', 'none', measure)).toEqual({
       x: 10,
       y: 4,
       sx: 1,
       sy: 1,
     });
-    expect(parseOwnTransform('10px 4px 3px', 'none', box)).toEqual({
+    expect(parseOwnTransform('10px 4px 3px', 'none', measure)).toEqual({
       x: 10,
       y: 4,
       sx: 1,
@@ -111,13 +111,13 @@ describe('parseOwnTransform', () => {
   });
 
   it('resolves a percentage of translate against the box: its width for x, its height for y', () => {
-    expect(parseOwnTransform('50% 10px', 'none', box)).toEqual({
+    expect(parseOwnTransform('50% 10px', 'none', measure)).toEqual({
       x: 100,
       y: 10,
       sx: 1,
       sy: 1,
     });
-    expect(parseOwnTransform('0 -100%', 'none', box)).toEqual({
+    expect(parseOwnTransform('0 -100%', 'none', measure)).toEqual({
       x: 0,
       y: -100,
       sx: 1,
@@ -126,7 +126,7 @@ describe('parseOwnTransform', () => {
   });
 
   it('reads a single scale value for both axes', () => {
-    expect(parseOwnTransform('none', '0.5', box)).toEqual({
+    expect(parseOwnTransform('none', '0.5', measure)).toEqual({
       x: 0,
       y: 0,
       sx: 0.5,
@@ -135,18 +135,55 @@ describe('parseOwnTransform', () => {
   });
 
   it('reads two scale values and ignores a third', () => {
-    expect(parseOwnTransform('none', '0.5 2', box)).toEqual({
+    expect(parseOwnTransform('none', '0.5 2', measure)).toEqual({
       x: 0,
       y: 0,
       sx: 0.5,
       sy: 2,
     });
-    expect(parseOwnTransform('none', '0.5 2 3', box)).toEqual({
+    expect(parseOwnTransform('none', '0.5 2 3', measure)).toEqual({
       x: 0,
       y: 0,
       sx: 0.5,
       sy: 2,
     });
+  });
+  it('reads a calc() of percentages and pixels as the sum of its terms, a percentage against the box', () => {
+    expect(parseOwnTransform('calc(50% + 10px) -25%', 'none', measure)).toEqual({ x: 110, y: -25, sx: 1, sy: 1 });
+    expect(parseOwnTransform('calc(100% - 20px) calc(-50% + 4px)', 'none', measure)).toEqual({ x: 180, y: -46, sx: 1, sy: 1 });
+    expect(parseOwnTransform('calc((50% + 10px) - 2px)', 'none', measure).x).toBe(108);
+  });
+
+  it('reads a calc() of pixels alone without measuring the box', () => {
+    const spy = vi.fn(measure);
+    expect(parseOwnTransform('calc(10px + 4px) 2px', 'none', spy)).toEqual({ x: 14, y: 2, sx: 1, sy: 1 });
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('measures the box only when a translate value is a percentage', () => {
+    const spy = vi.fn(measure);
+    parseOwnTransform('10px 4px', 'none', spy);
+    parseOwnTransform('none', '0.5', spy);
+    expect(spy).not.toHaveBeenCalled();
+    parseOwnTransform('0 -100%', 'none', spy);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads a translate that is neither a length nor a percentage as 0, reports it in development, and never gives NaN', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const own = parseOwnTransform('min(10px, 50%) calc(10em + 2px)', 'none', measure);
+    expect(own.x).toBe(0);
+    expect(own.y).toBe(0);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
+  it('reports a translate it cannot read once per value', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    parseOwnTransform('calc(3rem) 0', 'none', measure);
+    parseOwnTransform('calc(3rem) 0', 'none', measure);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });
 

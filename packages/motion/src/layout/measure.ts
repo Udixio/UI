@@ -1,21 +1,34 @@
-import { parseOwnTransform, toLayoutBox, toVisualBox, type Box, type OwnTransform } from '../flip.js';
+import { parseOwnTransform, toLayoutBox, toVisualBox, type Box, type OwnTransform, type Size } from '../flip.js';
 import { parseRadii, type Radii, type Stretch } from '../project.js';
 import { CONTENT_BUDGET, CONTENT_DEPTH, type ContentNode, type Item, type ReferenceRects, type Scope } from './types.js';
 import type { MotionRuntime } from '../runtime.js';
 import { sharedOf } from '../shared-registry.js';
 import { easingFnOf, ownAt } from './flight.js';
 
-/** The border box of an element as its layout gives it, untouched by its transform: what a percentage of `translate` resolves against. */
-export function borderBoxOf(element: HTMLElement): {
-  width: number;
-  height: number;
-} {
-  return { width: element.offsetWidth, height: element.offsetHeight };
+/** A length of a computed style in px; a value with no px (`auto`) is 0: an element with no used size has no box to resolve against. */
+function pixels(value: string): number {
+  return Number.parseFloat(value) || 0;
+}
+
+/**
+ * The border box of an element, from the computed style its caller has read, as the layout has it: unrounded, untouched by its
+ * transform. Its `width` and `height` are the box's own when `box-sizing` is `border-box`, else its content, to which the padding
+ * and the border are added. What a percentage of `translate` resolves against.
+ */
+export function borderBoxOf(style: CSSStyleDeclaration): Size {
+  const width = pixels(style.width);
+  const height = pixels(style.height);
+  if (style.boxSizing === 'border-box') return { width, height };
+  return {
+    width: width + pixels(style.paddingLeft) + pixels(style.paddingRight) + pixels(style.borderLeftWidth) + pixels(style.borderRightWidth),
+    height:
+      height + pixels(style.paddingTop) + pixels(style.paddingBottom) + pixels(style.borderTopWidth) + pixels(style.borderBottomWidth),
+  };
 }
 
 export function ownOf(element: HTMLElement): OwnTransform {
   const style = getComputedStyle(element);
-  return parseOwnTransform(style.translate, style.scale, borderBoxOf(element));
+  return parseOwnTransform(style.translate, style.scale, () => borderBoxOf(style));
 }
 
 /** The `border-radius` of an element with no radius: the shorthand reads `0px` in each engine, and `''` where it is not serialised. */
@@ -100,11 +113,7 @@ export function contentOf(scope: Scope, element: HTMLElement): readonly ContentN
 
 /** Measure an element at rest, from the computed style its caller has just read. Returns its visual box. */
 export function measureWith(scope: Scope, element: HTMLElement, item: Item, style: CSSStyleDeclaration, rects: ReferenceRects, content = true): Box {
-  item.rest = parseOwnTransform(
-    style.translate,
-    style.scale,
-    borderBoxOf(element),
-  );
+  item.rest = parseOwnTransform(style.translate, style.scale, () => borderBoxOf(style));
   const reference = referenceOf(scope, element);
   const visual = visualBoxOf(scope, element, rects, reference);
   item.visual = visual;

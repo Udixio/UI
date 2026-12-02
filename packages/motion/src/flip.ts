@@ -8,6 +8,12 @@ export interface Box {
   h: number;
 }
 
+/** A width and a height, in px. */
+export interface Size {
+  width: number;
+  height: number;
+}
+
 /** The element's own individual transform (`translate`, `scale`). */
 export interface OwnTransform {
   x: number;
@@ -75,29 +81,92 @@ export function flipFrames(
   ];
 }
 
-/** The whitespace-separated values of a computed property; `none` and empty mean no value. */
+/** The values of a computed property split on the whitespace outside parentheses; `none` and empty mean no value. */
 function tokens(value: string): string[] {
   const trimmed = value.trim();
-  return trimmed === '' || trimmed === 'none' ? [] : trimmed.split(/\s+/);
+  if (trimmed === '' || trimmed === 'none') return [];
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const char of trimmed) {
+    if (char === '(') depth++;
+    else if (char === ')') depth--;
+    if (depth === 0 && /\s/.test(char)) {
+      if (current !== '') parts.push(current);
+      current = '';
+    } else current += char;
+  }
+  if (current !== '') parts.push(current);
+  return parts;
 }
 
-/** A translate value in px: a percentage is a share of the box's side on its axis, as the browser resolves it. */
-function offset(token: string, side: number): number {
-  return token.endsWith('%')
-    ? (Number.parseFloat(token) / 100) * side
-    : Number.parseFloat(token);
-}
+/** A length or a percentage: a number with its unit, `px` or `%`, or a unitless number. */
+const LENGTH = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(px|%)?$/i;
 
 /**
- * Parse computed `translate` / `scale` values ('none', '10px', '10px 4px', '50%', '0.5', '0.5 2'). A percentage of `translate` is a
- * share of the border box: its width for `x`, its height for `y`. `box` is the element's border box, measured by the caller.
+ * The px of one operand of a calc() sum: a length, a percentage of `side`, or a parenthesised sum. Undefined for anything else,
+ * such as `min()` or a unit the browser does not compute to px.
  */
-export function parseOwnTransform(
-  translate: string,
-  scale: string,
-  box: { width: number; height: number },
-): OwnTransform {
+function operandOf(token: string, side: number): number | undefined {
+  const group = /^(?:calc)?\((.*)\)$/s.exec(token);
+  if (group !== null) return sumOf(group[1] ?? '', side);
+  const length = LENGTH.exec(token);
+  if (length === null) return undefined;
+  const [, digits = '', unit] = length;
+  if (unit === undefined) return Number(digits) === 0 ? 0 : undefined;
+  return unit === '%' ? (Number(digits) / 100) * side : Number(digits);
+}
+
+/** The px of a calc() sum: operands joined by `+` or `-`, as calc() writes them. Undefined when a part is none of these. */
+function sumOf(expression: string, side: number): number | undefined {
+  const parts = tokens(expression);
+  if (parts.length === 0 || parts.length % 2 === 0) return undefined;
+  let total = 0;
+  let sign = 1;
+  for (let index = 0; index < parts.length; index++) {
+    const part = parts[index] ?? '';
+    if (index % 2 === 1) {
+      if (part !== '+' && part !== '-') return undefined;
+      sign = part === '+' ? 1 : -1;
+      continue;
+    }
+    const value = operandOf(part, side);
+    if (value === undefined) return undefined;
+    total += sign * value;
+    sign = 1;
+  }
+  return total;
+}
+
+/** The translate values already reported as unreadable: each is reported once. */
+const unreadable = new Set<string>();
+
+/**
+ * A translate value in px on an axis of `side`: a length, a percentage of the side, or a calc() of them. Any other value is 0, and
+ * a development report says so once per value.
+ */
+function offset(token: string, side: number): number {
+  const value = operandOf(token, side);
+  if (value !== undefined) return value;
+  if (__MOTION_CHECKS__ && !unreadable.has(token)) {
+    unreadable.add(token);
+    console.warn(`[@udixio/motion] translate "${token}" is neither a length, a percentage nor a calc() of them: the layout reads it as 0.`);
+  }
+  return 0;
+}
+
+/** The box that a translate in pixels needs: none. */
+const NO_BOX: Size = { width: 0, height: 0 };
+
+/**
+ * Parse computed `translate` / `scale` values ('none', '10px', '10px 4px', '50%', 'calc(50% + 10px) -25%', '0.5', '0.5 2'). A percentage of
+ * `translate` is a share of the border box: its width for `x`, its height for `y`. `borderBox` gives that box, and is called only when
+ * a translate value is a percentage, so that a translate in pixels measures nothing.
+ */
+export function parseOwnTransform(translate: string, scale: string, borderBox: () => Size): OwnTransform {
   const [tx, ty] = tokens(translate);
+  const percent = [tx, ty].some((token) => token !== undefined && token.includes('%'));
+  const box = percent ? borderBox() : NO_BOX;
   const factors = tokens(scale).map((token) => Number.parseFloat(token));
   return {
     x: tx === undefined ? NEUTRAL.x : offset(tx, box.width),
