@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { animateStyle } from './animate.js';
+import { attach, getBinding } from './attach.js';
 import { CLAIM_LEVELS, claimsOf } from './claims.js';
 import type { MotionHandle } from './contract.js';
 import { defineMotion } from './define-motion.js';
+import { shake } from './presets.js';
 import { resolveWaapiTiming } from './play.js';
 import { SPRING_EASING_TOLERANCE } from './spring-easing.js';
 import { expectFollows, springOracle } from './test-utils/oracle.js';
@@ -75,6 +78,36 @@ function inlineBoxOf(width: number): void {
   content.style.width = `${width}px`;
   content.style.height = '10px';
   target.append(content);
+}
+
+/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
+async function until(done: () => boolean, cap = 240): Promise<boolean> {
+  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
+  return done();
+}
+
+/** The scale an element shows now: `none` is the neutral 1. */
+function scaleOf(element: Element): number {
+  const value = getComputedStyle(element).scale;
+  return value === 'none' ? 1 : parseFloat(value);
+}
+
+/** An element reduced for one cause: the policy, `--udx-motion: none` on an ancestor, or a motion scale of 0. */
+function reducedElement(
+  cause: 'policy' | 'disabled' | 'zero-scale',
+): HTMLElement {
+  delete document.documentElement.dataset.motionPolicy;
+  if (cause === 'policy')
+    document.documentElement.dataset.motionPolicy = 'reduce';
+  const holder = document.createElement('section');
+  if (cause === 'disabled') holder.style.setProperty('--udx-motion', 'none');
+  document.body.append(holder);
+  mounted.push(holder);
+  const element = document.createElement('div');
+  if (cause === 'zero-scale')
+    element.style.setProperty('--udx-motion-scale', '0');
+  holder.append(element);
+  return element;
 }
 
 describe('animateStyle', () => {
@@ -520,6 +553,242 @@ describe('animateStyle', () => {
     expect(px(element, 'opacity')).toBeCloseTo(0.5, 3);
     single.cancel();
     running.cancel();
+  });
+
+  it('S6: events true dispatches motion-start and motion-end with the trigger manual, reduced or not; none by default', async () => {
+    const seen: string[] = [];
+    const listen = (element: HTMLElement) => {
+      element.addEventListener('motion-start', (event) =>
+        seen.push(`start ${JSON.stringify(event.detail)}`),
+      );
+      element.addEventListener('motion-end', (event) =>
+        seen.push(`end ${JSON.stringify(event.detail)}`),
+      );
+    };
+    const timing = { duration: 40, easing: 'linear' as const };
+    const played = mountElement();
+    listen(played);
+    const handle = animateStyle(
+      played,
+      { opacity: 0.5 },
+      { events: true, timing },
+    );
+    expect(seen).toEqual([
+      `start ${JSON.stringify({ trigger: 'manual', phase: 'enter', reduced: false })}`,
+    ]);
+    played.getAnimations()[0].finish();
+    expect(await handle.finished).toBe('finished');
+    expect(seen.at(-1)).toBe(
+      `end ${JSON.stringify({ trigger: 'manual', phase: 'enter', reduced: false, outcome: 'finished' })}`,
+    );
+
+    // Under the reduced policy the play is reduced: its end frame is shown at once, and both events say so.
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    const reduced = mountElement();
+    listen(reduced);
+    animateStyle(reduced, { opacity: 0.5 }, { events: true, timing });
+    expect(seen.slice(-2)).toEqual([
+      `start ${JSON.stringify({ trigger: 'manual', phase: 'enter', reduced: true })}`,
+      `end ${JSON.stringify({ trigger: 'manual', phase: 'enter', reduced: true, outcome: 'finished' })}`,
+    ]);
+
+    // Without the option, a play dispatches nothing.
+    delete document.documentElement.dataset.motionPolicy;
+    const quiet = mountElement();
+    listen(quiet);
+    const count = seen.length;
+    const silent = animateStyle(quiet, { opacity: 0.5 }, { timing });
+    quiet.getAnimations()[0].finish();
+    expect(await silent.finished).toBe('finished');
+    expect(seen).toHaveLength(count);
+  });
+
+  it('S7: a manual shake with release ends on the translate a kept play holds', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const element = mountElement();
+    const kept = animateStyle(
+      element,
+      { x: 100 },
+      { timing: { duration: 40, easing: 'linear' } },
+    );
+    element.getAnimations()[0].finish();
+    expect(await kept.finished).toBe('finished');
+    expect(parseFloat(getComputedStyle(element).translate)).toBe(100);
+
+    const shaking = animateStyle(element, shake, { atEnd: 'release' });
+    for (const animation of element.getAnimations())
+      if (animation.playState === 'running') animation.finish();
+    expect(await shaking.finished).toBe('finished');
+    expect(parseFloat(getComputedStyle(element).translate)).toBe(100);
+    expect(element.getAnimations()).toHaveLength(1);
+    // The shake ends at 0 over a kept 100 px: the release reports that end away from rest, once.
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('S7: a hover on scale is covered while an animateStyle on scale runs, and holds above the kept frame afterwards', async () => {
+    defineMotion('animate-s7-hover', {
+      keyframes: { scale: 1.04 },
+      timing: { duration: 40, easing: 'linear' },
+    });
+    const element = mountElement();
+    element.style.width = '100px';
+    element.style.height = '100px';
+    const attachment = attach(element, { hover: 'animate-s7-hover' });
+    try {
+      expect(
+        await until(() => getBinding(element, 'hover') !== undefined),
+      ).toBe(true);
+      const play = animateStyle(
+        element,
+        { scale: 1.2 },
+        { timing: { duration: 1000, easing: 'linear' } },
+      );
+      freeze(play, 0.5);
+      expect(scaleOf(element)).toBeCloseTo(1.1, 3);
+      await userEvent.hover(element);
+      // The hover is listed under the play, and animates nothing while the play runs.
+      expect(
+        claimsOf(element)
+          .claims()
+          .find((view) => view.source === 'hover')?.top,
+      ).toBe(false);
+      expect(scaleOf(element)).toBeCloseTo(1.1, 3);
+      // The play ends: its kept frame stays under, and the hover, still on, shows its own frame above it.
+      for (const animation of element.getAnimations()) animation.finish();
+      expect(await play.finished).toBe('finished');
+      await nextFrame();
+      for (const animation of element.getAnimations()) animation.finish();
+      await nextFrame();
+      expect(scaleOf(element)).toBeCloseTo(1.04, 3);
+      expect(
+        claimsOf(element)
+          .claims()
+          .some((view) => view.level === CLAIM_LEVELS.kept),
+      ).toBe(true);
+    } finally {
+      await userEvent.unhover(element);
+      attachment.detach();
+    }
+  });
+
+  it('S8: a later call on width leaves the translate of an earlier call moving, and the earlier call settles finished when translate ends', async () => {
+    const element = mountElement();
+    const timing = { duration: 1000, easing: 'linear' as const };
+    const first = animateStyle(
+      element,
+      [
+        { translate: '0px 0px', width: '100px' },
+        { translate: '100px 0px', width: '200px' },
+      ],
+      { timing },
+    );
+    freeze(first, 0.5);
+    const second = animateStyle(element, { width: '40px' }, { timing });
+    freeze(second, 0.5);
+    // The second call takes width only: the translate of the first is still its own, at the same instant.
+    expect(px(element, 'translate')).toBeCloseTo(50, 0);
+    first.seek(first.delay + first.duration);
+    expect(px(element, 'translate')).toBeCloseTo(100, 0);
+    first.play();
+    expect(await first.finished).toBe('finished');
+    second.cancel();
+  });
+
+  it('S9: under reduced motion, each form is shown at once and kept or released as atEnd says; an infinite play shows start', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const timing = { duration: 1000, easing: 'linear' as const };
+    const frames = [{ opacity: 0.2 }, { opacity: 0.6 }];
+    for (const cause of ['policy', 'disabled', 'zero-scale'] as const) {
+      const kept = reducedElement(cause);
+      animateStyle(kept, frames, { reduced: 'end', timing });
+      expect(getComputedStyle(kept).opacity, `${cause}: end`).toBe('0.6');
+      expect(
+        kept.getAnimations(),
+        `${cause}: end is one finished hold`,
+      ).toHaveLength(1);
+
+      const released = reducedElement(cause);
+      animateStyle(released, frames, {
+        reduced: 'end',
+        atEnd: 'release',
+        timing,
+      });
+      expect(getComputedStyle(released).opacity, `${cause}: release`).toBe('1');
+      expect(released.getAnimations()).toHaveLength(0);
+
+      const started = reducedElement(cause);
+      animateStyle(started, frames, { reduced: 'start', timing });
+      expect(getComputedStyle(started).opacity, `${cause}: start`).toBe('0.2');
+
+      const none = reducedElement(cause);
+      animateStyle(none, frames, { reduced: 'none', timing });
+      expect(getComputedStyle(none).opacity, `${cause}: none`).toBe('1');
+      expect(
+        none.getAnimations(),
+        `${cause}: none writes nothing`,
+      ).toHaveLength(0);
+
+      const framed = reducedElement(cause);
+      animateStyle(framed, frames, { reduced: { opacity: 0.4 }, timing });
+      expect(getComputedStyle(framed).opacity, `${cause}: keyframe`).toBe(
+        '0.4',
+      );
+
+      const loop = reducedElement(cause);
+      animateStyle(loop, frames, { iterations: Infinity, timing });
+      expect(
+        getComputedStyle(loop).opacity,
+        `${cause}: an infinite play shows start`,
+      ).toBe('0.2');
+    }
+  });
+
+  it('S11: an infinite play cancelled leaves nothing, and its handle ends at Infinity', async () => {
+    const handle = animateStyle(target, [{ opacity: 0 }, { opacity: 1 }], {
+      timing: { duration: 1500, easing: 'linear' },
+      iterations: Infinity,
+    });
+    expect(handle.end).toBe(Infinity);
+    handle.cancel();
+    expect(await handle.finished).toBe('cancelled');
+    expect(target.getAnimations()).toHaveLength(0);
+    expect(claimsOf(target).claims()).toEqual([]);
+  });
+
+  it('S11: an iteration count that is not a whole number above 0 throws a RangeError before anything is claimed', () => {
+    for (const iterations of [2.5, 0]) {
+      expect(() =>
+        animateStyle(target, { opacity: 0.5 }, { iterations }),
+      ).toThrow(RangeError);
+    }
+    expect(claimsOf(target).claims()).toEqual([]);
+  });
+
+  it('S11: keyframes whose offsets go down are refused before anything is claimed: nothing plays, one report', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const handle = animateStyle(target, [
+      { offset: 0, opacity: 0 },
+      { offset: 0.6, opacity: 0.5 },
+      { offset: 0.4, opacity: 1 },
+    ]);
+    expect(await handle.finished).toBe('cancelled');
+    expect(claimsOf(target).claims()).toEqual([]);
+    expect(target.getAnimations()).toHaveLength(0);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('S11: cancel after the end does nothing, and the kept frame stays', async () => {
+    const handle = animateStyle(
+      target,
+      { opacity: 0.5 },
+      { timing: { duration: 40, easing: 'linear' } },
+    );
+    target.getAnimations()[0].finish();
+    expect(await handle.finished).toBe('finished');
+    handle.cancel();
+    expect(getComputedStyle(target).opacity).toBe('0.5');
+    expect(target.getAnimations()).toHaveLength(1);
+    expect(await handle.finished).toBe('finished');
   });
 });
 

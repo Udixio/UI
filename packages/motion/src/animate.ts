@@ -15,6 +15,7 @@ import {
 } from './define-motion.js';
 import type { StyleKeyframe } from './keyframes.js';
 import {
+  partsEventsOf,
   planOf,
   playParts,
   reducedCauseOf,
@@ -168,7 +169,11 @@ function playRead(
     name: ownerOf(element) ?? 'animateStyle',
     ...(reading.name !== undefined && { motion: reading.name }),
   };
-  return playParts(claimsOf(element), source, parts);
+  // `events` dispatches motion-start and motion-end with the trigger `manual`, reduced or not (spec §5.1).
+  const events = options.events
+    ? partsEventsOf(element, 'manual', 'enter', cause !== null, parts.length)
+    : undefined;
+  return playParts(claimsOf(element), source, parts, events);
 }
 
 /**
