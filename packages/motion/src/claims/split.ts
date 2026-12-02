@@ -6,6 +6,7 @@ import { CLAIM_LEVELS } from '../built-in-triggers.js';
 import {
   axesOf,
   registerAxisProperties,
+  shownOf,
   splitNeeded,
   type AxisChannel,
   type SplitProperty,
@@ -53,18 +54,7 @@ import type { ClaimSource } from './types.js';
 const SPLITTABLE: readonly SplitProperty[] = ['translate', 'scale'];
 
 /**
- * The value an axis shows, as the base of the element gives it: a length or a percentage for x and y, a number for a scale axis.
- * @param base - The axis base the element shows.
- * @param axis - The axis.
- * @returns The value of the axis.
- */
-function shownOf(base: AxisBase, axis: AxisChannel): string {
-  if (axis === 'x') return base.x;
-  if (axis === 'y') return base.y;
-  return String(axis === 'scaleX' ? base.scaleX : base.scaleY);
-}
-
-/**
+ * The visible an axis takes from the visible of its property/**
  * The visible an axis takes from the visible of its property: a hold made again on the axis, a transition twinned, or, for a state tween,
  * a tween of its own that goes on from the value the axis shows with the velocity of the one it replaces (spec §4.4).
  * @param state - The registry of the element.

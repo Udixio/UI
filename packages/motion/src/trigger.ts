@@ -1,6 +1,6 @@
 import type { MotionElement } from './contract.js';
 import { BUILT_IN_TRIGGERS, CLAIM_LEVELS } from './built-in-triggers.js';
-import { NAME_PATTERN } from './manifest.js';
+import { NAME_PATTERN } from './manifest-contract.js';
 import type { ReducedForm } from './reduced-form.js';
 
 /** A trigger on the event contract: each occurrence plays its motion once. */

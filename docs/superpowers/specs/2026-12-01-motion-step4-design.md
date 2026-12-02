@@ -246,7 +246,9 @@ function planTiming(
   alternates back starts from the values shown and comes back to what is under it: its end frame writes nothing
   (§12, rulings 13 and 14).
 - **The values read at the start belong to the first pass** [Design] (§12, ruling 14). A play that interrupts what
-  shows a property starts from the values shown, and so does a channel its first keyframe leaves out. Those values
+  shows a property starts from the values shown, and so does a channel its first keyframe leaves out. That is the rule
+  of a play nobody told where to start, which is every play of a trigger: a manual play says it with `carry`, and
+  `carry: false` starts from the first keyframe as written, over a value that is shown too (§5.1; §12, ruling 21). Those values
   are where the first iteration starts and nothing else: every later iteration plays the keyframes as written, each
   end of the list completed against what is under the play (a channel the keyframe leaves out is the frame under it,
   and over rest the underlying value, live). So a play that comes back to its first keyframe ends on that keyframe,
@@ -648,7 +650,7 @@ The four registered custom properties of the step 3/8 spec's §4.2, unchanged: `
   - in the task of each registry operation that changes an axis of a split property (entering, a play, a hold, a
     release, a seek, a cancel), so that a read in that task is right;
   - in each frame while an axis of the property has a running animation or a driver whose time changed since the last
-    refresh, and in one more frame after the last one ends. One ticker per window serves every split property, and stops when none moves. The ticker is a target-less animation of one
+    refresh, and in one more frame after the last one ends, whatever the axes show: a browser may have computed the bridge of the last move against lagging style (A11). A bridge is never made while a layout flight runs above it, since it would cover the flight: it is made in the first frame or operation after the flight, and the frames of the window go on until then. One ticker per window serves every split property, and stops when none moves. The ticker is a target-less animation of one
     millisecond, started at the current time, not a frame callback: its finish comes in the step that updates the animations, before
     the frame callbacks of the page, so the bridge is refreshed before what a page reads in its own callbacks. A frame callback of
     the registry would run after the page's callbacks registered first, which in Firefox and WebKit, where a held bridge is frozen,
@@ -656,8 +658,7 @@ The four registered custom properties of the step 3/8 spec's §4.2, unchanged: `
     A registry whose element is no longer connected is left out of the frame: no bridge is made and no ticker is asked for, and the
     next call that refreshes its bridges serves it again.
 
-  A refresh first reads the computed style once (Firefox computes the new keyframe from the axes as they were at the
-  last style flush [Test: F 3/5 (c)]), then makes every bridge that is due. An axis at rest costs nothing.
+  A refresh reads the axes of each bridge that is due before it makes that bridge again: the read flushes the style, and Firefox computes the new keyframe from the axes as they were at the last style flush [Test: F 3/5 (c)]. An axis at rest costs nothing.
 
 - **What is under an axis is a hold too** (§12, ruling 17): the custom property of each axis holds the axis's
   underlying value, which is what the element shows on that axis with nothing of the registry on it. That is the base
@@ -899,7 +900,10 @@ export interface AnimateStyleOptions {
   /** Infinity is allowed here: the loop of a component. */
   iterations?: number;
   alternate?: boolean;
-  /** Start from the element's current values; true by default for a single keyframe. */
+  /**
+   * Where the play starts: true, from the values the element shows; false, from the first keyframe as written, even
+   * when the property shows another value. True by default for a single keyframe, false for a list.
+   */
   carry?: boolean;
   reduced?: ReducedForm;
   /** What the play leaves at its end; 'keep' by default. */
@@ -924,8 +928,18 @@ export interface AnimateStyleOptions {
 - **`reduced`** takes every reduced form (`ReducedForm`, one type); its default stays `end`, and `start` for an
   infinite play [Doc: `animate.ts`]. `--udx-motion-scale` multiplies the duration and the delay; 0, the policy and
   `--udx-motion: none` give the reduced form at once, kept as `atEnd` says.
-- **`carry`** maps to the player's `from: 'current'`; with several keyframes and `carry: true` the first keyframe takes
-  the element's current values, read before anything is replaced [Doc: `carriedFrames`; `playPlan`'s `carried`].
+- **`carry`** is where the play starts, and the caller's word is obeyed (§12, ruling 21). `true` is the player's
+  `from: 'current'`: the play starts from the values the element shows, read before anything is replaced, and with
+  several keyframes they take the place of the first one. `false` is `from: 'first'`: each channel the first keyframe
+  writes starts on the value written, **whether the property is idle or shows something** (a kept frame, a state, a
+  play that runs); when the two differ the element jumps there, on purpose, in the task of the call. It is the default
+  for a list, as before this step: a call made again while it plays starts again from its first keyframe. A channel
+  the first keyframe leaves out starts from the value shown, whatever `carry` is (§3.1). A single keyframe with
+  `carry: false` has no start written: it starts from what is under the play (the frame kept or held under it, else
+  rest), by the rule of §3.1 for a start that writes nothing. `animateStyle` gives the choice to
+  `ClaimRegistry.play` as its option `from`; a play that gives none (every trigger) keeps the rule of §3.1, which
+  the registry applies: `'current'` over a property that shows something, `'first'` over an idle one. `animate.ts`
+  reads no value of the element for it and builds no keyframe.
 - **`atOnce`** [Design]: the play is the end frame (§3.1), now, as a reduced `end` is, whatever `reduced` says. Its
   handle is settled, `'finished'`. It is `ClaimRegistry.play` with the plan that has no timing group, which ends inside
   the call that makes it: the way a reduced `end` is set today [Doc: `AT_ONCE_PLAN`, `attachment.ts`]. That constant
@@ -982,6 +996,11 @@ export interface AnimateStyleOptions {
 - `animate.ts` keeps `ownerOf` from `slots.ts` (the name of the reserving component) and loses `running`,
   `listRunning`, `checkSources` and `interrupt`: the registry lists and reports its claims. The reservation by channel is
   step 5/8.
+- **The "two sources" report** (§12, ruling 21) is made once per element when a manual play that runs and a claim of a
+  trigger meet on one property, **whichever starts first and whether the second is shown or covered**: one of the two
+  is then not seen, which is what its author needs to hear. A claim that starts covered animates nothing and is not
+  listed; it is checked against what runs on the property as one that shows is. A kept frame, a return to rest and
+  another call of `animateStyle` are not a second source.
 - `follow`, `writeFrame`, `carriedFrames`, `waapiKeyframe` and `reducedFrame` are removed: the one read path of the
   model's §3.1 is then true of `animateStyle` too.
 
@@ -1124,6 +1143,7 @@ proved by the oracle of §3.9, never by a twin.
 | S10   | A legacy loop on `scale`, then `animateStyle` on `scale`, in a page where the engine entry never loads                                                                                                                                                                                                                   | `claims()` lists the legacy claim and the event above it.                                                                                                                                                                                                                                                                                                                                                                              | `coexistence.cold.browser.spec.ts`                                                                                                     | 3           |
 | S11   | `iterations: Infinity` cancelled                                                                                                                                                                                                                                                                                         | Nothing is left on the element.                                                                                                                                                                                                                                                                                                                                                                                                        | `animate.browser.spec.ts`                                                                                                              | 3           |
 | S12   | The built `animate` and `engine` entries                                                                                                                                                                                                                                                                                 | Both reach the same registry chunk (§5.3).                                                                                                                                                                                                                                                                                                                                                                                             | `scripts/package-exports.test.mjs`                                                                                                     | node        |
+| S13   | `carry: false`, the default of a list, over a kept frame and over a play that runs; `carry: true` with a list; a single keyframe with `carry: false`                                                                                                                                                                     | The first starts on its first keyframe as written, the second on the values shown; a channel the first keyframe leaves out starts from the value shown; the single keyframe starts from what is under the play (ruling 21).                                                                                                                                                                                                            | `animate.browser.spec.ts`                                                                                                              | 3           |
 | C1    | Each of the eighteen controllers                                                                                                                                                                                                                                                                                         | Its browser spec passes, migrated by §6.3, with the sentence on the `style` attribute.                                                                                                                                                                                                                                                                                                                                                 | `packages/core/src/lib/dom/*.browser.spec.ts`                                                                                          | 3           |
 | C2    | Each controller, under a state set at once and then animated, and animated and then set at once                                                                                                                                                                                                                          | The second value is the one shown (the defect a hidden inline write would cause): one test added per controller that has an at-once branch.                                                                                                                                                                                                                                                                                            | same                                                                                                                                   | 3           |
 | C3    | The unit suites of `ui-react`, `ui-angular` and `ui-svelte`                                                                                                                                                                                                                                                              | Pass, unedited.                                                                                                                                                                                                                                                                                                                                                                                                                        | those suites                                                                                                                           | jsdom       |
@@ -1865,3 +1885,97 @@ under the animation its play replaces.
       size, under a hold of its logical twin and under a running animation, with the inline value and its priority
       restored; S4 of `animate.browser.spec.ts`, `{ height: 'auto' }` after a kept `0px` read at a quarter of the play
       and at its end (Task 23/54).
+
+One more was asked by the implementer of Task 23/54 (`d1599740`, and the rewrite of `animate.ts`), who found that the
+"two sources" report depends on which of the two starts first, and that `carry: false` does nothing over a value that
+is shown.
+
+21. **The "two sources" report is made in both orders, a covered claim included; `carry` is where a manual play starts,
+    and the registry obeys it** [Design] [Doc] (§5.1, §5.3, §3.1). Ruling 2 is amended on two points: Task 23/54 writes
+    two steps in `claims/`, each a commit of its own. Group C is merged, so nobody else is on those files.
+    - **(1) What the report is for** [Doc: the step 3/8 spec, §9, "Until `reserveMotion` works by channel (step 5/8), a
+      state on a component that animates the same property itself is only reported by `checkSources`"]. The mistake
+      it finds: an author binds a motion on an element, on a property that a component (or a call of `animateStyle`)
+      animates itself, and part of what was written is then not seen. That mistake does not depend on which of the two
+      started first, which is the pointer's doing and not the author's; `checkSources` said so before this step
+      ("called when `entry` starts, whichever of the two starts first"). On the registry it had become true of one
+      order only, and by accident: a claim that shows is listed while the animation it replaces is still listed.
+    - **The rule.** In development, once per element: a **manual play that runs** (an event with no owner, which is
+      `animateStyle`) and **a claim of a trigger** (a state, `hover`, `focus`, `press`, a driver, a presence, an
+      event of an attachment, a legacy claim) on one property are reported, whichever starts first and whether the
+      second one is shown or **covered**. Both orders are one case: one of the two hides the other while the play
+      runs. A hover that arrives under a manual play animates nothing, and that is exactly the order in which its
+      author sees a hover that does nothing; a report that stays silent there is silent where it is needed most.
+    - **What is not a second source**: a kept frame (a hover over the frame a play kept holds above it and returns to
+      it: nothing is hidden, case S7), a return to rest (the tail of a claim that is gone, which the message could
+      only name "return to rest"), a play set at once (it ends in its call), and another manual play (the last
+      started holds the channel, §5.1). So a component that plays twice, or sets a value at once and then plays, is
+      never reported against itself [Hyp, read and not run: `heldVisible` lists the hold of a kept frame and
+      `returnedVisible` a return; the negative case of Task 23/54 decides whether either is paired today, and the
+      listing is where it is repaired].
+    - **Refused: (a) the test's order swapped.** It keeps the accident and tests it: the report would be made for the
+      author whose pointer was on the element first, and not for the other. "A covered hold animates nothing, so
+      there is no second source" reads the name of the report and not its purpose: the author is told about two things
+      written on one property, not about two animations. **Refused: (c) the report dropped.** Until step 5/8 it is the
+      only word an author gets, and `claims()` shows the conflict only to someone who already suspects it.
+    - **The mechanism, (b) in its smallest form** [Doc: `slots.ts`, `checkSources`; `claims/reports.ts`, `listOn`;
+      `claims/hold.ts`, `claims/play.ts`]. `checkSources` pairs the entry it is given with what is listed, and does
+      not need that entry listed. One function of `reports.ts`, `checkCoveredOn(element, property, source)`, gives it
+      an entry that is not listed; `holdOn` and `playOn` call it once, when the claim starts, for each property the
+      claim is not the top of (a manual play that starts under a presence is the same case, mirrored). A driver lists
+      every property when it starts and needs nothing. Whether a source is a manual play is one predicate of
+      `reports.ts`, which `transitionVisible` reads too, in place of the test `d1599740` wrote inline.
+      `RunningStyle.cancel` is called by nothing since `interrupt` went and is read only as that mark: it becomes
+      `manual?: true`, and no closure is made for a flag.
+    - **The message** says what the registry does, since "the one that started last is seen" is false there:
+      `<property> is animated by two sources: <manual> and <other>. One of them is seen at a time, the higher level
+first: animate another property, or bind the motion on another element.` The manual play is named first in both
+      orders, so the case of `claims.browser.spec.ts` holds as written.
+    - **Step 5/8 does not change the answer; it shrinks the case** [Doc: the model, §3.5, "A component reserves
+      channels"; "two claims of the same level on one channel"]. With the reservation by channel, a motion bound on a
+      channel a component reserves is refused when it is bound, with the owner's name, whatever plays and in whatever
+      order: the pair this report sees then never forms for a component that reserves. What is left to it is a
+      manual play nobody reserved for (an app's own `animateStyle` beside its own motion), where both orders still
+      matter. The meaning the model gives the report afterwards (two claims of one level on one channel) is step
+      5/8's to rule and is not started here: nothing of this ruling has to be undone for it, since it adds one call on
+      a branch and no state.
+    - **(2) What `carry: false` means: the first keyframe as written, over a shown value too** (§5.1). The two texts
+      answer two different plays. §3.1 and ruling 14 speak of a play nobody told where to start: a motion bound to a
+      trigger is written without knowing what the element will show when it fires, so the registry decides, and
+      starting from the values shown is the one start that never jumps. `animateStyle` has a caller, which knows:
+      eight controllers of core compute `carry: interrupted` for exactly this [Doc: `date-picker.ts`, "an interrupted
+      change continues from the position and opacity the grid shows; a fresh one starts from the offset of its
+      direction"; `fab-menu.browser.spec.ts`, "a carry from the computed size would start at 56 px"]. Before this step
+      `carry: false` started from the first keyframe whatever the element showed. With the kept frame as a held
+      animation, a property a component has animated once shows something for good, so "`'current'` whenever the
+      property is shown" would make the option mean nothing from the second play on: a month that slides in from its
+      offset over a kept `translate`, or `[{ opacity: 0 }, { opacity: 1 }]` over a kept opacity of 1, would play
+      from the end to the end, which is no motion at all.
+    - **The rule.** `carry` is the play's `from`, in both situations: `true` is `'current'` (the values shown replace
+      the first keyframe, on an idle property too, where they are the computed values), `false` is `'first'` (each
+      channel the first keyframe writes starts as written; a jump when what is shown differs, made on purpose and in
+      the task of the call, so no frame shows anything between). The defaults do not move: `true` for one keyframe,
+      `false` for a list, as Motion's `animate` starts a list from its first value and a single value from where the
+      element is. A channel the first keyframe leaves out starts from the value shown in both cases
+      [Doc: `claims/frames.ts`, `completedFrames`, `start`], and a single keyframe with `carry: false` starts from
+      what is under the play, as a start that writes nothing does (ruling 14) [Hyp, read and not run: the case of
+      Task 23/54 reads it]. The first pass of a play that repeats is not concerned: from `'first'` it starts from its
+      keyframes as written and is one animation per group (ruling 14).
+    - **The mechanism** [Doc: `claims/play.ts`, `playOn`; `claims/types.ts`; `manual-play.ts`, `PlayPart`].
+      `ClaimRegistry.play` takes `from?: 'first' | 'current'` in its options, beside the listeners, as `hold` takes
+      `atOnce` there. `playOn` uses it when given, and its own rule otherwise, so no trigger changes. `PlayPart`
+      carries it and `playParts` passes it. `animate.ts` gives `from` for the part that plays, and nothing for a part
+      set at once or reduced. `carriedOf` and `shownValuesOf` of the rewrite are removed: they are `carriedFrames`
+      under another name, which §5.3 removes, and a second reader of the element beside the player's.
+    - **Refused: no effect over a shown value, documented as "only when nothing shows the property".** An option whose
+      effect depends on whether an earlier call kept a frame is one its caller cannot reason about, and the eight
+      controllers would each jump or not by the history of their element. **Refused: the option removed**, with the
+      registry's rule for every manual play. It takes away the restart from the first keyframe, which is what a list
+      meant until now, and with it the fresh start of the eight controllers; what it would leave them is to clear the
+      kept frame first, in a call of its own, to get a start they can write in one word today. **Refused: a rename to
+      `from`.** Nothing is published, so it could be done; it changes eight controllers and the docs for no behaviour.
+    - **Not changed**: the rule of §3.1 for every play of a trigger; `hold`; the default of `carry`; a call of the
+      eighteen controllers (§6); `replaceVisible`, which still creates the play before it cancels what the play
+      replaces; ruling 20.
+    - **Tests** (Task 23/54): `claims.browser.spec.ts`, the report in the two orders, the three things that are not a
+      second source, and a play told where it starts; `animate.browser.spec.ts`, case S13 (§7.2).

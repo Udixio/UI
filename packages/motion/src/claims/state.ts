@@ -176,7 +176,7 @@ export interface RegistryState {
 }
 
 /** Whether a CSS property is split into its axes on this registry. */
-export function isSplit(state: RegistryState, property: string): boolean {
+function isSplit(state: RegistryState, property: string): boolean {
   return state.split.has(property as SplitProperty);
 }
 

@@ -1,4 +1,5 @@
-import { NAME_PATTERN, timingIssues, type MotionValidationCode } from './manifest.js';
+import { NAME_PATTERN } from './manifest-contract.js';
+import { timingIssues, type MotionValidationCode } from './manifest-validation.js';
 import type { SpringRef } from './motion-spec.js';
 import { valueDefinitions, valueListeners } from './registries.js';
 

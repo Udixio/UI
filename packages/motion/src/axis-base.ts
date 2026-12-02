@@ -58,11 +58,16 @@ export function parseAxisBase(translate: string, scale: string): AxisBase {
   };
 }
 
-/** The axis base of an element, from its computed `translate` and `scale`. */
-export function readAxisBase(element: MotionElement): AxisBase {
-  const style = (element.ownerDocument.defaultView ?? window).getComputedStyle(
+/** The computed style of an element, read in the window it is in: an element of a frame has the style of its own window. */
+export function computedStyleOf(element: MotionElement): CSSStyleDeclaration {
+  return (element.ownerDocument.defaultView ?? window).getComputedStyle(
     element,
   );
+}
+
+/** The axis base of an element, from its computed `translate` and `scale`. */
+export function readAxisBase(element: MotionElement): AxisBase {
+  const style = computedStyleOf(element);
   return parseAxisBase(
     style.getPropertyValue('translate'),
     style.getPropertyValue('scale'),

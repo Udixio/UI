@@ -1,7 +1,7 @@
 import { composeHandles, settledHandle, splitFrames } from './compose.js';
 import type { MotionElement, MotionHandle, VisualFrame } from './contract.js';
 import { kindOf, type LegacySpec } from './define-motion.js';
-import { motionManifest, type ManifestVerb, type ManifestVisualField } from './manifest.js';
+import { motionManifestBase, type ManifestVerb, type ManifestVisualField } from './manifest-contract.js';
 import type { SpringRef } from './motion-spec.js';
 import { resolveReducedRender } from './reduced-render.js';
 import type { MotionRuntime } from './runtime.js';
@@ -167,7 +167,7 @@ function planGroups(
   timing: Timing | undefined,
 ): Group[] {
   if (timing !== undefined) return [{ keyframes, timing }];
-  const defaults = motionManifest.defaults[verb].timing as readonly SpringRef[];
+  const defaults = motionManifestBase.defaults[verb].timing as readonly SpringRef[];
   if (defaults.length === 1) return [{ keyframes, timing: defaults[0] }];
   const [spatialRef, effectsRef] = defaults;
   const { spatial, effects } = splitFrames(keyframes);

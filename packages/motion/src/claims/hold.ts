@@ -15,7 +15,8 @@ import {
 } from './state.js';
 import { channelsOn, topOn, propertyChannelsOf } from './stacks.js';
 import { reportUnshown } from './reports.js';
-import { allAtOnce, flyingOn, changeAtOnce } from './at-once.js';
+import { flyingOn } from '../layout-loader.js';
+import { allAtOnce, changeAtOnce } from './at-once.js';
 import { settleClaim } from './animations.js';
 import { replaceVisible, releaseOn } from './lifecycle.js';
 import { startOn, handleOf } from './start.js';

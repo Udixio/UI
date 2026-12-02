@@ -1,5 +1,5 @@
 import type { MotionElement, MotionHandle, MotionProvider, VisualFrame } from './contract.js';
-import { motionManifest, type ManifestReduced, type ManifestVerb } from './manifest.js';
+import { motionManifestBase, type ManifestReduced, type ManifestVerb } from './manifest-contract.js';
 import type { SpringRef } from './motion-spec.js';
 import { resolveReducedRender } from './reduced-render.js';
 import { routeTimingWithEvaluator, type TimingBackend, type TimingRoute, type TimingSupport } from './timing-routing.js';
@@ -67,7 +67,7 @@ function framesCopy(value: unknown): VisualFrame[] {
     if (frame === null || typeof frame !== 'object' || Array.isArray(frame)) throw new TypeError('Invalid frame');
     const copy: Record<string, number> = {};
     for (const key of Reflect.ownKeys(frame)) {
-      if (typeof key !== 'string' || !(motionManifest.domains.visualFields as readonly string[]).includes(key)) throw new TypeError('Invalid frame field');
+      if (typeof key !== 'string' || !(motionManifestBase.domains.visualFields as readonly string[]).includes(key)) throw new TypeError('Invalid frame field');
       const number = own(frame, key);
       if (typeof number !== 'number' || !Number.isFinite(number)) throw new TypeError('Invalid frame value');
       copy[key] = number;

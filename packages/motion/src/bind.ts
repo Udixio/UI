@@ -39,7 +39,7 @@ import { reportTaken } from './ignored-report.js';
 import { reportLoadFailure } from './load-report.js';
 import { takenKinds } from './kind-bindings.js';
 import { playedSpec } from './named-motion.js';
-import { NAME_PATTERN } from './manifest.js';
+import { NAME_PATTERN } from './manifest-contract.js';
 import { pinOutOfFlow } from './pin.js';
 import { elementLabel, hasNoBox, motionBox } from './box.js';
 import {
