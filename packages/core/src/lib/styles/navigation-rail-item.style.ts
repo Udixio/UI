@@ -8,8 +8,11 @@ import { NavigationRailItemInterface } from '../interfaces';
 const navigationRailItemConfig: ClassNameComponent<
   NavigationRailItemInterface
 > = ({ isSelected, icon, label, variant }) => ({
+  // The item is clamped to its segments, so a long label cannot widen the collapsed rail: it keeps its content width. Each label
+  // takes the type scale of its axis, not of the variant: the label in the pill is label-large and the one under the icon is
+  // label-medium, so the font of a label does not change on the first frame of a collapse.
   navigationRailItem: cx(
-    ' group/navigation-rail-item flex flex-col  pt-1 pb-1.5 cursor-pointer',
+    ' group/navigation-rail-item flex flex-col  pt-1 pb-1.5 cursor-pointer max-w-full text-label-medium',
     {
       'text-on-surface-variant': !isSelected,
       'text-on-secondary-container': isSelected,
@@ -18,7 +21,7 @@ const navigationRailItemConfig: ClassNameComponent<
     },
   ),
   container: cx(
-    ' w-fit flex justify-center  relative rounded-full items-center mx-5',
+    ' w-fit flex justify-center  relative rounded-full items-center mx-5 text-label-large',
     {
       'bg-secondary-container overflow-hidden': isSelected,
       'gap-2 ': variant == 'horizontal',
@@ -36,10 +39,7 @@ const navigationRailItemConfig: ClassNameComponent<
   stateLayer: cx('rounded-full'),
 
   icon: cx('size-6 flex'),
-  label: cx('w-fit mx-auto text-nowrap', {
-    'text-label-large ': variant == 'horizontal',
-    'text-label-medium': variant == 'vertical',
-  }),
+  label: cx('w-fit mx-auto text-nowrap'),
 });
 
 export const navigationRailItemStyle =
