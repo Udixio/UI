@@ -502,7 +502,7 @@ describe('the scanner of the trigger attributes', () => {
 
 describe('connectMotion: a disappear motion stays out of sight (spec §3.7)', () => {
   const sentence =
-    'a disappear motion is the old writing: define its keyframes without a verb and give them to presence as { exit }.';
+    'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.';
   defineMotion('trig-gone', {
     verb: 'disappear',
     keyframes: [{ opacity: 1 }, { opacity: 0 }],

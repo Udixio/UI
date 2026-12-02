@@ -391,7 +391,7 @@ describe('useMotion object form', () => {
     expect(
       warn.mock.calls.filter(([message]) =>
         String(message).includes(
-          'a disappear motion is the old writing: define its keyframes without a verb and give them to presence as { exit }.',
+          'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.',
         ),
       ),
     ).toHaveLength(1);
