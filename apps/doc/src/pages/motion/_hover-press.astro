@@ -10,6 +10,7 @@ import Fact from '@/components/motion/Fact.astro';
 import HtmlExample from '@/components/motion/HtmlExample.astro';
 import MotionUsage from '@/components/motion/MotionUsage.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
+import { AxesTraces } from '@/components/motion/AxesTraces';
 import { ElementTrace } from '@/components/motion/ElementTrace';
 import { MotionHoverPressReact } from '@/examples/react/motion-hover-press.tsx';
 import { MotionTwoAxesReact } from '@/examples/react/motion-two-axes.tsx';
@@ -105,28 +106,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
         <HtmlExample slot="html" name="motion-two-axes" />
         <MotionTwoAxesReact slot="react" client:visible />
       </MotionUsage>
-      <ElementTrace
-        client:visible
-        target="article"
-        property="x"
-        from={-48}
-        to={0}
-        fromLabel="Entry"
-        toLabel="Rest"
-        label="The card's x, frame by frame"
-        invitation="Show the card, then hover it: x stays where it is while the card lifts."
-      />
-      <ElementTrace
-        client:visible
-        target="article"
-        property="y"
-        from={0}
-        to={-6}
-        fromLabel="Rest"
-        toLabel="Hover"
-        label="The card's y, frame by frame"
-        invitation="Hover the card, then leave it before it settles."
-      />
+      <AxesTraces client:visible />
     </div>
   </ForFramework>
 
