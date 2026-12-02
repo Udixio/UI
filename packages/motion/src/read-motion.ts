@@ -11,6 +11,7 @@ import {
   type MotionSource,
   type MotionSpec,
 } from './define-motion.js';
+import { isRecord } from './definition-store.js';
 import {
   isMotionFrames,
   keyframeList,
@@ -64,6 +65,7 @@ function reducedOf(spec: Readonly<MotionSpec>): ReducedForm | undefined {
 /**
  * The spec with the timing of a call, for a spec without a verb: the timing the validator reads. An option wins over the same key of the
  * spec. A spec with a verb keeps its own timing here, and the reading takes the call's timing over it (`playRead`).
+ * A value that is not an object is returned as it is: the validator reads it unread.
  * @param spec - The spec, as written.
  * @param overlay - The timing of the call; a key it does not give keeps the spec's own.
  * @returns The spec with the timing of the call.
@@ -72,7 +74,7 @@ function withTiming(
   spec: Readonly<MotionSpec>,
   overlay: TimingOverlay,
 ): Readonly<MotionSpec> {
-  return isVerbless(spec) ? { ...spec, ...overlay } : spec;
+  return isRecord(spec) && isVerbless(spec) ? { ...spec, ...overlay } : spec;
 }
 
 /** An unread motion: its name and key, and the reason it has nothing to play. */
