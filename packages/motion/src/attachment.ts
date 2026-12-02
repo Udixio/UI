@@ -8,7 +8,9 @@ import {
   type DrivenClaim,
   type HeldClaim,
   type SettleListener,
+  expectAxes,
 } from './claims.js';
+import { timesAxesApart } from './axis-split-request.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
   onMotionDefined,
@@ -358,6 +360,11 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         return 'unread';
       }
       reading = read;
+      expectAxes(
+        element,
+        channelsOf(read.frames),
+        timesAxesApart(read.timingBy),
+      );
     }
     let exit: MotionReading | 'none' | undefined =
       slot.exit === 'none' ? 'none' : undefined;
@@ -369,6 +376,11 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         return 'unread';
       }
       exit = read;
+      expectAxes(
+        element,
+        channelsOf(read.frames),
+        timesAxesApart(read.timingBy),
+      );
     }
     return { reading, exit };
   }

@@ -1,5 +1,5 @@
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
-import { splitKeyframes } from '../channel-split.js';
+import { expectClaim, splitKeyframes } from './split-port.js';
 import {
   channelsOf,
   readKeyframes,
@@ -213,12 +213,9 @@ function driveClaimOn(
 ): DrivenClaim {
   const read = readKeyframes(frames);
   const lifted = liftAboveDriver(state, read);
-  const claim = recordOf(
-    state,
-    source,
-    read,
-    planTiming(read, { contract: 'driver', scale: 1 }),
-  );
+  const plan = planTiming(read, { contract: 'driver', scale: 1 });
+  expectClaim(state, channelsOf(read), plan);
+  const claim = recordOf(state, source, read, plan);
   claim.runs = true;
   state.claims.push(claim);
   const listed = [...claim.properties.keys()]

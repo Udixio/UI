@@ -2,6 +2,17 @@ import type { attachedViewsOf, bindAttachment, registerBuiltInTrigger } from './
 import type { attributeNames, readTriggerAttributes } from './html-attributes.js';
 import type { definedTriggers, onTriggerDefined, resolveTrigger } from './trigger.js';
 import type { claimsOf, settleClaims } from './claims.js';
+import type { splitKeyframes } from './channel-split.js';
+import type {
+  reconcileSplits,
+  reconsiderSplits,
+  splitForClaim,
+} from './claims/split.js';
+import type {
+  refreshBridges,
+  shownAxisBase,
+  splitBaseOf,
+} from './claims/split-bridge.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
 import type { getGesture, gesture } from './gesture-binding.js';
 import type { defaultStateTween, setStateTween, stateTween } from './player.js';
@@ -64,6 +75,17 @@ export type AttributesApi = {
   readonly readTriggerAttributes: typeof readTriggerAttributes;
 };
 
+/** The functions of the split per axis, as the axis-split entry provides them once it has evaluated in this copy of the package. */
+export type AxisSplitApi = {
+  readonly splitForClaim: typeof splitForClaim;
+  readonly reconsiderSplits: typeof reconsiderSplits;
+  readonly reconcileSplits: typeof reconcileSplits;
+  readonly refreshBridges: typeof refreshBridges;
+  readonly splitBaseOf: typeof splitBaseOf;
+  readonly shownAxisBase: typeof shownAxisBase;
+  readonly splitKeyframes: typeof splitKeyframes;
+};
+
 let values: ValueApi | undefined;
 let sequences: SequenceApi | undefined;
 let gestures: GestureApi | undefined;
@@ -73,6 +95,8 @@ let engine: EngineApi | undefined;
 let states: StatesApi | undefined;
 let drivers: DriversApi | undefined;
 let attributes: AttributesApi | undefined;
+let axisSplit: AxisSplitApi | undefined;
+const axisSplitWaiters = new Set<() => void>();
 const engineWaiters: Array<() => void> = [];
 
 /**
@@ -163,6 +187,16 @@ export function provideText(api: TextApi): void {
   texts = api;
 }
 
+/**
+ * Called by the axis-split entry when it evaluates: the registry reaches the split through these functions from then on.
+ */
+export function provideAxisSplit(api: AxisSplitApi): void {
+  axisSplit = api;
+  const runs = [...axisSplitWaiters];
+  axisSplitWaiters.clear();
+  for (const run of runs) run();
+}
+
 /** The functions that bind values, once the values module has evaluated in this copy of the package. */
 export function valuesModule(): ValueApi | undefined {
   return values;
@@ -206,6 +240,28 @@ export function driversModule(): DriversApi | undefined {
 /** The functions that read the trigger attributes, once the attributes entry has evaluated in this copy of the package. */
 export function attributesModule(): AttributesApi | undefined {
   return attributes;
+}
+
+/** The functions of the split per axis, once the axis-split entry has evaluated in this copy of the package. */
+export function axisSplitModule(): AxisSplitApi | undefined {
+  return axisSplit;
+}
+
+/**
+ * Calls `run` once the axis-split entry is there: at once when it is, else when the entry evaluates, whichever load brings it in. A
+ * failed load drops the calls that wait (see `loadAxisSplit`).
+ * @param run - The call to make.
+ * @returns The function that drops the call, when it has not been made yet.
+ */
+export function whenAxisSplit(run: () => void): () => void {
+  if (axisSplit !== undefined) {
+    run();
+    return () => undefined;
+  }
+  axisSplitWaiters.add(run);
+  return () => {
+    axisSplitWaiters.delete(run);
+  };
 }
 
 /** A loader of a module: the module loads once, and a failed load rejects, so that a later call tries again. */
@@ -278,3 +334,14 @@ export const loadDrivers = /* @__PURE__ */ loader(async () => {
  * meets one. A failed load rejects, and a later call tries again.
  */
 export const loadAttributes = /* @__PURE__ */ loader(() => import('./attributes-entry.js'));
+
+const axisSplitLoader = loader(() => import('./axis-split-entry.js'));
+
+/**
+ * Load the axis-split entry, once. A failed load drops the calls that waited for it, and rejects; a later call tries again.
+ */
+export const loadAxisSplit = (): Promise<void> =>
+  axisSplitLoader().catch((error: unknown) => {
+    axisSplitWaiters.clear();
+    throw error;
+  });

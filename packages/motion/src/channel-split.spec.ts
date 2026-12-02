@@ -333,7 +333,8 @@ describe('splitNeeded', () => {
 });
 
 describe('channel-split.ts', () => {
-  it('imports the axis base and the keyframes only, never the registry', async () => {
+  // The names of the axes are a leaf (axis-names.ts imports nothing), re-exported here: the registry itself is never imported.
+  it('imports the axis base, the axis names and the keyframes only, never the registry', async () => {
     const source = await readFile(
       new URL('./channel-split.ts', import.meta.url),
       'utf8',
@@ -343,7 +344,9 @@ describe('channel-split.ts', () => {
     );
     expect(relative).toContain('./axis-base.js');
     for (const specifier of relative)
-      expect(['./axis-base.js', './keyframes.js']).toContain(specifier);
+      expect(['./axis-base.js', './axis-names.js', './keyframes.js']).toContain(
+        specifier,
+      );
   });
 });
 

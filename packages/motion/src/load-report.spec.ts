@@ -10,6 +10,9 @@ const CONTINUOUS =
 const LAYOUT =
   '[@udixio/motion] The layout entry did not load: a layout motion is not followed, and the next bind tries again.';
 
+const AXIS_SPLIT =
+  '[@udixio/motion] The axis-split entry did not load: two motions on the two axes of translate or scale cover each other, and the next motion on such an element tries again.';
+
 let reportLoadFailure: LoadReport['reportLoadFailure'];
 let warn: ReturnType<typeof vi.spyOn>;
 
@@ -48,4 +51,11 @@ it('two entries are reported apart', () => {
   expect(warn).toHaveBeenCalledTimes(2);
   expect(warn.mock.calls[0]?.[0]).toBe(TEXT);
   expect(warn.mock.calls[1]?.[0]).toBe(LAYOUT);
+});
+
+it('the axis-split entry is reported with its sentence, once', () => {
+  const error = new Error('the network is lost');
+  reportLoadFailure('axis-split', error);
+  reportLoadFailure('axis-split', new Error('again'));
+  expect(warn.mock.calls).toEqual([[AXIS_SPLIT, error]]);
 });

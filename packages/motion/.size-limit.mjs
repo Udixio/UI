@@ -29,7 +29,12 @@ const LAZY_ENTRIES = [
   './states.js',
   './drivers.js',
   './attributes.js',
+  './axis-split.js',
 ];
+
+/** The lazy entries a line leaves out, other than its own: size-limit bundles a dynamic import, and a page loads each lazy entry on first use. */
+const leftOut = (name) =>
+  LAZY_ENTRIES.filter((entry) => entry !== `./${name}.js`);
 
 /** The files of `dist/` that `entry` loads and that `loaded` does not hold, as the paths of a check: the entry, and the chunks only it imports. */
 const addedTo = (entry, loaded) =>
@@ -74,6 +79,13 @@ export default [
     name: 'attributes',
     path: addedTo('attributes.js', [...coreFiles, ...engineFiles]),
     gzip: true,
+    ignore: leftOut('attributes'),
+  },
+  {
+    name: 'axis-split',
+    path: addedTo('axis-split.js', [...coreFiles, ...engineFiles]),
+    gzip: true,
+    modifyEsbuildConfig: copiedAsIs,
   },
   {
     name: 'core-new',
@@ -90,78 +102,91 @@ export default [
     path: 'dist/inserted.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('inserted'),
   },
   {
     name: 'layout',
     path: 'dist/layout.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('layout'),
   },
   {
     name: 'value',
     path: 'dist/value.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('value'),
   },
   {
     name: 'sequence',
     path: 'dist/sequence.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('sequence'),
   },
   {
     name: 'gesture',
     path: 'dist/gesture.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('gesture'),
   },
   {
     name: 'text',
     path: 'dist/text.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('text'),
   },
   {
     name: 'svg',
     path: 'dist/svg.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('svg'),
   },
   {
     name: 'animate',
     path: 'dist/animate.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('animate'),
   },
   {
     name: 'continuous',
     path: 'dist/continuous.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('continuous'),
   },
   {
     name: 'presets',
     path: 'dist/presets.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('presets'),
   },
   {
     name: 'policy',
     path: 'dist/policy.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('policy'),
   },
   {
     name: 'active',
     path: 'dist/active.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('active'),
   },
   {
     name: 'manifest',
     path: 'dist/manifest.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('manifest'),
   },
   { name: 'motion-css', path: 'dist/motion.css', gzip: true },
   {
@@ -169,23 +194,27 @@ export default [
     path: 'dist/providers/waapi.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('waapi'),
   },
   {
     name: 'animejs',
     path: 'dist/providers/animejs.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('animejs'),
   },
   {
     name: 'testing',
     path: 'dist/testing/index.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('testing'),
   },
   {
     name: 'scope',
     path: 'dist/scope.js',
     import: '*',
     gzip: true,
+    ignore: leftOut('scope'),
   },
 ];

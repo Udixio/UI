@@ -1,10 +1,6 @@
 import { NEUTRAL_AXIS_BASE, type AxisBase } from '../axis-base.js';
 import { CLAIM_LEVELS } from '../built-in-triggers.js';
-import {
-  axisChannelOf,
-  splitKeyframes,
-  type SplitProperty,
-} from '../channel-split.js';
+import { axisChannelOf, type SplitProperty } from '../axis-names.js';
 import {
   channelFrame,
   channelsOf,
@@ -21,7 +17,7 @@ import {
 import { valuesNow, type CarriedValues } from '../player.js';
 import { shapeLength } from '../svg-fields.js';
 import { compareClaims } from './order.js';
-import { shownAxisBase, splitBaseOf } from './split-bridge.js';
+import { shownAxisBase, splitBaseOf, splitKeyframes } from './split-port.js';
 import { keyOf, type ClaimRecord, type RegistryState } from './state.js';
 import {
   channelsOn,

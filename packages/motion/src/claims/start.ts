@@ -12,7 +12,6 @@ import type { TimingPlan } from '../timing-plan.js';
 import { compareClaims } from './order.js';
 import { endReachedOn } from './reached.js';
 import { unlistOn } from './reports.js';
-import { swapStarts, timingOfHandle } from './split-twin.js';
 import {
   type ClaimRecord,
   type Visible,
@@ -29,6 +28,8 @@ import { holdKeyframeOn, completedFrames, baseAt, shapeOf } from './frames.js';
 import { allAtOnce, changeAtOnce } from './at-once.js';
 import {
   finishPlay,
+  swapStarts,
+  timingOfHandle,
   tweenUse,
   persistTransition,
   runningOf,

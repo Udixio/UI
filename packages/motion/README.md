@@ -1099,6 +1099,8 @@ While an element is moved by a layout, a state that changes moves with it, on th
 
 The engine loads at the first `attach`, or when the scanner meets a `data-motion-<trigger>` attribute. A trigger whose value is `undefined` or `null` binds nothing, as if it were left out, and development does not report it.
 
+The split of `translate` and `scale` into their axes is an entry of its own, `@udixio/motion/axis-split`: a page loads it when two motions may write the two axes of one property, and it never waits for it. Until it lands, two motions on the two axes of one property cover each other, as motions on one property do: the higher one shows, and the lower one waits where it is and goes on with no jump when the entry lands, and in development a failed load is reported once per page, the next motion asking again. A page or a component that must not show that wait imports `@udixio/motion/axis-split` from its first frame.
+
 HTML and React for now: Angular and Svelte follow with step 5 of 8. The model is recorded in `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md` of the repository.
 
 ### Turning motion off, or reducing it

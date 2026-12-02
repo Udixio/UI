@@ -1,6 +1,7 @@
 import { AXIS_CHANNELS } from '../axes.js';
 import type { MotionHandle } from '../contract.js';
 import {
+  channelsOf,
   readKeyframes,
   type Channel,
   type StyleKeyframe,
@@ -21,7 +22,7 @@ import { settleClaim } from './animations.js';
 import { replaceVisible, releaseOn } from './lifecycle.js';
 import { checkCoveredOn } from './reports.js';
 import { startOn, handleOf } from './start.js';
-import { reconsiderSplits, splitForClaim } from './split.js';
+import { expectClaim, reconsiderSplits, splitForClaim } from './split-port.js';
 
 /**
  * Starts a state: it is the top on each property it writes, or it is covered there. A covered property gets no animation, and its
@@ -42,6 +43,7 @@ export function holdOn(
   const at = flyingOn(state.element)
     ? new Set([...atOnce, ...AXIS_CHANNELS])
     : atOnce;
+  expectClaim(state, channelsOf([last]), plan);
   splitForClaim(state, source, plan, [last], at);
   const claim = recordOf(
     state,

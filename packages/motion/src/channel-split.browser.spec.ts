@@ -18,6 +18,8 @@ import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { curveOracle } from './test-utils/oracle.js';
 import { planTiming } from './timing-plan.js';
 import { expectNoJump, type Sample } from './test-utils/no-jump.js';
+// The split per axis is warm in this file: its entry is loaded before the first call.
+import './axis-split-entry.js';
 
 // Two claims on the two axes of one property run side by side (spec §4.1, §4.2): a split. The cases are those of spec §7.2
 // (A1 to A4), and what a split must keep: a sought axis read in its task, no ticker left behind.

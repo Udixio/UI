@@ -49,19 +49,9 @@ export {
 } from './claim-bridge.js';
 export { holdKeyframe, playPlan, setStateTween, stateTween } from './player.js';
 export { NEUTRAL_AXIS_BASE, parseAxisBase, readAxisBase } from './axis-base.js';
-export {
-  AXIS_PROPERTIES,
-  axisKeyframes,
-  bridgeKeyframe,
-  registerAxisProperties,
-  splitNeeded,
-} from './channel-split.js';
-export type {
-  AxisChannel,
-  AxisProperty,
-  ChannelTop,
-  SplitProperty,
-} from './channel-split.js';
+export { AXIS_PROPERTIES } from './axis-names.js';
+export type { AxisChannel, AxisProperty, SplitProperty } from './axis-names.js';
+export type { ChannelTop } from './channel-split.js';
 export { DRIVER_TIMING, EXIT_SPRING, planTiming } from './timing-plan.js';
 export { springEasing } from './spring-easing.js';
 export { reducedPlan } from './reduced-form.js';

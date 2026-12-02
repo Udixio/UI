@@ -15,7 +15,7 @@ import {
 } from '../slots.js';
 import type { ClaimSource } from './types.js';
 import type { ClaimRecord, RegistryState } from './state.js';
-import { shownAxisBase } from './split-bridge.js';
+import { shownAxisBase } from './split-port.js';
 import { lastFrameOf, AXIS } from './stacks.js';
 
 /** The name a listing gives to the animation of a claim, or to a return to rest. */

@@ -2,7 +2,7 @@ import { flyingOn, isHtmlElement, layoutEngine } from '../layout-loader.js';
 import type { Channel } from '../keyframes.js';
 import type { Stop, ClaimRecord, RegistryState } from './state.js';
 import { channelsOn, AXIS } from './stacks.js';
-import { refreshBridges } from './split-bridge.js';
+import { refreshBridges } from './split-port.js';
 
 /** Whether every channel of a set is one that changes at once. */
 export function allAtOnce(

@@ -17,6 +17,8 @@ import { stateTween } from '../player.js';
 import { expectNoJump, type Sample } from '../test-utils/no-jump.js';
 import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
 import type { Timing } from '../tokens.js';
+// The split per axis is warm in this file: its entry is loaded before the first call.
+import '../axis-split-entry.js';
 
 // The first state of this file loads the states entry: the cases that need a bound state wait for it with `bound`.
 

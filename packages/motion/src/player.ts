@@ -1,6 +1,7 @@
 import type { AxisBase } from './axis-base.js';
-import { splitKeyframes, type SplitProperty } from './channel-split.js';
+import type { SplitProperty } from './axis-names.js';
 import { composeHandles, settledHandle } from './compose.js';
+import { axisSplitModule } from './feature-loader.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
   AUTO_SIZES,
@@ -414,9 +415,10 @@ function splitFor(
   channels: ReadonlySet<Channel>,
   split: ReadonlySet<SplitProperty> | undefined,
 ): Keyframe[] {
-  return split === undefined || split.size === 0
-    ? keyframes
-    : splitKeyframes(keyframes, channels, split);
+  if (split === undefined || split.size === 0) return keyframes;
+  return (
+    axisSplitModule()?.splitKeyframes(keyframes, channels, split) ?? keyframes
+  );
 }
 
 /**

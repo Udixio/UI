@@ -18,3 +18,4 @@ export type { ClaimEntry, HandBackAim } from './claims/order.js';
 export { compareClaims, handBackAim } from './claims/order.js';
 export { channelsOfProperty } from './claims/stacks.js';
 export { claimsOf, settleClaims } from './claims/registry.js';
+export { expectAxes } from './claims/split-port.js';

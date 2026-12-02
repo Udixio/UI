@@ -10,7 +10,6 @@ import {
   type SplitProperty,
 } from '../channel-split.js';
 import { propertyOf, type Channel, type StyleKeyframe } from '../keyframes.js';
-import type { TimingPlan } from '../timing-plan.js';
 import { allAtOnce } from './at-once.js';
 import { compareClaims, type ClaimEntry } from './order.js';
 import { keyOf, type ClaimRecord, type RegistryState } from './state.js';
@@ -172,27 +171,6 @@ export function unsplittableOn(
 ): boolean {
   return state.claims.some((claim) =>
     unsplittableFrames(claim.frames, property),
-  );
-}
-
-/**
- * Whether a plan plays two timings on the channels of a property: the request for its split (spec §4.1 (b)).
- * @param plan - The timing plan of a claim.
- * @param channels - The channels the claim plays.
- * @param property - The property.
- * @returns Whether two of its timing groups hold a channel of the property.
- */
-export function asksForSplit(
-  plan: TimingPlan,
-  channels: ReadonlySet<Channel>,
-  property: SplitProperty,
-): boolean {
-  return (
-    plan.groups.filter((group) =>
-      [...group.channels].some(
-        (channel) => channels.has(channel) && propertyOf(channel) === property,
-      ),
-    ).length > 1
   );
 }
 
