@@ -19,9 +19,16 @@ describe('NavigationRailItem label motion in a rail', () => {
   // jsdom has no Web Animations API and no layout: the engine plays through `Element.prototype.animate`, which this records, and
   // it checks the easing on a `KeyframeEffect`. Both browser APIs are outside the repository, so they are the only things stubbed.
   // A hold of a resting state is a zero-length call; a fade has a duration and ends at full opacity.
-  const played: { target: Element; duration: number; endOpacity: number | undefined }[] = [];
+  const played: {
+    target: Element;
+    duration: number;
+    endOpacity: number | undefined;
+  }[] = [];
   const fadedIn = (target: Element | null) =>
-    played.some((call) => call.target === target && call.duration > 0 && call.endOpacity === 1);
+    played.some(
+      (call) =>
+        call.target === target && call.duration > 0 && call.endOpacity === 1,
+    );
 
   class EasingKeyframeEffect {
     constructor(
@@ -36,13 +43,28 @@ describe('NavigationRailItem label motion in a rail', () => {
 
   beforeEach(() => {
     played.length = 0;
-    Object.defineProperty(window, 'KeyframeEffect', { configurable: true, value: EasingKeyframeEffect });
+    Object.defineProperty(window, 'KeyframeEffect', {
+      configurable: true,
+      value: EasingKeyframeEffect,
+    });
     Object.defineProperty(Element.prototype, 'animate', {
       configurable: true,
-      value(this: Element, keyframes: unknown, options?: { duration?: number }) {
-        const frames = Array.isArray(keyframes) ? (keyframes as Array<{ opacity?: unknown }>) : [];
-        const endOpacity = frames.length ? Number(frames[frames.length - 1]?.opacity) : undefined;
-        played.push({ target: this, duration: Number(options?.duration ?? 0), endOpacity });
+      value(
+        this: Element,
+        keyframes: unknown,
+        options?: { duration?: number },
+      ) {
+        const frames = Array.isArray(keyframes)
+          ? (keyframes as Array<{ opacity?: unknown }>)
+          : [];
+        const endOpacity = frames.length
+          ? Number(frames[frames.length - 1]?.opacity)
+          : undefined;
+        played.push({
+          target: this,
+          duration: Number(options?.duration ?? 0),
+          endOpacity,
+        });
         return Object.assign(new EventTarget(), {
           finished: new Promise<void>(() => undefined),
           playbackRate: 1,
