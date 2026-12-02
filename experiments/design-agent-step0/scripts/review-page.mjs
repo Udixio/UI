@@ -299,6 +299,7 @@ ${css}
       <div class="controls">
         <button type="button" id="dark-toggle" aria-pressed="false">Dark shots</button>
         <button type="button" id="download">Download rankings</button>
+        <p id="download-note" class="note" role="note" hidden>Incomplete rankings are left out of the download.</p>
         <p id="progress" role="status">0 of ${total} rankings complete</p>
       </div>
       <noscript><p>This page needs JavaScript for the rankings.</p></noscript>

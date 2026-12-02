@@ -14,6 +14,7 @@
   const darkToggle = document.getElementById('dark-toggle');
   const downloadButton = document.getElementById('download');
   const progress = document.getElementById('progress');
+  const downloadNote = document.getElementById('download-note');
   const lightbox = document.getElementById('lightbox');
   const lightboxImage = lightbox.querySelector('img');
   const shotImages = [...document.querySelectorAll('img[data-dark-src]')];
@@ -88,6 +89,7 @@
       CRITERIA.filter((criterion) => isComplete(key, criterion)),
     );
     progress.textContent = `${complete.length} of ${keys.length * CRITERIA.length} rankings complete`;
+    downloadNote.hidden = complete.length === keys.length * CRITERIA.length;
   }
 
   // The export lists only complete rankings, each best first, so a partial ranking is never sent.

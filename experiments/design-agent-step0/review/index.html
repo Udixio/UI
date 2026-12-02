@@ -223,8 +223,9 @@ legend {
 }
 
 .lightbox {
-  max-width: min(96vw, 1200px);
+  max-width: 96vw;
   max-height: 96vh;
+  overflow: auto;
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -241,12 +242,20 @@ legend {
   margin: 0 0 8px;
 }
 
+/* The enlarged shot keeps its natural width, capped by the viewport; a tall shot scrolls in the dialog. */
 .lightbox img {
   display: block;
-  max-width: 100%;
-  max-height: calc(96vh - 72px);
+  width: auto;
+  height: auto;
+  max-width: calc(96vw - 40px);
   margin: 0 auto;
   border-radius: 8px;
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 @media (max-width: 960px) {
@@ -268,6 +277,7 @@ legend {
       <div class="controls">
         <button type="button" id="dark-toggle" aria-pressed="false">Dark shots</button>
         <button type="button" id="download">Download rankings</button>
+        <p id="download-note" class="note" role="note" hidden>Incomplete rankings are left out of the download.</p>
         <p id="progress" role="status">0 of 12 rankings complete</p>
       </div>
       <noscript><p>This page needs JavaScript for the rankings.</p></noscript>
@@ -895,6 +905,7 @@ legend {
   const darkToggle = document.getElementById('dark-toggle');
   const downloadButton = document.getElementById('download');
   const progress = document.getElementById('progress');
+  const downloadNote = document.getElementById('download-note');
   const lightbox = document.getElementById('lightbox');
   const lightboxImage = lightbox.querySelector('img');
   const shotImages = [...document.querySelectorAll('img[data-dark-src]')];
@@ -969,6 +980,7 @@ legend {
       CRITERIA.filter((criterion) => isComplete(key, criterion)),
     );
     progress.textContent = `${complete.length} of ${keys.length * CRITERIA.length} rankings complete`;
+    downloadNote.hidden = complete.length === keys.length * CRITERIA.length;
   }
 
   // The export lists only complete rankings, each best first, so a partial ranking is never sent.

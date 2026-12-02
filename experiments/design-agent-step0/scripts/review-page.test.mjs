@@ -384,6 +384,83 @@ describe('the page opened from disk', { concurrency: false }, () => {
   );
 
   test(
+    'an enlarged tall mobile shot is at least as wide as its thumbnail, and the dialog scrolls',
+    { timeout: TIMEOUT_MS },
+    async () => {
+      const { context, page } = await openPage();
+      try {
+        const shot = page
+          .locator('#brindille-landing .shots.mobile .shot')
+          .nth(0);
+        const thumbnail = shot.locator('img');
+        const thumbnailWidth = (await thumbnail.boundingBox()).width;
+        const naturalHeight = await thumbnail.evaluate(
+          (image) => image.naturalHeight,
+        );
+        assert.ok(naturalHeight > 844, 'the shot is taller than a phone frame');
+        await shot.click();
+        await page.waitForFunction(() => {
+          const image = document.querySelector('#lightbox img');
+          return image.complete && image.naturalWidth > 0;
+        });
+        const enlargedWidth = (
+          await page.locator('#lightbox img').boundingBox()
+        ).width;
+        assert.ok(
+          enlargedWidth >= thumbnailWidth,
+          `enlarged ${enlargedWidth}px is at least the thumbnail's ${thumbnailWidth}px`,
+        );
+        const scrolls = await page
+          .locator('#lightbox')
+          .evaluate((dialog) => dialog.scrollHeight > dialog.clientHeight);
+        assert.equal(scrolls, true);
+      } finally {
+        await context.close();
+      }
+    },
+  );
+
+  test(
+    'the download note shows while rankings are incomplete, and the export holds all of them once complete',
+    { timeout: TIMEOUT_MS },
+    async () => {
+      const { context, page } = await openPage();
+      try {
+        const note = page.locator('#download-note');
+        assert.equal(await note.isVisible(), true);
+        const selects = page.locator('select[data-key]');
+        const count = await selects.count();
+        assert.equal(count, 48);
+        // Each ranking is four selects in slot order, so the slot index is the position modulo 4.
+        for (let index = 0; index < count; index++) {
+          await selects
+            .nth(index)
+            .selectOption(['A', 'B', 'C', 'D'][index % 4]);
+        }
+        assert.equal(await note.isVisible(), false);
+        assert.equal(
+          await page.textContent('#progress'),
+          '12 of 12 rankings complete',
+        );
+        const [download] = await Promise.all([
+          page.waitForEvent('download'),
+          page.click('#download'),
+        ]);
+        const exported = JSON.parse(
+          await readFile(await download.path(), 'utf8'),
+        );
+        assert.equal(Object.keys(exported).length, 6);
+        assert.deepEqual(exported['halde/new-delivery'], {
+          fit: ['A', 'B', 'C', 'D'],
+          quality: ['A', 'B', 'C', 'D'],
+        });
+      } finally {
+        await context.close();
+      }
+    },
+  );
+
+  test(
     'rankings survive a reload of the page',
     { timeout: TIMEOUT_MS },
     async () => {
