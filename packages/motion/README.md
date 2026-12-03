@@ -1097,7 +1097,7 @@ A held state is played by a spring, and an interrupted hover or press keeps its 
 
 While an element is moved by a layout, a state that changes moves with it, on the layout's spring; its own timing applies again once the move has ended.
 
-The engine loads at the first `attach`, or when the scanner meets a `data-motion-<trigger>` attribute. A trigger whose value is `undefined` or `null` binds nothing, as if it were left out, and development does not report it.
+The engine is part of the main entry: `attach` binds in its call. The scanner of `connectMotion()` loads the attributes entry, `@udixio/motion/attributes`, the first time it meets a `data-motion-<trigger>` attribute. A trigger whose value is `undefined` or `null` binds nothing, as if it were left out, and development does not report it.
 
 The split of `translate` and `scale` into their axes is an entry of its own, `@udixio/motion/axis-split`: a page loads it when two motions may write the two axes of one property, and it never waits for it. Until it lands, two motions on the two axes of one property cover each other, as motions on one property do: the higher one shows, and the lower one waits where it is and goes on with no jump when the entry lands, and in development a failed load is reported once per page, the next motion asking again once two seconds have passed since the failure. A single motion that times its two axes apart and is already running when the entry lands plays unsplit for its whole run. A page or a component that must not show that wait imports `@udixio/motion/axis-split` from its first frame.
 

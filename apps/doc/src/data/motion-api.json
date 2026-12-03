@@ -14,6 +14,7 @@
         "attach",
         "Attached",
         "AttachedView",
+        "attachedViewsOf",
         "Attachment",
         "attachmentsOf",
         "AttachOptions",
@@ -26,6 +27,7 @@
         "Binding",
         "BindOptions",
         "Box",
+        "BUILT_IN_FACTS",
         "BUILT_IN_TRIGGERS",
         "BuiltInTrigger",
         "Capability",
@@ -35,6 +37,7 @@
         "claimLegacy",
         "ClaimListeners",
         "ClaimRegistry",
+        "claimsOf",
         "ClaimSource",
         "ClaimView",
         "composeHandles",
@@ -48,10 +51,13 @@
         "CurveTiming",
         "deferredHandle",
         "DeferredMotion",
+        "DEFINED_TRIGGER_FACTS",
         "definedMotions",
+        "definedTriggers",
         "defineMotion",
         "defineShared",
         "defineTokens",
+        "defineTrigger",
         "distanceScaleOf",
         "DrivenClaim",
         "DriversApi",
@@ -61,8 +67,6 @@
         "EasingToken",
         "endFrameOf",
         "endOf",
-        "EngineApi",
-        "engineModule",
         "EventTrigger",
         "flushLayoutAround",
         "GestureApi",
@@ -100,7 +104,6 @@
         "loadAxisSplit",
         "loadContinuous",
         "loadDrivers",
-        "loadEngine",
         "loadGestures",
         "loadLayoutEngine",
         "loadSequences",
@@ -143,6 +146,7 @@
         "onGestureDefined",
         "onMotionDefined",
         "onSequenceDefined",
+        "onTriggerDefined",
         "onValueDefined",
         "orderMotions",
         "OwnTransform",
@@ -154,7 +158,6 @@
         "playFrames",
         "playListed",
         "playMotion",
-        "preloadEngine",
         "prepareDraw",
         "PresenceOptions",
         "PresencePhase",
@@ -165,14 +168,18 @@
         "PressOptions",
         "PressStart",
         "readKeyframes",
+        "readMotion",
         "readReducedWord",
         "ReducedCause",
         "ReducedForm",
         "ReducedPlan",
         "ReducedRender",
+        "registerBuiltInTrigger",
         "releaseFrame",
         "releaseHiddenHold",
         "releaseOwned",
+        "RESERVED_TRIGGER_PREFIXES",
+        "RESERVED_TRIGGER_WORDS",
         "reserveMotion",
         "resolveCurve",
         "ResolvedCurve",
@@ -181,6 +188,7 @@
         "resolveMotion",
         "resolveSequence",
         "resolveSpring",
+        "resolveTrigger",
         "resolveValue",
         "resolveWaapiTiming",
         "restingFields",
@@ -201,6 +209,7 @@
         "SequenceStepName",
         "SequenceStepRegistry",
         "setPresentByHidden",
+        "setStateTween",
         "settledHandle",
         "splitFrames",
         "springParams",
@@ -215,6 +224,7 @@
         "StatesApi",
         "statesModule",
         "StateTrigger",
+        "stateTween",
         "StateTween",
         "Stretch",
         "StyleKeyframe",
@@ -974,11 +984,7 @@
         {
           "title": "Engine, states and drivers (entries)",
           "symbols": [
-            "api-EngineApi",
-            "api-engineModule",
             "api-attachedViewsOf",
-            "api-loadEngine",
-            "api-preloadEngine",
             "api-loadAxisSplit",
             "api-axisSplitModule",
             "api-AxisSplitApi",
@@ -2159,14 +2165,14 @@
           "type": "LegacyClaimer",
           "optional": false,
           "default": null,
-          "description": "The engine's claimer."
+          "description": "The claimer."
         }
       ],
       "returns": {
         "type": "void",
         "description": ""
       },
-      "description": "Hands the live claims to the engine, once. The engine calls it as it lands, before it provides its functions, so that the registry lists\nevery legacy claim before a claim of the new model can be made under one (spec §5.1). Each live claim is taken in the order it was made.\nA take that throws is reported in development, and the others are still taken: the claim that failed is not kept live. A claim made\nwhile the takes run is taken by the same loop, and the claimer is kept last, once the loop is over. A second call replaces nothing, and\ndevelopment reports it.",
+      "description": "Adopts the claimer of the legacy claims: the claims made from now on are taken by it, at their call. The first adoption is the one\nkept: a second call changes nothing, and development reports it. The claims made before it stay in the registry they were made in.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -2595,7 +2601,7 @@
         "type": "Attachment",
         "description": "The attachment, to update and detach."
       },
-      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the\nstates entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands\nbinds then, and until then the element is what the stylesheet makes it. A trigger whose value is `undefined` or `null` binds\nnothing, and development does not report it.",
+      "description": "Attach the triggers of an element: each trigger plays its motion as its contract says. The attachment binds in the call that makes it,\nwith the engine of the main entry. The states entry loads at the first hover or press, and the drivers entry at the first scroll: a\ntrigger that needs one binds once it is there. A trigger whose value is `undefined` or `null` binds nothing, and development does not\nreport it.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -2679,6 +2685,7 @@
       "id": "api-attachedViewsOf",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "attachedViewsOf",
@@ -2742,7 +2749,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. A motion with\nnothing to play, unread or invalid, gives a cancelled handle."
+          "description": "Plays a motion now, as an event of level 8: the manual play, in the task of the call. A motion with\nnothing to play, unread or invalid, gives a cancelled handle."
         },
         {
           "name": "binding",
@@ -2750,7 +2757,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "The binding of a trigger of this attachment, once its trigger is bound, which may be after its entry has loaded; undefined until then."
+          "description": "The binding of a trigger of this attachment: undefined when it holds no such trigger, and while the trigger waits for its motion or its entry."
         },
         {
           "name": "detach",
@@ -3551,6 +3558,7 @@
       "id": "api-BUILT_IN_FACTS",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "BUILT_IN_FACTS",
@@ -3942,7 +3950,7 @@
         "type": "() => void",
         "description": "The release of the claim: the binding calls it when it plays again or is destroyed. It may be called twice."
       },
-      "description": "Claims what a legacy binding writes, until the returned release is called or `play.handle` ends. Before the engine has landed the\nclaim waits in the core; afterwards it is made in the registry at once. Nothing is kept when the claim ends (spec §5.2).",
+      "description": "Claims what a legacy binding writes, until the returned release is called or `play.handle` ends. The claim is made in the registry at\nits call. Nothing is kept when the claim ends (spec §5.2).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -4067,6 +4075,7 @@
       "id": "api-claimsOf",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "claimsOf",
@@ -4919,6 +4928,7 @@
       "id": "api-DEFINED_TRIGGER_FACTS",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "DEFINED_TRIGGER_FACTS",
@@ -4963,6 +4973,7 @@
       "id": "api-definedTriggers",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "definedTriggers",
@@ -5180,6 +5191,7 @@
       "id": "api-defineTrigger",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "defineTrigger",
@@ -5811,140 +5823,6 @@
       "examples": [],
       "group": "play",
       "need": "/motion/animate",
-      "tier": "advanced"
-    },
-    "api-EngineApi": {
-      "id": "api-EngineApi",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "EngineApi",
-      "source": "packages/motion/src/feature-loader.ts",
-      "kind": "type",
-      "signatures": [
-        "type EngineApi = { … }"
-      ],
-      "type": "{ … }",
-      "members": [
-        {
-          "name": "claimsOf",
-          "type": "typeof claimsOf",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "bindAttachment",
-          "type": "typeof bindAttachment",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "attachedViewsOf",
-          "type": "typeof attachedViewsOf",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The views of the attachments the engine has bound on an element: what `inspect` reads."
-        },
-        {
-          "name": "registerBuiltInTrigger",
-          "type": "typeof registerBuiltInTrigger",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Registers a built-in trigger: the states and drivers entries call it, so they import none of the engine's modules."
-        },
-        {
-          "name": "settleClaims",
-          "type": "typeof settleClaims",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Finishes at once the transitions of an element's registry on some channels, for a layout that plans a flight (spec §3.9)."
-        },
-        {
-          "name": "definedTriggers",
-          "type": "typeof definedTriggers",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The names of the triggers defined so far: the scanner reads them when it connects."
-        },
-        {
-          "name": "onTriggerDefined",
-          "type": "typeof onTriggerDefined",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Calls a listener with the name of each trigger defined from now on."
-        },
-        {
-          "name": "resolveTrigger",
-          "type": "typeof resolveTrigger",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The trigger defined under a name, with its options, or undefined."
-        },
-        {
-          "name": "setStateTween",
-          "type": "typeof setStateTween",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Installs the state tween that every state's transition goes through; `undefined` restores the registry's own path."
-        },
-        {
-          "name": "stateTween",
-          "type": "typeof stateTween",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The state tween in place, or undefined."
-        },
-        {
-          "name": "defaultStateTween",
-          "type": "typeof defaultStateTween",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Installs the tween a page gets while it has chosen nothing: the states entry gives the spring of held states with it."
-        }
-      ],
-      "description": "The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-engineModule": {
-      "id": "api-engineModule",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "engineModule",
-      "source": "packages/motion/src/feature-loader.ts",
-      "kind": "function",
-      "signatures": [
-        "engineModule(): EngineApi | undefined"
-      ],
-      "params": [],
-      "returns": {
-        "type": "EngineApi | undefined",
-        "description": ""
-      },
-      "description": "The functions of the engine, once the engine entry has evaluated in this copy of the package.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
       "tier": "advanced"
     },
     "api-EventTrigger": {
@@ -7580,7 +7458,7 @@
         "type LegacyClaimer = (element: MotionElement, verb: ClaimingVerb, properties: readonly string[], play: Pick<LegacyPlay, 'name' | 'animations'>,) => () => void"
       ],
       "type": "(element: MotionElement, verb: ClaimingVerb, properties: readonly string[], play: Pick<LegacyPlay, 'name' | 'animations'>,) => () => void",
-      "description": "What the engine gives a legacy claim: the claim of a verb in the registry of an element, and its release. The engine's\n`legacyClaimer` is one, and `adoptLegacyClaims` hands it over.",
+      "description": "What the registry gives a legacy claim: the claim of a verb in the registry of an element, and its release. The engine's\n`legacyClaimer` is one, and `adoptLegacyClaims` hands another over.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -7921,31 +7799,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the drivers entry, once: its triggers bind with the engine, so it loads after the engine. A failed load rejects, and a\nlater call tries again.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-loadEngine": {
-      "id": "api-loadEngine",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "loadEngine",
-      "source": "packages/motion/src/feature-loader.ts",
-      "kind": "function",
-      "signatures": [
-        "loadEngine() => Promise<void>"
-      ],
-      "params": [],
-      "returns": {
-        "type": "Promise<void>",
-        "description": ""
-      },
-      "description": "Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then\nreach the main entry through `engineModule()`. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
+      "description": "Load the drivers entry, once: it registers the `scroll` trigger with the engine. A failed load rejects, and a later call tries\nagain after a short wait (`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -8041,7 +7895,7 @@
         "type": "Promise<void>",
         "description": ""
       },
-      "description": "Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held\nstates, so it loads after the engine. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
+      "description": "Load the states entry, once: the triggers `hover` and `press` that it registers with the engine, and the spring of held states.\nA failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -8920,7 +8774,7 @@
       "members": [
         {
           "name": "policy",
-          "type": "{ readonly reduced: boolean; readonly source: 'document' | 'system' | 'none' }",
+          "type": "{ readonly reduced: boolean; readonly source: 'document' | 'system' | 'none'; }",
           "optional": false,
           "readonly": true,
           "default": null,
@@ -8948,7 +8802,7 @@
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "Each attachment under the root, bound or not: its triggers and, once the engine has bound it, its claims."
+          "description": "Each attachment under the root, bound or not: its triggers and, once it is bound, its claims."
         }
       ],
       "description": "A plain report of the motions under a root, for development.",
@@ -8985,7 +8839,7 @@
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "Whether the engine has bound it: false before the engine has landed, and while its box is marked none."
+          "description": "Whether the engine has bound it: false while its box is marked none."
         },
         {
           "name": "triggers",
@@ -9004,7 +8858,7 @@
           "description": "Its claims, one per channel, with their level and whether each is the top: the claims whose owner is this attachment. None until it is bound."
         }
       ],
-      "description": "One attachment under the root: its triggers, whether the engine has bound it, and its claims per channel.",
+      "description": "One attachment under the root: its triggers, whether it is bound, and its claims per channel.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -10362,6 +10216,7 @@
       "id": "api-onTriggerDefined",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "onTriggerDefined",
@@ -11422,30 +11277,6 @@
       "need": "/motion/text",
       "tier": "advanced"
     },
-    "api-preloadEngine": {
-      "id": "api-preloadEngine",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "preloadEngine",
-      "source": "packages/motion/src/feature-loader.ts",
-      "kind": "function",
-      "signatures": [
-        "preloadEngine(): void"
-      ],
-      "params": [],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Asks for the engine without waiting for it. A Presence calls it on mount, so the engine has landed before the first element that\ntakes a presence is attached, and that element plays its entry. A failed load is forgotten as `loadEngine` forgets it: a later\nattach tries again after a short wait (`LOAD_RETRY_MS`), and development reports the failure there.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-prepareDraw": {
       "id": "api-prepareDraw",
       "package": "@udixio/motion",
@@ -12070,6 +11901,7 @@
       "id": "api-readMotion",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "readMotion",
@@ -12525,6 +12357,7 @@
       "id": "api-registerBuiltInTrigger",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "registerBuiltInTrigger",
@@ -12713,6 +12546,7 @@
       "id": "api-RESERVED_TRIGGER_PREFIXES",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "RESERVED_TRIGGER_PREFIXES",
@@ -12733,6 +12567,7 @@
       "id": "api-RESERVED_TRIGGER_WORDS",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "RESERVED_TRIGGER_WORDS",
@@ -13073,6 +12908,7 @@
       "id": "api-resolveTrigger",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "resolveTrigger",
@@ -14536,6 +14372,7 @@
       "id": "api-setStateTween",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "setStateTween",
@@ -16189,6 +16026,7 @@
       "id": "api-stateTween",
       "package": "@udixio/motion",
       "entries": [
+        "@udixio/motion",
         "@udixio/motion/engine"
       ],
       "name": "stateTween",
@@ -17221,7 +17059,7 @@
         "type": "readonly string[]",
         "description": "The names of its triggers."
       },
-      "description": "The names of the triggers an attachment was asked for, as its description stands after the last `update`: the built-in ones first, in\nthe order of the core's list, then the defined ones in key order. Empty once it is detached. It answers before the engine has landed, and\nit names what was asked, where the engine's view names what it has bound (spec §3.3).",
+      "description": "The names of the triggers an attachment was asked for, as its description stands after the last `update`: the built-in ones first, in\nthe order of the core's list, then the defined ones in key order. Empty once it is detached. It names what was asked, where the engine's\nview names what it has bound (spec §3.3).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -19226,7 +19064,7 @@
       },
       "description": "Keeps the children that leave it rendered until their exit has played, so that a removed `Motion` plays its exit before it\nleaves the page. It renders no element of its own: the children are the elements of the parent.\n\nA `Motion` inside a child is given the presence of the child: a child in the children is present and enters, and a child\nthat left is kept and exits. Once every motion of a child has finished its exit, the child is removed. A child that holds no\nmotion leaves at once. A child added in a render enters in that render, with the others added with it.",
       "tags": {
-        "devx": "- Give each child a `key`: it is how the Presence knows which child left. A child without one is kept by its position, and\n  development reports it.\n- A child that left keeps the props it had when it left, so its content plays its exit as it was.\n- A child keeps its place while it leaves: after the child before it that is still rendered, or first when there is none.\n- Mounting a Presence asks for the motion engine: a `Motion` that a later render shows plays its entry, as the engine has landed.\n- Children of a Presence are removed in the order their exits end. A child that comes back before its exit has played is\n  kept, and its exit is cancelled.",
+        "devx": "- Give each child a `key`: it is how the Presence knows which child left. A child without one is kept by its position, and\n  development reports it.\n- A child that left keeps the props it had when it left, so its content plays its exit as it was.\n- A child keeps its place while it leaves: after the child before it that is still rendered, or first when there is none.\n- Children of a Presence are removed in the order their exits end. A child that comes back before its exit has played is\n  kept, and its exit is cancelled.",
         "limitations": "- The exits exist in the browser only: a server render shows the current children.\n- Only a `Motion` reports its exit to the Presence. A child whose motion is run by a `useMotion` hook instead leaves at once,\n  without its exit."
       },
       "examples": [
