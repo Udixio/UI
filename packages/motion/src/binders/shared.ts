@@ -10,6 +10,7 @@ import {
   sourceOf,
   styleOf,
   type PlayPart,
+  type PlayTarget,
 } from '../manual-play.js';
 import {
   unreadReasonOf,
@@ -112,19 +113,19 @@ export interface EventFacts {
 export interface EventPlay {
   readonly from?: 'first' | 'current';
   readonly atEnd: 'release' | 'keep';
-  /** The delay the play starts with, in ms at the motion scale: a cascade's delay (`target.ts`). Nothing when it is not given. */
-  readonly delay?: number;
 }
 
 /**
- * Plays the motion of an event trigger once, on the claims of its element, at the level of its facts (spec §3.4). Under a reduced cause it
- * plays the reduced form of the motion, `facts.reduced` when the motion names none, and its events are sent in the call all the same.
- * `running` is told when the play starts, and again when its last part has settled.
- * @param runtime - The trigger, read as it is now: its name, its element, its claims and its owner.
+ * Plays the motion of an event trigger once, on the target it is given (spec §3.4): the element, or one of its pieces, with the delay it
+ * starts with and the events of its cascade. Under a reduced cause it plays the reduced form of the motion, `facts.reduced` when the motion
+ * names none, and its events are sent in the call all the same. `running` is told when the play starts, and again when it has settled, if it
+ * started.
+ * @param runtime - The trigger, read as it is now: its name, its owner, and the cause that reduces its motion.
  * @param reading - The motion to play.
  * @param facts - The level of the claims, and the default reduced form of the trigger.
  * @param play - How the play starts and ends.
  * @param running - Told whether the play runs.
+ * @param to - Where the play goes: the element, or one of its pieces.
  * @returns The handle of the play.
  */
 export function playEventOnce(
@@ -133,8 +134,10 @@ export function playEventOnce(
   facts: EventFacts,
   play: EventPlay,
   running: (active: boolean) => void,
+  to: PlayTarget,
 ): MotionHandle {
-  const { name, element, claims, owner } = runtime;
+  const { name, owner } = runtime;
+  const { element, claims, delay, events } = to;
   const cause = runtime.reducedCause();
   const parts: PlayPart[] = (
     cause === null
@@ -156,27 +159,42 @@ export function playEventOnce(
   ).map((part) => ({
     ...part,
     from: play.from,
-    plan: delayedPlan(part.plan, play.delay ?? 0),
+    plan: delayedPlan(part.plan, delay),
   }));
-  const events = partsEventsOf(
-    element,
-    name,
-    'enter',
-    cause !== null,
-    parts.length,
-  );
+  const own =
+    events ??
+    partsEventsOf(element, name, 'enter', cause !== null, parts.length);
+  let started = false;
   let open = parts.length;
   return playParts(claims, sourceOf(name, facts.level, owner, reading), parts, {
     onStart: () => {
+      started = true;
       running(true);
-      events.onStart?.();
+      own.onStart?.();
     },
     onSettle: (outcome) => {
       open -= 1;
-      if (open === 0) running(false);
-      events.onSettle?.(outcome);
+      // A play cancelled before it starts never ran: it has nothing to end for `running`.
+      if (open === 0 && started) running(false);
+      own.onSettle?.(outcome);
     },
   });
+}
+
+/**
+ * Counts the plays of one trigger that run, and tells `set` whether any of them does: the pieces of a cascade are plays of their own,
+ * and the trigger runs while one of them runs.
+ * @param set - Told whether the trigger runs.
+ * @returns The function a play calls when it starts (true) and when it has settled (false).
+ */
+export function runningCounter(
+  set: (active: boolean) => void,
+): (active: boolean) => void {
+  let count = 0;
+  return (active) => {
+    count += active ? 1 : -1;
+    set(count > 0);
+  };
 }
 
 /** What a state or a driver shows from its reading: the frames of its claim, the plan of its transition, and the channels that change at once. */

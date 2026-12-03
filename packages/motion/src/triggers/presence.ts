@@ -14,9 +14,10 @@ import {
   reducedPartsOf,
   sourceOf,
   type PlayPart,
+  type PlayTarget,
 } from '../manual-play.js';
 import { AT_ONCE_PLAN, delayedPlan } from '../timing-plan.js';
-import { playOnTarget } from '../target.js';
+import { playOnTarget, wholeOf } from '../target.js';
 import { CLAIM_LEVELS } from '../claims.js';
 import { seekToEnd } from '../compose.js';
 import type { MotionHandle } from '../contract.js';
@@ -90,8 +91,8 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
 
   /**
    * Plays a reading as the presence: at level 9, reduced under the cause now, with its events. `atOnce` plays it with no timing and no
-   * events: the exit of an element that is absent when it is attached. The play goes to the target of the element: a cascade delays it
-   * (`playOnTarget`), and the delay is added to the plan of each part.
+   * events: the exit of an element that is absent when it is attached, which has no timing to cascade. Otherwise the play goes to the
+   * target of the element: a cascade delays it, and a split sends it to the pieces of its text (`playOnTarget`).
    */
   function play(
     reading: MotionReading,
@@ -99,18 +100,22 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     atEnd: 'release' | 'hold',
     atOnce: boolean,
   ): MotionHandle {
-    return playOnTarget(current, atOnce ? undefined : phase, ({ delay }) =>
-      playAt(reading, phase, atEnd, atOnce, delay),
+    if (atOnce) return playAt(reading, phase, atEnd, true, wholeOf(current));
+    return playOnTarget(
+      current,
+      phase,
+      { reading, level: CLAIM_LEVELS.presence },
+      (to) => playAt(reading, phase, atEnd, false, to),
     );
   }
 
-  /** Plays a reading as the presence, now, starting `delay` ms later: the part of `play` that the target calls. */
+  /** Plays a reading as the presence, now, on the target it is given: the part of `play` that the target calls. */
   function playAt(
     reading: MotionReading,
     phase: 'enter' | 'exit',
     atEnd: 'release' | 'hold',
     atOnce: boolean,
-    delay: number,
+    to: PlayTarget,
   ): MotionHandle {
     const cause = current.reducedCause();
     const source = sourceOf(
@@ -124,29 +129,36 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
         ? [
             {
               frames: reading.frames,
-              plan: planOf(element, reading, 'event', phase === 'exit'),
+              plan: planOf(to.element, reading, 'event', phase === 'exit'),
               atEnd,
             },
           ]
         : reducedPartsOf(
-            element,
+            to.element,
             { ...reading, reduced: reading.reduced ?? 'fade' },
             cause,
             atEnd,
             phase,
           )
-    ).map((part) => ({ ...part, plan: delayedPlan(part.plan, delay) }));
+    ).map((part) => ({ ...part, plan: delayedPlan(part.plan, to.delay) }));
     if (atOnce)
       return playParts(
-        current.claims,
+        to.claims,
         source,
         parts.map((part) => ({ ...part, plan: AT_ONCE_PLAN })),
       );
     return playParts(
-      current.claims,
+      to.claims,
       source,
       parts,
-      partsEventsOf(element, 'presence', phase, cause !== null, parts.length),
+      to.events ??
+        partsEventsOf(
+          to.element,
+          'presence',
+          phase,
+          cause !== null,
+          parts.length,
+        ),
     );
   }
 

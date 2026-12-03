@@ -29,8 +29,11 @@ import {
   driversModule,
   loadDrivers,
   loadStates,
+  loadText,
   statesModule,
+  textModule,
 } from './feature-loader.js';
+import { reportLoadFailure } from './load-report.js';
 import { presenceTrigger } from './triggers/presence.js';
 import type { ReducedCause } from './reduced-form.js';
 import {
@@ -400,6 +403,7 @@ export function attach(
       const asked = modulesOf(before);
       for (const name of modulesOf(description))
         if (!asked.has(name)) awaitEntry(name);
+      if (description.split !== undefined) awaitText();
     },
     setPresent(present) {
       if (made.detached) return Promise.resolve('cancelled');
@@ -429,6 +433,7 @@ export function attach(
     options.development ?? isMotionDevelopment(),
   );
   for (const name of modulesOf(given)) awaitEntry(name);
+  if (given.split !== undefined) awaitText();
   try {
     made.bound = bindAttachment({
       element,
@@ -694,5 +699,16 @@ function awaitEntry(name: EntryName): void {
         `[@udixio/motion] The ${name} entry did not load: the triggers it binds stay at rest, and the next attach tries again after a short wait.`,
         error,
       );
+  });
+}
+
+/**
+ * Starts the load of the text entry for an attachment that splits its text: the pieces of a split motion need it, and the entry loads
+ * once. A failed load is reported in development, once per page; the element then plays whole, as the play that needs the text does.
+ */
+function awaitText(): void {
+  if (textModule() !== undefined) return;
+  void loadText().then(undefined, (error: unknown) => {
+    if (isMotionDevelopment()) reportLoadFailure('text', error);
   });
 }
