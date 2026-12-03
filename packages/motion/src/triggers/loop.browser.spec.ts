@@ -27,8 +27,12 @@ import { loadContinuous } from '../feature-loader.js';
 import { spin } from '../presets.js';
 import { curveOracle, expectFollows } from '../test-utils/oracle.js';
 
-// The hover tests cover a loop of `scale`. A one-keyframe hold of `rotate` over a `rotate` animation reads 45 * (1 - progress) in
-// Chromium (`holdKeyframe` in player.ts), so the covering of a rotation waits for that hold to be fixed.
+// A hover that turns the element to 45 degrees in one millisecond, and holds there while the pointer is over it.
+defineMotion('loop-hover-tilt', {
+  keyframes: { rotate: 45 },
+  timing: { duration: 1, easing: 'linear' },
+});
+
 // A hover that lifts the element to 1.04 in one millisecond, and holds there while the pointer is over it.
 defineMotion('loop-hover-lift', {
   keyframes: { scale: 1.04 },
@@ -151,6 +155,16 @@ async function until(check: () => boolean): Promise<boolean> {
   return check();
 }
 
+/** Whether a rotation is the one expected, to a twentieth of a degree. */
+const nearRotation = (value: number, expected: number): boolean =>
+  Math.abs(value - expected) < 0.05;
+
+/** The rotation of an element, in degrees, as its computed style shows it. */
+function rotationOf(el: Element): number {
+  const value = getComputedStyle(el).rotate;
+  return value === 'none' ? 0 : Number.parseFloat(value);
+}
+
 /** The scale of an element, as its computed style shows it. */
 function scaleOf(el: Element): number {
   const value = getComputedStyle(el).scale;
@@ -209,10 +223,46 @@ describe('the loop trigger, on the registry of claims', () => {
   it('L1: a change of paused keeps a held hover', async () => {
     const el = element();
     const attachment = attached(el, {
+      hover: 'loop-hover-tilt',
+      loop: { motion: spin, paused: true },
+    });
+    // Paused, the loop stands still, so that the pointer can reach the element.
+    await userEvent.hover(el);
+    expect(await until(() => nearRotation(rotationOf(el), 45))).toBe(true);
+
+    attachment.update({
+      hover: 'loop-hover-tilt',
+      loop: { motion: spin, paused: false },
+    });
+    await twoFrames();
+    expect(attachment.binding('hover')?.active).toBe(true);
+    expect(nearRotation(rotationOf(el), 45)).toBe(true);
+  });
+
+  it('a hover on rotate covers the loop and returns to it live', async () => {
+    const el = element();
+    attached(el, {
+      hover: 'loop-hover-tilt',
+      loop: { motion: spin, paused: true },
+    });
+    // Paused at 250 ms, the loop shows 90 degrees.
+    el.getAnimations()[0].currentTime = 250;
+    await twoFrames();
+    expect(nearRotation(rotationOf(el), 90)).toBe(true);
+
+    await userEvent.hover(el);
+    expect(await until(() => nearRotation(rotationOf(el), 45))).toBe(true);
+
+    await userEvent.hover(parking);
+    expect(await until(() => nearRotation(rotationOf(el), 90))).toBe(true);
+  });
+
+  it('L1: a change of paused keeps a held hover on scale', async () => {
+    const el = element();
+    const attachment = attached(el, {
       hover: 'loop-hover-lift',
       loop: { motion: pulse, paused: true },
     });
-    // Paused, the loop stands still, so that the pointer can reach the element.
     await userEvent.hover(el);
     expect(await until(() => nearScale(scaleOf(el), 1.04))).toBe(true);
 
@@ -225,7 +275,7 @@ describe('the loop trigger, on the registry of claims', () => {
     expect(nearScale(scaleOf(el), 1.04)).toBe(true);
   });
 
-  it('a hover covers a loop of its own property, and its release returns to the loop where it is', async () => {
+  it('a hover on scale covers a loop of its own property, and its release returns to the loop where it is', async () => {
     const el = element();
     attached(el, {
       hover: 'loop-hover-lift',
