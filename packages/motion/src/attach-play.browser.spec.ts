@@ -583,3 +583,35 @@ describe('attach: the manual play', () => {
     expect(messagesWith(error, 'play-ping')).toHaveLength(0);
   });
 });
+
+describe('attach: play({ trigger }) replays a trigger that replays, and reports the others', () => {
+  it('of a hover gives a cancelled handle and one report', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(attach(el, { hover: 'play-away' }));
+    // The states entry loads with the first hover: the binding is there once it has.
+    for (
+      let frame = 0;
+      frame < 300 && attachment.binding('hover') === undefined;
+      frame++
+    )
+      await nextFrame();
+    expect(attachment.binding('hover')).toBeDefined();
+    expect(await attachment.play({ trigger: 'hover' }).finished).toBe(
+      'cancelled',
+    );
+    attachment.play({ trigger: 'hover' });
+    expect(messagesWith(warn, 'hover')).toHaveLength(1);
+  });
+
+  it('of a name the attachment does not hold, the same', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(attach(el, {}));
+    expect(await attachment.play({ trigger: 'in-view' }).finished).toBe(
+      'cancelled',
+    );
+    attachment.play({ trigger: 'in-view' });
+    expect(messagesWith(warn, 'in-view')).toHaveLength(1);
+  });
+});

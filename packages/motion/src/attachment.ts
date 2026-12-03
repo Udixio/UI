@@ -45,11 +45,13 @@ import type {
   ManualPlayOptions,
   PresenceRuntime,
   TriggerBinding,
+  TriggerReplay,
   TriggerRuntime,
 } from './attach.js';
 import { bindEvent } from './binders/event.js';
 import { bindState } from './binders/state.js';
 import { bindDriver } from './binders/driver.js';
+import { bindChange } from './binders/change.js';
 import { reportUnread, reportOnce, onReducedChange } from './binders/shared.js';
 
 /** A binder of the engine for a built-in trigger: it reads the runtime of the attachment, and returns the trigger it binds. */
@@ -606,12 +608,16 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     unlistView(element, view);
   }
 
-  /** Plays a motion now, as an event of level 8 on the claims of the box: the manual play. A name not defined yet waits for it. */
+  /**
+   * Plays a motion now, as an event of level 8 on the claims of the box: the manual play. A name not defined yet waits for it. A trigger
+   * given by its name replays its motion, when it replays.
+   */
   function play(
-    what: MotionSource,
+    what: MotionSource | TriggerReplay,
     options: ManualPlayOptions = {},
   ): MotionHandle {
     if (detached) return cancelledHandle();
+    if (isTriggerReplay(what)) return replayTrigger(what.trigger);
     const atEnd = options.atEnd ?? 'keep';
     const reading = readingOf(what);
     if (reading === undefined) return playWhenDefined(what, atEnd);
@@ -620,6 +626,22 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       return cancelledHandle();
     }
     return playReading(reading, atEnd);
+  }
+
+  /**
+   * Replays the motion of the trigger of this name, when it bound one that replays (`TriggerBinding.replay`). Any other name gives a
+   * cancelled handle, and development reports it once on the element.
+   */
+  function replayTrigger(name: string): MotionHandle {
+    const trigger = slots.get(name)?.bound?.trigger;
+    if (trigger?.replay !== undefined) return trigger.replay();
+    reportOnce(
+      element,
+      development,
+      `replay:${name}`,
+      `[@udixio/motion] play({ trigger: "${name}" }) plays nothing: this attachment holds no "${name}" trigger that replays.`,
+    );
+    return cancelledHandle();
   }
 
   /**
@@ -819,6 +841,13 @@ function entriesOf(
   return entries;
 }
 
+/** Whether a play names a trigger to replay, rather than a motion. */
+function isTriggerReplay(
+  what: MotionSource | TriggerReplay,
+): what is TriggerReplay {
+  return typeof what === 'object' && what !== null && 'trigger' in what;
+}
+
 /** Binds a trigger defined by the app, on its contract. */
 function bindDefined(
   name: string,
@@ -842,6 +871,9 @@ function bindDefined(
 function retryWaiting(): void {
   for (const slot of [...waiting]) slot.attempt();
 }
+
+// The built-in binder of `change`: a play of the motion each time the value it watches changes. The presence is registered by the facade.
+registerBuiltInBinder('change', bindChange);
 
 onTriggerDefined(retryWaiting);
 onMotionDefined(retryWaiting);
