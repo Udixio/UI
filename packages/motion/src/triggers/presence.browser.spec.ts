@@ -9,7 +9,7 @@ import { setPresentByHidden } from '../hidden-presence.js';
 import { defineTrigger } from '../trigger.js';
 import {
   expectNoJump,
-  sampleFrames,
+  sampleWithTwin,
   type Sample,
 } from '../test-utils/no-jump.js';
 import { resolveWaapiTiming } from '../timing-plan.js';
@@ -143,16 +143,11 @@ async function opacityWithTwin(
   twin: HTMLElement,
   frames: number,
 ): Promise<{ samples: Sample[]; reference: Sample[] }> {
-  const twinValues: number[] = [];
-  const samples = await sampleFrames(() => {
-    twinValues.push(opacityOf(twin));
-    return opacityOf(element);
-  }, frames);
-  const reference = samples.map((sample, index) => ({
-    t: sample.t,
-    value: twinValues[index],
-  }));
-  return { samples, reference };
+  return sampleWithTwin(
+    () => opacityOf(element),
+    () => opacityOf(twin),
+    frames,
+  );
 }
 
 /** The x and the y of an element's computed translate, in pixels. */

@@ -8,7 +8,11 @@ import '../engine-entry.js';
 import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
 import { stateTween } from '../player.js';
 import { springOffset, springVelocity, type SpringParams } from '../spring.js';
-import { expectNoJump, NO_JUMP, sampleFrames } from '../test-utils/no-jump.js';
+import {
+  expectNoJump,
+  NO_JUMP,
+  sampleWithTwin,
+} from '../test-utils/no-jump.js';
 import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
 import { springParams, type Timing } from '../tokens.js';
 import type { MotionHandle } from '../contract.js';
@@ -285,10 +289,11 @@ describe('arbitration of hover and press (spec §7.2, A1 to A6)', () => {
     });
     await userEvent.hover(el);
     const count = Math.ceil(timing.duration / 16) + 8;
-    const [samples, reference] = await Promise.all([
-      sampleFrames(() => scaleOf(el), count),
-      sampleFrames(() => scaleOf(twin), count),
-    ]);
+    const { samples, reference } = await sampleWithTwin(
+      () => scaleOf(el),
+      () => scaleOf(twin),
+      count,
+    );
     expect(twinStarted).toBe(true);
     expectNoJump(samples, 'scale', reference);
   });
@@ -320,10 +325,11 @@ describe('arbitration of hover and press (spec §7.2, A1 to A6)', () => {
       true,
     );
     const count = Math.ceil(pressTiming.duration / 16) + 8;
-    const [samples, reference] = await Promise.all([
-      sampleFrames(() => scaleOf(el), count),
-      sampleFrames(() => scaleOf(twin), count),
-    ]);
+    const { samples, reference } = await sampleWithTwin(
+      () => scaleOf(el),
+      () => scaleOf(twin),
+      count,
+    );
     expectNoJump(samples, 'scale', reference);
     await pressing;
   });
@@ -1266,10 +1272,11 @@ describe('the state tween of the states entry (spec §9.2)', () => {
       await frames(30);
       await userEvent.unhover(el);
     })();
-    const [samples, reference] = await Promise.all([
-      sampleFrames(() => scaleOf(el), count),
-      sampleFrames(() => scaleOf(twin), count),
-    ]);
+    const { samples, reference } = await sampleWithTwin(
+      () => scaleOf(el),
+      () => scaleOf(twin),
+      count,
+    );
     await driving;
     expectNoJump(samples, 'scale', reference);
     expect(await until(() => el.getAnimations().length === 0, 600)).toBe(true);
