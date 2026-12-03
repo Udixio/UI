@@ -659,4 +659,39 @@ describe('the markup of every built-in trigger, and of the target (spec §3.10, 
     root.append(el);
     await until(() => el.querySelectorAll('[data-udx-piece]').length === 3);
   });
+
+  it('a data-motion-split the page changes is cut at the next play, with no other attribute changed', async () => {
+    connect();
+    const el = markup(
+      '<p data-motion-change="trig-rise" data-motion-change-watch="0" data-motion-split="words">Ab cd</p>',
+    );
+    root.append(el);
+    await until(() => attachmentsOf(el).length === 1);
+    el.setAttribute('data-motion-split', 'chars');
+    await nextFrame();
+    attachmentsOf(el)[0].play('trig-rise');
+    await until(() => el.querySelectorAll('[data-udx-piece]').length === 4);
+  });
+
+  it('a data-motion-stagger the page changes is the step of the next cascade of its element', async () => {
+    connect();
+    const stack = document.createElement('div');
+    root.append(stack);
+    const items = [0, 1, 2].map(() =>
+      markup(
+        '<div data-motion-presence="trig-rise" data-motion-stagger="tight" style="height: 20px"></div>',
+      ),
+    );
+    stack.append(...items);
+    await until(() => items.every((item) => attachmentsOf(item).length === 1));
+    await until(() => items.every((item) => item.getAnimations().length > 0));
+    await until(() => items.every((item) => item.getAnimations().length === 0));
+    for (const item of items) item.setAttribute('data-motion-stagger', 'loose');
+    await nextFrame();
+    for (const item of items) void attachmentsOf(item)[0].setPresent(false);
+    await Promise.resolve();
+    expect(
+      items.map((item) => item.getAnimations()[0]?.effect?.getTiming().delay),
+    ).toEqual([0, 100, 200]);
+  });
 });

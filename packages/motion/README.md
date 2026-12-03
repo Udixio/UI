@@ -1150,6 +1150,7 @@ The markup gives each trigger an attribute: `data-motion-<trigger>` holds the mo
 | `data-motion-state`                                    | the names of the app states held, as words; the element carries it even when empty                                  |
 | `data-motion-state-<name>`                             | the motion of the app state `<name>`, played while the state is held                                                |
 | `data-motion-stagger`                                  | `tight`, `normal` or `loose`: the step of the cascade among the elements that start together                        |
+| `data-motion-stagger-origin`                           | `first`, `last` or `center`: the element the cascade starts from, in visual order                                   |
 | `data-motion-split`                                    | `chars`, `words` or `lines`: the pieces the event plays go to                                                       |
 | `data-motion-shared`                                   | a kebab-case key: the name the element's layout is shared under                                                     |
 | `data-motion-<name>` and `data-motion-<name>-<option>` | a defined trigger, by its motion, and each option it declares                                                       |
