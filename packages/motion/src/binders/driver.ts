@@ -5,7 +5,7 @@ import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 import { showOf, once, startWatch } from './shared.js';
 
 /** The binding of a driver with no motion to drive: it makes no timeline, starts no watch and holds no lease. */
-function inertDriver(name: string): TriggerBinding {
+export function inertDriver(name: string): TriggerBinding {
   const nothing = (): void => undefined;
   return {
     binding: {

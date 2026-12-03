@@ -9,6 +9,7 @@ import { settledHandle } from './compose.js';
 import type { LegacySpec } from './define-motion.js';
 import { motionManifestBase } from './manifest-contract.js';
 import { claimLegacy } from './legacy-claims.js';
+import { opacityCycles } from './loop-flashes.js';
 import { inlinePropertiesOf, motionDisabled, motionScale } from './play.js';
 import { playedSpec } from './named-motion.js';
 import { waapiProvider } from './providers/waapi.js';
@@ -98,26 +99,6 @@ export function createScrubBinding(
     },
   };
   return binding;
-}
-
-/**
- * The cycles a second of a loop that varies its opacity, or 0 when its opacity holds. The opacities it passes through are
- * those of its frames, and the element's own where a frame names none or a single frame leaves the ends implicit.
- */
-function opacityCycles(
-  target: MotionElement,
-  frames: readonly VisualFrame[],
-  cycle: number,
-): number {
-  let own: number | undefined;
-  const ownOpacity = () =>
-    (own ??= Number.parseFloat(
-      (target.ownerDocument.defaultView ?? window).getComputedStyle(target)
-        .opacity,
-    ));
-  const values = frames.map((frame) => frame.opacity ?? ownOpacity());
-  if (frames.length === 1) values.push(ownOpacity());
-  return Math.max(...values) > Math.min(...values) ? 1000 / cycle : 0;
 }
 
 /**

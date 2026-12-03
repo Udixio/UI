@@ -907,6 +907,20 @@
         }
       ]
     },
+    "spin": {
+      "keyframes": [
+        {
+          "rotate": 0
+        },
+        {
+          "rotate": 360
+        }
+      ],
+      "timing": {
+        "duration": "duration.extraLong4",
+        "easing": "easing.linear"
+      }
+    },
     "trace": {
       "keyframes": [
         {
@@ -1613,6 +1627,7 @@
         "scale",
         "shake",
         "slide",
+        "spin",
         "trace"
       ]
     },
@@ -1673,6 +1688,7 @@
         "SpringParams",
         "SpringProperty",
         "SpringValue",
+        "focusTrigger",
         "hoverTrigger",
         "pressTrigger",
         "readSpringValue",

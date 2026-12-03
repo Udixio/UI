@@ -67,6 +67,7 @@ export interface MotionRegistry {
   rise: true;
   parallax: true;
   rotate: true;
+  spin: true;
   breathe: true;
   blink: true;
   shake: true;

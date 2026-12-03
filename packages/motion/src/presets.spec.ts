@@ -17,6 +17,7 @@ import {
   rise,
   rotate,
   shake,
+  spin,
   trace,
 } from './presets.js';
 import * as presets from './presets.js';
@@ -84,6 +85,15 @@ describe('presets', () => {
       expect(ref.spec.verb).toBe(verbs[ref.name as keyof typeof verbs]);
       expect(resolveMotion(ref.name)).toBe(ref);
     }
+  });
+
+  it('defines spin as a verbless turn of one linear second, beside rotate', () => {
+    expect(spin.spec).toEqual({
+      keyframes: [{ rotate: 0 }, { rotate: 360 }],
+      timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
+    });
+    expect('verb' in spin.spec).toBe(false);
+    expect(resolveMotion('spin')).toBe(spin);
   });
 
   it('defines trace as a verbless motion that draws from 0 to 1', () => {

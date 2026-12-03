@@ -1,0 +1,457 @@
+/**
+ * The `loop` trigger of the engine (spec §3.8, cases L1 to L4): a motion that repeats for ever, as a driver over its period, on the
+ * registry of claims. It rests while it is out of view, while the tab is hidden and while `paused`; it shows nothing under reduced
+ * motion, under `--udx-motion: none` and at a scale of 0; it is not attached without `paused` or `essential`; and it reports an opacity
+ * that flashes more than three times a second (WCAG 2.3.1).
+ */
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { userEvent } from 'vitest/browser';
+import {
+  attach,
+  type Attached,
+  type AttachOptions,
+  type Attachment,
+} from '../attach.js';
+import { getMotion, motion, type MotionBinding } from '../bind.js';
+import { defineMotion } from '../define-motion.js';
+import '../driver-entry.js';
+import { loadContinuous } from '../feature-loader.js';
+import { spin } from '../presets.js';
+import { curveOracle, expectFollows } from '../test-utils/oracle.js';
+
+// The hover tests cover a loop of `scale`. A one-keyframe hold of `rotate` over a `rotate` animation reads 45 * (1 - progress) in
+// Chromium (`holdKeyframe` in player.ts), so the covering of a rotation waits for that hold to be fixed.
+// A hover that lifts the element to 1.04 in one millisecond, and holds there while the pointer is over it.
+defineMotion('loop-hover-lift', {
+  keyframes: { scale: 1.04 },
+  timing: { duration: 1, easing: 'linear' },
+});
+
+// A pulse of one second, linear, from 1 to 1.1: at 250 ms it reads 1.025.
+const pulse = defineMotion('loop-pulse', {
+  keyframes: [{ scale: 1 }, { scale: 1.1 }],
+  timing: { duration: 1000, easing: 'linear' },
+});
+
+/** The next animation frame. */
+const nextFrame = (): Promise<void> =>
+  new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+/** Two frames: the observer has reported, and a change has been applied. */
+const twoFrames = async (): Promise<void> => {
+  await nextFrame();
+  await nextFrame();
+};
+
+let page: HTMLElement;
+let parking: HTMLElement;
+const made: Attachment[] = [];
+const legacy: MotionBinding[] = [];
+
+// The legacy loop of the kind `loop` is loaded once, for the test that takes its kind.
+beforeAll(async () => {
+  await loadContinuous();
+});
+
+beforeEach(async () => {
+  page = document.createElement('div');
+  document.body.append(page);
+  window.scrollTo(0, 0);
+  // The pointer rests on a corner that no element of a test covers, so that no test starts over a stale hover.
+  parking = document.createElement('div');
+  parking.style.cssText =
+    'position: fixed; right: 40px; bottom: 40px; width: 40px; height: 40px;';
+  document.body.append(parking);
+  await userEvent.hover(parking);
+});
+
+afterEach(async () => {
+  await userEvent.hover(parking);
+  parking.remove();
+  for (const attachment of made.splice(0)) attachment.detach();
+  for (const binding of legacy.splice(0)) binding.destroy();
+  page.remove();
+  window.scrollTo(0, 0);
+  delete document.documentElement.dataset.motionPolicy;
+  vi.restoreAllMocks();
+});
+
+/** An element of the page, which the test attaches its triggers to. */
+function element(): HTMLElement {
+  const el = document.createElement('div');
+  // A box of its own, so that the pointer can reach it.
+  el.style.width = '40px';
+  el.style.height = '40px';
+  page.append(el);
+  return el;
+}
+
+/** An element between two spacers of 200vh: out of view while the page is at its top, and scrollable to the top of the view. */
+function belowView(): HTMLElement {
+  const spacer = (): HTMLElement => {
+    const block = document.createElement('div');
+    block.style.height = '200vh';
+    return block;
+  };
+  page.append(spacer());
+  const el = element();
+  page.append(spacer());
+  return el;
+}
+
+/** Attaches the triggers of an element, and keeps the attachment, which the cleanup detaches. */
+function attached(
+  el: HTMLElement,
+  what: Attached,
+  options: AttachOptions = {},
+): Attachment {
+  const attachment = attach(el, what, options);
+  made.push(attachment);
+  return attachment;
+}
+
+/** Scrolls the document so that the element is at the top of the viewport. */
+function scrollToTop(el: Element): void {
+  window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY);
+}
+
+/** The play state of the first animation of an element. */
+function playStateOf(el: Element): string | undefined {
+  return el.getAnimations()[0]?.playState;
+}
+
+/** The current time of the first animation of an element, in milliseconds. */
+function currentTimeOf(el: Element): number {
+  return Number(el.getAnimations()[0]?.currentTime);
+}
+
+/** The timing of the first animation of an element. */
+function timingOf(el: Element): EffectTiming {
+  return (el.getAnimations()[0].effect as KeyframeEffect).getTiming();
+}
+
+/** Whether a scale is the one expected, to a thousandth. */
+const nearScale = (value: number, expected: number): boolean =>
+  Math.abs(value - expected) < 0.001;
+
+/** Polls each animation frame until the check holds, for at most 240 frames: a state settles over frames, not at a known instant. */
+async function until(check: () => boolean): Promise<boolean> {
+  for (let frame = 0; frame < 240; frame++) {
+    if (check()) return true;
+    await nextFrame();
+  }
+  return check();
+}
+
+/** The scale of an element, as its computed style shows it. */
+function scaleOf(el: Element): number {
+  const value = getComputedStyle(el).scale;
+  return value === 'none' ? 1 : Number.parseFloat(value);
+}
+
+/** The development reports of the loop trigger that a spy of `console.warn` has received. */
+function loopReports(warn: { mock: { calls: unknown[][] } }): string[] {
+  return warn.mock.calls
+    .map(([message]) => String(message))
+    .filter((message) => message.includes('A loop needs'));
+}
+
+/** The flash reports of a loop that a spy of `console.warn` has received. */
+function flashReports(warn: { mock: { calls: unknown[][] } }): string[] {
+  return warn.mock.calls
+    .map(([message]) => String(message))
+    .filter((message) => message.includes('WCAG 2.3.1'));
+}
+
+describe('the loop trigger, on the registry of claims', () => {
+  it('L1: a loop of spin shows 90 degrees at a quarter of its period, by the oracle', () => {
+    const el = element();
+    attached(el, { loop: { motion: spin, paused: false } });
+    // A linear turn of 1000 ms: 360 degrees, so 90 degrees at 250 ms.
+    expectFollows(
+      el,
+      'rotate',
+      curveOracle(
+        { duration: 1000, points: [0, 0, 1, 1] },
+        { from: 0, to: 360 },
+      ),
+      [250],
+      0.5,
+    );
+  });
+
+  it('L1: paused set stops it where it is, and unset it goes on from there', async () => {
+    const el = element();
+    const attachment = attached(el, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+
+    attachment.update({ loop: { motion: spin, paused: true } });
+    const stopped = currentTimeOf(el);
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    expect(currentTimeOf(el)).toBe(stopped);
+
+    attachment.update({ loop: { motion: spin, paused: false } });
+    expect(playStateOf(el)).toBe('running');
+    await twoFrames();
+    expect(currentTimeOf(el)).toBeGreaterThan(stopped);
+  });
+
+  it('L1: a change of paused keeps a held hover', async () => {
+    const el = element();
+    const attachment = attached(el, {
+      hover: 'loop-hover-lift',
+      loop: { motion: pulse, paused: true },
+    });
+    // Paused, the loop stands still, so that the pointer can reach the element.
+    await userEvent.hover(el);
+    expect(await until(() => nearScale(scaleOf(el), 1.04))).toBe(true);
+
+    attachment.update({
+      hover: 'loop-hover-lift',
+      loop: { motion: pulse, paused: false },
+    });
+    await twoFrames();
+    expect(attachment.binding('hover')?.active).toBe(true);
+    expect(nearScale(scaleOf(el), 1.04)).toBe(true);
+  });
+
+  it('a hover covers a loop of its own property, and its release returns to the loop where it is', async () => {
+    const el = element();
+    attached(el, {
+      hover: 'loop-hover-lift',
+      loop: { motion: pulse, paused: true },
+    });
+    // Paused at 250 ms, the loop shows 1.025.
+    el.getAnimations()[0].currentTime = 250;
+    await twoFrames();
+    expect(nearScale(scaleOf(el), 1.025)).toBe(true);
+
+    await userEvent.hover(el);
+    expect(await until(() => nearScale(scaleOf(el), 1.04))).toBe(true);
+
+    await userEvent.hover(parking);
+    expect(await until(() => nearScale(scaleOf(el), 1.025))).toBe(true);
+  });
+
+  it('L2: it rests out of view, and plays again when it comes into view', async () => {
+    const el = belowView();
+    attached(el, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+
+    scrollToTop(el);
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+  });
+
+  it('L2: it rests while the tab is hidden, and plays again when the tab is shown', async () => {
+    const el = element();
+    attached(el, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(playStateOf(el)).toBe('paused');
+    } finally {
+      delete (document as { visibilityState?: string }).visibilityState;
+    }
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(playStateOf(el)).toBe('running');
+  });
+
+  it('L2: under reduced motion it shows nothing', async () => {
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    const el = element();
+    attached(el, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(el).rotate).toBe('none');
+  });
+
+  it('L2: under reduced motion turned on while it runs, it stops, and it runs again when that is turned off', async () => {
+    const el = element();
+    attached(el, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(1);
+
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+
+    delete document.documentElement.dataset.motionPolicy;
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+  });
+
+  it('L2: with --udx-motion: none it shows nothing', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion', 'none');
+    attached(el, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('L2: with a motion scale of 0 it shows nothing', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '0');
+    attached(el, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('L2: with a motion scale of 4 its period is four times longer', () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '4');
+    attached(el, { loop: { motion: spin, paused: false } });
+    expect(timingOf(el).duration).toBe(4000);
+    expect(timingOf(el).iterations).toBe(Infinity);
+  });
+
+  it('a loop with a timing of 600 ms has a period of 600 ms', () => {
+    const el = element();
+    attached(el, {
+      loop: {
+        motion: {
+          keyframes: [{ rotate: 0 }, { rotate: 360 }],
+          timing: { duration: 600, easing: 'linear' },
+        },
+        paused: false,
+      },
+    });
+    expect(timingOf(el).duration).toBe(600);
+  });
+
+  it('a spring-timed loop has the settle duration of its spring: 924 ms for a stiffness of 100 and a damping ratio of 1', () => {
+    // The first millisecond at which the envelope e^(-10t) (1 + 10t) of the spring is within 0.001 of rest (springSettleTime).
+    const el = element();
+    attached(el, {
+      loop: {
+        motion: {
+          keyframes: [{ rotate: 0 }, { rotate: 360 }],
+          timing: { stiffness: 100, dampingRatio: 1 },
+        },
+        paused: false,
+      },
+    });
+    expect(timingOf(el).duration).toBeCloseTo(924, 0);
+  });
+
+  it('L3: a loop with neither paused nor essential is not attached, and is reported once in development', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    const what = { loop: { motion: spin } } as unknown as Attached;
+    const attachment = attached(el, what, { development: true });
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+    attachment.update(what);
+    expect(loopReports(warn)).toHaveLength(1);
+  });
+
+  it('L3: with development off, a loop with neither paused nor essential throws nothing and reports nothing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    expect(() =>
+      attached(el, { loop: { motion: spin } } as unknown as Attached, {
+        development: false,
+      }),
+    ).not.toThrow();
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(loopReports(warn)).toHaveLength(0);
+  });
+
+  it('L4: a loop whose opacity flashes four times a second is reported once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    attached(
+      el,
+      {
+        loop: {
+          motion: {
+            keyframes: [{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }],
+            timing: { duration: 250, easing: 'linear' },
+          },
+          paused: false,
+        },
+      },
+      { development: true },
+    );
+    expect(flashReports(warn)).toHaveLength(1);
+
+    // A loop that starts again, under reduced motion turned on and off, is not reported a second time.
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    await twoFrames();
+    delete document.documentElement.dataset.motionPolicy;
+    await twoFrames();
+    expect(flashReports(warn)).toHaveLength(1);
+  });
+
+  it('a loop of three flashes a second or fewer is not reported', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    attached(
+      el,
+      {
+        loop: {
+          motion: {
+            keyframes: [{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }],
+            timing: { duration: 1000 / 3, easing: 'linear' },
+          },
+          paused: false,
+        },
+      },
+      { development: true },
+    );
+    expect(flashReports(warn)).toHaveLength(0);
+  });
+
+  it('an essential loop runs without paused', async () => {
+    const el = element();
+    attached(el, {
+      loop: { motion: spin, essential: 'shows that the recording runs' },
+    });
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+  });
+
+  it('takes the kind loop: a legacy loop on the element is left out, and reported', () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const el = element();
+    legacy.push(motion(el, 'rotate'));
+    expect(getMotion(el, 'loop')).toBeDefined();
+    attached(el, { loop: { motion: spin, paused: false } });
+    expect(getMotion(el, 'loop')).toBeUndefined();
+    const messages = error.mock.calls.map(([message]) => String(message));
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('"rotate" ignored');
+    expect(messages[0]).toContain('a loop trigger');
+    expect(messages[0]).toContain('a legacy loop');
+  });
+
+  it('getAnimations() is empty after detach', async () => {
+    const el = element();
+    const attachment = attached(el, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(1);
+    attachment.detach();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(el).rotate).toBe('none');
+  });
+});
