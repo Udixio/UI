@@ -11,24 +11,35 @@ import { springOffset, springVelocity, type SpringParams } from './spring.js';
 import type { SpringRef } from './motion-spec.js';
 import { springParams } from './tokens.js';
 import { expectNoJump, type Sample } from './test-utils/no-jump.js';
+import {
+  readOnce,
+  readSampled,
+  readsAnimationsLive,
+} from './test-utils/sample-clock.js';
 // The split per axis is warm in this file: its entry is loaded before the first call.
 import './axis-split-entry.js';
 
 // The layout motions of this file follow at once: the engine is loaded before the first case.
 await loadLayoutEngine();
+// Each value of the card is read with the time it shows (readCard), measured for this engine before the first case.
+await readsAnimationsLive();
 
 // A hover that lifts the card by 4 px: a state, held by the registry, that the layout must not mistake for a move.
 defineMotion('l-lift', { keyframes: { y: -4 } });
 // A press that shrinks the card to 0.96: the same on `scale`, for the cases L4.
 defineMotion('l-dip', { keyframes: { scale: 0.96 } });
 
-/** The card in one frame: the timeline time of the read, its translate y, its scale, and its centre and left in its row. */
+/**
+ * The card in one frame: the timeline time of the read, its translate y, its scale, its centre and left in its row, and the time each
+ * of these values shows.
+ */
 interface Frame {
   readonly t: number;
   readonly y: number;
   readonly scale: number;
   readonly centre: number;
   readonly left: number;
+  readonly at: Readonly<Record<Key, number>>;
 }
 
 /** What a run read: its frames, the card read in the task of each mark it made, and the events of the card. */
@@ -79,22 +90,41 @@ const nextFrame = () =>
 /** The time of the document timeline now, in ms. A state that starts in a task starts at this time (spec §3.9). */
 const now = (): number => Number(document.timeline.currentTime);
 
-/** Reads the card at the timeline time now: its translate y, its scale, and its centre and left in its row. */
-function readCard(card: HTMLElement, row: HTMLElement): Frame {
-  const box = card.getBoundingClientRect();
-  const rowBox = row.getBoundingClientRect();
+/**
+ * Reads the card now: its translate y, its scale, and its centre and left in its row, each with the time it shows. Chromium and Firefox
+ * read a running animation at the timeline time; WebKit at the live time, except one in the frame that started it (sample-clock.ts).
+ * A frame whose acts await an input, or that measures the row for a removal, is read milliseconds later in its frame than the frame of
+ * its reference, and a flight moves by more than a px in them: each value is compared at the time it shows (`readSampled`). A mark is
+ * read `once`, in the task of the change it marks: the waits of `readSampled` would delay that change, and with it the instant the
+ * engine reads where the card is (in WebKit, at the live time). The mark of a reference is then made on a card at rest, or in a flight
+ * started frames before.
+ */
+function readCard(card: HTMLElement, row: HTMLElement, once = false): Frame {
+  const t = now();
+  const sampled = (read: () => number) =>
+    once ? readOnce(read, t) : readSampled(read, t);
+  const inRow = (read: (box: DOMRect) => number) =>
+    sampled(
+      () =>
+        read(card.getBoundingClientRect()) - row.getBoundingClientRect().left,
+    );
+  const y = sampled(() => translateYOf(card));
+  const scale = sampled(() => scaleOfElement(card));
+  const centre = inRow((box) => box.left + box.width / 2);
+  const left = inRow((box) => box.left);
   return {
-    t: now(),
-    y: translateYOf(card),
-    scale: scaleOfElement(card),
-    centre: box.left + box.width / 2 - rowBox.left,
-    left: box.left - rowBox.left,
+    t,
+    y: y.value,
+    scale: scale.value,
+    centre: centre.value,
+    left: left.value,
+    at: { y: y.at, scale: scale.at, centre: centre.at, left: left.at },
   };
 }
 
 /** Records a mark of the scene: the card read in its task, before the change it marks. */
 function mark(s: Scene, name: string): void {
-  s.marks.set(name, readCard(s.card, s.row));
+  s.marks.set(name, readCard(s.card, s.row, true));
 }
 
 /** The timeline time of a mark of a run; the test fails when the run made no such mark. */
@@ -120,7 +150,9 @@ function buildScene(trigger: Attached): Scene {
   }
   // The inputs of the card are marked in the task they arrive in, where a state starts or ends (spec §3.9).
   for (const type of ['pointerenter', 'pointerleave', 'keydown', 'keyup']) {
-    card.addEventListener(type, () => marks.set(type, readCard(card, row)));
+    card.addEventListener(type, () =>
+      marks.set(type, readCard(card, row, true)),
+    );
   }
   const binding = motion(card, reflow);
   const attachment =
@@ -229,7 +261,10 @@ function removal(s: Scene): void {
 /** The samples of one value of a run: its time and its value in each frame. */
 type Key = 'y' | 'scale' | 'centre' | 'left';
 function seriesOf(run: Run, key: Key): Sample[] {
-  return run.samples.map((frame) => ({ t: frame.t, value: frame[key] }));
+  return run.samples.map((frame) => ({
+    t: frame.at[key],
+    value: frame[key],
+  }));
 }
 
 /**
@@ -242,8 +277,8 @@ function referenceSeriesOf(run: Run, key: Key): Sample[] {
     (frame) => !times.has(frame.t),
   );
   return [...run.samples, ...atMarks]
-    .sort((a, b) => a.t - b.t)
-    .map((frame) => ({ t: frame.t, value: frame[key] }));
+    .map((frame) => ({ t: frame.at[key], value: frame[key] }))
+    .sort((a, b) => a.t - b.t);
 }
 
 /** The value of a series at the time `t`, interpolated between its frames and held at its ends. */
@@ -454,7 +489,7 @@ function keptOf(
     throw new Error('the run has no frame after the origin');
   return (
     (frame[key] - value) /
-    (flightValue(value, velocity, to, frame.t - origin) - value)
+    (flightValue(value, velocity, to, frame.at[key] - origin) - value)
   );
 }
 
