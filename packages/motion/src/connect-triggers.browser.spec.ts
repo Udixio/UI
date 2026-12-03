@@ -539,6 +539,10 @@ describe('connectMotion: a disappear motion stays out of sight (spec §3.7)', ()
 
 describe('the markup of every built-in trigger, and of the target (spec §3.10, §3.11)', () => {
   defineMotion('trig-open', { keyframes: { y: -10 } });
+  defineMotion('trig-pulse', {
+    verb: 'emphasize',
+    keyframes: [{ scale: 1 }, { scale: 1.04 }],
+  });
 
   /** An element written with each new trigger: inserted after the scan, it is attached, and removed, it is detached. */
   const written: [trigger: string, html: string][] = [
@@ -649,6 +653,39 @@ describe('the markup of every built-in trigger, and of the target (spec §3.10, 
     await nextFrame();
     await nextFrame();
     expect(attachmentsOf(el)).toHaveLength(0);
+  });
+
+  it('a data-motion-state change on an element with a trigger and no app state replays its old motion', async () => {
+    connect();
+    const el = markup(
+      '<div data-motion="trig-pulse" data-motion-hover="trig-up" data-motion-state=""></div>',
+    );
+    root.append(el);
+    await until(() => attachmentsOf(el).length === 1);
+    el.setAttribute('data-motion-state', 'busy');
+    await until(() => el.getAnimations().length > 0);
+  });
+
+  it('a data-motion-state the page adds before any data-motion-state-<name> is watched whole: a state named after it is attached', async () => {
+    connect();
+    const el = markup('<div></div>');
+    root.append(el);
+    await nextFrame();
+    el.setAttribute('data-motion-state', '');
+    await nextFrame();
+    el.setAttribute('data-motion-state-open', 'trig-open');
+    await until(() => attachmentsOf(el).length === 1);
+  });
+
+  it('removing data-motion-state from an element with app states releases them', async () => {
+    connect();
+    const el = markup(
+      '<div data-motion-state-open="trig-open" data-motion-state="open"></div>',
+    );
+    root.append(el);
+    await until(() => near(translateYOf(el), -10));
+    el.removeAttribute('data-motion-state');
+    await until(() => near(translateYOf(el), 0));
   });
 
   it('data-motion-split="words" cuts the text into its words, as the trigger plays', async () => {

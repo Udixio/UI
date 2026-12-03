@@ -46,7 +46,12 @@ import {
   MARKUP_TARGETS,
   MARKUP_TRIGGERS,
 } from './built-in-triggers.js';
-import { hasAppStates, STATE_ATTRIBUTE, STATE_PREFIX } from './html-states.js';
+import {
+  hasAppStates,
+  namesAppStates,
+  STATE_ATTRIBUTE,
+  STATE_PREFIX,
+} from './html-states.js';
 import { OLD_PRESENCE_MARKS } from './presence-state.js';
 import { restoreTargetOf } from './focus.js';
 import type { GestureBinding } from './gesture-binding.js';
@@ -701,8 +706,11 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
         forgetGesture(el);
         bindGesture(el);
       } else if (record.attributeName === 'data-motion-state') {
-        // The app states are read from the markup, as a trigger's; without them, `data-motion-state` replays the old way.
-        if (hasAppStates(el) || triggerOf.has(el)) trackTrigger(el, false);
+        // Watched whole from its state attribute on, so that a `data-motion-state-<name>` it gains later is seen (spec §3.11).
+        watchWhole(el);
+        // An element that names app states is read as a trigger, also when `data-motion-state` goes, so that its states are released.
+        // Otherwise `data-motion-state` replays the old way (spec §3.3).
+        if (namesAppStates(el)) trackTrigger(el, false);
         else replayState(el);
       } else if (record.attributeName === 'data-motion-shared') {
         reshare(el);
