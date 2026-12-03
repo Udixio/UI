@@ -439,6 +439,10 @@ If the answer is no, the engine stays lazy until 5c, each new trigger is written
   refused, by the rule that already serves `presence` and `scroll` [Doc: `kind-bindings.ts`, `TakenKind`]. The table of
   the kinds a trigger takes gains its rows: `change` takes `emphasis`, `inView` and `scroll` take `view`, `loop` takes
   `loop`, `layout` takes `layout`. It goes with the kinds in 5c.
+- **Events.** A layout flight sends `motion-start` when it begins and `motion-end` when it ends, on the element, with the
+  trigger `layout` and the phase `enter`; `motion-end` carries its outcome, `finished` or `cancelled`. A flight that a newer
+  one replaces ends `cancelled` before the newer one starts. The children that a flight carries as its content send no
+  event of their own.
 
 ### 3.10 The target: `stagger` and `split`
 
