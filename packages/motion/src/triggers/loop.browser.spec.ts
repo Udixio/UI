@@ -569,3 +569,32 @@ describe('the loop trigger, on the registry of claims', () => {
     expect(getComputedStyle(el).rotate).toBe('none');
   });
 });
+
+describe('the loop trigger: a loop that joins a view', () => {
+  it('a loop that joins a view already watched is paused while the view is out of view', async () => {
+    // Two boxes in a track of 80 px below the fold: the second loop joins the view the first one watches.
+    const spacer = document.createElement('div');
+    spacer.style.height = '200vh';
+    page.append(spacer);
+    const track = document.createElement('div');
+    track.style.overflow = 'hidden';
+    track.style.height = '80px';
+    page.append(track);
+    const inTrack = (): HTMLElement => {
+      const el = document.createElement('div');
+      el.style.width = '40px';
+      el.style.height = '40px';
+      track.append(el);
+      return el;
+    };
+    const first = inTrack();
+    attached(first, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(playStateOf(first)).toBe('paused');
+
+    const second = inTrack();
+    attached(second, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(playStateOf(second)).toBe('paused');
+  });
+});

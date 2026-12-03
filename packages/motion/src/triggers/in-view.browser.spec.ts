@@ -427,3 +427,44 @@ it('an amount out of range is read clamped, throws nothing, and is reported once
   );
   expect(reports).toHaveLength(1);
 });
+
+/** A clipping track below the fold: the items in it are watched through the track, as an element in a clipped box is. */
+function track(): HTMLElement {
+  const element = document.createElement('div');
+  element.style.overflow = 'hidden';
+  element.style.height = '80px';
+  bottom.before(element);
+  return element;
+}
+
+/** An item in a track, with no inline style of its own. */
+function trackedItem(container: HTMLElement): HTMLElement {
+  const element = document.createElement('article');
+  element.textContent = 'Item';
+  container.append(element);
+  return element;
+}
+
+/** Counts the `motion-start` events an element receives. */
+function countStarts(element: HTMLElement): { count: number } {
+  const counter = { count: 0 };
+  element.addEventListener('motion-start', () => {
+    counter.count += 1;
+  });
+  return counter;
+}
+
+it('an element that joins a view already watched is held out of view, and plays with the first one when the view is entered', async () => {
+  const container = track();
+  const first = trackedItem(container);
+  attached(attach(first, { inView: 'iv-rise' }));
+  await frames(4);
+  const second = trackedItem(container);
+  attached(attach(second, { inView: 'iv-rise' }));
+  const starts = [countStarts(first), countStarts(second)];
+  await frames(4);
+  expect(getComputedStyle(second).opacity).toBe('0');
+  scrollToTop(container);
+  await Promise.all([played(first), played(second)]);
+  expect(starts.map((counter) => counter.count)).toEqual([1, 1]);
+});

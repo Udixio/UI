@@ -23,11 +23,17 @@ export interface ViewOptions {
   readonly amount?: number;
 }
 
-/** One observer, the callbacks of the elements it watches, and the state each element was last reported in. */
+/** What an element was last reported: whether it is in view, and the root's box the observer read it against. */
+interface Reported {
+  readonly inView: boolean;
+  readonly rootBounds: DOMRectReadOnly | null;
+}
+
+/** One observer, the callbacks of the elements it watches, and what each element was last reported with. */
 interface Watch {
   readonly observer: IntersectionObserver;
   readonly callbacks: Map<Element, Set<Callback>>;
-  readonly states: Map<Element, boolean>;
+  readonly states: Map<Element, Reported>;
   /** The root the observer reads, and the key of its options among the observers of that root. */
   readonly root: Element | null;
   readonly key: string;
@@ -96,13 +102,20 @@ function watchFor(axis: ViewAxis, options: ViewOptions): Watch {
   let watch = byKey.get(key);
   if (!watch) {
     const callbacks = new Map<Element, Set<Callback>>();
-    const states = new Map<Element, boolean>();
+    const states = new Map<Element, Reported>();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          const next = stateAfter(states.get(entry.target), entry, amount);
+          const next = stateAfter(
+            states.get(entry.target)?.inView,
+            entry,
+            amount,
+          );
           if (next === undefined) continue;
-          states.set(entry.target, next);
+          states.set(entry.target, {
+            inView: next,
+            rootBounds: entry.rootBounds,
+          });
           for (const notify of [...(callbacks.get(entry.target) ?? [])]) {
             try {
               notify(next, entry.rootBounds);
@@ -285,7 +298,8 @@ export function viewedBox(element: Element): Element {
  * Call `onChange(inView, rootBounds)` when `element` enters or leaves the view; the first call reports the current state. `options` read
  * the view: its root, its margin, and the part of the element that must show. Their defaults are the viewport, the margin of the axis, and
  * any part. Returns a function that stops watching. Without an IntersectionObserver the element is reported in view at once: content is
- * never left hidden.
+ * never left hidden. An element already watched through the same options is not observed again, so a callback that joins it is told the
+ * state it was last reported in, in a microtask: after the call has returned, so that the caller holds the stop function by then.
  */
 export function watchView(
   element: Element,
@@ -304,8 +318,19 @@ export function watchView(
     watch.callbacks.set(element, callbacks);
     watch.observer.observe(element);
   }
+  const joins = callbacks.size > 0;
   callbacks.add(onChange);
   let watching = true;
+  if (joins)
+    queueMicrotask(() => {
+      const known = watch.states.get(element);
+      if (!watching || known === undefined) return;
+      try {
+        onChange(known.inView, known.rootBounds);
+      } catch (error) {
+        report(error);
+      }
+    });
   return () => {
     if (!watching) return;
     watching = false;
