@@ -20,6 +20,7 @@ import type {
   Attachment,
   Binding,
   Live,
+  Target,
   TriggerBinding,
   TriggerRuntime,
 } from '../attach.js';
@@ -39,6 +40,8 @@ export interface AppStatesRuntime {
   readonly claims: ClaimRegistry;
   readonly development: boolean;
   readonly read: ReadMotion;
+  /** The target of the element, read as it is now: a state never cascades, but its runtime is the common one. */
+  readonly target: Readonly<Target>;
   /** The returns of the names released, kept until each has finished: the owner cancels them on detach. */
   readonly returning: Set<MotionHandle>;
 }
@@ -159,9 +162,11 @@ export function bindAppStates(
       name: trigger,
       element,
       box,
-      shared: undefined,
       motion: reading,
       owner,
+      get target() {
+        return first.target;
+      },
       option: () => undefined,
       claims,
       reducedCause: () => reducedCauseOf(element),

@@ -26,7 +26,7 @@ import {
   type ReducedCause,
   type ReducedForm,
 } from '../reduced-form.js';
-import { planTiming, type TimingPlan } from '../timing-plan.js';
+import { delayedPlan, planTiming, type TimingPlan } from '../timing-plan.js';
 import { DEFINED_TRIGGER_FACTS } from '../trigger.js';
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 
@@ -112,6 +112,8 @@ export interface EventFacts {
 export interface EventPlay {
   readonly from?: 'first' | 'current';
   readonly atEnd: 'release' | 'keep';
+  /** The delay the play starts with, in ms at the motion scale: a cascade's delay (`target.ts`). Nothing when it is not given. */
+  readonly delay?: number;
 }
 
 /**
@@ -151,7 +153,11 @@ export function playEventOnce(
           'enter',
           facts.reduced,
         )
-  ).map((part) => ({ ...part, from: play.from }));
+  ).map((part) => ({
+    ...part,
+    from: play.from,
+    plan: delayedPlan(part.plan, play.delay ?? 0),
+  }));
   const events = partsEventsOf(
     element,
     name,

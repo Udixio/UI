@@ -36,6 +36,7 @@ import type {
   BoundAttachment,
   ManualPlayOptions,
   PresenceRuntime,
+  Target,
   TriggerBinding,
   TriggerReplay,
   TriggerRuntime,
@@ -240,8 +241,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const waits = new Set<ReturnType<typeof deferredHandle>>();
   /** Whether the attachment is present, as its presence trigger is told: a trigger bound later reads it too. */
   let presentWanted = record.description.present ?? true;
-  /** The shared identity of the element, as the attachment gives it now (`Target.shared`): a layout holds it. */
-  let shared: string | undefined;
   let detached = false;
   /** Whether the first description is being applied: a trigger that an update adds after it is late (`late`). */
   let attaching = true;
@@ -249,6 +248,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   let absent: InertHold | undefined;
   let apps: AppStatesBinding | undefined; // The app states, kept in step with `states` and `state` by each update.
   let appStates = 0; // The number of names of `states`: a defined state ranks above every one of them.
+  /** The target of the element as the last `update` gave it: every trigger reads it as it is now. */
+  let target: Readonly<Target> = {};
 
   /** Frees the name the attachment holds on the element, once its trigger is gone. */
   function freeName(name: string): void {
@@ -352,10 +353,13 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         owner,
         slot.rank + appStates,
       );
-    // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
-    holdersOf(element).set(slot.name, owner);
-    if (builtInFactsOf(slot.name) !== undefined)
-      for (const listener of builtInBoundListeners) listener(element, owner);
+    // A driver that binds nothing (inactive: an unattached loop) holds no name and takes no kind, so that another attachment can bind it.
+    if (trigger.binding.contract !== 'driver' || trigger.binding.active) {
+      // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
+      holdersOf(element).set(slot.name, owner);
+      if (builtInFactsOf(slot.name) !== undefined)
+        for (const listener of builtInBoundListeners) listener(element, owner);
+    }
     const binding: Binding = {
       trigger: slot.name,
       get contract() {
@@ -455,7 +459,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       name: slot.name,
       element,
       box,
-      shared,
       owner,
       motion: slot.reading,
       exit: slot.exitReading,
@@ -465,6 +468,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
           ? undefined
           : { option: <T>(key: string) => seen[key] as T | undefined },
       claims,
+      get target() {
+        return target;
+      },
       reducedCause: () => reducedCauseOf(element),
       onReducedChange,
       development,
@@ -565,8 +571,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
    */
   function update(what: Attached): void {
     if (detached) return;
+    target = targetOf(what);
     appStates = Object.keys(what.states ?? {}).length;
-    shared = what.shared;
     const next = entriesOf(what, element, development).map(([name, value]) => ({
       name,
       key: keyOf(name, value),
@@ -620,6 +626,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       claims,
       development,
       read: readingOf,
+      get target() {
+        return target;
+      },
       returning,
     });
     syncHold();
@@ -849,6 +858,15 @@ function readingOf(
 export function builtInValueOf(what: Attached, name: string): unknown {
   const key = builtInFactsOf(name)?.key;
   return key === undefined ? undefined : what[key];
+}
+
+/**
+ * The target of a description: its stagger, its split and its shared identity, as the description gives them.
+ * @param what - The description of the attachment.
+ * @returns The target.
+ */
+function targetOf(what: Attached): Readonly<Target> {
+  return { stagger: what.stagger, split: what.split, shared: what.shared };
 }
 
 /** The entries of a description: each built-in trigger by its key, and each defined trigger under `triggers`. */

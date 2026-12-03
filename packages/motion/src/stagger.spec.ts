@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { staggerDelay, visualRanks } from './stagger.js';
+import {
+  partitionCascades,
+  staggerDelay,
+  staggerGroupOf,
+  visualRanks,
+} from './stagger.js';
 
 const box = (top: number, left: number, height = 20) => ({ top, left, height });
 
 describe('visualRanks', () => {
   it('ranks a column from its top box', () => {
-    expect(visualRanks([box(0, 0), box(20, 0), box(40, 0)], 'first')).toEqual([0, 1, 2]);
+    expect(visualRanks([box(0, 0), box(20, 0), box(40, 0)], 'first')).toEqual([
+      0, 1, 2,
+    ]);
   });
 
   it('ranks a column given bottom first by its visual position', () => {
-    expect(visualRanks([box(40, 0), box(20, 0), box(0, 0)], 'first')).toEqual([2, 1, 0]);
+    expect(visualRanks([box(40, 0), box(20, 0), box(0, 0)], 'first')).toEqual([
+      2, 1, 0,
+    ]);
   });
 
   it('ranks a 3 by 2 grid row by row, then left to right, whatever the input order', () => {
@@ -47,5 +56,56 @@ describe('staggerDelay', () => {
 
   it('caps the delay of a late rank', () => {
     expect(staggerDelay(10, 50, 400)).toBe(400);
+  });
+});
+
+describe('staggerGroupOf', () => {
+  it('gives each trigger its own group, the same for the same trigger', () => {
+    expect(staggerGroupOf('presence')).toBe(staggerGroupOf('presence'));
+    expect(staggerGroupOf('presence')).not.toBe(staggerGroupOf('in-view'));
+  });
+});
+
+describe('partitionCascades', () => {
+  const sameScope = {};
+  const otherScope = {};
+  const entry = (
+    group: object | string,
+    scope: object,
+    phase: 'enter' | 'exit',
+  ) => ({
+    group,
+    scope,
+    options: { phase },
+  });
+  const presence = staggerGroupOf('presence');
+
+  it('puts the entries of one trigger, phase and scope in one group', () => {
+    const first = entry(presence, sameScope, 'enter');
+    const second = entry(presence, sameScope, 'enter');
+    expect(partitionCascades([first, second])).toEqual([[first, second]]);
+  });
+
+  it('keeps a different trigger apart', () => {
+    const presenceEntry = entry(presence, sameScope, 'enter');
+    const inViewEntry = entry(staggerGroupOf('in-view'), sameScope, 'enter');
+    expect(partitionCascades([presenceEntry, inViewEntry])).toHaveLength(2);
+  });
+
+  it('keeps a different phase apart', () => {
+    const enter = entry(presence, sameScope, 'enter');
+    const exit = entry(presence, sameScope, 'exit');
+    expect(partitionCascades([enter, exit])).toEqual([[enter], [exit]]);
+  });
+
+  it('keeps a different layout scope apart', () => {
+    const left = entry(presence, sameScope, 'enter');
+    const right = entry(presence, otherScope, 'enter');
+    expect(partitionCascades([left, right])).toEqual([[left], [right]]);
+  });
+
+  it('keeps the arrival order inside a group', () => {
+    const entries = [1, 2, 3].map(() => entry(presence, sameScope, 'enter'));
+    expect(partitionCascades(entries)[0]).toEqual(entries);
   });
 });

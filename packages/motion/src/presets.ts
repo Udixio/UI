@@ -111,6 +111,12 @@ export const rotate: MotionRef<'rotate', LegacySpec> = registerPreset(
   },
 );
 
+/** Looping: turns a full turn in one second at a linear pace, with no verb: a `loop` trigger plays it (spec §3.8). */
+export const spin: MotionRef<'spin', VerblessSpec> = registerPreset('spin', {
+  keyframes: [{ rotate: 0 }, { rotate: 360 }],
+  timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
+});
+
 /** Looping: swells to 104% and back in one second; the user can pause it (WCAG 2.2.2). */
 export const breathe: MotionRef<'breathe', LegacySpec> = registerPreset(
   'breathe',

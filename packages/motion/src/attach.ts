@@ -37,6 +37,7 @@ import {
   APP_STATE_FACTS,
   APP_STATE_PREFIX,
   BUILT_IN_TRIGGERS,
+  bindsWith,
   builtInFactsOf,
 } from './built-in-triggers.js';
 import type { SplitBy } from './text.js';
@@ -126,8 +127,11 @@ export interface PointerOptions {
 }
 
 /**
- * The options of the `loop` trigger: its motion repeats while the loop runs. A loop is paused, a live flag, or essential, the reason it
- * runs although motion is reduced (WCAG 2.2.2); a loop with neither is not attached.
+ * The options of the `loop` trigger: its motion repeats for ever while the loop runs, so the `iterations` and the `alternate` of the
+ * motion are not read. The loop needs `paused`, a live flag that holds the loop while it is `true` (WCAG 2.2.2), or `essential`, the
+ * reason it cannot be paused, which WCAG 2.2.2 allows for an essential motion; `essential` changes nothing else. A loop with neither is
+ * not attached: it binds nothing and takes no kind. It rests while it is out of view and while the tab is hidden. Under reduced motion,
+ * under `--udx-motion: none` and at a scale of 0 it shows nothing, essential or not: its reduced form is `none` (spec §3.3).
  */
 export type LoopOptions = { motion: MotionSource } & (
   { paused: boolean } | { essential: string }
@@ -182,7 +186,7 @@ export interface Triggers {
   inView?: Of<InViewOptions>;
   /** The place of the pointer over an area drives the motion. */
   pointer?: Of<PointerOptions>;
-  /** The motion repeats while the loop runs: paused, or essential. */
+  /** The motion repeats for ever while the loop runs: it needs `paused` or `essential`, see `LoopOptions`. */
   loop?: LoopOptions;
   /** The flight of the element when its box moves: `true`, or with its options. */
   layout?: true | LayoutOptions;
@@ -217,7 +221,7 @@ export interface Binding {
   readonly contract: 'event' | 'state' | 'driver';
   /** The handle of what plays or played last; null before the first play, and always for a driver. */
   readonly handle: MotionHandle | null;
-  /** A state: whether it is active. A presence: whether the element is present. A driver: true. An event: whether its play runs. */
+  /** A state: whether it is active. A presence: whether the element is present. A driver: true, unless it binds nothing (an unattached loop). An event: whether its play runs. */
   readonly active: boolean;
   /** Removes this trigger from its attachment: its claims end, and its watchers stop. */
   detach(): void;
@@ -265,14 +269,14 @@ export interface TriggerRuntime {
   readonly element: MotionElement;
   /** The element whose claims the trigger makes: the element itself, or its box when it has none. */
   readonly box: MotionElement;
-  /** The shared identity of the element, as the attachment gives it now (`Target.shared`): a layout holds it. */
-  readonly shared: string | undefined;
   /** The motion the trigger plays, read; undefined when it has none. */
   readonly motion: MotionReading | undefined;
   /** The exit of a presence: its motion, or 'none'; absent when it names none (the entry plays backwards), and for the other triggers. */
   readonly exit?: MotionReading | 'none';
   /** The attachment that owns the claims of the trigger: `detach` ends them. */
   readonly owner: Attachment;
+  /** The target of the element as the attachment gives it now: its stagger, its split and its shared identity, read as they are now. */
+  readonly target: Readonly<Target>;
   /** The option of the trigger with this key, read as it is now: a function option gives the latest function. */
   option<T>(key: string): T | undefined;
   /** The options of the binding this one replaces, as it read them last, when an update re-attached the trigger; undefined for a first binding. */
@@ -543,8 +547,13 @@ function syncKinds(
   for (const name of BUILT_IN_TRIGGERS) {
     const kind = builtInFactsOf(name)?.kind;
     const value = builtInValueOf(what, name);
-    // A trigger takes its kind once its binder is registered: until then, a legacy binding of the kind keeps its place.
-    if (kind !== undefined && value !== undefined && hasBuiltInDefinition(name))
+    // A trigger takes its kind once its binder is registered, and once it binds: until then, a legacy binding of the kind keeps its place.
+    if (
+      kind !== undefined &&
+      value !== undefined &&
+      hasBuiltInDefinition(name) &&
+      bindsWith(name, value)
+    )
       wanted.push([
         kind,
         {

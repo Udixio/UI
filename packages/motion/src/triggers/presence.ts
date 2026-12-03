@@ -15,7 +15,8 @@ import {
   sourceOf,
   type PlayPart,
 } from '../manual-play.js';
-import { AT_ONCE_PLAN } from '../timing-plan.js';
+import { AT_ONCE_PLAN, delayedPlan } from '../timing-plan.js';
+import { playOnTarget } from '../target.js';
 import { CLAIM_LEVELS } from '../claims.js';
 import { seekToEnd } from '../compose.js';
 import type { MotionHandle } from '../contract.js';
@@ -89,13 +90,27 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
 
   /**
    * Plays a reading as the presence: at level 9, reduced under the cause now, with its events. `atOnce` plays it with no timing and no
-   * events: the exit of an element that is absent when it is attached.
+   * events: the exit of an element that is absent when it is attached. The play goes to the target of the element: a cascade delays it
+   * (`playOnTarget`), and the delay is added to the plan of each part.
    */
   function play(
     reading: MotionReading,
     phase: 'enter' | 'exit',
     atEnd: 'release' | 'hold',
     atOnce: boolean,
+  ): MotionHandle {
+    return playOnTarget(current, atOnce ? undefined : phase, ({ delay }) =>
+      playAt(reading, phase, atEnd, atOnce, delay),
+    );
+  }
+
+  /** Plays a reading as the presence, now, starting `delay` ms later: the part of `play` that the target calls. */
+  function playAt(
+    reading: MotionReading,
+    phase: 'enter' | 'exit',
+    atEnd: 'release' | 'hold',
+    atOnce: boolean,
+    delay: number,
   ): MotionHandle {
     const cause = current.reducedCause();
     const source = sourceOf(
@@ -104,7 +119,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
       current.owner,
       reading,
     );
-    const parts: PlayPart[] =
+    const parts: PlayPart[] = (
       cause === null
         ? [
             {
@@ -119,7 +134,8 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
             cause,
             atEnd,
             phase,
-          );
+          )
+    ).map((part) => ({ ...part, plan: delayedPlan(part.plan, delay) }));
     if (atOnce)
       return playParts(
         current.claims,

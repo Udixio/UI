@@ -776,14 +776,18 @@ describe('a split that fails leaves the property as it was (spec §4.2)', () => 
   /** Makes the element's animate throw on each call that `fails` names, and returns the function that gives the method back. */
   function failingWhen(
     el: HTMLElement,
-    fails: (keyframes: Keyframe[]) => boolean,
+    fails: (
+      keyframes: Keyframe[],
+      options?: KeyframeAnimationOptions,
+    ) => boolean,
   ): () => void {
     const animate = el.animate.bind(el);
     el.animate = ((
       keyframes: Keyframe[],
       options?: KeyframeAnimationOptions,
     ) => {
-      if (fails(keyframes)) throw new TypeError('animate fails on this call');
+      if (fails(keyframes, options))
+        throw new TypeError('animate fails on this call');
       return animate(keyframes, options);
     }) as Element['animate'];
     return () => {
@@ -872,9 +876,12 @@ describe('a split that fails leaves the property as it was (spec §4.2)', () => 
     expect(writesAnAxis(el)).toBe(true);
     hover.release();
     const before = new Set(el.getAnimations());
+    // A hold is zero-duration, and writes its value as two identical keyframes (player.ts, holdKeyframe).
     const restore = failingWhen(
       el,
-      (keyframes) => keyframes.length === 1 && 'translate' in keyframes[0],
+      (keyframes, options) =>
+        options?.duration === 0 &&
+        keyframes.some((keyframe) => 'translate' in keyframe),
     );
     let thrown: unknown;
     try {

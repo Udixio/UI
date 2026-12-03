@@ -64,7 +64,7 @@ export function bindLayout(first: TriggerRuntime): TriggerBinding {
   const releaseRuntime = retainMotionRuntime(runtime);
   let current = first;
   let watched: unknown = first.option('watch');
-  /** The identity the element follows under: the `shared` of the runtime it was followed with. */
+  /** The identity the element follows under: the `target.shared` of the runtime it was followed with. */
   let tracked: string | undefined;
   let tracking: LayoutTracking | undefined;
   let released = false;
@@ -75,7 +75,7 @@ export function bindLayout(first: TriggerRuntime): TriggerBinding {
 
   /** Follows the element with the identity and the flight of the current runtime, once the layout engine is loaded. */
   function follow(): void {
-    const { shared } = current;
+    const shared = current.target.shared;
     tracked = shared;
     if (shared !== undefined && !NAME_PATTERN.test(shared)) {
       reportOnce(
@@ -144,7 +144,7 @@ export function bindLayout(first: TriggerRuntime): TriggerBinding {
       const value = next.option('watch');
       const changed = !Object.is(value, watched);
       watched = value;
-      if (next.shared !== tracked) return retrack();
+      if (next.target.shared !== tracked) return retrack();
       // A change of `watch` compares the layout now, as the scope's observer would: the element flies if its box moved.
       if (changed) tracking?.flush();
     },
