@@ -67,8 +67,8 @@ revert(section);`;
   <p>
     <code>inspect(root)</code> returns a plain report for development: the reduced-motion policy and where it comes from, each binding under
     <code>root</code> with its element, kind, name, verb and state, each attachment of the engine under <code>root</code> with its element,
-    its triggers and its claims, and the motions defined on the page. An attachment's <code>bound</code> is false until the engine has bound
-    it. Pass an element to read only its section.
+    its triggers and its claims, and the motions defined on the page. An attachment's <code>bound</code> is false while its box is marked
+    <code>none</code>. Pass an element to read only its section.
   </p>
   <ForFramework>
     <p slot="html">Pass the section's element, such as <code>document.getElementById('gallery')</code>.</p>
