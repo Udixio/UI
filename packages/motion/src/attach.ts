@@ -20,6 +20,8 @@ import { isMotionDevelopment } from './development.js';
 import {
   bindAttachment,
   builtInValueOf,
+  hasBuiltInDefinition,
+  onBuiltInBound,
   registerBuiltInBinder,
 } from './attachment.js';
 import { parseOf } from './trigger-value.js';
@@ -338,12 +340,7 @@ const madeOf = new WeakMap<Attachment, Made>();
 
 // The presence trigger is registered with the facade, which every binding goes through (spec §3.1): no attachment is bound before it.
 registerBuiltInBinder('presence', presenceTrigger);
-
-/** The names the engine neither binds nor takes under `triggers`: the built-in triggers, which are keys of an attachment, and `manual`. */
-const RESERVED_UNDER_TRIGGERS: ReadonlySet<string> = new Set<string>([
-  ...BUILT_IN_TRIGGERS,
-  'manual',
-]);
+onBuiltInBound(takeKindsOfBound);
 
 /**
  * Attach the triggers of an element: each trigger plays its motion as its contract says. The attachment binds in the call that makes it,
@@ -480,7 +477,7 @@ export function triggerNamesOf(attachment: Attachment): readonly string[] {
   const defined = Object.entries(what.triggers ?? {})
     .filter(
       ([name, value]) =>
-        value !== undefined && !RESERVED_UNDER_TRIGGERS.has(name),
+        value !== undefined && builtInFactsOf(name) === undefined,
     )
     .map(([name]) => name);
   return [...builtIn, ...defined];
@@ -534,7 +531,8 @@ function syncKinds(
   for (const name of BUILT_IN_TRIGGERS) {
     const kind = builtInFactsOf(name)?.kind;
     const value = builtInValueOf(what, name);
-    if (kind !== undefined && value !== undefined)
+    // A trigger takes its kind once its binder is registered: until then, a legacy binding of the kind keeps its place.
+    if (kind !== undefined && value !== undefined && hasBuiltInDefinition(name))
       wanted.push([
         kind,
         {
@@ -551,6 +549,23 @@ function syncKinds(
     kinds.set(kind, taken);
     destroyLegacy(element, kind, taken, development);
   }
+}
+
+/**
+ * Takes again the kinds of an attachment when one of its built-in triggers binds: a binder that landed after the attachment was made takes
+ * its kind then, and the legacy binding of the kind gives way (spec §5.1).
+ * @param element - The element.
+ * @param owner - The attachment whose trigger bound.
+ */
+function takeKindsOfBound(element: MotionElement, owner: Attachment): void {
+  const made = madeOf.get(owner);
+  if (made === undefined || made.detached) return;
+  syncKinds(
+    element,
+    owner,
+    made.description,
+    made.options.development ?? isMotionDevelopment(),
+  );
 }
 
 /**

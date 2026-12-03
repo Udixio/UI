@@ -41,7 +41,7 @@ import {
   type Attached,
   type Attachment,
 } from './attach.js';
-import { BUILT_IN_TRIGGERS } from './built-in-triggers.js';
+import { MARKUP_TRIGGERS } from './built-in-triggers.js';
 import { OLD_PRESENCE_MARKS } from './presence-state.js';
 import { restoreTargetOf } from './focus.js';
 import type { GestureBinding } from './gesture-binding.js';
@@ -95,11 +95,11 @@ export function stopScanning(scope: Element): void {
 /** A motion the scanner bound on an element: the name it came from, and its binding. */
 type Owned = { name: string; binding: MotionBinding };
 
-/** The triggers whose attribute starts one on a scan: the built-in ones, then `presence-exit`, which alone is a presence (spec §3.10). */
-export const STARTING_TRIGGERS = [
-  ...BUILT_IN_TRIGGERS,
-  'presence-exit',
-] as const;
+/**
+ * The triggers whose attribute starts one on a scan: the built-in ones that the markup reads (`MARKUP_TRIGGERS`, the names of the options
+ * the attributes entry reads), then `presence-exit`, which alone is a presence (spec §3.10).
+ */
+export const STARTING_TRIGGERS = [...MARKUP_TRIGGERS, 'presence-exit'] as const;
 
 /** The attributes the observer watches for the legacy bindings: `data-motion` and its lists, and `hidden`. */
 export const LEGACY_ATTRIBUTES = [

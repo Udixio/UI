@@ -43,6 +43,13 @@ function backwardsReadingOf(entry: MotionReading): MotionReading {
   };
 }
 
+/** Whether a runtime is the presence runtime: the common one, extended with `present()`. */
+function isPresenceRuntime(
+  runtime: TriggerRuntime,
+): runtime is PresenceRuntime {
+  return typeof (runtime as { present?: unknown }).present === 'function';
+}
+
 /**
  * The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An
  * exit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`
@@ -51,8 +58,12 @@ function backwardsReadingOf(entry: MotionReading): MotionReading {
  * @returns The binding: `setPresent` shows and hides the element; `release` and `detach` remove the presence, with no exit.
  */
 export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
-  // The engine binds the presence with the presence runtime (attachment.ts, runtimeFor): the narrowing is made here, once.
-  const first = runtime as PresenceRuntime;
+  // The engine binds the presence with the presence runtime (attachment.ts, runtimeFor): any other runtime is a wiring error, said at once.
+  if (!isPresenceRuntime(runtime))
+    throw new TypeError(
+      'The presence trigger is bound with the presence runtime, which has present(): it was given the runtime of another trigger.',
+    );
+  const first = runtime;
   const { element } = first;
   let current: TriggerRuntime = first;
   let present = first.present();

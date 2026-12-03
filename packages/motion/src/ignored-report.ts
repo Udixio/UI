@@ -1,16 +1,8 @@
 import type { MotionKind } from './define-motion.js';
+import { builtInFactsOf } from './built-in-triggers.js';
 import type { TakenKind } from './kind-bindings.js';
 // The development reports of a motion that an element leaves out. Shared by the old bindings (slots.ts) and the attachments of the engine
 // (attachment.ts), so that both report it the same way: once per element and reason, on console.error.
-
-/** The name a report gives the legacy binding of a kind that a trigger takes the place of: a scrub is the `view` kind. */
-const LEGACY_NAME: Readonly<Record<MotionKind, string>> = {
-  presence: 'presence',
-  emphasis: 'emphasis',
-  layout: 'layout',
-  view: 'scrub',
-  loop: 'loop',
-};
 
 /**
  * Why a motion is left out: a development report is made once per element and reason, whatever the message says.
@@ -94,9 +86,22 @@ export function reportReserved(
   );
 }
 
+/** The word a development report gives the legacy motions of a kind: "a legacy scrub" is a scroll's, which takes the `view` kind. */
+const LEGACY_WORD: Readonly<Record<MotionKind, string>> = {
+  presence: 'presence',
+  emphasis: 'emphasis',
+  layout: 'layout',
+  view: 'scrub',
+  loop: 'loop',
+};
+
+/** The article of a word a message names: "an in-view", "a scroll". */
+const articleOf = (word: string): string =>
+  /^[aeiou]/.test(word) ? 'an' : 'a';
+
 /**
- * Reports in development, once per element and reason, a legacy motion left out because a trigger takes its place: a presence for a presence, a
- * scroll for a scrub (spec §5.1). The name of the trigger's motion is given when it has one.
+ * Reports in development, once per element and reason, a legacy motion left out because a trigger takes its place (spec §5.1). The message
+ * names the trigger that takes the place, the name of its motion when it has one, and the legacy kind it takes.
  * @param target - The element.
  * @param ignored - The name of the legacy motion left out.
  * @param taken - The kind the trigger takes, and the trigger.
@@ -107,9 +112,11 @@ export function reportTaken(
   taken: TakenKind,
 ): void {
   const by = taken.motion === undefined ? '' : ` ("${taken.motion}")`;
+  const kind = builtInFactsOf(taken.trigger)?.kind;
+  const legacy = kind === undefined ? 'binding' : LEGACY_WORD[kind];
   reportIgnored(
     target,
     'taken-legacy-kind',
-    `"${ignored}" ignored: this element has a ${taken.trigger} trigger${by}, which takes the place of a legacy ${LEGACY_NAME[taken.kind]}.`,
+    `"${ignored}" ignored: this element has ${articleOf(taken.trigger)} ${taken.trigger} trigger${by}, which takes the place of a legacy ${legacy}.`,
   );
 }

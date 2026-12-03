@@ -2,7 +2,7 @@
 // scanner loads it with the engine the first time it meets a trigger attribute, so a page written in React, Angular or Svelte never
 // loads it. The built-in triggers are named here; a defined trigger is looked up through the `resolve` the caller gives.
 import type { Attached } from './attach.js';
-import type { BuiltInTrigger } from './built-in-triggers.js';
+import { MARKUP_OPTIONS, type MarkupTrigger } from './built-in-triggers.js';
 import { restoreTargetOf } from './focus.js';
 import { OLD_PRESENCE_MARKS } from './presence-state.js';
 
@@ -26,18 +26,10 @@ const PREFIX = 'data-motion-';
 /** A message for the console, with the package's prefix. */
 const note = (text: string): string => `[@udixio/motion] ${text}`;
 
-/** The built-in triggers and the options each takes in HTML: the suffixes after `data-motion-<trigger>-`. */
+/** The built-in triggers and the options each takes in HTML: the suffixes after `data-motion-<trigger>-`. Written in `built-in-triggers.ts`. */
 export const BUILT_IN_OPTIONS: Readonly<
-  Record<
-    Extract<BuiltInTrigger, 'presence' | 'hover' | 'press' | 'scroll'>,
-    readonly string[]
-  >
-> = {
-  presence: ['exit', 'enter-on-attach'],
-  hover: [],
-  press: [],
-  scroll: ['range', 'axis', 'track', 'container'],
-};
+  Record<MarkupTrigger, readonly string[]>
+> = MARKUP_OPTIONS;
 
 /**
  * The exact names of the attributes the markup gives the triggers: those of the built-in triggers and of their options, then, for each
