@@ -34,7 +34,8 @@ export function nameOf(source: MotionSource): string | undefined {
  * @returns The parsed value.
  */
 export function parseOf(name: string, value: unknown): Parsed {
-  if (name === 'presence') return parsePresenceOf(value);
+  if (builtInFactsOf(name)?.enterAndExit === true)
+    return parsePresenceOf(value);
   if (builtInFactsOf(name)?.apart === true) return parseFlightOf(value);
   if (typeof value === 'object' && value !== null && 'motion' in value) {
     const { motion, ...options } = value as { motion: MotionSource } & Record<

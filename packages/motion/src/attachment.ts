@@ -596,7 +596,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         else attempt(slot);
         continue;
       }
-      if (slot?.bound !== undefined && name === 'presence') {
+      if (
+        slot?.bound !== undefined &&
+        builtInFactsOf(name)?.keepsBinding === true
+      ) {
         // The presence keeps its phase, its hold and its claims: its new motion is read in place.
         slot.key = key;
         slot.motion = motion;
