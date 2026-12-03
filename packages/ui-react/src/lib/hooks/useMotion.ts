@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   attach,
+  type Attached,
   isMotionDevelopment,
   listedTarget,
   motionsWhenDefined,
@@ -18,6 +19,7 @@ import {
   type Binding,
   type BindOptions,
   type DeferredMotion,
+  type Live,
   type ManualPlayOptions,
   type MotionBinding,
   type MotionElement,
@@ -28,6 +30,7 @@ import {
   type MotionStartEvent,
   type PresenceOptions,
   type PresenceTaker,
+  type Target,
   type Triggers,
 } from '@udixio/motion';
 
@@ -61,7 +64,7 @@ export interface UseMotionOptions {
 }
 
 /** The options of `useMotion`'s object form: the triggers of `attach`, and the options every form takes. */
-export interface UseMotionTriggers extends Triggers, UseMotionOptions {
+export interface UseMotionTriggers extends Triggers, Target, UseMotionOptions {
   /** The legacy motions of the element: a defined name, a definition, or a list of them, as `useMotion`'s first argument. */
   name?: MotionSource | readonly MotionSource[];
   /** Called when a transition of the element begins, with the `motion-start` event dispatched on it. */
@@ -82,9 +85,13 @@ export interface MotionControls {
    * A scrub follows the scroll and a presence is shown or hidden with `present`: their `play()` plays nothing and returns
    * undefined, reported in development. With a motion (a name, a definition or a spec), it is the manual play of the
    * element's attachment: an element with no trigger is attached by this first call, with no entry, so the handle is returned
-   * (undefined only while the element is not rendered).
+   * (undefined only while the element is not rendered). With `{ trigger }`, it replays the motion of a trigger that replays,
+   * such as `change`, and returns the handle of that replay.
    */
-  play: (what?: MotionKind | MotionSource, options?: ManualPlayOptions) => MotionHandle | undefined;
+  play: (
+    what?: MotionKind | MotionSource | TriggerReplayOf,
+    options?: ManualPlayOptions,
+  ) => MotionHandle | undefined;
   /**
    * The core binding of a kind (handle: pause, reverse, seek), once bound. Without a kind, the one `play()` without a kind
    * plays: the first listed motion that is not a presence, else the presence.
@@ -95,7 +102,9 @@ export interface MotionControls {
 }
 
 /** What `useMotion` returns: the ref of the animated element, whether to render it, and the controls of its motions. */
-export interface UseMotionReturn<T extends MotionElement> extends MotionControls {
+export interface UseMotionReturn<
+  T extends MotionElement,
+> extends MotionControls {
   /** Put it on the animated element. */
   ref: RefCallback<T>;
   /**
@@ -105,8 +114,25 @@ export interface UseMotionReturn<T extends MotionElement> extends MotionControls
   mounted: boolean;
 }
 
+/** A replay of a trigger by its name, as `play({ trigger })` takes it: the attachment's `TriggerReplay`, written here by its shape. */
+interface TriggerReplayOf {
+  readonly trigger: string;
+}
+
+/** Whether a value of `play()` is a replay of a trigger, rather than a motion or a kind. */
+const isTriggerReplay = (
+  what: MotionKind | MotionSource | TriggerReplayOf,
+): what is TriggerReplayOf =>
+  typeof what === 'object' && what !== null && 'trigger' in what;
+
 /** The kind words of `play()`: a play of the legacy binding of that kind. */
-const KIND_WORDS: readonly MotionKind[] = ['presence', 'emphasis', 'layout', 'view', 'loop'];
+const KIND_WORDS: readonly MotionKind[] = [
+  'presence',
+  'emphasis',
+  'layout',
+  'view',
+  'loop',
+];
 
 const subscribe = () => () => {};
 
@@ -123,15 +149,19 @@ const sourceKey = (source: MotionSource): string =>
  * @param shared - The shared identity of the element.
  * @returns The key.
  */
-const legacyKeyOf = (sources: readonly MotionSource[], shared: string | undefined): string =>
-  JSON.stringify([sources.map(sourceKey), shared ?? null]);
+const legacyKeyOf = (
+  sources: readonly MotionSource[],
+  shared: string | undefined,
+): string => JSON.stringify([sources.map(sourceKey), shared ?? null]);
 
 const isList = (
   source: MotionSource | readonly MotionSource[],
 ): source is readonly MotionSource[] => Array.isArray(source);
 
 /** The motions of a source or a list: a string is split on whitespace, and so is each string of a list. */
-const motionsOf = (source: MotionSource | readonly MotionSource[]): MotionSource[] => {
+const motionsOf = (
+  source: MotionSource | readonly MotionSource[],
+): MotionSource[] => {
   const list: readonly MotionSource[] = isList(source) ? source : [source];
   return list.flatMap((each): MotionSource[] =>
     typeof each === 'string' ? each.split(/\s+/).filter(Boolean) : [each],
@@ -139,29 +169,82 @@ const motionsOf = (source: MotionSource | readonly MotionSource[]): MotionSource
 };
 
 /** The binding of a kind among the deferred motions of an element; without a kind, the one play() without a kind plays. */
-const bindingOf = (motions: readonly DeferredMotion[], kind?: MotionKind): MotionBinding | undefined =>
-  listedTarget(motions.map((each) => each.binding), kind);
+const bindingOf = (
+  motions: readonly DeferredMotion[],
+  kind?: MotionKind,
+): MotionBinding | undefined =>
+  listedTarget(
+    motions.map((each) => each.binding),
+    kind,
+  );
 
 /** Whether a value of `play()` is a kind word, rather than a motion. */
-const isKind = (what: MotionKind | MotionSource): what is MotionKind =>
+const isKind = (
+  what: MotionKind | MotionSource | TriggerReplayOf,
+): what is MotionKind =>
   typeof what === 'string' && (KIND_WORDS as readonly string[]).includes(what);
 
 /** The options form of a presence: an object with its own keys, not a motion (a spec, or a definition, has none of them). */
 type PresenceObject = Exclude<NonNullable<Triggers['presence']>, MotionSource>;
 
-const isPresenceObject = (presence: NonNullable<Triggers['presence']>): presence is PresenceObject =>
-  typeof presence === 'object' && !('keyframes' in presence || 'verb' in presence || 'spec' in presence || 'name' in presence);
+const isPresenceObject = (
+  presence: NonNullable<Triggers['presence']>,
+): presence is PresenceObject =>
+  typeof presence === 'object' &&
+  !(
+    'keyframes' in presence ||
+    'verb' in presence ||
+    'spec' in presence ||
+    'name' in presence
+  );
+
+/**
+ * The value of `state` as the app states read it: a name, a list of names, or null. Any other value is the legacy `state` of a
+ * motion that replays, which the app states do not read, so it names none.
+ * @param state - The value of `state`.
+ * @returns The app states it names.
+ */
+const appStatesOf = (state: unknown): Live['state'] =>
+  typeof state === 'string' || state === null || Array.isArray(state)
+    ? state
+    : undefined;
 
 /** The triggers of an element, as the object form of `useMotion` gives them. */
-type TriggerOptions = Pick<UseMotionTriggers, 'presence' | 'hover' | 'press' | 'scroll' | 'triggers' | 'restoreFocus'>;
+type TriggerOptions = Pick<
+  UseMotionTriggers,
+  | 'presence'
+  | 'hover'
+  | 'press'
+  | 'scroll'
+  | 'triggers'
+  | 'restoreFocus'
+  | 'change'
+  | 'inView'
+  | 'focus'
+  | 'pointer'
+  | 'loop'
+  | 'layout'
+  | 'states'
+  | 'stagger'
+  | 'split'
+  | 'shared'
+  | 'state'
+>;
 
-/** Whether the element has a trigger, and so an attachment. */
+/** Whether the element has a trigger, and so an attachment. The target (`stagger`, `split`, `shared`) is no trigger: it alone attaches nothing. */
 const hasTriggers = (options: TriggerOptions): boolean =>
   options.presence !== undefined ||
   options.hover !== undefined ||
   options.press !== undefined ||
   options.scroll !== undefined ||
-  options.triggers !== undefined;
+  options.triggers !== undefined ||
+  options.change !== undefined ||
+  options.inView !== undefined ||
+  options.focus !== undefined ||
+  options.pointer !== undefined ||
+  options.loop !== undefined ||
+  options.layout !== undefined ||
+  options.states !== undefined;
 
 /**
  * The triggers as `attach` reads them. The presence is given in its options form, which carries the `restoreFocus` of the
@@ -170,7 +253,10 @@ const hasTriggers = (options: TriggerOptions): boolean =>
  * @param enterOnAttach - Whether the element enters when it is attached: false for content painted before it was attached.
  * @returns The triggers, without `present`, which `update` keeps.
  */
-function triggersOf(options: TriggerOptions, enterOnAttach: boolean | undefined): Triggers {
+function triggersOf(
+  options: TriggerOptions,
+  enterOnAttach: boolean | undefined,
+): Attached {
   const { presence, restoreFocus } = options;
   return {
     presence:
@@ -181,6 +267,17 @@ function triggersOf(options: TriggerOptions, enterOnAttach: boolean | undefined)
     press: options.press,
     scroll: options.scroll,
     triggers: options.triggers,
+    change: options.change,
+    inView: options.inView,
+    focus: options.focus,
+    pointer: options.pointer,
+    loop: options.loop,
+    layout: options.layout,
+    states: options.states,
+    state: appStatesOf(options.state),
+    stagger: options.stagger,
+    split: options.split,
+    shared: options.shared,
   };
 }
 
@@ -190,7 +287,9 @@ function presenceOf(
   restoreFocus: PresenceOptions['restoreFocus'],
   enterOnAttach: boolean | undefined,
 ): PresenceObject {
-  const given: Partial<PresenceObject> = isPresenceObject(presence) ? presence : { enter: presence };
+  const given: Partial<PresenceObject> = isPresenceObject(presence)
+    ? presence
+    : { enter: presence };
   return {
     enter: given.enter,
     exit: given.exit,
@@ -210,7 +309,8 @@ function listenTo(
   element: Element,
   latest: () => Pick<UseMotionTriggers, 'onMotionStart' | 'onMotionEnd'>,
 ): () => void {
-  const start = (event: Event) => latest().onMotionStart?.(event as MotionStartEvent);
+  const start = (event: Event) =>
+    latest().onMotionStart?.(event as MotionStartEvent);
   const end = (event: Event) => latest().onMotionEnd?.(event as MotionEndEvent);
   element.addEventListener('motion-start', start);
   element.addEventListener('motion-end', end);
@@ -231,7 +331,7 @@ function listenTo(
  *
  * Its object form takes the triggers instead of the first argument: `useMotion({ presence, hover, press, scroll, triggers,
  * present })`. A change of a trigger prop updates the element, which is not attached again; a change of `name` or `shared`
-  * binds the legacy motions again and leaves the attachment as it is.
+ * binds the legacy motions again and leaves the attachment as it is.
  *
  * @example
  * ```tsx
@@ -300,7 +400,9 @@ export function useMotion<T extends MotionElement = HTMLElement>(
   source: MotionSource | readonly MotionSource[],
   options?: UseMotionOptions,
 ): UseMotionReturn<T>;
-export function useMotion<T extends MotionElement = HTMLElement>(options: UseMotionTriggers): UseMotionReturn<T>;
+export function useMotion<T extends MotionElement = HTMLElement>(
+  options: UseMotionTriggers,
+): UseMotionReturn<T>;
 export function useMotion<T extends MotionElement = HTMLElement>(
   source: MotionSource | readonly MotionSource[] | UseMotionTriggers,
   options: UseMotionOptions = {},
@@ -328,8 +430,18 @@ function isTriggersOptions(value: unknown): value is UseMotionTriggers {
 }
 
 /** The hook behind both forms of `useMotion`. */
-function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers): UseMotionReturn<T> {
-  const { name = [], present = true, state, settled, shared, paused = false, restoreFocus } = options;
+function useMotionTriggers<T extends MotionElement>(
+  options: UseMotionTriggers,
+): UseMotionReturn<T> {
+  const {
+    name = [],
+    present = true,
+    state,
+    settled,
+    shared,
+    paused = false,
+    restoreFocus,
+  } = options;
 
   // Hydrated content reads `true` on its first render; React then re-renders with `false`.
   const hydrated = useSyncExternalStore(
@@ -342,8 +454,24 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
   const sources = motionsOf(name);
   // A change of the shared identity is a change of the legacy motions, as a change of a source is.
   const key = legacyKeyOf(sources, shared);
-  const latest = useRef({ sources, present, settled, shared, paused, restoreFocus, options });
-  latest.current = { sources, present, settled, shared, paused, restoreFocus, options };
+  const latest = useRef({
+    sources,
+    present,
+    settled,
+    shared,
+    paused,
+    restoreFocus,
+    options,
+  });
+  latest.current = {
+    sources,
+    present,
+    settled,
+    shared,
+    paused,
+    restoreFocus,
+    options,
+  };
   // The legacy motions of the element, and the element and key they are bound with.
   const deferred = useRef<DeferredMotion[]>([]);
   const bound = useRef<{ element: MotionElement; key: string } | null>(null);
@@ -363,23 +491,29 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
   const mounted = present || leaving;
 
   /** Binds the legacy motions on the element: one of each kind, and the loop paused while the author holds it. */
-  const bindLegacy = useCallback((element: MotionElement, settledNow: boolean) => {
-    const current = latest.current;
-    // One motion of each kind, the first listed: the core leaves the others unbound.
-    const motions = motionsWhenDefined(element, current.sources, {
-      present: current.present,
-      settled: settledNow,
-      shared: current.shared,
-      restoreFocus: current.restoreFocus,
-      ...(current.paused && { paused: true }),
-      // In development the core reports a misspelt name, an invalid spec, an exit that holds focus, two motions of one kind.
-      ...(isMotionDevelopment() && { development: true }),
-    });
-    deferred.current = motions;
-    bound.current = { element, key: legacyKeyOf(current.sources, current.shared) };
-    // A loop bound while the author holds it starts paused.
-    if (current.paused) bindingOf(motions, 'loop')?.pause();
-  }, []);
+  const bindLegacy = useCallback(
+    (element: MotionElement, settledNow: boolean) => {
+      const current = latest.current;
+      // One motion of each kind, the first listed: the core leaves the others unbound.
+      const motions = motionsWhenDefined(element, current.sources, {
+        present: current.present,
+        settled: settledNow,
+        shared: current.shared,
+        restoreFocus: current.restoreFocus,
+        ...(current.paused && { paused: true }),
+        // In development the core reports a misspelt name, an invalid spec, an exit that holds focus, two motions of one kind.
+        ...(isMotionDevelopment() && { development: true }),
+      });
+      deferred.current = motions;
+      bound.current = {
+        element,
+        key: legacyKeyOf(current.sources, current.shared),
+      };
+      // A loop bound while the author holds it starts paused.
+      if (current.paused) bindingOf(motions, 'loop')?.pause();
+    },
+    [],
+  );
 
   /** Destroys the legacy motions of the element. */
   const unbindLegacy = useCallback(() => {
@@ -447,7 +581,9 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
     const element = live.current;
     if (element === null) return;
     if (attached.current !== undefined) {
-      attached.current.update(triggersOf(latest.current.options, enterOnAttach.current));
+      attached.current.update(
+        triggersOf(latest.current.options, enterOnAttach.current),
+      );
     } else if (hasTriggers(latest.current.options)) {
       attached.current = attachTo(element, false);
     }
@@ -461,13 +597,19 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
   const appliedPresent = useRef<boolean | undefined>(undefined);
   const keptHidden = useRef(false);
   useLayoutEffect(() => {
-    const changed = appliedPresent.current !== undefined && appliedPresent.current !== present;
+    const changed =
+      appliedPresent.current !== undefined &&
+      appliedPresent.current !== present;
     appliedPresent.current = present;
     const element = bound.current?.element;
     // The presence takers: the legacy motions, and the attachment that holds the presence trigger.
-    const takers: PresenceTaker[] = [...deferred.current, ...(attached.current ? [attached.current] : [])];
+    const takers: PresenceTaker[] = [
+      ...deferred.current,
+      ...(attached.current ? [attached.current] : []),
+    ];
     if (present) {
-      if (changed && keptHidden.current && element) void setPresentByHidden(element, true, takers);
+      if (changed && keptHidden.current && element)
+        void setPresentByHidden(element, true, takers);
       else for (const taker of takers) void taker.setPresent(true);
       keptHidden.current = false;
       return undefined;
@@ -493,9 +635,12 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
       return undefined;
     }
     let current = true;
-    void Promise.all(takers.map((taker) => taker.setPresent(false))).then((outcomes) => {
-      if (current && outcomes.every((outcome) => outcome === 'finished')) setLeaving(false);
-    });
+    void Promise.all(takers.map((taker) => taker.setPresent(false))).then(
+      (outcomes) => {
+        if (current && outcomes.every((outcome) => outcome === 'finished'))
+          setLeaving(false);
+      },
+    );
     return () => {
       current = false;
     };
@@ -512,11 +657,18 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
   }, [paused]);
 
   const play = useCallback(
-    (what?: MotionKind | MotionSource, playOptions?: ManualPlayOptions): MotionHandle | undefined => {
-      if (what === undefined || isKind(what)) return playListed(deferred.current, what);
+    (
+      what?: MotionKind | MotionSource | TriggerReplayOf,
+      playOptions?: ManualPlayOptions,
+    ): MotionHandle | undefined => {
+      if (what === undefined || isKind(what))
+        return playListed(deferred.current, what);
+      // A replay of a trigger is the attachment's own: an element that has no attachment has nothing to replay.
+      if (isTriggerReplay(what)) return attached.current?.play(what);
       // A manual play on an element with no trigger attaches it, with no entry, on this first call: its handle is the attachment's.
       const element = live.current;
-      if (attached.current === undefined && element !== null) attached.current = attachTo(element, false);
+      if (attached.current === undefined && element !== null)
+        attached.current = attachTo(element, false);
       return attached.current?.play(what, playOptions);
     },
     [attachTo],
@@ -527,13 +679,18 @@ function useMotionTriggers<T extends MotionElement>(options: UseMotionTriggers):
     [],
   );
 
-  const binding = useCallback((trigger: string) => attached.current?.binding(trigger), []);
+  const binding = useCallback(
+    (trigger: string) => attached.current?.binding(trigger),
+    [],
+  );
 
   // A layout effect: the commit has applied the new props (an inline width), so a layout measures them, before the paint.
+  // With `states`, the attachment has just taken the new state as its app states, and nothing replays.
   const previousState = useRef(state);
   useLayoutEffect(() => {
     if (Object.is(previousState.current, state)) return;
     previousState.current = state;
+    if (latest.current.options.states !== undefined) return;
     play();
   }, [state, play]);
 

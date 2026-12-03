@@ -1,10 +1,15 @@
-import { createRef, type ComponentProps } from 'react';
+import {
+  createRef,
+  type ComponentProps,
+  type JSXElementConstructor,
+} from 'react';
 import { press as mainPress } from '@udixio/motion';
 // @ts-expect-error press is not a core export: it is the motion's, from its main entry (spec §3.6)
 import type { press as corePress } from '@udixio/core';
 // @ts-expect-error press is not a states-entry export: it is the motion's, from its main entry (spec §3.6)
 import type { press as statesPress } from '@udixio/motion/states';
 import {
+  type MotionOwnProps,
   AnchorPositioner,
   Divider,
   Chip,
@@ -49,6 +54,17 @@ import {
   type MotionControls,
 } from '../lib/index.js';
 import { describe, expect, it } from 'vitest';
+
+// T7: no own prop of Motion hides a prop of a component given through as. A case compiles only when the clash is none, but
+// for the props listed as allowed: `name` is the motion's own (Motion's limitations), so a component's `name` is set through a ref.
+type NoOwnClash<
+  C extends JSXElementConstructor<any>,
+  Allowed extends string = never,
+> = [
+  Exclude<Extract<keyof MotionOwnProps, keyof ComponentProps<C>>, Allowed>,
+] extends [never]
+  ? true
+  : false;
 
 // Type-only checks, in the form of the package's other type specs: `tsc` reads each `@ts-expect-error` line, and the
 // case passes only when the line fails to compile. The function is never called.
@@ -313,6 +329,70 @@ function typeChecks() {
     t6Tooltip,
   ];
 
+  // T7: the props of the triggers and the target of step 5a.
+  const changed = <Motion change={{ motion: 'lift', watch: 1 }} />;
+  const viewed = (
+    <Motion inView={{ motion: 'lift', once: true, margin: '0px' }} />
+  );
+  const focused = <Motion focus={{ motion: 'lift', within: true }} />;
+  const pointed = <Motion pointer={{ motion: 'lift', axis: 'x' }} />;
+  const looping = <Motion looping={{ motion: 'lift', paused: false }} />;
+  const flight = (
+    <Motion layout={{ timing: { duration: 200, easing: 'linear' } }} />
+  );
+  const stateful = <Motion state="a" states={{ a: 'lift', b: undefined }} />;
+  const targeted = (
+    <Motion stagger={{ step: 'tight', origin: 'center' }} split="words" />
+  );
+  // @ts-expect-error a loop is an object: its motion, and paused or essential
+  const badLoop = <Motion looping="spin" />;
+  // @ts-expect-error a stagger step is tight, normal or loose
+  const badStep = <Motion stagger="slow" />;
+  // @ts-expect-error a split is by chars, words or lines
+  const badSplit = <Motion split="letters" />;
+  const replayed = createRef<MotionControls>();
+  const replay = replayed.current?.play({ trigger: 'change' });
+  const t7AnchorPositioner: NoOwnClash<typeof AnchorPositioner> = true;
+  const t7Divider: NoOwnClash<typeof Divider> = true;
+  const t7Chip: NoOwnClash<typeof Chip> = true;
+  const t7NavigationRail: NoOwnClash<typeof NavigationRail> = true;
+  const t7TabPanels: NoOwnClash<typeof TabPanels> = true;
+  const t7Menu: NoOwnClash<typeof Menu> = true;
+  const t7Badge: NoOwnClash<typeof Badge> = true;
+  const t7Switch: NoOwnClash<typeof Switch> = true;
+  const t7Button: NoOwnClash<typeof Button> = true;
+  const t7CarouselItem: NoOwnClash<typeof CarouselItem> = true;
+  const t7Checkbox: NoOwnClash<typeof Checkbox, 'name'> = true;
+  const t7FabMenu: NoOwnClash<typeof FabMenu> = true;
+  const t7Carousel: NoOwnClash<typeof Carousel> = true;
+  const t7Fab: NoOwnClash<typeof Fab> = true;
+  const t7IconButton: NoOwnClash<typeof IconButton> = true;
+  const t7MenuGroup: NoOwnClash<typeof MenuGroup> = true;
+  const t7MenuHeadline: NoOwnClash<typeof MenuHeadline> = true;
+  const t7MenuItem: NoOwnClash<typeof MenuItem> = true;
+  const t7Snackbar: NoOwnClash<typeof Snackbar> = true;
+  const t7Toolbar: NoOwnClash<typeof Toolbar> = true;
+  const t7ContextMenu: NoOwnClash<typeof ContextMenu> = true;
+  const t7DatePicker: NoOwnClash<typeof DatePicker> = true;
+  const t7ProgressIndicator: NoOwnClash<typeof ProgressIndicator> = true;
+  const t7SideSheet: NoOwnClash<typeof SideSheet> = true;
+  const t7Slider: NoOwnClash<typeof Slider, 'name'> = true;
+  const t7SplitButton: NoOwnClash<typeof SplitButton> = true;
+  const t7MenuSubmenu: NoOwnClash<typeof MenuSubmenu> = true;
+  const t7NavigationRailItem: NoOwnClash<typeof NavigationRailItem> = true;
+  const t7NavigationRailSection: NoOwnClash<typeof NavigationRailSection> =
+    true;
+  const t7Search: NoOwnClash<typeof Search, 'name'> = true;
+  const t7Tabs: NoOwnClash<typeof Tabs> = true;
+  const t7TabPanel: NoOwnClash<typeof TabPanel> = true;
+  const t7TabGroup: NoOwnClash<typeof TabGroup> = true;
+  const t7StateLayer: NoOwnClash<typeof StateLayer> = true;
+  const t7TextField: NoOwnClash<typeof TextField, 'name'> = true;
+  const t7Card: NoOwnClash<typeof Card> = true;
+  const t7Chips: NoOwnClash<typeof Chips> = true;
+  const t7Tab: NoOwnClash<typeof Tab> = true;
+  const t7Tooltip: NoOwnClash<typeof Tooltip> = true;
+
   return [
     hover,
     pressed,
@@ -328,6 +408,59 @@ function typeChecks() {
     source,
     misplaced,
     t6Cases,
+    changed,
+    viewed,
+    focused,
+    pointed,
+    looping,
+    flight,
+    stateful,
+    targeted,
+    badLoop,
+    badStep,
+    badSplit,
+    replay,
+    [
+      t7AnchorPositioner,
+      t7Divider,
+      t7Chip,
+      t7NavigationRail,
+      t7TabPanels,
+      t7Menu,
+      t7Badge,
+      t7Switch,
+      t7Button,
+      t7CarouselItem,
+      t7Checkbox,
+      t7FabMenu,
+      t7Carousel,
+      t7Fab,
+      t7IconButton,
+      t7MenuGroup,
+      t7MenuHeadline,
+      t7MenuItem,
+      t7Snackbar,
+      t7Toolbar,
+      t7ContextMenu,
+      t7DatePicker,
+      t7ProgressIndicator,
+      t7SideSheet,
+      t7Slider,
+      t7SplitButton,
+      t7MenuSubmenu,
+      t7NavigationRailItem,
+      t7NavigationRailSection,
+      t7Search,
+      t7Tabs,
+      t7TabPanel,
+      t7TabGroup,
+      t7StateLayer,
+      t7TextField,
+      t7Card,
+      t7Chips,
+      t7Tab,
+      t7Tooltip,
+    ],
   ];
 }
 
