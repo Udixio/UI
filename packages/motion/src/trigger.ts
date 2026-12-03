@@ -21,7 +21,8 @@ export interface StateTrigger<O = unknown> {
   /** The kebab-case names of the options the trigger takes in HTML: each `data-motion-<name>-<option>` on an element is read. */
   readonly options?: readonly string[];
   /**
-   * Call `set` with `true` when the state starts and `false` when it stops.
+   * Call `set` at once with the state the element is in: that first call is the state the trigger starts in. Then call it with `true` when
+   * the state starts and `false` when it stops. The event form of the state (`hold: false`) fires on each `true` that follows the first call.
    * @returns The function that stops watching.
    */
   watch(

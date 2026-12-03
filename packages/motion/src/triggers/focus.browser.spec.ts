@@ -368,3 +368,26 @@ describe('focus, on :focus-visible (spec §3.2, F1 to F3)', () => {
     });
   }
 });
+
+describe('hold: false, the event form of a focus and of a press (spec §3.4)', () => {
+  it('press with hold false plays once per press, and nothing holds while the pointer stays down', async () => {
+    const el = element();
+    attached(attach(el, { press: { motion: 'fo-press', hold: false } }));
+    expect(await bound(el, 'press')).toBe(true);
+    expect(getBinding(el, 'press')?.contract).toBe('event');
+    const log = eventsOf(el);
+
+    pointerDown(el);
+    expect(
+      await until(() => log.some((entry) => entry[0] === 'motion-end')),
+    ).toBe(true);
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+    pointerUp();
+    await frames(5);
+    expect(log.map((entry) => [entry[0], entry[1], entry[2]])).toEqual([
+      ['motion-start', 'press', 'enter'],
+      ['motion-end', 'press', 'enter'],
+    ]);
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+});
