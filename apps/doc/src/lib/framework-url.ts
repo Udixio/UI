@@ -210,7 +210,7 @@ export function bareMotionPaths(): string[] {
 }
 
 /** A bare path under a framework prefix; `/` under a prefix is the prefix alone (`/react`). */
-function prefixed(framework: ExampleFramework, path: string): string {
+export function prefixed(framework: ExampleFramework, path: string): string {
   return path === '/' ? `/${framework}` : `/${framework}${path}`;
 }
 

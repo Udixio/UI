@@ -7,10 +7,17 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
-import { motionPageMarkdown } from './motion-markdown.ts';
-import { bareNote, motionMirrors } from './motion-markdown-routes.ts';
-
-const MARKDOWN_EXTENSION = '.md';
+import {
+  markdownPath,
+  motionPageMarkdown,
+  type MarkdownLinks,
+} from './motion-markdown.ts';
+import {
+  bareNote,
+  motionMirrors,
+  siblingTabsNote,
+  type MotionMirror,
+} from './motion-markdown-routes.ts';
 
 export default function motionMarkdown(): AstroIntegration {
   let origin: string | undefined;
@@ -29,32 +36,53 @@ export default function motionMarkdown(): AstroIntegration {
         }
         const output = fileURLToPath(dir);
         const mirrors = motionMirrors();
-        const planned = new Set(
-          mirrors.map((mirror) =>
-            mirror.target.slice(0, -MARKDOWN_EXTENSION.length),
-          ),
-        );
+        const planned = new Set(mirrors.map((mirror) => mirror.page));
         // A link is written to a mirror that the build writes, planned here or already in the output (the other endpoints).
         const hasMirror = (path: string) =>
-          planned.has(path) ||
-          existsSync(join(output, `${path}${MARKDOWN_EXTENSION}`));
+          planned.has(path) || existsSync(join(output, markdownPath(path)));
+        const links: MarkdownLinks = { origin, hasMirror };
 
         for (const mirror of mirrors) {
-          const html = readFileSync(
-            join(output, mirror.source, 'index.html'),
-            'utf8',
-          );
-          const body = await motionPageMarkdown(html, { origin, hasMirror });
-          const note =
-            mirror.bare === undefined
-              ? ''
-              : `${bareNote(mirror.bare, origin)}\n\n`;
-          const file = join(output, mirror.target);
+          const file = join(output, markdownPath(mirror.page));
           mkdirSync(dirname(file), { recursive: true });
-          writeFileSync(file, note + body);
+          writeFileSync(file, await markdownOf(mirror, output, links));
         }
         logger.info(`${mirrors.length} motion pages written as markdown`);
       },
     },
   };
+}
+
+/**
+ * The markdown of a mirror: the note of a bare address, the converted page, and the line that names the other tabs of a
+ * feature. Names the mirror in the error when its page was not built, or cannot be converted.
+ */
+async function markdownOf(
+  mirror: MotionMirror,
+  output: string,
+  links: MarkdownLinks,
+): Promise<string> {
+  const route = markdownPath(mirror.page);
+  let html: string;
+  try {
+    html = readFileSync(join(output, mirror.source, 'index.html'), 'utf8');
+  } catch (cause) {
+    throw new Error(
+      `motion markdown: ${route} converts ${mirror.source}, which the build did not write`,
+      { cause },
+    );
+  }
+  let body: string;
+  try {
+    body = await motionPageMarkdown(html, links);
+  } catch (cause) {
+    throw new Error(`motion markdown: ${route} cannot be converted`, { cause });
+  }
+  const note =
+    mirror.bare === undefined
+      ? ''
+      : `${bareNote(mirror.bare, links.origin)}\n\n`;
+  const tabs =
+    mirror.feature === undefined ? '' : siblingTabsNote(mirror.feature, links);
+  return `${note}${body}${tabs === '' ? '' : `\n${tabs}\n`}`;
 }

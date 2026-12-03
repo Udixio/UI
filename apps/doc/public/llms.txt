@@ -2,7 +2,7 @@
 
 > Udixio UI is a component library for React, Angular and Svelte, built on Material 3. Its animation runtime is @udixio/motion, which is framework-agnostic.
 
-The component and data pages are also available as markdown: append `.md` to their URL. Insert `.react`, `.angular` or `.svelte` before `.md` to get one framework only, for example https://ui.udixio.fr/components/switch.react.md. The motion pages are also available as markdown, one reading per framework: put the framework before the page, as in https://ui.udixio.fr/react/motion/loop.md (`angular`, `svelte` and `html` work the same way). Without a framework, https://ui.udixio.fr/motion/loop.md is the React reading. The motion manifest below gives the exact names.
+The component and data pages are also available as markdown: append `.md` to their URL. Insert `.react`, `.angular` or `.svelte` before `.md` to get one framework only, for example https://ui.udixio.fr/components/switch.react.md. The framework-dependent motion pages are also available as markdown, one reading per framework: put the framework before the page, as in https://ui.udixio.fr/react/motion/loop.md (`angular`, `svelte` and `html` work the same way). Without a framework, https://ui.udixio.fr/motion/loop.md is the React reading, and its first line names the same page in the other frameworks. The neutral pages (the overview, the API reference, the glossary, the limits, loading and weight, and the roadmap) have one markdown file each, at their own address, such as https://ui.udixio.fr/motion/api.md. The motion manifest below gives the exact names.
 
 ## Get started
 
@@ -35,8 +35,15 @@ The component and data pages are also available as markdown: append `.md` to the
 - [How it works](https://ui.udixio.fr/motion/how-it-works.md): define, attach, trigger, play: the parts of the library, the seven verbs, what an element can carry.
 - [Choosing an API](https://ui.udixio.fr/motion/choosing-an-api.md): which part of the library to take when two answer the same need.
 - [Recipes](https://ui.udixio.fr/motion/recipes.md): a dialog, toasts, an accordion, a tab indicator and a navigation menu, each complete in HTML, React, Angular and Svelte.
+- [Dialog](https://ui.udixio.fr/motion/recipes/dialog.md): a dialog that enters over a scrim, and gives focus back to the button that opened it when it leaves.
+- [Toasts](https://ui.udixio.fr/motion/recipes/toasts.md): each message enters after the last, leaves after four seconds or on Undo, and the others close the gap.
+- [Accordion](https://ui.udixio.fr/motion/recipes/accordion.md): each answer opens in place, and every answer stays in the page for search engines and assistants.
+- [Tab indicator](https://ui.udixio.fr/motion/recipes/tab-indicator.md): the indicator travels from the tab you leave to the tab you choose, and every panel stays in the page.
+- [Navigation menu](https://ui.udixio.fr/motion/recipes/navigation-menu.md): each submenu grows from its trigger, and its links stay in the page for search engines.
 - [Presence](https://ui.udixio.fr/motion/presence.md): show and hide: entries and exits, the hidden attribute, focus restoration.
 - [Emphasis](https://ui.udixio.fr/motion/emphasis.md): draw attention: replays on each change of state.
+- [Hover, focus, press](https://ui.udixio.fr/motion/hover-press.md): a motion while the pointer is over an element, while it has the keyboard focus, and while it is pressed.
+- [App states](https://ui.udixio.fr/motion/app-states.md): a motion for each state the app is in, such as open or busy.
 - [Layout](https://ui.udixio.fr/motion/layout.md): move to a new place: layout motions, resize and play().
 - [Lists](https://ui.udixio.fr/motion/lists.md): make a list appear: cascades, stagger, origin and exit of a list.
 - [Shared elements](https://ui.udixio.fr/motion/shared-elements.md): morph one into another: elements that share a key travel from one to the other.

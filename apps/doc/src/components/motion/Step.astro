@@ -21,7 +21,7 @@ const { state, title } = Astro.props;
     <span class="text-title-small text-on-surface">{title}</span>
   </span>
   {(Astro.slots.has('state') || state !== undefined) && (
-    <span class="self-start font-mono text-label-medium text-on-surface-variant">{Astro.slots.has('state') ? <slot name="state" /> : state}</span>
+    <span class="self-start font-mono text-label-medium text-on-surface-variant" data-markdown-ignore>{Astro.slots.has('state') ? <slot name="state" /> : state}</span>
   )}
   <span class="text-body-medium"><slot /></span>
 </li>

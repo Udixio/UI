@@ -7,6 +7,7 @@ import ApiText from './ApiText.astro';
 import ApiType from './ApiType.astro';
 import ApiSpecFields from './ApiSpecFields.astro';
 import DocLink from '@/components/DocLink.astro';
+import { FRAMEWORK_LANGUAGE } from '@/stores/exampleFrameworkStore';
 import { NOTE_TAGS, importLine, kindLabel, needLabel, splitSummary, type ApiSymbol } from '@/lib/motionApi';
 
 type Props = {
@@ -18,8 +19,8 @@ type Props = {
 const { symbol, level } = Astro.props;
 const Heading = `h${level}` as 'h3' | 'h4' | 'h5';
 const { framework } = symbol;
-// The language of the examples: the framework's own, for an entry of one framework; TypeScript for the others.
-const exampleLanguage = framework === 'react' ? 'tsx' : framework === 'svelte' ? 'svelte' : 'ts';
+// The language of the examples: the framework's own, for an entry of one framework; TypeScript for an entry of none.
+const exampleLanguage = framework === undefined ? 'ts' : FRAMEWORK_LANGUAGE[framework];
 const kind = kindLabel(symbol);
 const notes = NOTE_TAGS.filter(([tag]) => symbol.tags[tag] !== undefined);
 const hasParams = (symbol.params?.length ?? 0) > 0;

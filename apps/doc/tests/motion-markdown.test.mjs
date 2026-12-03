@@ -9,7 +9,6 @@ const links = {
   hasMirror: (path) => path === '/motion/glossary',
 };
 
-/** A page as the build writes it: the chrome around the article, a neutral page's code in each framework, a live demo. */
 const PAGE = `<!doctype html>
 <html lang="en"><body>
 <header><nav><a href="/motion">Motion</a></nav></header>
@@ -51,17 +50,25 @@ const EXPECTED = [
   '',
   'Loop plays a motion without end, and [keyframes](https://ui.udixio.fr/motion/glossary.md#term-keyframes) set its path. Read the API first.',
   '',
+  '**React**',
+  '',
   '```tsx',
   "defineMotion('spin', { keyframes: [{ rotate: 0 }, { rotate: 360 }] })",
   '```',
+  '',
+  '**Angular**',
   '',
   '```ts',
   "udxMotion('spin')",
   '```',
   '',
+  '**Svelte**',
+  '',
   '```svelte',
   "<div use:motion={'spin'}>",
   '```',
+  '',
+  '**HTML**',
   '',
   '```html',
   '<div data-motion="spin">',
@@ -103,6 +110,22 @@ test('the code of a neutral page is fenced in each framework, with the language 
   );
 });
 
+test('a code panel of a framework is named with it, before its code', async () => {
+  const markdown = await motionPageMarkdown(PAGE, links);
+  assert.deepEqual(
+    [...markdown.matchAll(/^\*\*(\w+)\*\*\n\n```(\w+)$/gm)].map((match) => [
+      match[1],
+      match[2],
+    ]),
+    [
+      ['React', 'tsx'],
+      ['Angular', 'ts'],
+      ['Svelte', 'svelte'],
+      ['HTML', 'html'],
+    ],
+  );
+});
+
 test('a link to a page with a mirror is written to the mirror, and any other link keeps its address', async () => {
   const markdown = await motionPageMarkdown(
     '<article><p><a href="/motion/glossary">Glossary</a>, <a href="/motion/limits">Limits</a> and <a href="https://example.com/a">Example</a>.</p></article>',
@@ -111,6 +134,33 @@ test('a link to a page with a mirror is written to the mirror, and any other lin
   assert.equal(
     markdown,
     '[Glossary](https://ui.udixio.fr/motion/glossary.md), [Limits](https://ui.udixio.fr/motion/limits) and [Example](https://example.com/a).\n',
+  );
+});
+
+test('a protocol-relative link, and the query, hash and trailing slash of a link, are kept in its absolute form', async () => {
+  assert.equal(
+    await motionPageMarkdown(
+      '<article><p><a href="//cdn.example/x">a</a> <a href="/motion/glossary/?x=1#term">b</a> <a href="/motion/glossary/">c</a> <a href="/motion/limits#rules">d</a></p></article>',
+      links,
+    ),
+    '[a](//cdn.example/x) [b](https://ui.udixio.fr/motion/glossary.md?x=1#term) [c](https://ui.udixio.fr/motion/glossary.md) [d](https://ui.udixio.fr/motion/limits#rules)\n',
+  );
+});
+
+test('a relative link is refused: a mirror is read on its own', async () => {
+  await assert.rejects(
+    motionPageMarkdown('<article><p><a href="../x">x</a></p></article>', links),
+    /is relative/,
+  );
+});
+
+test('two inline elements that the page sets side by side are separate words, a word that markup splits is not', async () => {
+  assert.equal(
+    await motionPageMarkdown(
+      '<article><p><span>A</span><span>B</span> and <em>un</em>believable</p></article>',
+      links,
+    ),
+    'A B and *un*believable\n',
   );
 });
 
@@ -128,5 +178,75 @@ test('a page with neither an article nor a main element is refused', async () =>
   await assert.rejects(
     motionPageMarkdown('<div><p>Text</p></div>', links),
     /no article or main element/,
+  );
+});
+
+test('the article marked as the root is the page, even after an article-shaped card', async () => {
+  assert.equal(
+    await motionPageMarkdown(
+      '<main><article><ul><li><h3>Card</h3><p>x</p></li></ul></article><article data-markdown-root><h1>Real</h1><p>Body.</p></article></main>',
+      links,
+    ),
+    '# Real\n\nBody.\n',
+  );
+});
+
+test('a list of links to the sections of the page is a table of contents, which the markdown leaves out', async () => {
+  assert.equal(
+    await motionPageMarkdown(
+      '<article><h2>Contents</h2><ul><li><a href="#a">A</a></li><li><a href="#b">B</a></li></ul><p>Text.</p></article>',
+      links,
+    ),
+    '## Contents\n\nText.\n',
+  );
+});
+
+test('a list of cards without headings stays a list', async () => {
+  assert.equal(
+    await motionPageMarkdown(
+      '<article><ul><li><p>one</p></li><li><p>two</p></li></ul></article>',
+      links,
+    ),
+    '- one\n\n- two\n',
+  );
+});
+
+test('an ordered list of cards with headings becomes sections, each under its heading', async () => {
+  assert.equal(
+    await motionPageMarkdown(
+      '<article><ol><li><h3>Show</h3><p>Take it.</p></li><li><h3>Hide</h3><p>Leave it.</p></li></ol></article>',
+      links,
+    ),
+    '### Show\n\nTake it.\n\n### Hide\n\nLeave it.\n',
+  );
+});
+
+test('a pre with no code element is fenced with the language of the page', async () => {
+  assert.equal(
+    await motionPageMarkdown(
+      '<article><pre data-language="ts">plain text</pre></article>',
+      links,
+    ),
+    '```ts\nplain text\n```\n',
+  );
+});
+
+test('a data-title label is a bold paragraph', async () => {
+  assert.equal(
+    await motionPageMarkdown(
+      '<article><div><p data-title>Parameters</p><p>text</p></div></article>',
+      links,
+    ),
+    '**Parameters**\n\ntext\n',
+  );
+});
+
+test('a definition with blocks is a bold term, then its blocks; one with text is a list item', async () => {
+  assert.equal(
+    await motionPageMarkdown(
+      '<article><dl><dt>Reduced motion</dt><dd><p>First.</p><p>Second.</p></dd><dt>Pause</dt><dd>Stops.</dd></dl></article>',
+      links,
+    ),
+    '**Reduced motion**\n\nFirst.\n\nSecond.\n\n- **Pause**: Stops.\n',
   );
 });
