@@ -251,11 +251,33 @@ test('Layout trigger and watch: the trigger is one bare attribute, and watch nam
 test('Shared element: the key and the layout trigger are on the element, with no name', () => {
   const html = read('examples/html/motion-shared-element.html');
   const react = read('examples/react/motion-shared-element.tsx');
-  assert.match(html, /data-motion-shared="cover"/);
+  assert.match(html, /data-motion-shared="album"/);
   assert.match(html, /data-motion-layout[\s>]/);
-  assert.match(react, /shared="cover"/);
+  assert.match(react, /shared="album"/);
   assert.match(react, /<Motion[\s\S]*?\blayout\b/);
   assert.doesNotMatch(html + react, /data-motion="|verb:|name="reflow"/);
+});
+
+test('Shared element: the two examples of the page each hold their own key, as two covers never share one', () => {
+  // Both previews of a reading are on one page: a key held by both would leave one of them with no morph.
+  const keysOf = (source) =>
+    new Set(
+      [...source.matchAll(/(?:data-motion-shared|shared)="([^"]+)"/g)].map(
+        ([, key]) => key,
+      ),
+    );
+  for (const framework of ['html', 'react']) {
+    const extension = framework === 'html' ? 'html' : 'tsx';
+    const first = keysOf(
+      read(`examples/${framework}/motion-shared-elements.${extension}`),
+    );
+    const second = keysOf(
+      read(`examples/${framework}/motion-shared-element.${extension}`),
+    );
+    assert.ok(first.size > 0 && second.size > 0);
+    for (const key of second)
+      assert.ok(!first.has(key), `${framework}: "${key}" is held by both examples`);
+  }
 });
 
 test('Stagger and split: the cascade and the pieces are options of the element, in HTML and in React', () => {

@@ -13,13 +13,13 @@ export function MotionSharedElementReact() {
     (next ? player : cover).current?.focus();
   };
 
-  // Both carry the layout trigger and the key 'cover': the player grows out of the cover, and back into it.
+  // Both carry the layout trigger and the key 'album': the player grows out of the cover, and back into it.
   return open ? (
     <Motion
       ref={player}
       as="div"
       layout
-      shared="cover"
+      shared="album"
       data-player
       tabIndex={-1}
       className="flex w-full max-w-72 flex-col items-start gap-4 rounded-3xl bg-tertiary-container p-5 text-on-tertiary-container"
@@ -40,7 +40,7 @@ export function MotionSharedElementReact() {
       ref={cover}
       as="button"
       layout
-      shared="cover"
+      shared="album"
       type="button"
       aria-label="Open the player"
       onClick={() => show(true)}
