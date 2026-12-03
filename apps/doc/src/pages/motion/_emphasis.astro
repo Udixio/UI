@@ -17,6 +17,8 @@ import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionEmphasisReact } from '@/examples/react/motion-emphasis.tsx';
 import { MotionEmphasisAngular } from '@/examples/angular/motion-emphasis.ts';
 import MotionEmphasisSvelte from '@/examples/svelte/motion-emphasis.svelte';
+import { MotionChangeReact } from '@/examples/react/motion-change.tsx';
+import { MotionChangeReplayReact } from '@/examples/react/motion-change-replay.tsx';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineLikePop = `import { defineMotion } from '@udixio/motion';
@@ -30,8 +32,8 @@ defineMotion('like-pop', {
 ---
 <MotionPage
   slug="emphasis"
-  title="Motion: draw attention"
-  description="Replay a short emphasis on an element, in HTML, React, Angular and Svelte: a press on a button, or a shake on a field whose value is refused."
+  title="Motion: on change"
+  description="Replay a short motion each time a value changes, in HTML, React, Angular and Svelte: a press on each click, a shake when a value is refused, or a replay from a control."
 >
   <Fragment slot="summary">
     An element that stays on the page answers each change of its state with a short motion, so that the eye finds what
@@ -77,6 +79,60 @@ defineMotion('like-pop', {
     <MotionEmphasisAngular slot="angular" client:visible />
     <MotionEmphasisSvelte slot="svelte" client:visible />
   </MotionUsage>
+
+  <h2 id="watch-a-value-with-change">Watch a value with change</h2>
+  <p>
+    A <DocLink href={glossaryHref('trigger')}>trigger</DocLink> that watches a value plays its motion each time the value changes.
+    The first value plays nothing, and a value is compared with <code>Object.is</code>: an object or an array plays each time it
+    is a new one.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-change</code> on the element, with the name of a motion, and its watched value in <code>data-motion-change-watch</code>: each change of that attribute plays the motion.</p>
+    <p slot="react">Pass <code>change={'{{ motion, watch }}'}</code> to a <code>&lt;Motion&gt;</code>: each new value of <code>watch</code> plays the motion.</p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-change" layout="split" previewHeight={160}>
+      <HtmlExample slot="html" name="motion-change" />
+      <MotionChangeReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+  <p>
+    <code>watch</code> is a live option: a new value plays the motion, and does not attach the trigger again. The option
+    <code>interrupt</code> decides a play that starts while another runs: <code>restart</code> (the default) plays from its first
+    frame, and <code>carry</code> goes on from where the element is.
+  </p>
+
+  <h3 id="replay-from-a-control">Replay from a control</h3>
+  <p>
+    A replay plays the motion of a change again, now, without a change of the value. It is the trigger's own replay, so the
+    handle it returns can be reversed.
+  </p>
+  <ForFramework>
+    <p slot="html">Call <code>{'play({ trigger: \'change\' })'}</code> on the attachment of the element, from <code>@udixio/motion</code>: <code>{'attachmentsOf(element)[0]?.play({ trigger: \'change\' })'}</code>.</p>
+    <p slot="react">Give the <code>&lt;Motion&gt;</code> a <code>motionRef</code>, and call <code>{'motionRef.current?.play({ trigger: \'change\' })'}</code> from a handler.</p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-change-replay" layout="split" previewHeight={160}>
+      <HtmlExample slot="html" name="motion-change-replay" />
+      <MotionChangeReplayReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+  <p>
+    A replay ends and gives its motion back: the sentence does not keep the change. To leave a change on the page, set a state
+    instead, as <DocLink href="/motion/app-states">App states</DocLink> does.
+  </p>
 
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>

@@ -14,6 +14,8 @@ import HtmlExample from '@/components/motion/HtmlExample.astro';
 import MotionOptions from '@/components/motion/MotionOptions.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionLoopReact } from '@/examples/react/motion-loop.tsx';
+import { MotionLoopPausedReact } from '@/examples/react/motion-loop-paused.tsx';
+import { MotionLoopEssentialReact } from '@/examples/react/motion-loop-essential.tsx';
 import { MotionLoopAngular } from '@/examples/angular/motion-loop.ts';
 import MotionLoopSvelte from '@/examples/svelte/motion-loop.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
@@ -94,6 +96,51 @@ getMotion(beat, 'loop')?.play();`;
     <MotionLoopAngular slot="angular" client:visible />
     <MotionLoopSvelte slot="svelte" client:visible />
   </MotionUsage>
+
+  <h2 id="pause-it-or-say-why-not">Pause it, or say why it cannot be paused</h2>
+  <p>
+    The loop trigger takes its motion with a flag. <code>paused</code> is a live flag: the loop holds while it is <code>true</code>, and
+    turns again at <code>false</code>. <code>essential</code> gives the reason a loop cannot be paused, for a loop that is the content
+    itself. A loop with neither is not attached, and development reports it once.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-loop</code> on the element, with the name of a motion, and either <code>data-motion-loop-paused</code> with <code>true</code> or <code>false</code>, or <code>data-motion-loop-essential</code> with the reason.</p>
+    <p slot="react">Pass <code>looping</code> to a <code>&lt;Motion&gt;</code>, named <code>looping</code> because <code>loop</code> is a native attribute of media: <code>{'{ motion, paused }'}</code>, or <code>{'{ motion, essential }'}</code> with the reason.</p>
+  </ForFramework>
+  <h3 id="hold-a-spinner">Hold a spinner</h3>
+  <p>
+    The preset <code>spin</code> turns its element for ever, on a linear curve. Its button sets <code>paused</code>, and the spinner
+    holds on its frame until the button sets it back.
+  </p>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-loop-paused" layout="split" previewHeight={200}>
+      <HtmlExample slot="html" name="motion-loop-paused" />
+      <MotionLoopPausedReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+  <h3 id="show-an-essential-bar">Show a bar that cannot be paused</h3>
+  <p>
+    An indeterminate bar is the progress itself: a paused bar would look finished. Its loop is essential, so it gives the reason, and it
+    has no button.
+  </p>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-loop-essential" layout="split" previewHeight={120}>
+      <HtmlExample slot="html" name="motion-loop-essential" />
+      <MotionLoopEssentialReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
 
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>

@@ -24,7 +24,7 @@ test('the side panel has ten sections in the order of the menu', () => {
           'Hover, focus, press',
           'App states',
           'In view',
-          'Scroll',
+          'Scroll and pointer',
           'Loop',
         ],
       ],

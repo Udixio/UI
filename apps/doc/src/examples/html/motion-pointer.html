@@ -1,0 +1,18 @@
+<!-- The card turns as the pointer moves across it, from its left edge to its right. -->
+<div
+  data-motion-pointer="sway"
+  data-motion-pointer-axis="x"
+  class="grid h-24 w-64 place-items-center rounded-2xl bg-tertiary-container text-label-large text-on-tertiary-container"
+>
+  Move the pointer across
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // sway: the card turns from 8 degrees back to 8 degrees forward, with the place of the pointer.
+  defineMotion('sway', {
+    keyframes: [{ rotate: -8 }, { rotate: 8 }],
+  });
+  connectMotion();
+</script>

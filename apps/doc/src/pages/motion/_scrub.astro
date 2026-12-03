@@ -13,6 +13,7 @@ import HtmlExample from '@/components/motion/HtmlExample.astro';
 import MotionUsage from '@/components/motion/MotionUsage.astro';
 import MotionOptions from '@/components/motion/MotionOptions.astro';
 import { MotionScrubReact } from '@/examples/react/motion-scrub.tsx';
+import { MotionPointerReact } from '@/examples/react/motion-pointer.tsx';
 import { MotionScrubAngular } from '@/examples/angular/motion-scrub.ts';
 import MotionScrubSvelte from '@/examples/svelte/motion-scrub.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
@@ -40,6 +41,20 @@ defineMotion('drift-in', {
   keyframes: [{ opacity: 0, y: 48 }, { opacity: 1, y: 0 }],
   range: 'enter',
 });`;
+const pointerHtml = `<!-- The card turns as the pointer moves across it, from its left edge to its right. -->
+<div
+  data-motion-pointer="sway"
+  data-motion-pointer-axis="x"
+>
+  Move the pointer across
+</div>`;
+
+const pointerReact = `<Motion
+  as="div"
+  pointer={{ motion: 'sway', axis: 'x' }}
+>
+  Move the pointer across
+</Motion>`;
 const scrollHtml = `<!-- The image drifts as the page scrolls past it. -->
 <img
   src="/cover.jpg"
@@ -57,8 +72,8 @@ const scrollReact = `<Motion
 ---
 <MotionPage
   slug="scrub"
-  title="Motion: link to the scroll"
-  description="Link a motion to the scroll position, so that it plays forward and backward as the page scrolls, in HTML, React, Angular and Svelte."
+  title="Motion: scroll and pointer"
+  description="Link a motion to the scroll position, so that it plays forward and backward as the page scrolls, or to the place of the pointer over an area, in HTML, React, Angular and Svelte."
 >
   <Fragment slot="summary">
     An element moves with the scroll: it plays forward as it crosses the viewport, and backward when the page scrolls back.
@@ -174,6 +189,39 @@ const scrollReact = `<Motion
     scroll of the container, or two offsets along it, such as <code>0%, 50%</code>. In HTML the container is a selector, looked up
     when the trigger is attached. Where the browser has no view timeline, the page measures the scroll position itself, with the
     same range names. The view timeline comes with {firstRelease}.
+  </p>
+
+  <h2 id="the-pointer-trigger">The pointer trigger (HTML and React for now)</h2>
+  <p>
+    The pointer trigger drives a motion with the place of the pointer over an area: from the left edge of the area to its right
+    edge, the pointer plays the keyframes, along the axis you give. The area is the element itself by default, another element, or
+    <code>'window'</code>. The axis is <code>x</code> by default, and <code>y</code> reads the place of the pointer from the top.
+  </p>
+  <ForFramework>
+    <Fragment slot="html">
+      <Code data-code={pointerHtml} data-language="html" />
+    </Fragment>
+    <Fragment slot="react">
+      <Code data-code={pointerReact} data-language="tsx" />
+    </Fragment>
+    <p slot="angular">Arrives with step 5/8.</p>
+    <p slot="svelte">Arrives with step 5/8.</p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-pointer" layout="split" previewHeight={160}>
+      <HtmlExample slot="html" name="motion-pointer" />
+      <MotionPointerReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+  <p>
+    When the pointer leaves the area, the progress stays where it is: a return to the start is a motion of its own, such as a
+    state, or a value with a spring.
   </p>
 
   <h2 id="options">Options</h2>
