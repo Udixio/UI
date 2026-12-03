@@ -122,8 +122,11 @@ export interface PointerOptions {
 }
 
 /**
- * The options of the `loop` trigger: its motion repeats while the loop runs. A loop is paused, a live flag, or essential, the reason it
- * runs although motion is reduced (WCAG 2.2.2); a loop with neither is not attached.
+ * The options of the `loop` trigger: its motion repeats for ever while the loop runs, so the `iterations` and the `alternate` of the
+ * motion are not read. The loop needs `paused`, a live flag that holds the loop while it is `true` (WCAG 2.2.2), or `essential`, the
+ * reason it cannot be paused, which WCAG 2.2.2 allows for an essential motion; `essential` changes nothing else. A loop with neither is
+ * not attached: it binds nothing and takes no kind. It rests while it is out of view and while the tab is hidden. Under reduced motion,
+ * under `--udx-motion: none` and at a scale of 0 it shows nothing, essential or not: its reduced form is `none` (spec §3.3).
  */
 export type LoopOptions = { motion: MotionSource } & (
   { paused: boolean } | { essential: string }
@@ -178,7 +181,7 @@ export interface Triggers {
   inView?: Of<InViewOptions>;
   /** The place of the pointer over an area drives the motion. */
   pointer?: Of<PointerOptions>;
-  /** The motion repeats while the loop runs: paused, or essential. */
+  /** The motion repeats for ever while the loop runs: it needs `paused` or `essential`, see `LoopOptions`. */
   loop?: LoopOptions;
   /** The flight of the element when its box moves: `true`, or with its options. */
   layout?: true | LayoutOptions;
