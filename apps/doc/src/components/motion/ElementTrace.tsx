@@ -15,7 +15,12 @@ import {
   type TraceSample,
   type TraceWindow,
 } from './traceGeometry';
-import { capSecondsOf, recordingEnds, type TimingSpan } from './traceRecording';
+import {
+  capSecondsOf,
+  curveStart,
+  recordingEnds,
+  type TimingSpan,
+} from './traceRecording';
 
 /** The sentence that replaces the curve under reduced motion when a figure gives none: there is nothing to draw. */
 export const REDUCED_SENTENCE =
@@ -39,7 +44,10 @@ export interface ElementTraceProps {
   holds?: boolean;
   /** The property read at each animation frame. */
   property: TraceProperty;
+  /** The value the curve starts from: the start of the chart before any recording, and of each recording unless `fromFirstFrame`. */
   from: number;
+  /** Whether each recording starts from its own first frame, not from `from`: a flight starts from where its element was, which depends on the way it goes. */
+  fromFirstFrame?: boolean;
   to: number;
   fromLabel?: string;
   toLabel?: string;
@@ -98,6 +106,7 @@ export function ElementTrace({
   holds = true,
   property,
   from,
+  fromFirstFrame = false,
   to,
   fromLabel,
   toLabel,
@@ -315,13 +324,14 @@ export function ElementTrace({
     };
   }, [target, control, holds, pieceSelector, property, to, start, maxMs]);
 
+  const curveFrom = curveStart(view.samples, from, fromFirstFrame);
   const last = view.samples[view.samples.length - 1];
   const figureWindow: TraceWindow =
     span === undefined ? windowOf(last?.seconds ?? 0) : { start: 0, end: span };
   const caption = reduced
     ? ''
     : view.ended && view.samples.length > 1
-      ? elementSentence(property, view.samples, view.marks, from, to)
+      ? elementSentence(property, view.samples, view.marks, curveFrom, to)
       : invitation;
 
   return (
@@ -329,7 +339,7 @@ export function ElementTrace({
       <ProgressTrace
         samples={view.samples}
         window={figureWindow}
-        from={from}
+        from={curveFrom}
         to={to}
         fromLabel={fromLabel}
         toLabel={toLabel}

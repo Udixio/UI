@@ -8,6 +8,7 @@ import { breathe, dim, glide, lift, pulse } from './step5-motions';
 import {
   BOX,
   ITEM,
+  LAYOUT_BUTTON,
   STAGGER_ITEMS,
   TILE,
   TRACES,
@@ -226,7 +227,7 @@ export function LoopReact() {
   );
 }
 
-/** Layout: the middle box flies to the front, and the other two make room for it; the trace draws its flight. */
+/** Layout: the middle box flies to the front and back again, and the other two make room for it; the trace draws each flight. */
 export function LayoutReact() {
   const [front, setFront] = useState(false);
   const name = targetName('layout', 'react');
@@ -234,8 +235,8 @@ export function LayoutReact() {
   return (
     <>
       <Button
-        label="Move the middle box to the front"
-        onClick={() => setFront(true)}
+        label={front ? LAYOUT_BUTTON.back : LAYOUT_BUTTON.front}
+        onClick={() => setFront((value) => !value)}
       />
       <div className="flex gap-2">
         {order.map((letter) => (

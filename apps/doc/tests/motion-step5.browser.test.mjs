@@ -44,6 +44,13 @@ const REDUCED_PHRASE = {
   stagger: 'the items are at rest at once',
   split: 'the words are at rest at once',
 };
+/** The names of the layout button: each click moves the middle box to the front, then back to its place, and each move is a flight. */
+const LAYOUT_NAMES = [
+  'Move the middle box to the front',
+  'Move the middle box back',
+];
+/** Where each flight starts, as the sentence of its trace gives it: 88 px right of its place to the front, 88 px left of it back. */
+const LAYOUT_STARTS = ['88', '-88'];
 
 const figureOf = (page, figure) =>
   page.locator('[data-step5-figure="' + figure + '"]');
@@ -92,7 +99,7 @@ function amplitudeOf(points) {
 }
 
 /** Causes a figure's trigger in one reading, with a real input: a key, a pointer, a click on its control, or a scroll. */
-async function causeTrigger(page, figure, reading, column) {
+async function causeTrigger(page, figure, reading, column, play = 0) {
   const target = column
     .locator("[data-step5-target='" + targetOf(figure, reading) + "']")
     .first();
@@ -130,9 +137,7 @@ async function causeTrigger(page, figure, reading, column) {
       await column.getByRole('switch').click();
       return;
     case 'layout':
-      await column
-        .getByRole('button', { name: 'Move the middle box to the front' })
-        .click();
+      await column.getByRole('button', { name: LAYOUT_NAMES[play] }).click();
       return;
     case 'in-view':
     case 'stagger':
@@ -147,26 +152,36 @@ async function causeTrigger(page, figure, reading, column) {
   }
 }
 
-/** A reading plays its trigger: its traces record a new curve, and each curve is not flat. */
+/** A reading plays its trigger: its traces record a new curve, and each curve is not flat. The layout plays twice, to the front and back: each flight shows its own curve. */
 async function assertPlays(page, figure, reading) {
   const column = columnOf(page, figure, reading);
   const label = figure + ' in ' + reading;
   await hydrated(page, column);
-  const before = await curvesOf(column);
-  await causeTrigger(page, figure, reading, column);
-  await page.waitForTimeout(SETTLE_MS);
-  const after = await curvesOf(column);
-  assert.equal(
-    after.length,
-    figure === 'stagger' ? 2 : 1,
-    label + ' draws its traces',
-  );
-  assert.notDeepEqual(after, before, label + ' records a new play');
-  for (const points of after) {
-    assert.ok(
-      amplitudeOf(points) >= MIN_AMPLITUDE,
-      label + ' draws a curve, not a flat trace',
+  const plays = figure === 'layout' ? LAYOUT_NAMES.length : 1;
+  for (let play = 0; play < plays; play++) {
+    const flight = plays > 1 ? ' (flight ' + (play + 1) + ')' : '';
+    const before = await curvesOf(column);
+    await causeTrigger(page, figure, reading, column, play);
+    await page.waitForTimeout(SETTLE_MS);
+    const after = await curvesOf(column);
+    assert.equal(
+      after.length,
+      figure === 'stagger' ? 2 : 1,
+      label + flight + ' draws its traces',
     );
+    assert.notDeepEqual(after, before, label + flight + ' records a new play');
+    for (const points of after) {
+      assert.ok(
+        amplitudeOf(points) >= MIN_AMPLITUDE,
+        label + flight + ' draws a curve, not a flat trace',
+      );
+    }
+    if (figure === 'layout')
+      assert.match(
+        await column.innerText(),
+        new RegExp('went from ' + LAYOUT_STARTS[play] + ' to'),
+        label + flight + ' traces its own flight',
+      );
   }
 }
 
