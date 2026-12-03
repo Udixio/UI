@@ -4,12 +4,14 @@
 import { useState } from 'react';
 import { Button, Motion, Switch } from '@udixio/ui-react';
 import { ElementTrace } from './ElementTrace';
-import { dim, lift, pulse } from './step5-motions';
+import { breathe, dim, glide, lift, pulse } from './step5-motions';
 import {
+  BOX,
   ITEM,
   STAGGER_ITEMS,
   TILE,
   TRACES,
+  controlSelector,
   targetName,
   targetSelector,
 } from './step5-figures';
@@ -172,6 +174,83 @@ export function SplitReact() {
         Words rise as pieces of the heading
       </Motion>
       <ElementTrace {...TRACES.split} target={targetSelector(name)} />
+    </>
+  );
+}
+
+/** Pointer: the place of the pointer across the tile drives its glide, and the trace draws the sweep of the pointer. */
+export function PointerReact() {
+  const name = targetName('pointer', 'react');
+  return (
+    <>
+      <Motion
+        as="div"
+        pointer={{ motion: glide, axis: 'x' }}
+        data-step5-target={name}
+        className={TILE}
+      >
+        Tile
+      </Motion>
+      <ElementTrace {...TRACES.pointer} target={targetSelector(name)} />
+    </>
+  );
+}
+
+/** Loop: the switch pauses the breathing; turning the pause off starts the trace of one breath, from the switch. */
+export function LoopReact() {
+  const [paused, setPaused] = useState(true);
+  const name = targetName('loop', 'react');
+  const control = 'loop-react';
+  return (
+    <>
+      <Switch
+        checked={paused}
+        onCheckedChange={setPaused}
+        aria-label="Pause the loop"
+        data-step5-control={control}
+      />
+      <Motion
+        as="div"
+        looping={{ motion: breathe, paused }}
+        data-step5-target={name}
+        className={TILE}
+      >
+        Tile
+      </Motion>
+      <ElementTrace
+        {...TRACES.loop}
+        control={controlSelector(control)}
+        target={targetSelector(name)}
+      />
+    </>
+  );
+}
+
+/** Layout: the middle box flies to the front, and the other two make room for it; the trace draws its flight. */
+export function LayoutReact() {
+  const [front, setFront] = useState(false);
+  const name = targetName('layout', 'react');
+  const order = front ? ['B', 'A', 'C'] : ['A', 'B', 'C'];
+  return (
+    <>
+      <Button
+        label="Move the middle box to the front"
+        onClick={() => setFront(true)}
+      />
+      <div className="flex gap-2">
+        {order.map((letter) => (
+          <Motion
+            key={letter}
+            as="div"
+            layout
+            data-step5-target={letter === 'B' ? name : undefined}
+            className={BOX}
+          >
+            {letter}
+          </Motion>
+        ))}
+      </div>
+      <ElementTrace {...TRACES.layout} target={targetSelector(name)} />
     </>
   );
 }

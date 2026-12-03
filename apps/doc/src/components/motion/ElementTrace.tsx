@@ -22,7 +22,7 @@ export const REDUCED_SENTENCE =
   'Reduced motion is on: a state is applied and given back at once, so there is no curve to draw.';
 
 /**
- * What starts a recording: a pointer enter, a focus or a press on the target (`interaction`); a play of the target that
+ * What starts a recording: a pointer enter, a focus or a press on the target, or on its `control` (`interaction`); a play of the target that
  * `animateStyle` starts by hand, with the `events` option (`replay`); or any motion-start of the target, whatever its trigger
  * (`motion`). A `motion` recording ends once the target is still and none of its animations is left, or at its cap.
  */
@@ -33,6 +33,10 @@ export interface ElementTraceProps {
   target: string;
   /** A selector, inside the target, of the element whose property is read: the first piece of a split, for one. The target by default. */
   pieceSelector?: string;
+  /** A selector, in the nearest `[data-trace-scope]`, of the element whose pointer and focus start an `interaction` recording in place of the target: the switch that pauses a loop. The target by default. */
+  control?: string;
+  /** Whether the interaction holds a state of the target, which its pointer leaving, its focus leaving or its release gives back: a mark is drawn where it is given back. `false` for a driver, which stays where the pointer left it, and for a control, whose release gives back nothing. `true` by default. */
+  holds?: boolean;
   /** The property read at each animation frame. */
   property: TraceProperty;
   from: number;
@@ -90,6 +94,8 @@ function timingOf(element: Element): TimingSpan[] {
 export function ElementTrace({
   target,
   pieceSelector,
+  control,
+  holds = true,
   property,
   from,
   to,
@@ -129,7 +135,10 @@ export function ElementTrace({
       pieceSelector === undefined
         ? host
         : (host.querySelector(pieceSelector) ?? host);
+    /** The target, whose property is read; null while it is not in the scope. */
     let bound: Element | null = null;
+    /** The element the listeners are on: the target, or its control. */
+    let listened: Element | null = null;
     let policy = false;
     let system = false;
 
@@ -231,36 +240,51 @@ export function ElementTrace({
       begin();
     };
 
+    /** What begins a recording on the element the listeners are on: the pointer entering it, its focus, or a press. */
+    const begins: [string, EventListener][] = [
+      ['pointerenter', begin],
+      ['focusin', begin],
+      ['pointerdown', begin],
+    ];
+    /** What gives a held state back: the pointer leaving the target, its focus leaving it, or its release. */
+    const marks: [string, EventListener][] = [
+      ['pointerleave', mark],
+      ['focusout', mark],
+      ['pointerup', mark],
+    ];
     const listeners: [string, EventListener][] =
       start === 'replay'
         ? [['motion-start', replay]]
         : start === 'motion'
           ? [['motion-start', restart]]
-          : [
-              ['pointerenter', begin],
-              ['focusin', begin],
-              ['pointerdown', begin],
-              ['pointerleave', mark],
-              ['focusout', mark],
-              ['pointerup', mark],
-            ];
+          : holds
+            ? [...begins, ...marks]
+            : begins;
 
     const unbind = () => {
-      if (bound === null) return;
-      for (const [type, listener] of listeners)
-        bound.removeEventListener(type, listener);
+      if (listened !== null)
+        for (const [type, listener] of listeners)
+          listened.removeEventListener(type, listener);
+      listened = null;
       bound = null;
     };
 
-    /** Finds the target in the scope, and listens to it; a target that is already listened to is kept. */
+    /** Finds the target in the scope, and the element that starts its recordings, and listens to that one; a pair already listened to is kept. */
     const bind = () => {
       const found = scope.querySelector(target);
-      if (found === bound) return;
+      const starter =
+        found === null
+          ? null
+          : start === 'interaction' && control !== undefined
+            ? scope.querySelector(control)
+            : found;
+      if (found === bound && starter === listened) return;
       unbind();
-      if (found === null) return;
+      if (found === null || starter === null) return;
       bound = found;
+      listened = starter;
       for (const [type, listener] of listeners)
-        bound.addEventListener(type, listener);
+        listened.addEventListener(type, listener);
     };
 
     /** Reduced motion, from the document's choice or, with none, from the system: no recording runs under it. */
@@ -289,7 +313,7 @@ export function ElementTrace({
       stop(false);
       unbind();
     };
-  }, [target, pieceSelector, property, to, start, maxMs]);
+  }, [target, control, holds, pieceSelector, property, to, start, maxMs]);
 
   const last = view.samples[view.samples.length - 1];
   const figureWindow: TraceWindow =
