@@ -469,7 +469,7 @@ function recordEvents(element: HTMLElement): string[] {
   return log;
 }
 
-describe('the layout trigger sends motion-start and motion-end (spec §3.6)', () => {
+describe('the layout trigger sends motion-start and motion-end (spec §3.9)', () => {
   it('a flight sends motion-start, then motion-end with its outcome: finished once it has ended', async () => {
     page(
       '<div class="row" id="row"><div class="box" id="s"></div><div class="box" id="a"></div><div class="box" id="b"></div></div>',
