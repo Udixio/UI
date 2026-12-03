@@ -31,6 +31,7 @@
         "BUILT_IN_TRIGGERS",
         "BuiltInTrigger",
         "Capability",
+        "ChangeOptions",
         "Channel",
         "ClaimEntry",
         "ClaimingVerb",
@@ -69,6 +70,7 @@
         "endOf",
         "EventTrigger",
         "flushLayoutAround",
+        "FocusOptions",
         "GestureApi",
         "GestureBinding",
         "GestureOptions",
@@ -86,12 +88,14 @@
         "holdInert",
         "IgnoredReason",
         "InertHold",
+        "InViewOptions",
         "isMotionDevelopment",
         "isMotionFrames",
         "isPresenceVerb",
         "isVerbless",
         "kindOf",
         "layoutEngine",
+        "LayoutOptions",
         "layoutScopeOf",
         "LayoutTracking",
         "LEGACY_ATTRIBUTES",
@@ -110,6 +114,7 @@
         "loadStates",
         "loadText",
         "loadValues",
+        "LoopOptions",
         "ManualPlayOptions",
         "motion",
         "MOTION_BOX",
@@ -158,6 +163,7 @@
         "playFrames",
         "playListed",
         "playMotion",
+        "PointerOptions",
         "prepareDraw",
         "PresenceOptions",
         "PresencePhase",
@@ -220,7 +226,9 @@
         "staggerDelay",
         "staggered",
         "StaggerOptions",
+        "StaggerStep",
         "STARTING_TRIGGERS",
+        "StateOptions",
         "StatesApi",
         "statesModule",
         "StateTrigger",
@@ -228,6 +236,7 @@
         "StateTween",
         "Stretch",
         "StyleKeyframe",
+        "Target",
         "TextApi",
         "textModule",
         "timeScaleIn",
@@ -238,6 +247,7 @@
         "TriggerBinding",
         "TriggerFacts",
         "triggerNamesOf",
+        "TriggerReplay",
         "TriggerRuntime",
         "Triggers",
         "UnreadMotion",
@@ -352,6 +362,7 @@
         "scale",
         "shake",
         "slide",
+        "spin",
         "trace"
       ]
     },
@@ -369,6 +380,7 @@
         "hasLayout",
         "isFlying",
         "isStretched",
+        "LayoutFlight",
         "layoutScopeOf",
         "LayoutTracking",
         "lerpBox",
@@ -521,6 +533,7 @@
       "source": "packages/motion/src/state-entry.ts",
       "exports": [
         "ComponentSpring",
+        "focusTrigger",
         "hoverTrigger",
         "MAX_SAMPLED_SCALE",
         "MIN_SAMPLED_SCALE",
@@ -553,6 +566,7 @@
         "documentScrollProgress",
         "parseScrollRange",
         "parseViewRange",
+        "pointerTrigger",
         "ScrollAxis",
         "scrollerOf",
         "ScrollOffset",
@@ -603,8 +617,8 @@
         "readAxisBase",
         "readMotion",
         "reducedPlan",
+        "registerBuiltInBinder",
         "registerBuiltInTrigger",
-        "registerPresenceTrigger",
         "RESERVED_TRIGGER_PREFIXES",
         "RESERVED_TRIGGER_WORDS",
         "resolveTrigger",
@@ -770,7 +784,8 @@
             "api-parallax",
             "api-rotate",
             "api-breathe",
-            "api-blink"
+            "api-blink",
+            "api-spin"
           ]
         },
         {
@@ -864,7 +879,10 @@
             "api-Live",
             "api-Of",
             "api-Triggers",
-            "api-TriggerBinding"
+            "api-TriggerBinding",
+            "api-TriggerReplay",
+            "api-Target",
+            "api-StaggerStep"
           ]
         },
         {
@@ -900,11 +918,20 @@
             "api-pressTrigger",
             "api-PressOptions",
             "api-PressStart",
+            "api-focusTrigger",
+            "api-FocusOptions",
+            "api-StateOptions",
+            "api-ChangeOptions",
+            "api-InViewOptions",
+            "api-LoopOptions",
+            "api-LayoutOptions",
+            "api-pointerTrigger",
+            "api-PointerOptions",
             "api-scrollTrigger",
             "api-ScrollCommon",
             "api-ScrollOptions",
             "api-ViewRangeName",
-            "api-registerPresenceTrigger",
+            "api-registerBuiltInBinder",
             "api-PresenceRuntime",
             "api-PresenceOptions",
             "api-PresencePhase",
@@ -1214,7 +1241,8 @@
             "api-LayoutTracking",
             "api-trackLayout",
             "api-sharedOf",
-            "api-SharedRegistry"
+            "api-SharedRegistry",
+            "api-LayoutFlight"
           ]
         },
         {
@@ -2618,10 +2646,10 @@
       "source": "packages/motion/src/attach.ts",
       "kind": "type",
       "signatures": [
-        "type Attached = Triggers & Live"
+        "type Attached = Triggers & Target & Live"
       ],
-      "type": "Triggers & Live",
-      "description": "What an attachment is given: its triggers, and whether the element is present.",
+      "type": "Triggers & Target & Live",
+      "description": "What an attachment is given: its triggers, its target, and the values that change apart from them.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -2707,7 +2735,7 @@
         "type": "readonly AttachedView[]",
         "description": "The views: a copy, which the caller may keep."
       },
-      "description": "The attachments the engine has bound on an element, in the order they were bound. Nothing is listed while the engine is not loaded,\nand nothing for an attachment whose box is marked none.",
+      "description": "The attachments bound on an element, in the order they were bound. Nothing is listed for an attachment whose box is marked none.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -2749,7 +2777,15 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Plays a motion now, as an event of level 8: the manual play, in the task of the call. A motion with\nnothing to play, unread or invalid, gives a cancelled handle."
+          "description": "Plays a motion now, as an event of level 8: the manual play, in the task of the call. A motion with\nnothing to play, unread or invalid, gives a cancelled handle.\nReplays the motion of a trigger that replays, by its name, now: the handle is the registry's, so `reverse()` works on it. Any other\nname gives a cancelled handle, and development reports it once."
+        },
+        {
+          "name": "play",
+          "type": "(what: TriggerReplay) => MotionHandle",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Plays a motion now, as an event of level 8: the manual play, in the task of the call. A motion with\nnothing to play, unread or invalid, gives a cancelled handle.\nReplays the motion of a trigger that replays, by its name, now: the handle is the registry's, so `reverse()` works on it. Any other\nname gives a cancelled handle, and development reports it once."
         },
         {
           "name": "binding",
@@ -3325,7 +3361,7 @@
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "A state: whether it is active. A presence: whether the element is present. A driver: true. An event: whether its play runs."
+          "description": "A state: whether it is active. A presence: whether the element is present. A driver: true, unless it binds nothing (an unattached loop). An event: whether its play runs."
         },
         {
           "name": "detach",
@@ -3565,10 +3601,10 @@
       "source": "packages/motion/src/built-in-triggers.ts",
       "kind": "constant",
       "signatures": [
-        "const BUILT_IN_FACTS: Readonly<Record<BuiltInTrigger | 'manual', TriggerFacts>>"
+        "const BUILT_IN_FACTS"
       ],
-      "type": "Readonly<Record<BuiltInTrigger | 'manual', TriggerFacts>>",
-      "description": "The built-in triggers, `manual` included, with their contract, level, options and default reduced form.",
+      "type": null,
+      "description": "The built-in triggers, `manual` included, with their facts: `manual` is a play of `attach`, which is no property, so it has no key.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -3585,10 +3621,10 @@
       "source": "packages/motion/src/html-attributes.ts",
       "kind": "constant",
       "signatures": [
-        "const BUILT_IN_OPTIONS: Readonly<Record<BuiltInTrigger, readonly string[]>>"
+        "const BUILT_IN_OPTIONS: Readonly<Record<MarkupTrigger, readonly string[]>>"
       ],
-      "type": "Readonly<Record<BuiltInTrigger, readonly string[]>>",
-      "description": "The built-in triggers and the options each takes in HTML: the suffixes after `data-motion-<trigger>-`.",
+      "type": "Readonly<Record<MarkupTrigger, readonly string[]>>",
+      "description": "The built-in triggers and the options each takes in HTML: the suffixes after `data-motion-<trigger>-`. Written in `built-in-triggers.ts`.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -3605,10 +3641,10 @@
       "source": "packages/motion/src/built-in-triggers.ts",
       "kind": "constant",
       "signatures": [
-        "const BUILT_IN_TRIGGERS: readonly [\"presence\", \"hover\", \"press\", \"scroll\"]"
+        "const BUILT_IN_TRIGGERS: readonly [\"presence\", \"hover\", \"press\", \"scroll\", \"focus\", \"change\", \"in-view\", \"pointer\", \"loop\", \"layout\"]"
       ],
-      "type": "readonly [\"presence\", \"hover\", \"press\", \"scroll\"]",
-      "description": "The built-in triggers that `data-motion-<name>` starts in the markup.",
+      "type": "readonly [\"presence\", \"hover\", \"press\", \"scroll\", \"focus\", \"change\", \"in-view\", \"pointer\", \"loop\", \"layout\"]",
+      "description": "The built-in triggers, in the order of the engine's list. The markup reads some of them: `MARKUP_TRIGGERS`.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -3628,8 +3664,8 @@
         "type BuiltInTrigger = (typeof BUILT_IN_TRIGGERS)[number]"
       ],
       "type": "(typeof BUILT_IN_TRIGGERS)[number]",
-      "resolved": "\"presence\" | \"hover\" | \"press\" | \"scroll\"",
-      "description": "One of the built-in triggers of the markup.",
+      "resolved": "\"presence\" | \"hover\" | \"press\" | \"scroll\" | \"focus\" | \"change\" | \"in-view\" | \"pointer\" | \"loop\" | \"layout\"",
+      "description": "One of the built-in triggers.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -3675,6 +3711,51 @@
       "group": "define",
       "need": "/motion/lists",
       "tier": "essential"
+    },
+    "api-ChangeOptions": {
+      "id": "api-ChangeOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "ChangeOptions",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ChangeOptions"
+      ],
+      "members": [
+        {
+          "name": "watch",
+          "type": "unknown",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The value watched: a play each time it changes, none for the first value. A change is one by `Object.is`: `NaN` is the same as `NaN`,\n`0` and `-0` differ, and an object or an array plays each time it is a new one (the same reference plays nothing). A live option: a\nnew value attaches nothing."
+        },
+        {
+          "name": "interrupt",
+          "type": "'restart' | 'carry'",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "How a play that starts while another runs goes on: `restart` from its first frame (the default), or `carry` from where it is."
+        },
+        {
+          "name": "atEnd",
+          "type": "'release' | 'keep'",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "What the play leaves when it ends: `release` gives its claims back, `keep` holds the last frame."
+        }
+      ],
+      "description": "The options of the `change` trigger: a play each time the value it watches changes.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": "/motion/emphasis",
+      "tier": "advanced"
     },
     "api-Channel": {
       "id": "api-Channel",
@@ -4025,11 +4106,11 @@
         },
         {
           "name": "drive",
-          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], timeline: AnimationTimeline | null, range?: readonly [start: string, end: string]) => DrivenClaim",
+          "type": "(source: ClaimSource, frames: readonly StyleKeyframe[], timeline: AnimationTimeline | null, range?: readonly [start: string, end: string], period?: TimingPlan) => DrivenClaim",
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Driver contract: an animation on a timeline, or paused and sought. On a timeline, `range` is the start and the end of the animation\nrange it plays over (`rangeStart` and `rangeEnd`); without one it is not read."
+          "description": "Driver contract: an animation on a timeline, or paused and sought. On a timeline, `range` is the start and the end of the animation\nrange it plays over (`rangeStart` and `rangeEnd`); without one it is not read. With `period`, the animation runs on the document\ntimeline over the period, with `iterations: Infinity`: `timeline` and `range` are then not read, `seek` does nothing, and `pause`\nand `resume` stop it and go on."
         },
         {
           "name": "external",
@@ -4414,7 +4495,7 @@
         "type": "() => void",
         "description": "A function that disconnects the scanner and destroys its bindings."
       },
-      "description": "Bind the `[data-motion]` elements under `root` and keep the bindings in step with the DOM:\nan insertion plays its entry, a removal destroys, and `data-motion` and `hidden` drive the motion. A change of\n`data-motion-state` calls play() without a kind: the first listed motion that is not a presence plays (an emphasis\nreplays, a reveal replays from its first frame, a layout compares and moves, a loop resumes). While `data-motion-paused` is set, the loop of the element is paused. An element may\nlist several motions, one per kind: of the names of a kind, the first listed is bound, and the others are ignored (and\nreported in development). A `data-motion-shared` gives the layout motion of the element a shared\nidentity: it morphs from the place of another element with the same key. A `data-motion-value` binds the named values\nof the element, each written as a variable there. A `data-motion` name that is a defined sequence binds the sequence\non the element; its `data-motion-step` children need no scanning of their own. A `data-motion-gesture` binds the gesture\nit names on the element. A `data-motion-restore-focus=\"<selector>\"` names the element focus moves to when an exit starts, or a\nswipe flies out, with focus inside it (a swipe without one sends focus to its next neighbour with the same gesture). The values, the sequences and the gestures are loaded the first time a page meets one of them.\nA trigger attribute (`data-motion-presence`, `data-motion-hover`, `data-motion-press`, `data-motion-scroll`, or `data-motion-<name>` for a defined\ntrigger, and their options) attaches a trigger to the element. The first one met loads the engine and the attributes entry.\nThe returned function disconnects the scanner and destroys its bindings.",
+      "description": "Bind the `[data-motion]` elements under `root` and keep the bindings in step with the DOM:\nan insertion plays its entry, a removal destroys, and `data-motion` and `hidden` drive the motion. A change of\n`data-motion-state` calls play() without a kind: the first listed motion that is not a presence plays (an emphasis\nreplays, a reveal replays from its first frame, a layout compares and moves, a loop resumes). While `data-motion-paused` is set, the loop of the element is paused. An element may\nlist several motions, one per kind: of the names of a kind, the first listed is bound, and the others are ignored (and\nreported in development). A `data-motion-shared` gives the layout motion of the element a shared\nidentity: it morphs from the place of another element with the same key. A `data-motion-value` binds the named values\nof the element, each written as a variable there. A `data-motion` name that is a defined sequence binds the sequence\non the element; its `data-motion-step` children need no scanning of their own. A `data-motion-gesture` binds the gesture\nit names on the element. A `data-motion-restore-focus=\"<selector>\"` names the element focus moves to when an exit starts, or a\nswipe flies out, with focus inside it (a swipe without one sends focus to its next neighbour with the same gesture). The values, the sequences and the gestures are loaded the first time a page meets one of them.\nA trigger attribute (`data-motion-presence`, `data-motion-hover`, `data-motion-press`, `data-motion-scroll`, or `data-motion-<name>` for a defined\ntrigger, and their options) attaches a trigger to the element. The first one met loads the attributes entry.\nThe returned function disconnects the scanner and destroys its bindings.",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -5523,6 +5604,22 @@
           "description": ""
         },
         {
+          "name": "pause",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Pauses a driver that runs over a period, where it is: nothing for a driver that is sought."
+        },
+        {
+          "name": "resume",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Goes on from where `pause` left a driver that runs over a period: nothing for a driver that is sought."
+        },
+        {
           "name": "stop",
           "type": "() => void",
           "optional": false,
@@ -5531,7 +5628,7 @@
           "description": ""
         }
       ],
-      "description": "A driver's animation, sought by its progress.",
+      "description": "A driver's animation: sought by its progress, or running over a period, where `pause` and `resume` reach it.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -6014,6 +6111,55 @@
       ],
       "group": "layout",
       "need": "/motion/layout",
+      "tier": "advanced"
+    },
+    "api-FocusOptions": {
+      "id": "api-FocusOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "FocusOptions",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface FocusOptions extends StateOptions"
+      ],
+      "members": [
+        {
+          "name": "within",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Whether focus inside the element counts, not only focus on the element itself."
+        }
+      ],
+      "description": "The options of the `focus` trigger: a state of keyboard focus on the element.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": "/motion/hover-press",
+      "tier": "advanced"
+    },
+    "api-focusTrigger": {
+      "id": "api-focusTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/states"
+      ],
+      "name": "focusTrigger",
+      "source": "packages/motion/src/triggers/focus.ts",
+      "kind": "constant",
+      "signatures": [
+        "const focusTrigger: StateTrigger<FocusOptions>"
+      ],
+      "type": "StateTrigger<FocusOptions>",
+      "description": "",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": "/motion/hover-press",
       "tier": "advanced"
     },
     "api-frameToKeyframe": {
@@ -6904,7 +7050,7 @@
         "type": "{ cancel(): void }",
         "description": "What cancels the hold: its own `cancel` does not tell `onLost`."
       },
-      "description": "Holds a keyframe on an element: one zero-duration animation that fills forwards and is persisted, so that the value stays, and\nno transition of the author replays from rest. Without `Element.prototype.animate` the values are written inline, and `cancel`\nremoves them.",
+      "description": "Holds a keyframe on an element: one zero-duration animation that fills forwards and is persisted, so that the value stays, and\nno transition of the author replays from rest. The keyframe is written twice, identical, so that no keyframe is implicit: Chromium\ncomposes a single keyframe of `rotate` over a running `rotate` animation at a wrong value. Without `Element.prototype.animate`\nthe values are written inline, and `cancel` removes them.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -7051,6 +7197,83 @@
       "group": "tooling",
       "need": "/motion/inspect",
       "tier": "essential"
+    },
+    "api-InViewOptions": {
+      "id": "api-InViewOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "InViewOptions",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface InViewOptions"
+      ],
+      "members": [
+        {
+          "name": "once",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Whether the play happens only the first time the element enters the view (the default), or each time it does."
+        },
+        {
+          "name": "root",
+          "type": "Element",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The element the view is read in: the viewport by default."
+        },
+        {
+          "name": "margin",
+          "type": "string",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The margin around the root, as an `IntersectionObserver` takes it."
+        },
+        {
+          "name": "amount",
+          "type": "number",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The part of the element that must be in view, from 0 to 1."
+        },
+        {
+          "name": "axis",
+          "type": "ViewAxis",
+          "optional": true,
+          "readonly": false,
+          "default": "block",
+          "description": "The axis the view is read along: `block` by default."
+        },
+        {
+          "name": "playWhenVisible",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": "false",
+          "description": "Whether an element that is in view when it is attached plays its motion too (false by default)."
+        },
+        {
+          "name": "atEnd",
+          "type": "'release' | 'keep'",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "What the play leaves when it ends: `release` gives its claims back, `keep` holds the last frame."
+        }
+      ],
+      "description": "The options of the `in-view` trigger: a play when the element enters the view.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": "/motion/reveal",
+      "tier": "advanced"
     },
     "api-isFlying": {
       "id": "api-isFlying",
@@ -7289,6 +7512,88 @@
       "tags": {},
       "examples": [],
       "group": "layout",
+      "need": "/motion/layout",
+      "tier": "advanced"
+    },
+    "api-LayoutFlight": {
+      "id": "api-LayoutFlight",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/layout"
+      ],
+      "name": "LayoutFlight",
+      "source": "packages/motion/src/layout/types.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface LayoutFlight"
+      ],
+      "members": [
+        {
+          "name": "timing",
+          "type": "Timing",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "interrupt",
+          "type": "'carry' | 'restart'",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "The options of the flight of a followed element: its timing, and how a flight that starts while another runs goes on.",
+      "tags": {},
+      "examples": [],
+      "group": "layout",
+      "need": "/motion/layout",
+      "tier": "advanced"
+    },
+    "api-LayoutOptions": {
+      "id": "api-LayoutOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "LayoutOptions",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface LayoutOptions"
+      ],
+      "members": [
+        {
+          "name": "timing",
+          "type": "Timing",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The timing of the flight, as a motion's timing."
+        },
+        {
+          "name": "watch",
+          "type": "unknown",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "A value whose change re-plans the flight: a live option, which attaches nothing again."
+        },
+        {
+          "name": "interrupt",
+          "type": "'carry' | 'restart'",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "How a flight that starts while another runs goes on: `carry` from where that one is, or `restart` from its start."
+        }
+      ],
+      "description": "The options of the `layout` trigger: the flight of the element when its box moves.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
       "need": "/motion/layout",
       "tier": "advanced"
     },
@@ -7655,9 +7960,17 @@
           "readonly": false,
           "default": null,
           "description": "Whether the element is present: a change plays its entry or its exit."
+        },
+        {
+          "name": "state",
+          "type": "string | readonly (string | false | null | undefined)[] | null",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The app states that are active: a name, or a list of names whose `false`, `null` and `undefined` items are skipped. `null`: none."
         }
       ],
-      "description": "The values that change a presence, apart from its triggers.",
+      "description": "The values that change apart from the triggers: whether the element is present, and which app states are active.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -7950,6 +8263,36 @@
       "need": "/motion/values",
       "tier": "advanced"
     },
+    "api-LoopOptions": {
+      "id": "api-LoopOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "LoopOptions",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "type",
+      "signatures": [
+        "type LoopOptions = ({ paused: boolean } | { essential: string }) & { … }"
+      ],
+      "type": "({ paused: boolean } | { essential: string }) & { … }",
+      "members": [
+        {
+          "name": "motion",
+          "type": "MotionSource",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "description": "The options of the `loop` trigger: its motion repeats for ever while the loop runs, so the `iterations` and the `alternate` of the\nmotion are not read. The loop needs `paused`, a live flag that holds the loop while it is `true` (WCAG 2.2.2), or `essential`, the\nreason it cannot be paused, which WCAG 2.2.2 allows for an essential motion; `essential` changes nothing else. A loop with neither is\nnot attached: it binds nothing and takes no kind. It rests while it is out of view and while the tab is hidden. Under reduced motion,\nunder `--udx-motion: none` and at a scale of 0 it shows nothing, essential or not: its reduced form is `none` (spec §3.3).",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": "/motion/loop",
+      "tier": "advanced"
+    },
     "api-ManifestCurveTiming": {
       "id": "api-ManifestCurveTiming",
       "package": "@udixio/motion",
@@ -8066,7 +8409,7 @@
         "type ManifestVerb = Domain<'verbs'>"
       ],
       "type": "Domain<'verbs'>",
-      "resolved": "\"appear\" | \"disappear\" | \"emphasize\" | \"reveal\" | \"scrub\" | \"loop\" | \"layout\"",
+      "resolved": "\"loop\" | \"layout\" | \"appear\" | \"disappear\" | \"emphasize\" | \"reveal\" | \"scrub\"",
       "description": "",
       "tags": {},
       "examples": [],
@@ -9366,6 +9709,14 @@
         },
         {
           "name": "rotate",
+          "type": "true",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "spin",
           "type": "true",
           "optional": false,
           "readonly": false,
@@ -11277,6 +11628,63 @@
       "need": "/motion/text",
       "tier": "advanced"
     },
+    "api-PointerOptions": {
+      "id": "api-PointerOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "PointerOptions",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface PointerOptions"
+      ],
+      "members": [
+        {
+          "name": "area",
+          "type": "Element | 'window'",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The area the pointer moves over: the element itself by default, another element, or the window."
+        },
+        {
+          "name": "axis",
+          "type": "'x' | 'y'",
+          "optional": true,
+          "readonly": false,
+          "default": "x",
+          "description": "The axis the place of the pointer is read along: `x` by default."
+        }
+      ],
+      "description": "The options of the `pointer` trigger: the place of the pointer over an area drives the motion.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": "/motion/scrub",
+      "tier": "advanced"
+    },
+    "api-pointerTrigger": {
+      "id": "api-pointerTrigger",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/drivers"
+      ],
+      "name": "pointerTrigger",
+      "source": "packages/motion/src/triggers/pointer.ts",
+      "kind": "constant",
+      "signatures": [
+        "const pointerTrigger: DriverTrigger<PointerOptions>"
+      ],
+      "type": "DriverTrigger<PointerOptions>",
+      "description": "The pointer trigger: the progress is the place of the pointer over the area, along the axis (`x` by default). The area is the element\nby default, another element, or the window, whose box is the viewport. The box of an element area is read as the pointer enters it and\nkept until the next enter, a scroll of any element or a resize of the area: a motion moves the element, and a box read at each move would\nfollow the progress the move sets. A pointer outside the box sets nothing.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": "/motion/scrub",
+      "tier": "advanced"
+    },
     "api-prepareDraw": {
       "id": "api-prepareDraw",
       "package": "@udixio/motion",
@@ -11481,22 +11889,22 @@
       "source": "packages/motion/src/triggers/presence.ts",
       "kind": "function",
       "signatures": [
-        "presenceTrigger(first: PresenceRuntime): TriggerBinding"
+        "presenceTrigger(runtime: TriggerRuntime): TriggerBinding"
       ],
       "params": [
         {
-          "name": "first",
-          "type": "PresenceRuntime",
+          "name": "runtime",
+          "type": "TriggerRuntime",
           "optional": false,
           "default": null,
-          "description": "The runtime the trigger is bound with."
+          "description": "The runtime the trigger is bound with: the presence runtime, which extends the common one."
         }
       ],
       "returns": {
         "type": "TriggerBinding",
         "description": "The binding: `setPresent` shows and hides the element; `release` and `detach` remove the presence, with no exit."
       },
-      "description": "The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An\nexit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`\nattribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts.",
+      "description": "The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An\nexit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`\nattribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts. A change of the\n`hidden` attribute is told to the layout around the element: at once, or, when the element is hidden during its exit, when that exit ends\n(spec §3.9).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -11956,7 +12364,7 @@
           "optional": true,
           "readonly": true,
           "default": null,
-          "description": "Receives a message in development: an undeclared option, a boolean that is neither `true` nor `false`, a selector that matches nothing."
+          "description": "Receives a message in development: an undeclared option, a word that is not one of an option's words, a selector that matches nothing."
         },
         {
           "name": "enterOnAttach",
@@ -12082,9 +12490,9 @@
       ],
       "returns": {
         "type": "Attached | null",
-        "description": "What `attach` takes, or null when the element has no trigger attribute."
+        "description": "What `attach` takes, or null when the element has no trigger."
       },
-      "description": "Reads the trigger attributes of an element (spec §3.10): the built-in triggers and the defined ones, with their options. An old\npresence mark (`data-motion-presence` holding `entering`, `present` or `exiting`) is not a trigger. A `restoreFocus` reads its\nselector when the exit starts, so that a change of the attribute needs no new reading.",
+      "description": "Reads the trigger attributes of an element (spec §3.10, §3.11): the built-in triggers and the defined ones, with their options, the app\nstates, and the target. An old presence mark (`data-motion-presence` holding `entering`, `present` or `exiting`) is not a trigger. A\n`restoreFocus` reads its selector when the exit starts, so that a change of the attribute needs no new reading. A target with no trigger\nreads as nothing.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -12353,6 +12761,45 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-registerBuiltInBinder": {
+      "id": "api-registerBuiltInBinder",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/engine"
+      ],
+      "name": "registerBuiltInBinder",
+      "source": "packages/motion/src/attachment.ts",
+      "kind": "function",
+      "signatures": [
+        "registerBuiltInBinder(name: string, binder: BuiltInBinder): void"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "default": null,
+          "description": "The built-in trigger."
+        },
+        {
+          "name": "binder",
+          "type": "BuiltInBinder",
+          "optional": false,
+          "default": null,
+          "description": "Its binder."
+        }
+      ],
+      "returns": {
+        "type": "void",
+        "description": ""
+      },
+      "description": "Registers the binder of a built-in trigger that the engine binds itself, such as the presence. The binder is given the runtime of the\npresence, which carries what the presence reads (`present`, `enterOnAttach`). An attachment that names the trigger binds once it is\nregistered, and the attachments waiting for it bind now.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-registerBuiltInTrigger": {
       "id": "api-registerBuiltInTrigger",
       "package": "@udixio/motion",
@@ -12387,38 +12834,6 @@
         "description": ""
       },
       "description": "Registers a built-in trigger of the `states` or `drivers` entry: a state or a driver, bound by the binder of its contract as a defined\ntrigger is, at the level its name gives. The name must be one the model reserves for a built-in trigger, and no trigger of the app may be\ndefined under it. An attachment that names the trigger binds once it is registered, and the attachments waiting for it bind now.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-registerPresenceTrigger": {
-      "id": "api-registerPresenceTrigger",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "registerPresenceTrigger",
-      "source": "packages/motion/src/attachment.ts",
-      "kind": "function",
-      "signatures": [
-        "registerPresenceTrigger(bind: PresenceBinder): void"
-      ],
-      "params": [
-        {
-          "name": "bind",
-          "type": "PresenceBinder",
-          "optional": false,
-          "default": null,
-          "description": "The binder of the presence trigger."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Registers the binder of the presence trigger, which reads the presence runtime: `present` and `enterOnAttach`. An attachment that\nnames the presence binds once it is registered, and the attachments waiting for it bind now.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -14576,6 +14991,26 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-spin": {
+      "id": "api-spin",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/presets"
+      ],
+      "name": "spin",
+      "source": "packages/motion/src/presets.ts",
+      "kind": "constant",
+      "signatures": [
+        "const spin: MotionRef<'spin', VerblessSpec>"
+      ],
+      "type": "MotionRef<'spin', VerblessSpec>",
+      "description": "Looping: turns a full turn in one second at a linear pace, with no verb: a `loop` trigger plays it (spec §3.8).",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/loop",
+      "tier": "advanced"
+    },
     "api-SplitBy": {
       "id": "api-SplitBy",
       "package": "@udixio/motion",
@@ -15676,7 +16111,7 @@
       "source": "packages/motion/src/stagger.ts",
       "kind": "function",
       "signatures": [
-        "staggered(target: MotionElement, group: object, options: StaggerOptions, play: (delay: number) => MotionHandle): MotionHandle"
+        "staggered(target: MotionElement, group: CascadeGroup, options: StaggerOptions, play: (delay: number) => MotionHandle): MotionHandle"
       ],
       "params": [
         {
@@ -15688,7 +16123,7 @@
         },
         {
           "name": "group",
-          "type": "object",
+          "type": "CascadeGroup",
           "optional": false,
           "default": null,
           "description": ""
@@ -15712,7 +16147,7 @@
         "type": "MotionHandle",
         "description": ""
       },
-      "description": "Start `play` with the delay of `target` among the elements of the same group (the same definition, in the\nsame layout scope, entering or leaving) asking in the same task. Returns at once a handle that stands for the animation until\nthe batch runs in a microtask.",
+      "description": "Start `play` with the delay of `target` among the elements of the same group (the same definition or trigger, in the same\nlayout scope, entering or leaving) asking in the same task. Returns at once a handle that stands for the animation until\nthe batch runs in a microtask.",
       "tags": {},
       "examples": [],
       "group": "play",
@@ -15734,7 +16169,7 @@
       "members": [
         {
           "name": "stagger",
-          "type": "Step",
+          "type": "StaggerStep",
           "optional": false,
           "readonly": false,
           "default": null,
@@ -15811,6 +16246,26 @@
       "need": "/motion/lists",
       "tier": "advanced"
     },
+    "api-StaggerStep": {
+      "id": "api-StaggerStep",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "StaggerStep",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "type",
+      "signatures": [
+        "type StaggerStep = 'tight' | 'normal' | 'loose'"
+      ],
+      "type": "'tight' | 'normal' | 'loose'",
+      "description": "A step of a cascade: how far apart the elements that start together are, from `tight` to `loose`.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": "/motion/lists",
+      "tier": "advanced"
+    },
     "api-STARTING_TRIGGERS": {
       "id": "api-STARTING_TRIGGERS",
       "package": "@udixio/motion",
@@ -15821,10 +16276,10 @@
       "source": "packages/motion/src/connect.ts",
       "kind": "constant",
       "signatures": [
-        "const STARTING_TRIGGERS: readonly [\"presence\", \"hover\", \"press\", \"scroll\", \"presence-exit\"]"
+        "const STARTING_TRIGGERS: readonly [...(\"presence\" | \"hover\" | \"press\" | \"scroll\" | \"focus\" | \"change\" | \"in-view\" | \"pointer\" | \"loop\" | \"layout\")[], \"presence-exit\"]"
       ],
-      "type": "readonly [\"presence\", \"hover\", \"press\", \"scroll\", \"presence-exit\"]",
-      "description": "The triggers whose attribute starts one on a scan: the built-in ones, then `presence-exit`, which alone is a presence (spec §3.10).",
+      "type": "readonly [...(\"presence\" | \"hover\" | \"press\" | \"scroll\" | \"focus\" | \"change\" | \"in-view\" | \"pointer\" | \"loop\" | \"layout\")[], \"presence-exit\"]",
+      "description": "The triggers whose attribute starts one on a scan: the built-in ones that the markup reads (`MARKUP_TRIGGERS`, the names of the options\nthe attributes entry reads), then `presence-exit`, which alone is a presence (spec §3.10).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -15923,6 +16378,35 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-StateOptions": {
+      "id": "api-StateOptions",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "StateOptions",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface StateOptions"
+      ],
+      "members": [
+        {
+          "name": "hold",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Whether the motion holds while the state is active. With `false`, each start of the state plays the motion once, as an event."
+        }
+      ],
+      "description": "The options of a state trigger: `hover`, `press` and `focus`.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": "/motion/app-states",
+      "tier": "advanced"
+    },
     "api-StatesApi": {
       "id": "api-StatesApi",
       "package": "@udixio/motion",
@@ -16012,7 +16496,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Call `set` with `true` when the state starts and `false` when it stops."
+          "description": "Call `set` at once with the state the element is in: that first call is the state the trigger starts in, so a state that holds at\nattach is reported by it (hover and focus do). Then call it with `true` when the state starts and `false` when it stops. The event\nform of the state (`hold: false`) fires on each `true` that follows the first call: a state that holds at attach plays nothing\n(spec §3.4)."
         }
       ],
       "description": "A trigger on the state contract: while its state is active, the motion holds.",
@@ -16260,6 +16744,51 @@
       "need": "/motion/scrub",
       "tier": "advanced"
     },
+    "api-Target": {
+      "id": "api-Target",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "Target",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface Target"
+      ],
+      "members": [
+        {
+          "name": "stagger",
+          "type": "StaggerStep | { step: StaggerStep; origin?: 'first' | 'last' | 'center' }",
+          "optional": true,
+          "readonly": false,
+          "default": "first",
+          "description": "The cascade of the element: a step, and where it starts (`first` by default)."
+        },
+        {
+          "name": "split",
+          "type": "SplitBy",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The pieces the event plays go to: the characters, the words or the lines of the element."
+        },
+        {
+          "name": "shared",
+          "type": "string",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The name the element's layout is shared under: an element that arrives under it flies from where the one that left under it was."
+        }
+      ],
+      "description": "The target of an element: its cascade among the elements that start with it, the pieces its event plays go to, and its shared identity.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": null,
+      "tier": "advanced"
+    },
     "api-TextApi": {
       "id": "api-TextApi",
       "package": "@udixio/motion",
@@ -16297,9 +16826,25 @@
           "readonly": true,
           "default": null,
           "description": ""
+        },
+        {
+          "name": "splitText",
+          "type": "typeof splitText",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
+        },
+        {
+          "name": "getSplit",
+          "type": "typeof getSplit",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": ""
         }
       ],
-      "description": "The functions that play a split definition, as the text module provides them once it has evaluated in this copy of the package.",
+      "description": "The functions of the text entry, as the entry provides them once it has evaluated in this copy of the package: the split of a definition, and the split of an element's text into pieces.",
       "tags": {},
       "examples": [],
       "group": "text-svg",
@@ -16810,7 +17355,7 @@
       "source": "packages/motion/src/layout.ts",
       "kind": "function",
       "signatures": [
-        "trackLayout(target: HTMLElement, spec: Readonly<LegacySpec>, options: { runtime: MotionRuntime; development?: boolean; shared?: string }): LayoutTracking"
+        "trackLayout(target: HTMLElement, flight: Readonly<LayoutFlight>, options: { runtime: MotionRuntime; development?: boolean; shared?: string }): LayoutTracking"
       ],
       "params": [
         {
@@ -16821,8 +17366,8 @@
           "description": ""
         },
         {
-          "name": "spec",
-          "type": "Readonly<LegacySpec>",
+          "name": "flight",
+          "type": "Readonly<LayoutFlight>",
           "optional": false,
           "default": null,
           "description": ""
@@ -16865,7 +17410,7 @@
         "type": "LayoutTracking",
         "description": ""
       },
-      "description": "Start following `target`: it moves to its new place when its scope changes. A `shared` element holds its identity while it is followed.",
+      "description": "Start following `target`: it moves to its new place when its scope changes, in the flight its options give. A `shared` element holds its identity while it is followed.",
       "tags": {},
       "examples": [],
       "group": "layout",
@@ -16930,6 +17475,14 @@
           "description": "Shows or hides the element, for a presence."
         },
         {
+          "name": "replay",
+          "type": "() => MotionHandle",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Plays the motion again now, for a trigger that replays (such as `change`): `play({ trigger })` calls it."
+        },
+        {
           "name": "release",
           "type": "() => void",
           "optional": false,
@@ -16961,53 +17514,12 @@
       ],
       "name": "TriggerFacts",
       "source": "packages/motion/src/built-in-triggers.ts",
-      "kind": "interface",
+      "kind": "type",
       "signatures": [
-        "interface TriggerFacts"
+        "type TriggerFacts = TriggerFactsCommon & (| { readonly level: number; readonly apart?: undefined } | { readonly apart: true; readonly level?: undefined })"
       ],
-      "members": [
-        {
-          "name": "contract",
-          "type": "TriggerContract",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The contract the trigger is written on."
-        },
-        {
-          "name": "level",
-          "type": "number",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Its level in the claims."
-        },
-        {
-          "name": "options",
-          "type": "readonly string[]",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The names of the options it takes."
-        },
-        {
-          "name": "reduced",
-          "type": "ReducedForm",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The reduced form used when the author gives none."
-        },
-        {
-          "name": "module",
-          "type": "'core' | 'states' | 'drivers'",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The module that holds it: `core`, or an entry loaded on first use."
-        }
-      ],
-      "description": "What the registry knows of a built-in trigger: its contract, its level in the claims, its options and its reduced form.",
+      "type": "TriggerFactsCommon & (| { readonly level: number; readonly apart?: undefined } | { readonly apart: true; readonly level?: undefined })",
+      "description": "What the registry knows of a built-in trigger. Its level is the level of its claims; a layout is apart, which is a flight that claims\nno channel and has no level (spec §3.9).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -17059,11 +17571,40 @@
         "type": "readonly string[]",
         "description": "The names of its triggers."
       },
-      "description": "The names of the triggers an attachment was asked for, as its description stands after the last `update`: the built-in ones first, in\nthe order of the core's list, then the defined ones in key order. Empty once it is detached. It names what was asked, where the engine's\nview names what it has bound (spec §3.3).",
+      "description": "The names of the triggers an attachment was asked for, as its description stands after the last `update`: the built-in ones first, in\nthe order of the core's list, then the app states, as `state-<name>`, then the defined ones in key order. Empty once it is detached.\nIt names what was asked, where the engine's view names what it has bound (spec §3.3).",
       "tags": {},
       "examples": [],
       "group": "triggers",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-TriggerReplay": {
+      "id": "api-TriggerReplay",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "TriggerReplay",
+      "source": "packages/motion/src/attach.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface TriggerReplay"
+      ],
+      "members": [
+        {
+          "name": "trigger",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The name of the trigger: a trigger that replays (such as `change`) plays again; any other name gives a cancelled handle."
+        }
+      ],
+      "description": "A replay of a trigger of an attachment, by its name: `play({ trigger: 'change' })` plays that trigger's motion again, now.",
+      "tags": {},
+      "examples": [],
+      "group": "triggers",
+      "need": "/motion/emphasis",
       "tier": "advanced"
     },
     "api-TriggerRuntime": {
@@ -17128,12 +17669,28 @@
           "description": "The attachment that owns the claims of the trigger: `detach` ends them."
         },
         {
+          "name": "target",
+          "type": "Readonly<Target>",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The target of the element as the attachment gives it now: its stagger, its split and its shared identity, read as they are now."
+        },
+        {
           "name": "option",
           "type": "<T>(key: string) => T | undefined",
           "optional": false,
           "readonly": false,
           "default": null,
           "description": "The option of the trigger with this key, read as it is now: a function option gives the latest function."
+        },
+        {
+          "name": "previous",
+          "type": "{ option<T>(key: string): T | undefined }",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The options of the binding this one replaces, as it read them last, when an update re-attached the trigger; undefined for a first binding."
         },
         {
           "name": "claims",
@@ -17198,19 +17755,35 @@
         },
         {
           "name": "hover",
-          "type": "Of<{}>",
+          "type": "Of<StateOptions>",
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "The pointer over the element."
+          "description": "The pointer over the element: a state, held while it is there."
         },
         {
           "name": "press",
-          "type": "Of<{}>",
+          "type": "Of<StateOptions>",
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "The press on the element."
+          "description": "The press on the element: a state, held while it lasts."
+        },
+        {
+          "name": "focus",
+          "type": "Of<FocusOptions>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The keyboard focus on the element: a state, held while it lasts."
+        },
+        {
+          "name": "states",
+          "type": "Readonly<Record<string, MotionSource | undefined>>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The app states: each name listed in `state` plays its motion while it is listed."
         },
         {
           "name": "scroll",
@@ -17221,6 +17794,46 @@
           "description": "The progress of a scroll over the element, or over its container."
         },
         {
+          "name": "change",
+          "type": "Of<ChangeOptions>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Each change of the value watched plays the motion."
+        },
+        {
+          "name": "inView",
+          "type": "Of<InViewOptions>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The element entering the view plays the motion."
+        },
+        {
+          "name": "pointer",
+          "type": "Of<PointerOptions>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The place of the pointer over an area drives the motion."
+        },
+        {
+          "name": "loop",
+          "type": "LoopOptions",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The motion repeats for ever while the loop runs: it needs `paused` or `essential`, see `LoopOptions`."
+        },
+        {
+          "name": "layout",
+          "type": "true | LayoutOptions",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The flight of the element when its box moves: `true`, or with its options."
+        },
+        {
           "name": "triggers",
           "type": "Readonly<Record<string, Of<Record<string, unknown>>>>",
           "optional": true,
@@ -17229,7 +17842,7 @@
           "description": "The triggers defined with `defineTrigger`, by name."
         }
       ],
-      "description": "The triggers of an attachment, each by name: the built-in ones, and the defined ones under `triggers`.",
+      "description": "The triggers of an attachment, each by name: the built-in ones under their key, and the defined ones under `triggers`.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -17371,7 +17984,7 @@
       "source": "packages/motion/src/define-motion.ts",
       "kind": "function",
       "signatures": [
-        "validateMotionSpec(spec: { verb: unknown; [key: string]: unknown }): Readonly<LegacySpec>",
+        "validateMotionSpec(spec: { verb: unknown; [key: string]: unknown; }): Readonly<LegacySpec>",
         "validateMotionSpec(spec: unknown): Readonly<MotionSpec>"
       ],
       "params": [
@@ -17859,7 +18472,7 @@
         "type Verb = ManifestVerb"
       ],
       "type": "ManifestVerb",
-      "resolved": "\"appear\" | \"disappear\" | \"emphasize\" | \"reveal\" | \"scrub\" | \"loop\" | \"layout\"",
+      "resolved": "\"loop\" | \"layout\" | \"appear\" | \"disappear\" | \"emphasize\" | \"reveal\" | \"scrub\"",
       "description": "Semantic intent of a motion definition.",
       "tags": {},
       "examples": [],
@@ -18629,7 +19242,7 @@
       "source": "packages/motion/src/viewport.ts",
       "kind": "function",
       "signatures": [
-        "watchView(element: Element, axis: ViewAxis, onChange: (inView: boolean) => void): () => void"
+        "watchView(element: Element, axis: ViewAxis, onChange: Callback, options?: ViewOptions): () => void"
       ],
       "params": [
         {
@@ -18648,9 +19261,16 @@
         },
         {
           "name": "onChange",
-          "type": "(inView: boolean) => void",
+          "type": "Callback",
           "optional": false,
           "default": null,
+          "description": ""
+        },
+        {
+          "name": "options",
+          "type": "ViewOptions",
+          "optional": true,
+          "default": "{}",
           "description": ""
         }
       ],
@@ -18658,7 +19278,7 @@
         "type": "() => void",
         "description": ""
       },
-      "description": "Call `onChange(inView)` when `element` enters or leaves the view; the first call reports the current state.\nReturns a function that stops watching. Without an IntersectionObserver, the element is reported in view at once:\ncontent is never left hidden.",
+      "description": "Call `onChange(inView, rootBounds)` when `element` enters or leaves the view; the first call reports the current state. `options` read\nthe view: its root, its margin, and the part of the element that must show. Their defaults are the viewport, the margin of the axis, and\nany part. Returns a function that stops watching. Without an IntersectionObserver the element is reported in view at once: content is\nnever left hidden.",
       "tags": {},
       "examples": [],
       "group": "scroll-pages",
@@ -18764,11 +19384,11 @@
       "members": [
         {
           "name": "play",
-          "type": "(what?: MotionKind | MotionSource, options?: ManualPlayOptions) => MotionHandle | undefined",
+          "type": "(what?: MotionKind | MotionSource | TriggerReplay, options?: ManualPlayOptions,) => MotionHandle | undefined",
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Plays a motion of the element and returns its handle. Without an argument, or with a kind (`presence`, `emphasis`,\n`layout`, `view`, `loop`), the legacy binding of that kind: without an argument, the first listed motion that is not a\npresence. An emphasis replays, a reveal replays from its first frame, a layout compares and moves now, a loop resumes.\nA scrub follows the scroll and a presence is shown or hidden with `present`: their `play()` plays nothing and returns\nundefined, reported in development. With a motion (a name, a definition or a spec), it is the manual play of the\nelement's attachment: an element with no trigger is attached by this first call, with no entry, so the handle is returned\n(undefined only while the element is not rendered)."
+          "description": "Plays a motion of the element and returns its handle. Without an argument, or with a kind (`presence`, `emphasis`,\n`layout`, `view`, `loop`), the legacy binding of that kind: without an argument, the first listed motion that is not a\npresence. An emphasis replays, a reveal replays from its first frame, a layout compares and moves now, a loop resumes.\nA scrub follows the scroll and a presence is shown or hidden with `present`: their `play()` plays nothing and returns\nundefined, reported in development. With a motion (a name, a definition or a spec), it is the manual play of the\nelement's attachment: an element with no trigger is attached by this first call, with no entry, so the handle is returned\n(undefined only while the element is not rendered). With `{ trigger }`, it replays the motion of a trigger that replays,\nsuch as `change`, and returns the handle of that replay."
         },
         {
           "name": "getBinding",
@@ -18830,7 +19450,7 @@
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "Each change of this value calls `play()` without a kind: the first listed motion that is not a presence plays. So\n`<Motion name=\"reflow\" state={wide} style={{ width }}>` moves once the new width is applied."
+          "description": "Each change of this value calls `play()` without a kind: the first listed motion that is not a presence plays. So\n`<Motion name=\"reflow\" state={wide} style={{ width }}>` moves once the new width is applied. With `states`, the value\nnames the app states that are active, and a change plays nothing: each state's motion runs while it is listed."
         },
         {
           "name": "motionRef",
@@ -18887,6 +19507,78 @@
           "readonly": false,
           "default": null,
           "description": "The triggers defined with `defineTrigger`, by name: `triggers={{ 'my-state': 'lift' }}`."
+        },
+        {
+          "name": "change",
+          "type": "Triggers['change']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The motion of each change of the value watched: `change={{ motion, watch }}`, replayed by `play({ trigger: 'change' })`."
+        },
+        {
+          "name": "inView",
+          "type": "Triggers['inView']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The motion when the element enters the view: `inView=\"lift\"`, or with its options (`once`, `margin`, `amount`)."
+        },
+        {
+          "name": "focus",
+          "type": "Triggers['focus']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The motion while the element has the keyboard focus: a state, held while it lasts; `{ motion, within }` holds it for the children too."
+        },
+        {
+          "name": "pointer",
+          "type": "Triggers['pointer']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The motion driven by the place of the pointer over an area: `pointer={{ motion, area, axis }}`."
+        },
+        {
+          "name": "looping",
+          "type": "Triggers['loop']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "A motion that repeats for ever while the loop runs: `looping={{ motion, paused }}`, or `{ motion, essential }`. Named `looping`,\nnot `loop`, which is a native attribute of media elements."
+        },
+        {
+          "name": "layout",
+          "type": "Triggers['layout']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The flight of the element when its box moves: `true`, or with its `timing`, `watch` and `interrupt`."
+        },
+        {
+          "name": "states",
+          "type": "Triggers['states']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The app states: each name listed in `state` plays its motion while it is listed, as `states={{ open: 'lift' }}`."
+        },
+        {
+          "name": "stagger",
+          "type": "Target['stagger']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The cascade of the element among the elements that start with it: `stagger=\"normal\"`, or with its `origin`."
+        },
+        {
+          "name": "split",
+          "type": "Target['split']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The pieces of the element's text that its motions play on: `split=\"words\"`, `\"chars\"` or `\"lines\"`."
         },
         {
           "name": "onMotionStart",
@@ -19132,7 +19824,7 @@
         "type": "UseMotionReturn<T>",
         "description": ""
       },
-      "description": "Connects a React element to one or more named motions of `@udixio/motion`, and to its triggers.\n\nThe hook holds no animation logic: it binds the element through the core\n(`motionsWhenDefined` for the named motions, `attach` for the triggers), tells both when `present` changes, keeps the\nelement rendered until its exits have finished, and calls `play()` when `state` changes. Several sources, a list or names\nseparated by spaces, bind each of them to the element, one per kind, so one element can hold a presence and a layout.\nRender the element while `mounted` is true and put `ref` on it.\n\nIts object form takes the triggers instead of the first argument: `useMotion({ presence, hover, press, scroll, triggers,\npresent })`. A change of a trigger prop updates the element, which is not attached again; a change of `name` or `shared`\n binds the legacy motions again and leaves the attachment as it is.",
+      "description": "Connects a React element to one or more named motions of `@udixio/motion`, and to its triggers.\n\nThe hook holds no animation logic: it binds the element through the core\n(`motionsWhenDefined` for the named motions, `attach` for the triggers), tells both when `present` changes, keeps the\nelement rendered until its exits have finished, and calls `play()` when `state` changes. Several sources, a list or names\nseparated by spaces, bind each of them to the element, one per kind, so one element can hold a presence and a layout.\nRender the element while `mounted` is true and put `ref` on it.\n\nIts object form takes the triggers instead of the first argument: `useMotion({ presence, hover, press, scroll, triggers,\npresent })`. A change of a trigger prop updates the element, which is not attached again; a change of `name` or `shared`\nbinds the legacy motions again and leaves the attachment as it is.",
       "tags": {
         "devx": "- `mounted` stays true while an exit plays, so the element is removed only\n  once the exit has finished. Do not unmount it yourself on `present`.\n- An element rendered with `hidden={!present}` stays in the DOM, as in HTML:\n  when `present` turns false it stays displayed while its exit plays, then\n  `hidden` hides it and its neighbours make room; when it turns true, the\n  entry plays. Use it for navigation and content, whose links and text must\n  be in the server HTML; render transient UI with `mounted`.\n- Each change of `state` calls `play()` without a kind: the first listed\n  motion that is not a presence plays, a layout included. Only `appear`\n  and `disappear` have a presence: when `present` turns false, any other\n  motion is removed at once, without an exit.\n- Hydrated server content is treated as already in place, so the first\n  attach plays no entry; a later remount plays it.\n- An element carries one motion of each kind: of two sources of one kind,\n  such as `['fade', 'slide']`, the first listed is bound and the other is\n  ignored, reported in development. Define one motion whose keyframes do both.",
         "limitations": "- The element must accept a `ref` that is a DOM element. A component that\n  does not forward its ref cannot be animated.\n- The motion is bound to the element itself, not to its children."
@@ -19553,7 +20245,7 @@
       "source": "packages/ui-react/src/lib/hooks/useMotion.ts",
       "kind": "interface",
       "signatures": [
-        "interface UseMotionTriggers extends Triggers, UseMotionOptions"
+        "interface UseMotionTriggers extends Triggers, Target, UseMotionOptions"
       ],
       "members": [
         {
