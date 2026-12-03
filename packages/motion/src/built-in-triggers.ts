@@ -5,7 +5,7 @@
 import type { MotionKind } from './define-motion.js';
 import type { ReducedForm } from './reduced-form.js';
 
-/** The built-in triggers that `data-motion-<name>` starts in the markup, in the order of the engine's list. */
+/** The built-in triggers, in the order of the engine's list. The markup reads some of them: `MARKUP_TRIGGERS`. */
 export const BUILT_IN_TRIGGERS = [
   'presence',
   'hover',
@@ -19,10 +19,30 @@ export const BUILT_IN_TRIGGERS = [
   'layout',
 ] as const;
 
-/** One of the built-in triggers of the markup. */
+/** One of the built-in triggers. */
 export type BuiltInTrigger = (typeof BUILT_IN_TRIGGERS)[number];
 
-/** The properties of `Triggers` that hold the built-in triggers: each row's `key` is one of them, and the attachment reads the value under it. */
+/**
+ * The built-in triggers that the markup reads, with the options each takes in HTML (the suffixes after `data-motion-<trigger>-`). The
+ * scanner starts on these names, and the attributes entry reads these options: a trigger the markup reads is written here, and nowhere else.
+ */
+export const MARKUP_OPTIONS = {
+  presence: ['exit', 'enter-on-attach'],
+  hover: [],
+  press: [],
+  scroll: ['range', 'axis', 'track', 'container'],
+} as const satisfies Partial<Record<BuiltInTrigger, readonly string[]>>;
+
+/** One of the built-in triggers the markup reads. */
+export type MarkupTrigger = keyof typeof MARKUP_OPTIONS;
+
+/** The built-in triggers that `data-motion-<name>` starts in the markup, in the order of `MARKUP_OPTIONS`. */
+export const MARKUP_TRIGGERS = Object.keys(MARKUP_OPTIONS) as MarkupTrigger[];
+
+/**
+ * The properties of `Triggers` that hold the built-in triggers: each row's `key` is one of them, and the attachment reads the value under it.
+ * The type test of `attach.types.spec.ts` checks that the rows give exactly these keys.
+ */
 export type BuiltInKey =
   | 'presence'
   | 'hover'
@@ -69,6 +89,8 @@ interface TriggerFactsCommon {
   readonly module: 'core' | 'states' | 'drivers';
   /** The kind of motion it takes on the element: a component that reserves the kind refuses the trigger, and a legacy binding of the kind gives way to it. */
   readonly kind?: MotionKind;
+  /** Whether the trigger holds the element while it is absent and waits for its motion: the presence does (spec §3.7). */
+  readonly holdsAbsent?: true;
 }
 
 /**
@@ -81,8 +103,11 @@ export type TriggerFacts = TriggerFactsCommon &
     | { readonly apart: true; readonly level?: undefined }
   );
 
-/** The built-in triggers, `manual` included, with their facts: one row each, where a new trigger adds a row and no branch. */
-export const BUILT_IN_FACTS = {
+/**
+ * The facts of the built-in triggers of the markup and the engine: one row each, where a new trigger adds a row and no branch. A row
+ * requires its `key`: the type test of `attach.types.spec.ts` checks the keys against `BuiltInKey`.
+ */
+const TRIGGER_FACTS = {
   presence: {
     key: 'presence',
     contract: 'event',
@@ -91,6 +116,7 @@ export const BUILT_IN_FACTS = {
     reduced: 'fade',
     module: 'core',
     kind: 'presence',
+    holdsAbsent: true,
   },
   hover: {
     key: 'hover',
@@ -182,6 +208,13 @@ export const BUILT_IN_FACTS = {
     module: 'core',
     kind: 'layout',
   },
+} as const satisfies Readonly<
+  Record<BuiltInTrigger, TriggerFacts & { readonly key: BuiltInKey }>
+>;
+
+/** The built-in triggers, `manual` included, with their facts: `manual` is a play of `attach`, which is no property, so it has no key. */
+export const BUILT_IN_FACTS = {
+  ...TRIGGER_FACTS,
   manual: {
     contract: 'event',
     level: CLAIM_LEVELS.event,

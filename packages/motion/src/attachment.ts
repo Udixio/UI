@@ -189,6 +189,32 @@ export function registerBuiltInBinder(
   retryWaiting();
 }
 
+/** The listeners told each time a built-in trigger binds on an attachment: the element, and the attachment that owns the trigger. */
+const builtInBoundListeners = new Set<
+  (element: MotionElement, owner: Attachment) => void
+>();
+
+/**
+ * Calls `listener` each time a built-in trigger binds on an attachment, so that the legacy kind it takes is taken when it binds, as well as
+ * when its attachment is made: a binder that lands after the attachment was made takes it then (spec §5.1).
+ * @param listener - Told the element and the attachment.
+ */
+export function onBuiltInBound(
+  listener: (element: MotionElement, owner: Attachment) => void,
+): void {
+  builtInBoundListeners.add(listener);
+}
+
+/**
+ * Whether a built-in trigger has its binder registered: a binder of the engine, or a state or a driver of its entry. A trigger whose binder
+ * is not registered yet takes no legacy kind, and binds nothing (spec §5.1).
+ * @param name - The built-in trigger.
+ * @returns Whether the trigger can be bound now.
+ */
+export function hasBuiltInDefinition(name: string): boolean {
+  return binders.has(name) || builtIns.has(name);
+}
+
 /**
  * Binds an attachment: the trigger of each name it gives, now, or when the definition it waits for lands. A trigger whose name an
  * attachment of the element already holds is not bound, and is reported once in development.
@@ -307,8 +333,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     slot.exitReading = read.exit;
     let trigger: TriggerBinding;
     if ('binder' in definition) {
-      // The presence takes the element over: the hold of an absent element gives way here, and the presence holds it as an exit does.
-      if (slot.name === 'presence') {
+      // The trigger that holds an absent element (the presence) takes it over: the hold gives way here, and the trigger holds it as an exit does.
+      if (builtInFactsOf(slot.name)?.holdsAbsent) {
         absent?.release();
         absent = undefined;
       }
@@ -325,6 +351,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       );
     // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
     holdersOf(element).set(slot.name, owner);
+    if (builtInFactsOf(slot.name) !== undefined)
+      for (const listener of builtInBoundListeners) listener(element, owner);
     const binding: Binding = {
       trigger: slot.name,
       get contract() {
