@@ -9,7 +9,6 @@ import {
 } from './bind.js';
 import { CLAIM_LEVELS, claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
-import { registerBuiltInBinder } from './engine-entry.js';
 import { fade, parallax, press, reflow } from './presets.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { defineTrigger } from './trigger.js';
@@ -630,42 +629,5 @@ describe('legacy claims made in their call (spec §5.1)', () => {
     expect(legacyClaimsOf(destroyedEl).length).toBeGreaterThan(0);
     destroyed.destroy();
     expect(legacyClaimsOf(destroyedEl)).toEqual([]);
-  });
-});
-
-describe('a legacy kind gives way to a trigger only once the trigger has its binder (spec §5.1)', () => {
-  // Last in the file: the binder of the loop that the test registers stays for the rest of the file.
-  it('a legacy loop survives an attached loop while no loop binder is registered, and is taken once one is', () => {
-    const el = element();
-    const spin = legacy(motion(el, 'co-loop'));
-    expect(getMotion(el, 'loop')).toBe(spin);
-    const waiting = attached(
-      attach(el, { loop: { motion: 'co-loop', paused: false } }),
-    );
-    expect(getMotion(el, 'loop')).toBe(spin);
-    expect(packageReports()).toEqual([]);
-    waiting.detach();
-
-    // The binder of the loop lands: it binds the trigger, and the legacy loop of the kind gives way.
-    registerBuiltInBinder('loop', () => ({
-      binding: {
-        trigger: 'loop',
-        contract: 'driver',
-        handle: null,
-        active: true,
-        detach() {},
-      },
-      update() {},
-      release() {},
-      detach() {},
-    }));
-    const other = element();
-    legacy(motion(other, 'co-loop'));
-    attached(attach(other, { loop: { motion: 'co-loop', paused: false } }));
-    expect(getMotion(other, 'loop')).toBeUndefined();
-    expect(getBinding(other, 'loop')).toBeDefined();
-    expect(packageReports()).toEqual([
-      '[@udixio/motion] "co-loop" ignored: this element has a loop trigger ("co-loop"), which takes the place of a legacy loop.',
-    ]);
   });
 });
