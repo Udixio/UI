@@ -28,7 +28,10 @@ const note = (text: string): string => `[@udixio/motion] ${text}`;
 
 /** The built-in triggers and the options each takes in HTML: the suffixes after `data-motion-<trigger>-`. */
 export const BUILT_IN_OPTIONS: Readonly<
-  Record<BuiltInTrigger, readonly string[]>
+  Record<
+    Extract<BuiltInTrigger, 'presence' | 'hover' | 'press' | 'scroll'>,
+    readonly string[]
+  >
 > = {
   presence: ['exit', 'enter-on-attach'],
   hover: [],

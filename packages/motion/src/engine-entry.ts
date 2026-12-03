@@ -31,7 +31,7 @@ export { dispatchMotionEnd, dispatchMotionStart } from './events.js';
 export {
   attachedViewsOf,
   registerBuiltInTrigger,
-  registerPresenceTrigger,
+  registerBuiltInBinder,
 } from './attachment.js';
 export {
   BUILT_IN_FACTS,

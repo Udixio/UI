@@ -6,7 +6,6 @@ import { timesAxesApart } from './axis-split-request.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
   onMotionDefined,
-  type MotionKind,
   type MotionReading,
   type MotionSource,
 } from './define-motion.js';
@@ -28,7 +27,6 @@ import { holdAbsent, type InertHold } from './presence-state.js';
 import { reportNoBox, reportReserved } from './ignored-report.js';
 import { channelsOf } from './keyframes.js';
 import {
-  BUILT_IN_FACTS,
   isReservedTriggerName,
   onTriggerDefined,
   resolveTrigger,
@@ -36,6 +34,8 @@ import {
   type StateTrigger,
   type Trigger,
 } from './trigger.js';
+import { BUILT_IN_TRIGGERS, builtInFactsOf } from './built-in-triggers.js';
+import { keyOf, nameOf, parseOf } from './trigger-value.js';
 import type {
   Attached,
   Attachment,
@@ -52,14 +52,14 @@ import { bindState } from './binders/state.js';
 import { bindDriver } from './binders/driver.js';
 import { reportUnread, reportOnce, onReducedChange } from './binders/shared.js';
 
-/** The binder of the presence trigger: the one built-in trigger that reads the presence runtime. */
-type PresenceBinder = (first: PresenceRuntime) => TriggerBinding;
+/** A binder of the engine for a built-in trigger: it reads the runtime of the attachment, and returns the trigger it binds. */
+export type BuiltInBinder = (first: TriggerRuntime) => TriggerBinding;
 
 /** The built-in states and drivers other than the presence, by name, as the modules that hold them register them. */
 const builtIns = new Map<string, StateTrigger | DriverTrigger>();
 
-/** The binder of the presence trigger, once its module has registered it. */
-let presenceBinder: PresenceBinder | undefined;
+/** The binders of the built-in triggers that the engine binds itself, by name: the presence, and the engine's own triggers. */
+const binders = new Map<string, BuiltInBinder>();
 
 /** An attachment the engine has bound, as `attachedViewsOf` reports it: the attachment, its triggers, and the element that holds its claims. */
 export interface AttachedView {
@@ -108,10 +108,6 @@ const namedReadings = new Map<string, MotionReading | UnreadMotion>();
 /** The slots waiting for a trigger, a motion or a built-in binder to be defined. */
 const waiting = new Set<Slot>();
 
-/** The identity of each element an option holds, for the comparison of `update`. */
-const ids = new WeakMap<Element, number>();
-let nextId = 0;
-
 /** The record of one trigger of an attachment: the value it was given, and its binding once it is bound. */
 interface Slot {
   readonly name: string;
@@ -135,34 +131,23 @@ interface Slot {
   arrival: ((result: 'finished' | 'cancelled') => void) | undefined;
   bound:
     { readonly trigger: TriggerBinding; readonly binding: Binding } | undefined;
+  /** Whether the engine's binder binds the trigger: it then reads the presence runtime too (see `runtimeFor`). */
+  binder: boolean;
   /** Binds the trigger when it can, as a definition it waits for lands: a failure is reported, and the other slots still bind. */
   readonly attempt: () => void;
 }
 
-/** What a trigger name resolves to: a built-in binder, the presence binder, or a trigger the app defined. */
+/** What a trigger name resolves to: a binder of the engine, a built-in state or driver, or a trigger the app defined. */
 type Definition =
   | { readonly builtIn: StateTrigger | DriverTrigger }
-  | { readonly presence: PresenceBinder }
+  | { readonly binder: BuiltInBinder }
   | { readonly defined: Trigger };
-
-/** A trigger's value, parsed: its motion (a presence's entry), its exit (a presence's, else undefined), and its options. */
-interface Parsed {
-  readonly motion: MotionSource | undefined;
-  readonly exit: MotionSource | 'none' | undefined;
-  readonly options: Record<string, unknown>;
-}
 
 /** The readings of a slot's motion and of its exit, once both are defined and have something to play. */
 interface Sources {
   readonly reading: MotionReading | undefined;
   readonly exit: MotionReading | 'none' | undefined;
 }
-
-/** The kinds a component may reserve on an element, and the trigger each one refuses (spec §3.3). */
-const RESERVED_KINDS = new Map<string, MotionKind>([
-  ['presence', 'presence'],
-  ['scroll', 'view'],
-]);
 
 /**
  * Registers a built-in trigger of the `states` or `drivers` entry: a state or a driver, bound by the binder of its contract as a defined
@@ -186,12 +171,21 @@ export function registerBuiltInTrigger(
 }
 
 /**
- * Registers the binder of the presence trigger, which reads the presence runtime: `present` and `enterOnAttach`. An attachment that
- * names the presence binds once it is registered, and the attachments waiting for it bind now.
- * @param bind - The binder of the presence trigger.
+ * Registers the binder of a built-in trigger that the engine binds itself, such as the presence. The binder is given the runtime of the
+ * presence, which carries what the presence reads (`present`, `enterOnAttach`). An attachment that names the trigger binds once it is
+ * registered, and the attachments waiting for it bind now.
+ * @param name - The built-in trigger.
+ * @param binder - Its binder.
  */
-export function registerPresenceTrigger(bind: PresenceBinder): void {
-  presenceBinder = bind;
+export function registerBuiltInBinder(
+  name: string,
+  binder: BuiltInBinder,
+): void {
+  if (!isReservedTriggerName(name))
+    throw new TypeError(
+      `"${name}" is not a name reserved for a built-in trigger`,
+    );
+  binders.set(name, binder);
   retryWaiting();
 }
 
@@ -276,7 +270,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (definition === undefined) {
       // A reserved name is reported and not waited for: no trigger can be defined under it.
       if (
-        !Object.hasOwn(BUILT_IN_FACTS, slot.name) &&
+        builtInFactsOf(slot.name) === undefined &&
         isReservedTriggerName(slot.name)
       )
         reportOnce(
@@ -292,7 +286,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (read === 'waiting') return waitFor(slot);
     if (read === 'unread') return;
     // A kind a component reserves on the element refuses the trigger that animates it, with today's report (spec §3.3).
-    const kind = RESERVED_KINDS.get(slot.name);
+    const kind = builtInFactsOf(slot.name)?.kind;
     const reservedBy =
       kind === undefined ? undefined : bindings.get(element)?.get(kind)?.owner;
     if (kind !== undefined && reservedBy !== undefined) {
@@ -312,11 +306,14 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     slot.reading = read.reading;
     slot.exitReading = read.exit;
     let trigger: TriggerBinding;
-    if ('presence' in definition) {
+    if ('binder' in definition) {
       // The presence takes the element over: the hold of an absent element gives way here, and the presence holds it as an exit does.
-      absent?.release();
-      absent = undefined;
-      trigger = definition.presence(presenceRuntimeOf(slot));
+      if (slot.name === 'presence') {
+        absent?.release();
+        absent = undefined;
+      }
+      slot.binder = true;
+      trigger = definition.binder(runtimeFor(slot));
     } else
       trigger = bindDefined(
         slot.name,
@@ -415,11 +412,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     refresh(slot);
   }
 
-  /** Gives the trigger of a bound slot its runtime again: the presence reads its own, every other trigger the common one. */
+  /** Gives the trigger of a bound slot its runtime again. */
   function refresh(slot: Slot): void {
-    slot.bound?.trigger.update(
-      slot.name === 'presence' ? presenceRuntimeOf(slot) : runtimeOf(slot),
-    );
+    slot.bound?.trigger.update(runtimeFor(slot));
   }
 
   /** The runtime a trigger of a slot reads now. */
@@ -437,6 +432,11 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       onReducedChange,
       development,
     };
+  }
+
+  /** The runtime a slot's trigger reads: a binder of the engine reads the presence runtime, which carries what the presence reads; every other trigger the common one. */
+  function runtimeFor(slot: Slot): TriggerRuntime {
+    return slot.binder ? presenceRuntimeOf(slot) : runtimeOf(slot);
   }
 
   /** The runtime of the presence: the common one, and the attachment's presence, which is read as it is when it is used. */
@@ -503,6 +503,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       late: !attaching,
       arrival: undefined,
       bound: undefined,
+      binder: false,
       attempt: () => {
         try {
           attempt(slot);
@@ -711,10 +712,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
  */
 function motionLabelOf(description: Attached): string {
   const values: Array<[string, unknown]> = [
-    ['presence', description.presence],
-    ['hover', description.hover],
-    ['press', description.press],
-    ['scroll', description.scroll],
+    ...BUILT_IN_TRIGGERS.map((name): [string, unknown] => [
+      name,
+      builtInValueOf(description, name),
+    ]),
     ...Object.entries(description.triggers ?? {}),
   ];
   for (const [name, value] of values) {
@@ -759,14 +760,12 @@ function holdersOf(element: Element): Map<string, object> {
 
 /** The binders and the defined triggers a name resolves to, once it is defined. */
 function definitionOf(name: string): Definition | undefined {
-  if (name === 'presence')
-    return presenceBinder === undefined
-      ? undefined
-      : { presence: presenceBinder };
+  const binder = binders.get(name);
+  if (binder !== undefined) return { binder };
   const builtIn = builtIns.get(name);
   if (builtIn !== undefined) return { builtIn };
   // A built-in trigger that its module has not registered yet is waited for, not looked up as a defined one.
-  if (Object.hasOwn(BUILT_IN_FACTS, name)) return undefined;
+  if (builtInFactsOf(name) !== undefined) return undefined;
   const defined = resolveTrigger(name);
   return defined === undefined ? undefined : { defined };
 }
@@ -784,112 +783,15 @@ function readingOf(
   return read;
 }
 
-/** The name a motion source is defined under, or undefined for a spec given inline. */
-function nameOf(source: MotionSource): string | undefined {
-  if (typeof source === 'string') return source;
-  return typeof source === 'object' &&
-    source !== null &&
-    'name' in source &&
-    'spec' in source
-    ? source.name
-    : undefined;
-}
-
 /**
- * The motion, the exit and the options of a trigger's value. A presence gives a motion, or `{ enter, exit }` with its options; any other
- * trigger gives a motion, or `{ motion, ...options }`.
- * @param name - The name of the trigger.
- * @param value - Its value.
- * @returns The parsed value.
+ * The value an attachment gives a built-in trigger, read under the key of the trigger's row (`inView` for `in-view`).
+ * @param what - The description of the attachment.
+ * @param name - The built-in trigger.
+ * @returns The value, or undefined when the attachment gives none.
  */
-function parseOf(name: string, value: unknown): Parsed {
-  if (name === 'presence') return parsePresenceOf(value);
-  if (typeof value === 'object' && value !== null && 'motion' in value) {
-    const { motion, ...options } = value as { motion: MotionSource } & Record<
-      string,
-      unknown
-    >;
-    return { motion, exit: undefined, options };
-  }
-  return { motion: value as MotionSource, exit: undefined, options: {} };
-}
-
-/**
- * A presence's value: `{ enter, exit }` with its options, unless it is a motion itself. A motion has a `verb` (a legacy spec), `keyframes`
- * (a spec without a verb) or `spec` (a definition).
- * @param value - The value of the presence.
- * @returns The parsed value.
- */
-function parsePresenceOf(value: unknown): Parsed {
-  if (
-    typeof value === 'object' &&
-    value !== null &&
-    !('verb' in value || 'keyframes' in value || 'spec' in value)
-  ) {
-    const { enter, exit, ...options } = value as {
-      enter?: MotionSource;
-      exit?: MotionSource | 'none';
-    } & Record<string, unknown>;
-    return { motion: enter, exit, options };
-  }
-  return { motion: value as MotionSource, exit: undefined, options: {} };
-}
-
-/**
- * The comparison key of a trigger's value: its motions by name, or by content for an inline spec, its exit likewise, and its data
- * options by content. A function option is never compared.
- * @param name - The name of the trigger.
- * @param value - Its value.
- * @returns The key.
- */
-function keyOf(name: string, value: unknown): string {
-  const { motion, exit, options } = parseOf(name, value);
-  // A function option is never compared: it is read through the slot when it is used.
-  const compared = Object.keys(options)
-    .filter(
-      (key) => options[key] !== undefined && typeof options[key] !== 'function',
-    )
-    .sort()
-    .map((key) => [key, optionKeyOf(options[key])]);
-  return JSON.stringify([
-    motion === undefined ? null : motionKeyOf(motion),
-    exit === undefined ? null : exit === 'none' ? 'none' : motionKeyOf(exit),
-    compared,
-  ]);
-}
-
-/** The comparison key of a motion source. */
-function motionKeyOf(motion: MotionSource): string {
-  const name = nameOf(motion);
-  if (name !== undefined) return `name:${name}`;
-  return `spec:${readMotion(motion)?.key ?? ''}`;
-}
-
-/** The comparison value of an option: an element by identity, at any depth of an array or an object; anything else by its content. */
-function optionKeyOf(option: unknown): unknown {
-  if (isElement(option)) {
-    let id = ids.get(option);
-    if (id === undefined) {
-      id = ++nextId;
-      ids.set(option, id);
-    }
-    return { element: id };
-  }
-  if (Array.isArray(option)) return option.map(optionKeyOf);
-  if (typeof option === 'object' && option !== null)
-    return Object.fromEntries(
-      Object.entries(option).map(([key, value]) => [key, optionKeyOf(value)]),
-    );
-  return option;
-}
-
-/** Whether a value is an element of any realm: an element of another window is not an `Element` of this one. */
-function isElement(value: unknown): value is Element {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    (value as Node).nodeType === 1
-  );
+export function builtInValueOf(what: Attached, name: string): unknown {
+  const key = builtInFactsOf(name)?.key;
+  return key === undefined ? undefined : what[key];
 }
 
 /** The entries of a description: each built-in trigger by its key, and each defined trigger under `triggers`. */
@@ -899,16 +801,18 @@ function entriesOf(
   development: boolean,
 ): Array<[string, unknown]> {
   const entries: Array<[string, unknown]> = [];
-  for (const key of ['presence', 'hover', 'press', 'scroll'] as const)
-    if (what[key] !== undefined) entries.push([key, what[key]]);
+  for (const name of BUILT_IN_TRIGGERS) {
+    const value = builtInValueOf(what, name);
+    if (value !== undefined) entries.push([name, value]);
+  }
   for (const [name, value] of Object.entries(what.triggers ?? {})) {
     if (value === undefined) continue;
-    if (Object.hasOwn(BUILT_IN_FACTS, name))
+    if (builtInFactsOf(name) !== undefined)
       reportOnce(
         element,
         development,
         `misplaced:${name}`,
-        `[@udixio/motion] "${name}" is a built-in trigger: give it as a key of the attachment, not under triggers.`,
+        `[@udixio/motion] "${name}" is a reserved word: it is a built-in trigger, so give it as a key of the attachment, not under triggers.`,
       );
     else entries.push([name, value]);
   }

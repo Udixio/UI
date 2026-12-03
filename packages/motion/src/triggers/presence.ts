@@ -47,10 +47,12 @@ function backwardsReadingOf(entry: MotionReading): MotionReading {
  * The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An
  * exit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`
  * attribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts.
- * @param first - The runtime the trigger is bound with.
+ * @param runtime - The runtime the trigger is bound with: the presence runtime, which extends the common one.
  * @returns The binding: `setPresent` shows and hides the element; `release` and `detach` remove the presence, with no exit.
  */
-export function presenceTrigger(first: PresenceRuntime): TriggerBinding {
+export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
+  // The engine binds the presence with the presence runtime (attachment.ts, runtimeFor): the narrowing is made here, once.
+  const first = runtime as PresenceRuntime;
   const { element } = first;
   let current: TriggerRuntime = first;
   let present = first.present();

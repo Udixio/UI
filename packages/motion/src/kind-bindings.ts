@@ -3,6 +3,7 @@
 // does not depend on (spec §2). The facade of `attach` writes the kinds in its call (spec §5.1), and the
 // scanner writes those it reads from the markup, at sight (spec §3.10).
 import type { MotionBinding } from './bind.js';
+import type { BuiltInTrigger } from './built-in-triggers.js';
 import type { MotionKind } from './define-motion.js';
 
 /**
@@ -25,7 +26,7 @@ export interface TakenKind {
    */
   readonly owner?: object;
   /** The trigger that takes it. */
-  readonly trigger: 'presence' | 'scroll';
+  readonly trigger: BuiltInTrigger;
   /** The name of the motion the trigger plays, when it has one: the development reports name it. */
   readonly motion: string | undefined;
 }

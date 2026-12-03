@@ -75,17 +75,8 @@ export const DEFINED_TRIGGER_FACTS: Readonly<
   driver: { level: CLAIM_LEVELS.driver, reduced: 'none' },
 };
 
-/** The built-in trigger names of the model: those of the markup, which `BUILT_IN_TRIGGERS` lists, then the others the model reserves, `manual` among them. All are reserved. */
-const BUILT_IN_NAMES = [
-  ...BUILT_IN_TRIGGERS,
-  'change',
-  'in-view',
-  'focus',
-  'pointer',
-  'loop',
-  'layout',
-  'manual',
-] as const;
+/** The built-in trigger names: those of the markup, which `BUILT_IN_TRIGGERS` lists, and `manual`, the play of `attach`. All are reserved. */
+const BUILT_IN_NAMES = [...BUILT_IN_TRIGGERS, 'manual'] as const;
 
 /** The words a trigger name may not be: the built-in names, the words the package writes after `data-motion-`, and the words of its CSS variables. */
 export const RESERVED_TRIGGER_WORDS: readonly string[] = [
