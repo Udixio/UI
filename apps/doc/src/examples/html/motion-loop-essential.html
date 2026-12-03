@@ -1,0 +1,19 @@
+<!-- An indeterminate bar: its loop is essential, so it states the reason and cannot be paused. -->
+<div class="h-2 w-72 overflow-hidden rounded-full bg-surface-container-high">
+  <span
+    data-motion-loop="run-bar"
+    data-motion-loop-essential="The bar shows that work is running; a paused bar would look finished."
+    class="block h-2 w-20 rounded-full bg-primary"
+  ></span>
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // The track is w-72 (288 px): the bar starts and ends outside it, so the restart is not seen.
+  defineMotion('run-bar', {
+    keyframes: [{ x: -80 }, { x: 288 }],
+    timing: { duration: 1200, easing: 'easing.linear' },
+  });
+  connectMotion();
+</script>

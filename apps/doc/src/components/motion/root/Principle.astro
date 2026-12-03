@@ -13,7 +13,7 @@ import { Saved as SavedReact } from '@/examples/react/motion-principle.tsx';
 import { Saved as SavedAngular } from '@/examples/angular/motion-principle.ts';
 import SavedSvelte from '@/examples/svelte/motion-principle.svelte';
 import { motionCodeTokens } from '@/components/motion/codeTokens';
-import { EXAMPLE_FRAMEWORKS, type ExampleFramework } from '@/stores/exampleFrameworkStore';
+import { EXAMPLE_FRAMEWORKS, FRAMEWORK_LANGUAGE, type ExampleFramework } from '@/stores/exampleFrameworkStore';
 import { PrincipleToolbar } from './PrincipleToolbar';
 import { demoSurfaceClass } from '@/components/demoSurface';
 import HtmlExample from '@/components/motion/HtmlExample.astro';
@@ -22,20 +22,13 @@ import { rootCodeSizeClass } from './codeStyle';
 
 /** The example files, read as text at build time (a glob, as MotionUsage reads the motion examples). */
 const files = import.meta.glob<string>('/src/examples/*/motion-principle.*', { query: '?raw', import: 'default', eager: true });
-const EXTENSIONS: Record<ExampleFramework, string> = { html: 'html', react: 'tsx', angular: 'ts', svelte: 'svelte' };
 const sources = Object.fromEntries(
   EXAMPLE_FRAMEWORKS.map((framework) => {
-    const source = files[`/src/examples/${framework}/motion-principle.${EXTENSIONS[framework]}`];
+    const source = files[`/src/examples/${framework}/motion-principle.${FRAMEWORK_LANGUAGE[framework]}`];
     if (source === undefined) throw new Error(`Principle: no motion-principle example for ${framework}`);
     return [framework, source.trim()];
   }),
 ) as Record<ExampleFramework, string>;
-const LANGUAGES: Record<ExampleFramework, 'html' | 'tsx' | 'ts' | 'svelte'> = {
-  html: 'html',
-  react: 'tsx',
-  angular: 'ts',
-  svelte: 'svelte',
-};
 /** The site's default framework: the server's choice, which the layout's head script replaces with the stored one. */
 const initial: ExampleFramework = 'react';
 
@@ -93,7 +86,7 @@ const result = [
             data-view="code"
             hidden={framework !== initial}
           >
-            <Code code={sources[framework]} lang={LANGUAGES[framework]} theme="css-variables" transformers={[motionCodeTokens]} />
+            <Code code={sources[framework]} lang={FRAMEWORK_LANGUAGE[framework]} theme="css-variables" transformers={[motionCodeTokens]} />
           </div>
         ))}
       </div>
@@ -103,6 +96,7 @@ const result = [
       class={`flex min-w-0 flex-col rounded-2xl border border-outline-variant @min-[820px]/motion-root:row-start-1 @min-[820px]/motion-root:col-start-2 ${demoSurfaceClass}`}
       role="group"
       aria-labelledby="principle-result-label"
+      data-markdown-ignore
     >
       <p id="principle-result-label" class="m-0 px-5 pt-4 text-label-medium text-on-surface-variant">Result</p>
       <div class="grid min-h-42 flex-1 place-items-center px-5 pt-2 pb-5">

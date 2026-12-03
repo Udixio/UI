@@ -1,0 +1,32 @@
+---
+// One figure of the step 5a fixture: its title and sentence, and its two readings side by side, each one labelled. The slots hold the
+// React island and the HTML markup of each reading (step5-triggers.astro). Not a documentation example.
+import { FIGURE_TEXT, type Step5Figure } from '@/components/motion/step5-figures';
+
+interface Props {
+  figure: Step5Figure;
+}
+
+const { figure } = Astro.props;
+const text = FIGURE_TEXT[figure];
+---
+
+<section
+  data-step5-figure={figure}
+  data-trace-scope
+  aria-labelledby={figure + '-title'}
+  class="flex flex-col gap-6 rounded-3xl bg-surface-container-low p-6 md:p-8"
+>
+  <h2 id={figure + '-title'} class="text-title-large text-on-surface">{text.title}</h2>
+  <p class="max-w-[60ch] text-body-medium text-on-surface-variant">{text.sentence}</p>
+  <div class="grid gap-6 md:grid-cols-2">
+    <div data-step5-reading="react" class="flex flex-col gap-4 self-start">
+      <p class="text-label-large text-on-surface-variant">React</p>
+      <slot name="react" />
+    </div>
+    <div data-step5-reading="html" class="flex flex-col gap-4 self-start">
+      <p class="text-label-large text-on-surface-variant">HTML</p>
+      <slot name="html" />
+    </div>
+  </div>
+</section>

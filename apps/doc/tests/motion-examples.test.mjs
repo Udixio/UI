@@ -300,3 +300,107 @@ test('The four pages show each new example, and Angular and Svelte read the sent
     );
   }
 });
+
+test('On change, In view, Scroll and pointer, Loop: each new example is in HTML and React, and Angular and Svelte have none', () => {
+  const names = [
+    'motion-change',
+    'motion-change-replay',
+    'motion-in-view',
+    'motion-pointer',
+    'motion-loop-paused',
+    'motion-loop-essential',
+  ];
+  for (const name of names) {
+    for (const framework of ['html', 'react']) {
+      const path = FILES[framework](name);
+      assert.ok(existsSync(new URL(path, root)), `${path} is missing`);
+    }
+    for (const framework of ['angular', 'svelte']) {
+      const path = FILES[framework](name);
+      assert.ok(
+        !existsSync(new URL(path, root)),
+        `${path} must not exist: its reading shows "Arrives with step 5/8"`,
+      );
+    }
+  }
+});
+
+test('On change: the watched value is one attribute in HTML and one prop in React, and the replay is play({ trigger })', () => {
+  const html = read('examples/html/motion-change.html');
+  const react = read('examples/react/motion-change.tsx');
+  assert.match(html, /data-motion-change="refuse"/);
+  assert.match(html, /data-motion-change-watch="0"/);
+  assert.match(react, /change=\{\{ motion: 'refuse', watch: refusals \}\}/);
+  const replayHtml = read('examples/html/motion-change-replay.html');
+  const replayReact = read('examples/react/motion-change-replay.tsx');
+  assert.match(replayHtml, /play\(\{ trigger: 'change' \}\)/);
+  assert.match(replayReact, /play\(\{ trigger: 'change' \}\)/);
+  assert.doesNotMatch(
+    html + react + replayHtml + replayReact,
+    /verb:|data-motion="/,
+  );
+});
+
+test('In view, Scroll and pointer, Loop: each trigger is one attribute in HTML and one prop in React, and no verb', () => {
+  const inView = read('examples/html/motion-in-view.html');
+  assert.match(inView, /data-motion-in-view="rise-in"/);
+  assert.match(inView, /data-motion-in-view-once="false"/);
+  assert.match(
+    read('examples/react/motion-in-view.tsx'),
+    /inView=\{\{ motion: 'rise-in', once: false \}\}/,
+  );
+  const pointer = read('examples/html/motion-pointer.html');
+  assert.match(pointer, /data-motion-pointer="sway"/);
+  assert.match(pointer, /data-motion-pointer-axis="x"/);
+  assert.match(
+    read('examples/react/motion-pointer.tsx'),
+    /pointer=\{\{ motion: 'sway', axis: 'x' \}\}/,
+  );
+  const paused = read('examples/html/motion-loop-paused.html');
+  assert.match(paused, /data-motion-loop="spin"/);
+  assert.match(paused, /data-motion-loop-paused="false"/);
+  assert.match(
+    read('examples/react/motion-loop-paused.tsx'),
+    /looping=\{\{ motion: 'spin', paused \}\}/,
+  );
+  assert.match(
+    read('examples/html/motion-loop-essential.html'),
+    /data-motion-loop-essential="/,
+  );
+  assert.match(
+    read('examples/react/motion-loop-essential.tsx'),
+    /looping=\{\{ motion: 'run-bar', essential: REASON \}\}/,
+  );
+  for (const name of [
+    'motion-in-view',
+    'motion-pointer',
+    'motion-loop-paused',
+    'motion-loop-essential',
+  ]) {
+    assert.doesNotMatch(
+      read(FILES.html(name)) + read(FILES.react(name)),
+      /verb:|data-motion="/,
+      name,
+    );
+  }
+});
+
+test('The four pages name their new examples, each in its own block, with the Angular and Svelte sentence', () => {
+  const pages = {
+    _emphasis: ['motion-change', 'motion-change-replay'],
+    _reveal: ['motion-in-view'],
+    _scrub: ['motion-pointer'],
+    _loop: ['motion-loop-paused', 'motion-loop-essential'],
+  };
+  for (const [page, examples] of Object.entries(pages)) {
+    const source = read(`pages/motion/${page}.astro`);
+    for (const example of examples) {
+      assert.match(source, new RegExp(`MotionUsage name="${example}"`), page);
+    }
+    assert.ok(
+      (source.match(/Arrives with step 5\/8\./g) ?? []).length >=
+        2 * examples.length,
+      `${page}: each new example shows the sentence in Angular and in Svelte`,
+    );
+  }
+});

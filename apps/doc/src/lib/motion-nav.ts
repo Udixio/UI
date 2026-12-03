@@ -229,7 +229,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
   },
   {
     slug: 'scrub',
-    label: 'Scroll',
+    label: 'Scroll and pointer',
     need: 'Link to the scroll',
     section: 'Triggers',
     href: '/motion/scrub',
@@ -237,7 +237,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     tabs: ['guide'],
     hints: ['defineMotion · scrub'],
     summary:
-      'Runs a motion as the page scrolls, from its first frame to its last, in browsers that have scroll timelines.',
+      'Runs a motion as the page scrolls, from its first frame to its last, or with the place of the pointer over an area.',
     related: ['reveal', 'values'],
     scene: 'thread',
   },

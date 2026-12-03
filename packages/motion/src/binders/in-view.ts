@@ -13,6 +13,7 @@ import { playOnTarget } from '../target.js';
 import {
   viewAmountOf,
   viewedBox,
+  visibleBox,
   watchView,
   type ViewAxis,
   type ViewOptions,
@@ -64,6 +65,9 @@ export const bindInView: BuiltInBinder = (first) => {
   const playWhenVisible = first.option<boolean>('playWhenVisible') ?? false;
   const atEnd = first.option<'release' | 'keep'>('atEnd') ?? 'release';
   const axis = first.option<ViewAxis>('axis') ?? 'block';
+  const viewOptions = viewOptionsOf(first);
+  /** The element the view is read in: the viewport when it is null. */
+  const root = viewOptions.root ?? null;
   /** Whether the element is in view by the last report; undefined before the first one. */
   let visible: boolean | undefined;
   /** Whether the first report is still to come: the element is in view, or out of it, when it is attached. */
@@ -78,8 +82,10 @@ export const bindInView: BuiltInBinder = (first) => {
 
   /**
    * Holds the first keyframe of the motion at once, by a claim of the trigger at level 8. Nothing is held twice. The hold displaces the box
-   * the view is read on, so the held box is read once against the root's box: if it overlaps it, or there is no root's box, the hold is
-   * lifted and the element rests out of view. Its next entry still plays from the first keyframe.
+   * the view is read on, so the held box is read once against the root's box: if the part of it its ancestors leave visible overlaps it,
+   * or there is no root's box, the hold is lifted and the element rests out of view. Its next entry still plays from the first keyframe.
+   * The visible part, not the whole box: an element that a scrolling ancestor clips out of sight waits, even when its own box lies inside
+   * the root's. It is read at once, before anything is drawn, so a lifted hold is never seen.
    */
   function holdFirst(
     reading: MotionReading,
@@ -98,11 +104,12 @@ export const bindInView: BuiltInBinder = (first) => {
       AT_ONCE_PLAN,
       { atOnce: channelsOf([frame]) },
     );
-    if (
-      bounds === null ||
-      overlaps(current.element.getBoundingClientRect(), bounds)
-    )
+    if (bounds === null) {
       unhold();
+      return;
+    }
+    const shown = visibleBox(current.element, root);
+    if (shown !== null && overlaps(shown, bounds)) unhold();
   }
 
   /** Gives the hold up at once, with nothing left of it: the element is at rest. */
@@ -198,7 +205,7 @@ export const bindInView: BuiltInBinder = (first) => {
 
   stopPolicy = once(first.onReducedChange(sync));
   stopWatching = once(
-    watchView(viewedBox(first.element), axis, onView, viewOptionsOf(first)),
+    watchView(viewedBox(first.element), axis, onView, viewOptions),
   );
 
   return {

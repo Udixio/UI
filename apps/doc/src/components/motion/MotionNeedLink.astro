@@ -23,6 +23,6 @@ const { need, href } = Astro.props;
   >
     <span class="text-title-large text-on-surface">{need.label}</span>
     <span class="text-body-medium text-on-surface-variant">{need.summary}</span>
-    {need.hints[0] && <span class={chipClass + ' mt-auto self-start'}>{need.hints[0]}</span>}
+    {need.hints[0] && <span class={chipClass + ' mt-auto self-start'} data-markdown-ignore>{need.hints[0]}</span>}
   </DocLink>
 </li>

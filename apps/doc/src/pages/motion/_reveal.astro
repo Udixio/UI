@@ -15,6 +15,7 @@ import MotionUsage from '@/components/motion/MotionUsage.astro';
 import MotionOptions from '@/components/motion/MotionOptions.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionRevealReact } from '@/examples/react/motion-reveal.tsx';
+import { MotionInViewReact } from '@/examples/react/motion-in-view.tsx';
 import { MotionRevealAngular } from '@/examples/angular/motion-reveal.ts';
 import MotionRevealSvelte from '@/examples/svelte/motion-reveal.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
@@ -31,8 +32,8 @@ defineMotion('rise-again', {
 ---
 <MotionPage
   slug="reveal"
-  title="Motion: reveal on scroll"
-  description="Reveal an element when it enters the view, in HTML, React, Angular and Svelte: it waits in its first frame, then plays once, or on each entry with repeat."
+  title="Motion: in view"
+  description="Play a motion when an element enters the view, in HTML, React, Angular and Svelte: it waits in its first frame, then plays once, or on each entry with repeat."
 >
   <Fragment slot="summary">
     An element waits in its first frame until it scrolls into view, then plays once: a track list rises as the reader
@@ -59,6 +60,39 @@ defineMotion('rise-again', {
       <Fragment slot="because">each word waits in its first frame, then plays in turn.</Fragment>
     </Choice>
   </Choices>
+
+  <h2 id="enter-the-view-with-in-view">Play when it enters the view</h2>
+  <p>
+    <code>inView</code> plays a motion once the element enters the view of its box: the viewport, or the <code>root</code> you
+    give. It is the trigger that reads the view, with its options written beside the motion.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-in-view</code> on the element, with the name of a motion. Each option is an attribute of its own, such as <code>data-motion-in-view-once="false"</code>.</p>
+    <p slot="react">Pass <code>inView</code> to a <code>&lt;Motion&gt;</code>: the name of a motion, or <code>{'{ motion, once, margin, amount }'}</code> with its options.</p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-in-view" layout="split" previewHeight={320}>
+      <HtmlExample slot="html" name="motion-in-view" />
+      <MotionInViewReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+  <p>
+    An element out of the view waits in its first frame, and nothing is written inline: its style stays empty until it plays. An
+    element that is in view when it is attached plays nothing and holds nothing, unless <code>playWhenVisible</code> is set, so
+    content above the fold is simply there. With <code>once</code> at <code>false</code>, an element that leaves the view waits in
+    its first frame again, and plays on each entry.
+  </p>
+  <p>
+    The other options are <code>root</code>, the element the view is read in; <code>margin</code>, the margin around that root;
+    <code>amount</code>, the part of the element that must show, from 0 to 1; <code>axis</code>, to read a horizontal view; and
+    <code>atEnd</code>, what the play leaves when it ends.
+  </p>
 
   <h2 id="rise-each-track-as-it-arrives">Rise each track as it arrives</h2>
   <p>

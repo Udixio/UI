@@ -15,7 +15,7 @@ const hrefs = Object.fromEntries(EXAMPLE_FRAMEWORKS.map((framework) => [framewor
 
 {
   current !== undefined && hasFrameworkVariants(path) && (
-    <div class="flex flex-wrap items-center gap-x-4" data-pagefind-ignore>
+    <div class="flex flex-wrap items-center gap-x-4" data-pagefind-ignore data-markdown-ignore>
       <span id={labelId} class="text-label-large text-on-surface-variant">Written for</span>
       <FrameworkSwitchLinks client:load labelledBy={labelId} current={current} hrefs={hrefs} />
     </div>

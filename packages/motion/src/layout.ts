@@ -62,6 +62,7 @@ export function trackLayout(
     rest: { x: 0, y: 0, sx: 1, sy: 1 },
     handle: null,
     flight: null,
+    flightEnd: null,
     content: [],
     contentPlan: [],
     contentHandles: [],

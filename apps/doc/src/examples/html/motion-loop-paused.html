@@ -1,0 +1,33 @@
+<!-- The spinner turns on the preset spin; the button sets data-motion-loop-paused, which holds it. -->
+<div id="spin-demo" class="flex flex-col items-start gap-6">
+  <span
+    data-motion-loop="spin"
+    data-motion-loop-paused="false"
+    class="block h-10 w-10 rounded-full border-4 border-primary border-t-transparent"
+  ></span>
+  <button
+    type="button"
+    class="h-10 rounded-full px-4 text-label-large text-primary"
+  >
+    Pause
+  </button>
+</div>
+
+<script type="module">
+  import { connectMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  connectMotion();
+
+  // The script finds its elements from its own root: the page has other examples.
+  const root = document.getElementById('spin-demo');
+  const spinner = root.querySelector('[data-motion-loop]');
+  const toggle = root.querySelector('button');
+  let paused = false;
+  toggle.addEventListener('click', () => {
+    paused = !paused;
+    // The flag is live: the loop holds while it is "true", and turns again at "false".
+    spinner.dataset.motionLoopPaused = String(paused);
+    toggle.textContent = paused ? 'Play' : 'Pause';
+  });
+</script>

@@ -1,0 +1,223 @@
+---
+// Test fixture, not linked from the navigation (motion-nav.ts), kept out of the search index and the sitemap (the /motion/fixtures/
+// filter of astro.config.ts, and noindex): the trigger figures of the motion at step 5a/8 (spec §8, D2). Each figure holds its React
+// reading and the same element written in HTML, with the trace of each reading. The pointer and the loop are traced from their
+// interaction, and the layout from the events of its flight.
+import MotionPage from '@/components/MotionPage.astro';
+import { ElementTrace } from '@/components/motion/ElementTrace';
+import Step5Figure from '@/components/motion/Step5Figure.astro';
+import {
+  ChangeReact,
+  FocusReact,
+  HoldFalseReact,
+  InViewReact,
+  LayoutReact,
+  LoopReact,
+  PointerReact,
+  SplitReact,
+  StaggerReact,
+  StatesReact,
+} from '@/components/motion/Step5Figures';
+import {
+  BOX,
+  ITEM,
+  LAYOUT_BUTTON,
+  STAGGER_ITEMS,
+  TILE,
+  TRACES,
+  controlSelector,
+  targetName,
+  targetSelector,
+} from '@/components/motion/step5-figures';
+
+/** The native button of the HTML readings: a filled pill in the theme's tokens, as the React buttons are. */
+const CONTROL =
+  'justify-self-start rounded-full bg-primary px-4 py-2 text-label-large text-on-primary';
+const LAST_ITEM = STAGGER_ITEMS[STAGGER_ITEMS.length - 1];
+const STAGGER_FIRST = targetName('stagger', 'html', 'first');
+const STAGGER_LAST = targetName('stagger', 'html', 'last');
+---
+
+<MotionPage
+  title="Fixture: the triggers, step 5a/8"
+  description="Test fixture, not linked from the navigation: the trigger figures of the motion at step 5a/8, each in React and in HTML, with its trace."
+  docSidebar={false}
+  noindex
+>
+  <div class="not-prose mx-auto max-w-7xl! pb-24" data-pagefind-ignore="all">
+    <header class="max-w-[60ch] pt-12 pb-8 md:pt-16">
+      <h1 class="text-headline-small text-on-surface">The triggers, step 5a/8</h1>
+      <p class="mt-3 text-body-large text-on-surface-variant">
+        Ten figures, each in its React reading and in its HTML reading, with the curve that each reading draws when its trigger plays.
+      </p>
+    </header>
+    <div class="flex flex-col gap-8">
+      <Step5Figure figure="focus">
+        <FocusReact slot="react" client:visible />
+        <Fragment slot="html">
+          <button type="button" class={TILE} data-motion-focus="step5-lift" data-step5-target={targetName('focus', 'html')}>Button</button>
+          <ElementTrace client:visible {...TRACES.focus} target={targetSelector(targetName('focus', 'html'))} />
+        </Fragment>
+      </Step5Figure>
+
+      <Step5Figure figure="states">
+        <StatesReact slot="react" client:visible />
+        <Fragment slot="html">
+          <label class="flex items-center gap-3 text-label-large text-on-surface">
+            <input type="checkbox" role="switch" aria-label="Busy" data-step5-control="states-html" />
+            Busy
+          </label>
+          <div class={TILE} data-motion-state-busy="step5-dim" data-step5-target={targetName('states', 'html')}>Tile</div>
+          <ElementTrace client:visible {...TRACES.states} target={targetSelector(targetName('states', 'html'))} />
+        </Fragment>
+      </Step5Figure>
+
+      <Step5Figure figure="hold-false">
+        <HoldFalseReact slot="react" client:visible />
+        <Fragment slot="html">
+          <button type="button" class={TILE} data-motion-hover="step5-pulse" data-motion-hover-hold="false" data-step5-target={targetName('hold-false', 'html')}>Button</button>
+          <ElementTrace client:visible {...TRACES['hold-false']} target={targetSelector(targetName('hold-false', 'html'))} />
+        </Fragment>
+      </Step5Figure>
+
+      <Step5Figure figure="change">
+        <ChangeReact slot="react" client:visible />
+        <Fragment slot="html">
+          <button type="button" class={CONTROL} data-step5-control="change-html">Change the value</button>
+          <p class="text-title-medium text-on-surface" data-motion-change="step5-pulse" data-motion-change-watch="0" data-step5-target={targetName('change', 'html')}>Text</p>
+          <ElementTrace client:visible {...TRACES.change} target={targetSelector(targetName('change', 'html'))} />
+        </Fragment>
+      </Step5Figure>
+
+      <Step5Figure figure="in-view">
+        <InViewReact slot="react" client:visible />
+        <Fragment slot="html">
+          <div class={TILE} data-motion-in-view="rise" data-motion-in-view-once="false" data-step5-target={targetName('in-view', 'html')}>Card</div>
+          <ElementTrace client:visible {...TRACES['in-view']} target={targetSelector(targetName('in-view', 'html'))} />
+        </Fragment>
+      </Step5Figure>
+
+      <Step5Figure figure="pointer">
+        <PointerReact slot="react" client:visible />
+        <Fragment slot="html">
+          <div class={TILE} data-motion-pointer="step5-glide" data-motion-pointer-axis="x" data-step5-target={targetName('pointer', 'html')}>Tile</div>
+          <ElementTrace client:visible {...TRACES.pointer} target={targetSelector(targetName('pointer', 'html'))} />
+        </Fragment>
+      </Step5Figure>
+
+      <Step5Figure figure="loop">
+        <LoopReact slot="react" client:visible />
+        <Fragment slot="html">
+          <label class="flex items-center gap-3 text-label-large text-on-surface">
+            <input type="checkbox" role="switch" checked aria-label="Pause the loop" data-step5-control="loop-html" />
+            Pause the loop
+          </label>
+          <div class={TILE} data-motion-loop="step5-breathe" data-motion-loop-paused="true" data-step5-target={targetName('loop', 'html')}>Tile</div>
+          <ElementTrace client:visible {...TRACES.loop} control={controlSelector('loop-html')} target={targetSelector(targetName('loop', 'html'))} />
+        </Fragment>
+      </Step5Figure>
+
+      <Step5Figure figure="layout">
+        <LayoutReact slot="react" client:visible />
+        <Fragment slot="html">
+          <button type="button" class={CONTROL} data-step5-control="layout-html">{LAYOUT_BUTTON.front}</button>
+          <div class="flex gap-2">
+            <div class={BOX} data-motion-layout>A</div>
+            <div class={BOX} data-motion-layout data-step5-target={targetName('layout', 'html')}>B</div>
+            <div class={BOX} data-motion-layout>C</div>
+          </div>
+          <ElementTrace client:visible {...TRACES.layout} target={targetSelector(targetName('layout', 'html'))} />
+        </Fragment>
+      </Step5Figure>
+
+      <Step5Figure figure="stagger">
+        <StaggerReact slot="react" client:visible />
+        <Fragment slot="html">
+          <ul class="flex flex-col gap-2">
+            {STAGGER_ITEMS.map((item) => (
+              <li
+                class={ITEM}
+                data-motion-in-view="rise"
+                data-motion-in-view-once="false"
+                data-motion-stagger="normal"
+                data-step5-target={item === STAGGER_ITEMS[0] ? STAGGER_FIRST : item === LAST_ITEM ? STAGGER_LAST : undefined}
+              >
+                Item {item}
+              </li>
+            ))}
+          </ul>
+          <ElementTrace client:visible {...TRACES.stagger} label="Translate y of the first item, frame by frame" target={targetSelector(STAGGER_FIRST)} />
+          <ElementTrace client:visible {...TRACES.stagger} label="Translate y of the last item, frame by frame" target={targetSelector(STAGGER_LAST)} />
+        </Fragment>
+      </Step5Figure>
+
+      <Step5Figure figure="split">
+        <SplitReact slot="react" client:visible />
+        <Fragment slot="html">
+          <button type="button" class={CONTROL} data-step5-control="split-html">Change the value</button>
+          <p class="text-title-medium text-on-surface" data-motion-change="rise" data-motion-change-watch="0" data-motion-split="words" data-step5-target={targetName('split', 'html')}>Words rise as pieces of the heading</p>
+          <ElementTrace client:visible {...TRACES.split} target={targetSelector(targetName('split', 'html'))} />
+        </Fragment>
+      </Step5Figure>
+    </div>
+  </div>
+</MotionPage>
+
+<script>
+  // The HTML readings: each native control writes the attribute that its target watches or names, which connectMotion then reads.
+  // The names are defined before connectMotion runs, by the module this script imports.
+  import '@/components/motion/step5-motions';
+  import { LAYOUT_BUTTON } from '@/components/motion/step5-figures';
+
+  const targetNamed = (name: string) =>
+    document.querySelector<HTMLElement>("[data-step5-target='" + name + "']");
+
+  // The states reading: its switch turns the state on and off.
+  document
+    .querySelector<HTMLInputElement>("[data-step5-control='states-html']")
+    ?.addEventListener('change', (event) => {
+      const target = targetNamed('states-html');
+      if ((event.currentTarget as HTMLInputElement).checked) {
+        target?.setAttribute('data-motion-state', 'busy');
+      } else {
+        target?.removeAttribute('data-motion-state');
+      }
+    });
+
+  // The loop reading: its switch is the pause, which the loop reads as its paused flag.
+  document
+    .querySelector<HTMLInputElement>("[data-step5-control='loop-html']")
+    ?.addEventListener('change', (event) => {
+      targetNamed('loop-html')?.setAttribute(
+        'data-motion-loop-paused',
+        String((event.currentTarget as HTMLInputElement).checked),
+      );
+    });
+
+  // The layout reading: each click moves the middle box to the front, then back to its place; the layout flies it, and the button
+  // names the move it makes next.
+  const layoutButton = document.querySelector<HTMLButtonElement>("[data-step5-control='layout-html']");
+  const layoutBox = targetNamed('layout-html');
+  const layoutRow = layoutBox?.parentElement ?? null;
+  // The box goes back in front of the one that followed it at the start.
+  const layoutPlace = layoutBox?.nextElementSibling ?? null;
+  if (layoutButton && layoutBox && layoutRow) {
+    layoutButton.addEventListener('click', () => {
+      if (layoutRow.firstElementChild === layoutBox) layoutRow.insertBefore(layoutBox, layoutPlace);
+      else layoutRow.prepend(layoutBox);
+      layoutButton.textContent =
+        layoutRow.firstElementChild === layoutBox ? LAYOUT_BUTTON.back : LAYOUT_BUTTON.front;
+    });
+  }
+
+  // The change and split readings: each click writes the next value of the one it watches.
+  for (const name of ['change-html', 'split-html']) {
+    let count = 0;
+    document
+      .querySelector<HTMLButtonElement>("[data-step5-control='" + name + "']")
+      ?.addEventListener('click', () => {
+        count += 1;
+        targetNamed(name)?.setAttribute('data-motion-change-watch', String(count));
+      });
+  }
+</script>

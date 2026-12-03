@@ -166,7 +166,7 @@ if (allRows.length === 0) throw new Error('MotionOptions needs a verb or rows');
 {/*
   From 600 px, a table: one row per option. Below (a phone), the same rows as stacked cards: a table of four columns would
   be about 576 px wide in a 343 px column (review 6, M2). The cards are for the eye of a phone; a screen reader reads the
-  one shown, and the search indexes the table only.
+  one shown, and the search indexes the table only. The markdown mirror keeps the table alone.
 */}
 <div class="not-prose my-6 overflow-x-auto rounded-2xl bg-surface-container-low max-[600px]:hidden">
   <table class="w-full min-w-[36rem] border-collapse text-left">
@@ -195,7 +195,7 @@ if (allRows.length === 0) throw new Error('MotionOptions needs a verb or rows');
     </tbody>
   </table>
 </div>
-<ul class="not-prose my-6 grid list-none gap-3 p-0 min-[600px]:hidden" aria-label={caption} data-pagefind-ignore>
+<ul class="not-prose my-6 grid list-none gap-3 p-0 min-[600px]:hidden" aria-label={caption} data-pagefind-ignore data-markdown-ignore>
   {allRows.map((row) => (
     <li class="rounded-2xl bg-surface-container-low p-4">
       <code class="font-mono text-body-medium text-on-surface">{row.name}</code>

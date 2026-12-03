@@ -24,6 +24,7 @@ import {
   EXAMPLE_FRAMEWORKS,
   resolveExampleFramework,
   type ExampleFramework,
+  FRAMEWORK_LANGUAGE,
 } from '@/stores/exampleFrameworkStore';
 
 type Props = {
@@ -65,12 +66,6 @@ const {
   ...htmlProps
 } = Astro.props as Props;
 
-const frameworkLanguages: Record<ExampleFramework, 'html' | 'tsx' | 'ts' | 'svelte'> = {
-  html: 'html',
-  react: 'tsx',
-  angular: 'ts',
-  svelte: 'svelte',
-};
 // A framework is listed when it has a source. Its live preview exists only when the page fills its slot; a listed
 // framework without one shows its code alone.
 const listed = EXAMPLE_FRAMEWORKS.filter(
@@ -188,7 +183,7 @@ const lineCount = (framework: ExampleFramework) => (codes?.[framework] ?? '').re
                 <div id={`${rootId}-${framework}-source`} class={codeCapSourceClass}>
                   <Code
                     code={codes?.[framework] ?? ''}
-                    lang={frameworkLanguages[framework]}
+                    lang={FRAMEWORK_LANGUAGE[framework]}
                     theme="css-variables"
                   />
                 </div>
@@ -203,7 +198,7 @@ const lineCount = (framework: ExampleFramework) => (codes?.[framework] ?? '').re
             ) : (
               <Code
                 code={codes?.[framework] ?? ''}
-                lang={frameworkLanguages[framework]}
+                lang={FRAMEWORK_LANGUAGE[framework]}
                 theme="css-variables"
               />
             )}
@@ -241,7 +236,7 @@ const lineCount = (framework: ExampleFramework) => (codes?.[framework] ?? '').re
           >
             <Code
               code={codes?.[framework] ?? ''}
-              lang={frameworkLanguages[framework]}
+              lang={FRAMEWORK_LANGUAGE[framework]}
               theme="css-variables"
             />
           </section>

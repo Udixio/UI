@@ -1,7 +1,7 @@
 ---
 import Code from '@/components/Code.astro';
 import { readingFramework } from '@/lib/framework-url';
-import type { ExampleFramework } from '@/stores/exampleFrameworkStore';
+import { EXAMPLE_FRAMEWORKS, FRAMEWORK_LANGUAGE, type ExampleFramework } from '@/stores/exampleFrameworkStore';
 
 type Props = {
   /** The example's base name, as in `examples/<framework>/<name>.<extension>`, e.g. `motion-list`. */
@@ -23,14 +23,6 @@ type Props = {
 
 const { name, live = true, previewHeight, layout = 'tabs' } = Astro.props;
 
-/** The file extension of each framework's example. */
-const EXTENSIONS: Record<ExampleFramework, string> = {
-  html: 'html',
-  react: 'tsx',
-  angular: 'ts',
-  svelte: 'svelte',
-};
-
 /** Every motion example, read as raw text at build time. The tabs show the frameworks that have a file for `name`. */
 const sources = import.meta.glob<string>('/src/examples/*/motion-*.*', {
   query: '?raw',
@@ -39,8 +31,8 @@ const sources = import.meta.glob<string>('/src/examples/*/motion-*.*', {
 });
 
 const codes: Partial<Record<ExampleFramework, string>> = {};
-for (const framework of Object.keys(EXTENSIONS) as ExampleFramework[]) {
-  const source = sources[`/src/examples/${framework}/${name}.${EXTENSIONS[framework]}`];
+for (const framework of EXAMPLE_FRAMEWORKS) {
+  const source = sources[`/src/examples/${framework}/${name}.${FRAMEWORK_LANGUAGE[framework]}`];
   if (source !== undefined) codes[framework] = source;
 }
 if (Object.keys(codes).length === 0) {
@@ -56,7 +48,7 @@ const shownCodes: Partial<Record<ExampleFramework, string>> =
 
 // The page's own slots tell which previews it gave. Code must not read the slots below: the compiler registers every
 // slot written in this template, so each one would look filled.
-const previews = (Object.keys(EXTENSIONS) as ExampleFramework[]).filter(
+const previews = EXAMPLE_FRAMEWORKS.filter(
   (framework) => live && forReading(framework) && Astro.slots.has(framework),
 );
 

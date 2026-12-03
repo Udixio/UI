@@ -1082,4 +1082,240 @@ for (const name of browsers) {
       await browser.close();
     }
   });
+
+  test(`${name}: the preview of motion-change shakes the sentence on each refusal, in React and in HTML`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('emphasis', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-change', framework);
+        const sentence = page.locator(`${panel} p`).first();
+        const handle = await sentence.elementHandle();
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Refuse', exact: true })
+          .click();
+        await page.waitForFunction(
+          (element) => element.getAnimations().length > 0,
+          handle,
+          { timeout: 5000 },
+        );
+        await page.waitForFunction(
+          (element) => element.getAnimations().length === 0,
+          handle,
+          { timeout: 5000 },
+        );
+        assert.equal((await sentence.textContent()).trim(), 'Refused 1 time');
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-change-replay plays the change again from its button, and the sentence stays`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('emphasis', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-change-replay', framework);
+        const sentence = page.locator(`${panel} p`).first();
+        const handle = await sentence.elementHandle();
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Replay', exact: true })
+          .click();
+        await page.waitForFunction(
+          (element) => element.getAnimations().length > 0,
+          handle,
+          { timeout: 5000 },
+        );
+        // A replay keeps its last frame: its animation is finished, not gone.
+        await page.waitForFunction(
+          (element) =>
+            element
+              .getAnimations()
+              .every((animation) => animation.playState === 'finished'),
+          handle,
+          { timeout: 5000 },
+        );
+        assert.equal((await sentence.textContent()).trim(), 'Ready to send');
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-in-view rises a track once it scrolls into the list, and writes no inline style`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('reveal', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-in-view', framework);
+        const list = page.locator(`${panel} ol`);
+        const last = page.locator(`${panel} li`).last();
+        const handle = await last.elementHandle();
+        // The last track is below the box: it waits in its first frame. The observer's first report comes a few frames after the
+        // attach, so the hold is waited for; the track is clipped out of sight until then.
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).opacity === '0',
+          handle,
+          { timeout: 5000 },
+        );
+        await list.evaluate((element) => {
+          element.scrollTop = element.scrollHeight;
+        });
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).opacity === '1',
+          handle,
+          { timeout: 5000 },
+        );
+        assert.equal(
+          await last.evaluate((element) => element.getAttribute('style') ?? ''),
+          '',
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-pointer turns the card with the place of the pointer, along x`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('scrub', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-pointer', framework);
+        const card = page
+          .locator(panel)
+          .getByText('Move the pointer across', { exact: true });
+        const handle = await card.elementHandle();
+        const box = await card.boundingBox();
+        const middle = box.y + box.height / 2;
+        await page.mouse.move(box.x + 4, middle);
+        await page.waitForFunction(
+          (element) => parseFloat(getComputedStyle(element).rotate) < -4,
+          handle,
+          { timeout: 5000 },
+        );
+        await page.mouse.move(box.x + box.width - 4, middle, { steps: 10 });
+        await page.waitForFunction(
+          (element) => parseFloat(getComputedStyle(element).rotate) > 4,
+          handle,
+          { timeout: 5000 },
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-loop-paused holds the spinner on its button, and turns it again`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('loop', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-loop-paused', framework);
+        const spinner = page.locator(`${panel} .border-t-transparent`);
+        const handle = await spinner.elementHandle();
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Pause', exact: true })
+          .click();
+        await page.waitForFunction(
+          (element) => {
+            const animations = element.getAnimations();
+            return (
+              animations.length > 0 &&
+              animations.every((animation) => animation.playState === 'paused')
+            );
+          },
+          handle,
+          { timeout: 5000 },
+        );
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Play', exact: true })
+          .click();
+        await page.waitForFunction(
+          (element) =>
+            element
+              .getAnimations()
+              .some((animation) => animation.playState === 'running'),
+          handle,
+          { timeout: 5000 },
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-loop-essential runs its bar for ever, with no control to pause it`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('loop', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-loop-essential', framework);
+        const bar = page.locator(`${panel} .w-20`);
+        const handle = await bar.elementHandle();
+        await page.waitForFunction(
+          (element) =>
+            element
+              .getAnimations()
+              .some(
+                (animation) =>
+                  animation.playState === 'running' &&
+                  animation.effect.getComputedTiming().endTime === Infinity,
+              ),
+          handle,
+          { timeout: 5000 },
+        );
+        assert.equal(await page.locator(panel).getByRole('button').count(), 0);
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
 }
