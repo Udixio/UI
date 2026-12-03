@@ -1,0 +1,174 @@
+import { type SettleListener } from '../claims.js';
+import type { MotionElement } from '../contract.js';
+import { type MotionReading } from '../define-motion.js';
+import { FADE_TIMING, planOf, styleOf } from '../manual-play.js';
+import {
+  unreadReasonOf,
+  unreadSubjectOf,
+  type UnreadMotion,
+} from '../read-motion.js';
+import type { MotionPhase } from '../events.js';
+import { dispatchMotionEnd, dispatchMotionStart } from '../events.js';
+import { channelsOf, type Channel, type StyleKeyframe } from '../keyframes.js';
+import { timeScaleIn } from '../motion-style.js';
+import { getMotionRuntime, retainMotionRuntime } from '../runtime.js';
+import { reducedPlan, type ReducedCause } from '../reduced-form.js';
+import { planTiming, type TimingPlan } from '../timing-plan.js';
+import { DEFINED_TRIGGER_FACTS } from '../trigger.js';
+
+/** The reports already made, by element, so that each is made once per element. */
+const reports = new WeakMap<Element, Set<string>>();
+
+/** Reports once per element a motion that has nothing to play, with the reason. */
+export function reportUnread(
+  element: Element,
+  trigger: string,
+  read: UnreadMotion,
+  development: boolean,
+): void {
+  reportOnce(
+    element,
+    development,
+    `unread:${trigger}:${read.key}`,
+    `[@udixio/motion] ${unreadSubjectOf(read)} gives ${trigger} nothing to play: ${unreadReasonOf(read)}`,
+  );
+}
+
+/** Makes a development report once per element and key. */
+export function reportOnce(
+  element: Element,
+  development: boolean,
+  key: string,
+  message: string,
+): void {
+  if (!development) return;
+  let made = reports.get(element);
+  if (made === undefined) {
+    made = new Set();
+    reports.set(element, made);
+  }
+  if (made.has(key)) return;
+  made.add(key);
+  console.warn(message);
+}
+
+/** Calls `listener` after each change of the reduced state, while the subscription holds a lease on the runtime. */
+export function onReducedChange(listener: () => void): () => void {
+  const runtime = getMotionRuntime();
+  const release = retainMotionRuntime(runtime);
+  const unsubscribe = runtime.policy.subscribe(listener);
+  return () => {
+    unsubscribe();
+    release();
+  };
+}
+
+/**
+ * The notifications of a trigger's play: the registry calls them, in order, and they dispatch `motion-start` and `motion-end` on the
+ * element. No other code dispatches them.
+ * @param element - The element the play is on.
+ * @param trigger - The name of the trigger.
+ * @param phase - `enter` for a play that comes in, `exit` for a return.
+ * @param reduced - Whether the play is reduced.
+ * @returns The start and the settlement of the play.
+ */
+export function eventsOf(
+  element: MotionElement,
+  trigger: string,
+  phase: MotionPhase,
+  reduced: boolean,
+): { readonly onStart: () => void; readonly onSettle: SettleListener } {
+  return {
+    onStart: () => dispatchMotionStart(element, { trigger, phase, reduced }),
+    onSettle: (outcome) =>
+      dispatchMotionEnd(element, { trigger, phase, reduced, outcome }),
+  };
+}
+
+/** What a state or a driver shows from its reading: the frames of its claim, the plan of its transition, and the channels that change at once. */
+export interface Shown {
+  readonly frames: readonly StyleKeyframe[];
+  readonly plan: TimingPlan;
+  readonly atOnce: ReadonlySet<Channel>;
+}
+
+/**
+ * What a state or a driver shows from its reading under a cause (spec §3.8). Without a cause, its motion as it is. Under one, its reduced
+ * form: `fade` animates the opacity on the effects spring and sets the rest at once; `end` and a keyframe set the frame at once; `none`
+ * and `start` show nothing under a state, and nothing under a driver.
+ * @param element - The element the motion is on.
+ * @param reading - The motion the trigger plays.
+ * @param cause - Why the motion is reduced now, or null.
+ * @param contract - The contract of the trigger: `state` or `driver`.
+ * @returns What it shows, or undefined when its reduced form shows nothing.
+ */
+export function showOf(
+  element: MotionElement,
+  reading: MotionReading,
+  cause: ReducedCause | null,
+  contract: 'state' | 'driver',
+): Shown | undefined {
+  if (cause === null)
+    return {
+      frames: reading.frames,
+      plan: planOf(element, reading, contract),
+      atOnce: new Set(),
+    };
+  const form = reading.reduced ?? DEFINED_TRIGGER_FACTS[contract].reduced;
+  const { fade, set } = reducedPlan(reading.frames, form, {
+    contract,
+    phase: 'enter',
+    cause,
+  });
+  if (fade === null && set === null) return undefined;
+  return {
+    frames: typeof form === 'string' ? reading.frames : [form],
+    plan:
+      fade === null
+        ? planOf(element, reading, contract)
+        : planTiming(reading.frames, {
+            contract,
+            timing: FADE_TIMING,
+            delay: reading.delay,
+            scale: timeScaleIn(styleOf(element)),
+          }),
+    atOnce: new Set(set === null ? [] : channelsOf([set])),
+  };
+}
+
+/** Makes a stop function run once: a subscription to the reduced policy gives its lease back on each call, so a second call does nothing. */
+export function once(stop: () => void): () => void {
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    stop();
+  };
+}
+
+/**
+ * Starts the watch of a trigger. A `set` the trigger makes while it starts runs as it is; when it throws, the error is kept, and it is
+ * thrown once the trigger has returned its stop function and the watch is stopped: a binding that does not start leaves no listener.
+ * @param watch - The `watch` of the trigger, given the setter that the binder passes it.
+ * @param set - The setter of the binder.
+ * @returns The function that stops watching.
+ */
+export function startWatch<A extends unknown[]>(
+  watch: (set: (...args: A) => void) => () => void,
+  set: (...args: A) => void,
+): () => void {
+  let starting = true;
+  let failure: { readonly error: unknown } | undefined;
+  const stop = watch((...args) => {
+    if (!starting) return set(...args);
+    try {
+      set(...args);
+    } catch (error) {
+      failure ??= { error };
+    }
+  });
+  starting = false;
+  if (failure === undefined) return stop;
+  stop();
+  throw failure.error;
+}
