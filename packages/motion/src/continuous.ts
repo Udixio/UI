@@ -20,10 +20,13 @@ import { viewedBox, watchView } from './viewport.js';
 
 /** The CSS properties a motion writes, from the fields its keyframes name. */
 const writtenBy = (keyframes: readonly VisualFrame[]): string[] =>
-  inlinePropertiesOf(keyframes.flatMap((frame) => Object.keys(frame) as (keyof VisualFrame)[]));
+  inlinePropertiesOf(
+    keyframes.flatMap((frame) => Object.keys(frame) as (keyof VisualFrame)[]),
+  );
 
 /** Whether a spec draws a shape at some point of its keyframes: its binding restores the shape's pathLength when it ends. */
-const drawsShape = (spec: { keyframes: readonly VisualFrame[] }): boolean => spec.keyframes.some(frame => frame.draw !== undefined);
+const drawsShape = (spec: { keyframes: readonly VisualFrame[] }): boolean =>
+  spec.keyframes.some((frame) => frame.draw !== undefined);
 
 /**
  * A scrub: the keyframes follow the scroll position of the element through its range, forwards and backwards. The
@@ -31,7 +34,11 @@ const drawsShape = (spec: { keyframes: readonly VisualFrame[] }): boolean => spe
  * undefined, reported in development. Under reduced
  * motion, or where the browser has no view timeline, the element stays in its stylesheet state.
  */
-export function createScrubBinding(target: MotionElement, spec: Readonly<Extract<LegacySpec, { verb: 'scrub' }>>, options: BindOptions): MotionBinding {
+export function createScrubBinding(
+  target: MotionElement,
+  spec: Readonly<Extract<LegacySpec, { verb: 'scrub' }>>,
+  options: BindOptions,
+): MotionBinding {
   const development = options.development ?? false;
   const runtime = getMotionRuntime();
   const releaseRuntime = retainMotionRuntime(runtime);
@@ -43,9 +50,13 @@ export function createScrubBinding(target: MotionElement, spec: Readonly<Extract
 
   function start() {
     forget?.();
-    animation = runtime.policy.reduced ? null : startScrub(target, spec.keyframes, { axis, range, development });
+    animation = runtime.policy.reduced
+      ? null
+      : startScrub(target, spec.keyframes, { axis, range, development });
     if (animation !== null)
-      forget = claimLegacy(target, 'scrub', writtenBy(spec.keyframes), { animations: () => (animation === null ? [] : [animation]) });
+      forget = claimLegacy(target, 'scrub', writtenBy(spec.keyframes), {
+        animations: () => (animation === null ? [] : [animation]),
+      });
   }
 
   function stop() {
@@ -93,10 +104,18 @@ export function createScrubBinding(target: MotionElement, spec: Readonly<Extract
  * The cycles a second of a loop that varies its opacity, or 0 when its opacity holds. The opacities it passes through are
  * those of its frames, and the element's own where a frame names none or a single frame leaves the ends implicit.
  */
-function opacityCycles(target: MotionElement, frames: readonly VisualFrame[], cycle: number): number {
+function opacityCycles(
+  target: MotionElement,
+  frames: readonly VisualFrame[],
+  cycle: number,
+): number {
   let own: number | undefined;
-  const ownOpacity = () => (own ??= Number.parseFloat((target.ownerDocument.defaultView ?? window).getComputedStyle(target).opacity));
-  const values = frames.map(frame => frame.opacity ?? ownOpacity());
+  const ownOpacity = () =>
+    (own ??= Number.parseFloat(
+      (target.ownerDocument.defaultView ?? window).getComputedStyle(target)
+        .opacity,
+    ));
+  const values = frames.map((frame) => frame.opacity ?? ownOpacity());
   if (frames.length === 1) values.push(ownOpacity());
   return Math.max(...values) > Math.min(...values) ? 1000 / cycle : 0;
 }
@@ -107,7 +126,11 @@ function opacityCycles(target: MotionElement, frames: readonly VisualFrame[], cy
  * motion, or with no motion (`--udx-motion: none`, a motion scale of 0), it does not play: the element stays in its
  * stylesheet state. The motion scale multiplies its duration, and never its distances.
  */
-export function createLoopBinding(target: MotionElement, spec: Readonly<Extract<LegacySpec, { verb: 'loop' }>>, options: BindOptions): MotionBinding {
+export function createLoopBinding(
+  target: MotionElement,
+  spec: Readonly<Extract<LegacySpec, { verb: 'loop' }>>,
+  options: BindOptions,
+): MotionBinding {
   const development = options.development ?? false;
   const runtime = getMotionRuntime();
   const releaseRuntime = retainMotionRuntime(runtime);
@@ -131,24 +154,40 @@ export function createLoopBinding(target: MotionElement, spec: Readonly<Extract<
     else animation?.play();
   }
 
-  function start(active: Readonly<Extract<LegacySpec, { verb: 'loop' }>> = playedSpec(target, spec, development)) {
+  function start(
+    active: Readonly<Extract<LegacySpec, { verb: 'loop' }>> = playedSpec(
+      target,
+      spec,
+      development,
+    ),
+  ) {
     if (runtime.policy.reduced || motionDisabled(target)) return;
     const scale = motionScale(target);
     if (scale === 0) return;
-    const { duration, easing } = resolveCurve(active.timing ?? motionManifestBase.defaults.loop.curve);
+    const { duration, easing } = resolveCurve(
+      active.timing ?? motionManifestBase.defaults.loop.curve,
+    );
     // WCAG 2.3.1 (Three Flashes): content that flashes more than three times a second can trigger seizures.
     if (development && !flashReported) {
       const cycles = opacityCycles(target, active.keyframes, duration * scale);
       if (cycles > 3) {
         flashReported = true;
-        console.warn(`[@udixio/motion] A loop varies its opacity ${cycles.toFixed(1)} times a second, over the three flashes a second of WCAG 2.3.1: lengthen its duration.`, target);
+        console.warn(
+          `[@udixio/motion] A loop varies its opacity ${cycles.toFixed(1)} times a second, over the three flashes a second of WCAG 2.3.1: lengthen its duration.`,
+          target,
+        );
       }
     }
     try {
-      animation = waapiProvider.animate({ target, keyframes: shapeFrames(active.keyframes, target, 'loop'), timing: { duration: duration * scale, easing, iterations: Infinity } });
+      animation = waapiProvider.animate({
+        target,
+        keyframes: shapeFrames(active.keyframes, target, 'loop'),
+        timing: { duration: duration * scale, easing, iterations: Infinity },
+      });
     } catch (error) {
       // A loop that cannot animate leaves the element as it is: a scan never throws because of a motion.
-      if (development) console.error('[@udixio/motion] a loop could not animate:', error);
+      if (development)
+        console.error('[@udixio/motion] a loop could not animate:', error);
       return;
     }
     running = active;
@@ -165,7 +204,7 @@ export function createLoopBinding(target: MotionElement, spec: Readonly<Extract<
     forget = undefined;
   }
 
-  const stopView = watchView(viewedBox(target), 'block', visible => {
+  const stopView = watchView(viewedBox(target), 'block', (visible) => {
     if (destroyed) return;
     inView = visible;
     apply();
