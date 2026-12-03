@@ -5,7 +5,8 @@
 // - `core`: the main entry, bundled as a page loads it, with the lazy entries left out. The engine is in it (spec §3.1).
 // - `engine`: the engine entry alone, `@udixio/motion/engine`: its files, gzipped one by one and summed (spec §6.5). The chunk names
 //   carry a hash, so those files are read from `dist/` when the check runs. The main entry holds these files too.
-// - `states`, `drivers`, `attributes` and `axis-split`: what each adds to a page that has the core: the files the core loads are left out.
+// - `states`, `drivers`, `attributes`, `axis-split`, `continuous` and `scope`: what each adds to a page that has the core: the files the core
+//   loads are left out.
 // - `core-new`: the main entry as `attach`, `defineMotion` and `getBinding`: what the new model weighs, bundled as a page loads it.
 import { fileURLToPath } from 'node:url';
 import { staticClosure } from './scripts/dist-closure.mjs';
@@ -153,10 +154,9 @@ export default [
   },
   {
     name: 'continuous',
-    path: 'dist/continuous.js',
-    import: '*',
+    path: addedTo('continuous.js', coreFiles),
     gzip: true,
-    ignore: leftOut('continuous'),
+    modifyEsbuildConfig: copiedAsIs,
   },
   {
     name: 'presets',
@@ -210,9 +210,8 @@ export default [
   },
   {
     name: 'scope',
-    path: 'dist/scope.js',
-    import: '*',
+    path: addedTo('scope.js', coreFiles),
     gzip: true,
-    ignore: leftOut('scope'),
+    modifyEsbuildConfig: copiedAsIs,
   },
 ];

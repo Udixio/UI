@@ -1,6 +1,6 @@
 // The motion of each kind on each element, the old bindings' and the reservations' alike, and the kinds the triggers of the attachments
 // take. A module of its own, so that the engine reads a reservation without importing the old model (`slots.ts`), which the new model
-// does not depend on (spec §2). The facade of `attach` writes the kinds synchronously, before the engine lands (spec §5.1), and the
+// does not depend on (spec §2). The facade of `attach` writes the kinds in its call (spec §5.1), and the
 // scanner writes those it reads from the markup, at sight (spec §3.10).
 import type { MotionBinding } from './bind.js';
 import type { MotionKind } from './define-motion.js';

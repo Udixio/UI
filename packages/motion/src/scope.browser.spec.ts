@@ -254,6 +254,8 @@ it('revert detaches an attachment at once, and nothing of it is left on the elem
   expect(attachmentsOf(card)).toHaveLength(1);
   revert(section);
   expect(attachmentsOf(card)).toHaveLength(0);
+  // The states entry lands after the revert: a hover that was still waiting for it would bind now.
+  await loadStates();
   await twoFrames();
   await twoFrames();
   expect(getBinding(card, 'hover')).toBeUndefined();

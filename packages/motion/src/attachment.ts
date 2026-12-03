@@ -41,7 +41,11 @@ import { dispatchMotionEnd, dispatchMotionStart } from './events.js';
 import { elementLabel, motionBox } from './box.js';
 import { cancelledHandle, deferredHandle } from './compose.js';
 import { bindings } from './kind-bindings.js';
-import { presencePhaseOf } from './presence-state.js';
+import {
+  holdAbsent,
+  presencePhaseOf,
+  type InertHold,
+} from './presence-state.js';
 import { reportNoBox, reportReserved } from './ignored-report.js';
 import { channelsOf, type Channel, type StyleKeyframe } from './keyframes.js';
 import { timeScaleIn } from './motion-style.js';
@@ -96,8 +100,7 @@ export interface AttachedView {
 const boundViews = new WeakMap<Element, AttachedView[]>();
 
 /**
- * The attachments the engine has bound on an element, in the order they were bound. Nothing is listed while the engine is not loaded,
- * and nothing for an attachment whose box is marked none.
+ * The attachments bound on an element, in the order they were bound. Nothing is listed for an attachment whose box is marked none.
  * @param element - The element the attachments were made on.
  * @returns The views: a copy, which the caller may keep.
  */
@@ -247,6 +250,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   let detached = false;
   /** Whether the first description is being applied: a trigger that an update adds after it is late (`late`). */
   let attaching = true;
+  /** The hold of the element while its absent presence waits for its motion: see `syncHold`. */
+  let absent: InertHold | undefined;
 
   /** Frees the name the attachment holds on the element, once its trigger is gone. */
   function freeName(name: string): void {
@@ -260,10 +265,39 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     waiting.add(slot);
   }
 
+  /**
+   * Holds the element while its presence is absent and waits for its motion: its phase is `exit` and it is `inert`, as an exit leaves
+   * them, so that `present: false` never shows the element. The hold is made when the presence waits, and released once it does not:
+   * the presence binds and takes the element over, the element is shown, the presence is removed, or nothing is left to wait for
+   * (spec §3.7).
+   */
+  function syncHold(): void {
+    const presence = slots.get('presence');
+    if (
+      !presentWanted &&
+      presence !== undefined &&
+      presence.bound === undefined &&
+      waiting.has(presence)
+    ) {
+      if (absent === undefined)
+        absent = holdAbsent(
+          element,
+          presence.options.restoreFocus as
+            Element | (() => Element | null | undefined) | undefined,
+          development,
+        );
+      return;
+    }
+    absent?.release();
+    absent = undefined;
+  }
+
   /** Binds a slot if its trigger, its motions and its name are all here; otherwise it waits, or is reported and not bound. */
   function attempt(slot: Slot): void {
     if (detached) return;
     if (slot.bound !== undefined) return reviseBound(slot);
+    // The slot waits only while this attempt finds something to wait for: `waitFor` puts it back, and every other outcome leaves it out.
+    waiting.delete(slot);
     const definition = definitionOf(slot.name);
     if (definition === undefined) {
       // A reserved name is reported and not waited for: no trigger can be defined under it.
@@ -301,11 +335,13 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       );
       return;
     }
-    waiting.delete(slot);
     slot.reading = read.reading;
     slot.exitReading = read.exit;
     let trigger: TriggerBinding;
     if ('presence' in definition) {
+      // The presence takes the element over: the hold of an absent element gives way here, and the presence holds it as an exit does.
+      absent?.release();
+      absent = undefined;
       trigger = definition.presence(presenceRuntimeOf(slot));
     } else
       trigger = bindDefined(
@@ -502,6 +538,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
             error,
           );
         }
+        syncHold();
       },
     };
     return slot;
@@ -557,11 +594,13 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     // A bound presence is told of a change of presence once its new description is in place; one that waits takes the value when it binds.
     if (presentWanted !== presentBefore)
       void slots.get('presence')?.bound?.trigger.setPresent?.(presentWanted);
+    syncHold();
   }
 
   /** Shows or hides the element through the presence trigger: resolves when its entry or its exit has ended, and never rejects. */
   function setPresent(present: boolean): Promise<'finished' | 'cancelled'> {
     presentWanted = present;
+    syncHold();
     const presence = slots.get('presence');
     if (presence === undefined) return Promise.resolve('finished');
     if (presence.bound !== undefined)
@@ -581,6 +620,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   function detach(): void {
     if (detached) return;
     detached = true;
+    absent?.release();
+    absent = undefined;
     for (const waiting of [...waits]) waiting.handle.cancel();
     for (const slot of slots.values()) detachSlot(slot);
     slots.clear();

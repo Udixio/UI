@@ -211,7 +211,7 @@ afterEach(() => {
 });
 
 describe('attach: the first contact with the page', () => {
-  it('an element attached in a click handler plays its entry in that task, and no engine chunk is requested', async () => {
+  it('attach does not import the engine entry: an element attached in a click handler plays its entry in that task, with no request for it', async () => {
     await watchLoads('engine-entry', 'all');
     try {
       const button = element('button');
@@ -288,16 +288,23 @@ describe('attach: a presence that binds in its call, and the calls it takes', ()
     expect(updated.dataset.motionPhase).toBe('enter');
   });
 
-  it('a presence whose motion is not defined yet binds when it is defined, holds the element then, and the last setPresent call applies', async () => {
+  it('a presence whose motion is not defined yet holds its element as an exit, and binds when the motion lands with no entry played', async () => {
     const el = element();
+    const starts: string[] = [];
+    el.addEventListener('motion-start', (event) =>
+      starts.push(event.detail.phase),
+    );
     const attachment = attached(
       attach(el, { presence: 'attach-later-presence', present: false }),
     );
-    expect(el.hasAttribute('inert')).toBe(false);
+    expect(el.hasAttribute('inert')).toBe(true);
+    expect(el.dataset.motionPhase).toBe('exit');
     const superseded = attachment.setPresent(true);
     const last = attachment.setPresent(false);
     expect(await superseded).toBe('cancelled');
     expect(getBinding(el, 'presence')).toBeUndefined();
+    expect(el.hasAttribute('inert')).toBe(true);
+    expect(el.dataset.motionPhase).toBe('exit');
     defineMotion('attach-later-presence', { keyframes: { scale: 1.2 } });
     expect(await until(() => getBinding(el, 'presence') !== undefined)).toBe(
       true,
@@ -305,7 +312,42 @@ describe('attach: a presence that binds in its call, and the calls it takes', ()
     expect(getBinding(el, 'presence')?.active).toBe(false);
     expect(el.hasAttribute('inert')).toBe(true);
     expect(el.dataset.motionPhase).toBe('exit');
+    expect(starts).not.toContain('enter');
     expect(await last).toBe('finished');
+  });
+
+  it('an absent presence waiting for its motion: setPresent(true) shows the element at once, and setPresent(false) holds it again', () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { presence: 'attach-waiting-shown', present: false }),
+    );
+    expect(el.hasAttribute('inert')).toBe(true);
+    void attachment.setPresent(true);
+    expect(el.hasAttribute('inert')).toBe(false);
+    expect(el.dataset.motionPhase).toBeUndefined();
+    void attachment.setPresent(false);
+    expect(el.hasAttribute('inert')).toBe(true);
+    expect(el.dataset.motionPhase).toBe('exit');
+  });
+
+  it('a waiting presence that update removes, or that detach ends, releases the hold of its element', () => {
+    const removed = element();
+    const kept = attached(
+      attach(removed, { presence: 'attach-waiting-removed', present: false }),
+    );
+    expect(removed.hasAttribute('inert')).toBe(true);
+    kept.update({});
+    expect(removed.hasAttribute('inert')).toBe(false);
+    expect(removed.dataset.motionPhase).toBeUndefined();
+    const ended = element();
+    const gone = attach(ended, {
+      presence: 'attach-waiting-ended',
+      present: false,
+    });
+    expect(ended.hasAttribute('inert')).toBe(true);
+    gone.detach();
+    expect(ended.hasAttribute('inert')).toBe(false);
+    expect(ended.dataset.motionPhase).toBeUndefined();
   });
 
   it('detaching an attachment cancels the setPresent call that waits for its motion', async () => {

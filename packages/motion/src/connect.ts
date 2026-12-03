@@ -214,7 +214,7 @@ function sharedOf(el: Element, development: boolean): string | undefined {
  * it names on the element. A `data-motion-restore-focus="<selector>"` names the element focus moves to when an exit starts, or a
  * swipe flies out, with focus inside it (a swipe without one sends focus to its next neighbour with the same gesture). The values, the sequences and the gestures are loaded the first time a page meets one of them.
  * A trigger attribute (`data-motion-presence`, `data-motion-hover`, `data-motion-press`, `data-motion-scroll`, or `data-motion-<name>` for a defined
- * trigger, and their options) attaches a trigger to the element. The first one met loads the engine and the attributes entry.
+ * trigger, and their options) attaches a trigger to the element. The first one met loads the attributes entry.
  * The returned function disconnects the scanner and destroys its bindings.
  * @param options - The root to scan, and the development reports.
  * @returns A function that disconnects the scanner and destroys its bindings.
@@ -820,9 +820,9 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   }
 
   /**
-   * Hands an element to the trigger scanner: it is read, attached, updated or detached by what its attributes give. Until the engine and
-   * the attributes entry are both there it waits, and meeting a trigger attribute starts their loads. A waiting element is given its entry
-   * only when both were there at its insertion: an element painted before it is attached has none.
+   * Hands an element to the trigger scanner: it is read, attached, updated or detached by what its attributes give. Until the attributes
+   * entry is there it waits, and meeting a trigger attribute starts its load. A waiting element plays its entry only when the entry was
+   * there at its insertion: an element painted before it is attached has none.
    */
   function trackTrigger(el: MotionElement, entering: boolean): void {
     if (!current(el)) return;

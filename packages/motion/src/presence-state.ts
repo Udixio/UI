@@ -131,3 +131,29 @@ export function holdInert(
     },
   };
 }
+
+/**
+ * The hold of an element that is absent while its presence waits for its motion: its phase is `exit` and it is `inert`, as an exit
+ * leaves it. `release` removes both. The presence takes the element over when it binds: it releases this hold first, so that the hold
+ * an exit sets owns the `inert` it writes.
+ * @param element - The element that is absent.
+ * @param restoreFocus - Where focus goes when it is inside the element, as for an exit.
+ * @param development - Whether to warn when focus stays inside with no target outside it.
+ * @returns The hold, with the methods of an exit's hold.
+ */
+export function holdAbsent(
+  element: Element,
+  restoreFocus: Element | (() => Element | null | undefined) | undefined,
+  development: boolean,
+): InertHold {
+  // The hold first, as an exit does: a focus handler that its focus move triggers reads the phase the element had.
+  const hold = holdInert(element, restoreFocus, development);
+  writePhase(element, 'exit');
+  return {
+    settle: () => hold.settle(),
+    release() {
+      hold.release();
+      writePhase(element, null);
+    },
+  };
+}

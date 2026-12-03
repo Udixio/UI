@@ -1,5 +1,5 @@
 // The presence trigger of the engine (spec §3.5 to §3.8): the entry of an element that is present, the exit of one that is not, the phase
-// each leaves on the element, and the inert hold of an exit. The engine entry registers it under the built-in name `presence`; its plays
+// each leaves on the element, and the inert hold of an exit. attach.ts registers it under the built-in name `presence`; its plays
 // are claims of level 9 on the registry of the element.
 import type {
   Binding,
