@@ -19,6 +19,11 @@ import {
   sampleFrames,
   type Sample,
 } from './test-utils/no-jump.js';
+import {
+  animationOf,
+  curveOracle,
+  expectFollows,
+} from './test-utils/oracle.js';
 import { claimExternally } from './claim-bridge.js';
 import type { MotionHandle } from './contract.js';
 import { setStateTween, type StateTween } from './player.js';
@@ -59,6 +64,8 @@ const HAS_SCROLL_TIMELINE = 'ScrollTimeline' in window;
 const SCROLL: ClaimSource = { level: CLAIM_LEVELS.driver, name: 'scroll' };
 /** A legacy binding that loops, at the level of a driver. */
 const LOOP: ClaimSource = { level: CLAIM_LEVELS.driver, name: 'legacy:loop' };
+/** A loop of the model, at the level of a driver: its period is a timing plan (spec §3.8). */
+const LOOPING: ClaimSource = { level: CLAIM_LEVELS.driver, name: 'loop' };
 /** A legacy binding that emphasises, at the level of an event. */
 const EMPHASIS: ClaimSource = {
   level: CLAIM_LEVELS.event,
@@ -83,6 +90,12 @@ function translateXOf(element: Element): number {
   return value === 'none' ? 0 : parseFloat(value.split(' ')[0]);
 }
 
+/** The rotation of an element now, in degrees: `none` is 0. */
+function rotationOf(element: Element): number {
+  const value = getComputedStyle(element).rotate;
+  return value === 'none' ? 0 : parseFloat(value);
+}
+
 /** The sources of the claims that are the top on their channels, one entry per channel. */
 function topSourcesOf(claims: ClaimRegistry): string[] {
   return claims
@@ -99,6 +112,11 @@ function planOf(frames: readonly StyleKeyframe[], scale = 1) {
 /** The timing plan an event plays its frames with, at the given scale. */
 function eventPlanOf(frames: readonly StyleKeyframe[], scale = 1) {
   return planTiming(readKeyframes(frames), { contract: 'event', scale });
+}
+
+/** The timing plan of a driver's period, as a loop plans it: the driver's linear timing, at the given scale. */
+function periodOf(frames: readonly StyleKeyframe[], scale = 1) {
+  return planTiming(readKeyframes(frames), { contract: 'driver', scale });
 }
 
 /** The WAAPI timing of a state's spatial spring at the given scale: the one the registry plays a `scale` transition with. */
@@ -2004,6 +2022,200 @@ describe('the registry of claims, in the browser', () => {
     expect(element.getAnimations()).toHaveLength(1);
     driver.seek(0.75);
     expect(translateYOf(element)).toBeCloseTo(30, 0);
+
+    driver.stop();
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('a driver with a period of 1000 ms shows 90 degrees at 250 ms, by the oracle', () => {
+    const element = mount();
+    const frames = [{ rotate: 0 }, { rotate: 360 }];
+    claimsOf(element).drive(LOOPING, frames, null, undefined, periodOf(frames));
+    // The linear easing is the straight line of the cubic-bezier points 1/3, 1/3, 2/3, 2/3: its progress is the time.
+    const linear = curveOracle(
+      { duration: 1000, points: [1 / 3, 1 / 3, 2 / 3, 2 / 3] },
+      { from: 0, to: 360 },
+    );
+    // The period repeats: the second one shows the angles of the first, at the same instants.
+    expectFollows(
+      element,
+      'rotate',
+      (ms) => linear(ms % 1000),
+      [250, 500, 750, 1250, 2250],
+      0.01,
+    );
+  });
+
+  it('pause stops a driver over a period where it is, and resume goes on from there', async () => {
+    const element = mount();
+    const frames = [{ rotate: 0 }, { rotate: 360 }];
+    const driver = claimsOf(element).drive(
+      LOOPING,
+      frames,
+      null,
+      undefined,
+      periodOf(frames),
+    );
+    const animation = animationOf(element, 'rotate');
+    animation.currentTime = 250;
+    driver.pause();
+    expect(animation.playState).toBe('paused');
+    const { samples } = await readFrames(element, 4, () => rotationOf(element));
+    for (const sample of samples) expect(sample.value).toBeCloseTo(90, 3);
+
+    driver.resume();
+    expect(animation.playState).toBe('running');
+    const later = await sampleFrames(() => rotationOf(element), 3);
+    expect(later[later.length - 1].value).toBeGreaterThan(90);
+    driver.stop();
+  });
+
+  it('a hold above a periodic driver covers it, and its release returns to the live value with no jump', async () => {
+    const element = mount();
+    const twin = mount();
+    const frames = [{ x: 0 }, { x: 100 }];
+    const claims = claimsOf(element);
+    const driver = claims.drive(
+      LOOPING,
+      frames,
+      null,
+      undefined,
+      periodOf(frames),
+    );
+    const twinDriver = claimsOf(twin).drive(
+      LOOPING,
+      frames,
+      null,
+      undefined,
+      periodOf(frames),
+    );
+    // The driver runs on its own: the twin moves, where a driver sought by its progress would not.
+    const moving = await sampleFrames(() => translateXOf(twin), 5);
+    expect(moving[4].value).not.toBeCloseTo(moving[0].value, 1);
+
+    const hover = claims.hold(HOVER, [{ x: 40 }], planOf([{ x: 40 }]));
+    expect(await hover.handle.finished).toBe('finished');
+    expect(translateXOf(element)).toBeCloseTo(40, 3);
+
+    // The return held at its end shows the live value of the driver: the twin, which runs in step, shows it in the same frame.
+    const back = hover.release();
+    back.seek(back.duration);
+    back.pause();
+    expect(translateXOf(element)).toBeCloseTo(translateXOf(twin), 3);
+
+    back.play();
+    expect(await back.finished).toBe('finished');
+    const { samples, reference } = await readXWithTwin(element, twin, 10);
+    expectNoJump(samples, 'px', reference);
+
+    driver.stop();
+    twinDriver.stop();
+  });
+
+  it('stop removes the animation of a driver over a period, and seek does nothing to it', () => {
+    const element = mount();
+    const frames = [{ rotate: 0 }, { rotate: 360 }];
+    const driver = claimsOf(element).drive(
+      LOOPING,
+      frames,
+      null,
+      undefined,
+      periodOf(frames),
+    );
+    const animation = animationOf(element, 'rotate');
+    animation.pause();
+    animation.currentTime = 250;
+    driver.seek(0.8);
+    expect(animation.currentTime).toBe(250);
+
+    driver.stop();
+    expect(element.getAnimations()).toHaveLength(0);
+    driver.seek(0.5);
+    expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('pause and resume do nothing to a driver that is sought', () => {
+    const element = mount();
+    const driver = claimsOf(element).drive(
+      SCROLL,
+      [{ x: 0 }, { x: 100 }],
+      null,
+    );
+    driver.seek(0.5);
+    driver.resume();
+    expect(element.getAnimations()[0].playState).toBe('paused');
+    driver.pause();
+    driver.seek(0.25);
+    expect(translateXOf(element)).toBeCloseTo(25, 0);
+    driver.stop();
+  });
+
+  it('a periodic driver keeps its phase when its property splits, and goes on in step with its twin after the merge', async () => {
+    const element = mount();
+    const twin = mount();
+    const frames = [{ x: 0 }, { x: 100 }];
+    const claims = claimsOf(element);
+    const driver = claims.drive(
+      LOOPING,
+      frames,
+      null,
+      undefined,
+      periodOf(frames),
+    );
+    const twinDriver = claimsOf(twin).drive(
+      LOOPING,
+      frames,
+      null,
+      undefined,
+      periodOf(frames),
+    );
+    animationOf(element, 'translate').currentTime = 250;
+    animationOf(twin, 'translate').currentTime = 250;
+    const before = translateXOf(element);
+    expect(before).toBeCloseTo(25, 0);
+
+    // A hover on y splits the property: the driver is made again on x, in the same task and at the same phase.
+    const hover = claims.hold(HOVER, [{ y: 10 }], planOf([{ y: 10 }]));
+    expect(translateXOf(element)).toBeCloseTo(before, 3);
+    expect(await hover.handle.finished).toBe('finished');
+
+    // The merge, at the end of the return of the hover: the driver goes on in step with its twin.
+    expect(await hover.release().finished).toBe('finished');
+    const { samples, reference } = await readXWithTwin(element, twin, 10);
+    expectNoJump(samples, 'px', reference);
+
+    driver.stop();
+    twinDriver.stop();
+  });
+
+  it('a paused periodic driver stays where it is through a split and through the merge that follows', async () => {
+    const element = mount();
+    const claims = claimsOf(element);
+    const frames = [{ x: 0 }, { x: 100 }];
+    const driver = claims.drive(
+      LOOPING,
+      frames,
+      null,
+      undefined,
+      periodOf(frames),
+    );
+    animationOf(element, 'translate').currentTime = 250;
+    driver.pause();
+    const paused = translateXOf(element);
+    expect(paused).toBeCloseTo(25, 0);
+
+    // A hover on y splits the property: the paused driver is made again on x, and is still paused.
+    const hover = claims.hold(HOVER, [{ y: 10 }], planOf([{ y: 10 }]));
+    expect(translateXOf(element)).toBeCloseTo(paused, 3);
+    const during = await readFrames(element, 4, () => translateXOf(element));
+    for (const sample of during.samples)
+      expect(sample.value).toBeCloseTo(paused, 3);
+
+    // The merge, at the end of the return of the hover, keeps it paused as well.
+    expect(await hover.release().finished).toBe('finished');
+    const after = await readFrames(element, 4, () => translateXOf(element));
+    for (const sample of after.samples)
+      expect(sample.value).toBeCloseTo(paused, 3);
 
     driver.stop();
     expect(element.getAnimations()).toHaveLength(0);

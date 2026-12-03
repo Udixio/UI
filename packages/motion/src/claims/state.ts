@@ -132,6 +132,8 @@ export interface ClaimRecord extends ClaimEntry {
   runs?: boolean;
   /** A driver's animations, which the registry creates and stops. */
   run?: DriverRun;
+  /** The plan of the period a driver runs over, when it runs over one: its animation then runs on, and is not sought. */
+  period?: TimingPlan;
   /** Whether something else animates the claim: a legacy binding, or `ClaimRegistry.external`. It keeps no frame of its own. */
   readonly external?: boolean;
 }
