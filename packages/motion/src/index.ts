@@ -92,6 +92,7 @@ export type {
   PresenceRuntime,
   TriggerBinding,
   ManualPlayOptions,
+  TriggerReplay,
 } from './attach.js';
 export { resolveValue, onValueDefined } from './registries.js';
 export type {
