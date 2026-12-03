@@ -78,6 +78,23 @@ function durationOf(element: Element): number {
   return Number(effect?.getTiming().duration);
 }
 
+/** Three followed items in a row, the first with a presence: its exit is for the test to play. */
+function threeWithPresence(): Attachment {
+  page(
+    '<div class="row" id="row"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>',
+  );
+  const first = keep(
+    attach(
+      byId('a'),
+      { layout: true, presence: 'y-fade' },
+      { development: true },
+    ),
+  );
+  keep(attach(byId('b'), { layout: true }, { development: true }));
+  keep(attach(byId('c'), { layout: true }, { development: true }));
+  return first;
+}
+
 const CSS = `
   .row { display: flex; justify-content: flex-start; width: 300px; height: 40px; }
   .box { flex: none; width: 50px; height: 40px; }
@@ -112,27 +129,15 @@ afterEach(() => {
 });
 
 describe('the layout trigger flies an element when its box moves (spec §3.9)', () => {
-  it('[Y1] three items with layout, one removed with presence: the neighbours fly', async () => {
-    page(
-      '<div class="row" id="row"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>',
-    );
+  it('[Y1] three items with layout, one hidden with presence: the neighbours fly', async () => {
+    const first = threeWithPresence();
     const row = byId('row');
-    const first = keep(
-      attach(
-        byId('a'),
-        { layout: true, presence: 'y-fade' },
-        { development: true },
-      ),
-    );
-    keep(attach(byId('b'), { layout: true }, { development: true }));
-    keep(attach(byId('c'), { layout: true }, { development: true }));
     expect(await first.setPresent(false)).toBe('finished');
-    // A framework takes the element out of the DOM once its exit has ended: the layout sees the removal and the neighbours fly.
-    byId('a').remove();
+    // The exit has ended and the element is hidden: its presence tells the layout, and the neighbours fly at once.
+    byId('a').hidden = true;
     await Promise.resolve();
     const flyingB = flightOf(byId('b'));
     const flyingC = flightOf(byId('c'));
-    // The neighbours start from the place they had, and fly to the one the removal leaves them.
     expectNear(
       local(byId('b'), row),
       { left: 50, top: 0, width: 50, height: 40 },
@@ -147,6 +152,63 @@ describe('the layout trigger flies an element when its box moves (spec §3.9)', 
     expectNear(
       local(byId('c'), row),
       { left: 50, top: 0, width: 50, height: 40 },
+      0.5,
+    );
+  });
+
+  it('[Y1] three items with layout, one removed with presence: the neighbours fly', async () => {
+    const first = threeWithPresence();
+    const row = byId('row');
+    expect(await first.setPresent(false)).toBe('finished');
+    // A framework takes the element out of the DOM once its exit has ended: the layout sees the removal and the neighbours fly.
+    byId('a').remove();
+    await Promise.resolve();
+    const flyingB = flightOf(byId('b'));
+    const flyingC = flightOf(byId('c'));
+    expectNear(
+      local(byId('b'), row),
+      { left: 50, top: 0, width: 50, height: 40 },
+      1,
+    );
+    await Promise.all([flyingB.finished, flyingC.finished]);
+    expectNear(
+      local(byId('b'), row),
+      { left: 0, top: 0, width: 50, height: 40 },
+      0.5,
+    );
+    expectNear(
+      local(byId('c'), row),
+      { left: 50, top: 0, width: 50, height: 40 },
+      0.5,
+    );
+  });
+
+  it('[Y1] an element hidden with presence and shown again: its neighbours make room for it again', async () => {
+    const first = threeWithPresence();
+    const row = byId('row');
+    expect(await first.setPresent(false)).toBe('finished');
+    byId('a').hidden = true;
+    await Promise.resolve();
+    await Promise.all([
+      flightOf(byId('b')).finished,
+      flightOf(byId('c')).finished,
+    ]);
+    // Shown again: the element is back in the flow, and the neighbours move over to make room.
+    byId('a').hidden = false;
+    const shown = first.setPresent(true);
+    await Promise.resolve();
+    const backB = flightOf(byId('b'));
+    const backC = flightOf(byId('c'));
+    await Promise.all([backB.finished, backC.finished]);
+    expect(await shown).toBe('finished');
+    expectNear(
+      local(byId('b'), row),
+      { left: 50, top: 0, width: 50, height: 40 },
+      0.5,
+    );
+    expectNear(
+      local(byId('c'), row),
+      { left: 100, top: 0, width: 50, height: 40 },
       0.5,
     );
   });

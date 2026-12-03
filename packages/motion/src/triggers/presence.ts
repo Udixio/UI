@@ -15,6 +15,7 @@ import {
   sourceOf,
   type PlayPart,
 } from '../manual-play.js';
+import { flushLayoutAround, isHtmlElement } from '../layout-loader.js';
 import { AT_ONCE_PLAN, delayedPlan } from '../timing-plan.js';
 import { playOnTarget } from '../target.js';
 import { CLAIM_LEVELS } from '../claims.js';
@@ -54,7 +55,8 @@ function isPresenceRuntime(
 /**
  * The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An
  * exit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`
- * attribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts.
+ * attribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts. A change of the
+ * `hidden` attribute is told to the layout around the element at once: the element leaves or returns to the flow (spec §3.9).
  * @param runtime - The runtime the trigger is bound with: the presence runtime, which extends the common one.
  * @returns The binding: `setPresent` shows and hides the element; `release` and `detach` remove the presence, with no exit.
  */
@@ -242,8 +244,23 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     playing?.cancel();
     hold?.release();
     hold = undefined;
+    watchHidden.disconnect();
     writePhase(element, null);
   }
+
+  /**
+   * The `hidden` attribute of the element, watched while the presence is bound. Hiding or showing the element takes it out of the flow or back
+   * into it, a change the layout does not see (the presence writes the phase the layout ignores): the presence tells the layout around the
+   * element at once, and a hide ends the hold that an exit left.
+   */
+  const watchHidden = new MutationObserver(() => {
+    if (element.hasAttribute('hidden')) endHold();
+    if (isHtmlElement(element)) flushLayoutAround(element);
+  });
+  watchHidden.observe(element, {
+    attributes: true,
+    attributeFilter: ['hidden'],
+  });
 
   // At bind: an absent element takes its exit's last keyframe at once. A present one enters, unless it is content painted before it was
   // attached, which stays at rest.
