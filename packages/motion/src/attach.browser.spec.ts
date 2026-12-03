@@ -16,7 +16,6 @@ import {
 } from './attach.js';
 import { claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
-import { engineModule } from './feature-loader.js';
 import { defineTrigger, type StateTrigger } from './trigger.js';
 import { resolveWaapiTiming } from './timing-plan.js';
 import {
@@ -24,10 +23,13 @@ import {
   sampleFrames,
   type Sample,
 } from './test-utils/no-jump.js';
-import { restoreLoads, watchLoads } from './test-utils/module-loads.js';
+import {
+  loadRequests,
+  restoreLoads,
+  watchLoads,
+} from './test-utils/module-loads.js';
 
-// This file runs with the engine cold: nothing here imports the engine entry at its top level. The first test checks that an
-// attachment made before the engine lands binds when it lands; the test after it imports the entry first.
+// The engine is in the main entry (spec §3.1): an attachment binds in the call that makes it, so no case here waits for an entry.
 
 /** The next animation frame. */
 const nextFrame = () =>
@@ -208,22 +210,41 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('attach: the first contact with the engine', () => {
-  it('an attachment made before the engine lands binds when it lands, without an entry', async () => {
-    expect(engineModule()).toBeUndefined();
-    const el = element();
-    attached(attach(el, { triggers: { 'attach-ping': 'attach-pulse' } }));
-    expect(getBinding(el, 'attach-ping')).toBeUndefined();
-    expect(el.getAnimations()).toHaveLength(0);
-    expect(await until(() => getBinding(el, 'attach-ping') !== undefined)).toBe(
-      true,
-    );
-    expect(engineModule()).toBeDefined();
+describe('attach: the first contact with the page', () => {
+  it('an element attached in a click handler plays its entry in that task, and no engine chunk is requested', async () => {
+    await watchLoads('engine-entry', 'all');
+    try {
+      const button = element('button');
+      const el = element();
+      button.addEventListener('click', () => {
+        attached(attach(el, { presence: 'attach-pulse' }));
+      });
+      button.click();
+      expect(el.getAnimations().length).toBeGreaterThan(0);
+      expect(await loadRequests('engine-entry')).toBe(0);
+    } finally {
+      await restoreLoads('engine-entry');
+    }
   });
 
-  it('an attachment made once the entry is imported binds at once', async () => {
-    await import('./engine-entry.js');
-    expect(engineModule()).toBeDefined();
+  it('an attachment binds in the call that makes it: the binding of its presence is defined at once', () => {
+    const el = element();
+    const attachment = attached(attach(el, { presence: 'attach-pulse' }));
+    expect(attachment.binding('presence')).toBeDefined();
+    expect(getBinding(el, 'presence')).toBeDefined();
+  });
+
+  it('a play made right after attach is not deferred: its animation runs in the task of the call', () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { triggers: { 'attach-ping': 'attach-pulse' } }),
+    );
+    const handle = attachment.play('attach-lift');
+    expect(el.getAnimations().length).toBeGreaterThan(0);
+    expect(handle).toBeDefined();
+  });
+
+  it('an attachment made in a call binds at once, with no import: its event trigger is bound in that call', () => {
     const el = element();
     attached(attach(el, { triggers: { 'attach-ping': 'attach-pulse' } }));
     expect(getBinding(el, 'attach-ping')?.contract).toBe('event');
@@ -244,6 +265,91 @@ describe('attach: the first contact with the engine', () => {
       await restoreLoads('state-entry');
       warn.mockRestore();
     }
+  });
+});
+
+describe('attach: a presence that binds in its call, and the calls it takes', () => {
+  it('an element attached absent is held as an exit, and setPresent(true) or update({ present: true }) shows it', () => {
+    const shown = element();
+    const shownLater = attached(
+      attach(shown, { presence: 'attach-pulse', present: false }),
+    );
+    expect(shown.hasAttribute('inert')).toBe(true);
+    expect(shown.dataset.motionPhase).toBe('exit');
+    void shownLater.setPresent(true);
+    expect(shown.hasAttribute('inert')).toBe(false);
+    expect(shown.dataset.motionPhase).toBe('enter');
+    const updated = element();
+    const updatedLater = attached(
+      attach(updated, { presence: 'attach-pulse', present: false }),
+    );
+    updatedLater.update({ presence: 'attach-pulse', present: true });
+    expect(updated.hasAttribute('inert')).toBe(false);
+    expect(updated.dataset.motionPhase).toBe('enter');
+  });
+
+  it('a presence whose motion is not defined yet binds when it is defined, holds the element then, and the last setPresent call applies', async () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { presence: 'attach-later-presence', present: false }),
+    );
+    expect(el.hasAttribute('inert')).toBe(false);
+    const superseded = attachment.setPresent(true);
+    const last = attachment.setPresent(false);
+    expect(await superseded).toBe('cancelled');
+    expect(getBinding(el, 'presence')).toBeUndefined();
+    defineMotion('attach-later-presence', { keyframes: { scale: 1.2 } });
+    expect(await until(() => getBinding(el, 'presence') !== undefined)).toBe(
+      true,
+    );
+    expect(getBinding(el, 'presence')?.active).toBe(false);
+    expect(el.hasAttribute('inert')).toBe(true);
+    expect(el.dataset.motionPhase).toBe('exit');
+    expect(await last).toBe('finished');
+  });
+
+  it('detaching an attachment cancels the setPresent call that waits for its motion', async () => {
+    const el = element();
+    const attachment = attach(el, {
+      presence: 'attach-never-defined',
+      present: false,
+    });
+    const waiting = attachment.setPresent(true);
+    attachment.detach();
+    expect(await waiting).toBe('cancelled');
+  });
+
+  it('setPresent on an attachment without a presence resolves finished at once', async () => {
+    const attachment = attached(
+      attach(element(), { triggers: { 'attach-ping': 'attach-pulse' } }),
+    );
+    expect(await attachment.setPresent(true)).toBe('finished');
+    expect(await attachment.setPresent(false)).toBe('finished');
+  });
+
+  it('an invalid inline spec beside a valid trigger: the spec attaches nothing, the other trigger binds, its play is cancelled, and no error is logged', async () => {
+    const errors = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const beside = element();
+    const attachment = attached(
+      attach(
+        beside,
+        {
+          triggers: {
+            'attach-ping': 'attach-pulse',
+            'attach-state': { keyframes: [] } as never,
+          },
+        },
+        { development: false },
+      ),
+    );
+    const play = attachment.play({ keyframes: [] } as never);
+    expect(getBinding(beside, 'attach-ping')).toBeDefined();
+    expect(getBinding(beside, 'attach-state')).toBeUndefined();
+    expect(await play.finished).toBe('cancelled');
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 });
 
@@ -944,8 +1050,7 @@ describe('attach: update, names and the reserved words', () => {
 
 describe('the reduced form of a state and a driver, and a state named hover', () => {
   beforeAll(async () => {
-    // The engine lands before these cases, so that every attachment binds in the call that makes it.
-    await import('./engine-entry.js');
+    // The engine is in the main entry: every attachment binds in the call that makes it.
   });
 
   afterEach(() => {
@@ -1077,7 +1182,6 @@ describe('attach: a disappear motion stays out of sight (spec §3.7)', () => {
   });
 
   it('a disappear motion given to presence leaves the element at rest, and is reported once', async () => {
-    await import('./engine-entry.js');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();
     attached(attach(el, { presence: 'attach-gone' }, { development: true }));
@@ -1090,7 +1194,6 @@ describe('attach: a disappear motion stays out of sight (spec §3.7)', () => {
   });
 
   it('the exit of a presence refuses it too: nothing is bound, the element stays at rest, and it is reported once', async () => {
-    await import('./engine-entry.js');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();
     attached(
@@ -1102,5 +1205,34 @@ describe('attach: a disappear motion stays out of sight (spec §3.7)', () => {
     expect(el.getAnimations()).toHaveLength(0);
     expect(getComputedStyle(el).opacity).toBe('1');
     expect(reportsOf(warn)).toHaveLength(1);
+  });
+});
+
+describe('attach: an element keeps the first attachment that binds a trigger', () => {
+  it('an attachment that asks for a trigger the element already binds is not bound, and is reported once in development', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const holder = element();
+    attached(
+      attach(
+        holder,
+        { triggers: { 'attach-ping': 'attach-pulse' } },
+        { development: true },
+      ),
+    );
+    const later = attached(
+      attach(
+        holder,
+        { triggers: { 'attach-ping': 'attach-pulse' } },
+        { development: true },
+      ),
+    );
+    expect(getBinding(holder, 'attach-ping')).toBeDefined();
+    expect(later.binding('attach-ping')).toBeUndefined();
+    const held = warn.mock.calls.filter(([message]) =>
+      String(message).includes(
+        'is already attached to this element by another attachment',
+      ),
+    );
+    expect(held).toHaveLength(1);
   });
 });

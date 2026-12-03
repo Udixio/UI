@@ -19,20 +19,22 @@ import {
 } from './define-motion.js';
 import {
   attributesModule,
-  engineModule,
   gesturesModule,
   loadAttributes,
-  loadEngine,
   loadGestures,
   loadSequences,
   loadValues,
   sequencesModule,
   valuesModule,
-  whenEngine,
   type GestureApi,
   type SequenceApi,
   type ValueApi,
 } from './feature-loader.js';
+import {
+  definedTriggers,
+  onTriggerDefined,
+  resolveTrigger,
+} from './trigger.js';
 import {
   attach,
   markupKinds,
@@ -767,7 +769,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   const resolveDefined = (
     name: string,
   ): { readonly options?: readonly string[] } | undefined =>
-    engineModule()?.resolveTrigger(name);
+    resolveTrigger(name);
 
   /** Reports a message in development, each message once: an undeclared option is said once, however often its element is read. */
   const reportTrigger = (message: string): void => {
@@ -778,15 +780,15 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
 
   /** Learns a defined trigger: its name and declared options join the observed attributes, and the elements that carry it are read. */
   function learnDefined(name: string): void {
-    defined.set(name, engineModule()?.resolveTrigger(name)?.options ?? []);
+    defined.set(name, resolveTrigger(name)?.options ?? []);
     if (watching) watchAttributes();
     for (const el of root.querySelectorAll(`[data-motion-${name}]`))
       if (motionable(el)) trackTrigger(el, false);
   }
 
-  /** Whether the engine and the attributes entry are both there: an element inserted now is then attached in the task of its insertion. */
+  /** Whether the attributes entry is there: an element inserted now is then attached in the task of its insertion. */
   function modulesLoaded(): boolean {
-    return engineModule() !== undefined && attributesModule() !== undefined;
+    return attributesModule() !== undefined;
   }
 
   /** The elements the scanner holds a trigger on, or kinds it read from their markup. */
@@ -837,8 +839,8 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   }
 
   /**
-   * Starts the loads of the engine and of the attributes entry, once: when both are there already, the scanner is ready in this task.
-   * Otherwise the observer watches their exact names once both have landed, and only then are the waiting elements read.
+   * Starts the load of the attributes entry, once: when it is there already, the scanner is ready in this task.
+   * Otherwise the observer watches its exact names once it has landed, and only then are the waiting elements read.
    */
   function startTriggers(): void {
     if (triggersState !== 'idle') return;
@@ -847,7 +849,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
       return;
     }
     triggersState = 'loading';
-    Promise.all([loadEngine(), loadAttributes()]).then(
+    loadAttributes().then(
       () => {
         if (live) becomeReady();
       },
@@ -912,12 +914,8 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   const observer = new MutationObserver(observe);
   watchAttributes();
   // The defined triggers: those the engine has defined already, and those it defines later, as they are defined.
-  const stopWaitingForEngine = whenEngine(() => {
-    const engine = engineModule();
-    if (!live || engine === undefined) return;
-    stopDefined = engine.onTriggerDefined(learnDefined);
-    for (const name of engine.definedTriggers()) learnDefined(name);
-  });
+  stopDefined = onTriggerDefined(learnDefined);
+  for (const name of definedTriggers()) learnDefined(name);
   for (const el of startingUnder(root)) trackTrigger(el, false);
   const unsubscribe = onMotionDefined((ref) => {
     const waiting = pending.get(ref.name);
@@ -992,7 +990,6 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
       waitingStates.clear();
       pendingValues.clear();
       pendingGestures.clear();
-      stopWaitingForEngine();
       stopDefined?.();
       for (const el of held()) forgetTrigger(el);
     },

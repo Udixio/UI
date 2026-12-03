@@ -1,7 +1,7 @@
-import type { attachedViewsOf, bindAttachment, registerBuiltInTrigger } from './attachment.js';
-import type { attributeNames, readTriggerAttributes } from './html-attributes.js';
-import type { definedTriggers, onTriggerDefined, resolveTrigger } from './trigger.js';
-import type { claimsOf, settleClaims } from './claims.js';
+import type {
+  attributeNames,
+  readTriggerAttributes,
+} from './html-attributes.js';
 import type { splitKeyframes } from './channel-split.js';
 import type {
   reconcileSplits,
@@ -15,19 +15,28 @@ import type {
 } from './claims/split-bridge.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
 import type { getGesture, gesture } from './gesture-binding.js';
-import type { defaultStateTween, setStateTween, stateTween } from './player.js';
 import type { press } from './press.js';
 import type { getSequence, sequence } from './sequence.js';
 import type { applySplitFrame, playSplit, revertSplit } from './split-play.js';
 import type { getValue, value, valuesOf } from './value-binding.js';
 
 /** The functions that bind values, as the values module provides them once it has evaluated in this copy of the package. */
-export type ValueApi = { readonly value: typeof value; readonly getValue: typeof getValue; readonly valuesOf: typeof valuesOf };
+export type ValueApi = {
+  readonly value: typeof value;
+  readonly getValue: typeof getValue;
+  readonly valuesOf: typeof valuesOf;
+};
 /** The functions that bind sequences, as the sequences module provides them once it has evaluated in this copy of the package. */
-export type SequenceApi = { readonly sequence: typeof sequence; readonly getSequence: typeof getSequence };
+export type SequenceApi = {
+  readonly sequence: typeof sequence;
+  readonly getSequence: typeof getSequence;
+};
 
 /** The functions that bind gestures, as the gestures module provides them once it has evaluated in this copy of the package. */
-export type GestureApi = { readonly gesture: typeof gesture; readonly getGesture: typeof getGesture };
+export type GestureApi = {
+  readonly gesture: typeof gesture;
+  readonly getGesture: typeof getGesture;
+};
 
 /** The functions that play a split definition, as the text module provides them once it has evaluated in this copy of the package. */
 export type TextApi = {
@@ -37,30 +46,9 @@ export type TextApi = {
 };
 
 /** The functions that bind a scrub and a loop, as the continuous module provides them once it has evaluated in this copy of the package. */
-export type ContinuousApi = { readonly createScrubBinding: typeof createScrubBinding; readonly createLoopBinding: typeof createLoopBinding };
-
-/** The functions of the engine, as the engine entry provides them once it has evaluated in this copy of the package. */
-export type EngineApi = {
-  readonly claimsOf: typeof claimsOf;
-  readonly bindAttachment: typeof bindAttachment;
-  /** The views of the attachments the engine has bound on an element: what `inspect` reads. */
-  readonly attachedViewsOf: typeof attachedViewsOf;
-  /** Registers a built-in trigger: the states and drivers entries call it, so they import none of the engine's modules. */
-  readonly registerBuiltInTrigger: typeof registerBuiltInTrigger;
-  /** Finishes at once the transitions of an element's registry on some channels, for a layout that plans a flight (spec §3.9). */
-  readonly settleClaims: typeof settleClaims;
-  /** The names of the triggers defined so far: the scanner reads them when it connects. */
-  readonly definedTriggers: typeof definedTriggers;
-  /** Calls a listener with the name of each trigger defined from now on. */
-  readonly onTriggerDefined: typeof onTriggerDefined;
-  /** The trigger defined under a name, with its options, or undefined. */
-  readonly resolveTrigger: typeof resolveTrigger;
-  /** Installs the state tween that every state's transition goes through; `undefined` restores the registry's own path. */
-  readonly setStateTween: typeof setStateTween;
-  /** The state tween in place, or undefined. */
-  readonly stateTween: typeof stateTween;
-  /** Installs the tween a page gets while it has chosen nothing: the states entry gives the spring of held states with it. */
-  readonly defaultStateTween: typeof defaultStateTween;
+export type ContinuousApi = {
+  readonly createScrubBinding: typeof createScrubBinding;
+  readonly createLoopBinding: typeof createLoopBinding;
 };
 
 /** The functions of the states entry, as the entry provides them once it has evaluated in this copy of the package. */
@@ -91,13 +79,11 @@ let sequences: SequenceApi | undefined;
 let gestures: GestureApi | undefined;
 let texts: TextApi | undefined;
 let continuous: ContinuousApi | undefined;
-let engine: EngineApi | undefined;
 let states: StatesApi | undefined;
 let drivers: DriversApi | undefined;
 let attributes: AttributesApi | undefined;
 let axisSplit: AxisSplitApi | undefined;
 const axisSplitWaiters = new Set<() => void>();
-const engineWaiters: Array<() => void> = [];
 
 /**
  * Called by the values module when it evaluates: a page that binds values from then on does it at once, with no wait
@@ -128,33 +114,6 @@ export function provideGestures(api: GestureApi): void {
  */
 export function provideContinuous(api: ContinuousApi): void {
   continuous = api;
-}
-
-/**
- * Called by the engine entry when it evaluates: the main entry has the engine's functions at once, with no wait for a load. The
- * runs that waited for the engine (see `whenEngine`) are made now.
- */
-export function provideEngine(api: EngineApi): void {
-  engine = api;
-  for (const run of engineWaiters.splice(0)) run();
-}
-
-/**
- * Calls `run` once the engine is there: at once when it is, else when the engine entry evaluates, whichever load brings it in. A
- * failed load of the engine calls nothing, and a later one that succeeds does.
- * @param run - The call to make.
- * @returns The function that drops the call, when it has not been made yet.
- */
-export function whenEngine(run: () => void): () => void {
-  if (engine !== undefined) {
-    run();
-    return () => undefined;
-  }
-  engineWaiters.push(run);
-  return () => {
-    const at = engineWaiters.indexOf(run);
-    if (at !== -1) engineWaiters.splice(at, 1);
-  };
 }
 
 /**
@@ -233,11 +192,6 @@ export function continuousModule(): ContinuousApi | undefined {
   return continuous;
 }
 
-/** The functions of the engine, once the engine entry has evaluated in this copy of the package. */
-export function engineModule(): EngineApi | undefined {
-  return engine;
-}
-
 /** The functions of the states entry, once the states entry has evaluated in this copy of the package. */
 export function statesModule(): StatesApi | undefined {
   return states;
@@ -296,7 +250,7 @@ export function loader(load: () => Promise<unknown>): () => Promise<void> {
       () => {
         failure = undefined;
       },
-      error => {
+      (error) => {
         loading = undefined;
         failure = { error, at: Date.now() };
         throw error;
@@ -310,7 +264,9 @@ export function loader(load: () => Promise<unknown>): () => Promise<void> {
  * Load the gestures module, once. A failed load rejects, and a later call tries again after a short wait
  * (`LOAD_RETRY_MS`).
  */
-export const loadGestures = /* @__PURE__ */ loader(() => import('./gesture-entry.js'));
+export const loadGestures = /* @__PURE__ */ loader(
+  () => import('./gesture-entry.js'),
+);
 
 /**
  * Load the text module, once. A failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).
@@ -321,61 +277,50 @@ export const loadText = /* @__PURE__ */ loader(() => import('./text-entry.js'));
  * Load the continuous module, once. A failed load rejects, and a later call tries again after a short wait
  * (`LOAD_RETRY_MS`).
  */
-export const loadContinuous = /* @__PURE__ */ loader(() => import('./continuous-entry.js'));
+export const loadContinuous = /* @__PURE__ */ loader(
+  () => import('./continuous-entry.js'),
+);
 
 /**
  * Load the values module, once. The scanner loads it the first time it meets a `data-motion-value`: until it is loaded,
  * the element keeps its content, and its values bind when it is. A failed load rejects, and a later call tries again
  * after a short wait (`LOAD_RETRY_MS`).
  */
-export const loadValues = /* @__PURE__ */ loader(() => import('./value-entry.js'));
+export const loadValues = /* @__PURE__ */ loader(
+  () => import('./value-entry.js'),
+);
 
 /**
  * Load the sequences module, once. A failed load rejects, and a later call tries again after a short wait
  * (`LOAD_RETRY_MS`).
  */
-export const loadSequences = /* @__PURE__ */ loader(() => import('./sequence-entry.js'));
+export const loadSequences = /* @__PURE__ */ loader(
+  () => import('./sequence-entry.js'),
+);
 
 /**
- * Load the engine entry, once: the claims, the player and the timing plan of the motion model, whose functions then
- * reach the main entry through `engineModule()`. A failed load rejects, and a later call tries again after a short wait
- * (`LOAD_RETRY_MS`).
+ * Load the states entry, once: the triggers `hover` and `press` that it registers with the engine, and the spring of held states.
+ * A failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).
  */
-export const loadEngine = /* @__PURE__ */ loader(() => import('./engine-entry.js'));
+export const loadStates = /* @__PURE__ */ loader(
+  () => import('./state-entry.js'),
+);
 
 /**
- * Asks for the engine without waiting for it. A Presence calls it on mount, so the engine has landed before the first element that
- * takes a presence is attached, and that element plays its entry. A failed load is forgotten as `loadEngine` forgets it: a later
- * attach tries again after a short wait (`LOAD_RETRY_MS`), and development reports the failure there.
+ * Load the drivers entry, once: it registers the `scroll` trigger with the engine. A failed load rejects, and a later call tries
+ * again after a short wait (`LOAD_RETRY_MS`).
  */
-export function preloadEngine(): void {
-  loadEngine().catch(() => undefined);
-}
-
-/**
- * Load the states entry, once: the triggers `hover` and `press` that bind with the engine, and the spring of held
- * states, so it loads after the engine. A failed load rejects, and a later call tries again after a short wait
- * (`LOAD_RETRY_MS`).
- */
-export const loadStates = /* @__PURE__ */ loader(async () => {
-  await loadEngine();
-  await import('./state-entry.js');
-});
-
-/**
- * Load the drivers entry, once: its triggers bind with the engine, so it loads after the engine. A failed load rejects, and a
- * later call tries again.
- */
-export const loadDrivers = /* @__PURE__ */ loader(async () => {
-  await loadEngine();
-  await import('./driver-entry.js');
-});
+export const loadDrivers = /* @__PURE__ */ loader(
+  () => import('./driver-entry.js'),
+);
 
 /**
  * Load the attributes entry, once: the reading of the trigger attributes, which the scanner loads with the engine the
  * first time it meets one. A failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).
  */
-export const loadAttributes = /* @__PURE__ */ loader(() => import('./attributes-entry.js'));
+export const loadAttributes = /* @__PURE__ */ loader(
+  () => import('./attributes-entry.js'),
+);
 
 const axisSplitLoader = loader(() => import('./axis-split-entry.js'));
 

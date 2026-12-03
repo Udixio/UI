@@ -1,8 +1,7 @@
-// The facade of `attach`, in the core: the types a caller writes, the record of what was asked, and the call that loads the engine.
-// What an attachment binds lives in the engine entry (`attachment.ts`), so that the core stays without it. An attachment made
-// before the engine lands binds when it lands, with no entry (spec §3.7).
+// The facade of `attach`, in the core: the types a caller writes, the record of what was asked, and the call that binds it. The
+// binding is made in that call, by the engine (`attachment.ts`), which the main entry holds (spec §3.1).
 import type { ClaimRegistry } from './claims.js';
-import { cancelledHandle, deferredHandle } from './compose.js';
+import { cancelledHandle } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import type {
   MotionKind,
@@ -18,17 +17,14 @@ import {
   type TakenKind,
 } from './kind-bindings.js';
 import { isMotionDevelopment } from './development.js';
+import { bindAttachment, registerPresenceTrigger } from './attachment.js';
 import {
   driversModule,
-  engineModule,
   loadDrivers,
-  loadEngine,
   loadStates,
   statesModule,
-  whenEngine,
-  type EngineApi,
 } from './feature-loader.js';
-import { holdAbsent, type InertHold } from './presence-state.js';
+import { presenceTrigger } from './triggers/presence.js';
 import type { ReducedCause } from './reduced-form.js';
 import { BUILT_IN_TRIGGERS } from './built-in-triggers.js';
 
@@ -125,11 +121,11 @@ export interface Attachment {
   /** Show or hide the element; resolves when the entry or the exit has ended. Never rejects. */
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
   /**
-   * Plays a motion now, as an event of level 8: the manual play. Before the engine lands, it plays when the engine does. A motion with
+   * Plays a motion now, as an event of level 8: the manual play, in the task of the call. A motion with
    * nothing to play, unread or invalid, gives a cancelled handle.
    */
   play(what: MotionSource, options?: ManualPlayOptions): MotionHandle;
-  /** The binding of a trigger of this attachment, once its trigger is bound, which may be after its entry has loaded; undefined until then. */
+  /** The binding of a trigger of this attachment: undefined when it holds no such trigger, and while the trigger waits for its motion or its entry. */
   binding(trigger: string): Binding | undefined;
   /** Detaches every trigger of this attachment: its claims end, and nothing is left on the element. */
   detach(): void;
@@ -189,10 +185,6 @@ export interface AttachmentRecord {
   readonly owner: Attachment;
   readonly description: Attached;
   readonly options: AttachOptions;
-  /** Whether the engine landed after the attachment was made: its element is then content painted before it was attached (spec §3.7). */
-  readonly arrivedLate: boolean;
-  /** The hold of an element attached absent before the engine landed: its presence releases it when it binds, or once it is shown. */
-  readonly absent?: InertHold;
 }
 
 /** An attachment the engine has bound: the facade forwards its calls to it. */
@@ -204,31 +196,14 @@ export interface BoundAttachment {
   detach(): void;
 }
 
-/** What the facade keeps of an attachment: what it was given, and the engine's binding once it has one. */
+/** What the facade keeps of an attachment: what it was given, and the engine's binding, which `attach` makes in its call. */
 interface Made {
   readonly element: MotionElement;
   readonly options: AttachOptions;
   description: Attached;
+  /** The engine's binding: `attach` sets it in its call, so it is undefined only while that call runs, or after it has thrown. */
   bound: BoundAttachment | undefined;
   detached: boolean;
-  /** The hold of an element attached absent before the engine landed: it gives way to the engine's hold when the engine binds. */
-  absent: InertHold | undefined;
-  /** The plays made before the engine bound the attachment, in order. */
-  playsWaiting: PlayWaiting[];
-  /** The last `setPresent` call made before the engine bound the attachment: it applies then, and the call it superseded is cancelled. */
-  presenceWaiting:
-    | {
-        readonly present: boolean;
-        readonly resolve: (result: 'finished' | 'cancelled') => void;
-      }
-    | undefined;
-}
-
-/** A play made before the engine landed: it plays when the engine binds its attachment, unless it is cancelled first. */
-interface PlayWaiting {
-  readonly what: MotionSource;
-  readonly options: ManualPlayOptions | undefined;
-  readonly waiting: ReturnType<typeof deferredHandle>;
 }
 
 /** The attachments of each element, in the order they were made. */
@@ -237,26 +212,20 @@ const byElement = new WeakMap<Element, Attachment[]>();
 /** The record of each attachment made, by the attachment: `triggerNamesOf` reads what it was asked for from it. */
 const madeOf = new WeakMap<Attachment, Made>();
 
+// The presence trigger is registered with the facade, which every binding goes through (spec §3.1): no attachment is bound before it.
+registerPresenceTrigger(presenceTrigger);
+
 /** The names the engine neither binds nor takes under `triggers`: the built-in triggers, which are keys of an attachment, and `manual`. */
 const RESERVED_UNDER_TRIGGERS: ReadonlySet<string> = new Set<string>([
   ...BUILT_IN_TRIGGERS,
   'manual',
 ]);
 
-/** The attachments made before the engine landed, in order, with the handle each one returned. */
-const pending: Array<{ readonly made: Made; readonly owner: Attachment }> = [];
-
-/** The load of the engine, started by the first attachment made before it landed. */
-let engineLoad: Promise<void> | undefined;
-
-/** Whether the attachments made before the engine landed wait for it: they bind as it evaluates, whichever load brings it in. */
-let pendingWaits = false;
-
 /**
- * Attach the triggers of an element: each trigger plays its motion as its contract says. The engine loads at the first call, the
- * states entry at the first hover or press, and the drivers entry at the first scroll; an attachment made before the engine lands
- * binds then, and until then the element is what the stylesheet makes it. A trigger whose value is `undefined` or `null` binds
- * nothing, and development does not report it.
+ * Attach the triggers of an element: each trigger plays its motion as its contract says. The attachment binds in the call that makes it,
+ * with the engine of the main entry. The states entry loads at the first hover or press, and the drivers entry at the first scroll: a
+ * trigger that needs one binds once it is there. A trigger whose value is `undefined` or `null` binds nothing, and development does not
+ * report it.
  * @param element - The element the triggers watch and animate.
  * @param what - The triggers, and whether the element is present.
  * @param options - Whether to report in development, and whether the element has no box.
@@ -274,9 +243,6 @@ export function attach(
     description: given,
     bound: undefined,
     detached: false,
-    absent: undefined,
-    presenceWaiting: undefined,
-    playsWaiting: [],
   };
   const owner: Attachment = {
     update(next) {
@@ -301,25 +267,15 @@ export function attach(
         awaitEntry('states', statesModule, loadStates);
       if (usesDrivers(description) && !usesDrivers(before))
         awaitEntry('drivers', driversModule, loadDrivers);
-      releaseAbsentWhenShown(made);
     },
     setPresent(present) {
       if (made.detached) return Promise.resolve('cancelled');
       made.description = { ...made.description, present };
-      if (made.bound !== undefined) return made.bound.setPresent(present);
-      releaseAbsentWhenShown(made);
-      made.presenceWaiting?.resolve('cancelled');
-      return new Promise<'finished' | 'cancelled'>((resolve) => {
-        made.presenceWaiting = { present, resolve };
-      });
+      return made.bound?.setPresent(present) ?? Promise.resolve('cancelled');
     },
     play(what, options) {
       if (made.detached) return cancelledHandle();
-      if (made.bound !== undefined) return made.bound.play(what, options);
-      // Before the engine lands, the play waits for it, and plays when the engine binds this attachment (spec `3.7).
-      const waiting = deferredHandle();
-      made.playsWaiting.push({ what, options, waiting });
-      return waiting.handle;
+      return made.bound?.play(what, options) ?? cancelledHandle();
     },
     binding: (trigger) => made.bound?.binding(trigger),
     detach() {
@@ -327,14 +283,8 @@ export function attach(
       made.detached = true;
       removeAttachment(element, owner);
       syncKinds(element, owner, {}, false);
-      made.absent?.release();
-      made.absent = undefined;
-      made.presenceWaiting?.resolve('cancelled');
-      made.presenceWaiting = undefined;
       made.bound?.detach();
       made.bound = undefined;
-      for (const play of made.playsWaiting.splice(0))
-        play.waiting.handle.cancel();
     },
   };
   madeOf.set(owner, made);
@@ -347,24 +297,16 @@ export function attach(
   );
   if (usesStates(given)) awaitEntry('states', statesModule, loadStates);
   if (usesDrivers(given)) awaitEntry('drivers', driversModule, loadDrivers);
-  const engine = engineModule();
-  if (engine === undefined) {
-    // Absent before the engine lands: its phase and `inert` are set now, and its exit's last keyframe when the engine binds (spec §3.7).
-    if (given.present === false && given.presence !== undefined)
-      made.absent = holdAbsent(
-        element,
-        restoreFocusOf(given.presence),
-        options.development ?? isMotionDevelopment(),
-      );
-    pending.push({ made, owner });
-    awaitEngine();
-    return owner;
-  }
-  // The attachments made before the engine landed bind first: the first attachment to hold a trigger name keeps it.
-  bindPending();
   try {
-    bindNow(made, owner, engine, false);
+    made.bound = bindAttachment({
+      element,
+      owner,
+      description: given,
+      options,
+    });
   } catch (error) {
+    // A throw leaves no attachment: the owner, which a trigger may still hold, does nothing from now on.
+    made.detached = true;
     removeAttachment(element, owner);
     syncKinds(element, owner, {}, false);
     throw error;
@@ -401,8 +343,8 @@ export function attachmentsOf(element: Element): readonly Attachment[] {
 
 /**
  * The names of the triggers an attachment was asked for, as its description stands after the last `update`: the built-in ones first, in
- * the order of the core's list, then the defined ones in key order. Empty once it is detached. It answers before the engine has landed, and
- * it names what was asked, where the engine's view names what it has bound (spec §3.3).
+ * the order of the core's list, then the defined ones in key order. Empty once it is detached. It names what was asked, where the engine's
+ * view names what it has bound (spec §3.3).
  * @param attachment - The attachment that `attach` returned.
  * @returns The names of its triggers.
  */
@@ -437,39 +379,12 @@ export function getBinding(
   return undefined;
 }
 
-/**
- * Before the engine lands, the hold of an element attached absent gives way once the element is shown, or once it has no presence: the
- * element is then what the stylesheet makes it (spec §3.7).
- * @param made - The attachment.
- */
-function releaseAbsentWhenShown(made: Made): void {
-  if (made.absent === undefined) return;
-  if (
-    made.description.presence !== undefined &&
-    made.description.present === false
-  )
-    return;
-  made.absent.release();
-  made.absent = undefined;
-}
-
-/** The `restoreFocus` option of a presence given in its object form: the other forms have none. */
-function restoreFocusOf(
-  presence: NonNullable<Triggers['presence']>,
-): PresenceOptions['restoreFocus'] {
-  return typeof presence === 'object'
-    ? (presence as PresenceOptions).restoreFocus
-    : undefined;
-}
-
 /** Removes an attachment from its element's list. */
 function removeAttachment(element: Element, owner: Attachment): void {
   const list = byElement.get(element);
   if (list === undefined) return;
   const index = list.indexOf(owner);
   if (index >= 0) list.splice(index, 1);
-  const waiting = pending.findIndex((entry) => entry.owner === owner);
-  if (waiting >= 0) pending.splice(waiting, 1);
 }
 
 /**
@@ -584,59 +499,6 @@ function destroyLegacy(
   if (development) reportTaken(element, ignored, taken);
 }
 
-/** Binds an attachment with the engine; a `setPresent` call made before it gets the result of the one that applies. */
-function bindNow(
-  made: Made,
-  owner: Attachment,
-  engine: EngineApi,
-  arrivedLate: boolean,
-): void {
-  // The hold of an element attached absent before the engine landed goes to the engine: its presence takes it over when it binds,
-  // and keeps it while the presence waits for its motion.
-  const absent = made.absent;
-  made.absent = undefined;
-  try {
-    made.bound = engine.bindAttachment({
-      element: made.element,
-      owner,
-      description: made.description,
-      options: made.options,
-      arrivedLate,
-      absent,
-    });
-  } catch (error) {
-    absent?.release();
-    throw error;
-  }
-  const waiting = made.presenceWaiting;
-  made.presenceWaiting = undefined;
-  if (waiting !== undefined)
-    void made.bound.setPresent(waiting.present).then(waiting.resolve);
-  for (const play of made.playsWaiting.splice(0)) {
-    if (!play.waiting.cancelled)
-      play.waiting.resolve(made.bound.play(play.what, play.options));
-  }
-}
-
-/** Binds the attachments that waited for the engine, in the order they were made. */
-function bindPending(): void {
-  const engine = engineModule();
-  if (engine === undefined) return;
-  for (const { made, owner } of pending.splice(0)) {
-    if (made.detached) continue;
-    try {
-      bindNow(made, owner, engine, true);
-    } catch (error) {
-      console.error(
-        '[@udixio/motion] An attachment made before the engine landed could not bind:',
-        error,
-      );
-      for (const play of made.playsWaiting.splice(0))
-        play.waiting.handle.cancel();
-    }
-  }
-}
-
 /**
  * Whether an attachment holds a trigger that the states entry binds: a hover or a press.
  * @param what - The triggers of the attachment.
@@ -655,13 +517,12 @@ function usesDrivers(what: Attached): boolean {
   return what.scroll !== undefined;
 }
 
-/** The loads in flight of the entries that bind with the engine, by name: an entry loads once, and a failed load is forgotten. */
+/** The loads in flight of the entries that bind triggers, by name: an entry loads once, and a failed load is forgotten. */
 const entryLoads: Partial<Record<'states' | 'drivers', Promise<void>>> = {};
 
 /**
- * Starts the load of an entry that binds with the engine. The entry loads after the engine: when the engine is what failed,
- * `awaitEngine` reports it and this says nothing; when the entry failed, the warning names it. A failed load is forgotten, so the
- * next attachment that needs the entry tries again, after a short wait.
+ * Starts the load of an entry that binds triggers: the states entry for `hover` and `press`, the drivers entry for `scroll`. The entry
+ * loads once, and a failed load is forgotten, so the next attachment that needs it tries again after a short wait.
  * @param name - The name of the entry, for the warning.
  * @param defined - Whether the entry has evaluated.
  * @param load - Loads the entry.
@@ -672,35 +533,11 @@ function awaitEntry(
   load: () => Promise<void>,
 ): void {
   if (defined() !== undefined || entryLoads[name] !== undefined) return;
-  if (engineModule() === undefined) awaitEngine();
   entryLoads[name] = load().then(undefined, (error: unknown) => {
     entryLoads[name] = undefined;
-    if (engineModule() !== undefined && isMotionDevelopment())
-      console.warn(
-        `[@udixio/motion] The ${name} entry did not load: the triggers it binds stay at rest, and the next attach tries again after a short wait.`,
-        error,
-      );
-  });
-}
-
-/**
- * Starts the load of the engine, once: a failed load is reported in development, and the next attachment tries again after a short wait.
- * The attachments made before it bind as the engine entry evaluates, whichever load brings it in, and not when this load settles: a
- * page that sees `engineModule()` defined sees them bound (spec §3.7).
- */
-function awaitEngine(): void {
-  if (!pendingWaits) {
-    pendingWaits = true;
-    whenEngine(() => {
-      pendingWaits = false;
-      bindPending();
-    });
-  }
-  engineLoad ??= loadEngine().then(undefined, (error: unknown) => {
-    engineLoad = undefined;
     if (isMotionDevelopment())
       console.warn(
-        '[@udixio/motion] The engine did not load: the attachments made before it stay at rest, and the next attach tries again after a short wait.',
+        `[@udixio/motion] The ${name} entry did not load: the triggers it binds stay at rest, and the next attach tries again after a short wait.`,
         error,
       );
   });

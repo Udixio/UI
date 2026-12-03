@@ -4,7 +4,7 @@ import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import { defineTrigger } from './trigger.js';
 
-// This file imports neither the engine nor the attributes entry: a page that inserts its markup before they land. Each browser spec
+// This file does not import the attributes entry: a page that inserts its markup before it lands. Each browser spec
 // file is a page of its own, so the entries load here on the first trigger attribute the scanner meets.
 
 defineMotion('trig-rise', {
@@ -51,8 +51,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('the scanner before the engine and the attributes entry have landed', () => {
-  it('attaches an element inserted before they land with no entry: it is not hidden, and no animation plays', async () => {
+describe('the scanner before the attributes entry has landed', () => {
+  it('attaches an element inserted before the attributes entry lands with no entry: it is not hidden, and no animation plays', async () => {
     disconnect = connectMotion({ root });
     const item = markup('<li data-motion-presence="trig-rise">item</li>');
     root.append(item);

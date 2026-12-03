@@ -1,6 +1,6 @@
 // The engine's part of the attachments (spec §3.2 to §3.4): the trigger of each name an attachment gives, the comparison that
-// `update` makes, the names an element holds, and the runtime a trigger reads. The facade in `attach.ts` is its only caller, and
-// it loads this module with the engine entry.
+// `update` makes, the names an element holds, and the runtime a trigger reads. The facade in `attach.ts` is its only caller: it binds
+// an attachment in the call that makes it.
 import {
   claimsOf,
   CLAIM_LEVELS,
@@ -41,7 +41,7 @@ import { dispatchMotionEnd, dispatchMotionStart } from './events.js';
 import { elementLabel, motionBox } from './box.js';
 import { cancelledHandle, deferredHandle } from './compose.js';
 import { bindings } from './kind-bindings.js';
-import { presencePhaseOf, type InertHold } from './presence-state.js';
+import { presencePhaseOf } from './presence-state.js';
 import { reportNoBox, reportReserved } from './ignored-report.js';
 import { channelsOf, type Channel, type StyleKeyframe } from './keyframes.js';
 import { timeScaleIn } from './motion-style.js';
@@ -232,7 +232,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   if (box.getAttribute('data-motion-box') === 'none') {
     if (development)
       reportNoBox(box, motionLabelOf(record.description), elementLabel(box));
-    record.absent?.release();
     return inertAttachment();
   }
   const claims = claimsOf(box);
@@ -248,8 +247,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   let detached = false;
   /** Whether the first description is being applied: a trigger that an update adds after it is late (`late`). */
   let attaching = true;
-  /** The hold of an element attached absent before the engine landed: released once its presence takes it over, or no longer needs it. */
-  let absent: InertHold | undefined = record.absent;
 
   /** Frees the name the attachment holds on the element, once its trigger is gone. */
   function freeName(name: string): void {
@@ -309,9 +306,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     slot.exitReading = read.exit;
     let trigger: TriggerBinding;
     if ('presence' in definition) {
-      // The presence takes the element over: the hold of an element attached absent gives way to the hold it sets itself.
-      absent?.release();
-      absent = undefined;
       trigger = definition.presence(presenceRuntimeOf(slot));
     } else
       trigger = bindDefined(
@@ -441,10 +435,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       ...runtimeOf(slot),
       present: () => presentWanted,
       enterOnAttach:
-        !record.arrivedLate &&
-        !slot.waited &&
-        !slot.late &&
-        slot.options.enterOnAttach !== false,
+        !slot.waited && !slot.late && slot.options.enterOnAttach !== false,
     };
   }
 
@@ -566,13 +557,11 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     // A bound presence is told of a change of presence once its new description is in place; one that waits takes the value when it binds.
     if (presentWanted !== presentBefore)
       void slots.get('presence')?.bound?.trigger.setPresent?.(presentWanted);
-    settleAbsent();
   }
 
   /** Shows or hides the element through the presence trigger: resolves when its entry or its exit has ended, and never rejects. */
   function setPresent(present: boolean): Promise<'finished' | 'cancelled'> {
     presentWanted = present;
-    settleAbsent();
     const presence = slots.get('presence');
     if (presence === undefined) return Promise.resolve('finished');
     if (presence.bound !== undefined)
@@ -588,25 +577,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     });
   }
 
-  /**
-   * Releases the hold of an element attached absent before the engine landed, once nothing needs it: the element is shown, or it has no
-   * presence to wait for. A presence that waits for its motion keeps the hold until it binds (spec §3.7).
-   */
-  function settleAbsent(): void {
-    if (absent === undefined) return;
-    const presence = slots.get('presence');
-    if (!presentWanted && presence !== undefined && waiting.has(presence))
-      return;
-    absent.release();
-    absent = undefined;
-  }
-
   /** Detaches every trigger, every claim of the attachment with them, and what it kept: the returns still running are cancelled too. */
   function detach(): void {
     if (detached) return;
     detached = true;
-    absent?.release();
-    absent = undefined;
     for (const waiting of [...waits]) waiting.handle.cancel();
     for (const slot of slots.values()) detachSlot(slot);
     slots.clear();

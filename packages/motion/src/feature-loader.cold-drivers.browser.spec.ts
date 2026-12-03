@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { attach, type Attachment } from './attach.js';
+import { attach, getBinding, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
-import { driversModule, engineModule } from './feature-loader.js';
+import { driversModule } from './feature-loader.js';
 import {
   afterLoadCooldown,
   loadRequests,
@@ -9,12 +9,11 @@ import {
   watchLoads,
 } from './test-utils/module-loads.js';
 
-// The engine and the drivers entry are cold in this file: nothing here imports them, and the tests run in order, the last one
+// The drivers entry is cold in this file: nothing here imports it, and the tests run in order, the last one
 // loading the entry. The loads are requests the page makes to the dev server, so the browser fails them, as a lost network
 // does (src/test-utils/module-loads.ts): each test sets the failures it needs, and restores the watch after it. A load starts
 // in the call that asks for it, and the requests show a few frames later.
 const DRIVERS = 'driver-entry';
-const ENGINE = 'engine-entry';
 
 defineMotion('cold-drivers-drift', { keyframes: { y: 20 } });
 
@@ -55,24 +54,7 @@ afterEach(async () => {
   for (const attachment of attachments) attachment.detach();
   root.remove();
   await restoreLoads(DRIVERS);
-  await restoreLoads(ENGINE);
   vi.restoreAllMocks();
-});
-
-it('[Drivers 1] an engine that fails to load is the one reported: the drivers entry is not requested, and says nothing', async () => {
-  expect(engineModule()).toBeUndefined();
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  await watchLoads(ENGINE, 1);
-
-  attachments.push(attach(element(), { scroll: 'cold-drivers-drift' }));
-
-  expect(await until(() => warn.mock.calls.length > 0, 20)).toBe(true);
-  await frames(5);
-  expect(warn).toHaveBeenCalledTimes(1);
-  expect(String(warn.mock.calls[0]?.[0])).toContain('engine');
-  expect(String(warn.mock.calls[0]?.[0])).not.toContain('drivers');
-  expect(await loadRequests(DRIVERS)).toBe(0);
-  expect(driversModule()).toBeUndefined();
 });
 
 it('[Drivers 2] a failed load of the drivers entry is reported once, naming it, and leaves the element at rest', async () => {
@@ -85,7 +67,7 @@ it('[Drivers 2] a failed load of the drivers entry is reported once, naming it, 
 
   attachments.push(attach(el, { scroll: 'cold-drivers-drift' }));
 
-  // The engine loads first, its whole module graph from the dev server, which takes more than twenty frames in Firefox in a full run.
+  // The entry loads its whole module graph from the dev server, which takes more than twenty frames in Firefox in a full run.
   expect(await until(() => warn.mock.calls.length > 0)).toBe(true);
   await frames(5);
   expect(await loadRequests(DRIVERS)).toBe(1);
@@ -124,7 +106,7 @@ it('[Drivers 3] a scroll that an update adds starts the load, a scroll attached 
   expect(driversModule()).toBeUndefined();
 });
 
-it('[Drivers 4] a later attach tries the load again, and once the entry is loaded the engine is too', async () => {
+it('[Drivers 4] a later attach tries the load again, and once the entry is loaded its scroll is bound', async () => {
   await afterLoadCooldown();
   expect(driversModule()).toBeUndefined();
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -135,9 +117,12 @@ it('[Drivers 4] a later attach tries the load again, and once the entry is loade
   expect(driversModule()).toBeUndefined();
 
   await afterLoadCooldown();
-  attachments.push(attach(element(), { scroll: 'cold-drivers-drift' }));
+  const retried = element();
+  attachments.push(attach(retried, { scroll: 'cold-drivers-drift' }));
   expect(await until(() => driversModule() !== undefined)).toBe(true);
   expect(await loadRequests(DRIVERS)).toBe(2);
   expect(warn).toHaveBeenCalledTimes(1);
-  expect(engineModule()).toBeDefined();
+  expect(await until(() => getBinding(retried, 'scroll') !== undefined)).toBe(
+    true,
+  );
 });

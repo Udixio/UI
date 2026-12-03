@@ -1,12 +1,11 @@
 import { expect, it } from 'vitest';
 import { attach } from './attach.js';
 import { defineMotion } from './define-motion.js';
-import { loadEngine } from './feature-loader.js';
 import { createSharedRegistry } from './shared-registry.js';
 
-// The presence below is the new trigger, which needs the engine: it is loaded before the first case.
-await loadEngine();
-defineMotion('shared-present-fade', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
+defineMotion('shared-present-fade', {
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
 
 it('promotes the first eligible registration in token order, including repeated elements', () => {
   const registry = createSharedRegistry(document, false);
@@ -18,7 +17,8 @@ it('promotes the first eligible registration in token order, including repeated 
     registry.register('card', b);
     const removeA2 = registry.register('card', a);
     expect(registry.resolve('card')).toBe(a);
-    removeA(); removeA();
+    removeA();
+    removeA();
     expect(registry.resolve('card')).toBe(b);
     b.dataset.motionPresence = 'exiting';
     expect(registry.resolve('card')).toBe(a);
@@ -28,7 +28,10 @@ it('promotes the first eligible registration in token order, including repeated 
     expect(registry.resolve('card')).toBe(a);
     removeA2();
     expect(registry.resolve('card')).toBeUndefined();
-  } finally { a.remove(); b.remove(); }
+  } finally {
+    a.remove();
+    b.remove();
+  }
 });
 
 it('rejects live duplicates atomically and detects duplicates connected later', () => {
@@ -48,7 +51,10 @@ it('rejects live duplicates atomically and detects duplicates connected later', 
     b.dataset.motionPresence = 'exiting';
     expect(registry.resolve('card')).toBe(a);
     expect(() => registry.register('card', a)).not.toThrow();
-  } finally { a.remove(); b.remove(); }
+  } finally {
+    a.remove();
+    b.remove();
+  }
 });
 
 it('isolates documents and re-evaluates adoption and reconnection', () => {
@@ -71,7 +77,9 @@ it('isolates documents and re-evaluates adoption and reconnection', () => {
     expect(otherRegistry.resolve('card')).toBeUndefined();
     remove();
     expect(registry.resolve('card')).toBeUndefined();
-  } finally { a.remove(); }
+  } finally {
+    a.remove();
+  }
 });
 
 it('keeps preview instances isolated across module reloads', async () => {
@@ -85,7 +93,9 @@ it('keeps preview instances isolated across module reloads', async () => {
     first.register('card', element);
     expect(second.resolve('card')).toBeUndefined();
     expect(first.resolve('card')).toBe(element);
-  } finally { element.remove(); }
+  } finally {
+    element.remove();
+  }
 });
 
 it('clears all registrations and makes old removal tokens harmless after reuse', () => {
@@ -103,7 +113,9 @@ it('clears all registrations and makes old removal tokens harmless after reuse',
     expect(registry.resolve('card')).toBe(element);
     remove();
     expect(registry.resolve('card')).toBeUndefined();
-  } finally { element.remove(); }
+  } finally {
+    element.remove();
+  }
 });
 
 it('a new presence that is leaving is not live: the registry resolves the other element until it is shown again', async () => {

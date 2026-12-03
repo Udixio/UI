@@ -5,7 +5,7 @@
  *
  * - Entries: `size-limit --json`, the tool and the bundle of the lines of .size-limit.mjs, gzipped at level 9. Each figure is one
  *   entry alone: its own code and the shared code it imports, so the figures of entries that share code overlap. The
- *   `engine` figure is the one exception: the files it adds to the core, gzipped one by one (see .size-limit.mjs).
+ *   `engine` figure is the one exception: the files of the engine entry alone, gzipped one by one (see .size-limit.mjs).
  * - Adapters: every module of the motion part of an adapter (lib/motion, and for React the useMotion* hooks of
  *   lib/hooks), bundled with esbuild (ESM, minified, tree-shaken) with `@udixio/*`, `react`, `@angular/*` and `svelte`
  *   external, gzipped at level 9. They are measured on the TypeScript source: Angular's decorators and Svelte's runes are
@@ -30,7 +30,9 @@ const repoDir = fileURLToPath(new URL('../../../', import.meta.url));
 export const reportPath = join(packageDir, 'size-report.json');
 
 // The esbuild that size-limit uses: the one @size-limit/esbuild depends on, so both measures agree.
-const esbuild = createRequire(require.resolve('@size-limit/esbuild', { paths: [packageDir] }))('esbuild');
+const esbuild = createRequire(
+  require.resolve('@size-limit/esbuild', { paths: [packageDir] }),
+)('esbuild');
 const sizeLimitBin = join(dirname(require.resolve('size-limit')), 'bin.js');
 
 const TEST_FILE = /\.(spec|test|integration|fixture)\.|\.d\.ts$/;
@@ -42,7 +44,10 @@ const motionModules = (dir, pattern = /\.tsx?$/) =>
 
 /** The motion part of each adapter, as files of its source. */
 export const ADAPTER_FILES = {
-  react: [...motionModules('packages/ui-react/src/lib/motion'), ...motionModules('packages/ui-react/src/lib/hooks', /^useMotion.*\.tsx?$/)],
+  react: [
+    ...motionModules('packages/ui-react/src/lib/motion'),
+    ...motionModules('packages/ui-react/src/lib/hooks', /^useMotion.*\.tsx?$/),
+  ],
   angular: motionModules('packages/ui-angular/src/lib/motion'),
   svelte: motionModules('packages/ui-svelte/src/lib/motion'),
 };
@@ -51,7 +56,11 @@ export const ADAPTER_FILES = {
 function measureEntries() {
   let stdout;
   try {
-    stdout = execFileSync(process.execPath, [sizeLimitBin, '--json'], { cwd: packageDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    stdout = execFileSync(process.execPath, [sizeLimitBin, '--json'], {
+      cwd: packageDir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
   } catch (error) {
     // size-limit exits non-zero when it fails a check, after printing the same JSON.
     if (typeof error.stdout !== 'string' || !error.stdout.trim()) throw error;
@@ -59,15 +68,23 @@ function measureEntries() {
   }
   const result = JSON.parse(stdout);
   // size-limit prints `{ "error": … }` instead of the lines when it cannot run, for one when its config throws.
-  if (!Array.isArray(result)) throw new Error(`size-limit failed: ${result.error ?? stdout}`);
+  if (!Array.isArray(result))
+    throw new Error(`size-limit failed: ${result.error ?? stdout}`);
   return Object.fromEntries(result.map(({ name, size }) => [name, size]));
 }
 
 /** The gzipped size, in bytes, of one adapter's motion part: an esbuild bundle of its files, as one module. */
 async function measureAdapter(framework) {
-  const contents = ADAPTER_FILES[framework].map((file) => `export * from ${JSON.stringify(join(repoDir, file))};`).join('\n');
+  const contents = ADAPTER_FILES[framework]
+    .map((file) => `export * from ${JSON.stringify(join(repoDir, file))};`)
+    .join('\n');
   const result = await esbuild.build({
-    stdin: { contents, resolveDir: repoDir, sourcefile: `${framework}-motion.ts`, loader: 'ts' },
+    stdin: {
+      contents,
+      resolveDir: repoDir,
+      sourcefile: `${framework}-motion.ts`,
+      loader: 'ts',
+    },
     bundle: true,
     write: false,
     format: 'esm',
@@ -77,8 +94,22 @@ async function measureAdapter(framework) {
     treeShaking: true,
     jsx: 'automatic',
     logLevel: 'silent',
-    external: ['@udixio/*', 'react', 'react-dom', 'react/*', 'react-dom/*', '@angular/*', 'svelte', 'svelte/*'],
-    tsconfigRaw: { compilerOptions: { experimentalDecorators: true, useDefineForClassFields: false } },
+    external: [
+      '@udixio/*',
+      'react',
+      'react-dom',
+      'react/*',
+      'react-dom/*',
+      '@angular/*',
+      'svelte',
+      'svelte/*',
+    ],
+    tsconfigRaw: {
+      compilerOptions: {
+        experimentalDecorators: true,
+        useDefineForClassFields: false,
+      },
+    },
   });
   return gzipSync(result.outputFiles[0].contents, { level: 9 }).length;
 }
@@ -86,8 +117,14 @@ async function measureAdapter(framework) {
 /** Measures every entry and every adapter. The result is what size-report.json holds. */
 export async function measure() {
   const adapters = {};
-  for (const framework of Object.keys(ADAPTER_FILES)) adapters[framework] = await measureAdapter(framework);
-  return { generatedBy: 'scripts/size-report.mjs', node: process.version, entries: measureEntries(), adapters };
+  for (const framework of Object.keys(ADAPTER_FILES))
+    adapters[framework] = await measureAdapter(framework);
+  return {
+    generatedBy: 'scripts/size-report.mjs',
+    node: process.version,
+    entries: measureEntries(),
+    adapters,
+  };
 }
 
 export const render = (report) => `${JSON.stringify(report, null, 2)}\n`;
@@ -104,7 +141,10 @@ export const render = (report) => `${JSON.stringify(report, null, 2)}\n`;
 export const TOLERANCE = { ratio: 0.01, bytes: 16 };
 
 function sameSize(a, b) {
-  return Math.abs(a - b) <= Math.max(TOLERANCE.bytes, Math.ceil(Math.max(a, b) * TOLERANCE.ratio));
+  return (
+    Math.abs(a - b) <=
+    Math.max(TOLERANCE.bytes, Math.ceil(Math.max(a, b) * TOLERANCE.ratio))
+  );
 }
 
 function sameSizes(committed, measured) {
@@ -115,21 +155,35 @@ function sameSizes(committed, measured) {
 
 export function isStale(committedText, report) {
   const committed = JSON.parse(committedText);
-  return !sameSizes(committed.entries, report.entries) || !sameSizes(committed.adapters, report.adapters);
+  return (
+    !sameSizes(committed.entries, report.entries) ||
+    !sameSizes(committed.adapters, report.adapters)
+  );
 }
 
 async function main() {
   const report = await measure();
   if (process.argv.includes('--check')) {
     if (isStale(readFileSync(reportPath, 'utf8'), report)) {
-      console.error('size-report.json is stale: run `node scripts/size-report.mjs` in packages/motion and commit the file.');
+      console.error(
+        'size-report.json is stale: run `node scripts/size-report.mjs` in packages/motion and commit the file.',
+      );
       process.exitCode = 1;
     }
     return;
   }
   writeFileSync(reportPath, render(report));
-  const rows = [...Object.entries(report.entries), ...Object.entries(report.adapters).map(([name, bytes]) => [`adapter ${name}`, bytes])];
-  for (const [name, bytes] of rows) console.log(`${name.padEnd(20)} ${(bytes / 1000).toFixed(2).padStart(7)} kB`);
+  const rows = [
+    ...Object.entries(report.entries),
+    ...Object.entries(report.adapters).map(([name, bytes]) => [
+      `adapter ${name}`,
+      bytes,
+    ]),
+  ];
+  for (const [name, bytes] of rows)
+    console.log(
+      `${name.padEnd(20)} ${(bytes / 1000).toFixed(2).padStart(7)} kB`,
+    );
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();
