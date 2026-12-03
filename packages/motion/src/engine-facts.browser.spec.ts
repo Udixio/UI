@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { expectNoJump, type Sample } from './test-utils/no-jump.js';
+import { readsAnimationsLive } from './test-utils/sample-clock.js';
 
 /**
  * The facts of the three engines that the channel registry relies on, measured in a browser with the DOM and the Web Animations API
@@ -2328,5 +2329,60 @@ describe('F 4/5 an author transition on a split property, the bridge refreshed i
     );
     for (const hold of holds) hold.cancel();
     for (const animation of animations) animation.cancel();
+  });
+});
+
+/**
+ * Fact: a script's read of a running animation gives its value at the frame's time in Chromium and Firefox, and at the live time in
+ * WebKit, while the animation's own currentTime stays at the frame's time in the three engines; an animation created in a frame
+ * callback is read at that frame's time in that callback, in the three engines. Rule: a test that compares two reads made at
+ * different moments, an element with its twin or a run with a reference run, compares them at the frame's time (`readAtFrameTime`,
+ * `sampleWithTwin`) or at the time each shows (`readSampled`), never as if both had been read at one instant (sample-clock.ts).
+ */
+describe('the clock of a read of a running animation', () => {
+  /** A linear translation of one px per ms, mounted for the case. */
+  function linear(): { element: HTMLElement; animation: Animation } {
+    const element = document.createElement('div');
+    element.style.cssText = 'width: 10px; height: 10px;';
+    document.body.append(element);
+    mounted.push(element);
+    const animation = element.animate(
+      [{ translate: '0px' }, { translate: '100000px' }],
+      { duration: 100_000, easing: 'linear' },
+    );
+    return { element, animation };
+  }
+  const translateOf = (element: Element) =>
+    parseFloat(getComputedStyle(element).translate);
+  const wait = (ms: number) => {
+    const until = performance.now() + ms;
+    while (performance.now() < until);
+  };
+  const frame = () =>
+    new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+  it("a running animation is read at the live time in WebKit, at the frame's in Chromium and Firefox", async () => {
+    const { element, animation } = linear();
+    await frame();
+    await frame();
+    const first = translateOf(element);
+    const time = animation.currentTime;
+    wait(4);
+    const moved = translateOf(element) - first;
+    record('clock of a read', 'moved in 4 ms of one frame', { moved });
+    expect(animation.currentTime).toBe(time);
+    expect(moved >= 2).toBe(engine() === 'webkit');
+    expect(await readsAnimationsLive()).toBe(engine() === 'webkit');
+  });
+
+  it("an animation created in a frame callback is read at that frame's time in that callback", async () => {
+    await frame();
+    const { element, animation } = linear();
+    animation.startTime = Number(document.timeline.currentTime) - 1000;
+    wait(4);
+    record('clock of a read', 'created in the frame', {
+      value: translateOf(element),
+    });
+    expect(translateOf(element)).toBeCloseTo(1000, 0);
   });
 });

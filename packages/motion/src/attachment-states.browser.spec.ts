@@ -5,7 +5,7 @@ import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
 import { resolveWaapiTiming } from './timing-plan.js';
 import { defineTrigger } from './trigger.js';
-import { expectNoJump, sampleFrames } from './test-utils/no-jump.js';
+import { expectNoJump, sampleWithTwin } from './test-utils/no-jump.js';
 
 // The first import of this file loads the engine, so every attachment binds in the call that makes it. The presence of each case
 // grows the scale of the element, the property the defined state lifts: the entry covers the state under it (spec §3.4).
@@ -185,10 +185,11 @@ describe('a defined state set during an exit (spec §3.5, P8)', () => {
     expect(scaleOf(el)).toBeLessThan(1);
     expect(await entering).toBe('finished');
     const count = Math.ceil(timing.duration / 16) + 10;
-    const [samples, reference] = await Promise.all([
-      sampleFrames(() => scaleOf(el), count),
-      sampleFrames(() => scaleOf(twin), count),
-    ]);
+    const { samples, reference } = await sampleWithTwin(
+      () => scaleOf(el),
+      () => scaleOf(twin),
+      count,
+    );
     expectNoJump(samples, 'scale', reference);
     expect(
       await until(() => idle(el) && Math.abs(scaleOf(el) - 1.1) < 1e-3),

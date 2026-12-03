@@ -17,7 +17,7 @@ import {
 import {
   expectNoJump,
   sampleFrames,
-  type Sample,
+  sampleWithTwin,
 } from './test-utils/no-jump.js';
 import {
   animationOf,
@@ -175,21 +175,16 @@ describe('the registry of claims, in the browser', () => {
   }
 
   /** Reads an element's horizontal translation at each frame, and a twin's in the same frames: the reference of `expectNoJump`. */
-  async function readXWithTwin(
+  function readXWithTwin(
     element: HTMLElement,
     twin: HTMLElement,
     frames: number,
   ) {
-    const twinValues: number[] = [];
-    const samples = await sampleFrames(() => {
-      twinValues.push(translateXOf(twin));
-      return translateXOf(element);
-    }, frames);
-    const reference: Sample[] = samples.map((sample, index) => ({
-      t: sample.t,
-      value: twinValues[index],
-    }));
-    return { samples, reference };
+    return sampleWithTwin(
+      () => translateXOf(element),
+      () => translateXOf(twin),
+      frames,
+    );
   }
 
   /** Reads a value at each frame, with the number of animations on the element at that frame. */
@@ -213,16 +208,12 @@ describe('the registry of claims, in the browser', () => {
     frames: number,
   ) {
     const counts: number[] = [];
-    const twinValues: number[] = [];
-    const samples = await sampleFrames(() => {
-      counts.push(element.getAnimations().length);
-      twinValues.push(scaleOf(twin));
-      return scaleOf(element);
-    }, frames);
-    const reference: Sample[] = samples.map((sample, index) => ({
-      t: sample.t,
-      value: twinValues[index],
-    }));
+    const { samples, reference } = await sampleWithTwin(
+      () => scaleOf(element),
+      () => scaleOf(twin),
+      frames,
+      () => counts.push(element.getAnimations().length),
+    );
     return { samples, counts, reference };
   }
 

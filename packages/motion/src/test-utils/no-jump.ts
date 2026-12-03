@@ -1,3 +1,5 @@
+import { readAtFrameTime, readsAnimationsLive } from './sample-clock.js';
+
 /** One value read at one animation frame; `t` is the frame's timestamp in milliseconds. */
 export type Sample = { readonly t: number; readonly value: number };
 
@@ -17,6 +19,35 @@ export async function sampleFrames(
     samples.push({ t, value: read() });
   }
   return samples;
+}
+
+/**
+ * Reads an element and its twin once per animation frame, `frames` times, both at the frame's time. WebKit reads a running animation
+ * at the live time, but one it does not run on the compositor at the frame's time (`sample-clock.ts`), so an element and its twin on
+ * the same animation, read in the same callback, can show values some milliseconds apart, and more under load; each is taken back to
+ * the frame's time (`readAtFrameTime`). In Chromium and Firefox each is read once.
+ * @param read - Reads the element; it may be called twice a frame, and must change nothing.
+ * @param readTwin - Reads the twin, the same way.
+ * @param frames - The number of frames.
+ * @param each - Runs once a frame, before the reads.
+ * @returns The samples of the element and, frame by frame, the reference: `expectNoJump(samples, unit, reference)`.
+ */
+export async function sampleWithTwin(
+  read: () => number,
+  readTwin: () => number,
+  frames: number,
+  each?: () => void,
+): Promise<{ samples: Sample[]; reference: Sample[] }> {
+  await readsAnimationsLive();
+  const samples: Sample[] = [];
+  const reference: Sample[] = [];
+  for (let frame = 0; frame < frames; frame++) {
+    const t = await nextFrame();
+    each?.();
+    samples.push({ t, value: readAtFrameTime(read, t) });
+    reference.push({ t, value: readAtFrameTime(readTwin, t) });
+  }
+  return { samples, reference };
 }
 
 /** Resolves at the timestamp of the next animation frame. */
