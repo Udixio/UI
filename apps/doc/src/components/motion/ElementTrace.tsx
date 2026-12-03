@@ -15,20 +15,24 @@ import {
   type TraceSample,
   type TraceWindow,
 } from './traceGeometry';
+import { capSecondsOf, recordingEnds, type TimingSpan } from './traceRecording';
 
-/** The sentence that replaces the curve under reduced motion: there is nothing to draw. */
+/** The sentence that replaces the curve under reduced motion when a figure gives none: there is nothing to draw. */
 export const REDUCED_SENTENCE =
   'Reduced motion is on: a state is applied and given back at once, so there is no curve to draw.';
 
 /**
- * What starts a recording: a pointer enter, a focus or a press on the target (`interaction`), or a play of the target that
- * `animateStyle` starts by hand (`replay`), with the `events` option, from a button or a script.
+ * What starts a recording: a pointer enter, a focus or a press on the target (`interaction`); a play of the target that
+ * `animateStyle` starts by hand, with the `events` option (`replay`); or any motion-start of the target, whatever its trigger
+ * (`motion`). A `motion` recording ends once the target is still and none of its animations is left, or at its cap.
  */
-export type TraceStart = 'interaction' | 'replay';
+export type TraceStart = 'interaction' | 'replay' | 'motion';
 
 export interface ElementTraceProps {
   /** A CSS selector, looked up inside the nearest `[data-trace-scope]` when the island mounts and when its children change. */
   target: string;
+  /** A selector, inside the target, of the element whose property is read: the first piece of a split, for one. The target by default. */
+  pieceSelector?: string;
   /** The property read at each animation frame. */
   property: TraceProperty;
   from: number;
@@ -38,8 +42,12 @@ export interface ElementTraceProps {
   label: string;
   /** The caption before the first recording. */
   invitation: string;
+  /** The sentence shown under reduced motion in place of the curve; `REDUCED_SENTENCE` by default. */
+  reducedSentence?: string;
   /** What starts a recording; `interaction` by default. */
   start?: TraceStart;
+  /** The longest a recording lasts, in ms. Without it a `motion` recording lasts as long as its longest animation (a loop, one period), plus 200 ms. */
+  maxMs?: number;
   /** Seconds at which a fixed mark is drawn, such as the offset of a keyframe. */
   ticks?: readonly number[];
   /** Seconds the figure spans from the start of its recording, for figures that share one time axis; it slides by default. */
@@ -52,6 +60,8 @@ export interface ElementTraceProps {
 interface Recording {
   readonly element: Element;
   readonly origin: number;
+  /** The cap in seconds, or undefined when the recording has none. */
+  readonly cap: number | undefined;
   last: number;
   lastChange: number;
   frame: number | undefined;
@@ -59,13 +69,27 @@ interface Recording {
   marks: number[];
 }
 
+/** The timing of the animations of an element, its subtree included: what the default cap of a `motion` recording reads. */
+function timingOf(element: Element): TimingSpan[] {
+  return element.getAnimations({ subtree: true }).flatMap((animation) => {
+    const effect = animation.effect;
+    if (effect === null) return [];
+    const timing = effect.getComputedTiming();
+    return [
+      { endTime: Number(timing.endTime), duration: Number(timing.duration) },
+    ];
+  });
+}
+
 /**
- * The live source of a trace: it records one property of one element, frame by frame, from the first pointer enter, focus or
- * press on it, or from its replay when `start` is `replay`, and hands the samples to `ProgressTrace`. A mark is added when the state is given back before its value has
- * settled. No loop runs between two recordings, and none runs under reduced motion.
+ * The live source of a trace: it records one property of one element, frame by frame, and hands the samples to `ProgressTrace`.
+ * A recording starts from the first pointer enter, focus or press on the target (`interaction`), from its replay (`replay`), or
+ * from any of its motions (`motion`); a mark is added when a state is given back before its value has settled. No loop runs
+ * between two recordings, and none runs under reduced motion.
  */
 export function ElementTrace({
   target,
+  pieceSelector,
   property,
   from,
   to,
@@ -73,7 +97,9 @@ export function ElementTrace({
   toLabel,
   label,
   invitation,
+  reducedSentence = REDUCED_SENTENCE,
   start = 'interaction',
+  maxMs,
   ticks = [],
   span,
   size,
@@ -98,6 +124,11 @@ export function ElementTrace({
       anchor.current?.parentElement ??
       document.body;
     const read = TRACE_READERS[property];
+    /** The element whose property is read: the piece the selector names inside the target, or the target itself. */
+    const readTarget = (host: Element): Element =>
+      pieceSelector === undefined
+        ? host
+        : (host.querySelector(pieceSelector) ?? host);
     let bound: Element | null = null;
     let policy = false;
     let system = false;
@@ -111,22 +142,28 @@ export function ElementTrace({
       if (clear) setView({ samples: [], marks: [], ended: false });
     };
 
-    /** One animation frame: the value is read, and the recording ends once it has been still for a while. */
+    /** One animation frame: the value is read, and the recording ends by its cap or once it has been still for a while. */
     const frame = () => {
       const current = recording.current;
       if (current === undefined) return;
       const seconds =
         (Number(document.timeline.currentTime) - current.origin) / 1000;
-      const value = read(current.element);
+      const value = read(readTarget(current.element));
       if (Math.abs(value - current.last) > TRACE_SETTLE_EPSILON) {
         current.last = value;
         current.lastChange = seconds;
       }
       current.samples.push({ seconds, value });
-      const idle =
-        seconds - current.lastChange >= TRACE_IDLE_MS / 1000 &&
-        current.element.getAnimations().length === 0;
-      if (idle) {
+      const ended = recordingEnds({
+        seconds,
+        secondsSinceChange: seconds - current.lastChange,
+        idleSeconds: TRACE_IDLE_MS / 1000,
+        animations: current.element.getAnimations({
+          subtree: start === 'motion',
+        }).length,
+        capSeconds: current.cap,
+      });
+      if (ended) {
         current.frame = undefined;
         recording.current = undefined;
         setView({
@@ -147,14 +184,20 @@ export function ElementTrace({
         bound === null
       )
         return;
+      const element = bound;
       const origin = Number(document.timeline.currentTime);
+      const first = read(readTarget(element));
       recording.current = {
-        element: bound,
+        element,
         origin,
-        last: read(bound),
+        cap: capSecondsOf(
+          maxMs,
+          start === 'motion' ? timingOf(element) : undefined,
+        ),
+        last: first,
         lastChange: 0,
         frame: undefined,
-        samples: [{ seconds: 0, value: read(bound) }],
+        samples: [{ seconds: 0, value: first }],
         marks: [],
       };
       setView({ samples: [], marks: [], ended: false });
@@ -166,7 +209,7 @@ export function ElementTrace({
       const current = recording.current;
       if (
         current === undefined ||
-        Math.abs(read(current.element) - to) <= TRACE_SETTLE_EPSILON
+        Math.abs(read(readTarget(current.element)) - to) <= TRACE_SETTLE_EPSILON
       )
         return;
       current.marks.push(
@@ -182,17 +225,25 @@ export function ElementTrace({
       begin();
     };
 
+    /** A motion of the target starts a new recording, whatever its trigger: the figure records every play of its target. */
+    const restart = () => {
+      stop(false);
+      begin();
+    };
+
     const listeners: [string, EventListener][] =
       start === 'replay'
         ? [['motion-start', replay]]
-        : [
-            ['pointerenter', begin],
-            ['focusin', begin],
-            ['pointerdown', begin],
-            ['pointerleave', mark],
-            ['focusout', mark],
-            ['pointerup', mark],
-          ];
+        : start === 'motion'
+          ? [['motion-start', restart]]
+          : [
+              ['pointerenter', begin],
+              ['focusin', begin],
+              ['pointerdown', begin],
+              ['pointerleave', mark],
+              ['focusout', mark],
+              ['pointerup', mark],
+            ];
 
     const unbind = () => {
       if (bound === null) return;
@@ -238,7 +289,7 @@ export function ElementTrace({
       stop(false);
       unbind();
     };
-  }, [target, property, to, start]);
+  }, [target, pieceSelector, property, to, start, maxMs]);
 
   const last = view.samples[view.samples.length - 1];
   const figureWindow: TraceWindow =
@@ -262,7 +313,7 @@ export function ElementTrace({
         label={label}
         caption={caption}
         size={size}
-        replacement={reduced ? REDUCED_SENTENCE : undefined}
+        replacement={reduced ? reducedSentence : undefined}
       />
     </div>
   );
