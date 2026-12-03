@@ -67,6 +67,7 @@ export interface MotionRegistry {
   rise: true;
   parallax: true;
   rotate: true;
+  spin: true;
   breathe: true;
   blink: true;
   shake: true;
@@ -104,7 +105,11 @@ function isOffset(value: unknown): value is number {
 }
 
 /** Adds the issues of one frame at `path`: a CSS property with a finite number, a string or `null`, a fraction (`draw`, `along`) a number from 0 to 1 or `null`, and no conflict. */
-function frameIssues(frame: unknown, path: string, add: (path: string, code: MotionValidationCode) => void): void {
+function frameIssues(
+  frame: unknown,
+  path: string,
+  add: (path: string, code: MotionValidationCode) => void,
+): void {
   if (!isRecord(frame)) {
     add(path, 'type');
     return;
@@ -123,12 +128,21 @@ function frameIssues(frame: unknown, path: string, add: (path: string, code: Mot
         add(`${path}/${key}`, 'invalid_value');
     } else if (typeof value === 'number') {
       if (!Number.isFinite(value)) add(`${path}/${key}`, 'invalid_value');
-    } else if (value !== null && typeof value !== 'string') add(`${path}/${key}`, 'type');
+    } else if (value !== null && typeof value !== 'string')
+      add(`${path}/${key}`, 'type');
   }
   // `null` keeps the underlying value: it writes nothing, so it cannot conflict.
   const written = keys.filter((key) => frame[key] !== null);
-  if (written.includes('translate') && (written.includes('x') || written.includes('y'))) add(path, 'conflict');
-  if (written.includes('scale') && (written.includes('scaleX') || written.includes('scaleY'))) add(path, 'conflict');
+  if (
+    written.includes('translate') &&
+    (written.includes('x') || written.includes('y'))
+  )
+    add(path, 'conflict');
+  if (
+    written.includes('scale') &&
+    (written.includes('scaleX') || written.includes('scaleY'))
+  )
+    add(path, 'conflict');
 }
 
 /** A problem of a spec without a verb: a code of the manifest, or one of the three codes this model adds. */
@@ -217,11 +231,14 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
     add('/spec', 'type');
     return issues;
   }
-  for (const key of setKeys(spec)) if (!VERBLESS_KEYS.includes(key)) add(`/spec/${key}`, 'unknown_field');
+  for (const key of setKeys(spec))
+    if (!VERBLESS_KEYS.includes(key)) add(`/spec/${key}`, 'unknown_field');
   if (spec.keyframes === undefined) add('/spec/keyframes', 'required');
   else if (Array.isArray(spec.keyframes)) {
     if (spec.keyframes.length === 0) add('/spec/keyframes', 'empty');
-    spec.keyframes.forEach((frame: unknown, index: number) => frameIssues(frame, `/spec/keyframes/${index}`, add));
+    spec.keyframes.forEach((frame: unknown, index: number) =>
+      frameIssues(frame, `/spec/keyframes/${index}`, add),
+    );
     offsetOrderIssues(spec.keyframes, add);
   } else frameIssues(spec.keyframes, '/spec/keyframes', add);
   if (spec.timing !== undefined)
@@ -269,8 +286,18 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
       easingAt(frame, `/spec/keyframes/${index}`),
     );
   else easingAt(spec.keyframes, '/spec/keyframes');
-  if (spec.delay !== undefined && !(typeof spec.delay === 'number' && Number.isFinite(spec.delay) && spec.delay >= 0))
-    add('/spec/delay', typeof spec.delay === 'number' ? 'invalid_value' : 'type');
+  if (
+    spec.delay !== undefined &&
+    !(
+      typeof spec.delay === 'number' &&
+      Number.isFinite(spec.delay) &&
+      spec.delay >= 0
+    )
+  )
+    add(
+      '/spec/delay',
+      typeof spec.delay === 'number' ? 'invalid_value' : 'type',
+    );
   if (spec.iterations !== undefined) {
     const { iterations } = spec;
     if (typeof iterations !== 'number') add('/spec/iterations', 'type');
@@ -281,15 +308,22 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
   if (spec.alternate !== undefined && typeof spec.alternate !== 'boolean')
     add('/spec/alternate', 'type');
   if (typeof spec.reduced === 'string') {
-    if (!VERBLESS_REDUCED.includes(spec.reduced)) add('/spec/reduced', 'invalid_value');
-  } else if (spec.reduced !== undefined) frameIssues(spec.reduced, '/spec/reduced', add);
+    if (!VERBLESS_REDUCED.includes(spec.reduced))
+      add('/spec/reduced', 'invalid_value');
+  } else if (spec.reduced !== undefined)
+    frameIssues(spec.reduced, '/spec/reduced', add);
   return issues;
 }
 
 /** The issues of a spec with a verb, from the manifest's validator. */
 function legacyIssues(spec: unknown): string[] {
-  const result = validateMotionDocument({ version: motionManifestBase.version, spec });
-  return result.valid ? [] : result.errors.map(({ path, code }) => `${path}: ${code}`);
+  const result = validateMotionDocument({
+    version: motionManifestBase.version,
+    spec,
+  });
+  return result.valid
+    ? []
+    : result.errors.map(({ path, code }) => `${path}: ${code}`);
 }
 
 /**
@@ -331,7 +365,10 @@ export function checkSpec(spec: unknown, name?: string): void {
  * @param spec - The spec, as written.
  * @returns The canonical copy.
  */
-export function validateMotionSpec(spec: { verb: unknown; [key: string]: unknown }): Readonly<LegacySpec>;
+export function validateMotionSpec(spec: {
+  verb: unknown;
+  [key: string]: unknown;
+}): Readonly<LegacySpec>;
 export function validateMotionSpec(spec: unknown): Readonly<MotionSpec>;
 export function validateMotionSpec(spec: unknown): Readonly<MotionSpec> {
   return canonicalChecked(spec);
@@ -350,16 +387,30 @@ function canonicalChecked(spec: unknown, name?: string): Readonly<MotionSpec> {
  * @param spec - The verb, the keyframes and the options of the motion.
  * @returns The reference of the definition, to pass to `motion()` or an adapter.
  */
-export function defineMotion<N extends string>(name: N, spec: LegacySpec): MotionRef<N, LegacySpec>;
-export function defineMotion<N extends string>(name: N, spec: VerblessSpec): MotionRef<N, VerblessSpec>;
-export function defineMotion<N extends string>(name: N, spec: MotionSpec): MotionRef<N>;
-export function defineMotion<N extends string>(name: N, spec: MotionSpec): MotionRef<N> {
+export function defineMotion<N extends string>(
+  name: N,
+  spec: LegacySpec,
+): MotionRef<N, LegacySpec>;
+export function defineMotion<N extends string>(
+  name: N,
+  spec: VerblessSpec,
+): MotionRef<N, VerblessSpec>;
+export function defineMotion<N extends string>(
+  name: N,
+  spec: MotionSpec,
+): MotionRef<N>;
+export function defineMotion<N extends string>(
+  name: N,
+  spec: MotionSpec,
+): MotionRef<N> {
   assertMotionName(name);
   return register(name, canonicalChecked(spec, name));
 }
 
 /** Whether a verb is a presence verb, which enters and leaves the page. */
-export function isPresenceVerb(verb: LegacySpec['verb']): verb is 'appear' | 'disappear' {
+export function isPresenceVerb(
+  verb: LegacySpec['verb'],
+): verb is 'appear' | 'disappear' {
   return verb === 'appear' || verb === 'disappear';
 }
 
@@ -393,7 +444,9 @@ export function contentKeyOf(spec: Readonly<MotionSpec>): string {
  * @param spec - A spec of either shape.
  * @returns Whether the spec has no verb.
  */
-export function isVerbless(spec: Readonly<MotionSpec>): spec is Readonly<VerblessSpec> {
+export function isVerbless(
+  spec: Readonly<MotionSpec>,
+): spec is Readonly<VerblessSpec> {
   return spec.verb === undefined;
 }
 

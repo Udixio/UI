@@ -429,6 +429,27 @@ describe('playPlan in the browser', () => {
     }
   });
 
+  it('a one-value hold of rotate reads exactly its value over a running rotate animation', async () => {
+    const element = mount();
+    const turning = element.animate(
+      [{ rotate: '0deg' }, { rotate: '360deg' }],
+      {
+        duration: 1000,
+        iterations: Infinity,
+        easing: 'linear',
+        fill: 'both',
+      },
+    );
+    const hold = holdKeyframe(element, { rotate: '45deg' });
+    // Frames pass while the animation turns underneath: the hold reads its own value, not a share of the turn.
+    await nextFrame();
+    await nextFrame();
+    expect(turning.playState).toBe('running');
+    expect(getComputedStyle(element).rotate).toBe('45deg');
+    hold.cancel();
+    turning.cancel();
+  });
+
   it('canAnimate is true where the element has Element.prototype.animate', () => {
     expect(canAnimate(mount())).toBe(true);
   });

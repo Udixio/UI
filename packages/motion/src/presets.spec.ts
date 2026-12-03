@@ -17,12 +17,17 @@ import {
   rise,
   rotate,
   shake,
+  spin,
   trace,
 } from './presets.js';
 import * as presets from './presets.js';
 
 /** The names of the presets, read from their types. */
-type PresetName = { [K in keyof typeof presets]: (typeof presets)[K] extends MotionRef<infer N> ? N : never }[keyof typeof presets];
+type PresetName = {
+  [K in keyof typeof presets]: (typeof presets)[K] extends MotionRef<infer N>
+    ? N
+    : never;
+}[keyof typeof presets];
 
 describe('presets', () => {
   it('defines reflow as a layout motion without keyframes', () => {
@@ -68,11 +73,27 @@ describe('presets', () => {
   });
 
   it('defines rise, parallax, rotate, breathe, blink and shake, each with its verb', () => {
-    const verbs = { rise: 'reveal', parallax: 'scrub', rotate: 'loop', breathe: 'loop', blink: 'loop', shake: 'emphasize' };
+    const verbs = {
+      rise: 'reveal',
+      parallax: 'scrub',
+      rotate: 'loop',
+      breathe: 'loop',
+      blink: 'loop',
+      shake: 'emphasize',
+    };
     for (const ref of [rise, parallax, rotate, breathe, blink, shake]) {
       expect(ref.spec.verb).toBe(verbs[ref.name as keyof typeof verbs]);
       expect(resolveMotion(ref.name)).toBe(ref);
     }
+  });
+
+  it('defines spin as a verbless turn of one linear second, beside rotate', () => {
+    expect(spin.spec).toEqual({
+      keyframes: [{ rotate: 0 }, { rotate: 360 }],
+      timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
+    });
+    expect('verb' in spin.spec).toBe(false);
+    expect(resolveMotion('spin')).toBe(spin);
   });
 
   it('defines trace as a verbless motion that draws from 0 to 1', () => {
@@ -81,11 +102,15 @@ describe('presets', () => {
   });
 
   it('shakes on a 400 ms linear curve, so its 6 px peaks are reached', () => {
-    expect(shake.spec.timing).toEqual({ duration: 'duration.medium4', easing: 'easing.linear' });
+    expect(shake.spec.timing).toEqual({
+      duration: 'duration.medium4',
+      easing: 'easing.linear',
+    });
   });
 
   it('makes each loop preset pausable by its user', () => {
-    for (const ref of [rotate, breathe, blink]) expect(ref.spec.pause).toBe('control');
+    for (const ref of [rotate, breathe, blink])
+      expect(ref.spec.pause).toBe('control');
   });
 });
 
