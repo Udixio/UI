@@ -13,24 +13,26 @@ import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { AxesTraces } from '@/components/motion/AxesTraces';
 import { ElementTrace } from '@/components/motion/ElementTrace';
 import { MotionHoverPressReact } from '@/examples/react/motion-hover-press.tsx';
+import { MotionFocusReact } from '@/examples/react/motion-focus.tsx';
+import { MotionHoldFalseReact } from '@/examples/react/motion-hold-false.tsx';
 import { MotionTwoAxesReact } from '@/examples/react/motion-two-axes.tsx';
 import { glossaryHref } from '@/lib/motion-glossary';
 ---
 <MotionPage
   slug="hover-press"
-  title="Motion: hover and press"
-  description="Give an element a motion while the pointer is over it, and another while it is pressed, in HTML and React."
+  title="Motion: hover, focus and press"
+  description="Give an element a motion while the pointer is over it, while it has the keyboard focus, and while it is pressed, in HTML and React."
 >
   <Fragment slot="summary">
-    A card lifts while the pointer is over it, and dips while it is pressed. Each state is a motion, and it gives back when the
-    state ends.
+    A card lifts while the pointer is over it, or a control inside it has the keyboard focus, and dips while it is pressed.
+    Each state is a motion, and it gives back when the state ends.
   </Fragment>
 
   <h2 id="when-to-use-it">When to use it</h2>
   <Choices size="compact">
     <Choice lead code={false} title="A state of the element" when="Prefer it when" href="#what-a-state-is" link="What a state is">
-      <Fragment slot="when">the element moves while the pointer is over it, or while it is pressed: a card that lifts, a button that dips.</Fragment>
-      <Fragment slot="because">each state plays when it starts and gives back when it ends, so the reader sees what the pointer does.</Fragment>
+      <Fragment slot="when">the element moves while the pointer is over it, while it has the keyboard focus, or while it is pressed: a card that lifts, a button that dips.</Fragment>
+      <Fragment slot="because">each state plays when it starts and gives back when it ends, so the reader sees what the pointer and the keyboard do.</Fragment>
     </Choice>
     <Choice code={false} title="Transitions in CSS" when="Prefer it when" href="/motion/tokens" link="Tokens">
       <Fragment slot="when">a colour, a shadow or a border changes on hover, and no other property moves.</Fragment>
@@ -44,16 +46,16 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
   <h2 id="what-a-state-is">What a state is</h2>
   <p>
-    A state is true of an element while something holds: the pointer is over it,
-    or it is pressed. The element has one motion for each state, and the motion plays while the state holds and gives back when
-    it ends. Each state is named on the element, so nothing is written in script.
+    A state is true of an element while something holds: the pointer is over it, the element or a control in it has the keyboard
+    focus, or it is pressed. The element has one motion for each state, and the motion plays while the state holds and gives back
+    when it ends. Each state is named on the element, so nothing is written in script.
   </p>
   <ForFramework>
     <p slot="html">
-      Put <code>data-motion-hover</code> and <code>data-motion-press</code> on the element, each with the name of a motion.
+      Put <code>data-motion-hover</code>, <code>data-motion-focus</code> and <code>data-motion-press</code> on the element, each with the name of a motion.
     </p>
     <p slot="react">
-      Pass <code>hover</code> and <code>press</code> to a <code>&lt;Motion&gt;</code>, each with the name of a motion.
+      Pass <code>hover</code>, <code>focus</code> and <code>press</code> to a <code>&lt;Motion&gt;</code>, each with the name of a motion.
     </p>
   </ForFramework>
   <ForFramework>
@@ -82,9 +84,54 @@ import { glossaryHref } from '@/lib/motion-glossary';
     </div>
   </ForFramework>
 
+  <h2 id="focus">Focus</h2>
+  <p>
+    The focus state follows <code>:focus-visible</code>, the mark that the keyboard shows. A click on a button does not start it,
+    and a key that reaches the element does. With <code>within</code>, the motion holds while a control inside the element has the
+    focus, so a row of buttons lifts as one.
+  </p>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-focus" layout="split" previewHeight={176}>
+      <HtmlExample slot="html" name="motion-focus" />
+      <MotionFocusReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+
+  <h2 id="hold-false">Hold false: one play per start</h2>
+  <p>
+    A state holds its motion while it lasts. With <code>hold: false</code>, the motion plays once each time the state starts, and
+    gives back at its end, while the state is still true. Use it for a motion that ends where it starts, such as a wiggle. A motion
+    that ends away from rest, with no hold, is reported in development.
+  </p>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-hold-false" layout="split" previewHeight={176}>
+      <HtmlExample slot="html" name="motion-hold-false" />
+      <MotionHoldFalseReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+
+  <h2 id="order">The order of the three</h2>
+  <p>
+    When two of these states hold at once, their motions stack. The press is on top, the focus is under it, and the hover is under
+    both: on a property that two of them set, the one on top shows, and the others show where it sets nothing. The order does not
+    depend on which state started first.
+  </p>
+
   <h2 id="hover-then-press">Hover, then press</h2>
   <p>
-    The two states are separate motions on the same element. A press while the pointer is over the element plays over the hover.
+    The states are separate motions on the same element. A press while the pointer is over the element plays over the hover.
     When the press ends and the pointer stays, the element goes back to the hover, not to rest: the hover still holds.
   </p>
 
@@ -113,7 +160,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
   <h2 id="reduced-motion">Reduced motion</h2>
   <p>
     Under <DocLink href={glossaryHref('policy')}>reduced motion</DocLink>, a state is applied and given back at once: the element
-    shows its end frame while the state holds, with no curve. The four triggers and their reduced forms are in
+    shows its end frame while the state holds, with no curve. The triggers and their reduced forms are in
     <DocLink href="/motion/accessibility">Accessibility</DocLink>.
   </p>
 
