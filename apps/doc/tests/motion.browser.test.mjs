@@ -150,7 +150,7 @@ test(`${name}: the side panel lists the Animation pages by question, each under 
     assert.deepEqual(sections, [
       ['Start', ['Overview', 'Getting started', 'How it works', 'Choosing an API']],
       ['Motions', ['Presets']],
-      ['Triggers', ['Presence', 'On change', 'Hover and press', 'In view', 'Scroll', 'Loop']],
+      ['Triggers', ['Presence', 'On change', 'Hover, focus, press', 'App states', 'In view', 'Scroll and pointer', 'Loop']],
       ['Targets', ['Lists', 'Text', 'SVG', 'Shared elements', 'Layout']],
       ['Control', ['Sequences']],
       ['Tools', ['Animate now', 'Values']],
