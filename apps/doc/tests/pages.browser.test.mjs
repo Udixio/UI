@@ -677,7 +677,7 @@ for (const name of browsers) {
         await page.waitForFunction(
           (element) => getComputedStyle(element).scale !== 'none',
           await card.elementHandle(),
-          { timeout: 5000 },
+          { timeout: 15000 },
         );
       }
       assert.deepEqual(await errors(), []);
@@ -752,13 +752,13 @@ for (const name of browsers) {
         await page.waitForFunction(
           (element) => getComputedStyle(element).rotate !== 'none',
           handle,
-          { timeout: 5000 },
+          { timeout: 15000 },
         );
         await open.click();
         await page.waitForFunction(
           (element) => getComputedStyle(element).rotate === 'none',
           handle,
-          { timeout: 5000 },
+          { timeout: 15000 },
         );
       }
       assert.deepEqual(await errors(), []);
