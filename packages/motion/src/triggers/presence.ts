@@ -16,6 +16,7 @@ import {
   type PlayPart,
   type PlayTarget,
 } from '../manual-play.js';
+import { flushLayoutAround, isHtmlElement } from '../layout-loader.js';
 import { AT_ONCE_PLAN, delayedPlan } from '../timing-plan.js';
 import { playOnTarget, wholeOf } from '../target.js';
 import { CLAIM_LEVELS } from '../claims.js';
@@ -55,7 +56,9 @@ function isPresenceRuntime(
 /**
  * The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An
  * exit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`
- * attribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts.
+ * attribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts. A change of the
+ * `hidden` attribute is told to the layout around the element: at once, or, when the element is hidden during its exit, when that exit ends
+ * (spec §3.9).
  * @param runtime - The runtime the trigger is bound with: the presence runtime, which extends the common one.
  * @returns The binding: `setPresent` shows and hides the element; `release` and `detach` remove the presence, with no exit.
  */
@@ -75,6 +78,8 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
   let outcome: Promise<Outcome> = Promise.resolve('finished');
   /** The hold of an exit that has ended: it ends once the element is hidden through its `hidden` attribute. */
   let held: MotionHandle | null = null;
+  /** The exit that is playing, if any: while it plays, a hide is told to the layout when the exit ends, not before (spec §3.9). */
+  let leaving: MotionHandle | null = null;
   const stopWatchingPolicy = first.onReducedChange(() => {
     // The policy turning reduced seeks a play in progress to its end (spec §3.8).
     if (handle !== null && current.reducedCause() !== null) seekToEnd(handle);
@@ -167,6 +172,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     hold?.release();
     hold = undefined;
     held = null;
+    abandonLeaving();
     const previous = handle;
     const entry = current.motion;
     handle = null;
@@ -212,13 +218,18 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     }
     const played = play(exit, 'exit', 'hold', atOnce);
     handle = played;
+    leaving = played;
     previous?.cancel();
     if (atOnce) inert.settle();
     void played.finished.then((result) => {
+      if (leaving === played) leaving = null;
       if (handle !== played || result !== 'finished') return;
       inert.settle();
       held = played;
-      if (element.hasAttribute('hidden')) endHold();
+      if (element.hasAttribute('hidden')) {
+        endHold();
+        announce();
+      }
     });
     return played.finished;
   }
@@ -228,6 +239,18 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     held?.cancel();
     if (handle === held) handle = null;
     held = null;
+  }
+
+  /** Tells the layout around the element that it has left the flow, or has returned to it (spec §3.9). */
+  function announce(): void {
+    if (isHtmlElement(element)) flushLayoutAround(element);
+  }
+
+  /** Drops the exit that is playing, if any, without its end: an element still hidden has left the flow, and the layout is told now. */
+  function abandonLeaving(): void {
+    if (leaving === null) return;
+    leaving = null;
+    if (element.hasAttribute('hidden')) announce();
   }
 
   /** Shows or hides the element: resolves when its entry or its exit has ended, and never rejects. */
@@ -252,10 +275,30 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     handle = null;
     held = null;
     playing?.cancel();
+    abandonLeaving();
     hold?.release();
     hold = undefined;
+    watchHidden.disconnect();
     writePhase(element, null);
   }
+
+  /**
+   * The `hidden` attribute of the element, watched while the presence is bound. Hiding or showing the element takes it out of the flow or back
+   * into it, a change the layout does not see (the presence writes the phase the layout ignores): the presence tells the layout around the
+   * element when no exit is playing, and a hide ends the hold that an exit left. A hide during an exit is told when that exit ends.
+   */
+  const watchHidden = new MutationObserver(() => {
+    if (element.hasAttribute('hidden')) {
+      endHold();
+      // Hidden while its exit plays: the exit's end tells the layout, as the legacy hidden presence does.
+      if (leaving !== null) return;
+    }
+    announce();
+  });
+  watchHidden.observe(element, {
+    attributes: true,
+    attributeFilter: ['hidden'],
+  });
 
   // At bind: an absent element takes its exit's last keyframe at once. A present one enters, unless it is content painted before it was
   // attached, which stays at rest.

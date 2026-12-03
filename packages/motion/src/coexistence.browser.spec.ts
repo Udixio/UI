@@ -10,7 +10,7 @@ import {
 import { CLAIM_LEVELS, claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
 import { registerBuiltInBinder } from './engine-entry.js';
-import { fade, parallax, press } from './presets.js';
+import { fade, parallax, press, reflow } from './presets.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { defineTrigger } from './trigger.js';
 import { planTiming } from './timing-plan.js';
@@ -550,6 +550,17 @@ describe('a legacy binding and a new trigger on one element (spec §5)', () => {
     expect(packageReports()).toEqual([
       '[@udixio/motion] "parallax" ignored: this element has a scroll trigger ("co-drift"), which takes the place of a legacy scrub.',
     ]);
+  });
+
+  it('[Y3] layout with the old reflow on one element: one flight, the legacy one refused and reported', () => {
+    const el = element();
+    const legacyFlight = legacy(motion(el, reflow));
+    attached(attach(el, { layout: true }, { development: true }));
+    expect(getMotion(el, 'layout')).toBeUndefined();
+    expect(legacyFlight.handle).toBeNull();
+    expect(getBinding(el, 'layout')).toBeDefined();
+    expect(packageReports()).toHaveLength(1);
+    expect(packageReports()[0]).toContain('"reflow" ignored');
   });
 });
 

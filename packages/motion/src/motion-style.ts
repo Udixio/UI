@@ -6,6 +6,11 @@ export function motionDisabledIn(style: CSSStyleDeclaration): boolean {
   return style.getPropertyValue('--udx-motion').trim() === 'none';
 }
 
+/** `--udx-motion-layout: none` on the element or inherited from an ancestor turns its layout off: a layout bound while it holds binds nothing. */
+export function layoutDisabledIn(style: CSSStyleDeclaration): boolean {
+  return style.getPropertyValue('--udx-motion-layout').trim() === 'none';
+}
+
 /** `--udx-motion-scale` as the existing motions read it: the time factor of `timeScaleIn`, with no upper bound. */
 export function motionScaleIn(style: CSSStyleDeclaration): number {
   return timeScaleIn(style);

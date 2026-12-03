@@ -20,9 +20,10 @@ import {
   textModule,
   type ContinuousApi,
 } from './feature-loader.js';
-import type { LayoutTracking } from './layout.js';
+import type { LayoutFlight, LayoutTracking } from './layout.js';
 import {
   flushLayoutAround,
+  LAYOUT_ON_SVG,
   layoutEngine,
   loadLayoutEngine,
 } from './layout-loader.js';
@@ -180,9 +181,6 @@ function legacyClaimOf(target: MotionElement, name: string | undefined) {
   };
 }
 
-/** A layout follows HTML elements only: the layout engine measures the boxes of HTML. */
-const LAYOUT_ON_SVG =
-  'A layout motion applies to an HTML element, not to an SVG element';
 /** The refusal of a spec without a verb by the old entry points, which names the one that takes it. */
 const VERBLESS_REFUSED =
   'motion() needs a spec with a verb; attach(element, { presence: … }) takes this one';
@@ -683,6 +681,10 @@ function createLayoutBinding(
   development: boolean,
 ): MotionBinding {
   if (!isHtmlElement(target)) throw new TypeError(LAYOUT_ON_SVG);
+  const flight: Readonly<LayoutFlight> = {
+    timing: spec.timing,
+    interrupt: spec.interrupt,
+  };
   const shared = options.shared ?? spec.shared;
   if (shared !== undefined && !NAME_PATTERN.test(shared))
     throw new TypeError(`Shared identity "${shared}" must be kebab-case`);
@@ -697,7 +699,7 @@ function createLayoutBinding(
   const engine = layoutEngine();
   let tracking: LayoutTracking | undefined = engine?.trackLayout(
     target,
-    spec,
+    flight,
     trackOptions,
   );
   if (!engine) {
@@ -705,7 +707,7 @@ function createLayoutBinding(
     void loadLayoutEngine().then(
       () => {
         if (!destroyed)
-          tracking = layoutEngine()?.trackLayout(target, spec, trackOptions);
+          tracking = layoutEngine()?.trackLayout(target, flight, trackOptions);
       },
       (error: unknown) => {
         if (development) reportLoadFailure('layout', error);

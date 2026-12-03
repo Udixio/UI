@@ -3,21 +3,39 @@
  * layout motion is bound, so a site without layout motions never downloads it.
  */
 import type { MotionHandle } from './contract.js';
-import type { LegacySpec } from './define-motion.js';
 import type { MotionRuntime } from './runtime.js';
 import { holdInFlight, measure, ownOf } from './layout/measure.js';
 import { sharedOf } from './shared-registry.js';
 import { flush, isFollowed, replanFlight, scopeFor } from './layout/flush.js';
 import { flightOwnOf, stopFlight } from './layout/flight.js';
 import { dispose, layoutScopeOf, scopeOf, scopes } from './layout/scope.js';
-import type { Item } from './layout/types.js';
+import type { Item, LayoutFlight } from './layout/types.js';
+
+export type { LayoutFlight } from './layout/types.js';
 
 export { layoutScopeOf };
-export { flipFrames, sameBox, toLayoutBox, toVisualBox, parseOwnTransform } from './flip.js';
+export {
+  flipFrames,
+  sameBox,
+  toLayoutBox,
+  toVisualBox,
+  parseOwnTransform,
+} from './flip.js';
 export type { Box, OwnTransform } from './flip.js';
 export { springOffset, springVelocity, springSettleTime } from './spring.js';
 export type { SpringParams } from './spring.js';
-export { isStretched, parseRadii, correctedRadius, lerpBox, projectBox, projectText, stretchOf, sampleContent, liveContentBoxes, easingOf } from './project.js';
+export {
+  isStretched,
+  parseRadii,
+  correctedRadius,
+  lerpBox,
+  projectBox,
+  projectText,
+  stretchOf,
+  sampleContent,
+  liveContentBoxes,
+  easingOf,
+} from './project.js';
 export type { Stretch, AxisProgress, ContentPlan, Radii } from './project.js';
 
 export interface LayoutTracking {
@@ -28,10 +46,14 @@ export interface LayoutTracking {
   destroy(): void;
 }
 
-/** Start following `target`: it moves to its new place when its scope changes. A `shared` element holds its identity while it is followed. */
-export function trackLayout(target: HTMLElement, spec: Readonly<LegacySpec>, options: { runtime: MotionRuntime; development?: boolean; shared?: string }): LayoutTracking {
+/** Start following `target`: it moves to its new place when its scope changes, in the flight its options give. A `shared` element holds its identity while it is followed. */
+export function trackLayout(
+  target: HTMLElement,
+  flight: Readonly<LayoutFlight>,
+  options: { runtime: MotionRuntime; development?: boolean; shared?: string },
+): LayoutTracking {
   const item: Item = {
-    spec,
+    spec: flight,
     runtime: options.runtime,
     development: options.development ?? false,
     shared: options.shared,
@@ -65,9 +87,11 @@ export function trackLayout(target: HTMLElement, spec: Readonly<LegacySpec>, opt
       const current = scopeOf.get(target);
       // A keyed element that leaves in flight is remembered where it is on the screen now, not where it rests: its arrival
       // starts from there. A framework may have removed the element already: then the place is computed. The flight stops after that.
-      if (current && item.shared !== undefined) holdInFlight(current, target, item.shared, item);
+      if (current && item.shared !== undefined)
+        holdInFlight(current, target, item.shared, item);
       stopFlight(item);
-      if (item.shared !== undefined) sharedOf(options.runtime).forget(item.shared, target);
+      if (item.shared !== undefined)
+        sharedOf(options.runtime).forget(item.shared, target);
       if (!current) return;
       scopeOf.delete(target);
       current.items.delete(target);
@@ -116,5 +140,11 @@ export function retarget(element: HTMLElement, change?: () => void): void {
   const scope = scopeOf.get(element);
   const item = scope?.items.get(element);
   if (!scope || !item || item.handle === null) return change?.();
-  replanFlight(scope, element, item, flightOwnOf(item) ?? ownOf(element), change);
+  replanFlight(
+    scope,
+    element,
+    item,
+    flightOwnOf(item) ?? ownOf(element),
+    change,
+  );
 }
