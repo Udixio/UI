@@ -249,14 +249,45 @@ it('two elements with the same options share one observer, and two with another 
   expect(made).toBe(2);
 });
 
-it('inView takes the kind view: a component that reserves it keeps its element', async () => {
-  const element = item();
-  const release = reserveMotion(element, 'view', 'Carousel');
-  attached(attach(element, { inView: 'iv-rise' }));
+it('inView takes the kind view: a component that reserves it keeps its element, while an element nobody reserves is held', async () => {
+  const reserved = item();
+  const free = item();
+  const release = reserveMotion(reserved, 'view', 'Carousel');
+  attached(attach(reserved, { inView: 'iv-rise' }));
+  attached(attach(free, { inView: 'iv-rise' }));
   await frames(4);
-  expect(getBinding(element, 'in-view')).toBeUndefined();
-  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(getBinding(reserved, 'in-view')).toBeUndefined();
+  expect(getComputedStyle(reserved).opacity).toBe('1');
+  // The same trigger on the element nobody reserves is bound and holds its first keyframe: without the binder, this fails too.
+  expect(getBinding(free, 'in-view')).toBeDefined();
+  expect(getComputedStyle(free).opacity).toBe('0');
   release();
+});
+
+it("play({ trigger: 'in-view' }) replays the motion from its first keyframe, in place of the hold", async () => {
+  const element = item();
+  const attachment = attached(attach(element, { inView: 'iv-rise' }));
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('0');
+  attachment.play({ trigger: 'in-view' });
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it("play({ trigger: 'in-view' }) with once false holds the first keyframe again when the element next leaves", async () => {
+  const element = item();
+  scrollToTop(element);
+  const attachment = attached(
+    attach(element, { inView: { motion: 'iv-rise', once: false } }),
+  );
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  attachment.play({ trigger: 'in-view' });
+  await played(element);
+  window.scrollTo(0, 0);
+  expect(await until(() => getComputedStyle(element).opacity === '0')).toBe(
+    true,
+  );
 });
 
 it('getAnimations() is empty after detach', async () => {

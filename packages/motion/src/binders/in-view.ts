@@ -1,6 +1,7 @@
 // The `in-view` trigger (spec §3.6): out of view, the element waits in the first keyframe of its motion, held at once by a claim of its
 // own at level 8. Entering the view plays the motion from that keyframe, and the play replaces the hold. Under a reduced policy nothing
 // waits and nothing plays. Nothing is written in the `style` attribute.
+import { cancelledHandle } from '../compose.js';
 import { CLAIM_LEVELS, type HeldClaim } from '../claims.js';
 import type { MotionHandle } from '../contract.js';
 import type { MotionReading } from '../define-motion.js';
@@ -75,10 +76,10 @@ export const bindInView: BuiltInBinder = (first) => {
   }
 
   /** Plays the motion from its first keyframe: the play replaces the hold of the element. */
-  function play(reading: MotionReading): void {
+  function play(reading: MotionReading): MotionHandle {
     unhold();
     const events = eventsOf(current.element, first.name, 'enter', false);
-    handle = playParts(
+    const started = playParts(
       current.claims,
       sourceOf(first.name, CLAIM_LEVELS.event, current.owner, reading),
       [
@@ -100,6 +101,20 @@ export const bindInView: BuiltInBinder = (first) => {
         },
       },
     );
+    handle = started;
+    return started;
+  }
+
+  /**
+   * `play({ trigger: 'in-view' })`: plays the motion now, from its first keyframe and in place of the hold, as entering the view does.
+   * With `once` the watch ends here, as the first entry ends it. Reduced, or with no motion, it gives a cancelled handle.
+   */
+  function replay(): MotionHandle {
+    const reading = current.motion;
+    if (reading === undefined || current.reducedCause() !== null)
+      return cancelledHandle();
+    if (playsOnce) stopWatching();
+    return play(reading);
   }
 
   /** The reduced policy changes: under it the element is at rest; once it is not, an element still out of view waits again. */
@@ -163,6 +178,7 @@ export const bindInView: BuiltInBinder = (first) => {
     update(next) {
       current = next;
     },
+    replay,
     release() {
       stopWatching();
       stopPolicy();
