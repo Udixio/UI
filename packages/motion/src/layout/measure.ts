@@ -154,15 +154,16 @@ function holdShared(reference: HTMLElement, element: HTMLElement, key: string, r
 }
 
 /**
- * Remember a keyed element that leaves in flight where it is on the screen, not where it rests. Connected, its box is read
- * from the element. Detached, the node having been removed before its binding is destroyed (as Svelte does), the box is
- * computed from the frames of its move at the progress of its animation, which a detached animation keeps: its time is the
- * handle's, and the easing of the move gives the progress. A reference that is not displayed leaves the rest place in memory.
+ * Remember a keyed element that leaves in flight where it is on the screen, not where it rests. Displayed, its box is read
+ * from the element. Not displayed, its box is computed from the frames of its move at the progress of its animation, which
+ * an animation keeps on a hidden or detached element: its time is the handle's, and the easing of the move gives the
+ * progress. That is the case of a node removed before its binding is destroyed (as Svelte does), and of an element hidden
+ * in the change that shows the one taking its place. A reference that is not displayed leaves the rest place in memory.
  */
 export function holdInFlight(scope: Scope, element: HTMLElement, key: string, item: Item): void {
   const { handle, path, layout, runtime } = item;
   if (!handle) return;
-  if (element.isConnected) {
+  if (element.getClientRects().length > 0) {
     const reference = referenceOf(scope, element);
     const rects: ReferenceRects = new Map();
     holdShared(reference, element, key, runtime, visualBoxOf(scope, element, rects, reference), rects);

@@ -475,6 +475,38 @@ it('[Step 8a-1] a holder that leaves in mid-flight hands its place over where it
   expectNothingInline(b);
 });
 
+it('a holder hidden in mid-flight, in the change that shows the one in its place, hands its place over where it is on the screen', async () => {
+  page();
+  style.textContent += '\n.list.moved { padding-left: 100px; }';
+  const a = byId('a');
+  const aBinding = bindTo(a);
+  const b = card('b');
+  b.hidden = true;
+  detail().append(b);
+  const bBinding = bindTo(b);
+  // The thumbnail moves inside its list: its layout move starts, and it is frozen a fifth of the way.
+  list().classList.add('moved');
+  await Promise.resolve();
+  const flight = moving(aBinding);
+  flight.pause();
+  flight.seek(flight.duration * 0.2);
+  const onScreen = rectOf(a);
+  expect(onScreen.left, `the holder is at ${onScreen.left}, between its rest (0) and its move (100)`).toBeGreaterThan(2);
+  expect(onScreen.left).toBeLessThan(98);
+  // It is hidden, not removed, and the card is shown in the same task: the card starts from where the thumbnail is.
+  a.hidden = true;
+  b.hidden = false;
+  await Promise.resolve();
+  const handle = moving(bBinding);
+  handle.pause();
+  handle.seek(0);
+  expectNear(rectOf(b), onScreen, 1);
+  handle.play();
+  await handle.finished;
+  expectNear(rectOf(b), natural(), 0.5);
+  expectNothingInline(b);
+});
+
 // ─── A holder that leaves the page before its binding is destroyed (step 8a-4) ───
 
 /**
