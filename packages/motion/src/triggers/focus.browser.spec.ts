@@ -370,6 +370,52 @@ describe('focus, on :focus-visible (spec §3.2, F1 to F3)', () => {
 });
 
 describe('hold: false, the event form of a focus and of a press (spec §3.4)', () => {
+  it('focus with hold false plays once per focus, and nothing holds', async () => {
+    const outside = helper();
+    const el = element();
+    attached(attach(el, { focus: { motion: 'fo-focus', hold: false } }));
+    expect(await bound(el, 'focus')).toBe(true);
+    expect(getBinding(el, 'focus')?.contract).toBe('event');
+    const log = eventsOf(el);
+
+    outside.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(el);
+    expect(
+      await until(() => log.some((entry) => entry[0] === 'motion-end')),
+    ).toBe(true);
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+    expect(el.getAnimations()).toHaveLength(0);
+
+    outside.focus();
+    await userEvent.tab();
+    expect(
+      await until(
+        () => log.filter((entry) => entry[0] === 'motion-end').length === 2,
+      ),
+    ).toBe(true);
+    expect(log.map((entry) => [entry[0], entry[1], entry[2]])).toEqual([
+      ['motion-start', 'focus', 'enter'],
+      ['motion-end', 'focus', 'enter'],
+      ['motion-start', 'focus', 'enter'],
+      ['motion-end', 'focus', 'enter'],
+    ]);
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+  });
+
+  it('an element focused at attach plays nothing', async () => {
+    const el = element();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(el);
+    const log = eventsOf(el);
+    attached(attach(el, { focus: { motion: 'fo-focus', hold: false } }));
+    expect(await bound(el, 'focus')).toBe(true);
+    await frames(10);
+    expect(log).toEqual([]);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+  });
+
   it('press with hold false plays once per press, and nothing holds while the pointer stays down', async () => {
     const el = element();
     attached(attach(el, { press: { motion: 'fo-press', hold: false } }));
@@ -389,5 +435,29 @@ describe('hold: false, the event form of a focus and of a press (spec §3.4)', (
       ['motion-end', 'press', 'enter'],
     ]);
     expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('hold toggled by update re-attaches the focus, and its contract follows', async () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { focus: { motion: 'fo-focus', hold: true } }),
+    );
+    expect(await bound(el, 'focus')).toBe(true);
+    await userEvent.tab();
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
+    const held = getBinding(el, 'focus');
+    expect(held?.contract).toBe('state');
+
+    // Without the hold, the focus it finds plays nothing: the hold gives way at once.
+    attachment.update({ focus: { motion: 'fo-focus', hold: false } });
+    expect(getBinding(el, 'focus')).not.toBe(held);
+    expect(getBinding(el, 'focus')?.contract).toBe('event');
+    // The release of the hold settles with its own motion: its scale is read once the animation has ended.
+    expect(await until(() => el.getAnimations().length === 0)).toBe(true);
+    expect(scaleOf(el)).toBeCloseTo(1, 3);
+
+    attachment.update({ focus: { motion: 'fo-focus', hold: true } });
+    expect(getBinding(el, 'focus')?.contract).toBe('state');
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
   });
 });
