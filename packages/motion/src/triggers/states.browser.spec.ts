@@ -1430,4 +1430,21 @@ describe('hold: false, the event form of a state (spec §3.4, H1)', () => {
     ).toHaveLength(1);
     warn.mockRestore();
   });
+
+  it('changing hold on an attachment attaches the trigger again: a new binding, and the held motion returns', async () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { hover: { motion: 'st-lift', hold: true } }),
+    );
+    expect(await bound(el, 'hover')).toBe(true);
+    const held = getBinding(el, 'hover');
+    expect(held?.contract).toBe('state');
+    await userEvent.hover(el);
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
+
+    attachment.update({ hover: { motion: 'st-lift', hold: false } });
+    expect(getBinding(el, 'hover')).not.toBe(held);
+    expect(getBinding(el, 'hover')?.contract).toBe('event');
+    expect(await until(() => near(scaleOf(el), 1))).toBe(true);
+  });
 });
