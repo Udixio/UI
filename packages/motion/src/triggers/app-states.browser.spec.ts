@@ -11,6 +11,10 @@ defineMotion('app-busy', { keyframes: { scale: 0.8 } });
 defineMotion('app-hover', { keyframes: { opacity: 0.5 } });
 defineMotion('app-enter', { keyframes: [{ scale: 0.5 }, { scale: 1 }] });
 defineMotion('app-mood', { keyframes: { scale: 1.5 } });
+defineMotion('stack-press', { keyframes: { scale: 0.8 } });
+defineMotion('stack-focus', { keyframes: { scale: 1.1 } });
+defineMotion('stack-hover', { keyframes: { scale: 1.2 } });
+defineMotion('stack-state', { keyframes: { scale: 1.3 } });
 defineTrigger('mood', {
   contract: 'state',
   watch: (_element, set) => {
@@ -351,6 +355,47 @@ describe('app states, the states of an element (spec §3.3, S1 to S3)', () => {
     await frames(3);
     expect(el.getAnimations()).toHaveLength(0);
     expect(el.style.scale).toBe('');
+  });
+
+  it('the stack: press over focus over hover over an app state, each on scale; the computed value is the top one while all hold, and each release shows the next', async () => {
+    // The helper button comes first in the tab order, so that one Tab moves the focus onto the element.
+    const helper = document.createElement('button');
+    helper.textContent = 'Before';
+    root.append(helper);
+    const el = element();
+    el.tabIndex = 0;
+    attached(
+      attach(el, {
+        hover: 'stack-hover',
+        focus: 'stack-focus',
+        press: 'stack-press',
+        states: { open: 'stack-state' },
+        state: 'open',
+      }),
+    );
+    for (const name of ['hover', 'focus', 'press', 'state-open'])
+      expect(await bound(el, name)).toBe(true);
+    expect(await until(() => near(scaleOf(el), 1.3))).toBe(true);
+
+    // The levels are press 7, focus 6, hover 5 and the app state 4: each started layer shows only where the one above is silent.
+    await userEvent.hover(el);
+    expect(await until(() => near(scaleOf(el), 1.2))).toBe(true);
+    helper.focus();
+    await userEvent.tab();
+    expect(await until(() => near(scaleOf(el), 1.1))).toBe(true);
+    await userEvent.keyboard('{Space>}');
+    expect(await until(() => near(scaleOf(el), 0.8))).toBe(true);
+    await frames(10);
+    expect(scaleOf(el)).toBeCloseTo(0.8, 3);
+
+    // Released in turn: the press, then the focus (the focus leaves the element), then the hover (the pointer leaves).
+    await userEvent.keyboard('{/Space}');
+    expect(await until(() => near(scaleOf(el), 1.1))).toBe(true);
+    helper.focus();
+    expect(await until(() => near(scaleOf(el), 1.2))).toBe(true);
+    await userEvent.hover(parking);
+    expect(await until(() => near(scaleOf(el), 1.3))).toBe(true);
+    expect(getBinding(el, 'state-open')?.active).toBe(true);
   });
 
   it('getAnimations() is empty after detach, and nothing is left inline', async () => {

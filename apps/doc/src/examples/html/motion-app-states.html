@@ -1,0 +1,46 @@
+<!-- Two switches name the app states of a card: each
+     name in data-motion-state plays its motion. -->
+<div class="flex flex-col items-start gap-4">
+  <label class="flex items-center gap-3 text-body-large">
+    <input id="open" type="checkbox" role="switch" />
+    Open
+  </label>
+  <label class="flex items-center gap-3 text-body-large">
+    <input id="busy" type="checkbox" role="switch" />
+    Busy
+  </label>
+  <figure
+    id="card"
+    data-motion-state-open="half-turn"
+    data-motion-state-busy="dim"
+    data-motion-state=""
+    class="grid h-24 w-40 place-items-center rounded-2xl bg-primary-container text-label-large text-on-primary-container"
+  >
+    Card
+  </figure>
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  // Each name plays its motion while it is listed.
+  defineMotion('half-turn', {
+    keyframes: { rotate: 180 },
+  });
+  defineMotion('dim', { keyframes: { opacity: 0.5 } });
+
+  connectMotion();
+
+  const card = document.getElementById('card');
+  const open = document.getElementById('open');
+  const busy = document.getElementById('busy');
+
+  // Each switch rewrites the names that hold.
+  const sync = () => {
+    const names = [open.checked && 'open', busy.checked && 'busy'];
+    card.dataset.motionState = names.filter(Boolean).join(' ');
+  };
+  open.addEventListener('change', sync);
+  busy.addEventListener('change', sync);
+</script>
