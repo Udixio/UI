@@ -10,7 +10,7 @@ import {
 } from '../keyframes.js';
 import { canAnimate, playPlan } from '../player.js';
 import type { RunningStyle } from '../slots.js';
-import { planTiming } from '../timing-plan.js';
+import { planTiming, type Repeat, type TimingPlan } from '../timing-plan.js';
 import type { ClaimSource, DrivenClaim } from './types.js';
 import {
   type DriverRun,
@@ -34,10 +34,13 @@ function lostRunOn(state: RegistryState, claim: ClaimRecord): void {
   releaseOn(state, claim, 'cancel');
 }
 
+/** The repeat of a driver that runs over a period: it goes on for ever, forward. */
+const FOREVER: Repeat = { iterations: Infinity, alternate: false };
+
 /**
- * Starts the animation of a driver: on its timeline, or paused to be sought by its progress. Nothing starts without WAAPI, and a
- * timing that cannot be played starts nothing. The animation writes the axes the registry splits now (spec §4.1). An animation
- * cancelled from outside cancels the driver.
+ * Starts the animation of a driver: on its timeline, paused to be sought by its progress, or, over its period, running on the document
+ * timeline. Nothing starts without WAAPI, and a timing that cannot be played starts nothing. The animation writes the axes the registry
+ * splits now (spec §4.1). An animation cancelled from outside cancels the driver.
  */
 function startRunOn(
   state: RegistryState,
@@ -53,7 +56,25 @@ function startRunOn(
   const base = driverBase(state, claim);
   const shape = shapeOf(state, claim);
   let run: DriverRun;
-  if (timeline !== null) {
+  if (claim.period !== undefined) {
+    const played = playPlan(
+      element,
+      frames,
+      channels,
+      { ...claim.period, repeat: FOREVER },
+      { base, from: 'first', shape, split: state.split },
+    );
+    if (played.animations.length === 0) {
+      played.handle.cancel();
+      return { animations: [], listed, timeline: null, range: undefined };
+    }
+    run = {
+      animations: played.animations,
+      listed,
+      timeline: null,
+      range: undefined,
+    };
+  } else if (timeline !== null) {
     const keyframes = splitKeyframes(
       toWaapiKeyframes(frames, channels, base, shape),
       channels,
@@ -109,9 +130,27 @@ function seekRunOn(run: DriverRun | undefined, progress: number): void {
 }
 
 /**
+ * Pauses the animations of a driver that runs over a period, where they are. A sought driver has nothing to pause.
+ * @param claim - The driver.
+ */
+function pauseRunOn(claim: ClaimRecord): void {
+  if (claim.period === undefined) return;
+  for (const animation of claim.run?.animations ?? []) animation.pause();
+}
+
+/**
+ * Goes on with the animations of a driver that runs over a period, from where `pauseRunOn` left them. A sought driver has nothing to resume.
+ * @param claim - The driver.
+ */
+function resumeRunOn(claim: ClaimRecord): void {
+  if (claim.period === undefined) return;
+  for (const animation of claim.run?.animations ?? []) animation.play();
+}
+
+/**
  * Makes the animations of a driver again, on the axes its property is split into or on the whole property once it merges (spec
  * §4.1). They are created at once from the driver's own frames, and the ones they replace stay until `commitRunOn`: a paused driver
- * keeps its progress, and a driver on a timeline is driven by it.
+ * keeps its progress, a driver over a period its phase, and a driver on a timeline is driven by it.
  * @param state - The registry of the element.
  * @param claim - The driver.
  * @returns The new run, or undefined for a driver with no run.
@@ -131,8 +170,17 @@ export function renewRunOn(
     previous.listed,
   );
   const at = previous.animations[0]?.currentTime;
-  if (run.seekMs !== undefined && at !== null && at !== undefined)
+  if (
+    (run.seekMs !== undefined || claim.period !== undefined) &&
+    at !== null &&
+    at !== undefined
+  )
     for (const animation of run.animations) animation.currentTime = at;
+  if (
+    claim.period !== undefined &&
+    previous.animations[0]?.playState === 'paused'
+  )
+    for (const animation of run.animations) animation.pause();
   return run;
 }
 
@@ -197,9 +245,10 @@ export function driveOn(
   frames: readonly StyleKeyframe[],
   timeline: AnimationTimeline | null,
   range?: readonly [start: string, end: string],
+  period?: TimingPlan,
 ): DrivenClaim {
   return changeAtOnce(state, channelsOf(frames), () =>
-    driveClaimOn(state, source, frames, timeline, range),
+    driveClaimOn(state, source, frames, timeline, range, period),
   );
 }
 
@@ -210,13 +259,15 @@ function driveClaimOn(
   frames: readonly StyleKeyframe[],
   timeline: AnimationTimeline | null,
   range?: readonly [start: string, end: string],
+  period?: TimingPlan,
 ): DrivenClaim {
   const read = readKeyframes(frames);
   const lifted = liftAboveDriver(state, read);
-  const plan = planTiming(read, { contract: 'driver', scale: 1 });
+  const plan = period ?? planTiming(read, { contract: 'driver', scale: 1 });
   expectClaim(state, channelsOf(read), plan);
   const claim = recordOf(state, source, read, plan);
   claim.runs = true;
+  if (period !== undefined) claim.period = period;
   state.claims.push(claim);
   const listed = [...claim.properties.keys()]
     .map((property) => listOn(state.element, property, claim.source.name))
@@ -236,6 +287,8 @@ function driveClaimOn(
     );
   return {
     seek: (progress) => working(state, () => seekRunOn(claim.run, progress)),
+    pause: () => working(state, () => pauseRunOn(claim)),
+    resume: () => working(state, () => resumeRunOn(claim)),
     stop: () => {
       working(state, () => releaseOn(state, claim, 'end'));
     },

@@ -80,9 +80,13 @@ export interface PlayedClaim {
   readonly handle: MotionHandle;
 }
 
-/** A driver's animation, sought by its progress. */
+/** A driver's animation: sought by its progress, or running over a period, where `pause` and `resume` reach it. */
 export interface DrivenClaim {
   seek(progress: number): void;
+  /** Pauses a driver that runs over a period, where it is: nothing for a driver that is sought. */
+  pause(): void;
+  /** Goes on from where `pause` left a driver that runs over a period: nothing for a driver that is sought. */
+  resume(): void;
   stop(): void;
 }
 
@@ -116,13 +120,16 @@ export interface ClaimRegistry {
   ): PlayedClaim;
   /**
    * Driver contract: an animation on a timeline, or paused and sought. On a timeline, `range` is the start and the end of the animation
-   * range it plays over (`rangeStart` and `rangeEnd`); without one it is not read.
+   * range it plays over (`rangeStart` and `rangeEnd`); without one it is not read. With `period`, the animation runs on the document
+   * timeline over the period, with `iterations: Infinity`: `timeline` and `range` are then not read, `seek` does nothing, and `pause`
+   * and `resume` stop it and go on.
    */
   drive(
     source: ClaimSource,
     frames: readonly StyleKeyframe[],
     timeline: AnimationTimeline | null,
     range?: readonly [start: string, end: string],
+    period?: TimingPlan,
   ): DrivenClaim;
   /**
    * A claim that something else animates, such as a legacy binding: it holds the whole properties of `channels`, and is listed until
