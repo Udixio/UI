@@ -2,11 +2,12 @@
 // own at level 8. Entering the view plays the motion from that keyframe, and the play replaces the hold. Under a reduced policy nothing
 // waits and nothing plays. Nothing is written in the `style` attribute.
 import { cancelledHandle } from '../compose.js';
-import { CLAIM_LEVELS, type HeldClaim } from '../claims.js';
+import type { HeldClaim } from '../claims.js';
 import type { MotionHandle } from '../contract.js';
 import type { MotionReading } from '../define-motion.js';
 import { channelsOf } from '../keyframes.js';
-import { planOf, playParts, sourceOf } from '../manual-play.js';
+import { BUILT_IN_FACTS } from '../built-in-triggers.js';
+import { sourceOf } from '../manual-play.js';
 import { AT_ONCE_PLAN } from '../timing-plan.js';
 import {
   viewAmountOf,
@@ -16,7 +17,12 @@ import {
   type ViewOptions,
 } from '../viewport.js';
 import type { TriggerRuntime } from '../attach.js';
-import { type BuiltInBinder, eventsOf, once, reportOnce } from './shared.js';
+import {
+  type BuiltInBinder,
+  once,
+  playEventOnce,
+  reportOnce,
+} from './shared.js';
 
 /** Whether two boxes overlap: a box that only touches the other one does not. */
 function overlaps(box: DOMRectReadOnly, area: DOMRectReadOnly): boolean {
@@ -80,7 +86,12 @@ export const bindInView: BuiltInBinder = (first) => {
     const [frame] = reading.frames;
     if (held !== undefined || frame === undefined) return;
     held = current.claims.hold(
-      sourceOf(first.name, CLAIM_LEVELS.event, current.owner, reading),
+      sourceOf(
+        first.name,
+        BUILT_IN_FACTS['in-view'].level,
+        current.owner,
+        reading,
+      ),
       [frame],
       AT_ONCE_PLAN,
       { atOnce: channelsOf([frame]) },
@@ -106,31 +117,16 @@ export const bindInView: BuiltInBinder = (first) => {
   /** Plays the motion from its first keyframe: the play replaces the hold of the element. */
   function play(reading: MotionReading): MotionHandle {
     unhold();
-    const events = eventsOf(current.element, first.name, 'enter', false);
-    const started = playParts(
-      current.claims,
-      sourceOf(first.name, CLAIM_LEVELS.event, current.owner, reading),
-      [
-        {
-          frames: reading.frames,
-          plan: planOf(current.element, reading, 'event'),
-          atEnd,
-          from: 'first',
-        },
-      ],
-      {
-        onStart: () => {
-          running = true;
-          events.onStart();
-        },
-        onSettle: (outcome) => {
-          running = false;
-          events.onSettle(outcome);
-        },
+    handle = playEventOnce(
+      current,
+      reading,
+      BUILT_IN_FACTS['in-view'],
+      { atEnd, from: 'first' },
+      (active) => {
+        running = active;
       },
     );
-    handle = started;
-    return started;
+    return handle;
   }
 
   /**

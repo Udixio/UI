@@ -4,16 +4,8 @@
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 import { cancelledHandle } from '../compose.js';
 import { BUILT_IN_FACTS } from '../built-in-triggers.js';
-import { CLAIM_LEVELS } from '../claims.js';
 import type { MotionHandle } from '../contract.js';
-import {
-  partsEventsOf,
-  planOf,
-  playParts,
-  reducedPartsOf,
-  sourceOf,
-  type PlayPart,
-} from '../manual-play.js';
+import { playEventOnce } from './shared.js';
 
 /**
  * The `change` binder: a play of the motion each time the value the trigger watches (`watch`, a live option) changes by `Object.is`.
@@ -34,50 +26,16 @@ export function bindChange(first: TriggerRuntime): TriggerBinding {
   function play(): MotionHandle {
     const reading = current.motion;
     if (reading === undefined) return cancelledHandle();
-    const { element, claims, owner } = current;
-    const from = current.option('interrupt') === 'carry' ? 'current' : 'first';
-    const atEnd = current.option<'release' | 'keep'>('atEnd') ?? 'release';
-    const cause = current.reducedCause();
-    const parts: PlayPart[] = (
-      cause === null
-        ? [
-            {
-              frames: reading.frames,
-              plan: planOf(element, reading, 'event'),
-              atEnd,
-            },
-          ]
-        : reducedPartsOf(
-            element,
-            reading,
-            cause,
-            atEnd,
-            'enter',
-            BUILT_IN_FACTS.change.reduced,
-          )
-    ).map((part) => ({ ...part, from }));
-    const events = partsEventsOf(
-      element,
-      current.name,
-      'enter',
-      cause !== null,
-      parts.length,
-    );
-    let open = parts.length;
-    handle = playParts(
-      claims,
-      sourceOf(current.name, CLAIM_LEVELS.event, owner, reading),
-      parts,
+    handle = playEventOnce(
+      current,
+      reading,
+      BUILT_IN_FACTS.change,
       {
-        onStart: () => {
-          running = true;
-          events.onStart?.();
-        },
-        onSettle: (outcome) => {
-          open -= 1;
-          if (open === 0) running = false;
-          events.onSettle?.(outcome);
-        },
+        from: current.option('interrupt') === 'carry' ? 'current' : 'first',
+        atEnd: current.option<'release' | 'keep'>('atEnd') ?? 'release',
+      },
+      (active) => {
+        running = active;
       },
     );
     return handle;

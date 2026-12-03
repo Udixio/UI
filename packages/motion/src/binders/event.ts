@@ -1,15 +1,7 @@
-import { CLAIM_LEVELS } from '../claims.js';
-import type { MotionHandle } from '../contract.js';
-import {
-  partsEventsOf,
-  planOf,
-  playParts,
-  reducedPartsOf,
-  sourceOf,
-  type PlayPart,
-} from '../manual-play.js';
-import { DEFINED_TRIGGER_FACTS, type EventTrigger } from '../trigger.js';
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
+import type { MotionHandle } from '../contract.js';
+import { DEFINED_TRIGGER_FACTS, type EventTrigger } from '../trigger.js';
+import { playEventOnce } from './shared.js';
 
 /**
  * An event trigger: each occurrence plays the motion once, at level 8, and releases it at its end. Under a reduced cause it plays the
@@ -20,7 +12,6 @@ export function bindEvent(
   trigger: EventTrigger,
   first: TriggerRuntime,
   options: object,
-  owner: object,
 ): TriggerBinding {
   let current = first;
   let running = false;
@@ -30,46 +21,13 @@ export function bindEvent(
     () => {
       const reading = current.motion;
       if (reading === undefined) return;
-      const cause = current.reducedCause();
-      const parts: PlayPart[] =
-        cause === null
-          ? [
-              {
-                frames: reading.frames,
-                plan: planOf(current.element, reading, 'event'),
-                atEnd: 'release',
-              },
-            ]
-          : reducedPartsOf(
-              current.element,
-              reading,
-              cause,
-              'release',
-              'enter',
-              DEFINED_TRIGGER_FACTS.event.reduced,
-            );
-      const events = partsEventsOf(
-        current.element,
-        name,
-        'enter',
-        cause !== null,
-        parts.length,
-      );
-      let open = parts.length;
-      handle = playParts(
-        current.claims,
-        sourceOf(name, CLAIM_LEVELS.event, owner, reading),
-        parts,
-        {
-          onStart: () => {
-            running = true;
-            events.onStart?.();
-          },
-          onSettle: (outcome) => {
-            open -= 1;
-            if (open === 0) running = false;
-            events.onSettle?.(outcome);
-          },
+      handle = playEventOnce(
+        current,
+        reading,
+        DEFINED_TRIGGER_FACTS.event,
+        { atEnd: 'release' },
+        (active) => {
+          running = active;
         },
       );
     },
