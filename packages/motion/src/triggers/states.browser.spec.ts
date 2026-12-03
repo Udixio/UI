@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { claimsOf } from '../claims.js';
 import { defineMotion } from '../define-motion.js';
+import { defineTrigger } from '../trigger.js';
 import '../engine-entry.js';
 import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
 import { stateTween } from '../player.js';
@@ -18,6 +19,25 @@ import type { MotionHandle } from '../contract.js';
 defineMotion('st-lift', { keyframes: { scale: 1.04 } });
 defineMotion('st-dip', { keyframes: { scale: 0.96 } });
 defineMotion('st-grow', { keyframes: [{ scale: 0.5 }, { scale: 1 }] });
+defineMotion('st-shake', {
+  keyframes: [{ x: 0 }, { x: 8 }, { x: -8 }, { x: 0 }],
+});
+defineMotion('st-away', { keyframes: { x: 100 } });
+defineTrigger('st-ping', {
+  contract: 'state',
+  watch(element, set) {
+    const on = () => set(true);
+    const off = () => set(false);
+    element.addEventListener('st-ping-on', on);
+    element.addEventListener('st-ping-off', off);
+    // As hover does, the first set says what is true already: the state is not active at attach.
+    set(false);
+    return () => {
+      element.removeEventListener('st-ping-on', on);
+      element.removeEventListener('st-ping-off', off);
+    };
+  },
+});
 defineMotion('st-slide', {
   keyframes: [
     { opacity: 0, y: 24 },
@@ -1293,4 +1313,121 @@ describe('the state tween of the states entry (spec §9.2)', () => {
       expect(el.style.getPropertyValue(property)).toBe('');
     },
   );
+});
+
+describe('hold: false, the event form of a state (spec §3.4, H1)', () => {
+  it('H1: hover with hold false plays once per enter and ends at rest', async () => {
+    const el = element();
+    attached(attach(el, { hover: { motion: 'st-shake', hold: false } }));
+    expect(await bound(el, 'hover')).toBe(true);
+    expect(getBinding(el, 'hover')?.contract).toBe('event');
+    const log = eventsOf(el);
+
+    await userEvent.hover(el);
+    expect(
+      await until(() => log.some((entry) => entry[0] === 'motion-end')),
+    ).toBe(true);
+    expect(getComputedStyle(el).translate).toBe('none');
+    expect(el.getAnimations()).toHaveLength(0);
+
+    await userEvent.unhover(el);
+    await frames(5);
+    await userEvent.hover(el);
+    expect(
+      await until(
+        () => log.filter((entry) => entry[0] === 'motion-end').length === 2,
+      ),
+    ).toBe(true);
+    expect(getComputedStyle(el).translate).toBe('none');
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(log.map((entry) => [entry[0], entry[1], entry[2]])).toEqual([
+      ['motion-start', 'hover', 'enter'],
+      ['motion-end', 'hover', 'enter'],
+      ['motion-start', 'hover', 'enter'],
+      ['motion-end', 'hover', 'enter'],
+    ]);
+  });
+
+  it('H1: leaving half-way plays nothing and stops nothing', async () => {
+    const el = element();
+    attached(attach(el, { hover: { motion: 'st-shake', hold: false } }));
+    expect(await bound(el, 'hover')).toBe(true);
+    const log = eventsOf(el);
+
+    await userEvent.hover(el);
+    expect(await until(() => log.length === 1)).toBe(true);
+    await frames(3);
+    await userEvent.unhover(el);
+    expect(
+      await until(() => log.some((entry) => entry[0] === 'motion-end')),
+    ).toBe(true);
+    expect(log.map((entry) => [entry[0], entry[1], entry[2]])).toEqual([
+      ['motion-start', 'hover', 'enter'],
+      ['motion-end', 'hover', 'enter'],
+    ]);
+    expect(log[1][3]).toBe('finished');
+    expect(getComputedStyle(el).translate).toBe('none');
+  });
+
+  it('H1: an element hovered at attach plays nothing', async () => {
+    const el = element();
+    await userEvent.hover(el);
+    const log = eventsOf(el);
+    attached(attach(el, { hover: { motion: 'st-shake', hold: false } }));
+    expect(await bound(el, 'hover')).toBe(true);
+    await frames(10);
+    expect(log).toEqual([]);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(el).translate).toBe('none');
+  });
+
+  it('H1: a defined state with hold false plays at level 8', async () => {
+    const el = element();
+    attached(
+      attach(el, {
+        triggers: { 'st-ping': { motion: 'st-shake', hold: false } },
+      }),
+    );
+    expect(await bound(el, 'st-ping')).toBe(true);
+    expect(getBinding(el, 'st-ping')?.contract).toBe('event');
+    el.dispatchEvent(new Event('st-ping-on'));
+    expect(
+      claimsOf(el)
+        .claims()
+        .map((view) => [view.source, view.level]),
+    ).toContainEqual(['st-ping', 8]);
+    el.dispatchEvent(new Event('st-ping-off'));
+    expect(await until(() => el.getAnimations().length === 0)).toBe(true);
+    expect(getComputedStyle(el).translate).toBe('none');
+  });
+
+  it('H1: reduced motion plays nothing', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    attached(attach(el, { hover: { motion: 'st-shake', hold: false } }));
+    expect(await bound(el, 'hover')).toBe(true);
+    const log = eventsOf(el);
+    await userEvent.hover(el);
+    expect(await until(() => log.length === 2)).toBe(true);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(el).translate).toBe('none');
+  });
+
+  it('H1: a motion that ends away from rest is reported', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    attached(attach(el, { hover: { motion: 'st-away', hold: false } }));
+    expect(await bound(el, 'hover')).toBe(true);
+    const log = eventsOf(el);
+    await userEvent.hover(el);
+    expect(
+      await until(() => log.some((entry) => entry[0] === 'motion-end')),
+    ).toBe(true);
+    expect(
+      warn.mock.calls
+        .map(([message]) => String(message))
+        .filter((message) => message.includes('ends away from rest')),
+    ).toHaveLength(1);
+    warn.mockRestore();
+  });
 });
