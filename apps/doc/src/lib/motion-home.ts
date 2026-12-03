@@ -37,7 +37,7 @@ export const MOTION_HOME_BLOCKS: readonly HomeBlock[] = [
     id: 'motion',
     title: 'What moves? The motion',
     sentence:
-      'Keyframes and a timing, written once and named; sixteen come ready-made.',
+      'Keyframes and a timing, written once and named; seventeen come ready-made.',
     cards: [],
     links: [{ slug: 'presets', label: 'Browse the presets' }],
   },

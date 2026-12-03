@@ -71,10 +71,20 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
   {
     term: 'box',
     slug: 'box',
-    aliases: ['boxes', 'host', 'hosts', 'no box', 'data-motion-box', 'no box to give'],
+    aliases: [
+      'boxes',
+      'host',
+      'hosts',
+      'no box',
+      'data-motion-box',
+      'no box to give',
+    ],
     definition:
       'The element that gets the pixels of a motion: the one whose styles it animates. An element is its own box, unless it is declared with no box, as a Udixio component\'s host is (`data-motion-box="child"`, an own `display: contents`, or the `boxless` option): that host gives its motion to its direct child marked `data-motion-box`, or else to its first element child. The host carries the state (`hidden`, `data-motion-presence`, `inert`) and the box the pixels; `data-motion-box="none"` says an element has no box to give, and a motion on it binds nothing.',
-    see: { label: 'Choosing an API', href: '/motion/choosing-an-api#element-or-component' },
+    see: {
+      label: 'Choosing an API',
+      href: '/motion/choosing-an-api#element-or-component',
+    },
   },
   {
     term: 'bridge',
@@ -105,7 +115,10 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     aliases: ['development', 'in development'],
     definition:
       'The console reports that are made while you develop, such as an unknown name, an exit that keeps focus with nowhere to send it, and a `--udx-motion` that names a motion of another kind; in HTML, also a second motion of a kind the element already holds. They run where `process.env.NODE_ENV` is not `production`, and always in the `development` build that a bundler picks in development mode. A page without a bundler has them off: `connectMotion({ development: true })` turns the console reports on. They are reports only: an invalid definition throws in every build, and an invalid spec given inline plays nothing in every build.',
-    see: { label: 'Troubleshooting', href: '/motion/troubleshooting#development-checks' },
+    see: {
+      label: 'Troubleshooting',
+      href: '/motion/troubleshooting#development-checks',
+    },
   },
   {
     term: 'driver contract',
@@ -171,7 +184,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'handle',
     aliases: ['handles'],
     definition:
-      'The control of one motion while it plays: `pause()`, `play()`, `reverse()`, `seek()` and `cancel()`, its `duration` (one iteration), its `end` (every iteration included) and its `currentTime`, and `finished`, a promise that resolves to `\'finished\'` or `\'cancelled\'` and never rejects. A binding gives the handle of its last play as `handle`.',
+      "The control of one motion while it plays: `pause()`, `play()`, `reverse()`, `seek()` and `cancel()`, its `duration` (one iteration), its `end` (every iteration included) and its `currentTime`, and `finished`, a promise that resolves to `'finished'` or `'cancelled'` and never rejects. A binding gives the handle of its last play as `handle`.",
     see: { label: 'API', href: '/motion/api' },
   },
   {
@@ -216,7 +229,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'loop',
     aliases: ['loops'],
     definition:
-      'A motion of the verb `loop`. It plays forever from the moment it is bound, and pauses by itself while its element is out of view or its tab is hidden. Its definition says how the page lets people pause it: `pause: \'control\'` or `pause: \'essential\'` with a `reason`.',
+      "A motion of the verb `loop`. It plays forever from the moment it is bound, and pauses by itself while its element is out of view or its tab is hidden. Its definition says how the page lets people pause it: `pause: 'control'` or `pause: 'essential'` with a `reason`.",
     see: { label: 'Loop', href: '/motion/loop' },
   },
   {
@@ -254,7 +267,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'preset',
     aliases: ['presets'],
     definition:
-      'A motion that the library has already defined. Importing `@udixio/motion/presets` defines sixteen of them, such as `fade`, `slide`, `press` and `reflow`, so that you can name them on an element.',
+      'A motion that the library has already defined. Importing `@udixio/motion/presets` defines seventeen of them, such as `fade`, `slide`, `press` and `reflow`, so that you can name them on an element.',
     see: { label: 'Presets', href: '/motion/presets' },
   },
   {
@@ -329,7 +342,14 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
   {
     term: 'spatial and effects springs',
     slug: 'spatial-effects',
-    aliases: ['spatial', 'effects', 'spatial spring', 'effects spring', 'spring', 'springs'],
+    aliases: [
+      'spatial',
+      'effects',
+      'spatial spring',
+      'effects spring',
+      'spring',
+      'springs',
+    ],
     definition:
       'The two families of spring tokens, each fast, default or slow. Spatial springs move position, scale and rotation, and may overshoot a little: the fast one by about 9.5 %. Effects springs change opacity and the drawn stroke of a shape, and never overshoot. By default, an `appear` motion moves its spatial fields on the default spatial spring, and its opacity on the default effects spring.',
     see: { label: 'Tokens', href: '/motion/tokens' },
@@ -430,11 +450,18 @@ export function findTerm(word: string): MotionTerm | undefined {
  */
 export function glossaryHref(word: string): string {
   const entry = findTerm(word);
-  if (!entry) throw new Error(`motion-glossary: "${word}" is not a term of the glossary`);
+  if (!entry)
+    throw new Error(`motion-glossary: "${word}" is not a term of the glossary`);
   return `${GLOSSARY_PAGE}#${glossaryAnchor(entry)}`;
 }
 
 /** Every term with its anchor and link, for a page that lists them or a check that tests them. */
-export const GLOSSARY_ANCHORS: readonly { term: string; anchor: string; href: string }[] = MOTION_GLOSSARY.map(
-  (entry) => ({ term: entry.term, anchor: glossaryAnchor(entry), href: `${GLOSSARY_PAGE}#${glossaryAnchor(entry)}` }),
-);
+export const GLOSSARY_ANCHORS: readonly {
+  term: string;
+  anchor: string;
+  href: string;
+}[] = MOTION_GLOSSARY.map((entry) => ({
+  term: entry.term,
+  anchor: glossaryAnchor(entry),
+  href: `${GLOSSARY_PAGE}#${glossaryAnchor(entry)}`,
+}));

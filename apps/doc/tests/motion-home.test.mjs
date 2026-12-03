@@ -54,7 +54,7 @@ test('six blocks, in the order of the questions, with their titles and sentences
         id: 'motion',
         title: 'What moves? The motion',
         sentence:
-          'Keyframes and a timing, written once and named; thirteen come ready-made.',
+          'Keyframes and a timing, written once and named; seventeen come ready-made.',
       },
       {
         id: 'trigger',
@@ -147,13 +147,13 @@ test('the system block shows no chip, and the steering and tools blocks do', () 
 });
 
 test('the block of the motion says the presets count of the package, and links to them', async () => {
-  // The documented presets: the ones written with the legacy spec (the presets page documents them).
+  // The presets of the package: every one exported, with or without a verb (the presets page lists them all).
   const source = await readFile(
     new URL('../../../packages/motion/src/presets.ts', import.meta.url),
     'utf8',
   );
   const documented = source.match(
-    /^export const \w+: MotionRef<'\w+', LegacySpec>/gm,
+    /^export const \w+: MotionRef<'\w+', \w+>/gm,
   ).length;
   const motion = block('motion');
   assert.ok(documented > 0 && documented <= 20, `${documented} presets`);

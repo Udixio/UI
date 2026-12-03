@@ -33,6 +33,7 @@ const presets = [
   ['grow', 'none', 'Fades in while growing from 80 %: it has no verb, so a state, a sequence or animateStyle() names it.'],
   ['dip', 'none', 'Scales to 96 % while a state holds it, with no verb: the press names it.'],
   ['trace', 'none', 'Draws a stroke from nothing to all of it, with no verb: a presence or a scroll names it (see SVG).'],
+  ['spin', 'none', 'Turns a full turn in one second at a linear pace. It has no verb: a loop trigger plays it.'],
 ];
 
 const defineCardEnter = `import { defineMotion } from '@udixio/motion';
@@ -118,7 +119,7 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
   <Code data-code={presetImports} data-language="ts" />
 
   <h2 id="the-presets">The presets</h2>
-  <p>Most presets are a motion with one verb. The three that have none, <code>grow</code>, <code>dip</code> and <code>trace</code>, are named by a state, a presence, a scroll or a call. The table gives what each one does.</p>
+  <p>Most presets are a motion with one verb. The four that have none, <code>grow</code>, <code>dip</code>, <code>trace</code> and <code>spin</code>, are named by a state, a presence, a scroll, a loop trigger or a call. The table gives what each one does.</p>
   <div class="overflow-x-auto">
     <table>
       <thead><tr><th>Preset</th><th>Verb</th><th>Effect</th></tr></thead>
