@@ -29,19 +29,39 @@ export const focusTrigger: StateTrigger<FocusOptions> = {
         active.matches(':focus-visible')
       );
     };
+    /** Ends the state: the watch of the tree ends with it. */
+    const lost = (): void => {
+      removals.disconnect();
+      set(false);
+    };
+    // A focused node that is removed takes its focus with it, and some engines fire no focusout for it (Firefox and WebKit fire none).
+    // So while focus is in the element, the removals of its tree are read, and a focus that is no longer there ends the state.
+    const removals = new MutationObserver(() => {
+      if (!focused()) lost();
+    });
+    /** Sets the state from the focus, and watches the removals while the focus is there. */
+    const sync = (): void => {
+      const now = focused();
+      set(now);
+      if (now)
+        removals.observe(element.getRootNode(), {
+          childList: true,
+          subtree: true,
+        });
+    };
     // Focus that moves to another node of the element is not a loss: the focusout that names it is ignored.
     const focusOut = (event: Event): void => {
       const next = (event as FocusEvent).relatedTarget;
       if (next instanceof Node && element.contains(next)) return;
-      set(false);
+      lost();
     };
-    const focusIn = (): void => set(focused());
-    element.addEventListener('focusin', focusIn);
+    element.addEventListener('focusin', sync);
     element.addEventListener('focusout', focusOut);
-    set(focused());
+    sync();
     return () => {
-      element.removeEventListener('focusin', focusIn);
+      element.removeEventListener('focusin', sync);
       element.removeEventListener('focusout', focusOut);
+      removals.disconnect();
     };
   },
 };

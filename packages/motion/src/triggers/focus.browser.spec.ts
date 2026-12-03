@@ -234,6 +234,42 @@ describe('focus, on :focus-visible (spec §3.2, F1 to F3)', () => {
     expect(scaleOf(group)).toBeCloseTo(1, 3);
   });
 
+  it('F2: with within, a focused child removed from the group ends the state', async () => {
+    const group = document.createElement('fieldset');
+    group.style.display = 'block';
+    group.style.width = '240px';
+    const first = document.createElement('input');
+    const second = document.createElement('input');
+    group.append(first, second);
+    root.append(group);
+    attached(attach(group, { focus: { motion: 'fo-focus', within: true } }));
+    expect(await bound(group, 'focus')).toBe(true);
+
+    await userEvent.tab();
+    expect(document.activeElement).toBe(first);
+    expect(await until(() => near(scaleOf(group), 1.04))).toBe(true);
+    // The focus is lost with the child, and no focusout names the group: the state ends all the same.
+    first.remove();
+    expect(
+      await until(() => getBinding(group, 'focus')?.active === false),
+    ).toBe(true);
+    expect(await until(() => group.getAnimations().length === 0)).toBe(true);
+    expect(scaleOf(group)).toBeCloseTo(1, 3);
+  });
+
+  it('F2: a focused element removed from the page ends its own state', async () => {
+    const el = element();
+    attached(attach(el, { focus: 'fo-focus' }));
+    expect(await bound(el, 'focus')).toBe(true);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(el);
+    expect(await until(() => near(scaleOf(el), 1.04))).toBe(true);
+    el.remove();
+    expect(await until(() => getBinding(el, 'focus')?.active === false)).toBe(
+      true,
+    );
+  });
+
   it('an element focused at attach holds at once', async () => {
     const el = element();
     await userEvent.tab();
