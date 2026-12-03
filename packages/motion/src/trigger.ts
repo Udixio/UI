@@ -21,7 +21,9 @@ export interface StateTrigger<O = unknown> {
   /** The kebab-case names of the options the trigger takes in HTML: each `data-motion-<name>-<option>` on an element is read. */
   readonly options?: readonly string[];
   /**
-   * Call `set` with `true` when the state starts and `false` when it stops.
+   * Call `set` with `true` when the state starts and `false` when it stops. The first call tells the state the element has when the
+   * watch starts, where the trigger can read it (hover and focus do): a state that holds at attach is reported by that call. With
+   * `hold: false` the first call fires nothing, so a state that holds at attach plays nothing (spec §3.4).
    * @returns The function that stops watching.
    */
   watch(
