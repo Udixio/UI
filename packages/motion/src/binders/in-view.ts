@@ -9,6 +9,7 @@ import { channelsOf } from '../keyframes.js';
 import { planOf, playParts, sourceOf } from '../manual-play.js';
 import { AT_ONCE_PLAN } from '../timing-plan.js';
 import {
+  viewAmountOf,
   viewedBox,
   watchView,
   type ViewAxis,
@@ -16,9 +17,19 @@ import {
 } from '../viewport.js';
 import type { TriggerRuntime } from '../attach.js';
 import type { BuiltInBinder } from '../attachment.js';
-import { eventsOf, once } from './shared.js';
+import { eventsOf, once, reportOnce } from './shared.js';
 
-/** The view options of the trigger, each one only when its value is given. */
+/** Whether two boxes overlap: a box that only touches the other one does not. */
+function overlaps(box: DOMRectReadOnly, area: DOMRectReadOnly): boolean {
+  return (
+    box.left < area.right &&
+    box.right > area.left &&
+    box.top < area.bottom &&
+    box.bottom > area.top
+  );
+}
+
+/** The view options of the trigger, each one only when its value is given. An amount out of range is read clamped, and reported once. */
 function viewOptionsOf(first: TriggerRuntime): ViewOptions {
   const root = first.option<Element | null>('root');
   const margin = first.option<string>('margin');
@@ -26,7 +37,11 @@ function viewOptionsOf(first: TriggerRuntime): ViewOptions {
   return {
     ...(root !== undefined && { root }),
     ...(margin !== undefined && { margin }),
-    ...(amount !== undefined && { amount }),
+    ...(amount !== undefined && {
+      amount: viewAmountOf(amount, (message) =>
+        reportOnce(first.element, first.development, 'amount', message),
+      ),
+    }),
   };
 }
 
@@ -46,14 +61,23 @@ export const bindInView: BuiltInBinder = (first) => {
   let visible: boolean | undefined;
   /** Whether the first report is still to come: the element is in view, or out of it, when it is attached. */
   let initial = true;
+  /** The root's box the last report was read against: a hold is checked against it. */
+  let lastBounds: DOMRectReadOnly | null = null;
   let held: HeldClaim | undefined;
   let handle: MotionHandle | null = null;
   let running = false;
   let stopWatching: () => void = () => undefined;
   let stopPolicy: () => void = () => undefined;
 
-  /** Holds the first keyframe of the motion at once, by a claim of the trigger at level 8. Nothing is held twice. */
-  function holdFirst(reading: MotionReading): void {
+  /**
+   * Holds the first keyframe of the motion at once, by a claim of the trigger at level 8. Nothing is held twice. The hold displaces the box
+   * the view is read on, so the held box is read once against the root's box: if it overlaps it, or there is no root's box, the hold is
+   * lifted and the element rests out of view. Its next entry still plays from the first keyframe.
+   */
+  function holdFirst(
+    reading: MotionReading,
+    bounds: DOMRectReadOnly | null,
+  ): void {
     const [frame] = reading.frames;
     if (held !== undefined || frame === undefined) return;
     held = current.claims.hold(
@@ -62,6 +86,11 @@ export const bindInView: BuiltInBinder = (first) => {
       AT_ONCE_PLAN,
       { atOnce: channelsOf([frame]) },
     );
+    if (
+      bounds === null ||
+      overlaps(current.element.getBoundingClientRect(), bounds)
+    )
+      unhold();
   }
 
   /** Gives the hold up at once, with nothing left of it: the element is at rest. */
@@ -125,20 +154,21 @@ export const bindInView: BuiltInBinder = (first) => {
       unhold();
       cancelPlay();
     } else if (visible === false) {
-      holdFirst(reading);
+      holdFirst(reading, lastBounds);
     }
   }
 
   /** The view changes: an element that enters plays, and one that leaves waits in its first keyframe again. */
-  function onView(inView: boolean): void {
+  function onView(inView: boolean, bounds: DOMRectReadOnly | null): void {
     const atAttach = initial;
     initial = false;
     visible = inView;
+    lastBounds = bounds;
     const reading = current.motion;
     if (!inView) {
       if (reading !== undefined && current.reducedCause() === null) {
         cancelPlay();
-        holdFirst(reading);
+        holdFirst(reading, bounds);
       }
       return;
     }

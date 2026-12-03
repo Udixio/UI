@@ -300,3 +300,99 @@ it('getAnimations() is empty after detach', async () => {
   expect(element.getAnimations()).toHaveLength(0);
   expect(getComputedStyle(element).opacity).toBe('1');
 });
+
+/** The rest box of the element, its bottom edge `gap` px above the top of the viewport: the displacement of a held motion is taken out. */
+function placeAbove(element: HTMLElement, gap: number): void {
+  const displaced =
+    parseFloat(getComputedStyle(element).translate.split(' ')[1] ?? '0') || 0;
+  window.scrollTo(
+    0,
+    window.scrollY + element.getBoundingClientRect().bottom - displaced + gap,
+  );
+}
+
+it('a rest box just above the root, with once false: after a duration nothing plays, the transform is none, and style is empty', async () => {
+  const element = item();
+  placeAbove(element, 10);
+  attached(attach(element, { inView: { motion: 'iv-rise', once: false } }));
+  await frames(90);
+  expect(getComputedStyle(element).transform).toBe('none');
+  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(element.getAttribute('style')).toBeNull();
+  // Scrolled in, it plays once, and nothing plays again while it stays in view.
+  scrollToTop(element);
+  await played(element);
+  await frames(6);
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('a rest box just above the root, with once true: nothing plays unseen', async () => {
+  const element = item();
+  placeAbove(element, 10);
+  attached(attach(element, { inView: 'iv-rise' }));
+  await frames(90);
+  expect(getComputedStyle(element).transform).toBe('none');
+  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(element.getAnimations()).toHaveLength(0);
+});
+
+it('a rest box 200 px out of the root keeps its hold', async () => {
+  const element = item();
+  placeAbove(element, 200);
+  attached(attach(element, { inView: 'iv-rise' }));
+  await frames(6);
+  expect(getComputedStyle(element).opacity).toBe('0');
+});
+
+it('a part shown below the amount keeps the state, and the hold is made once the box is fully out', async () => {
+  const scroller = document.createElement('div');
+  scroller.style.height = '200px';
+  scroller.style.overflow = 'auto';
+  const leading = document.createElement('div');
+  leading.style.height = '200px';
+  const element = document.createElement('div');
+  element.style.height = '120px';
+  const trailing = document.createElement('div');
+  trailing.style.height = '600px';
+  scroller.append(leading, element, trailing);
+  bottom.before(scroller);
+  scroller.scrollTop = 200;
+  attached(
+    attach(element, {
+      inView: {
+        motion: 'iv-rise',
+        once: false,
+        root: scroller,
+        margin: '0px 0px -40% 0px',
+        amount: 0.5,
+      },
+    }),
+  );
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  // At 130 the box has 50 px of 120 inside: intersecting, below the amount, so it is not a leave.
+  scroller.scrollTop = 130;
+  await frames(8);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(element.getAnimations()).toHaveLength(0);
+  // Fully out: the hold is made again.
+  scroller.scrollTop = 0;
+  expect(await until(() => getComputedStyle(element).opacity === '0')).toBe(
+    true,
+  );
+});
+
+it('an amount out of range is read clamped, throws nothing, and is reported once', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const element = item();
+  expect(() =>
+    attached(attach(element, { inView: { motion: 'iv-rise', amount: 1.5 } })),
+  ).not.toThrow();
+  await frames(4);
+  const reports = warn.mock.calls.filter(([message]) =>
+    String(message).includes('inView amount'),
+  );
+  expect(reports).toHaveLength(1);
+});
