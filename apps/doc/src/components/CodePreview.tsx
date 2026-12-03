@@ -181,7 +181,7 @@ const CodeToolbar = ({
   liveRef: React.RefObject<HTMLSpanElement | null>;
   className?: string;
 }) => (
-  <div className={classNames(toolbarClass, className)}>
+  <div className={classNames(toolbarClass, className)} data-markdown-ignore>
     {start}
     <div className="ms-auto flex min-h-12 items-center gap-2">{end}</div>
     <span ref={liveRef} className="sr-only" aria-live="polite" />

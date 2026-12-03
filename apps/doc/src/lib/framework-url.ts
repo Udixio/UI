@@ -194,8 +194,23 @@ export function motionPagePaths(): {
   );
 }
 
+/**
+ * The bare address of every framework-dependent motion page: the bare path of each reading, and the address of each feature
+ * that has tabs, which the site answers with a stub that sends the reader to the framework stored in the browser.
+ */
+export function bareMotionPaths(): string[] {
+  return [
+    ...new Set([
+      ...motionPagePaths().map((page) => page.path),
+      ...MOTION_NEEDS.filter((need) => need.tabs !== undefined).map(
+        (need) => need.href,
+      ),
+    ]),
+  ];
+}
+
 /** A bare path under a framework prefix; `/` under a prefix is the prefix alone (`/react`). */
-function prefixed(framework: ExampleFramework, path: string): string {
+export function prefixed(framework: ExampleFramework, path: string): string {
   return path === '/' ? `/${framework}` : `/${framework}${path}`;
 }
 

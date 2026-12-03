@@ -5,15 +5,10 @@
  * The neutral motion pages keep their files, and their prefixed addresses redirect (astro.config.ts).
  */
 import FrameworkStub from '@/components/motion/FrameworkStub.astro';
-import { motionPagePaths } from '@/lib/framework-url';
-import { MOTION_NEEDS } from '@/lib/motion-nav';
+import { bareMotionPaths } from '@/lib/framework-url';
 
 export function getStaticPaths() {
-  const addresses = new Set([
-    ...motionPagePaths().map((page) => page.path),
-    ...MOTION_NEEDS.filter((need) => need.tabs !== undefined).map((need) => need.href),
-  ]);
-  return [...addresses].map((path) => ({
+  return bareMotionPaths().map((path) => ({
     params: { path: path.slice('/motion/'.length) },
     props: { path },
   }));

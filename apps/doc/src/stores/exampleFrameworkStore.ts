@@ -5,6 +5,16 @@ export type ExampleFramework = 'html' | 'react' | 'angular' | 'svelte';
 /** Every framework the documentation can show, in display order. */
 export const EXAMPLE_FRAMEWORKS: readonly ExampleFramework[] = ['html', 'react', 'angular', 'svelte'];
 
+/** The language a framework's code is shown in: the highlighter's, and the extension of its example file (one word for both). */
+export type CodeLanguage = 'html' | 'tsx' | 'ts' | 'svelte';
+
+export const FRAMEWORK_LANGUAGE: Record<ExampleFramework, CodeLanguage> = {
+  html: 'html',
+  react: 'tsx',
+  angular: 'ts',
+  svelte: 'svelte',
+};
+
 export const EXAMPLE_FRAMEWORK_STORAGE_KEY =
   'udixio:docs:preferred-example-framework';
 

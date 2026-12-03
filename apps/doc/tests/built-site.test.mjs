@@ -19,6 +19,8 @@ import {
 } from '../src/lib/framework-url.ts';
 import { FRAMEWORK_LINES } from '../src/lib/motion-facts.ts';
 import { MOTION_NEEDS, motionTitle } from '../src/lib/motion-nav.ts';
+import { motionMirrors } from '../src/lib/motion-markdown-routes.ts';
+import { markdownPath } from '../src/lib/motion-markdown.ts';
 
 /** The public address of the site (astro.config.ts). */
 const SITE = 'https://ui.udixio.fr/';
@@ -792,5 +794,61 @@ test(
       }
     }
     assert.deepEqual(problems, [], problemList(problems));
+  },
+);
+
+test(
+  'the markdown mirrors of the motion pages are written, and llms.txt links them',
+  { skip: SKIP_WITHOUT_BUILD },
+  () => {
+    const missing = motionMirrors()
+      .map((mirror) => markdownPath(mirror.page))
+      .filter((file) => !existsSync(join(STATIC, file)));
+    assert.deepEqual(missing, []);
+    const loop = readFileSync(join(STATIC, 'react/motion/loop.md'), 'utf8');
+    assert.match(loop, /defineMotion\('spin'/);
+    assert.doesNotMatch(loop, /Skip to content/);
+    const bare = readFileSync(join(STATIC, 'motion/loop.md'), 'utf8');
+    assert.match(bare, /^> The React reading of this page\./);
+    // The code of a page in each framework: each panel is named with its framework, then fenced in its language.
+    const overview = readFileSync(join(STATIC, 'motion.md'), 'utf8');
+    for (const [label, language] of [
+      ['React', 'tsx'],
+      ['Angular', 'ts'],
+      ['Svelte', 'svelte'],
+      ['HTML', 'html'],
+    ]) {
+      assert.match(
+        overview,
+        new RegExp(`^\\*\\*${label}\\*\\*\\n\\n\`\`\`${language}$`, 'm'),
+      );
+    }
+    // A feature reading names its other tabs, each linked to its mirror.
+    const presence = readFileSync(
+      join(STATIC, 'react/motion/presence/guide.md'),
+      'utf8',
+    );
+    assert.match(
+      presence,
+      /^The other tabs of this page: .*\[Examples\]\(https:\/\/ui\.udixio\.fr\/react\/motion\/presence\/examples\.md\)/m,
+    );
+    const llms = readFileSync(join(STATIC, 'llms.txt'), 'utf8');
+    for (const need of MOTION_NEEDS.filter(
+      (item) => item.nav !== false && !item.href.includes('#'),
+    )) {
+      assert.ok(
+        llms.includes(`https://ui.udixio.fr${need.href}.md`),
+        need.href,
+      );
+    }
+    const linked = [
+      ...llms.matchAll(
+        /\]\((https:\/\/ui\.udixio\.fr\/motion(?:[./][^)\s]*)?)\)/g,
+      ),
+    ].map((match) => new URL(match[1]).pathname);
+    assert.deepEqual(
+      linked.filter((path) => !existsSync(join(STATIC, path))),
+      [],
+    );
   },
 );

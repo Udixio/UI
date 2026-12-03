@@ -18,6 +18,7 @@ import compressor from 'astro-compressor';
 
 import vercel from '@astrojs/vercel';
 import { htmlExamplesPlugin } from './src/lib/html-example';
+import motionMarkdown from './src/lib/motion-markdown-integration';
 import {
   canonicalUrl,
   frameworkRedirects,
@@ -174,6 +175,8 @@ export default defineConfig({
         !isFrameworkStub(new URL(page).pathname),
       serialize: (item) => ({ ...item, url: canonicalUrl(item.url, SITE) }),
     }),
+    // Each motion page's markdown mirror, written from its HTML once the pages are generated (motion-markdown-integration.ts).
+    motionMarkdown(),
     robotsTxt(),
     // astro-compress's HTML minifier drops the `<!-- -->` separators React writes between text nodes,
     // so the hydration of `Value: {value}` finds one text node where the server wrote two.

@@ -22,7 +22,7 @@ const related = need.related.map((relatedSlug) => {
 const framework = readingFramework(Astro.params.framework);
 ---
 {related.length > 0 && (
-  <section class="not-prose mt-16 border-t border-outline-variant pt-10" aria-labelledby="related-needs">
+  <section class="not-prose mt-16 border-t border-outline-variant pt-10" aria-labelledby="related-needs" data-markdown-ignore>
     <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
       <h2 id="related-needs" class="text-headline-small text-on-surface">Related needs</h2>
       <a

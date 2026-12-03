@@ -237,7 +237,7 @@ const thumb = 'block h-6 w-1 rounded-full bg-outline';
     {chip && api && (
       // The function, then the word of its spec that makes the need, in the stronger tone; a card too narrow for the line breaks
       // before the dot, and a card too narrow for the function (two a row on a phone) leaves the chip to the need's page.
-      <code class="card-api max-w-full rounded-lg bg-surface-container-high px-1.5 py-0.5 font-mono text-[11px] leading-[18px] tracking-normal text-on-surface-variant @max-[159px]/card:hidden">{api.call}{api.word && <>{' '}<span class="whitespace-nowrap">{'· '}<span class="text-on-surface">{api.word}</span></span></>}</code>
+      <code data-markdown-ignore class="card-api max-w-full rounded-lg bg-surface-container-high px-1.5 py-0.5 font-mono text-[11px] leading-[18px] tracking-normal text-on-surface-variant @max-[159px]/card:hidden">{api.call}{api.word && <>{' '}<span class="whitespace-nowrap">{'· '}<span class="text-on-surface">{api.word}</span></span></>}</code>
     )}
   </span>
 </DocLink>
