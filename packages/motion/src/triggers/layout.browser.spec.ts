@@ -530,3 +530,31 @@ describe('the layout trigger sends motion-start and motion-end (spec §3.9)', ()
     ]);
   });
 });
+
+describe('an update that changes watch with the timing re-attaches the layout without losing its flight (spec §3.9)', () => {
+  it('a box moved in the same update flies from the place it was measured at', async () => {
+    page(
+      '<div class="row" id="row"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>',
+    );
+    const row = byId('row');
+    const a = byId('a');
+    const attachment = keep(
+      attach(a, { layout: { watch: 1 } }, { development: true }),
+    );
+    keep(attach(byId('b'), { layout: true }, { development: true }));
+    keep(attach(byId('c'), { layout: true }, { development: true }));
+    // The layout measures the row on its first frames, so that the move below is the only change.
+    await nextFrame();
+    await nextFrame();
+
+    // a moves to the end of the row: the layout has not seen it yet, when the update re-attaches the trigger.
+    row.append(a);
+    attachment.update({ layout: { watch: 2, timing: SHORT } });
+    expect(getBinding(a, 'layout')?.handle).not.toBeNull();
+
+    expect(await until(() => getBinding(a, 'layout')?.handle == null)).toBe(
+      true,
+    );
+    expectNear(local(a, row), { left: 100, top: 0, width: 50, height: 40 }, 1);
+  });
+});

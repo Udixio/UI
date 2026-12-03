@@ -3,7 +3,7 @@
 // place once it is. `watch` is live: a change of it compares the layout now. `timing` and `interrupt` are read when the element starts
 // following (a change of either attaches the trigger again), and a change of `shared` follows the element again under the new identity.
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
-import type { LayoutFlight, LayoutTracking } from '../layout.js';
+import type { LayoutFlight, LayoutMeasure, LayoutTracking } from '../layout.js';
 import {
   flyingOn,
   isHtmlElement,
@@ -17,6 +17,9 @@ import { layoutDisabledIn } from '../motion-style.js';
 import { getMotionRuntime, retainMotionRuntime } from '../runtime.js';
 import type { Timing } from '../tokens.js';
 import { reportOnce } from './shared.js';
+
+/** The box each element was measured at by the layout binding that released it: the binding that attaches the trigger again starts from it. */
+const measuredBy = new WeakMap<HTMLElement, LayoutMeasure>();
 
 /** The flight the options of the trigger give: its timing and its interrupt, each one only when it is given. */
 function flightOf(runtime: TriggerRuntime): Readonly<LayoutFlight> {
@@ -45,7 +48,8 @@ function unboundTrigger(name: string): TriggerBinding {
 /**
  * The `layout` binder: the element follows its layout from the place it has, and its box flies when it moves. A layout on an SVG element
  * binds nothing, and a `shared` identity that is not kebab-case binds nothing either: each is reported once in development, and nothing
- * throws (ruling 16).
+ * throws (ruling 16). A binding that replaces another one (an update that attaches the trigger again) starts from the box the replaced one
+ * measured, and from its watch, so that a move made since is flown.
  *
  * `--udx-motion-layout: none`, read as a computed style (an ancestor's value counts), makes the trigger bind nothing. The switch is read
  * when the trigger binds, at attach and at each re-attach, not while the layout is bound: a change of it takes effect at the next attach.
@@ -65,12 +69,18 @@ export function bindLayout(first: TriggerRuntime): TriggerBinding {
     return unboundTrigger(first.name);
   }
   const target: HTMLElement = box;
+  let carried =
+    first.previous === undefined ? undefined : measuredBy.get(target);
+  measuredBy.delete(target);
   if (layoutDisabledIn(getComputedStyle(target)))
     return unboundTrigger(first.name);
   const runtime = getMotionRuntime();
   const releaseRuntime = retainMotionRuntime(runtime);
   let current = first;
-  let watched: unknown = first.option('watch');
+  let watched: unknown =
+    first.previous === undefined
+      ? first.option('watch')
+      : first.previous.option('watch');
   /** The identity the element follows under: the `target.shared` of the runtime it was followed with. */
   let tracked: string | undefined;
   let tracking: LayoutTracking | undefined;
@@ -110,7 +120,13 @@ export function bindLayout(first: TriggerRuntime): TriggerBinding {
       runtime,
       development: current.development,
       shared,
+      measured: carried,
     });
+    // A box carried over, or a watch that changed since the binding it replaces, is compared with the layout now, as an update does.
+    if (carried !== undefined || !Object.is(current.option('watch'), watched))
+      tracking.flush();
+    carried = undefined;
+    watched = current.option('watch');
   }
 
   /** Stops following the element, and follows it again under the identity the runtime now gives: a change of `shared`. */
@@ -119,6 +135,13 @@ export function bindLayout(first: TriggerRuntime): TriggerBinding {
     tracking = undefined;
     old?.destroy();
     follow();
+  }
+
+  /** Releases the trigger for a binding that replaces it: the box it measured is kept for that binding, and its flight ends. */
+  function release(): void {
+    const measured = tracking?.measured();
+    if (measured !== undefined) measuredBy.set(target, measured);
+    dispose();
   }
 
   /** Stops the trigger: the flight ends, the element is no longer followed, and the runtime is let go. */
@@ -155,7 +178,7 @@ export function bindLayout(first: TriggerRuntime): TriggerBinding {
       // A change of `watch` compares the layout now, as the scope's observer would: the element flies if its box moved.
       if (changed) tracking?.flush();
     },
-    release: dispose,
+    release,
     detach: dispose,
   };
 }
