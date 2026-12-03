@@ -1,4 +1,9 @@
 import type { VisualFrame } from '../contract.js';
+import {
+  dispatchMotionEnd,
+  dispatchMotionStart,
+  type MotionStartDetail,
+} from '../events.js';
 import type { OwnTransform } from '../flip.js';
 import { motionManifestBase } from '../manifest-contract.js';
 import type { SpringRef } from '../motion-spec.js';
@@ -23,6 +28,7 @@ import {
   type Field,
   type FieldMotion,
   type Flight,
+  type FlightOutcome,
   type Item,
   type PlannedMove,
   type Playback,
@@ -304,8 +310,34 @@ export function playbackOf(
   };
 }
 
-/** Stop the move of a followed element, the content it carries and the followed elements it animates as content, and forget them all. */
-export function stopFlight(item: Item): void {
+/** The detail of the events of a layout flight: the trigger `layout`, the phase `enter` (the element moves into its new place), and not reduced (a reduced motion plans no flight). */
+const LAYOUT_EVENT: MotionStartDetail = {
+  trigger: 'layout',
+  phase: 'enter',
+  reduced: false,
+};
+
+/**
+ * Sends `motion-start` on a followed element as its flight starts, and leaves the `motion-end` to `stopFlight`, which sends it once the flight has
+ * stopped, with its outcome (spec §3.6, as Motion's `onLayoutAnimationStart` and `onLayoutAnimationComplete`). A followed element that moves as the
+ * content of another has no events of its own: its flight is the flight of the element that carries it.
+ */
+export function startFlightEvents(item: Item, element: HTMLElement): void {
+  item.flightEnd = (outcome) =>
+    dispatchMotionEnd(element, { ...LAYOUT_EVENT, outcome });
+  dispatchMotionStart(element, LAYOUT_EVENT);
+}
+
+/**
+ * Stop the move of a followed element, the content it carries and the followed elements it animates as content, and forget them all. Its
+ * `motion-end` is sent once it has stopped, with `outcome`: `cancelled` when the layout stops it, `finished` when its move has ended.
+ */
+export function stopFlight(
+  item: Item,
+  outcome: FlightOutcome = 'cancelled',
+): void {
+  const end = item.flightEnd;
+  item.flightEnd = null;
   item.handle?.cancel();
   for (const handle of item.contentHandles) handle.cancel();
   for (const child of item.projected) stopFlight(child);
@@ -316,6 +348,7 @@ export function stopFlight(item: Item): void {
   if (item.projected.length > 0) item.projected = [];
   item.projector = null;
   item.path = null;
+  end?.(outcome);
 }
 
 /**
