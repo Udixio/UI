@@ -207,8 +207,9 @@ function inlineHold(
 
 /**
  * Holds a keyframe on an element: one zero-duration animation that fills forwards and is persisted, so that the value stays, and
- * no transition of the author replays from rest. Without `Element.prototype.animate` the values are written inline, and `cancel`
- * removes them.
+ * no transition of the author replays from rest. The keyframe is written twice, identical, so that no keyframe is implicit: Chromium
+ * composes a single keyframe of `rotate` over a running `rotate` animation at a wrong value. Without `Element.prototype.animate`
+ * the values are written inline, and `cancel` removes them.
  * @param element - The element to hold.
  * @param keyframe - The WAAPI keyframe to hold, as `toWaapiKeyframes` writes it.
  * @param onLost - Told when something other than `cancel` cancels the hold, such as a script of the page.
@@ -223,7 +224,10 @@ export function holdKeyframe(
   // A keyframe that writes no property holds nothing: it creates no animation.
   if (!writesProperty(held)) return { cancel: () => undefined };
   if (!canAnimate(element)) return inlineHold(element, held);
-  const animation = element.animate([held], { duration: 0, fill: 'forwards' });
+  const animation = element.animate([held, held], {
+    duration: 0,
+    fill: 'forwards',
+  });
   animation.persist();
   let ours = false;
   if (onLost !== undefined)
