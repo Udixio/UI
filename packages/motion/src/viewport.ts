@@ -44,6 +44,16 @@ function report(error: unknown): void {
 }
 
 /**
+ * The amount a number gives a view: a finite number is clamped into 0 to 1, to the nearer end, and a value that is not a finite number
+ * is 0, which is any part. The markup reads its amount the same way (spec §3.6).
+ * @param amount - A number, as an option gives it.
+ * @returns The amount the view is read with, from 0 to 1.
+ */
+export function clampAmount(amount: number): number {
+  return Number.isFinite(amount) ? Math.min(1, Math.max(0, amount)) : 0;
+}
+
+/**
  * The amount an option gives a view: a number from 0 to 1 as it is. Another number is clamped into that range, and a value that is not
  * a finite number is 0, which is any part. `report` receives one sentence when the value is changed; nothing is thrown.
  * @param amount - The option as it was given, or undefined.
@@ -56,7 +66,7 @@ export function viewAmountOf(
 ): number {
   if (amount === undefined) return 0;
   if (Number.isFinite(amount) && amount >= 0 && amount <= 1) return amount;
-  const read = Number.isFinite(amount) ? Math.min(1, Math.max(0, amount)) : 0;
+  const read = clampAmount(amount);
   report(
     `[@udixio/motion] inView amount ${String(amount)} is not a number from 0 to 1: it is read as ${read}.`,
   );

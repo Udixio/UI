@@ -67,7 +67,7 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
             <input type="checkbox" role="switch" aria-label="Busy" data-step5-control="states-html" />
             Busy
           </label>
-          <div class={TILE} data-motion-state-busy="step5-dim" data-step5-target={targetName('states', 'html')}>Tile</div>
+          <div class={TILE} data-motion-state="" data-motion-state-busy="step5-dim" data-step5-target={targetName('states', 'html')}>Tile</div>
           <ElementTrace client:visible {...TRACES.states} target={targetSelector(targetName('states', 'html'))} />
         </Fragment>
       </Step5Figure>
@@ -172,16 +172,15 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
   const targetNamed = (name: string) =>
     document.querySelector<HTMLElement>("[data-step5-target='" + name + "']");
 
-  // The states reading: its switch turns the state on and off.
+  // The states reading: its switch names the state while it is on. The element keeps its data-motion-state from the start, which anchors
+  // its states; the switch empties it to give the state back, as the reference example does.
   document
     .querySelector<HTMLInputElement>("[data-step5-control='states-html']")
     ?.addEventListener('change', (event) => {
-      const target = targetNamed('states-html');
-      if ((event.currentTarget as HTMLInputElement).checked) {
-        target?.setAttribute('data-motion-state', 'busy');
-      } else {
-        target?.removeAttribute('data-motion-state');
-      }
+      targetNamed('states-html')?.setAttribute(
+        'data-motion-state',
+        (event.currentTarget as HTMLInputElement).checked ? 'busy' : '',
+      );
     });
 
   // The loop reading: its switch is the pause, which the loop reads as its paused flag.

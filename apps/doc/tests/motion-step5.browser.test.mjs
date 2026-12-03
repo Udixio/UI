@@ -2,6 +2,7 @@
 // with a real input and draws its curves, and a flat curve is refused: a curve spans at least an eighth of its box. Under reduced motion
 // each reading shows its sentence and no curve. The page is in neither the navigation nor the sitemap. The pointer and the loop are
 // traced from their interaction, and the layout from the events of its flight.
+// The states figure gives its state back too: in both readings, the release is a curve of its own that eases back.
 // Run against the built site: MOTION_BROWSERS=chromium MOTION_DOC_URL=http://localhost:4322 node --test tests/motion-step5.browser.test.mjs
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -185,6 +186,28 @@ async function assertPlays(page, figure, reading) {
   }
 }
 
+/**
+ * A state given back eases back, in both readings. The switch turns the state off, and the release is a motion of the tile: it is traced
+ * as a new curve, which is not flat. A release that runs no motion records nothing, so the first curve stays in place.
+ */
+async function assertEasesBack(page, reading) {
+  const column = columnOf(page, 'states', reading);
+  const label = 'states in ' + reading;
+  await hydrated(page, column);
+  await causeTrigger(page, 'states', reading, column);
+  await page.waitForTimeout(SETTLE_MS);
+  const played = await curvesOf(column);
+  await causeTrigger(page, 'states', reading, column);
+  await page.waitForTimeout(SETTLE_MS);
+  const released = await curvesOf(column);
+  assert.equal(released.length, 1, label + ' draws its release');
+  assert.notDeepEqual(released, played, label + ' records the release');
+  assert.ok(
+    amplitudeOf(released[0]) >= MIN_AMPLITUDE,
+    label + ' eases back: its release is a curve, not a flat trace',
+  );
+}
+
 for (const name of browsers) {
   describe('the step 5a fixture in ' + name, () => {
     let browser;
@@ -241,6 +264,25 @@ for (const name of browsers) {
           },
         );
       }
+    }
+
+    for (const reading of READINGS) {
+      it(
+        'states in ' +
+          reading +
+          ': the release eases back, its curve is not flat',
+        async () => {
+          const page = await browser.newPage({
+            viewport: { width: 1280, height: 900 },
+          });
+          try {
+            await page.goto(base + PAGE);
+            await assertEasesBack(page, reading);
+          } finally {
+            await page.close();
+          }
+        },
+      );
     }
 
     it('under reduced motion each reading shows its sentence and no curve', async () => {

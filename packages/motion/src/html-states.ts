@@ -11,17 +11,24 @@ export const STATE_ATTRIBUTE = 'data-motion-state';
 export const STATE_PREFIX = 'data-motion-state-';
 
 /**
- * Whether an element writes app states in its markup: it carries `data-motion-state`, and at least one `data-motion-state-<name>`. Without
- * the second, `data-motion-state` keeps its old sense, which is not an app state.
+ * Whether an element names app states in its markup: at least one `data-motion-state-<name>`, with or without `data-motion-state`. An
+ * element that names none keeps the old sense of `data-motion-state` (spec §3.3).
+ * @param element - The element.
+ * @returns Whether the element names app states.
+ */
+export function namesAppStates(element: Element): boolean {
+  return Array.from(element.attributes).some(
+    ({ name }) =>
+      name.startsWith(STATE_PREFIX) && name.length > STATE_PREFIX.length,
+  );
+}
+
+/**
+ * Whether an element writes app states in its markup: it carries `data-motion-state`, and names at least one state. Without the first,
+ * the states are not anchored on the element (spec §3.11); without the second, `data-motion-state` keeps its old sense.
  * @param element - The element.
  * @returns Whether the element has app states.
  */
 export function hasAppStates(element: Element): boolean {
-  return (
-    element.hasAttribute(STATE_ATTRIBUTE) &&
-    Array.from(element.attributes).some(
-      ({ name }) =>
-        name.startsWith(STATE_PREFIX) && name.length > STATE_PREFIX.length,
-    )
-  );
+  return element.hasAttribute(STATE_ATTRIBUTE) && namesAppStates(element);
 }

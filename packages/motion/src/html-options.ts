@@ -77,29 +77,6 @@ export function choice<T extends string>(words: readonly T[]): OptionReader {
   return (element, suffix, report) => choiceOf(element, suffix, words, report);
 }
 
-/** The reader of a number from `min` to `max`: any other value is reported, and the default applies. */
-export function numberIn(min: number, max: number): OptionReader {
-  return (element, suffix, report) => {
-    const value = element.getAttribute(`${PREFIX}${suffix}`);
-    if (value === null) return undefined;
-    const word = value.trim();
-    const number = Number(word);
-    if (
-      word !== '' &&
-      Number.isFinite(number) &&
-      number >= min &&
-      number <= max
-    )
-      return number;
-    report(
-      note(
-        `${PREFIX}${suffix}="${value}" is not a number from ${min} to ${max}: the default applies.`,
-      ),
-    );
-    return undefined;
-  };
-}
-
 /**
  * The element that a selector names, looked up in the document of `element`. A selector that matches nothing, or is invalid, matches no
  * element: it is reported, and the default applies.

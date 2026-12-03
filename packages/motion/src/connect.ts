@@ -41,8 +41,17 @@ import {
   type Attached,
   type Attachment,
 } from './attach.js';
-import { MARKUP_TRIGGERS, MARKUP_BARE_TRIGGERS } from './built-in-triggers.js';
-import { hasAppStates, STATE_ATTRIBUTE, STATE_PREFIX } from './html-states.js';
+import {
+  MARKUP_BARE_TRIGGERS,
+  MARKUP_TARGETS,
+  MARKUP_TRIGGERS,
+} from './built-in-triggers.js';
+import {
+  hasAppStates,
+  namesAppStates,
+  STATE_ATTRIBUTE,
+  STATE_PREFIX,
+} from './html-states.js';
 import { OLD_PRESENCE_MARKS } from './presence-state.js';
 import { restoreTargetOf } from './focus.js';
 import type { GestureBinding } from './gesture-binding.js';
@@ -697,8 +706,11 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
         forgetGesture(el);
         bindGesture(el);
       } else if (record.attributeName === 'data-motion-state') {
-        // The app states are read from the markup, as a trigger's; without them, `data-motion-state` replays the old way.
-        if (hasAppStates(el) || triggerOf.has(el)) trackTrigger(el, false);
+        // Watched whole from its state attribute on, so that a `data-motion-state-<name>` it gains later is seen (spec §3.11).
+        watchWhole(el);
+        // An element that names app states is read as a trigger, also when `data-motion-state` goes, so that its states are released.
+        // Otherwise `data-motion-state` replays the old way (spec §3.3).
+        if (namesAppStates(el)) trackTrigger(el, false);
         else replayState(el);
       } else if (record.attributeName === 'data-motion-shared') {
         reshare(el);
@@ -784,11 +796,18 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     );
   }
 
-  /** Whether the scanner reads an attribute: a legacy one, a trigger's own or one of its options, or an app state's. */
+  /**
+   * Whether the scanner reads an attribute: a legacy one, a trigger's own or one of its options, a target's or one of its options (so that
+   * a change of it is read, spec §3.10), or an app state's.
+   */
   function readsAttribute(name: string): boolean {
     if ((LEGACY_ATTRIBUTES as readonly string[]).includes(name)) return true;
     if (name.startsWith(STATE_PREFIX)) return true;
-    return [...STARTING_TRIGGERS, ...defined.keys()].some(
+    return [
+      ...STARTING_TRIGGERS,
+      ...defined.keys(),
+      ...Object.keys(MARKUP_TARGETS),
+    ].some(
       (trigger) =>
         name === `data-motion-${trigger}` ||
         name.startsWith(`data-motion-${trigger}-`),

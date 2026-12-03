@@ -43,7 +43,7 @@ const defined: TriggerLookup = (name) => {
 };
 
 describe('attributeNames', () => {
-  it('names the built-in triggers, then their options', () => {
+  it('names the built-in triggers, then their options, then the targets', () => {
     expect(attributeNames(new Map())).toEqual([
       'data-motion-presence',
       'data-motion-presence-exit',
@@ -82,6 +82,9 @@ describe('attributeNames', () => {
       'data-motion-layout-watch',
       'data-motion-layout-timing',
       'data-motion-layout-interrupt',
+      'data-motion-stagger',
+      'data-motion-stagger-origin',
+      'data-motion-split',
     ]);
   });
 
@@ -601,6 +604,68 @@ describe('the built-in triggers the markup reads', () => {
     ).toBeNull();
   });
 
+  it('reads the origin of a stagger beside its step, as attach takes it', () => {
+    expect(
+      readTriggerAttributes(
+        markup({
+          'data-motion-in-view': 'trig-rise',
+          'data-motion-stagger': 'tight',
+          'data-motion-stagger-origin': 'center',
+        }),
+        nothing,
+      ),
+    ).toEqual({
+      inView: 'trig-rise',
+      stagger: { step: 'tight', origin: 'center' },
+    });
+  });
+
+  it('reports an origin that is not one of its words, and reads the step alone', () => {
+    const messages: string[] = [];
+    expect(
+      readTriggerAttributes(
+        markup({
+          'data-motion-in-view': 'trig-rise',
+          'data-motion-stagger': 'tight',
+          'data-motion-stagger-origin': 'middle',
+        }),
+        nothing,
+        { report: (message) => messages.push(message) },
+      ),
+    ).toEqual({ inView: 'trig-rise', stagger: 'tight' });
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('data-motion-stagger-origin="middle"');
+  });
+
+  it('reads an origin with no step as nothing', () => {
+    expect(
+      readTriggerAttributes(
+        markup({
+          'data-motion-in-view': 'trig-rise',
+          'data-motion-stagger-origin': 'last',
+        }),
+        nothing,
+      ),
+    ).toEqual({ inView: 'trig-rise' });
+  });
+
+  it('reports an option that a target does not take, and ignores it', () => {
+    const messages: string[] = [];
+    expect(
+      readTriggerAttributes(
+        markup({
+          'data-motion-in-view': 'trig-rise',
+          'data-motion-split': 'words',
+          'data-motion-split-speed': 'fast',
+        }),
+        nothing,
+        { report: (message) => messages.push(message) },
+      ),
+    ).toEqual({ inView: 'trig-rise', split: 'words' });
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('data-motion-split-speed');
+  });
+
   it('reports an enumerated word that is not one of its words, once, and applies the default', () => {
     const messages: string[] = [];
     const read = readTriggerAttributes(
@@ -631,19 +696,48 @@ describe('the built-in triggers the markup reads', () => {
     expect(messages).toHaveLength(2);
   });
 
-  it('reports a number that is not from 0 to 1, and applies the default', () => {
+  it('clamps an amount out of 0 to 1 to the nearer end, as attach does, and reports it', () => {
     const messages: string[] = [];
-    const read = readTriggerAttributes(
-      markup({
-        'data-motion-in-view': 'trig-rise',
-        'data-motion-in-view-amount': '2',
-      }),
-      nothing,
-      { report: (message) => messages.push(message) },
-    );
-    expect(read).toEqual({ inView: 'trig-rise' });
+    expect(
+      readTriggerAttributes(
+        markup({
+          'data-motion-in-view': 'trig-rise',
+          'data-motion-in-view-amount': '2',
+        }),
+        nothing,
+        { report: (message) => messages.push(message) },
+      ),
+    ).toEqual({ inView: { motion: 'trig-rise', amount: 1 } });
     expect(messages).toHaveLength(1);
     expect(messages[0]).toContain('data-motion-in-view-amount="2"');
+  });
+
+  it('reads a negative amount clamped to 0, and an amount that is not a number as the default', () => {
+    const messages: string[] = [];
+    const report = (message: string) => messages.push(message);
+    expect(
+      readTriggerAttributes(
+        markup({
+          'data-motion-in-view': 'trig-rise',
+          'data-motion-in-view-amount': '-0.5',
+        }),
+        nothing,
+        { report },
+      ),
+    ).toEqual({ inView: { motion: 'trig-rise', amount: 0 } });
+    expect(
+      readTriggerAttributes(
+        markup({
+          'data-motion-in-view': 'trig-rise',
+          'data-motion-in-view-amount': 'half',
+        }),
+        nothing,
+        { report },
+      ),
+    ).toEqual({ inView: 'trig-rise' });
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toContain('data-motion-in-view-amount="-0.5"');
+    expect(messages[1]).toContain('data-motion-in-view-amount="half"');
   });
 
   it('reports a selector that matches nothing, or is invalid, and applies the default', () => {

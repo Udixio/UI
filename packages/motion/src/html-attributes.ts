@@ -7,7 +7,11 @@
 // `data-motion-state` are the names held. Without a `data-motion-state-<name>` on the element, `data-motion-state` keeps its old sense,
 // and nothing here reads it.
 import type { Attached } from './attach.js';
-import { MARKUP_OPTIONS, type MarkupTrigger } from './built-in-triggers.js';
+import {
+  MARKUP_OPTIONS,
+  MARKUP_TARGETS,
+  type MarkupTrigger,
+} from './built-in-triggers.js';
 import { restoreTargetOf } from './focus.js';
 import {
   choice,
@@ -17,7 +21,6 @@ import {
   listOf,
   type OptionReader,
   note,
-  numberIn,
   PREFIX,
   rawOf,
   type Report,
@@ -26,6 +29,7 @@ import {
 import { STATE_ATTRIBUTE, STATE_PREFIX } from './html-states.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
 import { OLD_PRESENCE_MARKS } from './presence-state.js';
+import { clampAmount } from './viewport.js';
 
 /** Looks up a defined trigger by name: the options it declared, or undefined when no trigger is defined under the name. */
 export type TriggerLookup = (
@@ -57,25 +61,30 @@ const TARGET_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The exact names of the attributes the markup gives the triggers: those of the built-in triggers and of their options, then, for each
- * defined trigger, its attribute and those of the options it declares. The scanner observes them once this entry has landed.
+ * The exact names of the attributes the markup gives the triggers: those of the built-in triggers and of their options, then those of the
+ * targets, then, for each defined trigger, its attribute and those of the options it declares. The scanner observes them once this entry
+ * has landed.
  * @param defined - The defined triggers, by name, with the options each declares.
  * @returns The names, each trigger before its options.
  */
 export function attributeNames(
   defined: ReadonlyMap<string, readonly string[]>,
 ): string[] {
-  const builtIn = Object.entries(BUILT_IN_OPTIONS).flatMap(
-    ([trigger, options]) => [
-      `${PREFIX}${trigger}`,
-      ...options.map((option) => `${PREFIX}${trigger}-${option}`),
-    ],
-  );
-  const declared = [...defined].flatMap(([name, options]) => [
+  const builtIn = Object.entries(BUILT_IN_OPTIONS).flatMap(namesWithOptions);
+  const targets = Object.entries(MARKUP_TARGETS).flatMap(namesWithOptions);
+  const declared = [...defined].flatMap(namesWithOptions);
+  return [...builtIn, ...targets, ...declared];
+}
+
+/** The attribute of a trigger or a target, then the attribute of each of its options. */
+function namesWithOptions([name, options]: readonly [
+  string,
+  readonly string[],
+]): string[] {
+  return [
     `${PREFIX}${name}`,
     ...options.map((option) => `${PREFIX}${name}-${option}`),
-  ]);
-  return [...builtIn, ...declared];
+  ];
 }
 
 /**
@@ -111,12 +120,7 @@ export function readTriggerAttributes(
     loop: loopOf(element, report),
     layout: layoutOf(element, report),
     triggers: definedOf(element, resolve, report),
-    stagger: choiceOf(
-      element,
-      'stagger',
-      motionManifestBase.domains.stagger,
-      report,
-    ),
+    stagger: staggerOf(element, report),
     split: choiceOf(element, 'split', motionManifestBase.domains.split, report),
     shared: sharedOf(element, report),
   });
@@ -145,6 +149,33 @@ const areaOf: OptionReader = (element, suffix, report) =>
     : elementOf(element, suffix, report);
 
 /**
+ * The amount of a view (spec §3.6): a number, clamped into 0 to 1 as `attach` clamps it, and reported when it is changed. A value that
+ * is not a number gives the default, as any other option does.
+ */
+const amountOf: OptionReader = (element, suffix, report) => {
+  const value = element.getAttribute(`${PREFIX}${suffix}`);
+  if (value === null) return undefined;
+  const word = value.trim();
+  const amount = word === '' ? Number.NaN : Number(word);
+  if (!Number.isFinite(amount)) {
+    report(
+      note(
+        `${PREFIX}${suffix}="${value}" is not a number: the default applies.`,
+      ),
+    );
+    return undefined;
+  }
+  const read = clampAmount(amount);
+  if (read !== amount)
+    report(
+      note(
+        `${PREFIX}${suffix}="${value}" is not from 0 to 1: it is read as ${read}.`,
+      ),
+    );
+  return read;
+};
+
+/**
  * The options that a built-in trigger takes in HTML, by their suffix, each with the property it fills. Presence, scroll, loop and layout
  * read theirs in their own functions, since their options are not all the same shape.
  */
@@ -167,7 +198,7 @@ const OPTION_ROWS: Partial<Record<MarkupTrigger, Record<string, OptionRow>>> = {
     once: { key: 'once', read: flagOf },
     root: { key: 'root', read: elementOf },
     margin: { key: 'margin', read: wordOf },
-    amount: { key: 'amount', read: numberIn(0, 1) },
+    amount: { key: 'amount', read: amountOf },
     axis: { key: 'axis', read: choice(motionManifestBase.domains.axis) },
     'play-when-visible': { key: 'playWhenVisible', read: flagOf },
     'at-end': { key: 'atEnd', read: choice(AT_END) },
@@ -263,6 +294,27 @@ function statesOf(
   return { states, state };
 }
 
+/**
+ * The cascade of an element (spec §3.10): its step, and its origin when `data-motion-stagger-origin` gives one. The origin reads
+ * nothing without the step, as the options of the other targets do.
+ */
+function staggerOf(element: Element, report: Report): unknown {
+  const step = choiceOf(
+    element,
+    'stagger',
+    motionManifestBase.domains.stagger,
+    report,
+  );
+  if (step === undefined) return undefined;
+  const origin = choiceOf(
+    element,
+    'stagger-origin',
+    motionManifestBase.domains.origin,
+    report,
+  );
+  return origin === undefined ? step : { step, origin };
+}
+
 /** The shared identity of an element: its `data-motion-shared`, a kebab-case key. Any other value is reported, and the element has none. */
 function sharedOf(element: Element, report: Report): string | undefined {
   const key = wordOf(element, 'shared');
@@ -336,8 +388,8 @@ function notAnOption(
 }
 
 /**
- * Reports each attribute of a built-in trigger that is not one of its options: it is ignored. An attribute that a defined trigger owns is
- * not one, since a defined name may begin with a built-in one (`focus-ring`): the defined trigger reads its own options.
+ * Reports each attribute of a built-in trigger or of a target that is not one of its options: it is ignored. An attribute that a defined
+ * trigger owns is not one, since a defined name may begin with a built-in one (`focus-ring`): the defined trigger reads its own options.
  */
 function reportUnknownOptions(
   element: Element,
@@ -347,10 +399,13 @@ function reportUnknownOptions(
   for (const { name } of Array.from(element.attributes)) {
     if (!name.startsWith(PREFIX)) continue;
     if (ownerOf(name.slice(PREFIX.length), resolve) !== undefined) continue;
-    for (const [trigger, options] of Object.entries(BUILT_IN_OPTIONS)) {
-      const head = `${PREFIX}${trigger}-`;
+    for (const [owner, options] of [
+      ...Object.entries(BUILT_IN_OPTIONS),
+      ...Object.entries(MARKUP_TARGETS),
+    ]) {
+      const head = `${PREFIX}${owner}-`;
       if (name.startsWith(head) && !options.includes(name.slice(head.length)))
-        notAnOption(name, trigger, options, report);
+        notAnOption(name, owner, options, report);
     }
   }
 }

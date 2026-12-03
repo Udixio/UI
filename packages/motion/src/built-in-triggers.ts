@@ -71,6 +71,18 @@ export const MARKUP_ELSEWHERE: Partial<
 export const MARKUP_BARE_TRIGGERS: readonly MarkupTrigger[] = ['layout'];
 
 /**
+ * The targets that the markup reads beside a trigger, with the options each takes in HTML: `data-motion-stagger` is the step of a
+ * cascade and `data-motion-stagger-origin` its origin, and `data-motion-split` takes none (spec §3.10). A target starts no trigger: it
+ * is read on an element that has one, and the scanner observes its names, so that a change of them is read.
+ */
+export const MARKUP_TARGETS: Readonly<
+  Record<'stagger' | 'split', readonly string[]>
+> = {
+  stagger: ['origin'],
+  split: [],
+};
+
+/**
  * The properties of `Triggers` that hold the built-in triggers: each row's `key` is one of them, and the attachment reads the value under it.
  * The type test of `attach.types.spec.ts` checks that the rows give exactly these keys.
  */

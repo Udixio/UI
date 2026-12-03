@@ -1133,7 +1133,7 @@ The markup gives each trigger an attribute: `data-motion-<trigger>` holds the mo
 | `data-motion-in-view-once`                             | `true` or `false`: `false` plays at each entry, not only the first                                                  |
 | `data-motion-in-view-root`                             | a selector: the element the view is read in, the viewport by default                                                |
 | `data-motion-in-view-margin`                           | the margin around the root, as `IntersectionObserver` takes it, for example `-20%`                                  |
-| `data-motion-in-view-amount`                           | a number from 0 to 1: the part of the element that must be in view                                                  |
+| `data-motion-in-view-amount`                           | a number from 0 to 1: the part of the element that must be in view; out of range, it is clamped to the nearer end   |
 | `data-motion-in-view-axis`                             | `block` or `inline`: the axis the view is read along                                                                |
 | `data-motion-in-view-play-when-visible`                | bare or `true`: an element already in view when it is attached plays too                                            |
 | `data-motion-in-view-at-end`                           | `release` or `keep`, as for `data-motion-change-at-end`                                                             |
@@ -1150,6 +1150,7 @@ The markup gives each trigger an attribute: `data-motion-<trigger>` holds the mo
 | `data-motion-state`                                    | the names of the app states held, as words; the element carries it even when empty                                  |
 | `data-motion-state-<name>`                             | the motion of the app state `<name>`, played while the state is held                                                |
 | `data-motion-stagger`                                  | `tight`, `normal` or `loose`: the step of the cascade among the elements that start together                        |
+| `data-motion-stagger-origin`                           | `first`, `last` or `center`: the element the cascade starts from, in visual order                                   |
 | `data-motion-split`                                    | `chars`, `words` or `lines`: the pieces the event plays go to                                                       |
 | `data-motion-shared`                                   | a kebab-case key: the name the element's layout is shared under                                                     |
 | `data-motion-<name>` and `data-motion-<name>-<option>` | a defined trigger, by its motion, and each option it declares                                                       |
