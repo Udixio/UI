@@ -1,8 +1,12 @@
 // The types of the triggers of step 5a (spec §7.1 U5, §7.3): each form a writer can give is typed, and each form the entry refuses is a
 // type error. Attaching writes the element, so each form is type-checked and never run.
 import { expectTypeOf, it } from 'vitest';
-import { attach, type Attached } from './attach.js';
-import { BUILT_IN_FACTS } from './trigger.js';
+import { attach, type Attached, type Triggers } from './attach.js';
+import {
+  BUILT_IN_FACTS,
+  type BuiltInKey,
+  type BuiltInTrigger,
+} from './built-in-triggers.js';
 
 it('types the loop: a motion with paused or essential, never a bare motion', () => {
   const typed = (): void => {
@@ -107,4 +111,13 @@ it('refuses an unknown key at the top of an attachment', () => {
 it('keys each built-in trigger by a property of Triggers', () => {
   expectTypeOf(BUILT_IN_FACTS['in-view'].key).toEqualTypeOf<'inView'>();
   expectTypeOf(BUILT_IN_FACTS.hover.key).toEqualTypeOf<'hover'>();
+});
+
+it('checks the rows of the built-in triggers against BuiltInKey, in both directions', () => {
+  // Every row has a key, and each key is one of BuiltInKey, and each key of BuiltInKey has a row.
+  expectTypeOf<
+    (typeof BUILT_IN_FACTS)[BuiltInTrigger]['key']
+  >().toEqualTypeOf<BuiltInKey>();
+  // Each key is a property of Triggers: the attachment reads the value under it.
+  expectTypeOf<Exclude<BuiltInKey, keyof Triggers>>().toEqualTypeOf<never>();
 });

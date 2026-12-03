@@ -115,6 +115,7 @@ describe('the built-in triggers', () => {
         reduced: 'fade',
         module: 'core',
         kind: 'presence',
+        holdsAbsent: true,
       },
       hover: {
         key: 'hover',

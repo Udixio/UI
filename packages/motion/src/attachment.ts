@@ -45,6 +45,7 @@ import type {
   ManualPlayOptions,
   PresenceRuntime,
   TriggerBinding,
+  TriggerReplay,
   TriggerRuntime,
 } from './attach.js';
 import { eventOf } from './binders/event-of.js';
@@ -52,6 +53,7 @@ import { bindEvent } from './binders/event.js';
 import { bindState } from './binders/state.js';
 import { bindDriver } from './binders/driver.js';
 import { bindInView } from './binders/in-view.js';
+import { bindChange } from './binders/change.js';
 import { reportUnread, reportOnce, onReducedChange } from './binders/shared.js';
 
 /** A binder of the engine for a built-in trigger: it reads the runtime of the attachment, and returns the trigger it binds. */
@@ -191,6 +193,32 @@ export function registerBuiltInBinder(
   retryWaiting();
 }
 
+/** The listeners told each time a built-in trigger binds on an attachment: the element, and the attachment that owns the trigger. */
+const builtInBoundListeners = new Set<
+  (element: MotionElement, owner: Attachment) => void
+>();
+
+/**
+ * Calls `listener` each time a built-in trigger binds on an attachment, so that the legacy kind it takes is taken when it binds, as well as
+ * when its attachment is made: a binder that lands after the attachment was made takes it then (spec §5.1).
+ * @param listener - Told the element and the attachment.
+ */
+export function onBuiltInBound(
+  listener: (element: MotionElement, owner: Attachment) => void,
+): void {
+  builtInBoundListeners.add(listener);
+}
+
+/**
+ * Whether a built-in trigger has its binder registered: a binder of the engine, or a state or a driver of its entry. A trigger whose binder
+ * is not registered yet takes no legacy kind, and binds nothing (spec §5.1).
+ * @param name - The built-in trigger.
+ * @returns Whether the trigger can be bound now.
+ */
+export function hasBuiltInDefinition(name: string): boolean {
+  return binders.has(name) || builtIns.has(name);
+}
+
 /**
  * Binds an attachment: the trigger of each name it gives, now, or when the definition it waits for lands. A trigger whose name an
  * attachment of the element already holds is not bound, and is reported once in development.
@@ -309,8 +337,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     slot.exitReading = read.exit;
     let trigger: TriggerBinding;
     if ('binder' in definition) {
-      // The presence takes the element over: the hold of an absent element gives way here, and the presence holds it as an exit does.
-      if (slot.name === 'presence') {
+      // The trigger that holds an absent element (the presence) takes it over: the hold gives way here, and the trigger holds it as an exit does.
+      if (builtInFactsOf(slot.name)?.holdsAbsent) {
         absent?.release();
         absent = undefined;
       }
@@ -327,6 +355,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       );
     // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
     holdersOf(element).set(slot.name, owner);
+    if (builtInFactsOf(slot.name) !== undefined)
+      for (const listener of builtInBoundListeners) listener(element, owner);
     const binding: Binding = {
       trigger: slot.name,
       get contract() {
@@ -608,12 +638,16 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     unlistView(element, view);
   }
 
-  /** Plays a motion now, as an event of level 8 on the claims of the box: the manual play. A name not defined yet waits for it. */
+  /**
+   * Plays a motion now, as an event of level 8 on the claims of the box: the manual play. A name not defined yet waits for it. A trigger
+   * given by its name replays its motion, when it replays.
+   */
   function play(
-    what: MotionSource,
+    what: MotionSource | TriggerReplay,
     options: ManualPlayOptions = {},
   ): MotionHandle {
     if (detached) return cancelledHandle();
+    if (isTriggerReplay(what)) return replayTrigger(what.trigger);
     const atEnd = options.atEnd ?? 'keep';
     const reading = readingOf(what);
     if (reading === undefined) return playWhenDefined(what, atEnd);
@@ -622,6 +656,22 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       return cancelledHandle();
     }
     return playReading(reading, atEnd);
+  }
+
+  /**
+   * Replays the motion of the trigger of this name, when it bound one that replays (`TriggerBinding.replay`). Any other name gives a
+   * cancelled handle, and development reports it once on the element.
+   */
+  function replayTrigger(name: string): MotionHandle {
+    const trigger = slots.get(name)?.bound?.trigger;
+    if (trigger?.replay !== undefined) return trigger.replay();
+    reportOnce(
+      element,
+      development,
+      `replay:${name}`,
+      `[@udixio/motion] play({ trigger: "${name}" }) plays nothing: this attachment holds no "${name}" trigger that replays.`,
+    );
+    return cancelledHandle();
   }
 
   /**
@@ -821,6 +871,13 @@ function entriesOf(
   return entries;
 }
 
+/** Whether a play names a trigger to replay, rather than a motion. */
+function isTriggerReplay(
+  what: MotionSource | TriggerReplay,
+): what is TriggerReplay {
+  return typeof what === 'object' && what !== null && 'trigger' in what;
+}
+
 /**
  * Binds a trigger defined by the app, on its contract. A state given `hold: false` is bound as its event form, so that each start
  * plays once and nothing holds (spec §3.4).
@@ -849,6 +906,9 @@ function bindDefined(
 function retryWaiting(): void {
   for (const slot of [...waiting]) slot.attempt();
 }
+
+// The built-in binder of `change`: a play of the motion each time the value it watches changes. The presence is registered by the facade.
+registerBuiltInBinder('change', bindChange);
 
 onTriggerDefined(retryWaiting);
 onMotionDefined(retryWaiting);

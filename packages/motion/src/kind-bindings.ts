@@ -27,6 +27,8 @@ export interface TakenKind {
   readonly owner?: object;
   /** The trigger that takes it. */
   readonly trigger: BuiltInTrigger;
+  /** The kind it takes: a legacy binding of that kind gives way to it. */
+  readonly kind: MotionKind;
   /** The name of the motion the trigger plays, when it has one: the development reports name it. */
   readonly motion: string | undefined;
 }
