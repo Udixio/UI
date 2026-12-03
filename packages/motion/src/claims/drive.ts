@@ -169,19 +169,34 @@ export function renewRunOn(
     previous.range,
     previous.listed,
   );
-  const at = previous.animations[0]?.currentTime;
-  if (
-    (run.seekMs !== undefined || claim.period !== undefined) &&
-    at !== null &&
-    at !== undefined
-  )
-    for (const animation of run.animations) animation.currentTime = at;
+  if (run.seekMs !== undefined || claim.period !== undefined)
+    carryPhaseOn(previous.animations, run.animations);
   if (
     claim.period !== undefined &&
     previous.animations[0]?.playState === 'paused'
   )
     for (const animation of run.animations) animation.pause();
   return run;
+}
+
+/**
+ * Carries the phase of the animations a renewed run replaces onto the new ones. A run that runs keeps its start time, which is exact: a
+ * current time set on an animation still pending is read a frame late. A paused one keeps its current time, where it stands. All the
+ * animations of a run start together, so the first one of the replaced run gives the phase of all of them.
+ * @param before - The animations of the run replaced.
+ * @param after - The animations of the renewed run.
+ */
+function carryPhaseOn(
+  before: readonly Animation[],
+  after: readonly Animation[],
+): void {
+  const [first] = before;
+  if (first === undefined) return;
+  for (const animation of after) {
+    if (first.startTime !== null) animation.startTime = first.startTime;
+    else if (first.currentTime !== null)
+      animation.currentTime = first.currentTime;
+  }
 }
 
 /**

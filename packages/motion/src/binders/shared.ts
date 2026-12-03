@@ -1,7 +1,16 @@
 import { type SettleListener } from '../claims.js';
-import type { MotionElement } from '../contract.js';
+import type { MotionElement, MotionHandle } from '../contract.js';
 import { type MotionReading } from '../define-motion.js';
-import { FADE_TIMING, planOf, styleOf } from '../manual-play.js';
+import {
+  FADE_TIMING,
+  partsEventsOf,
+  planOf,
+  playParts,
+  reducedPartsOf,
+  sourceOf,
+  styleOf,
+  type PlayPart,
+} from '../manual-play.js';
 import {
   unreadReasonOf,
   unreadSubjectOf,
@@ -12,9 +21,17 @@ import { dispatchMotionEnd, dispatchMotionStart } from '../events.js';
 import { channelsOf, type Channel, type StyleKeyframe } from '../keyframes.js';
 import { timeScaleIn } from '../motion-style.js';
 import { getMotionRuntime, retainMotionRuntime } from '../runtime.js';
-import { reducedPlan, type ReducedCause } from '../reduced-form.js';
+import {
+  reducedPlan,
+  type ReducedCause,
+  type ReducedForm,
+} from '../reduced-form.js';
 import { planTiming, type TimingPlan } from '../timing-plan.js';
 import { DEFINED_TRIGGER_FACTS } from '../trigger.js';
+import type { TriggerBinding, TriggerRuntime } from '../attach.js';
+
+/** A built-in trigger the engine binds itself: it reads the runtime of the attachment, and returns the trigger it binds. */
+export type BuiltInBinder = (first: TriggerRuntime) => TriggerBinding;
 
 /** The reports already made, by element, so that each is made once per element. */
 const reports = new WeakMap<Element, Set<string>>();
@@ -83,6 +100,77 @@ export function eventsOf(
     onSettle: (outcome) =>
       dispatchMotionEnd(element, { trigger, phase, reduced, outcome }),
   };
+}
+
+/** The facts of a trigger that an event play takes: the level of its claims, and the reduced form of its motion when the motion names none. */
+export interface EventFacts {
+  readonly level: number;
+  readonly reduced: ReducedForm;
+}
+
+/** How an event play starts and ends: from the first keyframe or from the values shown, and released or kept at its end. */
+export interface EventPlay {
+  readonly from?: 'first' | 'current';
+  readonly atEnd: 'release' | 'keep';
+}
+
+/**
+ * Plays the motion of an event trigger once, on the claims of its element, at the level of its facts (spec §3.4). Under a reduced cause it
+ * plays the reduced form of the motion, `facts.reduced` when the motion names none, and its events are sent in the call all the same.
+ * `running` is told when the play starts, and again when its last part has settled.
+ * @param runtime - The trigger, read as it is now: its name, its element, its claims and its owner.
+ * @param reading - The motion to play.
+ * @param facts - The level of the claims, and the default reduced form of the trigger.
+ * @param play - How the play starts and ends.
+ * @param running - Told whether the play runs.
+ * @returns The handle of the play.
+ */
+export function playEventOnce(
+  runtime: TriggerRuntime,
+  reading: MotionReading,
+  facts: EventFacts,
+  play: EventPlay,
+  running: (active: boolean) => void,
+): MotionHandle {
+  const { name, element, claims, owner } = runtime;
+  const cause = runtime.reducedCause();
+  const parts: PlayPart[] = (
+    cause === null
+      ? [
+          {
+            frames: reading.frames,
+            plan: planOf(element, reading, 'event'),
+            atEnd: play.atEnd,
+          },
+        ]
+      : reducedPartsOf(
+          element,
+          reading,
+          cause,
+          play.atEnd,
+          'enter',
+          facts.reduced,
+        )
+  ).map((part) => ({ ...part, from: play.from }));
+  const events = partsEventsOf(
+    element,
+    name,
+    'enter',
+    cause !== null,
+    parts.length,
+  );
+  let open = parts.length;
+  return playParts(claims, sourceOf(name, facts.level, owner, reading), parts, {
+    onStart: () => {
+      running(true);
+      events.onStart?.();
+    },
+    onSettle: (outcome) => {
+      open -= 1;
+      if (open === 0) running(false);
+      events.onSettle?.(outcome);
+    },
+  });
 }
 
 /** What a state or a driver shows from its reading: the frames of its claim, the plan of its transition, and the channels that change at once. */

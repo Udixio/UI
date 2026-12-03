@@ -15,6 +15,8 @@ function isHtmlElement(element: MotionElement): boolean {
 export const pressTrigger: StateTrigger = {
   contract: 'state',
   watch(element, set) {
+    // The state starts false: a press in progress when the trigger starts is not known, and the first call says so (see StateTrigger).
+    set(false);
     return press(
       element,
       () => {

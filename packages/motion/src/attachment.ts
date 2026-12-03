@@ -1,7 +1,7 @@
 // The engine's part of the attachments (spec §3.2 to §3.4): the trigger of each name an attachment gives, the comparison that
 // `update` makes, the names an element holds, and the runtime a trigger reads. The facade in `attach.ts` is its only caller: it binds
 // an attachment in the call that makes it.
-import { claimsOf, CLAIM_LEVELS, expectAxes } from './claims.js';
+import { claimsOf, expectAxes } from './claims.js';
 import { timesAxesApart } from './axis-split-request.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
@@ -9,15 +9,7 @@ import {
   type MotionReading,
   type MotionSource,
 } from './define-motion.js';
-import {
-  partsEventsOf,
-  planOf,
-  playParts,
-  reducedCauseOf,
-  reducedPartsOf,
-  sourceOf,
-  type PlayPart,
-} from './manual-play.js';
+import { playManual, reducedCauseOf } from './manual-play.js';
 import { readMotion, type UnreadMotion } from './read-motion.js';
 import { isMotionDevelopment } from './development.js';
 import { elementLabel, motionBox } from './box.js';
@@ -48,17 +40,16 @@ import type {
   TriggerReplay,
   TriggerRuntime,
 } from './attach.js';
-import { eventOf } from './binders/event-of.js';
-import { bindEvent } from './binders/event.js';
-import { bindState } from './binders/state.js';
-import { bindDriver } from './binders/driver.js';
+import { bindDefined } from './binders/defined.js';
 import { bindInView } from './binders/in-view.js';
 import { bindChange } from './binders/change.js';
 import { syncAppStates, type AppStatesBinding } from './binders/app-states.js';
-import { reportUnread, reportOnce, onReducedChange } from './binders/shared.js';
-
-/** A binder of the engine for a built-in trigger: it reads the runtime of the attachment, and returns the trigger it binds. */
-export type BuiltInBinder = (first: TriggerRuntime) => TriggerBinding;
+import {
+  reportUnread,
+  reportOnce,
+  onReducedChange,
+  type BuiltInBinder,
+} from './binders/shared.js';
 
 /** The built-in states and drivers other than the presence, by name, as the modules that hold them register them. */
 const builtIns = new Map<string, StateTrigger | DriverTrigger>();
@@ -132,6 +123,8 @@ interface Slot {
   waited: boolean;
   /** Whether an update added the trigger after the attachment was made: a presence it binds then plays no entry. */
   readonly late: boolean;
+  /** The options the binding this slot replaces read last, when an update re-attached it: undefined for a first binding (`TriggerRuntime.previous`). */
+  readonly seen: Record<string, unknown> | undefined;
   /** The `setPresent` call that waits for the presence to bind: it resolves with the result of the call that applies. */
   arrival: ((result: 'finished' | 'cancelled') => void) | undefined;
   bound:
@@ -454,6 +447,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
 
   /** The runtime a trigger of a slot reads now. */
   function runtimeOf(slot: Slot): TriggerRuntime {
+    const { seen } = slot;
     return {
       name: slot.name,
       element,
@@ -462,6 +456,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       motion: slot.reading,
       exit: slot.exitReading,
       option: <T>(key: string) => slot.options[key] as T | undefined,
+      previous:
+        seen === undefined
+          ? undefined
+          : { option: <T>(key: string) => seen[key] as T | undefined },
       claims,
       reducedCause: () => reducedCauseOf(element),
       onReducedChange,
@@ -524,6 +522,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     motion: MotionSource | undefined,
     exit: MotionSource | 'none' | undefined,
     options: Record<string, unknown>,
+    seen: Record<string, unknown> | undefined,
   ): Slot {
     const slot: Slot = {
       name,
@@ -531,6 +530,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       motion,
       exit,
       options,
+      seen,
       rank: ranks.get(name) ?? 0,
       reading: undefined,
       exitReading: undefined,
@@ -594,11 +594,14 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         attempt(slot);
         continue;
       }
+      let seen: Record<string, unknown> | undefined;
       if (slot !== undefined) {
+        // What the replaced binding read last: a slot that never bound passes on what its predecessor read.
+        seen = slot.bound === undefined ? slot.seen : { ...slot.options };
         slots.delete(name);
         releaseSlot(slot);
       }
-      const created = slotOf(name, key, motion, exit, options);
+      const created = slotOf(name, key, motion, exit, options, seen);
       slots.set(name, created);
       attempt(created);
     }
@@ -669,21 +672,30 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       reportUnread(element, 'manual', reading, development);
       return cancelledHandle();
     }
-    return playReading(reading, atEnd);
+    return playManual(claims, element, owner, reading, atEnd);
   }
 
   /**
-   * Replays the motion of the trigger of this name, when it bound one that replays (`TriggerBinding.replay`). Any other name gives a
-   * cancelled handle, and development reports it once on the element.
+   * Replays the motion of the trigger of this name, when it bound one that replays (`TriggerBinding.replay`). A trigger still waiting for
+   * a motion that is not defined yet is reported as such: the play waits for nothing, and is cancelled. Any other name gives a cancelled
+   * handle too, and development reports it once on the element.
    */
   function replayTrigger(name: string): MotionHandle {
-    const trigger = slots.get(name)?.bound?.trigger;
+    const slot = slots.get(name);
+    const trigger = slot?.bound?.trigger;
     if (trigger?.replay !== undefined) return trigger.replay();
+    const awaitsMotion =
+      slot !== undefined &&
+      waiting.has(slot) &&
+      slot.motion !== undefined &&
+      readingOf(slot.motion) === undefined;
     reportOnce(
       element,
       development,
       `replay:${name}`,
-      `[@udixio/motion] play({ trigger: "${name}" }) plays nothing: this attachment holds no "${name}" trigger that replays.`,
+      awaitsMotion
+        ? `[@udixio/motion] play({ trigger: "${name}" }) plays nothing: its motion is not defined yet.`
+        : `[@udixio/motion] play({ trigger: "${name}" }) plays nothing: this attachment holds no "${name}" trigger that replays.`,
     );
     return cancelledHandle();
   }
@@ -709,38 +721,11 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       if (reading.frames === null) {
         reportUnread(element, 'manual', reading, development);
         waiting.handle.cancel();
-      } else waiting.resolve(playReading(reading, atEnd));
+      } else
+        waiting.resolve(playManual(claims, element, owner, reading, atEnd));
     });
     waits.add(waiting);
     return waiting.handle;
-  }
-
-  /**
-   * Plays a reading now: the registry takes its parts, in order, and the handle is the registry's own, or the composition of theirs. The
-   * events of the play are sent from the registry's notifications.
-   */
-  function playReading(
-    reading: MotionReading,
-    atEnd: 'release' | 'keep',
-  ): MotionHandle {
-    const cause = reducedCauseOf(element);
-    const source = sourceOf('manual', CLAIM_LEVELS.event, owner, reading);
-    const parts: PlayPart[] =
-      cause === null
-        ? [
-            {
-              frames: reading.frames,
-              plan: planOf(element, reading, 'event'),
-              atEnd,
-            },
-          ]
-        : reducedPartsOf(element, reading, cause, atEnd);
-    return playParts(
-      claims,
-      source,
-      parts,
-      partsEventsOf(element, 'manual', 'enter', cause !== null, parts.length),
-    );
   }
 
   const bound: BoundAttachment = {
@@ -891,30 +876,6 @@ function isTriggerReplay(
   what: MotionSource | TriggerReplay,
 ): what is TriggerReplay {
   return typeof what === 'object' && what !== null && 'trigger' in what;
-}
-
-/**
- * Binds a trigger defined by the app, on its contract. A state given `hold: false` is bound as its event form, so that each start
- * plays once and nothing holds (spec §3.4).
- */
-function bindDefined(
-  name: string,
-  trigger: Trigger,
-  runtime: TriggerRuntime,
-  options: object,
-  owner: object,
-  rank: number,
-): TriggerBinding {
-  switch (trigger.contract) {
-    case 'event':
-      return bindEvent(name, trigger, runtime, options, owner);
-    case 'state':
-      if ((options as { hold?: unknown }).hold === false)
-        return bindEvent(name, eventOf(trigger), runtime, options, owner);
-      return bindState(name, trigger, runtime, options, owner, rank);
-    case 'driver':
-      return bindDriver(name, trigger, runtime, options, owner);
-  }
 }
 
 /** Calls each waiting slot again: a trigger, a motion or a built-in binder was defined. */

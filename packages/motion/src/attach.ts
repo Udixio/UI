@@ -87,7 +87,11 @@ export interface FocusOptions extends StateOptions {
 
 /** The options of the `change` trigger: a play each time the value it watches changes. */
 export interface ChangeOptions {
-  /** The value watched: a play each time it changes, none for the first value. A live option: a new value attaches nothing. */
+  /**
+   * The value watched: a play each time it changes, none for the first value. A change is one by `Object.is`: `NaN` is the same as `NaN`,
+   * `0` and `-0` differ, and an object or an array plays each time it is a new one (the same reference plays nothing). A live option: a
+   * new value attaches nothing.
+   */
   watch?: unknown;
   /** How a play that starts while another runs goes on: `restart` from its first frame (the default), or `carry` from where it is. */
   interrupt?: 'restart' | 'carry';
@@ -269,6 +273,8 @@ export interface TriggerRuntime {
   readonly owner: Attachment;
   /** The option of the trigger with this key, read as it is now: a function option gives the latest function. */
   option<T>(key: string): T | undefined;
+  /** The options of the binding this one replaces, as it read them last, when an update re-attached the trigger; undefined for a first binding. */
+  readonly previous?: { option<T>(key: string): T | undefined };
   /** The claims of the box. */
   readonly claims: ClaimRegistry;
   /** Why the motion is reduced now, or null when it is not. */

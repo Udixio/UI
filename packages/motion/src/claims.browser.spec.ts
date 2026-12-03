@@ -36,6 +36,8 @@ import './axis-split-entry.js';
 
 /** The length of a frame, which sizes the sampling of a test; the reads themselves follow requestAnimationFrame. */
 const FRAME_MS = 16;
+/** The gap a renewed driver keeps to its twin, in px: a renewed run keeps the phase of the one it replaces, so the gap is none. */
+const PHASE_TOLERANCE_PX = 0.01;
 /** Frames read after a transition's duration, so that its value has settled. */
 const TAIL_FRAMES = 10;
 /** The hover and the press of spec §7, as the registry sees them. */
@@ -2182,7 +2184,7 @@ describe('the registry of claims, in the browser', () => {
     // The merge, at the end of the return of the hover: the driver goes on in step with its twin.
     expect(await hover.release().finished).toBe('finished');
     const { samples, reference } = await readXWithTwin(element, twin, 10);
-    expectNoJump(samples, 'px', reference);
+    expectNoJump(samples, 'px', reference, PHASE_TOLERANCE_PX);
 
     driver.stop();
     twinDriver.stop();
@@ -2219,6 +2221,72 @@ describe('the registry of claims, in the browser', () => {
 
     driver.stop();
     expect(element.getAnimations()).toHaveLength(0);
+  });
+
+  it('a periodic driver paused, split and resumed during the split, then merged, goes on in step with its twin', async () => {
+    const element = mount();
+    const twin = mount();
+    const frames = [{ x: 0 }, { x: 100 }];
+    const claims = claimsOf(element);
+    const driver = claims.drive(
+      LOOPING,
+      frames,
+      null,
+      undefined,
+      periodOf(frames),
+    );
+    const twinDriver = claimsOf(twin).drive(
+      LOOPING,
+      frames,
+      null,
+      undefined,
+      periodOf(frames),
+    );
+    animationOf(element, 'translate').currentTime = 250;
+    animationOf(twin, 'translate').currentTime = 250;
+    driver.pause();
+    twinDriver.pause();
+    const paused = translateXOf(element);
+    expect(paused).toBeCloseTo(25, 0);
+
+    // A hover on y splits the property while the driver is paused; the driver is resumed inside the split, with its twin in the same task.
+    const hover = claims.hold(HOVER, [{ y: 10 }], planOf([{ y: 10 }]));
+    expect(translateXOf(element)).toBeCloseTo(paused, 3);
+    driver.resume();
+    twinDriver.resume();
+    const during = await readXWithTwin(element, twin, 6);
+    expectNoJump(during.samples, 'px', during.reference, PHASE_TOLERANCE_PX);
+
+    // The merge, at the end of the return of the hover: the driver goes on in step with its twin.
+    expect(await hover.release().finished).toBe('finished');
+    const after = await readXWithTwin(element, twin, 10);
+    expectNoJump(after.samples, 'px', after.reference, PHASE_TOLERANCE_PX);
+
+    driver.stop();
+    twinDriver.stop();
+  });
+
+  it('pause and resume after stop leave nothing on the element, for a driver over a period and a sought one', () => {
+    const element = mount();
+    const other = mount();
+    const frames = [{ rotate: 0 }, { rotate: 360 }];
+    const periodic = claimsOf(element).drive(
+      LOOPING,
+      frames,
+      null,
+      undefined,
+      periodOf(frames),
+    );
+    const sought = claimsOf(other).drive(SCROLL, [{ x: 0 }, { x: 100 }], null);
+    sought.seek(0.5);
+    periodic.stop();
+    sought.stop();
+    periodic.pause();
+    periodic.resume();
+    sought.pause();
+    sought.resume();
+    expect(element.getAnimations()).toHaveLength(0);
+    expect(other.getAnimations()).toHaveLength(0);
   });
 
   it('an external claim above a hold cancels nothing, and the hold shows again when the external ends', async () => {
