@@ -425,6 +425,40 @@ describe('the loop trigger, on the registry of claims', () => {
     expect(loopReports(warn)).toHaveLength(0);
   });
 
+  it('L3: an unattached loop binds nothing: its binding is inactive, and nothing plays', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    const attachment = attached(
+      el,
+      { loop: { motion: spin } } as unknown as Attached,
+      { development: true },
+    );
+    await twoFrames();
+    expect(attachment.binding('loop')?.active).toBe(false);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(loopReports(warn)).toHaveLength(1);
+  });
+
+  it('L3: an unattached loop takes no kind: a legacy loop of the element keeps playing', async () => {
+    const el = element();
+    legacy.push(motion(el, 'rotate'));
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(1);
+    attached(el, { loop: { motion: spin } } as unknown as Attached);
+    expect(getMotion(el, 'loop')).toBeDefined();
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(1);
+  });
+
+  it('L3: an unattached loop holds no name, so a loop attached after it plays', async () => {
+    const el = element();
+    attached(el, { loop: { motion: spin } } as unknown as Attached);
+    const attachment = attached(el, { loop: { motion: spin, paused: false } });
+    expect(attachment.binding('loop')?.active).toBe(true);
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+  });
+
   it('L4: a loop whose opacity flashes four times a second is reported once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const el = element();
@@ -477,6 +511,17 @@ describe('the loop trigger, on the registry of claims', () => {
     });
     await twoFrames();
     expect(playStateOf(el)).toBe('running');
+  });
+
+  it('an essential loop shows nothing under reduced motion: essential names the reason it cannot be paused, and changes no reduced form', async () => {
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    const el = element();
+    attached(el, {
+      loop: { motion: spin, essential: 'shows that the recording runs' },
+    });
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(el).rotate).toBe('none');
   });
 
   it('takes the kind loop: a legacy loop on the element is left out, and reported', () => {

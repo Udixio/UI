@@ -352,10 +352,13 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         owner,
         slot.rank,
       );
-    // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
-    holdersOf(element).set(slot.name, owner);
-    if (builtInFactsOf(slot.name) !== undefined)
-      for (const listener of builtInBoundListeners) listener(element, owner);
+    // A driver that binds nothing (inactive: an unattached loop) holds no name and takes no kind, so that another attachment can bind it.
+    if (trigger.binding.contract !== 'driver' || trigger.binding.active) {
+      // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
+      holdersOf(element).set(slot.name, owner);
+      if (builtInFactsOf(slot.name) !== undefined)
+        for (const listener of builtInBoundListeners) listener(element, owner);
+    }
     const binding: Binding = {
       trigger: slot.name,
       get contract() {

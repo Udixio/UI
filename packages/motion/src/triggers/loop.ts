@@ -86,14 +86,13 @@ function reportFlashes(
 /**
  * The `loop` binder of the engine: the motion of the loop plays for ever, as a driver over its period, on the claims of the box. It
  * rests while the box that decides its view is out of view, while the tab is hidden and while the author pauses it (`paused`, a live
- * option, WCAG 2.2.2). Under reduced motion, under `--udx-motion: none` and at a scale of 0 it shows nothing. A loop with neither
- * `paused` nor `essential` is not attached: it is reported once in development, and binds nothing.
+ * option, WCAG 2.2.2). Under reduced motion, under `--udx-motion: none` and at a scale of 0 it shows nothing, essential or not (its
+ * reduced form is `none`, spec §3.3). A loop with neither `paused` nor `essential` is not attached: it is reported once in development,
+ * and binds nothing: its binding is inactive, and it takes no kind.
  * @param first - The runtime the trigger is bound with.
  * @returns The trigger.
  */
 export const loopBinder: BuiltInBinder = (first) => {
-  const reading = first.motion;
-  if (reading === undefined) return inertDriver(first.name);
   if (
     first.option('paused') === undefined &&
     first.option('essential') === undefined
@@ -104,8 +103,10 @@ export const loopBinder: BuiltInBinder = (first) => {
       'loop:unbound',
       '[@udixio/motion] A loop needs "paused" or "essential": without one of them it is not attached, so nothing plays.',
     );
-    return inertDriver(first.name);
+    return inertDriver(first.name, false);
   }
+  const reading = first.motion;
+  if (reading === undefined) return inertDriver(first.name);
   return bindLoop(first, reading);
 };
 

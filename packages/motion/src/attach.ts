@@ -36,6 +36,7 @@ import type { ReducedCause } from './reduced-form.js';
 import {
   APP_STATE_FACTS,
   BUILT_IN_TRIGGERS,
+  bindsWith,
   builtInFactsOf,
 } from './built-in-triggers.js';
 import type { SplitBy } from './text.js';
@@ -212,7 +213,7 @@ export interface Binding {
   readonly contract: 'event' | 'state' | 'driver';
   /** The handle of what plays or played last; null before the first play, and always for a driver. */
   readonly handle: MotionHandle | null;
-  /** A state: whether it is active. A presence: whether the element is present. A driver: true. An event: whether its play runs. */
+  /** A state: whether it is active. A presence: whether the element is present. A driver: true, unless it binds nothing (an unattached loop). An event: whether its play runs. */
   readonly active: boolean;
   /** Removes this trigger from its attachment: its claims end, and its watchers stop. */
   detach(): void;
@@ -531,8 +532,13 @@ function syncKinds(
   for (const name of BUILT_IN_TRIGGERS) {
     const kind = builtInFactsOf(name)?.kind;
     const value = builtInValueOf(what, name);
-    // A trigger takes its kind once its binder is registered: until then, a legacy binding of the kind keeps its place.
-    if (kind !== undefined && value !== undefined && hasBuiltInDefinition(name))
+    // A trigger takes its kind once its binder is registered, and once it binds: until then, a legacy binding of the kind keeps its place.
+    if (
+      kind !== undefined &&
+      value !== undefined &&
+      hasBuiltInDefinition(name) &&
+      bindsWith(name, value)
+    )
       wanted.push([
         kind,
         {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILT_IN_TRIGGERS } from './built-in-triggers.js';
+import { BUILT_IN_TRIGGERS, bindsWith } from './built-in-triggers.js';
 import { CLAIM_LEVELS } from './claims.js';
 import {
   BUILT_IN_FACTS,
@@ -105,6 +105,15 @@ describe('defineTrigger', () => {
 });
 
 describe('the built-in triggers', () => {
+  it('bindsWith: a loop binds with paused or essential, and a trigger that needs no option binds with any value', () => {
+    expect(bindsWith('loop', { motion: 'spin', paused: false })).toBe(true);
+    expect(
+      bindsWith('loop', { motion: 'spin', essential: 'shows the recording' }),
+    ).toBe(true);
+    expect(bindsWith('loop', { motion: 'spin' })).toBe(false);
+    expect(bindsWith('hover', {})).toBe(true);
+  });
+
   it('BUILT_IN_FACTS has the facts of the spec table', () => {
     expect(BUILT_IN_FACTS).toEqual({
       presence: {
@@ -191,6 +200,7 @@ describe('the built-in triggers', () => {
         level: 3,
         options: ['paused', 'essential'],
         live: ['paused'],
+        requiresOneOf: ['paused', 'essential'],
         reduced: 'none',
         module: 'drivers',
         kind: 'loop',
