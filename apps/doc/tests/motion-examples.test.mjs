@@ -186,15 +186,22 @@ test('App states: each state is named on the element, in HTML and in React, and 
   );
 });
 
-test('Focus, hold, App states: each example is in the four folders', () => {
+test('Focus, hold, App states: each example is in HTML and React, and Angular and Svelte show the sentence', () => {
   for (const name of [
     'motion-focus',
     'motion-hold-false',
     'motion-app-states',
   ]) {
-    for (const file of Object.values(FILES)) {
-      const path = file(name);
+    for (const framework of ['html', 'react']) {
+      const path = FILES[framework](name);
       assert.ok(existsSync(new URL(path, root)), `${path} is missing`);
+    }
+    for (const framework of ['angular', 'svelte']) {
+      const path = FILES[framework](name);
+      assert.ok(
+        !existsSync(new URL(path, root)),
+        `${path} must not exist: its reading shows "Arrives with step 5/8"`,
+      );
     }
   }
 });
