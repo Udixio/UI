@@ -1,4 +1,10 @@
-import { createRef, forwardRef, StrictMode, type ReactNode } from 'react';
+import {
+  createRef,
+  forwardRef,
+  StrictMode,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act, render, waitFor } from '@testing-library/react';
@@ -8,6 +14,7 @@ import {
   defineMotion,
   getBinding,
   motionBox,
+  triggerNamesOf,
 } from '@udixio/motion';
 import {
   Motion,
@@ -21,6 +28,10 @@ import {
 // without playing (no Web Animations API). The motion itself is tested in the browser by the core.
 defineMotion('triggers-lift', { keyframes: { scale: 1.04 } });
 defineMotion('triggers-dip', { keyframes: { scale: 0.96 } });
+defineMotion('triggers-emphasis', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 1.04 }, { scale: 1 }],
+});
 // A presence-shaped motion: its entry ends at rest, so a presence plays it without a jump.
 defineMotion('triggers-rise', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 defineMotion('triggers-gone', {
@@ -403,5 +414,153 @@ describe('useMotion object form', () => {
     expect(controls?.mounted).toBe(true);
     expect(controls?.getBinding('layout')).toBeDefined();
     expect(controls?.binding('hover')).toBeUndefined();
+  });
+});
+
+describe('Motion with the triggers and the target of step 5a', () => {
+  // Each new prop reaches the attachment of its element, under the name of its trigger, and the unmount detaches it.
+  const cases: [string, ReactElement, string][] = [
+    [
+      'change',
+      <Motion
+        as="div"
+        data-testid="card"
+        change={{ motion: 'triggers-lift', watch: 1 }}
+      />,
+      'change',
+    ],
+    [
+      'inView',
+      <Motion as="div" data-testid="card" inView="triggers-lift" />,
+      'in-view',
+    ],
+    [
+      'focus',
+      <Motion as="div" data-testid="card" focus="triggers-lift" />,
+      'focus',
+    ],
+    [
+      'pointer',
+      <Motion as="div" data-testid="card" pointer="triggers-lift" />,
+      'pointer',
+    ],
+    [
+      'looping',
+      <Motion
+        as="div"
+        data-testid="card"
+        looping={{ motion: 'triggers-lift', paused: false }}
+      />,
+      'loop',
+    ],
+    ['layout', <Motion as="div" data-testid="card" layout />, 'layout'],
+    [
+      'states',
+      <Motion
+        as="div"
+        data-testid="card"
+        state="open"
+        states={{ open: 'triggers-lift' }}
+      />,
+      'state-open',
+    ],
+  ];
+
+  it.each(cases)(
+    '%s reaches the attachment under its trigger name, and is detached on unmount',
+    async (_, element, name) => {
+      const { container, unmount } = render(element);
+      const card = byId(container, 'card');
+      const [attachment] = attachmentsOf(card);
+      expect(attachment).toBeDefined();
+      expect(triggerNamesOf(attachment)).toEqual([name]);
+      unmount();
+      expect(attachmentsOf(card)).toHaveLength(0);
+    },
+  );
+
+  it('stagger and split are read with a trigger: a change of them keeps the attachment and its hover', async () => {
+    const { container, rerender } = render(
+      <Motion
+        as="div"
+        data-testid="card"
+        hover="triggers-lift"
+        stagger="normal"
+        split="words"
+      />,
+    );
+    const card = byId(container, 'card');
+    await waitFor(() => expect(getBinding(card, 'hover')).toBeDefined());
+    const [attachment] = attachmentsOf(card);
+    const hover = getBinding(card, 'hover');
+    rerender(
+      <Motion
+        as="div"
+        data-testid="card"
+        hover="triggers-lift"
+        stagger={{ step: 'tight', origin: 'center' }}
+        split="chars"
+      />,
+    );
+    expect(attachmentsOf(card)[0]).toBe(attachment);
+    expect(getBinding(card, 'hover')).toBe(hover);
+  });
+
+  it('a change of state with states updates the attachment in place, and the app state follows it', async () => {
+    const states = { a: 'triggers-lift', b: 'triggers-dip' };
+    const { container, rerender } = render(
+      <Motion as="div" data-testid="card" state="a" states={states} />,
+    );
+    const card = byId(container, 'card');
+    await waitFor(() => expect(getBinding(card, 'state-a')?.active).toBe(true));
+    const [attachment] = attachmentsOf(card);
+    rerender(<Motion as="div" data-testid="card" state="b" states={states} />);
+    expect(attachmentsOf(card)[0]).toBe(attachment);
+    expect(getBinding(card, 'state-b')?.active).toBe(true);
+    expect(getBinding(card, 'state-a')?.active).toBe(false);
+  });
+
+  it('a change of state without states plays the listed motion again, as play() does', async () => {
+    const controls = createRef<MotionControls>();
+    const { container, rerender } = render(
+      <Motion
+        as="div"
+        data-testid="card"
+        name="triggers-emphasis"
+        state={1}
+        motionRef={controls}
+      />,
+    );
+    byId(container, 'card');
+    await waitFor(() => expect(controls.current?.getBinding()).toBeDefined());
+    const before = controls.current?.getBinding()?.handle ?? null;
+    rerender(
+      <Motion
+        as="div"
+        data-testid="card"
+        name="triggers-emphasis"
+        state={2}
+        motionRef={controls}
+      />,
+    );
+    expect(controls.current?.getBinding()?.handle).not.toBe(before);
+    expect(controls.current?.getBinding()?.handle).not.toBeNull();
+  });
+
+  it('motionRef.play({ trigger }) replays the trigger and returns the handle of the attachment', async () => {
+    const controls = createRef<MotionControls>();
+    const { container } = render(
+      <Motion
+        as="div"
+        data-testid="card"
+        change={{ motion: 'triggers-lift', watch: 1 }}
+        motionRef={controls}
+      />,
+    );
+    const card = byId(container, 'card');
+    await waitFor(() => expect(getBinding(card, 'change')).toBeDefined());
+    const handle = controls.current?.play({ trigger: 'change' });
+    expect(handle).toBeDefined();
+    expect(controls.current?.binding('change')?.handle).toBe(handle);
   });
 });

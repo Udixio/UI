@@ -21,6 +21,7 @@ import {
   type MotionSource,
   type MotionStartEvent,
   type SequenceStepName,
+  type Target,
   type Triggers,
 } from '@udixio/motion';
 import {
@@ -45,7 +46,8 @@ import {
  * selectors (`space-x-*`, `:first-child`, `[&>*]`) do not see the component: space it with `gap`.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type MotionTag = keyof JSX.IntrinsicElements | JSXElementConstructor<any>;
+export type MotionTag =
+  keyof JSX.IntrinsicElements | JSXElementConstructor<any>;
 
 /** The props `Motion` adds to the props of its element. */
 export interface MotionOwnProps {
@@ -69,7 +71,8 @@ export interface MotionOwnProps {
   present?: boolean;
   /**
    * Each change of this value calls `play()` without a kind: the first listed motion that is not a presence plays. So
-   * `<Motion name="reflow" state={wide} style={{ width }}>` moves once the new width is applied.
+   * `<Motion name="reflow" state={wide} style={{ width }}>` moves once the new width is applied. With `states`, the value
+   * names the app states that are active, and a change plays nothing: each state's motion runs while it is listed.
    */
   state?: unknown;
   /**
@@ -97,6 +100,27 @@ export interface MotionOwnProps {
   scroll?: Triggers['scroll'];
   /** The triggers defined with `defineTrigger`, by name: `triggers={{ 'my-state': 'lift' }}`. */
   triggers?: Triggers['triggers'];
+  /** The motion of each change of the value watched: `change={{ motion, watch }}`, replayed by `play({ trigger: 'change' })`. */
+  change?: Triggers['change'];
+  /** The motion when the element enters the view: `inView="lift"`, or with its options (`once`, `margin`, `amount`). */
+  inView?: Triggers['inView'];
+  /** The motion while the element has the keyboard focus: a state, held while it lasts; `{ motion, within }` holds it for the children too. */
+  focus?: Triggers['focus'];
+  /** The motion driven by the place of the pointer over an area: `pointer={{ motion, area, axis }}`. */
+  pointer?: Triggers['pointer'];
+  /**
+   * A motion that repeats for ever while the loop runs: `looping={{ motion, paused }}`, or `{ motion, essential }`. Named `looping`,
+   * not `loop`, which is a native attribute of media elements.
+   */
+  looping?: Triggers['loop'];
+  /** The flight of the element when its box moves: `true`, or with its `timing`, `watch` and `interrupt`. */
+  layout?: Triggers['layout'];
+  /** The app states: each name listed in `state` plays its motion while it is listed, as `states={{ open: 'lift' }}`. */
+  states?: Triggers['states'];
+  /** The cascade of the element among the elements that start with it: `stagger="normal"`, or with its `origin`. */
+  stagger?: Target['stagger'];
+  /** The pieces of the element's text that its motions play on: `split="words"`, `"chars"` or `"lines"`. */
+  split?: Target['split'];
   /** Called when a transition of the element begins, with the `motion-start` event dispatched on the rendered element. */
   onMotionStart?: (event: MotionStartEvent) => void;
   /** Called when a transition of the element ends, with the `motion-end` event dispatched on the rendered element. */
@@ -152,7 +176,10 @@ const NO_MOTIONS: readonly MotionSource[] = [];
  * Attaches an element to a ref, and returns what detaches it: the cleanup of a callback ref, else the call with `null`, as
  * React 19 does for a ref that returns nothing.
  */
-function attachRef<T>(ref: Ref<T> | undefined, element: T): (() => void) | undefined {
+function attachRef<T>(
+  ref: Ref<T> | undefined,
+  element: T,
+): (() => void) | undefined {
   if (typeof ref === 'function') {
     const cleanup = ref(element);
     return typeof cleanup === 'function' ? cleanup : () => ref(null);
@@ -240,7 +267,9 @@ function attachRef<T>(ref: Ref<T> | undefined, element: T): (() => void) | undef
  *   it.
  * - The element must take a `ref` that is a DOM element, as with `useMotion`.
  */
-export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): ReactNode {
+export function Motion<T extends MotionTag = 'div'>(
+  props: MotionProps<T>,
+): ReactNode {
   const {
     as: tag = 'div',
     name = NO_MOTIONS,
@@ -257,6 +286,15 @@ export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): Reac
     press,
     scroll,
     triggers,
+    change,
+    inView,
+    focus,
+    pointer,
+    looping,
+    layout,
+    states,
+    stagger,
+    split,
     onMotionStart,
     onMotionEnd,
     gesture,
@@ -283,12 +321,25 @@ export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): Reac
     press,
     scroll,
     triggers,
+    change,
+    inView,
+    focus,
+    pointer,
+    loop: looping,
+    layout,
+    states,
+    stagger,
+    split,
     onMotionStart,
     onMotionEnd,
   });
   useImperativeHandle(
     motionRef,
-    () => ({ play: motion.play, getBinding: motion.getBinding, binding: motion.binding }),
+    () => ({
+      play: motion.play,
+      getBinding: motion.getBinding,
+      binding: motion.binding,
+    }),
     [motion.play, motion.getBinding, motion.binding],
   );
   const gestured = gesture !== undefined;
@@ -326,7 +377,9 @@ export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): Reac
         attachRef(motion.ref, element),
         gestured ? attachRef(drag.ref, element as HTMLElement) : undefined,
         // A component takes the ref itself: the wrapper is not the element.
-        typeof tag === 'string' ? attachRef(forwarded.current, element as ComponentRef<T>) : undefined,
+        typeof tag === 'string'
+          ? attachRef(forwarded.current, element as ComponentRef<T>)
+          : undefined,
       ];
       return () => detachers.forEach((detach) => detach?.());
     },
@@ -339,8 +392,18 @@ export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): Reac
   if (!motion.mounted && !(kept && inChild)) return null;
   const Element = tag as ElementType;
   const absent = kept && !present;
-  const own = { ...rest, ...(sequenceStep !== undefined && { 'data-motion-step': sequenceStep }) };
-  if (typeof tag === 'string') return <Element {...own} hidden={absent ? true : (rest as { hidden?: boolean }).hidden} ref={attach} />;
+  const own = {
+    ...rest,
+    ...(sequenceStep !== undefined && { 'data-motion-step': sequenceStep }),
+  };
+  if (typeof tag === 'string')
+    return (
+      <Element
+        {...own}
+        hidden={absent ? true : (rest as { hidden?: boolean }).hidden}
+        ref={attach}
+      />
+    );
   // A component renders in a wrapper declared with no box: the core moves the wrapper's first element child, the component's
   // root, and the wrapper carries the state. Absent, it is `hidden` with no display of its own, so `hidden` hides it from the
   // server HTML on; it is `display: contents` while it is shown and while its exit plays. The component's own `hidden` is its own.
@@ -355,7 +418,12 @@ export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): Reac
   }
   const shown = !absent || motion.mounted;
   return (
-    <span data-motion-box="child" hidden={absent || undefined} style={shown ? CONTENTS : undefined} ref={attach}>
+    <span
+      data-motion-box="child"
+      hidden={absent || undefined}
+      style={shown ? CONTENTS : undefined}
+      ref={attach}
+    >
       <Element {...own} ref={ref} />
     </span>
   );
@@ -365,7 +433,10 @@ export function Motion<T extends MotionTag = 'div'>(props: MotionProps<T>): Reac
  * What a component declares of its box under `MOTION_BOX` (`Symbol.for('udixio.motion.box')`), read without importing it:
  * `'none'` when it has no box to give, given as is or by a function of its props.
  */
-function boxOf(tag: unknown, props: Record<string, unknown>): 'none' | undefined {
+function boxOf(
+  tag: unknown,
+  props: Record<string, unknown>,
+): 'none' | undefined {
   const declared = (tag as { [MOTION_BOX]?: MotionBoxDeclaration })[MOTION_BOX];
   return typeof declared === 'function' ? declared(props) : declared;
 }
