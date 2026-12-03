@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
@@ -365,5 +365,31 @@ describe('the reduced policy and detach (spec §3.7)', () => {
     await frames(3);
     expect(el.getAnimations()).toHaveLength(0);
     expect(el.style.translate).toBe('');
+  });
+});
+
+describe('a window without a ResizeObserver (spec §3.7)', () => {
+  it('the pointer binds without the re-reads of a resize, throws nothing, and detach removes its listeners', async () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    try {
+      const area = stage();
+      const el = block(area, 0, 0, 200, 100);
+      const attachment = attach(el, {
+        pointer: { motion: 'pointer-slide-x', area },
+      });
+      attachments.push(attachment);
+      expect(await until(() => driversModule() !== undefined)).toBe(true);
+      await userEvent.hover(area, { position: { x: 150, y: 50 } });
+      await frames(3);
+      expect(el.getAnimations().length).toBeGreaterThan(0);
+
+      attachment.detach();
+      await userEvent.hover(area, { position: { x: 60, y: 50 } });
+      await frames(3);
+      expect(el.getAnimations()).toHaveLength(0);
+      expect(el.style.translate).toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
