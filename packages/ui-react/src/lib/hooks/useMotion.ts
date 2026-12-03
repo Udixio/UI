@@ -31,6 +31,7 @@ import {
   type PresenceOptions,
   type PresenceTaker,
   type Target,
+  type TriggerReplay,
   type Triggers,
 } from '@udixio/motion';
 
@@ -89,7 +90,7 @@ export interface MotionControls {
    * such as `change`, and returns the handle of that replay.
    */
   play: (
-    what?: MotionKind | MotionSource | TriggerReplayOf,
+    what?: MotionKind | MotionSource | TriggerReplay,
     options?: ManualPlayOptions,
   ) => MotionHandle | undefined;
   /**
@@ -114,15 +115,10 @@ export interface UseMotionReturn<
   mounted: boolean;
 }
 
-/** A replay of a trigger by its name, as `play({ trigger })` takes it: the attachment's `TriggerReplay`, written here by its shape. */
-interface TriggerReplayOf {
-  readonly trigger: string;
-}
-
 /** Whether a value of `play()` is a replay of a trigger, rather than a motion or a kind. */
 const isTriggerReplay = (
-  what: MotionKind | MotionSource | TriggerReplayOf,
-): what is TriggerReplayOf =>
+  what: MotionKind | MotionSource | TriggerReplay,
+): what is TriggerReplay =>
   typeof what === 'object' && what !== null && 'trigger' in what;
 
 /** The kind words of `play()`: a play of the legacy binding of that kind. */
@@ -180,7 +176,7 @@ const bindingOf = (
 
 /** Whether a value of `play()` is a kind word, rather than a motion. */
 const isKind = (
-  what: MotionKind | MotionSource | TriggerReplayOf,
+  what: MotionKind | MotionSource | TriggerReplay,
 ): what is MotionKind =>
   typeof what === 'string' && (KIND_WORDS as readonly string[]).includes(what);
 
@@ -658,7 +654,7 @@ function useMotionTriggers<T extends MotionElement>(
 
   const play = useCallback(
     (
-      what?: MotionKind | MotionSource | TriggerReplayOf,
+      what?: MotionKind | MotionSource | TriggerReplay,
       playOptions?: ManualPlayOptions,
     ): MotionHandle | undefined => {
       if (what === undefined || isKind(what))

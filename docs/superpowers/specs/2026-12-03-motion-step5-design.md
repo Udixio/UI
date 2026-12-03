@@ -491,7 +491,7 @@ If the answer is no, the engine stays lazy until 5c, each new trigger is written
 - **HTML.** `BUILT_IN_OPTIONS` gains the rows of §3.2 to §3.9, and the reading its target attributes
   (`data-motion-stagger`, `data-motion-split`; `data-motion-shared` exists). An option that is an element (`root`,
   `area`) is a selector, read as `scroll-container` is [Doc: `html-attributes.ts`, `containerOf`]. `STARTING_TRIGGERS`
-  gains every new name, and `state-` as a prefix [Doc: `connect.ts`]. `data-motion="a b"` and `LEGACY_ATTRIBUTES` are
+  gains every new name. The app states of an element are anchored on `data-motion-state`: an element whose app states are in the HTML carries it, even empty, and the scanner finds the element by that attribute, not by a `data-motion-state-` prefix that no attribute filter can name; the `data-motion-state-<name>` attributes it holds give the states [Doc: `connect.ts`, `startSelector`]. `data-motion="a b"` and `LEGACY_ATTRIBUTES` are
   untouched until 5c.
 - **React.** `MotionOwnProps` gains `change`, `inView`, `focus`, `pointer`, `looping`, `layout`, `states`,
   `stagger`, `split`; `state` and `shared` exist and are passed to both sides [Doc: `Motion.tsx`]. `useMotion` passes

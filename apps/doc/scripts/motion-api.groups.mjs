@@ -10,7 +10,8 @@ export const GROUPS = [
   {
     id: 'define',
     title: 'Define',
-    intro: 'Name a motion once, by what it does (its verb) and its keyframes, then attach it anywhere by that name.',
+    intro:
+      'Name a motion once, by what it does (its verb) and its keyframes, then attach it anywhere by that name.',
     sections: [
       {
         title: 'Motions',
@@ -55,6 +56,7 @@ export const GROUPS = [
           rotate: 'loop',
           breathe: 'loop',
           blink: 'loop',
+          spin: 'loop',
         },
       },
       {
@@ -85,8 +87,16 @@ export const GROUPS = [
   {
     id: 'attach',
     title: 'Attach',
-    intro: 'Bind a defined motion to an element: from HTML with connectMotion, or in code with motion().',
-    adapters: ['react-Motion', 'react-Presence', 'react-useMotion', 'angular-Motion', 'svelte-motion', 'svelte-presence'],
+    intro:
+      'Bind a defined motion to an element: from HTML with connectMotion, or in code with motion().',
+    adapters: [
+      'react-Motion',
+      'react-Presence',
+      'react-useMotion',
+      'angular-Motion',
+      'svelte-motion',
+      'svelte-presence',
+    ],
     sections: [
       {
         title: null,
@@ -143,6 +153,9 @@ export const GROUPS = [
           Of: null,
           Triggers: null,
           TriggerBinding: null,
+          TriggerReplay: 'emphasis',
+          Target: null,
+          StaggerStep: 'lists',
         },
       },
       {
@@ -178,11 +191,20 @@ export const GROUPS = [
           pressTrigger: null,
           PressOptions: null,
           PressStart: null,
+          focusTrigger: 'hover-press',
+          FocusOptions: 'hover-press',
+          StateOptions: 'app-states',
+          ChangeOptions: 'emphasis',
+          InViewOptions: 'reveal',
+          LoopOptions: 'loop',
+          LayoutOptions: 'layout',
+          pointerTrigger: 'scrub',
+          PointerOptions: 'scrub',
           scrollTrigger: null,
           ScrollCommon: null,
           ScrollOptions: null,
           ViewRangeName: null,
-          registerPresenceTrigger: null,
+          registerBuiltInBinder: null,
           PresenceRuntime: null,
           PresenceOptions: null,
           PresencePhase: null,
@@ -296,7 +318,8 @@ export const GROUPS = [
   {
     id: 'play',
     title: 'Play',
-    intro: 'Animate any CSS property over a token, cascade a group, and the handles, runtime and providers that play the frames.',
+    intro:
+      'Animate any CSS property over a token, cascade a group, and the handles, runtime and providers that play the frames.',
     sections: [
       {
         title: 'Animate any CSS (@udixio/motion/animate)',
@@ -372,8 +395,15 @@ export const GROUPS = [
   {
     id: 'values',
     title: 'Values',
-    intro: 'A continuous value, from the pointer, the scroll or a state, written to a CSS variable or counted as text.',
-    adapters: ['react-useMotionValue', 'react-useMotionValueSnapshot', 'angular-MotionValue', 'svelte-motionValue', 'svelte-getMotionValue'],
+    intro:
+      'A continuous value, from the pointer, the scroll or a state, written to a CSS variable or counted as text.',
+    adapters: [
+      'react-useMotionValue',
+      'react-useMotionValueSnapshot',
+      'angular-MotionValue',
+      'svelte-motionValue',
+      'svelte-getMotionValue',
+    ],
     sections: [
       {
         title: null,
@@ -402,7 +432,11 @@ export const GROUPS = [
     id: 'gestures',
     title: 'Gestures',
     intro: 'Drag, swipe and reorder, each with a keyboard alternative.',
-    adapters: ['react-useMotionGesture', 'angular-MotionGesture', 'svelte-motionGesture'],
+    adapters: [
+      'react-useMotionGesture',
+      'angular-MotionGesture',
+      'svelte-motionGesture',
+    ],
     sections: [
       {
         title: null,
@@ -435,8 +469,13 @@ export const GROUPS = [
   {
     id: 'sequences',
     title: 'Sequences',
-    intro: 'Steps that play in order from one root, with one handle to play, pause and seek them.',
-    adapters: ['react-useMotionSequence', 'angular-MotionSequence', 'svelte-motionSequence'],
+    intro:
+      'Steps that play in order from one root, with one handle to play, pause and seek them.',
+    adapters: [
+      'react-useMotionSequence',
+      'angular-MotionSequence',
+      'svelte-motionSequence',
+    ],
     sections: [
       {
         title: null,
@@ -462,7 +501,8 @@ export const GROUPS = [
   {
     id: 'layout',
     title: 'Layout',
-    intro: 'An element that changes its place or size travels to the new one; elements that share a key morph into each other.',
+    intro:
+      'An element that changes its place or size travels to the new one; elements that share a key morph into each other.',
     sections: [
       {
         title: 'Engine',
@@ -479,6 +519,7 @@ export const GROUPS = [
           trackLayout: 'layout',
           sharedOf: 'shared-elements',
           SharedRegistry: 'shared-elements',
+          LayoutFlight: 'layout',
         },
       },
       {
@@ -515,7 +556,8 @@ export const GROUPS = [
   {
     id: 'text-svg',
     title: 'Text and SVG',
-    intro: 'Split text into words, characters or lines; draw a stroke, and morph one path into another.',
+    intro:
+      'Split text into words, characters or lines; draw a stroke, and morph one path into another.',
     sections: [
       {
         title: 'Text (@udixio/motion/text)',
@@ -570,7 +612,8 @@ export const GROUPS = [
   {
     id: 'policy',
     title: 'Policy and accessibility',
-    intro: 'Read and follow the reduced-motion policy, and run autoplaying content only while it is active.',
+    intro:
+      'Read and follow the reduced-motion policy, and run autoplaying content only while it is active.',
     sections: [
       {
         title: null,
@@ -600,7 +643,8 @@ export const GROUPS = [
   {
     id: 'tooling',
     title: 'Tooling',
-    intro: 'Inspect and tear down the motions of a page, validate a definition as JSON, and test what an element shows.',
+    intro:
+      'Inspect and tear down the motions of a page, validate a definition as JSON, and test what an element shows.',
     sections: [
       {
         title: 'Scope (@udixio/motion/scope)',
@@ -663,7 +707,8 @@ export const GROUPS = [
   {
     id: 'model',
     title: 'Motion model',
-    intro: 'The model a motion is read into before it plays: its keyframes, its axis base and its timing plan. An engine or a test reads these; a page does not need them.',
+    intro:
+      'The model a motion is read into before it plays: its keyframes, its axis base and its timing plan. An engine or a test reads these; a page does not need them.',
     sections: [
       {
         title: 'Keyframes',
@@ -752,7 +797,8 @@ export const ADAPTER_GROUPS = [
     id: 'react',
     framework: 'react',
     title: 'React',
-    intro: 'From @udixio/ui-react: a component that renders the animated element, a Presence that keeps leaving children, and hooks.',
+    intro:
+      'From @udixio/ui-react: a component that renders the animated element, a Presence that keeps leaving children, and hooks.',
     sections: [
       {
         title: 'Components',
@@ -791,7 +837,8 @@ export const ADAPTER_GROUPS = [
     id: 'angular',
     framework: 'angular',
     title: 'Angular',
-    intro: 'From @udixio/ui-angular: standalone directives; add each to the imports of the component that uses it.',
+    intro:
+      'From @udixio/ui-angular: standalone directives; add each to the imports of the component that uses it.',
     sections: [
       {
         title: null,
@@ -808,7 +855,8 @@ export const ADAPTER_GROUPS = [
     id: 'svelte',
     framework: 'svelte',
     title: 'Svelte',
-    intro: 'From @udixio/ui-svelte: attachments ({@attach …}) and a presence transition; options are passed as a function so they stay reactive.',
+    intro:
+      'From @udixio/ui-svelte: attachments ({@attach …}) and a presence transition; options are passed as a function so they stay reactive.',
     sections: [
       {
         title: null,
@@ -837,7 +885,8 @@ export const ADAPTER_GROUPS = [
 export const HTML_GROUP = {
   id: 'html',
   title: 'HTML and CSS',
-  intro: 'What connectMotion() reads in the markup, and what the runtime writes back. Each has a JavaScript equivalent.',
+  intro:
+    'What connectMotion() reads in the markup, and what the runtime writes back. Each has a JavaScript equivalent.',
   items: [
     {
       name: 'data-motion',
@@ -883,7 +932,8 @@ export const HTML_GROUP = {
       kind: 'attribute',
       on: 'an element with a loop',
       value: 'boolean',
-      description: 'Pauses the loop while the attribute is present; removing it resumes the loop.',
+      description:
+        'Pauses the loop while the attribute is present; removing it resumes the loop.',
       equivalent: ['api-BindOptions'],
       need: 'loop',
     },
@@ -892,7 +942,8 @@ export const HTML_GROUP = {
       kind: 'attribute',
       on: 'an element with a layout motion',
       value: 'a key',
-      description: 'The shared identity: the element morphs from the place of another element that held the same key.',
+      description:
+        'The shared identity: the element morphs from the place of another element that held the same key.',
       equivalent: ['api-BindOptions', 'api-defineShared'],
       need: 'shared-elements',
     },
@@ -921,7 +972,8 @@ export const HTML_GROUP = {
       kind: 'attribute',
       on: 'any element',
       value: 'a gesture name',
-      description: 'Binds the named gesture (a drag, a swipe or a reorder), with its keyboard alternative.',
+      description:
+        'Binds the named gesture (a drag, a swipe or a reorder), with its keyboard alternative.',
       equivalent: ['api-gesture'],
       need: 'gestures',
     },
@@ -930,7 +982,8 @@ export const HTML_GROUP = {
       kind: 'attribute',
       on: 'a descendant of a sequence root',
       value: 'a step name',
-      description: 'Marks the elements of a step of the sequence bound on the root; the elements of one step play together.',
+      description:
+        'Marks the elements of a step of the sequence bound on the root; the elements of one step play together.',
       equivalent: ['api-SequenceStep'],
       need: 'sequences',
     },
@@ -959,8 +1012,10 @@ export const HTML_GROUP = {
       name: '--udx-motion-value-<name>',
       kind: 'written',
       on: 'an element with a value',
-      value: 'a number; with a unit, a second variable named after it (-deg, -px, -rem, -percent)',
-      description: 'Written by a value binding for as long as the element is bound; read it in var() from any CSS property.',
+      value:
+        'a number; with a unit, a second variable named after it (-deg, -px, -rem, -percent)',
+      description:
+        'Written by a value binding for as long as the element is bound; read it in var() from any CSS property.',
       equivalent: ['api-ValueSpec'],
       need: 'values',
     },
@@ -1053,9 +1108,22 @@ export const ESSENTIALS = {
     'inspect',
     'revert',
   ],
-  react: ['Motion', 'Presence', 'useMotion', 'MotionControls', 'useMotionValue', 'useMotionSequence'],
+  react: [
+    'Motion',
+    'Presence',
+    'useMotion',
+    'MotionControls',
+    'useMotionValue',
+    'useMotionSequence',
+  ],
   angular: ['Motion', 'MotionValue', 'MotionGesture', 'MotionSequence'],
-  svelte: ['motion', 'presence', 'motionValue', 'motionGesture', 'motionSequence'],
+  svelte: [
+    'motion',
+    'presence',
+    'motionValue',
+    'motionGesture',
+    'motionSequence',
+  ],
   html: [
     'data-motion',
     'hidden',

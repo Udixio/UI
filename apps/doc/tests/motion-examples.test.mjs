@@ -206,6 +206,101 @@ test('Focus, hold, App states: each example is in HTML and React, and Angular an
   }
 });
 
+test('Layout trigger, layout watch, shared element, stagger and split: each is in HTML and React, and Angular and Svelte show the sentence', () => {
+  for (const name of [
+    'motion-layout-trigger',
+    'motion-layout-watch',
+    'motion-shared-element',
+    'motion-stagger',
+    'motion-split',
+  ]) {
+    for (const framework of ['html', 'react']) {
+      const path = FILES[framework](name);
+      assert.ok(existsSync(new URL(path, root)), `${path} is missing`);
+    }
+    for (const framework of ['angular', 'svelte']) {
+      const path = FILES[framework](name);
+      assert.ok(
+        !existsSync(new URL(path, root)),
+        `${path} must not exist: its reading shows "Arrives with step 5/8"`,
+      );
+    }
+  }
+});
+
+test('Layout trigger and watch: the trigger is one bare attribute, and watch names the value that changes the inline style', () => {
+  const html = read('examples/html/motion-layout-trigger.html');
+  const react = read('examples/react/motion-layout-trigger.tsx');
+  assert.match(html, /data-motion-layout[\s>]/);
+  assert.match(react, /<Motion\s+layout[\s/>]/);
+  assert.doesNotMatch(html + react, /data-motion="|verb:|name="reflow"/);
+  const watchHtml = read('examples/html/motion-layout-watch.html');
+  const watchReact = read('examples/react/motion-layout-watch.tsx');
+  assert.match(
+    watchHtml,
+    /data-motion-layout data-motion-layout-watch="|data-motion-layout-watch="[^"]*"[^>]*data-motion-layout|data-motion-layout[^>]*data-motion-layout-watch="/,
+  );
+  assert.match(watchReact, /layout=\{\{ watch: /);
+  assert.match(watchReact, /style=\{\{ width: /);
+  assert.doesNotMatch(
+    watchHtml + watchReact,
+    /data-motion="|verb:|name="reflow"/,
+  );
+});
+
+test('Shared element: the key and the layout trigger are on the element, with no name', () => {
+  const html = read('examples/html/motion-shared-element.html');
+  const react = read('examples/react/motion-shared-element.tsx');
+  assert.match(html, /data-motion-shared="cover"/);
+  assert.match(html, /data-motion-layout[\s>]/);
+  assert.match(react, /shared="cover"/);
+  assert.match(react, /<Motion[\s\S]*?\blayout\b/);
+  assert.doesNotMatch(html + react, /data-motion="|verb:|name="reflow"/);
+});
+
+test('Stagger and split: the cascade and the pieces are options of the element, in HTML and in React', () => {
+  const stagger = read('examples/html/motion-stagger.html');
+  const staggerReact = read('examples/react/motion-stagger.tsx');
+  assert.match(stagger, /data-motion-stagger="normal"/);
+  assert.match(stagger, /data-motion-presence="rise"/);
+  assert.match(staggerReact, /stagger="normal"/);
+  assert.match(staggerReact, /presence="rise"/);
+  const split = read('examples/html/motion-split.html');
+  const splitReact = read('examples/react/motion-split.tsx');
+  assert.match(split, /data-motion-in-view="rise"/);
+  assert.match(split, /data-motion-split="words"/);
+  assert.match(splitReact, /inView="rise"/);
+  assert.match(splitReact, /split="words"/);
+  assert.doesNotMatch(
+    stagger + staggerReact + split + splitReact,
+    /data-motion="|verb:|name="(cascade|reflow)/,
+  );
+});
+
+test('The four pages show each new example, and Angular and Svelte read the sentence beside each one', () => {
+  const pages = {
+    '_layout.astro': ['motion-layout-trigger', 'motion-layout-watch'],
+    '_shared-elements.astro': ['motion-shared-element'],
+    '_lists.astro': ['motion-stagger'],
+    '_text.astro': ['motion-split'],
+  };
+  for (const [page, examples] of Object.entries(pages)) {
+    const source = read(`pages/motion/${page}`);
+    for (const example of examples) {
+      assert.match(
+        source,
+        new RegExp(`MotionUsage name="${example}"`),
+        `${page} shows ${example}`,
+      );
+    }
+    assert.equal(
+      source.match(/Arrives with step 5\/8\./g)?.length,
+      2 * examples.length,
+      `${page}: Angular and Svelte read the sentence beside each new example`,
+    );
+  }
+});
+
 test('On change, In view, Scroll and pointer, Loop: each new example is in HTML and React, and Angular and Svelte have none', () => {
   const names = [
     'motion-change',

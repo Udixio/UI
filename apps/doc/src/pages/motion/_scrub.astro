@@ -223,6 +223,11 @@ const scrollReact = `<Motion
     When the pointer leaves the area, the progress stays where it is: a return to the start is a motion of its own, such as a
     state, or a value with a spring.
   </p>
+  <p>
+    The box of an element area is read when the pointer enters it, and kept until the pointer enters again, any scroll happens, or the
+    area is resized. It is not read at each move, because the motion moves the element it measures: the next move after a scroll or a
+    resize reads the box again, as the browser lays the element out then, so the motion's own offset is included once.
+  </p>
 
   <h2 id="options">Options</h2>
   <p>

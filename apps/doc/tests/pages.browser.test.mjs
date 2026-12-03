@@ -767,6 +767,322 @@ for (const name of browsers) {
     }
   });
 
+  test(`${name}: the preview of motion-layout-trigger moves the card below when the card above opens`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('layout', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-layout-trigger', framework);
+        // A reader clicks once the page has settled and its scripts have loaded.
+        await page.waitForLoadState('networkidle');
+        const bottom = await page
+          .locator(`${panel} [data-card="bottom"]`)
+          .elementHandle();
+        const before = await bottom.evaluate(
+          (element) => element.getBoundingClientRect().top,
+        );
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Expand', exact: true })
+          .click();
+        // The card below has no change of its own: it flies from its old place when the card above grows.
+        await page.waitForFunction(
+          (element) => element.getAnimations().length > 0,
+          bottom,
+          { timeout: 5000 },
+        );
+        await page.waitForFunction(
+          (element) => element.getAnimations().length === 0,
+          bottom,
+          { timeout: 5000 },
+        );
+        const after = await bottom.evaluate(
+          (element) => element.getBoundingClientRect().top,
+        );
+        assert.ok(
+          after > before,
+          `the card below moved from ${before} to ${after}`,
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-layout-watch flies the card when its width changes`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('layout', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-layout-watch', framework);
+        // A reader clicks once the page has settled and its scripts have loaded.
+        await page.waitForLoadState('networkidle');
+        const card = await page
+          .locator(`${panel} [data-card="watched"]`)
+          .elementHandle();
+        const before = await card.evaluate(
+          (element) => element.getBoundingClientRect().width,
+        );
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Widen', exact: true })
+          .click();
+        // The width is an inline style: the layout only sees it because watch names it.
+        await page.waitForFunction(
+          (element) => element.getAnimations().length > 0,
+          card,
+          { timeout: 5000 },
+        );
+        await page.waitForFunction(
+          (element) => element.getAnimations().length === 0,
+          card,
+          { timeout: 5000 },
+        );
+        const after = await card.evaluate(
+          (element) => element.getBoundingClientRect().width,
+        );
+        assert.ok(after > before, `the card grew from ${before} to ${after}`);
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-shared-element morphs the cover into its player, and back`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('shared-elements', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-shared-element', framework);
+        // A reader clicks once the page has settled and its scripts have loaded.
+        await page.waitForLoadState('networkidle');
+        await page
+          .locator(`${panel} button[aria-label="Open the player"]`)
+          .click();
+        // The player takes the cover's place, and its box starts from the cover's last one.
+        await page.waitForFunction(
+          (selector) =>
+            document.querySelector(selector)?.getAnimations().length > 0,
+          `${panel} [data-player]`,
+          { timeout: 5000 },
+        );
+        // The reader closes when the morph has ended.
+        await page.waitForFunction(
+          (selector) =>
+            document.querySelector(selector)?.getAnimations().length === 0,
+          `${panel} [data-player]`,
+          { timeout: 5000 },
+        );
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Close', exact: true })
+          .click();
+        await page.waitForFunction(
+          (selector) =>
+            document.querySelector(selector)?.getAnimations().length > 0,
+          `${panel} button[aria-label="Open the player"]`,
+          { timeout: 5000 },
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-stagger cascades its items in visual order, in and out`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('lists', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-stagger', framework);
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Show all', exact: true })
+          .click();
+        // The five items start in one task: each plays from its own delay, the first one first.
+        await page.waitForFunction(
+          (selector) =>
+            document.querySelectorAll(selector).length === 5 &&
+            [...document.querySelectorAll(selector)].every(
+              (element) => element.getAnimations().length > 0,
+            ),
+          `${panel} [data-item]`,
+          { timeout: 5000 },
+        );
+        const delays = await page
+          .locator(`${panel} [data-item]`)
+          .evaluateAll((elements) =>
+            elements.map(
+              (element) => element.getAnimations()[0].effect.getTiming().delay,
+            ),
+          );
+        for (let index = 1; index < delays.length; index += 1) {
+          assert.ok(
+            delays[index] > delays[index - 1],
+            `item ${index + 1} starts at ${delays[index]} ms, after ${delays[index - 1]} ms`,
+          );
+        }
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-split plays the words in turn as the sentence enters the view`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('text', framework), {
+          waitUntil: 'load',
+        });
+        // A reader scrolls to the headline once the page has settled: its island is hydrated, and its trigger attached.
+        await page.waitForFunction(
+          (selector) => {
+            const island = document.querySelector(`${selector} astro-island`);
+            return island === null || !island.hasAttribute('ssr');
+          },
+          `.motion-usage[data-example="motion-split"] [data-example-panel][data-framework="${framework}"][data-view="preview"]`,
+          { timeout: 30000 },
+        );
+        await page.waitForLoadState('networkidle');
+        const panel = await previewOf(page, 'motion-split', framework);
+        const headline = await page
+          .locator(`${panel} [data-headline]`)
+          .elementHandle();
+        // The words play in turn: once several have started, read the delay of each.
+        await page.waitForFunction(
+          (element) => element.getAnimations({ subtree: true }).length > 3,
+          headline,
+          { timeout: 15000 },
+        );
+        const delays = await headline.evaluate((element) =>
+          element
+            .getAnimations({ subtree: true })
+            .map((animation) => animation.effect.getTiming().delay),
+        );
+        assert.ok(
+          new Set(delays).size > 1,
+          `the words start at ${delays.join(', ')} ms: not in turn`,
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the motion manifest is served as JSON and llms.txt points to it`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage();
+      const manifest = await page.request.get(base + '/motion-manifest.json');
+      assert.equal(manifest.status(), 200);
+      assert.match(manifest.headers()['content-type'], /application\/json/);
+      const data = await manifest.json();
+      assert.equal(data.version, 1);
+      assert.ok(
+        Object.hasOwn(data.presets, 'fade'),
+        'the manifest lists the presets',
+      );
+      const llms = await page.request.get(base + '/llms.txt');
+      assert.equal(llms.status(), 200);
+      assert.match(await llms.text(), /\/motion-manifest\.json/);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: llms.txt lists the get-started and theme pages before the motion pages, and each markdown link answers`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage();
+      const text = await (await page.request.get(base + '/llms.txt')).text();
+      const headings = ['## Get started', '## Theme', '## Motion'].map(
+        (heading) => text.indexOf(heading),
+      );
+      assert.ok(
+        headings.every(
+          (index, i) => index >= 0 && (i === 0 || index > headings[i - 1]),
+        ),
+        'the sections are Get started, Theme, Motion, in that order',
+      );
+      const section = (heading) =>
+        text.slice(
+          text.indexOf(heading) + heading.length,
+          text.indexOf('\n## ', text.indexOf(heading) + heading.length),
+        );
+      const linksOf = (block) =>
+        [...block.matchAll(/\]\((https:\/\/ui\.udixio\.fr\/[^)\s]+\.md)\)/g)]
+          .map((match) => new URL(match[1]).pathname)
+          .sort();
+      // Every theme page on disk is listed, once, with its .md address (an index page collapses into its folder).
+      const themeDir = fileURLToPath(
+        new URL('../src/data/pages/theme/', import.meta.url),
+      );
+      const themePages = readdirSync(themeDir, { recursive: true })
+        .filter((file) => file.endsWith('.mdx'))
+        .map(
+          (file) =>
+            '/theme/' +
+            file
+              .replace(/\.mdx$/, '')
+              .replace(/\\/g, '/')
+              .replace(/\/index$/, '') +
+            '.md',
+        )
+        .sort();
+      assert.deepEqual(linksOf(section('## Theme')), themePages);
+      const getStarted = linksOf(section('## Get started'));
+      assert.deepEqual(getStarted, [
+        '/get-started/angular.md',
+        '/get-started/react.md',
+      ]);
+      for (const path of [...getStarted, ...themePages]) {
+        const response = await page.request.get(base + path);
+        assert.equal(response.status(), 200, path);
+        assert.match(
+          response.headers()['content-type'],
+          /text\/markdown/,
+          path,
+        );
+      }
+    } finally {
+      await browser.close();
+    }
+  });
+
   test(`${name}: the preview of motion-change shakes the sentence on each refusal, in React and in HTML`, async () => {
     const browser = await browserType.launch();
     try {
@@ -998,86 +1314,6 @@ for (const name of browsers) {
         assert.equal(await page.locator(panel).getByRole('button').count(), 0);
       }
       assert.deepEqual(await errors(), []);
-    } finally {
-      await browser.close();
-    }
-  });
-
-  test(`${name}: the motion manifest is served as JSON and llms.txt points to it`, async () => {
-    const browser = await browserType.launch();
-    try {
-      const page = await browser.newPage();
-      const manifest = await page.request.get(base + '/motion-manifest.json');
-      assert.equal(manifest.status(), 200);
-      assert.match(manifest.headers()['content-type'], /application\/json/);
-      const data = await manifest.json();
-      assert.equal(data.version, 1);
-      assert.ok(
-        Object.hasOwn(data.presets, 'fade'),
-        'the manifest lists the presets',
-      );
-      const llms = await page.request.get(base + '/llms.txt');
-      assert.equal(llms.status(), 200);
-      assert.match(await llms.text(), /\/motion-manifest\.json/);
-    } finally {
-      await browser.close();
-    }
-  });
-
-  test(`${name}: llms.txt lists the get-started and theme pages before the motion pages, and each markdown link answers`, async () => {
-    const browser = await browserType.launch();
-    try {
-      const page = await browser.newPage();
-      const text = await (await page.request.get(base + '/llms.txt')).text();
-      const headings = ['## Get started', '## Theme', '## Motion'].map(
-        (heading) => text.indexOf(heading),
-      );
-      assert.ok(
-        headings.every(
-          (index, i) => index >= 0 && (i === 0 || index > headings[i - 1]),
-        ),
-        'the sections are Get started, Theme, Motion, in that order',
-      );
-      const section = (heading) =>
-        text.slice(
-          text.indexOf(heading) + heading.length,
-          text.indexOf('\n## ', text.indexOf(heading) + heading.length),
-        );
-      const linksOf = (block) =>
-        [...block.matchAll(/\]\((https:\/\/ui\.udixio\.fr\/[^)\s]+\.md)\)/g)]
-          .map((match) => new URL(match[1]).pathname)
-          .sort();
-      // Every theme page on disk is listed, once, with its .md address (an index page collapses into its folder).
-      const themeDir = fileURLToPath(
-        new URL('../src/data/pages/theme/', import.meta.url),
-      );
-      const themePages = readdirSync(themeDir, { recursive: true })
-        .filter((file) => file.endsWith('.mdx'))
-        .map(
-          (file) =>
-            '/theme/' +
-            file
-              .replace(/\.mdx$/, '')
-              .replace(/\\/g, '/')
-              .replace(/\/index$/, '') +
-            '.md',
-        )
-        .sort();
-      assert.deepEqual(linksOf(section('## Theme')), themePages);
-      const getStarted = linksOf(section('## Get started'));
-      assert.deepEqual(getStarted, [
-        '/get-started/angular.md',
-        '/get-started/react.md',
-      ]);
-      for (const path of [...getStarted, ...themePages]) {
-        const response = await page.request.get(base + path);
-        assert.equal(response.status(), 200, path);
-        assert.match(
-          response.headers()['content-type'],
-          /text\/markdown/,
-          path,
-        );
-      }
     } finally {
       await browser.close();
     }
