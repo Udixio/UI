@@ -862,7 +862,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-shared-element morphs the cover into its player, and back`, async () => {
+  test(`${name}: the preview of motion-shared-element morphs the cover into its player, and back, even while it opens`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -874,41 +874,121 @@ for (const name of browsers) {
           waitUntil: 'load',
         });
         const panel = await previewOf(page, 'motion-shared-element', framework);
+        const player = `${panel} [data-player]`;
+        const cover = `${panel} button[aria-label="Open the player"]`;
         // A reader clicks once the page has settled and its scripts have loaded.
         await page.waitForLoadState('networkidle');
-        await page
-          .locator(`${panel} button[aria-label="Open the player"]`)
-          .click();
-        // The player takes the cover's place, and its box starts from the cover's last one.
-        await page.waitForFunction(
-          (selector) =>
-            document.querySelector(selector)?.getAnimations().length > 0,
-          `${panel} [data-player]`,
-          { timeout: 5000 },
+
+        /** Opens the player, and returns its box at the first frame of its morph. */
+        const open = async () => {
+          await page.locator(cover).click();
+          return firstFrameOf(page, player);
+        };
+        const coverRest = await page
+          .locator(cover)
+          .evaluate((element) => element.getBoundingClientRect().width);
+
+        // The player takes the cover's place, and its box starts from the cover's.
+        const opening = await open();
+        assert.ok(
+          Math.abs(opening.width - coverRest) <= 2,
+          `${framework}: the player starts ${opening.width} px wide, from the cover (${coverRest} px)`,
         );
-        // The reader closes when the morph has ended.
-        await page.waitForFunction(
-          (selector) =>
-            document.querySelector(selector)?.getAnimations().length === 0,
-          `${panel} [data-player]`,
-          { timeout: 5000 },
-        );
+        await settle(page, player);
+        const playerRest = await page
+          .locator(player)
+          .evaluate((element) => element.getBoundingClientRect().width);
+
+        // Closed at rest, the cover starts from the player's place.
         await page
           .locator(panel)
           .getByRole('button', { name: 'Close', exact: true })
           .click();
+        const closed = await firstFrameOf(page, cover);
+        assert.ok(
+          Math.abs(closed.width - playerRest) <= 2,
+          `${framework}: the cover starts ${closed.width} px wide, from the player at rest (${playerRest} px)`,
+        );
+        await settle(page, cover);
+
+        // Opened again, and closed while the player still grows, once it has left the cover's box: the cover starts from
+        // where the player is in flight, neither from the player's rest nor from its own. The keyboard closes it: a pointer
+        // cannot aim at a button that moves under it. WebKit samples a running animation a little ahead of its current
+        // time, so the place in flight is compared with the two rests rather than to the pixel.
+        await open();
         await page.waitForFunction(
-          (selector) =>
-            document.querySelector(selector)?.getAnimations().length > 0,
-          `${panel} button[aria-label="Open the player"]`,
+          ([selector, from]) => {
+            const element = document.querySelector(selector);
+            return (
+              element.getAnimations().length > 0 &&
+              element.getBoundingClientRect().width > from * 1.5
+            );
+          },
+          [player, coverRest],
           { timeout: 5000 },
         );
+        await page.locator(player).evaluate((element) => {
+          const close = [...element.querySelectorAll('button')].find(
+            (button) => button.textContent.trim() === 'Close',
+          );
+          close.addEventListener(
+            'click',
+            () => {
+              window.__playerFlyingAtClose = element.getAnimations().length > 0;
+            },
+            { capture: true, once: true },
+          );
+        });
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Close', exact: true })
+          .press('Enter');
+        const closing = await firstFrameOf(page, cover);
+        assert.ok(
+          await page.evaluate(() => window.__playerFlyingAtClose),
+          `${framework}: the reader closes while the player opens`,
+        );
+        assert.ok(
+          closing.width > coverRest + 8 && closing.width < playerRest - 8,
+          `${framework}: the cover starts ${closing.width} px wide, from the player in flight, between ${coverRest} and ${playerRest} px`,
+        );
+        await settle(page, cover);
       }
       assert.deepEqual(await errors(), []);
     } finally {
       await browser.close();
     }
   });
+
+  /** The box of an element at the first frame of its morph: its animations are taken back to their start, read, and played on. */
+  async function firstFrameOf(page, selector) {
+    await page.waitForFunction(
+      (selector) =>
+        document.querySelector(selector)?.getAnimations().length > 0,
+      selector,
+      { timeout: 5000 },
+    );
+    return page.locator(selector).evaluate((element) => {
+      const animations = element.getAnimations();
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = 0;
+      }
+      const { width, height } = element.getBoundingClientRect();
+      for (const animation of animations) animation.play();
+      return { width, height };
+    });
+  }
+
+  /** Waits until an element's morph has ended. */
+  async function settle(page, selector) {
+    await page.waitForFunction(
+      (selector) =>
+        document.querySelector(selector)?.getAnimations().length === 0,
+      selector,
+      { timeout: 5000 },
+    );
+  }
 
   test(`${name}: the preview of motion-stagger cascades its items in visual order, in and out`, async () => {
     const browser = await browserType.launch();

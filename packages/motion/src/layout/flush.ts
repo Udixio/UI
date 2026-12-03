@@ -31,6 +31,7 @@ import {
 import {
   contentOf,
   hasText,
+  holdInFlight,
   measure,
   measureWith,
   ownOf,
@@ -201,6 +202,18 @@ export function flush(
   if (scope.items.size === 0) {
     dispose(scope);
     return;
+  }
+  // 0. A keyed element in flight that is no longer displayed (hidden in the change that shows the one taking its place) is
+  // remembered where its move puts it now, before any arrival below recalls its identity: the arrival starts from there,
+  // as it does from a keyed element destroyed in flight.
+  for (const [element, item] of scope.items) {
+    if (
+      item.shared !== undefined &&
+      item.handle !== null &&
+      element.isConnected &&
+      element.getClientRects().length === 0
+    )
+      holdInFlight(scope, element, item.shared, item);
   }
   // 1. Reads only, nothing is stopped: find the elements whose place really changed. An element at rest
   // needs its rect alone, since its visual box already includes its own transform. Only an element in
