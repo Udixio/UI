@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hasBuiltInDefinition } from './attachment.js';
 import { BUILT_IN_TRIGGERS, bindsWith } from './built-in-triggers.js';
 import { CLAIM_LEVELS } from './claims.js';
 import {
@@ -238,6 +239,17 @@ describe('the built-in triggers', () => {
         .filter((name) => name !== 'manual')
         .sort(),
     ).toEqual([...BUILT_IN_TRIGGERS].sort());
+  });
+
+  it('resolves every built-in trigger but manual to its binder, once its modules have evaluated', async () => {
+    await import('./attach.js');
+    await import('./attachment.js');
+    await import('./state-entry.js');
+    await import('./driver-entry.js');
+    for (const name of Object.keys(BUILT_IN_FACTS).filter(
+      (name) => name !== 'manual',
+    ))
+      expect(hasBuiltInDefinition(name), name).toBe(true);
   });
 
   it('keys each built-in trigger by the property of Triggers that holds it', () => {

@@ -28,16 +28,47 @@ export type BuiltInTrigger = (typeof BUILT_IN_TRIGGERS)[number];
  */
 export const MARKUP_OPTIONS = {
   presence: ['exit', 'enter-on-attach'],
-  hover: [],
-  press: [],
+  hover: ['hold'],
+  press: ['hold'],
   scroll: ['range', 'axis', 'track', 'container'],
-} as const satisfies Partial<Record<BuiltInTrigger, readonly string[]>>;
+  focus: ['within', 'hold'],
+  change: ['watch', 'interrupt', 'at-end'],
+  'in-view': [
+    'once',
+    'root',
+    'margin',
+    'amount',
+    'axis',
+    'play-when-visible',
+    'at-end',
+  ],
+  pointer: ['area', 'axis'],
+  loop: ['paused', 'essential'],
+  layout: ['watch', 'timing', 'interrupt'],
+} as const satisfies Record<BuiltInTrigger, readonly string[]>;
 
 /** One of the built-in triggers the markup reads. */
 export type MarkupTrigger = keyof typeof MARKUP_OPTIONS;
 
 /** The built-in triggers that `data-motion-<name>` starts in the markup, in the order of `MARKUP_OPTIONS`. */
 export const MARKUP_TRIGGERS = Object.keys(MARKUP_OPTIONS) as MarkupTrigger[];
+
+/**
+ * The options of the facts that the markup reads somewhere else, so that they are not in `MARKUP_OPTIONS`: `enter` is the value of
+ * `data-motion-presence`, and `restoreFocus` is `data-motion-restore-focus`, which `focus.ts` reads. The agreement test of the attributes
+ * entry checks that every other option of a fact is written in `MARKUP_OPTIONS`. Named as the facts name them.
+ */
+export const MARKUP_ELSEWHERE: Partial<
+  Record<MarkupTrigger, readonly string[]>
+> = {
+  presence: ['enter', 'restoreFocus'],
+};
+
+/**
+ * The built-in triggers that the markup starts on a bare attribute, with no value: `data-motion-layout` alone is a flight (spec §3.9).
+ * The scanner finds such an element by the attribute's presence, since it has no value to start on.
+ */
+export const MARKUP_BARE_TRIGGERS: readonly MarkupTrigger[] = ['layout'];
 
 /**
  * The properties of `Triggers` that hold the built-in triggers: each row's `key` is one of them, and the attachment reads the value under it.

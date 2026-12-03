@@ -41,7 +41,8 @@ import {
   type Attached,
   type Attachment,
 } from './attach.js';
-import { MARKUP_TRIGGERS } from './built-in-triggers.js';
+import { MARKUP_TRIGGERS, MARKUP_BARE_TRIGGERS } from './built-in-triggers.js';
+import { hasAppStates, STATE_ATTRIBUTE, STATE_PREFIX } from './html-states.js';
 import { OLD_PRESENCE_MARKS } from './presence-state.js';
 import { restoreTargetOf } from './focus.js';
 import type { GestureBinding } from './gesture-binding.js';
@@ -684,6 +685,8 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
       }
       const el = record.target;
       if (!(el instanceof Element) || !motionable(el) || !current(el)) continue;
+      // An element observed whole carries every attribute: only those the scanner reads are handled.
+      if (!readsAttribute(record.attributeName ?? '')) continue;
       if (record.attributeName === 'data-motion') {
         forget(el);
         bind(el, false);
@@ -694,9 +697,12 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
         forgetGesture(el);
         bindGesture(el);
       } else if (record.attributeName === 'data-motion-state') {
-        replayState(el);
+        // The app states are read from the markup, as a trigger's; without them, `data-motion-state` replays the old way.
+        if (hasAppStates(el) || triggerOf.has(el)) trackTrigger(el, false);
+        else replayState(el);
       } else if (record.attributeName === 'data-motion-shared') {
         reshare(el);
+        trackTrigger(el, false);
       } else if (record.attributeName === 'data-motion-paused') {
         const loop = ownBinding(el, 'loop');
         if (el.hasAttribute('data-motion-paused')) loop?.pause();
@@ -738,11 +744,15 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     });
   }
 
-  /** The selector of the elements a trigger attribute starts on: the built-in triggers, and the defined ones. */
+  /** The selector of the elements a trigger attribute starts on: the built-in triggers, and the defined ones, and the app states. */
   function startSelector(): string {
-    return [...STARTING_TRIGGERS, ...defined.keys()]
-      .map((name) => `[data-motion-${name}]`)
-      .join(', ');
+    // An element with app states is found by `data-motion-state`, which no trigger name gives (spec §3.11).
+    return [
+      `[${STATE_ATTRIBUTE}]`,
+      ...[...STARTING_TRIGGERS, ...defined.keys()].map(
+        (name) => `[data-motion-${name}]`,
+      ),
+    ].join(', ');
   }
 
   /** The elements under `node`, the node itself included, that a trigger attribute starts on. */
@@ -758,11 +768,42 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     ].filter(motionable);
   }
 
-  /** Whether an element carries a trigger attribute with a value: a built-in name or a defined one. An old presence mark is not one. */
+  /**
+   * Whether an element carries a trigger attribute that starts it: a built-in name or a defined one with a value, a bare built-in
+   * attribute such as `data-motion-layout`, or app states. An old presence mark is not a trigger.
+   */
   function startsTrigger(el: Element): boolean {
-    return [...STARTING_TRIGGERS, ...defined.keys()].some(
-      (name) => triggerValueOf(el, name) !== '',
+    return (
+      [...STARTING_TRIGGERS, ...defined.keys()].some(
+        (name) => triggerValueOf(el, name) !== '',
+      ) ||
+      MARKUP_BARE_TRIGGERS.some((name) =>
+        el.hasAttribute(`data-motion-${name}`),
+      ) ||
+      hasAppStates(el)
     );
+  }
+
+  /** Whether the scanner reads an attribute: a legacy one, a trigger's own or one of its options, or an app state's. */
+  function readsAttribute(name: string): boolean {
+    if ((LEGACY_ATTRIBUTES as readonly string[]).includes(name)) return true;
+    if (name.startsWith(STATE_PREFIX)) return true;
+    return [...STARTING_TRIGGERS, ...defined.keys()].some(
+      (trigger) =>
+        name === `data-motion-${trigger}` ||
+        name.startsWith(`data-motion-${trigger}-`),
+    );
+  }
+
+  /**
+   * Observes an element whole while it carries `data-motion-state`: a `data-motion-state-<name>` it gains later is a name the exact names of
+   * the observer cannot follow, since a prefix is no attribute filter. Each element is observed once; disconnecting the scanner ends it.
+   */
+  const wholeWatched = new WeakSet<Element>();
+  function watchWhole(el: MotionElement): void {
+    if (!el.hasAttribute(STATE_ATTRIBUTE) || wholeWatched.has(el)) return;
+    wholeWatched.add(el);
+    observer.observe(el, { attributes: true });
   }
 
   /** The defined trigger of a name, as the engine knows it: the reading looks up its options here. */
@@ -826,6 +867,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
    */
   function trackTrigger(el: MotionElement, entering: boolean): void {
     if (!current(el)) return;
+    watchWhole(el);
     sight(el);
     if (!triggerOf.has(el) && !waitingTriggers.has(el) && !startsTrigger(el))
       return;

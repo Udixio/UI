@@ -6,6 +6,7 @@ import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import './attributes-entry.js';
 import './engine-entry.js';
+import './presets.js';
 import { defineTrigger } from './trigger.js';
 
 // The engine and the attributes entry are loaded by the imports above, as a page that reads its markup has them once it is hydrated: the
@@ -533,5 +534,129 @@ describe('connectMotion: a disappear motion stays out of sight (spec §3.7)', ()
     await until(() => getMotion(el, 'presence') !== undefined);
     el.setAttribute('hidden', '');
     await until(() => el.getAnimations().length > 0);
+  });
+});
+
+describe('the markup of every built-in trigger, and of the target (spec §3.10, §3.11)', () => {
+  defineMotion('trig-open', { keyframes: { y: -10 } });
+
+  /** An element written with each new trigger: inserted after the scan, it is attached, and removed, it is detached. */
+  const written: [trigger: string, html: string][] = [
+    [
+      'focus',
+      '<button data-motion-focus="trig-lift" data-motion-focus-within></button>',
+    ],
+    [
+      'change',
+      '<p data-motion-change="trig-up" data-motion-change-watch="1"></p>',
+    ],
+    [
+      'in-view',
+      '<p data-motion-in-view="trig-rise" data-motion-in-view-once="false"></p>',
+    ],
+    [
+      'pointer',
+      '<p data-motion-pointer="trig-lift" data-motion-pointer-area="window"></p>',
+    ],
+    ['loop', '<p data-motion-loop="spin" data-motion-loop-paused="false"></p>'],
+    ['layout', '<p data-motion-layout></p>'],
+  ];
+
+  it.each(written)(
+    'an element with data-motion-%s inserted after the scan is attached, and detached when it is removed',
+    async (_trigger, html) => {
+      connect();
+      const el = markup(html);
+      root.append(el);
+      await until(() => attachmentsOf(el).length === 1);
+      el.remove();
+      await until(() => attachmentsOf(el).length === 0);
+    },
+  );
+
+  it('a change of data-motion-change-watch plays, and attaches nothing again', async () => {
+    connect();
+    const el = markup(
+      '<p data-motion-change="trig-up" data-motion-change-watch="a"></p>',
+    );
+    root.append(el);
+    await until(() => attachmentsOf(el).length === 1);
+    const [attachment] = attachmentsOf(el);
+    el.setAttribute('data-motion-change-watch', 'b');
+    await until(() => el.getAnimations().length > 0);
+    expect(attachmentsOf(el)).toHaveLength(1);
+    expect(attachmentsOf(el)[0]).toBe(attachment);
+  });
+
+  it('data-motion-loop-paused pauses the loop, and its release resumes it', async () => {
+    connect();
+    const el = markup(
+      '<p data-motion-loop="spin" data-motion-loop-paused="false"></p>',
+    );
+    root.append(el);
+    const plays = () =>
+      el.getAnimations().map((animation) => animation.playState);
+    await until(() => plays().includes('running'));
+    el.setAttribute('data-motion-loop-paused', 'true');
+    await until(
+      () => plays().length > 0 && plays().every((state) => state === 'paused'),
+    );
+    el.setAttribute('data-motion-loop-paused', 'false');
+    await until(() => plays().includes('running'));
+  });
+
+  it('S4: data-motion-state changed by the page holds and releases the named states', async () => {
+    connect();
+    const el = markup(
+      '<div data-motion-state-open="trig-open" data-motion-state=""></div>',
+    );
+    root.append(el);
+    el.setAttribute('data-motion-state', 'open');
+    await until(() => near(translateYOf(el), -10));
+    el.setAttribute('data-motion-state', '');
+    await until(() => near(translateYOf(el), 0));
+  });
+
+  it('a data-motion-state-<name> the page adds after the scan is read: the element is watched whole', async () => {
+    connect();
+    const el = markup('<div data-motion-state=""></div>');
+    root.append(el);
+    el.setAttribute('data-motion-state-open', 'trig-open');
+    el.setAttribute('data-motion-state', 'open');
+    await until(() => near(translateYOf(el), -10));
+  });
+
+  it('an element with data-motion-state-* but no data-motion-state is not discovered, and one with it is', async () => {
+    connect();
+    const hidden = markup('<div data-motion-state-open="trig-open"></div>');
+    root.append(hidden);
+    await nextFrame();
+    await nextFrame();
+    expect(attachmentsOf(hidden)).toHaveLength(0);
+    const shown = markup(
+      '<div data-motion-state-open="trig-open" data-motion-state="open"></div>',
+    );
+    root.append(shown);
+    await until(() => near(translateYOf(shown), -10));
+    expect(attachmentsOf(shown)).toHaveLength(1);
+  });
+
+  it('data-motion-state without a data-motion-state-* attaches no trigger: its old replay is left as it was', async () => {
+    connect();
+    const el = markup('<div data-motion-state="open"></div>');
+    root.append(el);
+    el.setAttribute('data-motion-state', 'busy');
+    await nextFrame();
+    await nextFrame();
+    expect(attachmentsOf(el)).toHaveLength(0);
+  });
+
+  it('data-motion-split="words" cuts the text into its words, as the trigger plays', async () => {
+    connect();
+    const el = markup(
+      '<h1 data-motion-in-view="trig-rise" data-motion-in-view-play-when-visible data-motion-split="words">Hello big world</h1>',
+    );
+    root.append(el);
+    await until(() => el.querySelectorAll('[data-udx-piece]').length === 3);
   });
 });

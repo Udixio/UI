@@ -24,6 +24,7 @@ import { getMotion, motion, type MotionBinding } from '../bind.js';
 import { defineMotion } from '../define-motion.js';
 import '../driver-entry.js';
 import { loadContinuous } from '../feature-loader.js';
+import { connectMotion } from '../connect.js';
 import { spin } from '../presets.js';
 import { curveOracle, expectFollows } from '../test-utils/oracle.js';
 
@@ -457,6 +458,24 @@ describe('the loop trigger, on the registry of claims', () => {
     expect(attachment.binding('loop')?.active).toBe(true);
     await twoFrames();
     expect(playStateOf(el)).toBe('running');
+  });
+
+  it('L3 from HTML: data-motion-loop="spin" alone is not attached, is reported once, and does not throw', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const disconnect = connectMotion({ root: host, development: true });
+    try {
+      const el = document.createElement('span');
+      el.setAttribute('data-motion-loop', 'spin');
+      host.append(el);
+      await twoFrames();
+      expect(el.getAnimations()).toHaveLength(0);
+      expect(loopReports(warn)).toHaveLength(1);
+    } finally {
+      disconnect();
+      host.remove();
+    }
   });
 
   it('L4: a loop whose opacity flashes four times a second is reported once', async () => {
