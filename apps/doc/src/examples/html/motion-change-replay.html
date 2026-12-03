@@ -1,0 +1,35 @@
+<!-- The button replays the change of the sentence: its watched value never changes. -->
+<div id="change-replay-demo" class="flex flex-col items-start gap-4">
+  <p
+    data-motion-change="nudge"
+    data-motion-change-watch="ready"
+    class="text-body-large text-on-surface"
+  >
+    Ready to send
+  </p>
+  <button
+    type="button"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Replay
+  </button>
+</div>
+
+<script type="module">
+  import { attachmentsOf, connectMotion, defineMotion } from '@udixio/motion';
+
+  // A short nudge: it ends where it starts, so the sentence comes back to rest.
+  defineMotion('nudge', {
+    keyframes: [{ x: 0 }, { x: -4 }, { x: 4 }, { x: 0 }],
+    timing: { duration: 300, easing: 'easing.linear' },
+  });
+  connectMotion();
+
+  // The script finds its elements from its own root: the page has other examples.
+  const root = document.getElementById('change-replay-demo');
+  const sentence = root.querySelector('p');
+  root.querySelector('button').addEventListener('click', () => {
+    // The attachment of the sentence replays its change, now; the value stays as it is.
+    attachmentsOf(sentence)[0]?.play({ trigger: 'change' });
+  });
+</script>
