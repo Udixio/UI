@@ -1,7 +1,7 @@
 // The engine's part of the attachments (spec §3.2 to §3.4): the trigger of each name an attachment gives, the comparison that
 // `update` makes, the names an element holds, and the runtime a trigger reads. The facade in `attach.ts` is its only caller: it binds
 // an attachment in the call that makes it.
-import { claimsOf, CLAIM_LEVELS, expectAxes } from './claims.js';
+import { claimsOf, expectAxes } from './claims.js';
 import { timesAxesApart } from './axis-split-request.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
@@ -9,15 +9,7 @@ import {
   type MotionReading,
   type MotionSource,
 } from './define-motion.js';
-import {
-  partsEventsOf,
-  planOf,
-  playParts,
-  reducedCauseOf,
-  reducedPartsOf,
-  sourceOf,
-  type PlayPart,
-} from './manual-play.js';
+import { playManual, reducedCauseOf } from './manual-play.js';
 import { readMotion, type UnreadMotion } from './read-motion.js';
 import { isMotionDevelopment } from './development.js';
 import { elementLabel, motionBox } from './box.js';
@@ -48,10 +40,7 @@ import type {
   TriggerReplay,
   TriggerRuntime,
 } from './attach.js';
-import { eventOf } from './binders/event-of.js';
-import { bindEvent } from './binders/event.js';
-import { bindState } from './binders/state.js';
-import { bindDriver } from './binders/driver.js';
+import { bindDefined } from './binders/defined.js';
 import { bindInView } from './binders/in-view.js';
 import { bindChange } from './binders/change.js';
 import {
@@ -657,7 +646,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       reportUnread(element, 'manual', reading, development);
       return cancelledHandle();
     }
-    return playReading(reading, atEnd);
+    return playManual(claims, element, owner, reading, atEnd);
   }
 
   /**
@@ -697,38 +686,11 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       if (reading.frames === null) {
         reportUnread(element, 'manual', reading, development);
         waiting.handle.cancel();
-      } else waiting.resolve(playReading(reading, atEnd));
+      } else
+        waiting.resolve(playManual(claims, element, owner, reading, atEnd));
     });
     waits.add(waiting);
     return waiting.handle;
-  }
-
-  /**
-   * Plays a reading now: the registry takes its parts, in order, and the handle is the registry's own, or the composition of theirs. The
-   * events of the play are sent from the registry's notifications.
-   */
-  function playReading(
-    reading: MotionReading,
-    atEnd: 'release' | 'keep',
-  ): MotionHandle {
-    const cause = reducedCauseOf(element);
-    const source = sourceOf('manual', CLAIM_LEVELS.event, owner, reading);
-    const parts: PlayPart[] =
-      cause === null
-        ? [
-            {
-              frames: reading.frames,
-              plan: planOf(element, reading, 'event'),
-              atEnd,
-            },
-          ]
-        : reducedPartsOf(element, reading, cause, atEnd);
-    return playParts(
-      claims,
-      source,
-      parts,
-      partsEventsOf(element, 'manual', 'enter', cause !== null, parts.length),
-    );
   }
 
   const bound: BoundAttachment = {
@@ -878,30 +840,6 @@ function isTriggerReplay(
   what: MotionSource | TriggerReplay,
 ): what is TriggerReplay {
   return typeof what === 'object' && what !== null && 'trigger' in what;
-}
-
-/**
- * Binds a trigger defined by the app, on its contract. A state given `hold: false` is bound as its event form, so that each start
- * plays once and nothing holds (spec §3.4).
- */
-function bindDefined(
-  name: string,
-  trigger: Trigger,
-  runtime: TriggerRuntime,
-  options: object,
-  owner: object,
-  rank: number,
-): TriggerBinding {
-  switch (trigger.contract) {
-    case 'event':
-      return bindEvent(name, trigger, runtime, options, owner);
-    case 'state':
-      if ((options as { hold?: unknown }).hold === false)
-        return bindEvent(name, eventOf(trigger), runtime, options, owner);
-      return bindState(name, trigger, runtime, options, owner, rank);
-    case 'driver':
-      return bindDriver(name, trigger, runtime, options, owner);
-  }
 }
 
 /** Calls each waiting slot again: a trigger, a motion or a built-in binder was defined. */

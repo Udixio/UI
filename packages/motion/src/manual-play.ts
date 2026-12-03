@@ -7,6 +7,7 @@ import type {
   ClaimRegistry,
   ClaimSource,
 } from './claims.js';
+import { BUILT_IN_FACTS } from './built-in-triggers.js';
 import { composeHandles } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import type { MotionReading } from './define-motion.js';
@@ -155,6 +156,42 @@ export function partsEventsOf(
         dispatchMotionEnd(element, { trigger, phase, reduced, outcome });
     },
   };
+}
+
+/**
+ * Plays a reading now, by hand: the registry takes its parts, in order, and the handle is the registry's own, or the composition of
+ * theirs. The events of the play are sent from the registry's notifications. Under a reduced cause the play takes the reduced parts.
+ * @param claims - The registry of the element the play is on.
+ * @param element - The element the play is on.
+ * @param owner - The attachment that owns the claims of the play.
+ * @param reading - The motion, read.
+ * @param atEnd - How the play ends.
+ * @returns The handle of the play.
+ */
+export function playManual(
+  claims: ClaimRegistry,
+  element: MotionElement,
+  owner: object,
+  reading: MotionReading,
+  atEnd: 'release' | 'keep',
+): MotionHandle {
+  const cause = reducedCauseOf(element);
+  const parts: PlayPart[] =
+    cause === null
+      ? [
+          {
+            frames: reading.frames,
+            plan: planOf(element, reading, 'event'),
+            atEnd,
+          },
+        ]
+      : reducedPartsOf(element, reading, cause, atEnd);
+  return playParts(
+    claims,
+    sourceOf('manual', BUILT_IN_FACTS.manual.level, owner, reading),
+    parts,
+    partsEventsOf(element, 'manual', 'enter', cause !== null, parts.length),
+  );
 }
 
 /** The computed style of an element, in its own window. */
