@@ -6,13 +6,23 @@ import type { StateTrigger } from '../trigger.js';
  * click on it holds nothing. With `within`, focus on a descendant counts too, and focus moving between the descendants keeps the state:
  * it ends only when focus leaves the element. Its first `set` tells whether focus is there already.
  */
+/**
+ * The element that has focus in the tree the element is in: the document's, or the shadow root's when the element is in a shadow tree,
+ * since a document reports the shadow host instead. Null in a tree with none, such as a detached element.
+ * @param element - The element.
+ * @returns The focused element, or null.
+ */
+function focusedIn(element: Element): Element | null {
+  return (element.getRootNode() as Document | ShadowRoot).activeElement ?? null;
+}
+
 export const focusTrigger: StateTrigger<FocusOptions> = {
   contract: 'state',
   watch(element, set, options) {
     const within = options.within === true;
     const focused = (): boolean => {
       if (!within) return element.matches(':focus-visible');
-      const active = element.ownerDocument.activeElement;
+      const active = focusedIn(element);
       return (
         active !== null &&
         element.contains(active) &&

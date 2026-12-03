@@ -208,6 +208,32 @@ describe('focus, on :focus-visible (spec §3.2, F1 to F3)', () => {
     expect(scaleOf(group)).toBeCloseTo(1, 3);
   });
 
+  it('F2: with within, focus on a child in a shadow tree holds the state, and its leaving ends it', async () => {
+    const host = document.createElement('div');
+    root.append(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    const group = document.createElement('fieldset');
+    group.style.display = 'block';
+    group.style.width = '240px';
+    const input = document.createElement('input');
+    group.append(input);
+    shadow.append(group);
+    const outside = helper();
+    attached(attach(group, { focus: { motion: 'fo-focus', within: true } }));
+    expect(await bound(group, 'focus')).toBe(true);
+
+    await userEvent.tab();
+    // The document reports the host as its active element: the focus is the shadow root's.
+    expect(document.activeElement).toBe(host);
+    expect(shadow.activeElement).toBe(input);
+    expect(getBinding(group, 'focus')?.active).toBe(true);
+    expect(await until(() => near(scaleOf(group), 1.04))).toBe(true);
+    outside.focus();
+    expect(getBinding(group, 'focus')?.active).toBe(false);
+    expect(await until(() => group.getAnimations().length === 0)).toBe(true);
+    expect(scaleOf(group)).toBeCloseTo(1, 3);
+  });
+
   it('an element focused at attach holds at once', async () => {
     const el = element();
     await userEvent.tab();
