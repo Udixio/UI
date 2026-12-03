@@ -1133,7 +1133,7 @@ The markup gives each trigger an attribute: `data-motion-<trigger>` holds the mo
 | `data-motion-in-view-once`                             | `true` or `false`: `false` plays at each entry, not only the first                                                  |
 | `data-motion-in-view-root`                             | a selector: the element the view is read in, the viewport by default                                                |
 | `data-motion-in-view-margin`                           | the margin around the root, as `IntersectionObserver` takes it, for example `-20%`                                  |
-| `data-motion-in-view-amount`                           | a number from 0 to 1: the part of the element that must be in view                                                  |
+| `data-motion-in-view-amount`                           | a number from 0 to 1: the part of the element that must be in view; out of range, it is clamped to the nearer end   |
 | `data-motion-in-view-axis`                             | `block` or `inline`: the axis the view is read along                                                                |
 | `data-motion-in-view-play-when-visible`                | bare or `true`: an element already in view when it is attached plays too                                            |
 | `data-motion-in-view-at-end`                           | `release` or `keep`, as for `data-motion-change-at-end`                                                             |

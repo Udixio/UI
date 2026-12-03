@@ -17,7 +17,6 @@ import {
   listOf,
   type OptionReader,
   note,
-  numberIn,
   PREFIX,
   rawOf,
   type Report,
@@ -26,6 +25,7 @@ import {
 import { STATE_ATTRIBUTE, STATE_PREFIX } from './html-states.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
 import { OLD_PRESENCE_MARKS } from './presence-state.js';
+import { clampAmount } from './viewport.js';
 
 /** Looks up a defined trigger by name: the options it declared, or undefined when no trigger is defined under the name. */
 export type TriggerLookup = (
@@ -145,6 +145,33 @@ const areaOf: OptionReader = (element, suffix, report) =>
     : elementOf(element, suffix, report);
 
 /**
+ * The amount of a view (spec §3.6): a number, clamped into 0 to 1 as `attach` clamps it, and reported when it is changed. A value that
+ * is not a number gives the default, as any other option does.
+ */
+const amountOf: OptionReader = (element, suffix, report) => {
+  const value = element.getAttribute(`${PREFIX}${suffix}`);
+  if (value === null) return undefined;
+  const word = value.trim();
+  const amount = word === '' ? Number.NaN : Number(word);
+  if (!Number.isFinite(amount)) {
+    report(
+      note(
+        `${PREFIX}${suffix}="${value}" is not a number: the default applies.`,
+      ),
+    );
+    return undefined;
+  }
+  const read = clampAmount(amount);
+  if (read !== amount)
+    report(
+      note(
+        `${PREFIX}${suffix}="${value}" is not from 0 to 1: it is read as ${read}.`,
+      ),
+    );
+  return read;
+};
+
+/**
  * The options that a built-in trigger takes in HTML, by their suffix, each with the property it fills. Presence, scroll, loop and layout
  * read theirs in their own functions, since their options are not all the same shape.
  */
@@ -167,7 +194,7 @@ const OPTION_ROWS: Partial<Record<MarkupTrigger, Record<string, OptionRow>>> = {
     once: { key: 'once', read: flagOf },
     root: { key: 'root', read: elementOf },
     margin: { key: 'margin', read: wordOf },
-    amount: { key: 'amount', read: numberIn(0, 1) },
+    amount: { key: 'amount', read: amountOf },
     axis: { key: 'axis', read: choice(motionManifestBase.domains.axis) },
     'play-when-visible': { key: 'playWhenVisible', read: flagOf },
     'at-end': { key: 'atEnd', read: choice(AT_END) },

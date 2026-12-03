@@ -631,19 +631,48 @@ describe('the built-in triggers the markup reads', () => {
     expect(messages).toHaveLength(2);
   });
 
-  it('reports a number that is not from 0 to 1, and applies the default', () => {
+  it('clamps an amount out of 0 to 1 to the nearer end, as attach does, and reports it', () => {
     const messages: string[] = [];
-    const read = readTriggerAttributes(
-      markup({
-        'data-motion-in-view': 'trig-rise',
-        'data-motion-in-view-amount': '2',
-      }),
-      nothing,
-      { report: (message) => messages.push(message) },
-    );
-    expect(read).toEqual({ inView: 'trig-rise' });
+    expect(
+      readTriggerAttributes(
+        markup({
+          'data-motion-in-view': 'trig-rise',
+          'data-motion-in-view-amount': '2',
+        }),
+        nothing,
+        { report: (message) => messages.push(message) },
+      ),
+    ).toEqual({ inView: { motion: 'trig-rise', amount: 1 } });
     expect(messages).toHaveLength(1);
     expect(messages[0]).toContain('data-motion-in-view-amount="2"');
+  });
+
+  it('reads a negative amount clamped to 0, and an amount that is not a number as the default', () => {
+    const messages: string[] = [];
+    const report = (message: string) => messages.push(message);
+    expect(
+      readTriggerAttributes(
+        markup({
+          'data-motion-in-view': 'trig-rise',
+          'data-motion-in-view-amount': '-0.5',
+        }),
+        nothing,
+        { report },
+      ),
+    ).toEqual({ inView: { motion: 'trig-rise', amount: 0 } });
+    expect(
+      readTriggerAttributes(
+        markup({
+          'data-motion-in-view': 'trig-rise',
+          'data-motion-in-view-amount': 'half',
+        }),
+        nothing,
+        { report },
+      ),
+    ).toEqual({ inView: 'trig-rise' });
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toContain('data-motion-in-view-amount="-0.5"');
+    expect(messages[1]).toContain('data-motion-in-view-amount="half"');
   });
 
   it('reports a selector that matches nothing, or is invalid, and applies the default', () => {
