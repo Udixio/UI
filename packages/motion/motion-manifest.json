@@ -362,14 +362,18 @@
       "name": "hover",
       "contract": "state",
       "level": 5,
-      "options": [],
+      "options": [
+        "hold"
+      ],
       "reduced": "end"
     },
     {
       "name": "press",
       "contract": "state",
       "level": 7,
-      "options": [],
+      "options": [
+        "hold"
+      ],
       "reduced": "end"
     },
     {
@@ -381,6 +385,72 @@
         "container",
         "range",
         "axis"
+      ],
+      "reduced": "none"
+    },
+    {
+      "name": "focus",
+      "contract": "state",
+      "level": 6,
+      "options": [
+        "within",
+        "hold"
+      ],
+      "reduced": "end"
+    },
+    {
+      "name": "change",
+      "contract": "event",
+      "level": 8,
+      "options": [
+        "watch",
+        "interrupt",
+        "atEnd"
+      ],
+      "reduced": "none"
+    },
+    {
+      "name": "in-view",
+      "contract": "event",
+      "level": 8,
+      "options": [
+        "once",
+        "root",
+        "margin",
+        "amount",
+        "axis",
+        "playWhenVisible",
+        "atEnd"
+      ],
+      "reduced": "end"
+    },
+    {
+      "name": "pointer",
+      "contract": "driver",
+      "level": 3,
+      "options": [
+        "area",
+        "axis"
+      ],
+      "reduced": "none"
+    },
+    {
+      "name": "loop",
+      "contract": "driver",
+      "level": 3,
+      "options": [
+        "paused",
+        "essential"
+      ],
+      "reduced": "none"
+    },
+    {
+      "name": "layout",
+      "contract": "event",
+      "options": [
+        "timing",
+        "watch",
+        "interrupt"
       ],
       "reduced": "none"
     }
@@ -1032,6 +1102,7 @@
         "Box",
         "BuiltInTrigger",
         "Capability",
+        "ChangeOptions",
         "Channel",
         "ClaimEntry",
         "ClaimListeners",
@@ -1052,6 +1123,7 @@
         "DurationToken",
         "EasingToken",
         "EventTrigger",
+        "FocusOptions",
         "GestureApi",
         "GestureBinding",
         "GestureOptions",
@@ -1061,13 +1133,16 @@
         "HandBackAim",
         "HeldClaim",
         "IgnoredReason",
+        "InViewOptions",
         "InertHold",
         "LEGACY_ATTRIBUTES",
+        "LayoutOptions",
         "LayoutTracking",
         "LegacyClaimer",
         "LegacyPlay",
         "LegacySpec",
         "Live",
+        "LoopOptions",
         "MOTION_BOX",
         "ManualPlayOptions",
         "MotionBackend",
@@ -1100,6 +1175,7 @@
         "PHASE_OF_OLD_MARK",
         "PlayedAnimations",
         "PlayedClaim",
+        "PointerOptions",
         "PresenceOptions",
         "PresencePhase",
         "PresenceRuntime",
@@ -1130,11 +1206,14 @@
         "SpringSupport",
         "SpringToken",
         "StaggerOptions",
+        "StaggerStep",
+        "StateOptions",
         "StateTrigger",
         "StateTween",
         "StatesApi",
         "Stretch",
         "StyleKeyframe",
+        "Target",
         "TextApi",
         "Timing",
         "TimingGroup",
@@ -1406,8 +1485,8 @@
         "readAxisBase",
         "readMotion",
         "reducedPlan",
+        "registerBuiltInBinder",
         "registerBuiltInTrigger",
-        "registerPresenceTrigger",
         "resolveTrigger",
         "setStateTween",
         "settleClaims",

@@ -2,9 +2,9 @@ import { deferredHandle } from './compose.js';
 import { timeScaleIn } from './motion-style.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import { layoutScopeOf } from './scope-of.js';
+import type { StaggerStep } from './attach.js';
 
 type Origin = 'first' | 'last' | 'center';
-type Step = 'tight' | 'normal' | 'loose';
 type Phase = 'enter' | 'exit';
 type Box = { top: number; left: number; height: number };
 type Entry = {
@@ -19,7 +19,7 @@ type Entry = {
 /** How an element takes its place in a cascade with the elements that start with it. */
 export interface StaggerOptions {
   /** The step between two elements: `tight` (20 ms), `normal` (50 ms) or `loose` (100 ms). */
-  stagger: Step;
+  stagger: StaggerStep;
   /**
    * Where the cascade starts: `first`, `last`, or `center`, which spreads both ways from the middle.
    * @defaultValue 'first'
@@ -32,7 +32,11 @@ export interface StaggerOptions {
 }
 
 /** Step of each token, and cap, when the stylesheet does not provide them (ms). */
-const FALLBACK_STEP: Record<Step, number> = { tight: 20, normal: 50, loose: 100 };
+const FALLBACK_STEP: Record<StaggerStep, number> = {
+  tight: 20,
+  normal: 50,
+  loose: 100,
+};
 const FALLBACK_MAX = 400;
 
 /** Entries waiting for their batch to be measured; the batch runs in one microtask. */
@@ -46,21 +50,34 @@ function milliseconds(value: string, fallback: number): number {
 }
 
 /** Rank of each box in visual order (top, then left), counted from `origin`. */
-export function visualRanks(boxes: ReadonlyArray<Box>, origin: Origin): number[] {
+export function visualRanks(
+  boxes: ReadonlyArray<Box>,
+  origin: Origin,
+): number[] {
   const rows: number[][] = [];
-  const byTop = boxes.map((_, index) => index).sort((a, b) => boxes[a].top - boxes[b].top);
+  const byTop = boxes
+    .map((_, index) => index)
+    .sort((a, b) => boxes[a].top - boxes[b].top);
   for (const index of byTop) {
     const row = rows[rows.length - 1];
     const first = row?.[0];
-    if (first !== undefined && Math.abs(boxes[index].top - boxes[first].top) < Math.min(boxes[index].height, boxes[first].height) / 2) row.push(index);
+    if (
+      first !== undefined &&
+      Math.abs(boxes[index].top - boxes[first].top) <
+        Math.min(boxes[index].height, boxes[first].height) / 2
+    )
+      row.push(index);
     else rows.push([index]);
   }
-  const visual = rows.flatMap(row => row.sort((a, b) => boxes[a].left - boxes[b].left));
+  const visual = rows.flatMap((row) =>
+    row.sort((a, b) => boxes[a].left - boxes[b].left),
+  );
   const count = visual.length;
   const ranks: number[] = new Array(count);
   visual.forEach((index, position) => {
     if (origin === 'last') ranks[index] = count - 1 - position;
-    else if (origin === 'center') ranks[index] = Math.round(Math.abs(position - (count - 1) / 2));
+    else if (origin === 'center')
+      ranks[index] = Math.round(Math.abs(position - (count - 1) / 2));
     else ranks[index] = position;
   });
   return ranks;
@@ -72,13 +89,22 @@ export function staggerDelay(rank: number, step: number, max: number): number {
 }
 
 /** The step of a stagger token in ms, from `--udx-motion-stagger-<token>` in `style`; the fallback when it is missing. */
-export function staggerStep(style: CSSStyleDeclaration, stagger: StaggerOptions['stagger']): number {
-  return milliseconds(style.getPropertyValue(`--udx-motion-stagger-${stagger}`), FALLBACK_STEP[stagger]);
+export function staggerStep(
+  style: CSSStyleDeclaration,
+  stagger: StaggerOptions['stagger'],
+): number {
+  return milliseconds(
+    style.getPropertyValue(`--udx-motion-stagger-${stagger}`),
+    FALLBACK_STEP[stagger],
+  );
 }
 
 /** The cap of a cascade in ms, from `--udx-motion-stagger-max` in `style`; the fallback when it is missing. */
 export function staggerCap(style: CSSStyleDeclaration): number {
-  return milliseconds(style.getPropertyValue('--udx-motion-stagger-max'), FALLBACK_MAX);
+  return milliseconds(
+    style.getPropertyValue('--udx-motion-stagger-max'),
+    FALLBACK_MAX,
+  );
 }
 
 /**
@@ -86,10 +112,22 @@ export function staggerCap(style: CSSStyleDeclaration): number {
  * same layout scope, entering or leaving) asking in the same task. Returns at once a handle that stands for the animation until
  * the batch runs in a microtask.
  */
-export function staggered(target: MotionElement, group: object, options: StaggerOptions, play: (delay: number) => MotionHandle): MotionHandle {
+export function staggered(
+  target: MotionElement,
+  group: object,
+  options: StaggerOptions,
+  play: (delay: number) => MotionHandle,
+): MotionHandle {
   const deferred = deferredHandle();
   if (queue.length === 0) queueMicrotask(flushQueue);
-  queue.push({ target, group, scope: layoutScopeOf(target), options, play, deferred });
+  queue.push({
+    target,
+    group,
+    scope: layoutScopeOf(target),
+    options,
+    play,
+    deferred,
+  });
   return deferred.handle;
 }
 
@@ -104,25 +142,40 @@ function slot<K, V>(map: Map<K, V>, key: K, make: () => V): V {
 function partition(entries: Entry[]): Entry[][] {
   const byGroup = new Map<object, Map<Element, Map<Phase, Entry[]>>>();
   for (const entry of entries) {
-    const byScope = slot(byGroup, entry.group, () => new Map<Element, Map<Phase, Entry[]>>());
+    const byScope = slot(
+      byGroup,
+      entry.group,
+      () => new Map<Element, Map<Phase, Entry[]>>(),
+    );
     const byPhase = slot(byScope, entry.scope, () => new Map<Phase, Entry[]>());
     slot(byPhase, entry.options.phase, () => []).push(entry);
   }
-  return [...byGroup.values()].flatMap(byScope => [...byScope.values()].flatMap(byPhase => [...byPhase.values()]));
+  return [...byGroup.values()].flatMap((byScope) =>
+    [...byScope.values()].flatMap((byPhase) => [...byPhase.values()]),
+  );
 }
 
 /** The delay of each member: none when it is alone or motion is reduced, else its visual rank times the step, both multiplied by the motion scale. */
 function delaysOf(members: Entry[]): Array<[Entry, number]> {
   const { options } = members[0];
-  if (members.length === 1 || options.reduced) return members.map(entry => [entry, 0]);
+  if (members.length === 1 || options.reduced)
+    return members.map((entry) => [entry, 0]);
   const first = members[0].target;
-  const style = (first.ownerDocument.defaultView ?? window).getComputedStyle(first);
+  const style = (first.ownerDocument.defaultView ?? window).getComputedStyle(
+    first,
+  );
   // The motion scale multiplies the delays as it multiplies the durations: the step and the cap, from the same style.
   const scale = timeScaleIn(style);
   const step = staggerStep(style, options.stagger) * scale;
   const max = staggerCap(style) * scale;
-  const ranks = visualRanks(members.map(entry => entry.target.getBoundingClientRect()), options.origin ?? 'first');
-  return members.map((entry, index) => [entry, staggerDelay(ranks[index], step, max)]);
+  const ranks = visualRanks(
+    members.map((entry) => entry.target.getBoundingClientRect()),
+    options.origin ?? 'first',
+  );
+  return members.map((entry, index) => [
+    entry,
+    staggerDelay(ranks[index], step, max),
+  ]);
 }
 
 /** Measure the batch (reads), then start its animations (writes). Entries cancelled before the batch never start. */
@@ -130,8 +183,11 @@ function flushQueue(): void {
   const entries = queue;
   queue = [];
   const delays = new Map<Entry, number>();
-  for (const members of partition(entries.filter(entry => !entry.deferred.cancelled)))
+  for (const members of partition(
+    entries.filter((entry) => !entry.deferred.cancelled),
+  ))
     for (const [entry, delay] of delaysOf(members)) delays.set(entry, delay);
   for (const entry of entries)
-    if (!entry.deferred.cancelled) entry.deferred.resolve(entry.play(delays.get(entry) ?? 0));
+    if (!entry.deferred.cancelled)
+      entry.deferred.resolve(entry.play(delays.get(entry) ?? 0));
 }

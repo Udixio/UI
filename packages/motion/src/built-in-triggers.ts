@@ -1,18 +1,39 @@
-// The built-in triggers that an attribute of the markup starts: one list, written once (spec §3.10). A module with no runtime import, so that the
-// engine's reserved names, the scanner's starting names and the options table of the attributes entry can all read it.
+// The built-in triggers that an attribute of the markup starts: one list, written once (spec §3.10), and the facts of each one, written once
+// as well (spec §3.2 to §3.9). A module with no runtime import, so that the engine's reserved names, the scanner's starting names, the
+// options table of the attributes entry and the manifest can all read it.
 
+import type { MotionKind } from './define-motion.js';
 import type { ReducedForm } from './reduced-form.js';
 
-/** The built-in triggers that `data-motion-<name>` starts in the markup. */
+/** The built-in triggers that `data-motion-<name>` starts in the markup, in the order of the engine's list. */
 export const BUILT_IN_TRIGGERS = [
   'presence',
   'hover',
   'press',
   'scroll',
+  'focus',
+  'change',
+  'in-view',
+  'pointer',
+  'loop',
+  'layout',
 ] as const;
 
 /** One of the built-in triggers of the markup. */
 export type BuiltInTrigger = (typeof BUILT_IN_TRIGGERS)[number];
+
+/** The properties of `Triggers` that hold the built-in triggers: each row's `key` is one of them, and the attachment reads the value under it. */
+export type BuiltInKey =
+  | 'presence'
+  | 'hover'
+  | 'press'
+  | 'focus'
+  | 'scroll'
+  | 'change'
+  | 'inView'
+  | 'pointer'
+  | 'loop'
+  | 'layout';
 
 /**
  * The level of each kind of claim on a channel (spec §3.4). On one channel the higher level is the one seen; at one level, the
@@ -32,51 +53,134 @@ export const CLAIM_LEVELS = {
 /** The contract a built-in or defined trigger is written on: each occurrence, a state held, or a progress driven. */
 export type TriggerContract = 'event' | 'state' | 'driver';
 
-/** What the registry knows of a built-in trigger: its contract, its level in the claims, its options and its reduced form. */
-export interface TriggerFacts {
+/** The facts every built-in trigger has, whatever its contract. */
+interface TriggerFactsCommon {
+  /** The property of `Triggers` that holds the trigger: `inView` for `in-view`. `manual` is a play, not a property, and has none. */
+  readonly key?: BuiltInKey;
   /** The contract the trigger is written on. */
   readonly contract: TriggerContract;
-  /** Its level in the claims. */
-  readonly level: number;
   /** The names of the options it takes. */
   readonly options: readonly string[];
+  /** The options that are live: a change of one of them updates the trigger, and attaches nothing again. They are left out of its comparison key. */
+  readonly live?: readonly string[];
   /** The reduced form used when the author gives none. */
   readonly reduced: ReducedForm;
   /** The module that holds it: `core`, or an entry loaded on first use. */
   readonly module: 'core' | 'states' | 'drivers';
+  /** The kind of motion it takes on the element: a component that reserves the kind refuses the trigger, and a legacy binding of the kind gives way to it. */
+  readonly kind?: MotionKind;
 }
 
-/** The built-in triggers, `manual` included, with their contract, level, options and default reduced form. */
-export const BUILT_IN_FACTS: Readonly<
-  Record<BuiltInTrigger | 'manual', TriggerFacts>
-> = {
+/**
+ * What the registry knows of a built-in trigger. Its level is the level of its claims; a layout is apart, which is a flight that claims
+ * no channel and has no level (spec §3.9).
+ */
+export type TriggerFacts = TriggerFactsCommon &
+  (
+    | { readonly level: number; readonly apart?: undefined }
+    | { readonly apart: true; readonly level?: undefined }
+  );
+
+/** The built-in triggers, `manual` included, with their facts: one row each, where a new trigger adds a row and no branch. */
+export const BUILT_IN_FACTS = {
   presence: {
+    key: 'presence',
     contract: 'event',
     level: CLAIM_LEVELS.presence,
     options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus'],
     reduced: 'fade',
     module: 'core',
+    kind: 'presence',
   },
   hover: {
+    key: 'hover',
     contract: 'state',
     level: CLAIM_LEVELS.hover,
-    options: [],
+    options: ['hold'],
     reduced: 'end',
     module: 'states',
   },
   press: {
+    key: 'press',
     contract: 'state',
     level: CLAIM_LEVELS.press,
-    options: [],
+    options: ['hold'],
+    reduced: 'end',
+    module: 'states',
+  },
+  focus: {
+    key: 'focus',
+    contract: 'state',
+    level: CLAIM_LEVELS.focus,
+    options: ['within', 'hold'],
     reduced: 'end',
     module: 'states',
   },
   scroll: {
+    key: 'scroll',
     contract: 'driver',
     level: CLAIM_LEVELS.driver,
     options: ['track', 'container', 'range', 'axis'],
     reduced: 'none',
     module: 'drivers',
+    kind: 'view',
+  },
+  change: {
+    key: 'change',
+    contract: 'event',
+    level: CLAIM_LEVELS.event,
+    options: ['watch', 'interrupt', 'atEnd'],
+    live: ['watch'],
+    reduced: 'none',
+    module: 'core',
+    kind: 'emphasis',
+  },
+  'in-view': {
+    key: 'inView',
+    contract: 'event',
+    level: CLAIM_LEVELS.event,
+    options: [
+      'once',
+      'root',
+      'margin',
+      'amount',
+      'axis',
+      'playWhenVisible',
+      'atEnd',
+    ],
+    reduced: 'end',
+    module: 'core',
+    kind: 'view',
+  },
+  pointer: {
+    key: 'pointer',
+    contract: 'driver',
+    level: CLAIM_LEVELS.driver,
+    options: ['area', 'axis'],
+    reduced: 'none',
+    module: 'drivers',
+  },
+  loop: {
+    key: 'loop',
+    contract: 'driver',
+    level: CLAIM_LEVELS.driver,
+    options: ['paused', 'essential'],
+    live: ['paused'],
+    reduced: 'none',
+    module: 'drivers',
+    kind: 'loop',
+  },
+  layout: {
+    key: 'layout',
+    contract: 'event',
+    // A flight is apart: it claims no channel, so it has no level (spec §3.9).
+    apart: true,
+    level: undefined,
+    options: ['timing', 'watch', 'interrupt'],
+    live: ['watch'],
+    reduced: 'none',
+    module: 'core',
+    kind: 'layout',
   },
   manual: {
     contract: 'event',
@@ -85,4 +189,29 @@ export const BUILT_IN_FACTS: Readonly<
     reduced: 'end',
     module: 'core',
   },
+} as const satisfies Readonly<Record<BuiltInTrigger | 'manual', TriggerFacts>>;
+
+/** The facts of an app state, one name of `states`: the level of the states, and their reduced form. */
+export const APP_STATE_FACTS: {
+  readonly level: number;
+  readonly reduced: ReducedForm;
+  readonly module: 'states';
+} = {
+  level: CLAIM_LEVELS.state,
+  reduced: 'end',
+  module: 'states',
 };
+
+/** The prefix of an app state's trigger name: an app state `open` is the trigger `state-open`, in the events and in `binding`. */
+export const APP_STATE_PREFIX = 'state-';
+
+/**
+ * The facts of a built-in trigger by its name.
+ * @param name - The name to look up.
+ * @returns The facts, or undefined when the name is not a built-in trigger.
+ */
+export function builtInFactsOf(name: string): TriggerFacts | undefined {
+  return Object.hasOwn(BUILT_IN_FACTS, name)
+    ? BUILT_IN_FACTS[name as keyof typeof BUILT_IN_FACTS]
+    : undefined;
+}

@@ -1,4 +1,5 @@
 import { CLAIM_LEVELS, type ClaimSource, type HeldClaim } from '../claims.js';
+import { builtInFactsOf } from '../built-in-triggers.js';
 import type { MotionHandle } from '../contract.js';
 import { type MotionReading } from '../define-motion.js';
 import { sourceOf } from '../manual-play.js';
@@ -9,11 +10,9 @@ import { type StateTrigger } from '../trigger.js';
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 import { eventsOf, showOf, once, startWatch } from './shared.js';
 
-/** The level of a state trigger by its name: `hover` and `press` keep their own levels; every other state has the level of the states. */
+/** The level of a state trigger by its name: a built-in state keeps the level of its row (hover, focus, press); every other state has the level of the states. */
 function stateLevelOf(name: string): number {
-  return name === 'hover' || name === 'press'
-    ? CLAIM_LEVELS[name]
-    : CLAIM_LEVELS.state;
+  return builtInFactsOf(name)?.level ?? CLAIM_LEVELS.state;
 }
 
 /**

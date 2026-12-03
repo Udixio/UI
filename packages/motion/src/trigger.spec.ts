@@ -11,7 +11,7 @@ import {
   onTriggerDefined,
   resolveTrigger,
 } from './engine-entry.js';
-import type { Trigger } from './trigger.js';
+import type { Trigger, TriggerFacts } from './trigger.js';
 
 /** The registry of defined triggers, which `trigger.ts` keeps on `globalThis`. */
 const REGISTRY = Symbol.for('udixio.motion.triggers.preview.1');
@@ -108,32 +108,101 @@ describe('the built-in triggers', () => {
   it('BUILT_IN_FACTS has the facts of the spec table', () => {
     expect(BUILT_IN_FACTS).toEqual({
       presence: {
+        key: 'presence',
         contract: 'event',
         level: 9,
         options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus'],
         reduced: 'fade',
         module: 'core',
+        kind: 'presence',
       },
       hover: {
+        key: 'hover',
         contract: 'state',
         level: 5,
-        options: [],
+        options: ['hold'],
         reduced: 'end',
         module: 'states',
       },
       press: {
+        key: 'press',
         contract: 'state',
         level: 7,
-        options: [],
+        options: ['hold'],
+        reduced: 'end',
+        module: 'states',
+      },
+      focus: {
+        key: 'focus',
+        contract: 'state',
+        level: 6,
+        options: ['within', 'hold'],
         reduced: 'end',
         module: 'states',
       },
       scroll: {
+        key: 'scroll',
         contract: 'driver',
         level: 3,
         options: ['track', 'container', 'range', 'axis'],
         reduced: 'none',
         module: 'drivers',
+        kind: 'view',
+      },
+      change: {
+        key: 'change',
+        contract: 'event',
+        level: 8,
+        options: ['watch', 'interrupt', 'atEnd'],
+        live: ['watch'],
+        reduced: 'none',
+        module: 'core',
+        kind: 'emphasis',
+      },
+      'in-view': {
+        key: 'inView',
+        contract: 'event',
+        level: 8,
+        options: [
+          'once',
+          'root',
+          'margin',
+          'amount',
+          'axis',
+          'playWhenVisible',
+          'atEnd',
+        ],
+        reduced: 'end',
+        module: 'core',
+        kind: 'view',
+      },
+      pointer: {
+        key: 'pointer',
+        contract: 'driver',
+        level: 3,
+        options: ['area', 'axis'],
+        reduced: 'none',
+        module: 'drivers',
+      },
+      loop: {
+        key: 'loop',
+        contract: 'driver',
+        level: 3,
+        options: ['paused', 'essential'],
+        live: ['paused'],
+        reduced: 'none',
+        module: 'drivers',
+        kind: 'loop',
+      },
+      layout: {
+        key: 'layout',
+        contract: 'event',
+        apart: true,
+        options: ['timing', 'watch', 'interrupt'],
+        live: ['watch'],
+        reduced: 'none',
+        module: 'core',
+        kind: 'layout',
       },
       manual: {
         contract: 'event',
@@ -143,6 +212,53 @@ describe('the built-in triggers', () => {
         module: 'core',
       },
     });
+  });
+
+  it('gives each built-in trigger its facts and its reserved name', () => {
+    for (const name of BUILT_IN_TRIGGERS) {
+      expect(BUILT_IN_FACTS).toHaveProperty(name);
+      expect(RESERVED_TRIGGER_WORDS).toContain(name);
+    }
+  });
+
+  it('names the same triggers in BUILT_IN_TRIGGERS and in BUILT_IN_FACTS, manual aside', () => {
+    expect(
+      Object.keys(BUILT_IN_FACTS)
+        .filter((name) => name !== 'manual')
+        .sort(),
+    ).toEqual([...BUILT_IN_TRIGGERS].sort());
+  });
+
+  it('keys each built-in trigger by the property of Triggers that holds it', () => {
+    expect(BUILT_IN_TRIGGERS.map((name) => BUILT_IN_FACTS[name].key)).toEqual([
+      'presence',
+      'hover',
+      'press',
+      'scroll',
+      'focus',
+      'change',
+      'inView',
+      'pointer',
+      'loop',
+      'layout',
+    ]);
+  });
+
+  it('lists the live options of its rows, each among the options of its row', () => {
+    expect(BUILT_IN_FACTS.change.live).toEqual(['watch']);
+    expect(BUILT_IN_FACTS.loop.live).toEqual(['paused']);
+    expect(BUILT_IN_FACTS.layout.live).toEqual(['watch']);
+    for (const facts of Object.values<TriggerFacts>(BUILT_IN_FACTS))
+      for (const option of facts.live ?? [])
+        expect(facts.options).toContain(option);
+  });
+
+  it('gives the states their levels: hover 5, focus 6, press 7', () => {
+    expect([
+      BUILT_IN_FACTS.hover.level,
+      BUILT_IN_FACTS.focus.level,
+      BUILT_IN_FACTS.press.level,
+    ]).toEqual([5, 6, 7]);
   });
 
   it('takes the levels of the claims, built-in and defined alike', () => {

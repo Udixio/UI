@@ -17,7 +17,12 @@ import {
   type TakenKind,
 } from './kind-bindings.js';
 import { isMotionDevelopment } from './development.js';
-import { bindAttachment, registerPresenceTrigger } from './attachment.js';
+import {
+  bindAttachment,
+  builtInValueOf,
+  registerBuiltInBinder,
+} from './attachment.js';
+import { parseOf } from './trigger-value.js';
 import {
   driversModule,
   loadDrivers,
@@ -26,7 +31,14 @@ import {
 } from './feature-loader.js';
 import { presenceTrigger } from './triggers/presence.js';
 import type { ReducedCause } from './reduced-form.js';
-import { BUILT_IN_TRIGGERS } from './built-in-triggers.js';
+import {
+  APP_STATE_FACTS,
+  BUILT_IN_TRIGGERS,
+  builtInFactsOf,
+} from './built-in-triggers.js';
+import type { SplitBy } from './text.js';
+import type { Timing } from './tokens.js';
+import type { ViewAxis } from './viewport.js';
 
 /** A trigger's value: a motion, or a motion with the options of its trigger. */
 export type Of<O> = MotionSource | ({ motion: MotionSource } & O);
@@ -58,7 +70,87 @@ export type ScrollOptions = ScrollCommon &
     | { track: 'container'; range?: 'scroll' | readonly [string, string] }
   );
 
-/** The triggers of an attachment, each by name: the built-in ones, and the defined ones under `triggers`. */
+/** The options of a state trigger: `hover`, `press` and `focus`. */
+export interface StateOptions {
+  /** Whether the motion holds while the state is active. With `false`, each start of the state plays the motion once, as an event. */
+  hold?: boolean;
+}
+
+/** The options of the `focus` trigger: a state of keyboard focus on the element. */
+export interface FocusOptions extends StateOptions {
+  /** Whether focus inside the element counts, not only focus on the element itself. */
+  within?: boolean;
+}
+
+/** The options of the `change` trigger: a play each time the value it watches changes. */
+export interface ChangeOptions {
+  /** The value watched: a play each time it changes, none for the first value. A live option: a new value attaches nothing. */
+  watch?: unknown;
+  /** How a play that starts while another runs goes on: `restart` from its first frame (the default), or `carry` from where it is. */
+  interrupt?: 'restart' | 'carry';
+  /** What the play leaves when it ends: `release` gives its claims back, `keep` holds the last frame. */
+  atEnd?: 'release' | 'keep';
+}
+
+/** The options of the `in-view` trigger: a play when the element enters the view. */
+export interface InViewOptions {
+  /** Whether the play happens only the first time the element enters the view (the default), or each time it does. */
+  once?: boolean;
+  /** The element the view is read in: the viewport by default. */
+  root?: Element;
+  /** The margin around the root, as an `IntersectionObserver` takes it. */
+  margin?: string;
+  /** The part of the element that must be in view, from 0 to 1. */
+  amount?: number;
+  /** The axis the view is read along: `block` by default. */
+  axis?: ViewAxis;
+  /** Whether an element that is in view when it is attached plays its motion too (false by default). */
+  playWhenVisible?: boolean;
+  /** What the play leaves when it ends: `release` gives its claims back, `keep` holds the last frame. */
+  atEnd?: 'release' | 'keep';
+}
+
+/** The options of the `pointer` trigger: the place of the pointer over an area drives the motion. */
+export interface PointerOptions {
+  /** The area the pointer moves over: the element itself by default, another element, or the window. */
+  area?: Element | 'window';
+  /** The axis the place of the pointer is read along: `x` by default. */
+  axis?: 'x' | 'y';
+}
+
+/**
+ * The options of the `loop` trigger: its motion repeats while the loop runs. A loop is paused, a live flag, or essential, the reason it
+ * runs although motion is reduced (WCAG 2.2.2); a loop with neither is not attached.
+ */
+export type LoopOptions = { motion: MotionSource } & (
+  { paused: boolean } | { essential: string }
+);
+
+/** The options of the `layout` trigger: the flight of the element when its box moves. */
+export interface LayoutOptions {
+  /** The timing of the flight, as a motion's timing. */
+  timing?: Timing;
+  /** A value whose change re-plans the flight: a live option, which attaches nothing again. */
+  watch?: unknown;
+  /** How a flight that starts while another runs goes on: `carry` from where that one is, or `restart` from its start. */
+  interrupt?: 'carry' | 'restart';
+}
+
+/** A step of a cascade: how far apart the elements that start together are, from `tight` to `loose`. */
+export type StaggerStep = 'tight' | 'normal' | 'loose';
+
+/** The target of an element: its cascade among the elements that start with it, the pieces its event plays go to, and its shared identity. */
+export interface Target {
+  /** The cascade of the element: a step, and where it starts (`first` by default). */
+  stagger?:
+    StaggerStep | { step: StaggerStep; origin?: 'first' | 'last' | 'center' };
+  /** The pieces the event plays go to: the characters, the words or the lines of the element. */
+  split?: SplitBy;
+  /** The name the element's layout is shared under: an element that arrives under it flies from where the one that left under it was. */
+  shared?: string;
+}
+
+/** The triggers of an attachment, each by name: the built-in ones under their key, and the defined ones under `triggers`. */
 export interface Triggers {
   /** The presence of the element: its entry when it is shown, its exit when it is hidden. */
   presence?:
@@ -67,24 +159,40 @@ export interface Triggers {
         enter?: MotionSource;
         exit?: MotionSource | 'none';
       } & PresenceOptions);
-  /** The pointer over the element. */
-  hover?: Of<{}>;
-  /** The press on the element. */
-  press?: Of<{}>;
+  /** The pointer over the element: a state, held while it is there. */
+  hover?: Of<StateOptions>;
+  /** The press on the element: a state, held while it lasts. */
+  press?: Of<StateOptions>;
+  /** The keyboard focus on the element: a state, held while it lasts. */
+  focus?: Of<FocusOptions>;
+  /** The app states: each name listed in `state` plays its motion while it is listed. */
+  states?: Readonly<Record<string, MotionSource>>;
   /** The progress of a scroll over the element, or over its container. */
   scroll?: Of<ScrollOptions>;
+  /** Each change of the value watched plays the motion. */
+  change?: Of<ChangeOptions>;
+  /** The element entering the view plays the motion. */
+  inView?: Of<InViewOptions>;
+  /** The place of the pointer over an area drives the motion. */
+  pointer?: Of<PointerOptions>;
+  /** The motion repeats while the loop runs: paused, or essential. */
+  loop?: LoopOptions;
+  /** The flight of the element when its box moves: `true`, or with its options. */
+  layout?: true | LayoutOptions;
   /** The triggers defined with `defineTrigger`, by name. */
   triggers?: Readonly<Record<string, Of<Record<string, unknown>>>>;
 }
 
-/** The values that change a presence, apart from its triggers. */
+/** The values that change apart from the triggers: whether the element is present, and which app states are active. */
 export interface Live {
   /** Whether the element is present: a change plays its entry or its exit. */
   present?: boolean;
+  /** The app states that are active: a name, or a list of names whose `false`, `null` and `undefined` items are skipped. `null`: none. */
+  state?: string | readonly (string | false | null | undefined)[] | null;
 }
 
-/** What an attachment is given: its triggers, and whether the element is present. */
-export type Attached = Triggers & Live;
+/** What an attachment is given: its triggers, its target, and the values that change apart from them. */
+export type Attached = Triggers & Target & Live;
 
 /** The options of an attachment. */
 export interface AttachOptions {
@@ -213,7 +321,7 @@ const byElement = new WeakMap<Element, Attachment[]>();
 const madeOf = new WeakMap<Attachment, Made>();
 
 // The presence trigger is registered with the facade, which every binding goes through (spec §3.1): no attachment is bound before it.
-registerPresenceTrigger(presenceTrigger);
+registerBuiltInBinder('presence', presenceTrigger);
 
 /** The names the engine neither binds nor takes under `triggers`: the built-in triggers, which are keys of an attachment, and `manual`. */
 const RESERVED_UNDER_TRIGGERS: ReadonlySet<string> = new Set<string>([
@@ -263,10 +371,9 @@ export function attach(
         made.options.development ?? isMotionDevelopment(),
       );
       // An entry is asked for when an update adds a trigger that needs it: an update that keeps the trigger asks for nothing.
-      if (usesStates(description) && !usesStates(before))
-        awaitEntry('states', statesModule, loadStates);
-      if (usesDrivers(description) && !usesDrivers(before))
-        awaitEntry('drivers', driversModule, loadDrivers);
+      const asked = modulesOf(before);
+      for (const name of modulesOf(description))
+        if (!asked.has(name)) awaitEntry(name);
     },
     setPresent(present) {
       if (made.detached) return Promise.resolve('cancelled');
@@ -295,8 +402,7 @@ export function attach(
     given,
     options.development ?? isMotionDevelopment(),
   );
-  if (usesStates(given)) awaitEntry('states', statesModule, loadStates);
-  if (usesDrivers(given)) awaitEntry('drivers', driversModule, loadDrivers);
+  for (const name of modulesOf(given)) awaitEntry(name);
   try {
     made.bound = bindAttachment({
       element,
@@ -352,7 +458,9 @@ export function triggerNamesOf(attachment: Attachment): readonly string[] {
   const made = madeOf.get(attachment);
   if (made === undefined || made.detached) return [];
   const what = made.description;
-  const builtIn = BUILT_IN_TRIGGERS.filter((name) => what[name] !== undefined);
+  const builtIn = BUILT_IN_TRIGGERS.filter(
+    (name) => builtInValueOf(what, name) !== undefined,
+  );
   const defined = Object.entries(what.triggers ?? {})
     .filter(
       ([name, value]) =>
@@ -407,20 +515,19 @@ function syncKinds(
   for (const [kind, taken] of kinds)
     if (taken.owner === owner) kinds.delete(kind);
   const wanted: [MotionKind, TakenKind][] = [];
-  if (what.presence !== undefined)
-    wanted.push([
-      'presence',
-      {
-        owner,
-        trigger: 'presence',
-        motion: motionNameOf(entryOf(what.presence)),
-      },
-    ]);
-  if (what.scroll !== undefined)
-    wanted.push([
-      'view',
-      { owner, trigger: 'scroll', motion: motionNameOf(motionOf(what.scroll)) },
-    ]);
+  for (const name of BUILT_IN_TRIGGERS) {
+    const kind = builtInFactsOf(name)?.kind;
+    const value = builtInValueOf(what, name);
+    if (kind !== undefined && value !== undefined)
+      wanted.push([
+        kind,
+        {
+          owner,
+          trigger: name,
+          motion: motionNameOf(parseOf(name, value).motion),
+        },
+      ]);
+  }
   for (const [kind, taken] of wanted) {
     // A kind an attachment holds is kept; one the scanner read from the markup is taken over.
     if (kinds.get(kind)?.owner !== undefined) continue;
@@ -445,24 +552,6 @@ export function markupKinds(
 ): void {
   if (takenKinds.has(element) || Object.keys(starting).length > 0)
     syncKinds(element, undefined, starting, development);
-}
-
-/** The source of a presence's entry: the presence itself, or its `enter` in the object form. */
-function entryOf(
-  presence: NonNullable<Triggers['presence']>,
-): MotionSource | undefined {
-  return typeof presence === 'object' &&
-    presence !== null &&
-    'enter' in presence
-    ? presence.enter
-    : (presence as MotionSource);
-}
-
-/** The source of a scroll's motion: the scroll itself, or its `motion` in the object form. */
-function motionOf(scroll: NonNullable<Triggers['scroll']>): MotionSource {
-  return typeof scroll === 'object' && scroll !== null && 'motion' in scroll
-    ? scroll.motion
-    : (scroll as MotionSource);
 }
 
 /** The name of a motion source, when it has one: a defined name or a definition. An inline spec has none. */
@@ -499,39 +588,51 @@ function destroyLegacy(
   if (development) reportTaken(element, ignored, taken);
 }
 
-/**
- * Whether an attachment holds a trigger that the states entry binds: a hover or a press.
- * @param what - The triggers of the attachment.
- * @returns Whether the states entry must load for them.
- */
-function usesStates(what: Attached): boolean {
-  return what.hover !== undefined || what.press !== undefined;
-}
+/** The entries that bind triggers, by name: a trigger of one of them binds once the entry has evaluated. */
+type EntryName = 'states' | 'drivers';
+
+/** Each entry: whether it has evaluated (`defined`), and how it loads (`load`). */
+const ENTRIES: Readonly<
+  Record<
+    EntryName,
+    { readonly defined: () => unknown; readonly load: () => Promise<void> }
+  >
+> = {
+  states: { defined: statesModule, load: loadStates },
+  drivers: { defined: driversModule, load: loadDrivers },
+};
 
 /**
- * Whether an attachment holds a trigger that the drivers entry binds: a scroll.
- * @param what - The triggers of the attachment.
- * @returns Whether the drivers entry must load for them.
+ * The entries an attachment needs for the triggers it gives, read from the module of each row: a hover, a press, a focus or an app state
+ * needs the states; a scroll, a pointer or a loop needs the drivers.
+ * @param what - The description of the attachment.
+ * @returns The entries it needs.
  */
-function usesDrivers(what: Attached): boolean {
-  return what.scroll !== undefined;
+function modulesOf(what: Attached): ReadonlySet<EntryName> {
+  const modules = new Set<EntryName>();
+  for (const name of BUILT_IN_TRIGGERS) {
+    const facts = builtInFactsOf(name);
+    if (
+      facts !== undefined &&
+      facts.module !== 'core' &&
+      builtInValueOf(what, name) !== undefined
+    )
+      modules.add(facts.module);
+  }
+  if (what.states !== undefined) modules.add(APP_STATE_FACTS.module);
+  return modules;
 }
 
 /** The loads in flight of the entries that bind triggers, by name: an entry loads once, and a failed load is forgotten. */
-const entryLoads: Partial<Record<'states' | 'drivers', Promise<void>>> = {};
+const entryLoads: Partial<Record<EntryName, Promise<void>>> = {};
 
 /**
- * Starts the load of an entry that binds triggers: the states entry for `hover` and `press`, the drivers entry for `scroll`. The entry
- * loads once, and a failed load is forgotten, so the next attachment that needs it tries again after a short wait.
- * @param name - The name of the entry, for the warning.
- * @param defined - Whether the entry has evaluated.
- * @param load - Loads the entry.
+ * Starts the load of an entry that binds triggers, unless it has evaluated or is loading. A failed load is forgotten, so the next
+ * attachment that needs the entry tries again after a short wait.
+ * @param name - The entry.
  */
-function awaitEntry(
-  name: 'states' | 'drivers',
-  defined: () => unknown,
-  load: () => Promise<void>,
-): void {
+function awaitEntry(name: EntryName): void {
+  const { defined, load } = ENTRIES[name];
   if (defined() !== undefined || entryLoads[name] !== undefined) return;
   entryLoads[name] = load().then(undefined, (error: unknown) => {
     entryLoads[name] = undefined;

@@ -1,0 +1,128 @@
+// The value of a trigger of an attachment, read: its motion, its exit and its options, and the key that tells two values apart (spec §3.2).
+// The engine parses and compares the values through this module, so that the bindings of `attachment.ts` stay about the slots they hold.
+import { builtInFactsOf } from './built-in-triggers.js';
+import type { MotionSource } from './define-motion.js';
+import { readMotion } from './read-motion.js';
+
+/** A trigger's value, parsed: its motion (a presence's entry), its exit (a presence's, else undefined), and its options. */
+export interface Parsed {
+  readonly motion: MotionSource | undefined;
+  readonly exit: MotionSource | 'none' | undefined;
+  readonly options: Record<string, unknown>;
+}
+
+/** The identity of each element an option holds, for the comparison of `update`. */
+const ids = new WeakMap<Element, number>();
+let nextId = 0;
+
+/** The name a motion source is defined under, or undefined for a spec given inline. */
+export function nameOf(source: MotionSource): string | undefined {
+  if (typeof source === 'string') return source;
+  return typeof source === 'object' &&
+    source !== null &&
+    'name' in source &&
+    'spec' in source
+    ? source.name
+    : undefined;
+}
+
+/**
+ * The motion, the exit and the options of a trigger's value. A presence gives a motion, or `{ enter, exit }` with its options; any other
+ * trigger gives a motion, or `{ motion, ...options }`.
+ * @param name - The name of the trigger.
+ * @param value - Its value.
+ * @returns The parsed value.
+ */
+export function parseOf(name: string, value: unknown): Parsed {
+  if (name === 'presence') return parsePresenceOf(value);
+  if (typeof value === 'object' && value !== null && 'motion' in value) {
+    const { motion, ...options } = value as { motion: MotionSource } & Record<
+      string,
+      unknown
+    >;
+    return { motion, exit: undefined, options };
+  }
+  return { motion: value as MotionSource, exit: undefined, options: {} };
+}
+
+/**
+ * A presence's value: `{ enter, exit }` with its options, unless it is a motion itself. A motion has a `verb` (a legacy spec), `keyframes`
+ * (a spec without a verb) or `spec` (a definition).
+ * @param value - The value of the presence.
+ * @returns The parsed value.
+ */
+function parsePresenceOf(value: unknown): Parsed {
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    !('verb' in value || 'keyframes' in value || 'spec' in value)
+  ) {
+    const { enter, exit, ...options } = value as {
+      enter?: MotionSource;
+      exit?: MotionSource | 'none';
+    } & Record<string, unknown>;
+    return { motion: enter, exit, options };
+  }
+  return { motion: value as MotionSource, exit: undefined, options: {} };
+}
+
+/**
+ * The comparison key of a trigger's value: its motions by name, or by content for an inline spec, its exit likewise, and its data
+ * options by content. A function option is never compared.
+ * @param name - The name of the trigger.
+ * @param value - Its value.
+ * @returns The key.
+ */
+export function keyOf(name: string, value: unknown): string {
+  const { motion, exit, options } = parseOf(name, value);
+  const live = builtInFactsOf(name)?.live ?? [];
+  // A function option is never compared, and a live option is read through the slot when it is used: a change of either attaches nothing.
+  const compared = Object.keys(options)
+    .filter(
+      (key) =>
+        options[key] !== undefined &&
+        typeof options[key] !== 'function' &&
+        !live.includes(key),
+    )
+    .sort()
+    .map((key) => [key, optionKeyOf(options[key])]);
+  return JSON.stringify([
+    motion === undefined ? null : motionKeyOf(motion),
+    exit === undefined ? null : exit === 'none' ? 'none' : motionKeyOf(exit),
+    compared,
+  ]);
+}
+
+/** The comparison key of a motion source. */
+function motionKeyOf(motion: MotionSource): string {
+  const name = nameOf(motion);
+  if (name !== undefined) return `name:${name}`;
+  return `spec:${readMotion(motion)?.key ?? ''}`;
+}
+
+/** The comparison value of an option: an element by identity, at any depth of an array or an object; anything else by its content. */
+function optionKeyOf(option: unknown): unknown {
+  if (isElement(option)) {
+    let id = ids.get(option);
+    if (id === undefined) {
+      id = ++nextId;
+      ids.set(option, id);
+    }
+    return { element: id };
+  }
+  if (Array.isArray(option)) return option.map(optionKeyOf);
+  if (typeof option === 'object' && option !== null)
+    return Object.fromEntries(
+      Object.entries(option).map(([key, value]) => [key, optionKeyOf(value)]),
+    );
+  return option;
+}
+
+/** Whether a value is an element of any realm: an element of another window is not an `Element` of this one. */
+function isElement(value: unknown): value is Element {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as Node).nodeType === 1
+  );
+}
