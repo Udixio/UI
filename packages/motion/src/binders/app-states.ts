@@ -164,6 +164,7 @@ export function bindAppStates(
       box,
       motion: reading,
       owner,
+      rank: index,
       get target() {
         return first.target;
       },
@@ -173,7 +174,7 @@ export function bindAppStates(
       onReducedChange,
       development,
     };
-    return bindState(trigger, ACTIVE, runtime, {}, owner, index);
+    return bindState(trigger, ACTIVE, runtime, {}, owner);
   }
 
   /** Gives the claims of a binding back, and keeps its return in `returning` until it has finished, so that the owner's detach cancels it. */

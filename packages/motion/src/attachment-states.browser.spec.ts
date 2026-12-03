@@ -311,3 +311,58 @@ describe('a binding that does not start leaves nothing behind (spec §3.2)', () 
     expect(driveWatch).not.toHaveBeenCalled();
   });
 });
+
+// A defined state bound before the app states that an update adds: it keeps above them, whatever order the claims started in (spec §3.3).
+defineMotion('rank-hold', { keyframes: { scale: 1.5 } });
+defineMotion('rank-open', { keyframes: { scale: 1.2 } });
+defineTrigger('rank-mood', {
+  contract: 'state',
+  watch: (_element, set) => {
+    set(true);
+    return () => undefined;
+  },
+});
+
+describe('a defined state bound before the app states keeps above them (spec §3.3)', () => {
+  it('states that grow after it bound: the defined state still shows above the app state bound at index 0', async () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { triggers: { 'rank-mood': 'rank-hold' } }),
+    );
+    expect(await until(() => Math.abs(scaleOf(el) - 1.5) < 0.01)).toBe(true);
+
+    // The app state is bound now at index 0. Its claim starts later than the defined state's, so only a higher rank keeps the defined state on top.
+    attachment.update({
+      triggers: { 'rank-mood': 'rank-hold' },
+      states: { open: 'rank-open' },
+      state: 'open',
+    });
+    expect(
+      await until(() => getBinding(el, 'state-open')?.active === true),
+    ).toBe(true);
+    await frames(60);
+    expect(getBinding(el, 'rank-mood')?.active).toBe(true);
+    expect(Math.abs(scaleOf(el) - 1.5)).toBeLessThan(0.01);
+  });
+
+  it('taken again at its new rank, it dispatches no event of its own: it stays active', async () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { triggers: { 'rank-mood': 'rank-hold' } }),
+    );
+    expect(await until(() => Math.abs(scaleOf(el) - 1.5) < 0.01)).toBe(true);
+    const log = eventsOf(el);
+
+    attachment.update({
+      triggers: { 'rank-mood': 'rank-hold' },
+      states: { open: 'rank-open' },
+      state: 'open',
+    });
+    expect(
+      await until(() => getBinding(el, 'state-open')?.active === true),
+    ).toBe(true);
+    await frames(60);
+    expect(entriesOf(log, 'rank-mood')).toEqual([]);
+    expect(getBinding(el, 'rank-mood')?.active).toBe(true);
+  });
+});

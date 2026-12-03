@@ -16,7 +16,6 @@ export function bindDefined(
   runtime: TriggerRuntime,
   options: object,
   owner: object,
-  rank: number,
 ): TriggerBinding {
   switch (trigger.contract) {
     case 'event':
@@ -24,7 +23,7 @@ export function bindDefined(
     case 'state':
       if ((options as { hold?: unknown }).hold === false)
         return bindEvent(name, eventOf(trigger), runtime, options);
-      return bindState(name, trigger, runtime, options, owner, rank);
+      return bindState(name, trigger, runtime, options, owner);
     case 'driver':
       return bindDriver(name, trigger, runtime, options, owner);
   }

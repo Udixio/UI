@@ -126,6 +126,8 @@ describe('the built-in triggers', () => {
         module: 'core',
         kind: 'presence',
         holdsAbsent: true,
+        enterAndExit: true,
+        keepsBinding: true,
       },
       hover: {
         key: 'hover',

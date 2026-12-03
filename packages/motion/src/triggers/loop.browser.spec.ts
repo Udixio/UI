@@ -569,3 +569,72 @@ describe('the loop trigger, on the registry of claims', () => {
     expect(getComputedStyle(el).rotate).toBe('none');
   });
 });
+
+describe('the loop trigger: a loop that joins a view', () => {
+  it('a loop that joins a view already watched is paused while the view is out of view', async () => {
+    // Two boxes in a track of 80 px below the fold: the second loop joins the view the first one watches.
+    const spacer = document.createElement('div');
+    spacer.style.height = '200vh';
+    page.append(spacer);
+    const track = document.createElement('div');
+    track.style.overflow = 'hidden';
+    track.style.height = '80px';
+    page.append(track);
+    const inTrack = (): HTMLElement => {
+      const el = document.createElement('div');
+      el.style.width = '40px';
+      el.style.height = '40px';
+      track.append(el);
+      return el;
+    };
+    const first = inTrack();
+    attached(first, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(playStateOf(first)).toBe('paused');
+
+    const second = inTrack();
+    attached(second, { loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(playStateOf(second)).toBe('paused');
+  });
+});
+
+describe('the loop trigger: a loop that starts to bind', () => {
+  it('a loop attached bare starts when it is updated with paused, and stops when paused is taken away', async () => {
+    const el = element();
+    const attachment = attached(el, {
+      loop: { motion: spin },
+    } as unknown as Attached);
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+
+    attachment.update({ loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+
+    attachment.update({ loop: { motion: spin } } as unknown as Attached);
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('from HTML, data-motion-loop-paused given to a bare loop starts it', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const disconnect = connectMotion({ root: host, development: true });
+    try {
+      const el = document.createElement('span');
+      el.setAttribute('data-motion-loop', 'spin');
+      host.append(el);
+      await twoFrames();
+      expect(el.getAnimations()).toHaveLength(0);
+
+      el.setAttribute('data-motion-loop-paused', 'false');
+      await twoFrames();
+      expect(playStateOf(el)).toBe('running');
+    } finally {
+      disconnect();
+      host.remove();
+    }
+  });
+});

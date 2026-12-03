@@ -1,6 +1,6 @@
 // The value of a trigger of an attachment, read: its motion, its exit and its options, and the key that tells two values apart (spec §3.2).
 // The engine parses and compares the values through this module, so that the bindings of `attachment.ts` stay about the slots they hold.
-import { builtInFactsOf } from './built-in-triggers.js';
+import { bindsWith, builtInFactsOf } from './built-in-triggers.js';
 import type { MotionSource } from './define-motion.js';
 import { readMotion } from './read-motion.js';
 
@@ -34,7 +34,8 @@ export function nameOf(source: MotionSource): string | undefined {
  * @returns The parsed value.
  */
 export function parseOf(name: string, value: unknown): Parsed {
-  if (name === 'presence') return parsePresenceOf(value);
+  if (builtInFactsOf(name)?.enterAndExit === true)
+    return parsePresenceOf(value);
   if (builtInFactsOf(name)?.apart === true) return parseFlightOf(value);
   if (typeof value === 'object' && value !== null && 'motion' in value) {
     const { motion, ...options } = value as { motion: MotionSource } & Record<
@@ -105,6 +106,8 @@ export function keyOf(name: string, value: unknown): string {
     motion === undefined ? null : motionKeyOf(motion),
     exit === undefined ? null : exit === 'none' ? 'none' : motionKeyOf(exit),
     compared,
+    // Whether the value binds the trigger at all: a loop with no `paused` or `essential` is not attached, and one given either is.
+    bindsWith(name, value),
   ]);
 }
 

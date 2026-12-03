@@ -16,6 +16,24 @@ function stateLevelOf(name: string): number {
 }
 
 /**
+ * The events of a hold, sent only while its gate is open. A re-rank closes the gate of the hold it gives back: that hold is not the state's
+ * any more, so its settle is not sent, and the state stays active with no event of its own.
+ */
+function gatedEvents(
+  events: ReturnType<typeof eventsOf>,
+  gate: { open: boolean },
+): ReturnType<typeof eventsOf> {
+  return {
+    onStart: () => {
+      if (gate.open) events.onStart();
+    },
+    onSettle: (outcome) => {
+      if (gate.open) events.onSettle(outcome);
+    },
+  };
+}
+
+/**
  * A state trigger: while it is active the motion holds its last keyframe, at its level (spec §3.2). Under a reduced cause it shows its
  * reduced form at once (spec §3.8), and its events are sent in the call all the same. Released while active, it returns to what is under
  * it. While the element is leaving (spec §3.5) it is remembered and claims nothing: the mark of the element is watched, and the state
@@ -27,15 +45,20 @@ export function bindState(
   first: TriggerRuntime,
   options: object,
   owner: object,
-  rank: number,
 ): TriggerBinding {
   const level = stateLevelOf(name);
   let current = first;
+  /** The rank the claims of the state are made at: its runtime gives it, and an update that changes it takes a holding state again at it. */
+  let rank = first.rank;
   let active = false;
   let released = false;
   /** What the state shows while it is active: its reading, and its hold, which is none when its reduced form shows nothing. */
   let shown:
-    | { readonly reading: MotionReading; readonly hold: HeldClaim | undefined }
+    | {
+        readonly reading: MotionReading;
+        readonly hold: HeldClaim | undefined;
+        readonly gate: { open: boolean };
+      }
     | undefined;
   /** The return the state runs, from the stop of the state to the end of the return. */
   let returning:
@@ -86,13 +109,19 @@ export function bindState(
   };
 
   /** The state starts: it holds its frame, or, when its reduced form shows nothing, it sends its events in an empty play. */
-  const start = (reading: MotionReading): void => {
+  const start = (reading: MotionReading, quiet = false): void => {
     unwatchPhase();
     const cause = current.reducedCause();
-    const events = eventsOf(current.element, name, 'enter', cause !== null);
+    const gate = { open: true };
+    const events = quiet
+      ? {}
+      : gatedEvents(
+          eventsOf(current.element, name, 'enter', cause !== null),
+          gate,
+        );
     const show = showOf(current.element, reading, cause, 'state');
     if (show === undefined) {
-      shown = { reading, hold: undefined };
+      shown = { reading, hold: undefined, gate };
       handle = current.claims.play(
         claimOf(reading),
         [],
@@ -106,7 +135,7 @@ export function bindState(
       ...events,
       atOnce: show.atOnce,
     });
-    shown = { reading, hold };
+    shown = { reading, hold, gate };
     handle = hold.handle;
   };
   /** Follows a return from its start to its end: while it runs, the reduced policy finishes it at once (spec §3.8). */
@@ -119,12 +148,14 @@ export function bindState(
     });
   };
   /** The state stops: its hold gives back under the cause now; after an empty start, its events are sent in an empty play. */
-  const leave = (): void => {
+  const leave = (quiet = false): void => {
     if (shown === undefined) return;
     const { reading, hold } = shown;
     shown = undefined;
     const cause = current.reducedCause();
-    const events = eventsOf(current.element, name, 'exit', cause !== null);
+    const events = quiet
+      ? {}
+      : eventsOf(current.element, name, 'exit', cause !== null);
     if (hold === undefined) {
       handle = current.claims.play(
         claimOf(reading),
@@ -158,6 +189,22 @@ export function bindState(
     const reading = current.motion;
     if (reading !== undefined) start(reading);
   };
+  /**
+   * Takes the rank the runtime now gives. A claim copies its rank when it is made, so a state that holds is taken again at the new one: its
+   * hold is given back and taken again, quietly, as the state stays active. A state that is leaving keeps its hold, and takes the rank at its
+   * next start.
+   */
+  const reRank = (): void => {
+    if (level !== CLAIM_LEVELS.state || current.rank === rank) return;
+    rank = current.rank;
+    if (shown === undefined || leaving()) return;
+    const { reading, gate } = shown;
+    // The hold given back is not the state's any more: its settle is not sent, so the state stays active with no event of its own.
+    gate.open = false;
+    leave(true);
+    start(reading, true);
+  };
+
   /** Stops the state for good: its trigger, its phase watch and its lease are released, and its hold or return is cancelled. */
   const dispose = (): void => {
     released = true;
@@ -195,6 +242,7 @@ export function bindState(
     },
     update(next) {
       current = next;
+      reRank();
     },
     release() {
       released = true;

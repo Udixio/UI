@@ -77,6 +77,27 @@ function placeOf(
 }
 
 /**
+ * The observer that re-reads the box of an area when the area is resized, made by the element's own window as the scroll trigger's is.
+ * Undefined when that window has no ResizeObserver: the box is then re-read on an enter and on a scroll only.
+ * @param view - The window of the element.
+ * @param area - The element whose box is observed.
+ * @param reread - Called when the area is resized.
+ * @returns The observer, which observes the area, or undefined.
+ */
+function sizesOf(
+  view: Window,
+  area: Element,
+  reread: () => void,
+): ResizeObserver | undefined {
+  const Sizes = Reflect.get(view, 'ResizeObserver') as
+    typeof ResizeObserver | undefined;
+  if (Sizes === undefined) return undefined;
+  const sizes = new Sizes(reread);
+  sizes.observe(area);
+  return sizes;
+}
+
+/**
  * The pointer trigger: the progress is the place of the pointer over the area, along the axis (`x` by default). The area is the element
  * by default, another element, or the window, whose box is the viewport. The box of an element area is read as the pointer enters it and
  * kept until the next enter, a scroll of any element or a resize of the area: a motion moves the element, and a box read at each move would
@@ -94,6 +115,8 @@ export const pointerTrigger: DriverTrigger<PointerOptions> = {
     const forget = (): void => {
       kept = undefined;
     };
+    // The observer is made before any listener is added, so that a failure to make it leaves nothing listening.
+    const sizes = area === undefined ? undefined : sizesOf(view, area, forget);
     const boxNow = (): Box => {
       if (area === undefined) return viewportOf(view);
       kept ??= boxOfElement(area);
@@ -117,18 +140,11 @@ export const pointerTrigger: DriverTrigger<PointerOptions> = {
       area.addEventListener('pointerenter', onEnter, { passive: true });
       // Scroll events do not bubble: a capture listener on the window hears the scroll of each ancestor of the area.
       view.addEventListener('scroll', forget, { capture: true, passive: true });
-      // The observer is made of the element's own window, as the scroll trigger's is.
-      const Sizes = Reflect.get(
-        view,
-        'ResizeObserver',
-      ) as typeof ResizeObserver;
-      const sizes = new Sizes(forget);
-      sizes.observe(area);
       stops.push(
         () => area.removeEventListener('pointerenter', onEnter),
         () => view.removeEventListener('scroll', forget, { capture: true }),
-        () => sizes.disconnect(),
       );
+      if (sizes !== undefined) stops.push(() => sizes.disconnect());
     }
     return () => {
       for (const stop of stops) stop();

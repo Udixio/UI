@@ -51,6 +51,29 @@ type Stagger = NonNullable<Target['stagger']>;
 /** The attachments that cut the text of each element: the text is put back once the last of them releases it. */
 const cutBy = new WeakMap<Element, Set<object>>();
 
+/** The cancels of the plays that wait for the text of each element to load, by the owner that plays them. */
+const waitsBy = new WeakMap<Element, Map<object, Set<() => void>>>();
+
+/**
+ * The cancels of the plays an owner waits with on an element, made on first use.
+ * @param element - The element whose text loads.
+ * @param owner - The owner that plays.
+ * @returns The set of cancels, which the caller keeps in step with the waits.
+ */
+function waitsOf(element: Element, owner: object): Set<() => void> {
+  let byOwner = waitsBy.get(element);
+  if (byOwner === undefined) {
+    byOwner = new Map();
+    waitsBy.set(element, byOwner);
+  }
+  let waits = byOwner.get(owner);
+  if (waits === undefined) {
+    waits = new Set();
+    byOwner.set(owner, waits);
+  }
+  return waits;
+}
+
 /**
  * Where a play goes when it is not a piece: the element itself, with no delay.
  * @param runtime - The element and the claims of its box.
@@ -130,6 +153,10 @@ export function playManualOnTarget(
  * @param owner - The owner that detaches.
  */
 export function releaseCut(element: MotionElement, owner: object): void {
+  // A play still waiting for the text of the element is cancelled: nothing splits after the owner has let go of it.
+  const waits = waitsBy.get(element)?.get(owner);
+  waitsBy.get(element)?.delete(owner);
+  for (const cancel of [...(waits ?? [])]) cancel();
   const split = isHtmlElement(element)
     ? textModule()?.getSplit(element)
     : undefined;
@@ -188,10 +215,17 @@ function onPieces(
           AT_ONCE_PLAN,
           { atOnce: channelsOf([frame]) },
         );
-  const waiting = deferredHandle(() => hold?.handle.cancel());
+  const waits = waitsOf(element, runtime.owner);
+  const waiting = deferredHandle(() => {
+    hold?.handle.cancel();
+    waits.delete(cancelWaiting);
+  });
+  const cancelWaiting = (): void => waiting.handle.cancel();
+  waits.add(cancelWaiting);
   // The hold ends in the call that starts the play: the element never shows its resting values in between.
   const start = (make: () => MotionHandle): void => {
     if (waiting.cancelled) return;
+    waits.delete(cancelWaiting);
     hold?.handle.cancel();
     waiting.resolve(make());
   };

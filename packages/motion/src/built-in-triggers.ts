@@ -136,6 +136,10 @@ interface TriggerFactsCommon {
   readonly kind?: MotionKind;
   /** Whether the trigger holds the element while it is absent and waits for its motion: the presence does (spec §3.7). */
   readonly holdsAbsent?: true;
+  /** Whether its value gives the motion as `enter`, its exit as `exit`, and the options with them, or is a motion itself: the presence does (spec §3.5). */
+  readonly enterAndExit?: true;
+  /** Whether a change of its value keeps its binding: the new motion is read in place, and the phase, the hold and the claims stay (spec §3.5). The presence does. */
+  readonly keepsBinding?: true;
 }
 
 /**
@@ -162,6 +166,8 @@ const TRIGGER_FACTS = {
     module: 'core',
     kind: 'presence',
     holdsAbsent: true,
+    enterAndExit: true,
+    keepsBinding: true,
   },
   hover: {
     key: 'hover',

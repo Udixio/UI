@@ -9,7 +9,8 @@ import { sharedOf } from './shared-registry.js';
 import { flush, isFollowed, replanFlight, scopeFor } from './layout/flush.js';
 import { flightOwnOf, stopFlight } from './layout/flight.js';
 import { dispose, layoutScopeOf, scopeOf, scopes } from './layout/scope.js';
-import type { Item, LayoutFlight } from './layout/types.js';
+import type { ContentNode, Item, LayoutFlight } from './layout/types.js';
+import type { Box, OwnTransform } from './flip.js';
 
 export type { LayoutFlight } from './layout/types.js';
 
@@ -38,32 +39,55 @@ export {
 } from './project.js';
 export type { Stretch, AxisProgress, ContentPlan, Radii } from './project.js';
 
+/** The box a followed element was measured at, at rest: what a tracking that follows it again starts from. */
+export interface LayoutMeasure {
+  /** The layout box, which the element's own transform does not move. */
+  readonly layout: Box;
+  /** The visual box at rest, the one its ancestors see. */
+  readonly visual: Box;
+  /** The rest transform of the element. */
+  readonly rest: OwnTransform;
+  /** The content of the element, measured at rest. */
+  readonly content: readonly ContentNode[];
+}
+
 export interface LayoutTracking {
   /** The move in flight, if any. */
   readonly handle: MotionHandle | null;
   /** Compare now, as the scope's observer would. */
   flush(): void;
+  /** The box the element was last measured at, or undefined while it has none (it is held, or it left the layout). */
+  measured(): LayoutMeasure | undefined;
   destroy(): void;
 }
 
-/** Start following `target`: it moves to its new place when its scope changes, in the flight its options give. A `shared` element holds its identity while it is followed. */
+/**
+ * Start following `target`: it moves to its new place when its scope changes, in the flight its options give. A `shared` element holds its
+ * identity while it is followed. A `measured` box, from the tracking this one replaces, is the box the element starts from: it is compared
+ * with the layout now, rather than measured again, so that a move made since is flown.
+ */
 export function trackLayout(
   target: HTMLElement,
   flight: Readonly<LayoutFlight>,
-  options: { runtime: MotionRuntime; development?: boolean; shared?: string },
+  options: {
+    runtime: MotionRuntime;
+    development?: boolean;
+    shared?: string;
+    measured?: LayoutMeasure;
+  },
 ): LayoutTracking {
   const item: Item = {
     spec: flight,
     runtime: options.runtime,
     development: options.development ?? false,
     shared: options.shared,
-    layout: undefined,
-    visual: undefined,
-    rest: { x: 0, y: 0, sx: 1, sy: 1 },
+    layout: options.measured?.layout,
+    visual: options.measured?.visual,
+    rest: options.measured?.rest ?? { x: 0, y: 0, sx: 1, sy: 1 },
     handle: null,
     flight: null,
     flightEnd: null,
-    content: [],
+    content: options.measured?.content ?? [],
     contentPlan: [],
     contentHandles: [],
     projected: [],
@@ -73,9 +97,10 @@ export function trackLayout(
   const scope = scopeFor(layoutScopeOf(target));
   scope.items.set(target, item);
   scopeOf.set(target, scope);
-  // A shared element is flushed at once, so that it arrives in the place of its identity now; the others are measured as before.
-  if (item.shared === undefined) measure(scope, target, item);
-  else flush(scope);
+  // A shared element is flushed at once, so that it arrives in the place of its identity now; the others are measured as before, unless
+  // they carry the box they were measured at.
+  if (item.shared !== undefined) flush(scope);
+  else if (options.measured === undefined) measure(scope, target, item);
   return {
     get handle() {
       return item.handle;
@@ -83,6 +108,16 @@ export function trackLayout(
     flush() {
       const current = scopeOf.get(target);
       if (current) flush(current);
+    },
+    measured() {
+      if (item.layout === undefined || item.visual === undefined)
+        return undefined;
+      return {
+        layout: item.layout,
+        visual: item.visual,
+        rest: item.rest,
+        content: item.content,
+      };
     },
     destroy() {
       const current = scopeOf.get(target);

@@ -117,8 +117,6 @@ interface Slot {
   exit: MotionSource | 'none' | undefined;
   /** The options of the value as they were given last: a function option is read through them. */
   options: Record<string, unknown>;
-  /** The rank of a defined state: its place in the key order of the triggers, which `update` keeps. */
-  readonly rank: number;
   reading: MotionReading | undefined;
   /** A presence's exit as it is read: a reading, or 'none'; undefined for the entry played backwards. */
   exitReading: MotionReading | 'none' | undefined;
@@ -352,7 +350,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         runtimeOf(slot),
         optionsOf(slot),
         owner,
-        slot.rank + appStates,
       );
     // A driver that binds nothing (inactive: an unattached loop) holds no name and takes no kind, so that another attachment can bind it.
     if (trigger.binding.contract !== 'driver' || trigger.binding.active) {
@@ -472,6 +469,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       get target() {
         return target;
       },
+      get rank() {
+        return (ranks.get(slot.name) ?? 0) + appStates;
+      },
       reducedCause: () => reducedCauseOf(element),
       onReducedChange,
       development,
@@ -542,7 +542,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       exit,
       options,
       seen,
-      rank: ranks.get(name) ?? 0,
       reading: undefined,
       exitReading: undefined,
       waited: false,
@@ -597,7 +596,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         else attempt(slot);
         continue;
       }
-      if (slot?.bound !== undefined && name === 'presence') {
+      if (
+        slot?.bound !== undefined &&
+        builtInFactsOf(name)?.keepsBinding === true
+      ) {
         // The presence keeps its phase, its hold and its claims: its new motion is read in place.
         slot.key = key;
         slot.motion = motion;

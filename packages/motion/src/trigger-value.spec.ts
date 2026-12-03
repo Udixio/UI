@@ -48,3 +48,17 @@ describe('keyOf: the comparison key of a layout value', () => {
     );
   });
 });
+
+describe('keyOf: the comparison key of a loop value', () => {
+  it('changes when the loop starts to bind, which is when paused is given', () => {
+    expect(keyOf('loop', { motion: 'spin' })).not.toBe(
+      keyOf('loop', { motion: 'spin', paused: false }),
+    );
+  });
+
+  it('does not change with paused alone, which is live', () => {
+    expect(keyOf('loop', { motion: 'spin', paused: false })).toBe(
+      keyOf('loop', { motion: 'spin', paused: true }),
+    );
+  });
+});
