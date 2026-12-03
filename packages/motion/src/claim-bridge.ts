@@ -1,6 +1,6 @@
 // What animates an element outside the registry of its claims. A legacy binding claims the properties it writes while its play runs
-// (spec §5.1): the core records the claim (`legacy-claims.ts`), and the engine takes it when it lands through `legacyClaimer`.
-// The bridge imports the registry, and the registry imports nothing of the bridge.
+// (spec §5.1): `legacy-claims.ts` makes the claim in the registry at once, through `legacyClaimer`, which this module gives. The
+// bridge imports the registry, and the registry imports nothing of the bridge; the bridge imports only the types of `legacy-claims.ts`.
 import {
   CLAIM_LEVELS,
   channelsOfProperty,
@@ -8,11 +8,7 @@ import {
   type ClaimSource,
 } from './claims.js';
 import type { MotionElement } from './contract.js';
-import {
-  adoptLegacyClaims,
-  type ClaimingVerb,
-  type LegacyClaimer,
-} from './legacy-claims.js';
+import type { ClaimingVerb, LegacyClaimer } from './legacy-claims.js';
 
 /** The level of the claim of each verb that claims (spec §5.1), typed on the six verbs so that no other verb falls through to a level. */
 export const LEVEL_OF_VERB: Readonly<Record<ClaimingVerb, number>> = {
@@ -62,16 +58,10 @@ export const legacyClaimer: LegacyClaimer = (element, verb, properties, play) =>
     play.animations,
   );
 
-/** Whether `ensureLegacyClaims` has handed the legacy claims over. */
-let adopted = false;
-
 /**
- * Hands the legacy claims made so far to the registry, once and silently: a second call does nothing and reports nothing, so the engine
- * entry and any claim of the new model that comes first may both call it, and the registry lists every legacy claim before a claim of
- * the new model (spec §5.3).
+ * Kept until 5c, which removes the legacy claims whole. A legacy claim is made in the registry at its call (`legacy-claims.ts`), so
+ * there is nothing to hand over: the call does nothing, and calling it again changes nothing.
  */
 export function ensureLegacyClaims(): void {
-  if (adopted) return;
-  adopted = true;
-  adoptLegacyClaims(legacyClaimer);
+  // Nothing to hand over: the legacy claims are in the registry from their call.
 }

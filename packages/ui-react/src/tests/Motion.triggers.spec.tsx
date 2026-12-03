@@ -2,12 +2,11 @@ import { createRef, forwardRef, StrictMode, type ReactNode } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act, render, waitFor } from '@testing-library/react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   attachmentsOf,
   defineMotion,
   getBinding,
-  loadEngine,
   motionBox,
 } from '@udixio/motion';
 import {
@@ -27,10 +26,6 @@ defineMotion('triggers-rise', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 defineMotion('triggers-gone', {
   verb: 'disappear',
   keyframes: [{ opacity: 1 }, { opacity: 0 }],
-});
-
-beforeAll(async () => {
-  await loadEngine();
 });
 
 /** The element a `Motion` renders, found by its test id. */

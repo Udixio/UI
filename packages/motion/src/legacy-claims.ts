@@ -1,5 +1,6 @@
-// The claims that a legacy binding makes while its play runs (spec §5.1). The core keeps them from the start of the play, whether or not the
-// engine has landed: the engine takes the live ones when it lands (`adoptLegacyClaims`), and nothing in this module loads it.
+// The claims that a legacy binding writes while its play runs (spec §5.1). A claim is made in the registry at its call: the claimer is
+// the one `claim-bridge.ts` gives (`legacyClaimer`), until a page adopts another one with `adoptLegacyClaims`.
+import { legacyClaimer } from './claim-bridge.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import { isMotionDevelopment } from './development.js';
 
@@ -18,8 +19,8 @@ export interface LegacyPlay {
 }
 
 /**
- * What the engine gives a legacy claim: the claim of a verb in the registry of an element, and its release. The engine's
- * `legacyClaimer` is one, and `adoptLegacyClaims` hands it over.
+ * What the registry gives a legacy claim: the claim of a verb in the registry of an element, and its release. The engine's
+ * `legacyClaimer` is one, and `adoptLegacyClaims` hands another over.
  */
 export type LegacyClaimer = (
   element: MotionElement,
@@ -28,25 +29,15 @@ export type LegacyClaimer = (
   play: Pick<LegacyPlay, 'name' | 'animations'>,
 ) => () => void;
 
-/** A claim that is still live: the record that the engine takes when it lands. */
-interface LiveClaim {
-  readonly element: MotionElement;
-  readonly verb: ClaimingVerb;
-  readonly properties: readonly string[];
-  readonly play: Pick<LegacyPlay, 'name' | 'animations'>;
-  /** What the engine's claimer returned for the claim, once the claim is in the registry. */
-  release?: () => void;
-}
+/** The claimer of the legacy claims: the registry's, until a page adopts another one. */
+let claimer: LegacyClaimer = legacyClaimer;
 
-/** The claims still live, in the order they were made. */
-const live = new Set<LiveClaim>();
-
-/** The engine's claimer, once it has been adopted: from then on a claim is made in the registry at once. */
-let claimer: LegacyClaimer | undefined;
+/** Whether a claimer has been adopted: the first adoption is the one kept. */
+let adopted = false;
 
 /**
- * Claims what a legacy binding writes, until the returned release is called or `play.handle` ends. Before the engine has landed the
- * claim waits in the core; afterwards it is made in the registry at once. Nothing is kept when the claim ends (spec §5.2).
+ * Claims what a legacy binding writes, until the returned release is called or `play.handle` ends. The claim is made in the registry at
+ * its call. Nothing is kept when the claim ends (spec §5.2).
  * @param element - The element the binding plays on.
  * @param verb - The verb of the binding: one of the verbs that claim.
  * @param properties - The CSS properties it writes.
@@ -59,58 +50,33 @@ export function claimLegacy(
   properties: readonly string[],
   play: LegacyPlay = {},
 ): () => void {
-  const claim: LiveClaim = {
-    element,
-    verb,
-    properties,
-    play: { name: play.name, animations: play.animations },
-  };
+  const release = claimer(element, verb, properties, {
+    name: play.name,
+    animations: play.animations,
+  });
   let ended = false;
   const end = (): void => {
     if (ended) return;
     ended = true;
-    live.delete(claim);
-    claim.release?.();
+    release();
   };
-  if (claimer === undefined) live.add(claim);
-  else claim.release = claimer(element, verb, properties, claim.play);
   void play.handle?.finished.then(end);
   return end;
 }
 
 /**
- * Hands the live claims to the engine, once. The engine calls it as it lands, before it provides its functions, so that the registry lists
- * every legacy claim before a claim of the new model can be made under one (spec §5.1). Each live claim is taken in the order it was made.
- * A take that throws is reported in development, and the others are still taken: the claim that failed is not kept live. A claim made
- * while the takes run is taken by the same loop, and the claimer is kept last, once the loop is over. A second call replaces nothing, and
- * development reports it.
- * @param take - The engine's claimer.
+ * Adopts the claimer of the legacy claims: the claims made from now on are taken by it, at their call. The first adoption is the one
+ * kept: a second call changes nothing, and development reports it. The claims made before it stay in the registry they were made in.
+ * @param take - The claimer.
  */
 export function adoptLegacyClaims(take: LegacyClaimer): void {
-  if (claimer !== undefined) {
+  if (adopted) {
     if (isMotionDevelopment())
       console.warn(
         '[@udixio/motion] The legacy claims were adopted already: a second call changes nothing.',
       );
     return;
   }
-  while (live.size > 0) {
-    const [claim] = live;
-    live.delete(claim);
-    try {
-      claim.release = take(
-        claim.element,
-        claim.verb,
-        claim.properties,
-        claim.play,
-      );
-    } catch (error) {
-      if (isMotionDevelopment())
-        console.error(
-          '[@udixio/motion] A legacy claim could not be taken by the engine:',
-          error,
-        );
-    }
-  }
+  adopted = true;
   claimer = take;
 }

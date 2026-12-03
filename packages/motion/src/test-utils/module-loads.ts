@@ -40,7 +40,16 @@ export function restoreLoads(pattern: string): Promise<void> {
 }
 
 /**
- * Resolves once the cooldown of a failed load has passed (`LOAD_RETRY_MS`): the next call of a lazy entry after it makes a request.
+ * The time given beyond `LOAD_RETRY_MS`. The loader stamps a failure when its load rejects, and a test sees the failure a frame or
+ * more later, so a cooldown started by the test is shorter than the loader's by that lag.
+ */
+const OBSERVATION_MARGIN_MS = 100;
+
+/**
+ * Resolves once the cooldown of a failed load has passed (`LOAD_RETRY_MS`) from the failure: the next call of a lazy entry after it
+ * makes a request.
  */
 export const afterLoadCooldown = (): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, LOAD_RETRY_MS));
+  new Promise((resolve) =>
+    setTimeout(resolve, LOAD_RETRY_MS + OBSERVATION_MARGIN_MS),
+  );

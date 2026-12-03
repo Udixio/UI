@@ -1,40 +1,5 @@
-// The public entry `@udixio/motion/engine`: the engine of the motion model, which the main entry does not hold. The main
-// entry loads it with `loadEngine`; evaluating it hands `claimsOf` to the main entry through `engineModule()`.
-import {
-  attachedViewsOf,
-  bindAttachment,
-  registerBuiltInTrigger,
-  registerPresenceTrigger,
-} from './attachment.js';
-import { ensureLegacyClaims } from './claim-bridge.js';
-import { claimsOf, settleClaims } from './claims.js';
-import { provideEngine } from './feature-loader.js';
-import { defaultStateTween, setStateTween, stateTween } from './player.js';
-import { presenceTrigger } from './triggers/presence.js';
-import {
-  definedTriggers,
-  onTriggerDefined,
-  resolveTrigger,
-} from './trigger.js';
-
-// The legacy claims made before the engine landed are the registry's from here on: they are taken before the engine's functions are
-// provided, so that the runs that waited for the engine see every one of them (spec §5.1). The presence trigger is registered before
-// them too: the attachments made before the engine landed bind in those runs, and a presence among them binds at once.
-ensureLegacyClaims();
-registerPresenceTrigger(presenceTrigger);
-provideEngine({
-  claimsOf,
-  bindAttachment,
-  attachedViewsOf,
-  registerBuiltInTrigger,
-  settleClaims,
-  definedTriggers,
-  onTriggerDefined,
-  resolveTrigger,
-  setStateTween,
-  stateTween,
-  defaultStateTween,
-});
+// The public entry `@udixio/motion/engine`: the engine of the motion model, which the main entry holds too (spec §3.1). It re-exports
+// the values it has always exported, so that a page that imports it gets the same objects as the main entry does.
 export { presenceTrigger } from './triggers/presence.js';
 export {
   CLAIM_LEVELS,

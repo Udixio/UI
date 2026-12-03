@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { attach, getBinding, triggerNamesOf } from './attach.js';
 import { defineMotion } from './define-motion.js';
-import { engineModule } from './feature-loader.js';
+import { statesModule } from './feature-loader.js';
 import { inspect, revert } from './scope-entry.js';
 import {
   afterLoadCooldown,
@@ -9,8 +9,8 @@ import {
   watchLoads,
 } from './test-utils/module-loads.js';
 
-// The engine's load is held until the one case that lands it: before it, `inspect` lists the attachments the engine has not bound.
-const ENGINE = 'engine-entry';
+// The states entry's load is held until the one case that lands it: before it, `inspect` lists the attachments whose hover waits for it.
+const STATES = 'state-entry';
 
 defineMotion('scope-enter', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 defineMotion('scope-lift', { keyframes: { scale: 1.04 } });
@@ -22,7 +22,7 @@ afterEach(async () => {
     revert(page);
     page.remove();
   }
-  await restoreLoads(ENGINE);
+  await restoreLoads(STATES);
 });
 
 /** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
@@ -34,54 +34,54 @@ async function until(done: () => boolean, cap = 300): Promise<boolean> {
   return done();
 }
 
-it('inspect lists an attachment the engine has not bound, with its names and no claim, and binds it once the engine lands', async () => {
+it('inspect lists an attachment whose hover waits for its states entry, with its names and no hover claim, and binds the hover once the entry lands', async () => {
   const page = document.createElement('div');
   document.body.append(page);
   pages.push(page);
   const card = document.createElement('div');
   page.append(card);
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  await watchLoads(ENGINE, 'all');
+  await watchLoads(STATES, 'all');
   try {
     const attachment = attach(card, {
       presence: 'scope-enter',
       hover: 'scope-lift',
     });
-    expect(engineModule()).toBeUndefined();
+    expect(statesModule()).toBeUndefined();
     expect(triggerNamesOf(attachment)).toEqual(['presence', 'hover']);
-    // The load fails, and the engine reports it: only then is the next attach allowed to start the load again.
+    // The load fails, and the states entry reports it: only then is the next attach allowed to start the load again.
     expect(await until(() => warn.mock.calls.length > 0)).toBe(true);
-    expect(inspect(card).attachments).toEqual([
-      {
-        element: expect.any(String),
-        bound: false,
-        triggers: ['presence', 'hover'],
-        claims: [],
-      },
-    ]);
+    // The presence is bound at once; the hover waits for its entry, and has no claim while it waits.
+    const [waiting] = inspect(card).attachments;
+    expect(waiting).toMatchObject({
+      element: expect.any(String),
+      bound: true,
+      triggers: ['presence', 'hover'],
+    });
+    expect(waiting?.claims.filter((claim) => claim.source === 'hover')).toEqual(
+      [],
+    );
   } finally {
-    await restoreLoads(ENGINE);
+    await restoreLoads(STATES);
     warn.mockRestore();
   }
 
-  // Another attachment starts the engine's load again once its cooldown has passed: it lands, and binds the first attachment with it.
+  // Another attachment starts the load of the states entry again once its cooldown has passed: it lands, and binds the hover of the first.
   await afterLoadCooldown();
   const other = document.createElement('div');
   page.append(other);
   attach(other, { hover: 'scope-lift' });
-  expect(await until(() => inspect(card).attachments[0]?.bound === true)).toBe(
-    true,
-  );
-  expect(engineModule()).toBeDefined();
+  expect(await until(() => getBinding(card, 'hover') !== undefined)).toBe(true);
+  expect(statesModule()).toBeDefined();
   expect(inspect(card).attachments[0]).toEqual({
     element: expect.any(String),
     bound: true,
     triggers: ['presence', 'hover'],
+    // The exit of the presence has ended within the cooldown: its claim is gone, and only the hover's would be listed.
     claims: [],
   });
 
   // The hover is bound once its states entry has landed: the pointer enters once it is.
-  expect(await until(() => getBinding(card, 'hover') !== undefined)).toBe(true);
   card.dispatchEvent(
     new PointerEvent('pointerenter', { pointerType: 'mouse', bubbles: false }),
   );

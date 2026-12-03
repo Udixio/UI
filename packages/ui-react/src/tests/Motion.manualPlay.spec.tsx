@@ -1,12 +1,11 @@
 import { createRef } from 'react';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { attachmentsOf, defineMotion, engineModule } from '@udixio/motion';
+import { attachmentsOf, defineMotion } from '@udixio/motion';
 import { Motion, type MotionControls } from '../lib/index.js';
 
-// `play(source)` on an element with no trigger is the one way such an element gets an attachment. This file does not load the
-// engine in advance, and its tests run in order: the first one checks that an element which never plays attaches nothing and loads
-// no engine, before any test of the file calls `play`.
+// `play(source)` on an element with no trigger is the one way such an element gets an attachment. Its tests run in order: the
+// first one checks that an element which never plays attaches nothing, before any test of the file calls `play`.
 defineMotion('manual-fade', { keyframes: { opacity: 0.5 } });
 
 /** The element a `Motion` renders, found by its test id. */
@@ -17,10 +16,9 @@ function byId(container: HTMLElement, id: string): HTMLElement {
 }
 
 describe('Motion play(source) on an element with no trigger', () => {
-  it('an element that never calls play(source) attaches nothing, and loads no engine', () => {
+  it('an element that never calls play(source) attaches nothing', () => {
     const { container } = render(<Motion as="div" data-testid="plain" />);
     expect(attachmentsOf(byId(container, 'plain'))).toHaveLength(0);
-    expect(engineModule()).toBeUndefined();
   });
 
   it('play(source) attaches the element, and returns a handle that finishes at the kept frame', async () => {

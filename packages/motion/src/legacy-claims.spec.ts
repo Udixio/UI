@@ -36,23 +36,31 @@ async function load() {
 }
 
 describe('legacy claims', () => {
-  it('a claim made before the engine returns a release, and no claimer is called for it', async () => {
+  it('a claim made before any adoption returns a release, and is listed in the registry at its call', async () => {
     const { claimLegacy } = await load();
-    const { taken } = recordingClaimer();
-    const release = claimLegacy({} as MotionElement, 'appear', ['opacity']);
+    const claims = await import('./claims.js');
+    const element = {} as MotionElement;
+    const release = claimLegacy(element, 'appear', ['opacity']);
     expect(typeof release).toBe('function');
-    expect(taken).toEqual([]);
+    expect(
+      claims
+        .claimsOf(element)
+        .claims()
+        .map(({ source }) => source),
+    ).toEqual(['legacy:appear']);
+    release();
+    expect(claims.claimsOf(element).claims()).toEqual([]);
   });
 
-  it('adoption claims every live claim once, in the order they were made, with its verb, properties, name and animations', async () => {
+  it('a claim made after an adoption is taken by it at its call, in the order they were made, with its verb, properties, name and animations', async () => {
     const { claimLegacy, adoptLegacyClaims } = await load();
     const { claimer, taken } = recordingClaimer();
+    adoptLegacyClaims(claimer);
     const first = {} as MotionElement;
     const second = {} as MotionElement;
     const animations = () => [];
     claimLegacy(first, 'appear', ['opacity', 'translate'], { name: 'fade' });
     claimLegacy(second, 'loop', ['scale'], { name: 'breathe', animations });
-    adoptLegacyClaims(claimer);
     expect(
       taken.map(({ verb, properties, name }) => [verb, properties, name]),
     ).toEqual([
@@ -64,21 +72,27 @@ describe('legacy claims', () => {
     expect(taken[1].animations).toBe(animations);
   });
 
-  it('a claim released before the adoption is not claimed', async () => {
+  it('a claim released before any adoption leaves no claim in the registry, and the adoption takes nothing', async () => {
     const { claimLegacy, adoptLegacyClaims } = await load();
+    const claims = await import('./claims.js');
     const { claimer, taken } = recordingClaimer();
-    const release = claimLegacy({} as MotionElement, 'appear', ['opacity']);
+    const element = {} as MotionElement;
+    const release = claimLegacy(element, 'appear', ['opacity']);
     release();
+    expect(claims.claimsOf(element).claims()).toEqual([]);
     adoptLegacyClaims(claimer);
     expect(taken).toEqual([]);
   });
 
-  it('a claim whose handle finished before the adoption is not claimed', async () => {
+  it('a claim whose handle finished before any adoption is ended in the registry, and the adoption takes nothing', async () => {
     const { claimLegacy, adoptLegacyClaims } = await load();
+    const claims = await import('./claims.js');
     const { claimer, taken } = recordingClaimer();
+    const element = {} as MotionElement;
     const handle = settledHandle();
-    claimLegacy({} as MotionElement, 'appear', ['opacity'], { handle });
+    claimLegacy(element, 'appear', ['opacity'], { handle });
     await handle.finished;
+    expect(claims.claimsOf(element).claims()).toEqual([]);
     adoptLegacyClaims(claimer);
     expect(taken).toEqual([]);
   });
@@ -108,44 +122,19 @@ describe('legacy claims', () => {
     expect(releases()).toBe(1);
   });
 
-  it('a take that throws is reported in development, and the others are still taken', async () => {
+  it('a claimer that throws reaches the caller of its claim, and the claims after it are still made', async () => {
     const { claimLegacy, adoptLegacyClaims } = await load();
-    const error = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
     const { claimer, taken } = recordingClaimer();
-    claimLegacy({} as MotionElement, 'appear', ['opacity'], { name: 'first' });
-    claimLegacy({} as MotionElement, 'loop', ['scale'], { name: 'broken' });
-    claimLegacy({} as MotionElement, 'emphasize', ['scale'], { name: 'last' });
-    const failing: LegacyClaimer = (element, verb, properties, play) => {
+    adoptLegacyClaims((element, verb, properties, play) => {
       if (play.name === 'broken') throw new Error('the take failed');
       return claimer(element, verb, properties, play);
-    };
-    expect(() => adoptLegacyClaims(failing)).not.toThrow();
+    });
+    claimLegacy({} as MotionElement, 'appear', ['opacity'], { name: 'first' });
+    expect(() =>
+      claimLegacy({} as MotionElement, 'loop', ['scale'], { name: 'broken' }),
+    ).toThrow('the take failed');
+    claimLegacy({} as MotionElement, 'emphasize', ['scale'], { name: 'last' });
     expect(taken.map(({ name }) => name)).toEqual(['first', 'last']);
-    expect(error).toHaveBeenCalledTimes(1);
-    expect(String(error.mock.calls[0][0])).toContain('legacy claim');
-    error.mockRestore();
-  });
-
-  it('a claim made while the takes run is taken by the same adoption, and a claim after it at once', async () => {
-    const { claimLegacy, adoptLegacyClaims } = await load();
-    const { claimer, taken } = recordingClaimer();
-    claimLegacy({} as MotionElement, 'appear', ['opacity'], { name: 'outer' });
-    let nested = false;
-    const reentrant: LegacyClaimer = (element, verb, properties, play) => {
-      if (!nested) {
-        nested = true;
-        claimLegacy({} as MotionElement, 'disappear', ['opacity'], {
-          name: 'inner',
-        });
-      }
-      return claimer(element, verb, properties, play);
-    };
-    adoptLegacyClaims(reentrant);
-    expect(taken.map(({ name }) => name)).toEqual(['outer', 'inner']);
-    claimLegacy({} as MotionElement, 'emphasize', ['scale'], { name: 'late' });
-    expect(taken.map(({ name }) => name)).toEqual(['outer', 'inner', 'late']);
   });
 
   it('a second adoption replaces nothing: the claims that follow keep the first claimer', async () => {
@@ -157,15 +146,5 @@ describe('legacy claims', () => {
     claimLegacy({} as MotionElement, 'disappear', ['opacity']);
     expect(first.taken.map(({ verb }) => verb)).toEqual(['disappear']);
     expect(second.taken).toEqual([]);
-  });
-
-  it('claimLegacy never starts the load of the engine', async () => {
-    const { claimLegacy } = await load();
-    const { engineModule } = await import('./feature-loader.js');
-    claimLegacy({} as MotionElement, 'appear', ['opacity'], {
-      handle: deferredHandle().handle,
-    });
-    await vi.dynamicImportSettled();
-    expect(engineModule()).toBeUndefined();
   });
 });

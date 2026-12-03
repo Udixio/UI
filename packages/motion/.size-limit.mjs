@@ -2,20 +2,17 @@
 // every entry and fails none. `size-report.json` records the same lines, measured by `node scripts/size-report.mjs`, and is the alert
 // (spec §6.6): a change of weight shows in its diff, and the commit that writes it explains the change.
 //
-// - `core`: the main entry, bundled as a page loads it, with the lazy entries left out.
-// - `engine`: what the engine adds to a page that has the core. The files the engine loads that the core does not are
-//   gzipped one by one and summed (spec §6.5). The chunk names carry a hash, so those files are read from `dist/` when the
-//   check runs.
-// - `states` and `drivers`: what each adds to a page that has the core and the engine: the files of the engine are left out
-//   too, as the engine is loaded before them.
-// - `core-new`: the main entry as `attach`, `defineMotion` and `getBinding`, with the whole engine: what the new model
-//   weighs, bundled as a page loads it.
+// - `core`: the main entry, bundled as a page loads it, with the lazy entries left out. The engine is in it (spec §3.1).
+// - `engine`: the engine entry alone, `@udixio/motion/engine`: its files, gzipped one by one and summed (spec §6.5). The chunk names
+//   carry a hash, so those files are read from `dist/` when the check runs. The main entry holds these files too.
+// - `states`, `drivers`, `attributes`, `axis-split`, `continuous` and `scope`: what each adds to a page that has the core: the files the core
+//   loads are left out.
+// - `core-new`: the main entry as `attach`, `defineMotion` and `getBinding`: what the new model weighs, bundled as a page loads it.
 import { fileURLToPath } from 'node:url';
 import { staticClosure } from './scripts/dist-closure.mjs';
 
 const dist = fileURLToPath(new URL('./dist/', import.meta.url));
 const coreFiles = staticClosure(dist, 'index.js');
-const engineFiles = staticClosure(dist, 'engine.js');
 
 /** The lazy entries: a page loads each on first use, so the core's line leaves them out. */
 export const LAZY_ENTRIES = [
@@ -25,7 +22,6 @@ export const LAZY_ENTRIES = [
   './gesture.js',
   './text.js',
   './continuous.js',
-  './engine.js',
   './states.js',
   './drivers.js',
   './attributes.js',
@@ -41,6 +37,10 @@ const addedTo = (entry, loaded) =>
   staticClosure(dist, entry)
     .filter((file) => !loaded.includes(file))
     .map((file) => `dist/${file}`);
+
+/** The files of `dist/` that `entry` loads, as the paths of a check: the entry, and every chunk it imports. */
+const closureOf = (entry) =>
+  staticClosure(dist, entry).map((file) => `dist/${file}`);
 
 /** esbuild copies each entry as it is, so the check gzips the file itself, not a bundle that holds it. */
 const copiedAsIs = (config) => ({
@@ -59,40 +59,39 @@ export default [
   },
   {
     name: 'engine',
-    path: addedTo('engine.js', coreFiles),
+    path: closureOf('engine.js'),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
   },
   {
     name: 'states',
-    path: addedTo('states.js', [...coreFiles, ...engineFiles]),
+    path: addedTo('states.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
   },
   {
     name: 'drivers',
-    path: addedTo('drivers.js', [...coreFiles, ...engineFiles]),
+    path: addedTo('drivers.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
   },
   {
     name: 'attributes',
-    path: addedTo('attributes.js', [...coreFiles, ...engineFiles]),
+    path: addedTo('attributes.js', coreFiles),
     gzip: true,
     ignore: leftOut('attributes'),
   },
   {
     name: 'axis-split',
-    path: addedTo('axis-split.js', [...coreFiles, ...engineFiles]),
+    path: addedTo('axis-split.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
   },
   {
     name: 'core-new',
-    path: ['dist/index.js', 'dist/engine.js'],
+    path: ['dist/index.js'],
     import: {
       'dist/index.js': '{ attach, defineMotion, getBinding }',
-      'dist/engine.js': '*',
     },
     gzip: true,
     ignore: LAZY_ENTRIES,
@@ -155,10 +154,9 @@ export default [
   },
   {
     name: 'continuous',
-    path: 'dist/continuous.js',
-    import: '*',
+    path: addedTo('continuous.js', coreFiles),
     gzip: true,
-    ignore: leftOut('continuous'),
+    modifyEsbuildConfig: copiedAsIs,
   },
   {
     name: 'presets',
@@ -212,9 +210,8 @@ export default [
   },
   {
     name: 'scope',
-    path: 'dist/scope.js',
-    import: '*',
+    path: addedTo('scope.js', coreFiles),
     gzip: true,
-    ignore: leftOut('scope'),
+    modifyEsbuildConfig: copiedAsIs,
   },
 ];

@@ -23,23 +23,33 @@ test('file URL paths preserve spaces for Rollup', () => {
 
 test('manifest has published and development entry points', () => {
   assert.deepEqual(pkg.exports['./manifest'], {
-    development: './src/manifest.ts', types: './dist/manifest.d.ts',
-    import: './dist/manifest.js', require: './dist/manifest.cjs', default: './dist/manifest.js',
+    development: './src/manifest.ts',
+    types: './dist/manifest.d.ts',
+    import: './dist/manifest.js',
+    require: './dist/manifest.cjs',
+    default: './dist/manifest.js',
   });
   assert.deepEqual(defaultConditions('./manifest'), {
-    types: './dist/manifest.d.ts', import: './dist/manifest.js',
-    require: './dist/manifest.cjs', default: './dist/manifest.js',
+    types: './dist/manifest.d.ts',
+    import: './dist/manifest.js',
+    require: './dist/manifest.cjs',
+    default: './dist/manifest.js',
   });
 });
 
 test('presets entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./presets'], {
-    development: './src/presets.ts', types: './dist/presets.d.ts',
-    import: './dist/presets.js', require: './dist/presets.cjs', default: './dist/presets.js',
+    development: './src/presets.ts',
+    types: './dist/presets.d.ts',
+    import: './dist/presets.js',
+    require: './dist/presets.cjs',
+    default: './dist/presets.js',
   });
   assert.deepEqual(defaultConditions('./presets'), {
-    types: './dist/presets.d.ts', import: './dist/presets.js',
-    require: './dist/presets.cjs', default: './dist/presets.js',
+    types: './dist/presets.d.ts',
+    import: './dist/presets.js',
+    require: './dist/presets.cjs',
+    default: './dist/presets.js',
   });
 });
 
@@ -56,24 +66,34 @@ test('the presets entry holds no spec validator: its static closure has no issue
 
 test('layout entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./layout'], {
-    development: './src/layout.ts', types: './dist/layout.d.ts',
-    import: './dist/layout.js', require: './dist/layout.cjs', default: './dist/layout.js',
+    development: './src/layout.ts',
+    types: './dist/layout.d.ts',
+    import: './dist/layout.js',
+    require: './dist/layout.cjs',
+    default: './dist/layout.js',
   });
   assert.deepEqual(defaultConditions('./layout'), {
-    types: './dist/layout.d.ts', import: './dist/layout.js',
-    require: './dist/layout.cjs', default: './dist/layout.js',
+    types: './dist/layout.d.ts',
+    import: './dist/layout.js',
+    require: './dist/layout.cjs',
+    default: './dist/layout.js',
   });
 });
 
 test('value and sequence entry points are public in both export maps', () => {
   for (const name of ['value', 'sequence']) {
     assert.deepEqual(pkg.exports[`./${name}`], {
-      development: `./src/${name}-entry.ts`, types: `./dist/${name}-entry.d.ts`,
-      import: `./dist/${name}.js`, require: `./dist/${name}.cjs`, default: `./dist/${name}.js`,
+      development: `./src/${name}-entry.ts`,
+      types: `./dist/${name}-entry.d.ts`,
+      import: `./dist/${name}.js`,
+      require: `./dist/${name}.cjs`,
+      default: `./dist/${name}.js`,
     });
     assert.deepEqual(defaultConditions(`./${name}`), {
-      types: `./dist/${name}-entry.d.ts`, import: `./dist/${name}.js`,
-      require: `./dist/${name}.cjs`, default: `./dist/${name}.js`,
+      types: `./dist/${name}-entry.d.ts`,
+      import: `./dist/${name}.js`,
+      require: `./dist/${name}.cjs`,
+      default: `./dist/${name}.js`,
     });
   }
 });
@@ -81,8 +101,11 @@ test('value and sequence entry points are public in both export maps', () => {
 test('the main entry loads the layout engine with a dynamic import only', async () => {
   // The loader may sit in a chunk the main entry imports (the scope entry shares the binding modules with it).
   const sources = await staticClosure('dist/index.js');
-  assert.ok(sources.some(code => /import\(["']\.\/layout\.js["']\)/.test(code)));
-  for (const code of sources) assert.doesNotMatch(code, /^import\b[^;]*["']\.\/layout\.js["']/m);
+  assert.ok(
+    sources.some((code) => /import\(["']\.\/layout\.js["']\)/.test(code)),
+  );
+  for (const code of sources)
+    assert.doesNotMatch(code, /^import\b[^;]*["']\.\/layout\.js["']/m);
 });
 
 /** The source of each file a built entry loads at once: its static imports, followed through the chunks it imports. */
@@ -94,34 +117,65 @@ async function staticClosure(entry) {
     if (files.has(file.href)) continue;
     const code = await readFile(file, 'utf8');
     files.set(file.href, code);
-    for (const match of code.matchAll(/^import\s[^;]*?["'](\.[^"']+)["']/gm)) queue.push(new URL(match[1], file));
-    for (const match of code.matchAll(/(?:^|[=,;])\s*require\(["'](\.[^"']+)["']\)/gm)) queue.push(new URL(match[1], file));
+    for (const match of code.matchAll(/^import\s[^;]*?["'](\.[^"']+)["']/gm))
+      queue.push(new URL(match[1], file));
+    for (const match of code.matchAll(
+      /(?:^|[=,;])\s*require\(["'](\.[^"']+)["']\)/gm,
+    ))
+      queue.push(new URL(match[1], file));
   }
   return [...files.values()];
 }
 
 test('the main entry reaches values and sequences only through dynamic imports, and holds neither their code', async () => {
   // The loaders may sit in a chunk the main entry imports: the check follows the static imports from the entry.
-  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+  for (const [entry, extension] of [
+    ['dist/index.js', 'js'],
+    ['dist/index.cjs', 'cjs'],
+  ]) {
     const sources = await staticClosure(entry);
     for (const name of ['value', 'sequence']) {
-      const dynamicImport = extension === 'js'
-        ? new RegExp(`import\\(["']\\./${name}\\.js["']\\)`)
-        : new RegExp(`=>\\s*require\\(["']\\./${name}\\.cjs["']\\)`);
-      const staticImport = extension === 'js'
-        ? new RegExp(`^import\\s[^;]*["']\\./${name}\\.js["']`, 'm')
-        : new RegExp(`(?:^|[=,;])\\s*require\\(["']\\./${name}\\.cjs["']\\)`, 'm');
-      assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./${name} dynamically`);
+      const dynamicImport =
+        extension === 'js'
+          ? new RegExp(`import\\(["']\\./${name}\\.js["']\\)`)
+          : new RegExp(`=>\\s*require\\(["']\\./${name}\\.cjs["']\\)`);
+      const staticImport =
+        extension === 'js'
+          ? new RegExp(`^import\\s[^;]*["']\\./${name}\\.js["']`, 'm')
+          : new RegExp(
+              `(?:^|[=,;])\\s*require\\(["']\\./${name}\\.cjs["']\\)`,
+              'm',
+            );
+      assert.ok(
+        sources.some((code) => dynamicImport.test(code)),
+        `${entry} does not load ./${name} dynamically`,
+      );
       for (const code of sources) assert.doesNotMatch(code, staticImport);
     }
-    for (const code of sources) assert.doesNotMatch(code, /Invalid value spec|Invalid sequence spec|udx-motion-value-/);
+    for (const code of sources)
+      assert.doesNotMatch(
+        code,
+        /Invalid value spec|Invalid sequence spec|udx-motion-value-/,
+      );
   }
 });
 
 test('a named runtime key import does not include the manifest', async () => {
   const bundle = await rollup({
     input: 'runtime-key-test',
-    plugins: [{ name: 'test-entry', resolveId(id) { return id === 'runtime-key-test' ? id : null; }, load(id) { return id === 'runtime-key-test' ? `export { RUNTIME_KEY } from ${JSON.stringify(fileURLToPath(new URL('dist/index.js', root)))};` : null; } }],
+    plugins: [
+      {
+        name: 'test-entry',
+        resolveId(id) {
+          return id === 'runtime-key-test' ? id : null;
+        },
+        load(id) {
+          return id === 'runtime-key-test'
+            ? `export { RUNTIME_KEY } from ${JSON.stringify(fileURLToPath(new URL('dist/index.js', root)))};`
+            : null;
+        },
+      },
+    ],
     treeshake: true,
   });
   const { output } = await bundle.generate({ format: 'es' });
@@ -129,22 +183,32 @@ test('a named runtime key import does not include the manifest', async () => {
   // Every chunk of the bundle: the key may sit in a chunk that the entry re-exports from, and a lazy entry it reaches is a chunk too.
   const code = output.map((chunk) => chunk.code).join('\n');
   assert.match(code, /udixio\.motion@1/);
-  assert.doesNotMatch(code, /Motion manifest|validateMotionDocument|motionManifest/);
+  assert.doesNotMatch(
+    code,
+    /Motion manifest|validateMotionDocument|motionManifest/,
+  );
 });
 
 test('public spring resolver import excludes animation providers and engines', async () => {
   const bundleFor = async (name) => {
     const bundle = await rollup({
       input: 'spring-entry',
-      plugins: [{
-        name: 'public-package-entry',
-        resolveId(id) {
-          if (id === 'spring-entry') return id;
-          if (id === '@udixio/motion') return fileURLToPath(new URL(pkg.exports['.'].import, root));
-          return null;
+      plugins: [
+        {
+          name: 'public-package-entry',
+          resolveId(id) {
+            if (id === 'spring-entry') return id;
+            if (id === '@udixio/motion')
+              return fileURLToPath(new URL(pkg.exports['.'].import, root));
+            return null;
+          },
+          load(id) {
+            return id === 'spring-entry'
+              ? `export { ${name} } from '@udixio/motion';`
+              : null;
+          },
         },
-        load(id) { return id === 'spring-entry' ? `export { ${name} } from '@udixio/motion';` : null; },
-      }],
+      ],
       treeshake: true,
     });
     const { output } = await bundle.generate({ format: 'es' });
@@ -157,30 +221,45 @@ test('public spring resolver import excludes animation providers and engines', a
   assert.match(resolver.code, /resolveSpring/);
   assert.ok(control.code.length > 0);
   assert.ok(resolver.code.length > control.code.length);
-  assert.ok(inputs.every((id) => !/providers|animejs/.test(id)), `unexpected inputs: ${inputs.join(', ')}`);
+  assert.ok(
+    inputs.every((id) => !/providers|animejs/.test(id)),
+    `unexpected inputs: ${inputs.join(', ')}`,
+  );
 });
 
 test('public curve resolver import excludes animation providers and engines', async () => {
   const bundle = await rollup({
     input: 'curve-entry',
-    plugins: [{
-      name: 'public-package-entry',
-      resolveId(id) {
-        if (id === 'curve-entry') return id;
-        if (id === '@udixio/motion') return fileURLToPath(new URL(pkg.exports['.'].import, root));
-        return null;
+    plugins: [
+      {
+        name: 'public-package-entry',
+        resolveId(id) {
+          if (id === 'curve-entry') return id;
+          if (id === '@udixio/motion')
+            return fileURLToPath(new URL(pkg.exports['.'].import, root));
+          return null;
+        },
+        load(id) {
+          return id === 'curve-entry'
+            ? "export { resolveCurve } from '@udixio/motion';"
+            : null;
+        },
       },
-      load(id) { return id === 'curve-entry' ? "export { resolveCurve } from '@udixio/motion';" : null; },
-    }],
+    ],
     treeshake: true,
   });
   try {
     const { output } = await bundle.generate({ format: 'es' });
     const inputs = Object.keys(output[0].modules);
     assert.match(output[0].code, /resolveCurve/);
-    assert.ok(inputs.every(id => !/providers|animejs/.test(id)), `unexpected inputs: ${inputs.join(', ')}`);
+    assert.ok(
+      inputs.every((id) => !/providers|animejs/.test(id)),
+      `unexpected inputs: ${inputs.join(', ')}`,
+    );
     assert.doesNotMatch(output[0].code, /animejs|MotionProvider/);
-  } finally { await bundle.close(); }
+  } finally {
+    await bundle.close();
+  }
 });
 
 test('built ESM and CommonJS package entries resolve curves without browser globals', async () => {
@@ -190,13 +269,24 @@ test('built ESM and CommonJS package entries resolve curves without browser glob
   const esm = await import('@udixio/motion');
   const cjs = createRequire(import.meta.url)('@udixio/motion');
   for (const entry of [esm, cjs]) {
-    assert.deepEqual(entry.resolveCurve({ duration: 'duration.medium2', easing: 'easing.standard' }), {
-      duration: 300, easing: 'cubic-bezier(0.2, 0, 0, 1)',
-    });
-    assert.throws(() => entry.resolveCurve({ duration: 'duration.constructor', easing: 'easing.linear' }));
+    assert.deepEqual(
+      entry.resolveCurve({
+        duration: 'duration.medium2',
+        easing: 'easing.standard',
+      }),
+      {
+        duration: 300,
+        easing: 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    );
+    assert.throws(() =>
+      entry.resolveCurve({
+        duration: 'duration.constructor',
+        easing: 'easing.linear',
+      }),
+    );
   }
 });
-
 
 test('the built package refuses an invalid definition when NODE_ENV is production, from ESM and CommonJS', async () => {
   const previous = process.env.NODE_ENV;
@@ -229,15 +319,28 @@ test('the value and gesture entries load no built-in trigger table: the manifest
   const builtIn = /"presence",\s*"hover",\s*"press",\s*"scroll"/;
   const holding = async (entry) => {
     const found = [];
-    for (const file of closureOf(dist, entry)) if (builtIn.test(await readFile(new URL(`dist/${file}`, root), 'utf8'))) found.push(file);
+    for (const file of closureOf(dist, entry))
+      if (builtIn.test(await readFile(new URL(`dist/${file}`, root), 'utf8')))
+        found.push(file);
     return found;
   };
-  assert.ok((await holding('manifest.js')).length > 0, 'the manifest entry does not hold the built-in triggers');
-  for (const entry of ['value.js', 'gesture.js']) assert.deepEqual(await holding(entry), [], `${entry} loads the built-in triggers`);
+  assert.ok(
+    (await holding('manifest.js')).length > 0,
+    'the manifest entry does not hold the built-in triggers',
+  );
+  for (const entry of ['value.js', 'gesture.js'])
+    assert.deepEqual(
+      await holding(entry),
+      [],
+      `${entry} loads the built-in triggers`,
+    );
 });
 
 test('the manifest entry loads neither the trigger registry nor the keyframe reader', async () => {
-  const loaded = closureOf(fileURLToPath(new URL('dist/', root)), 'manifest.js');
+  const loaded = closureOf(
+    fileURLToPath(new URL('dist/', root)),
+    'manifest.js',
+  );
   assert.ok(loaded.length > 0);
   for (const file of loaded) {
     const code = await readFile(new URL(`dist/${file}`, root), 'utf8');
@@ -271,15 +374,26 @@ test('the built package reads an invalid inline spec as unread when NODE_ENV is 
 });
 
 test('built CSS is the static document stylesheet and the package loads without a DOM', async () => {
-  assert.equal(await readFile(new URL('dist/motion.css', root), 'utf8'), await readFile(new URL('public/motion.css', root), 'utf8'));
-  for (const name of ['motion-curves.generated.css', 'motion-springs.generated.css']) assert.equal(await readFile(new URL(`dist/${name}`, root), 'utf8'), await readFile(new URL(`public/${name}`, root), 'utf8'));
+  assert.equal(
+    await readFile(new URL('dist/motion.css', root), 'utf8'),
+    await readFile(new URL('public/motion.css', root), 'utf8'),
+  );
+  for (const name of [
+    'motion-curves.generated.css',
+    'motion-springs.generated.css',
+  ])
+    assert.equal(
+      await readFile(new URL(`dist/${name}`, root), 'utf8'),
+      await readFile(new URL(`public/${name}`, root), 'utf8'),
+    );
   const entry = await import(new URL('dist/index.js', root));
   assert.equal(typeof entry.defineTokens, 'function');
   assert.equal(typeof globalThis.document, 'undefined');
 });
 
 test('the motion-css line measures each fragment the stylesheet imports', async () => {
-  const { mkdtemp, mkdir, writeFile, symlink, rm } = await import('node:fs/promises');
+  const { mkdtemp, mkdir, writeFile, symlink, rm } =
+    await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
@@ -287,38 +401,71 @@ test('the motion-css line measures each fragment the stylesheet imports', async 
   const dir = await mkdtemp(join(tmpdir(), 'motion-size-'));
   try {
     const config = (await import(new URL('.size-limit.mjs', root))).default;
-    const check = config.find(item => item.name === 'motion-css');
+    const check = config.find((item) => item.name === 'motion-css');
     assert.ok(check);
     await writeFile(join(dir, '.size-limit.json'), JSON.stringify([check]));
-    await writeFile(join(dir, 'package.json'), JSON.stringify({ devDependencies: { '@size-limit/preset-small-lib': '*' } }));
-    await symlink(fileURLToPath(new URL('../../node_modules', root)), join(dir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+    await writeFile(
+      join(dir, 'package.json'),
+      JSON.stringify({
+        devDependencies: { '@size-limit/preset-small-lib': '*' },
+      }),
+    );
+    await symlink(
+      fileURLToPath(new URL('../../node_modules', root)),
+      join(dir, 'node_modules'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
     await mkdir(join(dir, 'dist'));
     const artifact = await readFile(new URL('dist/motion.css', root), 'utf8');
     const path = join(dir, 'dist/motion.css');
-    const cli = fileURLToPath(new URL('../../node_modules/size-limit/bin.js', root));
+    const cli = fileURLToPath(
+      new URL('../../node_modules/size-limit/bin.js', root),
+    );
     const measure = () => {
-      const result = spawnSync(process.execPath, [cli, '--json'], { cwd: dir, encoding: 'utf8' });
+      const result = spawnSync(process.execPath, [cli, '--json'], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
       assert.equal(result.status, 0, result.stdout + result.stderr);
       return JSON.parse(result.stdout)[0].size;
     };
-    for (const name of ['motion-curves.generated.css', 'motion-springs.generated.css']) await writeFile(join(dir, 'dist', name), await readFile(new URL(`dist/${name}`, root)));
+    for (const name of [
+      'motion-curves.generated.css',
+      'motion-springs.generated.css',
+    ])
+      await writeFile(
+        join(dir, 'dist', name),
+        await readFile(new URL(`dist/${name}`, root)),
+      );
     await writeFile(path, artifact);
     const whole = measure();
     // Each imported fragment is in the figure of the stylesheet: a fragment that grows grows the line.
-    for (const name of ['motion-curves.generated.css', 'motion-springs.generated.css']) {
+    for (const name of [
+      'motion-curves.generated.css',
+      'motion-springs.generated.css',
+    ]) {
       const file = join(dir, 'dist', name);
       const original = await readFile(file, 'utf8');
-      await writeFile(file, `${original}\n:root { --oversized: ${randomBytes(4000).toString('hex')}; }\n`);
-      assert.ok(measure() > whole, `${name} is not in the figure of motion-css`);
+      await writeFile(
+        file,
+        `${original}\n:root { --oversized: ${randomBytes(4000).toString('hex')}; }\n`,
+      );
+      assert.ok(
+        measure() > whole,
+        `${name} is not in the figure of motion-css`,
+      );
       await writeFile(file, original);
     }
-  } finally { await rm(dir, { recursive: true, force: true }); }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('no line of the size configuration has a limit: size-limit measures every entry and fails none', async () => {
   const lines = (await import(new URL('.size-limit.mjs', root))).default;
   assert.ok(lines.length > 0);
-  for (const line of lines) assert.equal('limit' in line, false, `${line.name} has a limit`);
+  for (const line of lines)
+    assert.equal('limit' in line, false, `${line.name} has a limit`);
 });
 
 test('no lazy entry is in the static closure of a size line: the ignore of a line cannot hide weight that an entry loads at once', async () => {
@@ -331,7 +478,7 @@ test('no lazy entry is in the static closure of a size line: the ignore of a lin
     const measured = (
       typeof line.path === 'string' ? [line.path] : line.path
     ).map((path) => path.slice('dist/'.length));
-    // A line measures its own lazy entry (core-new and engine do), so an entry is checked by what it loads, not by its being measured.
+    // Some lines measure a lazy entry of their own (the lazy lines do), so an entry is checked by what it loads, not by its being measured.
     for (const file of measured.filter((path) => path.endsWith('.js'))) {
       const reached = closureOf(dist, file).filter(
         (name) => name !== file && lazy.includes(name),
@@ -350,12 +497,17 @@ test('policy entry is public in both export maps and internal-policy is gone', (
     assert.equal(exportsMap['./internal-policy'], undefined);
   }
   assert.deepEqual(pkg.exports['./policy'], {
-    development: './src/policy.ts', types: './dist/policy.d.ts',
-    import: './dist/policy.js', require: './dist/policy.cjs', default: './dist/policy.js',
+    development: './src/policy.ts',
+    types: './dist/policy.d.ts',
+    import: './dist/policy.js',
+    require: './dist/policy.cjs',
+    default: './dist/policy.js',
   });
   assert.deepEqual(defaultConditions('./policy'), {
-    types: './dist/policy.d.ts', import: './dist/policy.js',
-    require: './dist/policy.cjs', default: './dist/policy.js',
+    types: './dist/policy.d.ts',
+    import: './dist/policy.js',
+    require: './dist/policy.cjs',
+    default: './dist/policy.js',
   });
 });
 
@@ -375,7 +527,7 @@ test('policy watcher reports a policy that is not reduced from built ESM and Com
   const cjs = createRequire(import.meta.url)('@udixio/motion/policy');
   for (const entry of [esm, cjs]) {
     const seen = [];
-    const stop = entry.watchMotionPolicy(reduced => seen.push(reduced));
+    const stop = entry.watchMotionPolicy((reduced) => seen.push(reduced));
     stop();
     stop();
     assert.deepEqual(seen, [false]);
@@ -385,25 +537,34 @@ test('policy watcher reports a policy that is not reduced from built ESM and Com
 
 test('active entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./active'], {
-    development: './src/active.ts', types: './dist/active.d.ts',
-    import: './dist/active.js', require: './dist/active.cjs', default: './dist/active.js',
+    development: './src/active.ts',
+    types: './dist/active.d.ts',
+    import: './dist/active.js',
+    require: './dist/active.cjs',
+    default: './dist/active.js',
   });
   assert.deepEqual(defaultConditions('./active'), {
-    types: './dist/active.d.ts', import: './dist/active.js',
-    require: './dist/active.cjs', default: './dist/active.js',
+    types: './dist/active.d.ts',
+    import: './dist/active.js',
+    require: './dist/active.cjs',
+    default: './dist/active.js',
   });
   assert.deepEqual(pkg.publishConfig.exports['./active'].development, {
-    import: './dist/development/active.js', require: './dist/development/active.cjs', default: './dist/development/active.js',
+    import: './dist/development/active.js',
+    require: './dist/development/active.cjs',
+    default: './dist/development/active.js',
   });
 });
 
 test('active entry loads from built ESM and CommonJS without DOM globals, shares the policy entry, and the core holds none of it', async () => {
   const esm = await import('@udixio/motion/active');
   const cjs = createRequire(import.meta.url)('@udixio/motion/active');
-  for (const entry of [esm, cjs]) assert.equal(typeof entry.watchActive, 'function');
+  for (const entry of [esm, cjs])
+    assert.equal(typeof entry.watchActive, 'function');
   const active = await readFile(new URL('dist/active.js', root), 'utf8');
   assert.match(active, /from ["']\.\/policy\.js["']/);
-  for (const code of await staticClosure('dist/index.js')) assert.doesNotMatch(code, /watchActive|threshold must be between 0 and 1/);
+  for (const code of await staticClosure('dist/index.js'))
+    assert.doesNotMatch(code, /watchActive|threshold must be between 0 and 1/);
 });
 
 test('package index exports the runtime factories from built ESM and CommonJS', async () => {
@@ -417,12 +578,17 @@ test('package index exports the runtime factories from built ESM and CommonJS', 
 
 test('gesture entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./gesture'], {
-    development: './src/gesture-entry.ts', types: './dist/gesture-entry.d.ts',
-    import: './dist/gesture.js', require: './dist/gesture.cjs', default: './dist/gesture.js',
+    development: './src/gesture-entry.ts',
+    types: './dist/gesture-entry.d.ts',
+    import: './dist/gesture.js',
+    require: './dist/gesture.cjs',
+    default: './dist/gesture.js',
   });
   assert.deepEqual(defaultConditions('./gesture'), {
-    types: './dist/gesture-entry.d.ts', import: './dist/gesture.js',
-    require: './dist/gesture.cjs', default: './dist/gesture.js',
+    types: './dist/gesture-entry.d.ts',
+    import: './dist/gesture.js',
+    require: './dist/gesture.cjs',
+    default: './dist/gesture.js',
   });
 });
 
@@ -436,25 +602,38 @@ test('gesture entry exports the spring that steps its gestures, from built ESM a
 
 test('text entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./text'], {
-    development: './src/text-entry.ts', types: './dist/text-entry.d.ts',
-    import: './dist/text.js', require: './dist/text.cjs', default: './dist/text.js',
+    development: './src/text-entry.ts',
+    types: './dist/text-entry.d.ts',
+    import: './dist/text.js',
+    require: './dist/text.cjs',
+    default: './dist/text.js',
   });
   assert.deepEqual(defaultConditions('./text'), {
-    types: './dist/text-entry.d.ts', import: './dist/text.js',
-    require: './dist/text.cjs', default: './dist/text.js',
+    types: './dist/text-entry.d.ts',
+    import: './dist/text.js',
+    require: './dist/text.cjs',
+    default: './dist/text.js',
   });
 });
 
 test('the main entry reaches gestures only through a dynamic import, and holds none of their code', async () => {
-  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+  for (const [entry, extension] of [
+    ['dist/index.js', 'js'],
+    ['dist/index.cjs', 'cjs'],
+  ]) {
     const sources = await staticClosure(entry);
-    const dynamicImport = extension === 'js'
-      ? /import\(["']\.\/gesture\.js["']\)/
-      : /=>\s*require\(["']\.\/gesture\.cjs["']\)/;
-    const staticImport = extension === 'js'
-      ? /^import\s[^;]*["']\.\/gesture\.js["']/m
-      : /(?:^|[=,;])\s*require\(["']\.\/gesture\.cjs["']\)/m;
-    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./gesture dynamically`);
+    const dynamicImport =
+      extension === 'js'
+        ? /import\(["']\.\/gesture\.js["']\)/
+        : /=>\s*require\(["']\.\/gesture\.cjs["']\)/;
+    const staticImport =
+      extension === 'js'
+        ? /^import\s[^;]*["']\.\/gesture\.js["']/m
+        : /(?:^|[=,;])\s*require\(["']\.\/gesture\.cjs["']\)/m;
+    assert.ok(
+      sources.some((code) => dynamicImport.test(code)),
+      `${entry} does not load ./gesture dynamically`,
+    );
     for (const code of sources) {
       assert.doesNotMatch(code, staticImport);
       assert.doesNotMatch(code, /Invalid gesture spec|data-udx-motion-live/);
@@ -463,32 +642,52 @@ test('the main entry reaches gestures only through a dynamic import, and holds n
 });
 
 test('the main entry reaches the text module only through a dynamic import, and holds none of its code', async () => {
-  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+  for (const [entry, extension] of [
+    ['dist/index.js', 'js'],
+    ['dist/index.cjs', 'cjs'],
+  ]) {
     const sources = await staticClosure(entry);
-    const dynamicImport = extension === 'js'
-      ? /import\(["']\.\/text\.js["']\)/
-      : /=>\s*require\(["']\.\/text\.cjs["']\)/;
-    const staticImport = extension === 'js'
-      ? /^import\s[^;]*["']\.\/text\.js["']/m
-      : /(?:^|[=,;])\s*require\(["']\.\/text\.cjs["']\)/m;
-    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./text dynamically`);
+    const dynamicImport =
+      extension === 'js'
+        ? /import\(["']\.\/text\.js["']\)/
+        : /=>\s*require\(["']\.\/text\.cjs["']\)/;
+    const staticImport =
+      extension === 'js'
+        ? /^import\s[^;]*["']\.\/text\.js["']/m
+        : /(?:^|[=,;])\s*require\(["']\.\/text\.cjs["']\)/m;
+    assert.ok(
+      sources.some((code) => dynamicImport.test(code)),
+      `${entry} does not load ./text dynamically`,
+    );
     for (const code of sources) {
       assert.doesNotMatch(code, staticImport);
-      assert.doesNotMatch(code, /data-udx-piece|data-udx-split-source|data-udx-line-word|splitText: /);
+      assert.doesNotMatch(
+        code,
+        /data-udx-piece|data-udx-split-source|data-udx-line-word|splitText: /,
+      );
     }
   }
 });
 
 test('the text entry imports only shared chunks, and the core holds none of the split code', async () => {
   const text = await readFile(new URL('dist/text.js', root), 'utf8');
-  const imports = [...text.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm)].map(match => match[1]);
+  const imports = [
+    ...text.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
+  ].map((match) => match[1]);
   assert.ok(imports.length > 0);
   for (const file of imports) {
-    assert.notEqual(file, './index.js', 'the text entry imports the main entry');
+    assert.notEqual(
+      file,
+      './index.js',
+      'the text entry imports the main entry',
+    );
     await readFile(new URL(file, new URL('dist/', root)), 'utf8');
   }
   for (const code of await staticClosure('dist/index.js')) {
-    assert.doesNotMatch(code, /data-udx-piece|data-udx-split-source|data-udx-line-word|function textRanks|function splitPieces/);
+    assert.doesNotMatch(
+      code,
+      /data-udx-piece|data-udx-split-source|data-udx-line-word|function textRanks|function splitPieces/,
+    );
   }
 });
 
@@ -501,15 +700,19 @@ test('importing the text entry hands its functions to the main entry', async () 
   assert.equal(typeof main.textModule().revertSplit, 'function');
 });
 
-
 test('svg entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./svg'], {
-    development: './src/svg-entry.ts', types: './dist/svg-entry.d.ts',
-    import: './dist/svg.js', require: './dist/svg.cjs', default: './dist/svg.js',
+    development: './src/svg-entry.ts',
+    types: './dist/svg-entry.d.ts',
+    import: './dist/svg.js',
+    require: './dist/svg.cjs',
+    default: './dist/svg.js',
   });
   assert.deepEqual(defaultConditions('./svg'), {
-    types: './dist/svg-entry.d.ts', import: './dist/svg.js',
-    require: './dist/svg.cjs', default: './dist/svg.js',
+    types: './dist/svg-entry.d.ts',
+    import: './dist/svg.js',
+    require: './dist/svg.cjs',
+    default: './dist/svg.js',
   });
 });
 
@@ -517,7 +720,8 @@ test('the svg entry imports anime.js and its svg subpath, and the main entry hol
   const svg = await readFile(new URL('dist/svg.js', root), 'utf8');
   assert.match(svg, /from ["']animejs\/svg["']/);
   assert.doesNotMatch(svg, /Can't morph a|function morphTo/);
-  for (const code of await staticClosure('dist/index.js')) assert.doesNotMatch(code, /morphTo|scratchPath/);
+  for (const code of await staticClosure('dist/index.js'))
+    assert.doesNotMatch(code, /morphTo|scratchPath/);
 });
 
 test('every types path of both export maps names a declaration file of the build', async () => {
@@ -526,21 +730,34 @@ test('every types path of both export maps names a declaration file of the build
   const root = fileURLToPath(new URL('..', import.meta.url));
   for (const map of [pkg.exports, pkg.publishConfig.exports])
     for (const [entry, target] of Object.entries(map))
-      if (typeof target === 'object' && target.types) assert.ok(existsSync(root + target.types.slice(2)), `${entry}: ${target.types} is missing`);
+      if (typeof target === 'object' && target.types)
+        assert.ok(
+          existsSync(root + target.types.slice(2)),
+          `${entry}: ${target.types} is missing`,
+        );
 });
 
 test('the main entry holds none of the scroll code', async () => {
-  for (const code of await staticClosure('dist/index.js')) assert.doesNotMatch(code, /scrollDestination|scrollTo\(|scrollParentOf|startSides|scrollerOf|scroll-padding-/);
+  for (const code of await staticClosure('dist/index.js'))
+    assert.doesNotMatch(
+      code,
+      /scrollDestination|scrollTo\(|scrollParentOf|startSides|scrollerOf|scroll-padding-/,
+    );
 });
 
 test('animate entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./animate'], {
-    development: './src/animate-entry.ts', types: './dist/animate-entry.d.ts',
-    import: './dist/animate.js', require: './dist/animate.cjs', default: './dist/animate.js',
+    development: './src/animate-entry.ts',
+    types: './dist/animate-entry.d.ts',
+    import: './dist/animate.js',
+    require: './dist/animate.cjs',
+    default: './dist/animate.js',
   });
   assert.deepEqual(defaultConditions('./animate'), {
-    types: './dist/animate-entry.d.ts', import: './dist/animate.js',
-    require: './dist/animate.cjs', default: './dist/animate.js',
+    types: './dist/animate-entry.d.ts',
+    import: './dist/animate.js',
+    require: './dist/animate.cjs',
+    default: './dist/animate.js',
   });
 });
 
@@ -553,16 +770,28 @@ test('the animate entry loads from built ESM and CommonJS', async () => {
   }
 });
 
-test('the main entry holds none of the animate code', async () => {
-  for (const code of await staticClosure('dist/index.js')) assert.doesNotMatch(code, /animateStyle|createSpring|function measureAuto/);
+test('the main entry holds the manual play of the engine, and neither the owner name nor the spring of the animate entry', async () => {
+  const sources = await staticClosure('dist/index.js');
+  assert.ok(
+    sources.some((code) => /plays nothing with/.test(code)),
+    'the main entry does not hold the manual play of the engine',
+  );
+  for (const code of sources)
+    assert.doesNotMatch(code, /"animateStyle"|createSpring/);
 });
 
 test('the animate entry imports only shared chunks, never the main entry', async () => {
   const animate = await readFile(new URL('dist/animate.js', root), 'utf8');
-  const imports = [...animate.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm)].map(match => match[1]);
+  const imports = [
+    ...animate.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
+  ].map((match) => match[1]);
   assert.ok(imports.length > 0);
   for (const file of imports) {
-    assert.notEqual(file, './index.js', 'the animate entry imports the main entry');
+    assert.notEqual(
+      file,
+      './index.js',
+      'the animate entry imports the main entry',
+    );
     await readFile(new URL(file, new URL('dist/', root)), 'utf8');
   }
 });
@@ -570,54 +799,88 @@ test('the animate entry imports only shared chunks, never the main entry', async
 test('the retired entries are in neither export map', () => {
   for (const entry of ['./scroll', './page', './astro']) {
     assert.equal(pkg.exports[entry], undefined, `${entry} is in exports`);
-    assert.equal(pkg.publishConfig.exports[entry], undefined, `${entry} is in publishConfig.exports`);
+    assert.equal(
+      pkg.publishConfig.exports[entry],
+      undefined,
+      `${entry} is in publishConfig.exports`,
+    );
   }
 });
 
 test('the main entry holds none of the page transition code', async () => {
-  for (const code of await staticClosure('dist/index.js')) assert.doesNotMatch(code, /startViewTransition|udx-forward|udx-back/);
+  for (const code of await staticClosure('dist/index.js'))
+    assert.doesNotMatch(code, /startViewTransition|udx-forward|udx-back/);
 });
 
 test('the main entry holds none of the shared identity registry, which the layout engine creates', async () => {
-  for (const code of await staticClosure('dist/index.js')) assert.doesNotMatch(code, /Multiple live shared elements|SHARED_WINDOW|sharedOf/);
+  for (const code of await staticClosure('dist/index.js'))
+    assert.doesNotMatch(
+      code,
+      /Multiple live shared elements|SHARED_WINDOW|sharedOf/,
+    );
   const layout = await readFile(new URL('dist/layout.js', root), 'utf8');
   assert.match(layout, /Multiple live shared elements/);
 });
 
 test('continuous entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./continuous'], {
-    development: './src/continuous-entry.ts', types: './dist/continuous-entry.d.ts',
-    import: './dist/continuous.js', require: './dist/continuous.cjs', default: './dist/continuous.js',
+    development: './src/continuous-entry.ts',
+    types: './dist/continuous-entry.d.ts',
+    import: './dist/continuous.js',
+    require: './dist/continuous.cjs',
+    default: './dist/continuous.js',
   });
   assert.deepEqual(defaultConditions('./continuous'), {
-    types: './dist/continuous-entry.d.ts', import: './dist/continuous.js',
-    require: './dist/continuous.cjs', default: './dist/continuous.js',
+    types: './dist/continuous-entry.d.ts',
+    import: './dist/continuous.js',
+    require: './dist/continuous.cjs',
+    default: './dist/continuous.js',
   });
 });
 
 test('the main entry reaches the continuous module only through a dynamic import, and holds none of its code', async () => {
-  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+  for (const [entry, extension] of [
+    ['dist/index.js', 'js'],
+    ['dist/index.cjs', 'cjs'],
+  ]) {
     const sources = await staticClosure(entry);
-    const dynamicImport = extension === 'js'
-      ? /import\(["']\.\/continuous\.js["']\)/
-      : /=>\s*require\(["']\.\/continuous\.cjs["']\)/;
-    const staticImport = extension === 'js'
-      ? /^import\s[^;]*["']\.\/continuous\.js["']/m
-      : /(?:^|[=,;])\s*require\(["']\.\/continuous\.cjs["']\)/m;
-    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./continuous dynamically`);
+    const dynamicImport =
+      extension === 'js'
+        ? /import\(["']\.\/continuous\.js["']\)/
+        : /=>\s*require\(["']\.\/continuous\.cjs["']\)/;
+    const staticImport =
+      extension === 'js'
+        ? /^import\s[^;]*["']\.\/continuous\.js["']/m
+        : /(?:^|[=,;])\s*require\(["']\.\/continuous\.cjs["']\)/m;
+    assert.ok(
+      sources.some((code) => dynamicImport.test(code)),
+      `${entry} does not load ./continuous dynamically`,
+    );
     for (const code of sources) {
       assert.doesNotMatch(code, staticImport);
-      assert.doesNotMatch(code, /cover 0%|A scrub could not start|a loop could not animate/);
+      assert.doesNotMatch(
+        code,
+        /cover 0%|A scrub could not start|a loop could not animate/,
+      );
     }
   }
 });
 
 test('the continuous entry imports only shared chunks, and hands its functions to the main entry', async () => {
-  const continuous = await readFile(new URL('dist/continuous.js', root), 'utf8');
-  const imports = [...continuous.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm)].map(match => match[1]);
+  const continuous = await readFile(
+    new URL('dist/continuous.js', root),
+    'utf8',
+  );
+  const imports = [
+    ...continuous.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
+  ].map((match) => match[1]);
   assert.ok(imports.length > 0);
   for (const file of imports) {
-    assert.notEqual(file, './index.js', 'the continuous entry imports the main entry');
+    assert.notEqual(
+      file,
+      './index.js',
+      'the continuous entry imports the main entry',
+    );
     await readFile(new URL(file, new URL('dist/', root)), 'utf8');
   }
   const main = await import('@udixio/motion');
@@ -629,25 +892,37 @@ test('the continuous entry imports only shared chunks, and hands its functions t
 
 test('scope entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./scope'], {
-    development: './src/scope-entry.ts', types: './dist/scope-entry.d.ts',
-    import: './dist/scope.js', require: './dist/scope.cjs', default: './dist/scope.js',
+    development: './src/scope-entry.ts',
+    types: './dist/scope-entry.d.ts',
+    import: './dist/scope.js',
+    require: './dist/scope.cjs',
+    default: './dist/scope.js',
   });
   assert.deepEqual(defaultConditions('./scope'), {
-    types: './dist/scope-entry.d.ts', import: './dist/scope.js',
-    require: './dist/scope.cjs', default: './dist/scope.js',
+    types: './dist/scope-entry.d.ts',
+    import: './dist/scope.js',
+    require: './dist/scope.cjs',
+    default: './dist/scope.js',
   });
 });
 
 test('the main entry holds none of the scope code', async () => {
-  for (const code of await staticClosure('dist/index.js')) assert.doesNotMatch(code, /\bmotion\.inspect\b|"system"|'system'/);
+  for (const code of await staticClosure('dist/index.js'))
+    assert.doesNotMatch(code, /\bmotion\.inspect\b|"system"|'system'/);
 });
 
 test('the scope entry imports only shared chunks, never the main entry', async () => {
   const scope = await readFile(new URL('dist/scope.js', root), 'utf8');
-  const imports = [...scope.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm)].map(match => match[1]);
+  const imports = [
+    ...scope.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
+  ].map((match) => match[1]);
   assert.ok(imports.length > 0);
   for (const file of imports) {
-    assert.notEqual(file, './index.js', 'the scope entry imports the main entry');
+    assert.notEqual(
+      file,
+      './index.js',
+      'the scope entry imports the main entry',
+    );
     await readFile(new URL(file, new URL('dist/', root)), 'utf8');
   }
 });
@@ -662,9 +937,14 @@ test('no built file reads process outside a typeof guard, so a plain page can lo
     const code = await readFile(new URL(name, dist), 'utf8');
     for (const { index } of code.matchAll(/(?<![\w$.])process(?![\w$])/g)) {
       const before = code.slice(Math.max(0, index - 40), index);
-      const guarded = /typeof $/.test(before)
-        || (code.startsWith('.env.NODE_ENV', index + 7) && /typeof process[^;]{0,24}(?:&&|\|\|)\s*$/.test(before));
-      assert.ok(guarded, `${name}: unguarded process at ${JSON.stringify(code.slice(index, index + 40))}`);
+      const guarded =
+        /typeof $/.test(before) ||
+        (code.startsWith('.env.NODE_ENV', index + 7) &&
+          /typeof process[^;]{0,24}(?:&&|\|\|)\s*$/.test(before));
+      assert.ok(
+        guarded,
+        `${name}: unguarded process at ${JSON.stringify(code.slice(index, index + 40))}`,
+      );
     }
   }
 });
@@ -676,10 +956,21 @@ test('the publish map gives every entry a development build, with the checks on,
   for (const [entry, target] of Object.entries(pkg.publishConfig.exports)) {
     if (typeof target !== 'object' || !target.import) continue;
     const development = target.development;
-    assert.equal(typeof development, 'object', `${entry} has no development condition`);
+    assert.equal(
+      typeof development,
+      'object',
+      `${entry} has no development condition`,
+    );
     for (const key of ['import', 'require', 'default']) {
-      assert.match(development[key], /^\.\/dist\/development\//, `${entry} ${key} is not in dist/development`);
-      assert.ok(existsSync(fileURLToPath(new URL(development[key], root))), `${entry}: ${development[key]} is missing`);
+      assert.match(
+        development[key],
+        /^\.\/dist\/development\//,
+        `${entry} ${key} is not in dist/development`,
+      );
+      assert.ok(
+        existsSync(fileURLToPath(new URL(development[key], root))),
+        `${entry}: ${development[key]} is missing`,
+      );
     }
   }
   assert.ok(existsSync(dist + 'development'));
@@ -689,7 +980,9 @@ test('the development build keeps the checks on even in production, and a refusa
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
-    const development = await import(new URL('dist/development/index.js', root));
+    const development = await import(
+      new URL('dist/development/index.js', root)
+    );
     const standard = await import(new URL('dist/index.js', root));
     assert.throws(
       () => development.validateMotionSpec({ verb: 'nope' }),
@@ -716,51 +1009,171 @@ test('the development build reads no process: a bundler development build has th
   }
 });
 
-/** The values the engine entry exports: the main entry exports none of them. */
+/** The values the engine entry exports. The main entry exports the ones of MAIN_ENGINE_VALUES too, as the same objects (spec §3.1). */
 const ENGINE_VALUES = [
-  'CLAIM_LEVELS', 'DRIVER_TIMING', 'EXIT_SPRING', 'NEUTRAL_AXIS_BASE', 'SPATIAL_PROPERTIES', 'attachedViewsOf', 'channelsOf', 'claimsOf',
-  'compareClaims', 'dispatchMotionEnd', 'dispatchMotionStart', 'handBackAim', 'holdKeyframe', 'parseAxisBase', 'planTiming',
-  'playPlan', 'propertyOf', 'readAxisBase', 'reducedPlan', 'setStateTween', 'stateTween', 'toWaapiKeyframes',
-  'BUILT_IN_FACTS', 'DEFINED_TRIGGER_FACTS', 'RESERVED_TRIGGER_PREFIXES', 'RESERVED_TRIGGER_WORDS', 'defineTrigger',
-  'definedTriggers', 'onTriggerDefined', 'readMotion', 'registerBuiltInTrigger', 'resolveTrigger',
-  'claimExternally', 'legacyClaimer', 'LEVEL_OF_VERB', 'settleClaims',
+  'CLAIM_LEVELS',
+  'DRIVER_TIMING',
+  'EXIT_SPRING',
+  'NEUTRAL_AXIS_BASE',
+  'SPATIAL_PROPERTIES',
+  'attachedViewsOf',
+  'channelsOf',
+  'claimsOf',
+  'compareClaims',
+  'dispatchMotionEnd',
+  'dispatchMotionStart',
+  'handBackAim',
+  'holdKeyframe',
+  'parseAxisBase',
+  'planTiming',
+  'playPlan',
+  'propertyOf',
+  'readAxisBase',
+  'reducedPlan',
+  'setStateTween',
+  'stateTween',
+  'toWaapiKeyframes',
+  'BUILT_IN_FACTS',
+  'DEFINED_TRIGGER_FACTS',
+  'RESERVED_TRIGGER_PREFIXES',
+  'RESERVED_TRIGGER_WORDS',
+  'defineTrigger',
+  'definedTriggers',
+  'onTriggerDefined',
+  'readMotion',
+  'registerBuiltInTrigger',
+  'resolveTrigger',
+  'claimExternally',
+  'legacyClaimer',
+  'LEVEL_OF_VERB',
+  'settleClaims',
+];
+
+/** The engine values that the main entry exports as well: the trigger and claim API a page reads from `@udixio/motion` (spec §3.1). */
+const MAIN_ENGINE_VALUES = [
+  'attachedViewsOf',
+  'BUILT_IN_FACTS',
+  'DEFINED_TRIGGER_FACTS',
+  'RESERVED_TRIGGER_PREFIXES',
+  'RESERVED_TRIGGER_WORDS',
+  'defineTrigger',
+  'definedTriggers',
+  'onTriggerDefined',
+  'readMotion',
+  'registerBuiltInTrigger',
+  'resolveTrigger',
+  'claimsOf',
+  'setStateTween',
+  'stateTween',
 ];
 
 test('engine entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./engine'], {
-    development: './src/engine-entry.ts', types: './dist/engine-entry.d.ts',
-    import: './dist/engine.js', require: './dist/engine.cjs', default: './dist/engine.js',
+    development: './src/engine-entry.ts',
+    types: './dist/engine-entry.d.ts',
+    import: './dist/engine.js',
+    require: './dist/engine.cjs',
+    default: './dist/engine.js',
   });
   assert.deepEqual(defaultConditions('./engine'), {
-    types: './dist/engine-entry.d.ts', import: './dist/engine.js',
-    require: './dist/engine.cjs', default: './dist/engine.js',
+    types: './dist/engine-entry.d.ts',
+    import: './dist/engine.js',
+    require: './dist/engine.cjs',
+    default: './dist/engine.js',
   });
 });
 
-test('the main entry reaches the engine only through a dynamic import, and holds none of its code', async () => {
-  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+test('dist/index.js reaches the claims and the player by static imports only', async () => {
+  const sources = await staticClosure('dist/index.js');
+  assert.ok(
+    sources.some((code) => /legacy:/.test(code)),
+    'the claims are not in the static closure of dist/index.js',
+  );
+  assert.ok(
+    sources.some((code) => /playPlan needs at least one keyframe/.test(code)),
+    'the player is not in the static closure of dist/index.js',
+  );
+  for (const code of sources)
+    assert.doesNotMatch(
+      code,
+      /import\(["']\.\/engine\.js["']\)/,
+      'dist/index.js loads ./engine.js dynamically',
+    );
+});
+
+test('dist/states.js, dist/drivers.js and dist/attributes.js are reached by a dynamic import only', async () => {
+  const sources = await staticClosure('dist/index.js');
+  for (const entry of ['states', 'drivers', 'attributes']) {
+    assert.ok(
+      sources.some((code) =>
+        new RegExp(`import\\(["']\\./${entry}\\.js["']\\)`).test(code),
+      ),
+      `dist/index.js does not load ./${entry}.js dynamically`,
+    );
+    for (const code of sources)
+      assert.doesNotMatch(
+        code,
+        new RegExp(`^import\\s[^;]*["']\\./${entry}\\.js["']`, 'm'),
+        `dist/index.js imports ./${entry}.js statically`,
+      );
+  }
+});
+
+test('the main entry holds the engine: no import reaches ./engine.js, and its code is in its static closure', async () => {
+  for (const [entry, extension] of [
+    ['dist/index.js', 'js'],
+    ['dist/index.cjs', 'cjs'],
+  ]) {
     const sources = await staticClosure(entry);
-    const dynamicImport = extension === 'js'
-      ? /import\(["']\.\/engine\.js["']\)/
-      : /=>\s*require\(["']\.\/engine\.cjs["']\)/;
-    const staticImport = extension === 'js'
-      ? /^import\s[^;]*["']\.\/engine\.js["']/m
-      : /(?:^|[=,;])\s*require\(["']\.\/engine\.cjs["']\)/m;
-    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./engine dynamically`);
+    const dynamicImport =
+      extension === 'js'
+        ? /import\(["']\.\/engine\.js["']\)/
+        : /=>\s*require\(["']\.\/engine\.cjs["']\)/;
+    const staticImport =
+      extension === 'js'
+        ? /^import\s[^;]*["']\.\/engine\.js["']/m
+        : /(?:^|[=,;])\s*require\(["']\.\/engine\.cjs["']\)/m;
+    if (extension === 'js')
+      assert.ok(
+        sources.some((code) =>
+          /playPlan needs at least one keyframe/.test(code),
+        ),
+        `${entry} does not hold the player`,
+      );
     for (const code of sources) {
+      assert.doesNotMatch(code, dynamicImport);
       assert.doesNotMatch(code, staticImport);
-      assert.doesNotMatch(code, /playPlan needs at least one keyframe|udixio\.motion\.state-tween\.preview|motion-start|motion-end/);
     }
   }
 });
 
-test('importing the engine entry hands its functions to the main entry, which exports none of its values', async () => {
+test('the main entry exports the engine values of its trigger and claim API as the engine entry does, and not the others', async () => {
   const engine = await import('@udixio/motion/engine');
   const main = await import('@udixio/motion');
-  assert.equal(main.engineModule().claimsOf, engine.claimsOf);
-  assert.equal(typeof main.loadEngine, 'function');
-  for (const name of ENGINE_VALUES) {
+  for (const name of ENGINE_VALUES)
     assert.ok(name in engine, `the engine entry does not export ${name}`);
+  for (const name of MAIN_ENGINE_VALUES)
+    assert.equal(
+      main[name],
+      engine[name],
+      `the main entry does not export the engine's ${name}`,
+    );
+  for (const name of ENGINE_VALUES.filter(
+    (name) => !MAIN_ENGINE_VALUES.includes(name),
+  )) {
+    assert.equal(
+      name in main,
+      false,
+      `the main entry exports ${name}, which only the engine entry holds`,
+    );
+  }
+  for (const name of [
+    'loadEngine',
+    'engineModule',
+    'preloadEngine',
+    'whenEngine',
+    'provideEngine',
+  ]) {
     assert.equal(name in main, false, `the main entry still exports ${name}`);
   }
   for (const name of [
@@ -778,55 +1191,84 @@ test('importing the engine entry hands its functions to the main entry, which ex
   }
 });
 
-test('the core-new line is the main entry as attach, defineMotion and getBinding, with the whole engine', async () => {
+test('the core-new line is the main entry as attach, defineMotion and getBinding, with the engine it holds', async () => {
   const limits = (await import(new URL('.size-limit.mjs', root))).default;
-  const { path: files, import: imports } = limits.find(({ name }) => name === 'core-new');
-  assert.deepEqual(files, ['dist/index.js', 'dist/engine.js']);
-  assert.deepEqual(imports, { 'dist/index.js': '{ attach, defineMotion, getBinding }', 'dist/engine.js': '*' });
+  const { path: files, import: imports } = limits.find(
+    ({ name }) => name === 'core-new',
+  );
+  assert.deepEqual(files, ['dist/index.js']);
+  assert.deepEqual(imports, {
+    'dist/index.js': '{ attach, defineMotion, getBinding }',
+  });
   const main = await import('@udixio/motion');
-  for (const name of ['attach', 'defineMotion', 'getBinding']) assert.ok(name in main, `the main entry does not export ${name}`);
+  for (const name of ['attach', 'defineMotion', 'getBinding'])
+    assert.ok(name in main, `the main entry does not export ${name}`);
 });
 
-test('the engine line counts the files the engine adds to the core, and no file the core loads', async () => {
+test('the engine line counts the files of the engine entry alone, and the main entry holds every one of them', async () => {
   const limits = (await import(new URL('.size-limit.mjs', root))).default;
   const { path: files } = limits.find(({ name }) => name === 'engine');
-  const core = closureOf(fileURLToPath(new URL('dist/', root)), 'index.js');
+  const dist = fileURLToPath(new URL('dist/', root));
+  const core = closureOf(dist, 'index.js');
   assert.ok(files.includes('dist/engine.js'));
-  assert.ok(!core.includes('engine.js'), 'the core loads the engine statically');
-  for (const file of files) assert.ok(!core.includes(file.slice('dist/'.length)), `${file} is loaded by the core`);
+  for (const file of files.filter((file) => file !== 'dist/engine.js')) {
+    assert.ok(
+      core.includes(file.slice('dist/'.length)),
+      `${file} is not in the static closure of the main entry`,
+    );
+  }
 });
 
 test('states entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./states'], {
-    development: './src/state-entry.ts', types: './dist/state-entry.d.ts',
-    import: './dist/states.js', require: './dist/states.cjs', default: './dist/states.js',
+    development: './src/state-entry.ts',
+    types: './dist/state-entry.d.ts',
+    import: './dist/states.js',
+    require: './dist/states.cjs',
+    default: './dist/states.js',
   });
   assert.deepEqual(defaultConditions('./states'), {
-    types: './dist/state-entry.d.ts', import: './dist/states.js',
-    require: './dist/states.cjs', default: './dist/states.js',
+    types: './dist/state-entry.d.ts',
+    import: './dist/states.js',
+    require: './dist/states.cjs',
+    default: './dist/states.js',
   });
 });
 
 test('the main entry reaches the states entry only through a dynamic import, and holds none of its code', async () => {
-  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+  for (const [entry, extension] of [
+    ['dist/index.js', 'js'],
+    ['dist/index.cjs', 'cjs'],
+  ]) {
     const sources = await staticClosure(entry);
-    const dynamicImport = extension === 'js'
-      ? /import\(["']\.\/states\.js["']\)/
-      : /=>\s*require\(["']\.\/states\.cjs["']\)/;
-    const staticImport = extension === 'js'
-      ? /^import\s[^;]*["']\.\/states\.js["']/m
-      : /(?:^|[=,;])\s*require\(["']\.\/states\.cjs["']\)/m;
-    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./states dynamically`);
+    const dynamicImport =
+      extension === 'js'
+        ? /import\(["']\.\/states\.js["']\)/
+        : /=>\s*require\(["']\.\/states\.cjs["']\)/;
+    const staticImport =
+      extension === 'js'
+        ? /^import\s[^;]*["']\.\/states\.js["']/m
+        : /(?:^|[=,;])\s*require\(["']\.\/states\.cjs["']\)/m;
+    assert.ok(
+      sources.some((code) => dynamicImport.test(code)),
+      `${entry} does not load ./states dynamically`,
+    );
     for (const code of sources) assert.doesNotMatch(code, staticImport);
   }
 });
 
 test('the states entry imports only shared chunks, never the main entry, and press reaches the main entry through statesModule', async () => {
   const states = await readFile(new URL('dist/states.js', root), 'utf8');
-  const imports = [...states.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm)].map(match => match[1]);
+  const imports = [
+    ...states.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
+  ].map((match) => match[1]);
   assert.ok(imports.length > 0);
   for (const file of imports) {
-    assert.notEqual(file, './index.js', 'the states entry imports the main entry');
+    assert.notEqual(
+      file,
+      './index.js',
+      'the states entry imports the main entry',
+    );
     await readFile(new URL(file, new URL('dist/', root)), 'utf8');
   }
   const entry = await import('@udixio/motion/states');
@@ -836,46 +1278,69 @@ test('the states entry imports only shared chunks, never the main entry, and pre
   assert.equal('press' in entry, false);
 });
 
-test('the states line counts the files the states entry adds to the core and the engine, and no file they load', async () => {
+test('the states line counts the files the states entry adds to the core, and no file the core loads', async () => {
   const limits = (await import(new URL('.size-limit.mjs', root))).default;
   const { path: files } = limits.find(({ name }) => name === 'states');
   const dist = fileURLToPath(new URL('dist/', root));
-  const loaded = [...closureOf(dist, 'index.js'), ...closureOf(dist, 'engine.js')];
+  const loaded = closureOf(dist, 'index.js');
   assert.ok(files.includes('dist/states.js'));
-  for (const file of files) assert.ok(!loaded.includes(file.slice('dist/'.length)), `${file} is loaded by the core or the engine`);
+  for (const file of files)
+    assert.ok(
+      !loaded.includes(file.slice('dist/'.length)),
+      `${file} is loaded by the core`,
+    );
 });
 
 test('drivers entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./drivers'], {
-    development: './src/driver-entry.ts', types: './dist/driver-entry.d.ts',
-    import: './dist/drivers.js', require: './dist/drivers.cjs', default: './dist/drivers.js',
+    development: './src/driver-entry.ts',
+    types: './dist/driver-entry.d.ts',
+    import: './dist/drivers.js',
+    require: './dist/drivers.cjs',
+    default: './dist/drivers.js',
   });
   assert.deepEqual(defaultConditions('./drivers'), {
-    types: './dist/driver-entry.d.ts', import: './dist/drivers.js',
-    require: './dist/drivers.cjs', default: './dist/drivers.js',
+    types: './dist/driver-entry.d.ts',
+    import: './dist/drivers.js',
+    require: './dist/drivers.cjs',
+    default: './dist/drivers.js',
   });
 });
 
 test('the main entry reaches the drivers entry only through a dynamic import, and holds none of its code', async () => {
-  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+  for (const [entry, extension] of [
+    ['dist/index.js', 'js'],
+    ['dist/index.cjs', 'cjs'],
+  ]) {
     const sources = await staticClosure(entry);
-    const dynamicImport = extension === 'js'
-      ? /import\(["']\.\/drivers\.js["']\)/
-      : /=>\s*require\(["']\.\/drivers\.cjs["']\)/;
-    const staticImport = extension === 'js'
-      ? /^import\s[^;]*["']\.\/drivers\.js["']/m
-      : /(?:^|[=,;])\s*require\(["']\.\/drivers\.cjs["']\)/m;
-    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./drivers dynamically`);
+    const dynamicImport =
+      extension === 'js'
+        ? /import\(["']\.\/drivers\.js["']\)/
+        : /=>\s*require\(["']\.\/drivers\.cjs["']\)/;
+    const staticImport =
+      extension === 'js'
+        ? /^import\s[^;]*["']\.\/drivers\.js["']/m
+        : /(?:^|[=,;])\s*require\(["']\.\/drivers\.cjs["']\)/m;
+    assert.ok(
+      sources.some((code) => dynamicImport.test(code)),
+      `${entry} does not load ./drivers dynamically`,
+    );
     for (const code of sources) assert.doesNotMatch(code, staticImport);
   }
 });
 
 test('the drivers entry imports only shared chunks, never the main entry, and makes driversModule answer in the main entry', async () => {
   const drivers = await readFile(new URL('dist/drivers.js', root), 'utf8');
-  const imports = [...drivers.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm)].map(match => match[1]);
+  const imports = [
+    ...drivers.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
+  ].map((match) => match[1]);
   assert.ok(imports.length > 0);
   for (const file of imports) {
-    assert.notEqual(file, './index.js', 'the drivers entry imports the main entry');
+    assert.notEqual(
+      file,
+      './index.js',
+      'the drivers entry imports the main entry',
+    );
     await readFile(new URL(file, new URL('dist/', root)), 'utf8');
   }
   assert.equal((await import('@udixio/motion')).driversModule(), undefined);
@@ -883,13 +1348,17 @@ test('the drivers entry imports only shared chunks, never the main entry, and ma
   assert.notEqual((await import('@udixio/motion')).driversModule(), undefined);
 });
 
-test('the drivers line counts the files the drivers entry adds to the core and the engine, and no file they load', async () => {
+test('the drivers line counts the files the drivers entry adds to the core, and no file the core loads', async () => {
   const limits = (await import(new URL('.size-limit.mjs', root))).default;
   const { path: files } = limits.find(({ name }) => name === 'drivers');
   const dist = fileURLToPath(new URL('dist/', root));
-  const loaded = [...closureOf(dist, 'index.js'), ...closureOf(dist, 'engine.js')];
+  const loaded = closureOf(dist, 'index.js');
   assert.ok(files.includes('dist/drivers.js'));
-  for (const file of files) assert.ok(!loaded.includes(file.slice('dist/'.length)), `${file} is loaded by the core or the engine`);
+  for (const file of files)
+    assert.ok(
+      !loaded.includes(file.slice('dist/'.length)),
+      `${file} is loaded by the core`,
+    );
 });
 
 test('inserted entry point is public in both export maps', () => {
@@ -928,48 +1397,77 @@ test('the main entry exports neither function of the inserted entry, and holds n
 
 test('attributes entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./attributes'], {
-    development: './src/attributes-entry.ts', types: './dist/attributes-entry.d.ts',
-    import: './dist/attributes.js', require: './dist/attributes.cjs', default: './dist/attributes.js',
+    development: './src/attributes-entry.ts',
+    types: './dist/attributes-entry.d.ts',
+    import: './dist/attributes.js',
+    require: './dist/attributes.cjs',
+    default: './dist/attributes.js',
   });
   assert.deepEqual(defaultConditions('./attributes'), {
-    types: './dist/attributes-entry.d.ts', import: './dist/attributes.js',
-    require: './dist/attributes.cjs', default: './dist/attributes.js',
+    types: './dist/attributes-entry.d.ts',
+    import: './dist/attributes.js',
+    require: './dist/attributes.cjs',
+    default: './dist/attributes.js',
   });
 });
 
 test('the main entry reaches the attributes entry only through a dynamic import, and holds none of its code', async () => {
-  for (const [entry, extension] of [['dist/index.js', 'js'], ['dist/index.cjs', 'cjs']]) {
+  for (const [entry, extension] of [
+    ['dist/index.js', 'js'],
+    ['dist/index.cjs', 'cjs'],
+  ]) {
     const sources = await staticClosure(entry);
-    const dynamicImport = extension === 'js'
-      ? /import\(["']\.\/attributes\.js["']\)/
-      : /=>\s*require\(["']\.\/attributes\.cjs["']\)/;
-    const staticImport = extension === 'js'
-      ? /^import\s[^;]*["']\.\/attributes\.js["']/m
-      : /(?:^|[=,;])\s*require\(["']\.\/attributes\.cjs["']\)/m;
-    assert.ok(sources.some(code => dynamicImport.test(code)), `${entry} does not load ./attributes dynamically`);
+    const dynamicImport =
+      extension === 'js'
+        ? /import\(["']\.\/attributes\.js["']\)/
+        : /=>\s*require\(["']\.\/attributes\.cjs["']\)/;
+    const staticImport =
+      extension === 'js'
+        ? /^import\s[^;]*["']\.\/attributes\.js["']/m
+        : /(?:^|[=,;])\s*require\(["']\.\/attributes\.cjs["']\)/m;
+    assert.ok(
+      sources.some((code) => dynamicImport.test(code)),
+      `${entry} does not load ./attributes dynamically`,
+    );
     for (const code of sources) assert.doesNotMatch(code, staticImport);
   }
 });
 
 test('the attributes entry imports only shared chunks, never the main entry, and makes attributesModule answer in the main entry', async () => {
-  const attributes = await readFile(new URL('dist/attributes.js', root), 'utf8');
-  const imports = [...attributes.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm)].map(match => match[1]);
+  const attributes = await readFile(
+    new URL('dist/attributes.js', root),
+    'utf8',
+  );
+  const imports = [
+    ...attributes.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
+  ].map((match) => match[1]);
   for (const file of imports) {
-    assert.notEqual(file, './index.js', 'the attributes entry imports the main entry');
+    assert.notEqual(
+      file,
+      './index.js',
+      'the attributes entry imports the main entry',
+    );
     await readFile(new URL(file, new URL('dist/', root)), 'utf8');
   }
   assert.equal((await import('@udixio/motion')).attributesModule(), undefined);
   await import('@udixio/motion/attributes');
-  assert.notEqual((await import('@udixio/motion')).attributesModule(), undefined);
+  assert.notEqual(
+    (await import('@udixio/motion')).attributesModule(),
+    undefined,
+  );
 });
 
-test('the attributes line counts the files the attributes entry adds to the core and the engine, and no file they load', async () => {
+test('the attributes line counts the files the attributes entry adds to the core, and no file the core loads', async () => {
   const limits = (await import(new URL('.size-limit.mjs', root))).default;
   const { path: files } = limits.find(({ name }) => name === 'attributes');
   const dist = fileURLToPath(new URL('dist/', root));
-  const loaded = [...closureOf(dist, 'index.js'), ...closureOf(dist, 'engine.js')];
+  const loaded = closureOf(dist, 'index.js');
   assert.ok(files.includes('dist/attributes.js'));
-  for (const file of files) assert.ok(!loaded.includes(file.slice('dist/'.length)), `${file} is loaded by the core or the engine`);
+  for (const file of files)
+    assert.ok(
+      !loaded.includes(file.slice('dist/'.length)),
+      `${file} is loaded by the core`,
+    );
 });
 
 /** The most lines a file of src/claims has, and the file of the one cycle of the registry, with its own cap (spec §2.1). */
@@ -1015,6 +1513,57 @@ test('no file of src/claims is above 400 lines, but lifecycle.ts, capped at 650'
     const limit = CLAIMS_LINE_EXCEPTIONS.get(name) ?? CLAIMS_LINE_LIMIT;
     const lines = code.split('\n').length - 1;
     assert.ok(lines <= limit, `${name} has ${lines} lines, more than ${limit}`);
+  }
+});
+
+/** The most lines a file of src/binders or of src/triggers has: a binder is one contract, and a file above this is cut. */
+const BINDER_LINE_LIMIT = 400;
+/** The most lines attachment.ts has once its binders are cut out: its size after the cut, rounded up to the next 50 (spec §6). */
+const ATTACHMENT_LINE_CAP = 950;
+
+/** The source of each file of a folder, by name, excluding the spec files. */
+async function sourcesOf(folder) {
+  const url = new URL(folder, root);
+  const names = (await readdir(url))
+    .filter((name) => name.endsWith('.ts') && !name.endsWith('.spec.ts'))
+    .sort();
+  return new Map(
+    await Promise.all(
+      names.map(async (name) => [
+        name,
+        await readFile(new URL(name, url), 'utf8'),
+      ]),
+    ),
+  );
+}
+
+test('no file of src/binders or src/triggers is above 400 lines, and attachment.ts is at or below its cap', async () => {
+  for (const folder of ['src/binders/', 'src/triggers/']) {
+    for (const [name, code] of await sourcesOf(folder)) {
+      const lines = code.split('\n').length - 1;
+      assert.ok(
+        lines <= BINDER_LINE_LIMIT,
+        `${folder}${name} has ${lines} lines, more than ${BINDER_LINE_LIMIT}`,
+      );
+    }
+  }
+  const attachment = await readFile(new URL('src/attachment.ts', root), 'utf8');
+  const lines = attachment.split('\n').length - 1;
+  assert.ok(
+    lines <= ATTACHMENT_LINE_CAP,
+    `attachment.ts has ${lines} lines, more than ${ATTACHMENT_LINE_CAP}`,
+  );
+});
+
+test('no file of src/binders imports attachment.ts, which imports the binders', async () => {
+  for (const [name, code] of await sourcesOf('src/binders/')) {
+    for (const specifier of relativeImports(code)) {
+      assert.doesNotMatch(
+        specifier,
+        /(^|\/)attachment(\.js)?$/,
+        `binders/${name} imports ${specifier}`,
+      );
+    }
   }
 });
 
@@ -1076,32 +1625,59 @@ test('the animate and the engine entries load the same chunk of the claims regis
     return found;
   };
   const fromAnimate = await holding('animate.js');
-  assert.equal(fromAnimate.length, 1, 'animate.js reaches the chunk that holds the registry');
+  assert.equal(
+    fromAnimate.length,
+    1,
+    'animate.js reaches the chunk that holds the registry',
+  );
   assert.deepEqual(await holding('engine.js'), fromAnimate);
 });
 
 test('axis-split entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./axis-split'], {
-    development: './src/axis-split-entry.ts', types: './dist/axis-split-entry.d.ts',
-    import: './dist/axis-split.js', require: './dist/axis-split.cjs', default: './dist/axis-split.js',
+    development: './src/axis-split-entry.ts',
+    types: './dist/axis-split-entry.d.ts',
+    import: './dist/axis-split.js',
+    require: './dist/axis-split.cjs',
+    default: './dist/axis-split.js',
   });
   assert.deepEqual(defaultConditions('./axis-split'), {
-    types: './dist/axis-split-entry.d.ts', import: './dist/axis-split.js',
-    require: './dist/axis-split.cjs', default: './dist/axis-split.js',
+    types: './dist/axis-split-entry.d.ts',
+    import: './dist/axis-split.js',
+    require: './dist/axis-split.cjs',
+    default: './dist/axis-split.js',
   });
 });
 
 test('the split per axis is in the axis-split entry and in no entry a page loads before it', async () => {
   const dist = fileURLToPath(new URL('dist/', root));
-  for (const entry of ['index.js', 'engine.js', 'states.js', 'drivers.js', 'animate.js']) {
+  for (const entry of [
+    'index.js',
+    'engine.js',
+    'states.js',
+    'drivers.js',
+    'animate.js',
+  ]) {
     for (const file of closureOf(dist, entry)) {
       const code = await readFile(new URL(`dist/${file}`, root), 'utf8');
-      assert.doesNotMatch(code, /registerProperty/, `${entry} loads ${file}, which registers the axis properties`);
+      assert.doesNotMatch(
+        code,
+        /registerProperty/,
+        `${entry} loads ${file}, which registers the axis properties`,
+      );
     }
   }
   let registered = false;
   for (const file of closureOf(dist, 'axis-split.js')) {
-    if (/registerProperty/.test(await readFile(new URL(`dist/${file}`, root), 'utf8'))) registered = true;
+    if (
+      /registerProperty/.test(
+        await readFile(new URL(`dist/${file}`, root), 'utf8'),
+      )
+    )
+      registered = true;
   }
-  assert.ok(registered, 'the axis-split entry does not register the axis properties');
+  assert.ok(
+    registered,
+    'the axis-split entry does not register the axis properties',
+  );
 });

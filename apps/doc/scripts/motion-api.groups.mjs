@@ -262,11 +262,7 @@ export const GROUPS = [
       {
         title: 'Engine, states and drivers (entries)',
         symbols: {
-          EngineApi: null,
-          engineModule: null,
           attachedViewsOf: null,
-          loadEngine: null,
-          preloadEngine: null,
           loadAxisSplit: null,
           axisSplitModule: null,
           AxisSplitApi: null,

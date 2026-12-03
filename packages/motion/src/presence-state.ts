@@ -133,9 +133,10 @@ export function holdInert(
 }
 
 /**
- * The hold of an element attached absent before the engine lands: its phase is `exit` and it is `inert`, as an exit leaves it. `release`
- * removes both. The engine's presence takes the element over when it binds, and holds it again in the same task.
- * @param element - The element attached absent.
+ * The hold of an element that is absent while its presence waits for its motion: its phase is `exit` and it is `inert`, as an exit
+ * leaves it. `release` removes both. The presence takes the element over when it binds: it releases this hold first, so that the hold
+ * an exit sets owns the `inert` it writes.
+ * @param element - The element that is absent.
  * @param restoreFocus - Where focus goes when it is inside the element, as for an exit.
  * @param development - Whether to warn when focus stays inside with no target outside it.
  * @returns The hold, with the methods of an exit's hold.

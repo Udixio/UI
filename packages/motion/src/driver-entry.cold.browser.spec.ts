@@ -1,19 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
-import { engineModule, loadEngine } from './feature-loader.js';
-import {
-  afterLoadCooldown,
-  loadRequests,
-  restoreLoads,
-  watchLoads,
-} from './test-utils/module-loads.js';
+import { driversModule } from './feature-loader.js';
 
-// The drivers entry is imported directly while the engine chunk fails to load: nothing in this file imports the engine, and the import
-// of the entry is the first thing it does. The engine's request is a page request to the dev server, which the browser fails (see
-// src/test-utils/module-loads.ts). The entry must leave no unhandled rejection, and the trigger it registers once a later load of the
-// engine succeeds.
-const ENGINE = 'engine-entry';
+// The drivers entry is imported directly, in a page where nothing has imported it: it must leave no unhandled rejection, and register its
+// trigger as it evaluates (spec §3.1). There is no engine chunk to wait for.
 
 defineMotion('cold-entry-drift', { keyframes: { y: 20 } });
 
@@ -54,27 +45,14 @@ afterEach(async () => {
   for (const attachment of attachments) attachment.detach();
   root.remove();
   window.removeEventListener('unhandledrejection', onRejection);
-  await restoreLoads(ENGINE);
   vi.restoreAllMocks();
 });
 
-it('the drivers entry imported with the engine failing to load leaves no unhandled rejection, and registers its trigger when the engine loads', async () => {
-  expect(engineModule()).toBeUndefined();
-  await watchLoads(ENGINE, 'all');
-
+it('the drivers entry imported leaves no unhandled rejection, and registers its trigger as it evaluates', async () => {
   await import('./driver-entry.js');
-
-  expect(await until(async () => (await loadRequests(ENGINE)) >= 1, 20)).toBe(
-    true,
-  );
   await frames(10);
   expect(rejections).toHaveLength(0);
-  expect(engineModule()).toBeUndefined();
-
-  await afterLoadCooldown();
-  await restoreLoads(ENGINE);
-  await loadEngine();
-  expect(engineModule()).toBeDefined();
+  expect(driversModule()).toBeDefined();
 
   const el = document.createElement('article');
   root.append(el);

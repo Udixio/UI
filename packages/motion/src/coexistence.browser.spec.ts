@@ -76,9 +76,35 @@ defineMotion('co-reveal', {
 });
 defineMotion('co-fade', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 // An entry that ends on an opacity it leaves inline under reduced motion: the value a later hover reads.
-defineMotion('co-dim', { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 0.5 }] });
+defineMotion('co-dim', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 0.5 }],
+});
 // A legacy emphasis that, under reduced motion, shows its last keyframe at once: the value it leaves inline is not neutral.
-defineMotion('co-pop', { verb: 'emphasize', keyframes: [{ scale: 1 }, { scale: 1.1 }] });
+defineMotion('co-pop', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 1.1 }],
+});
+// The legacy plays of the claims block at the end: a slow entry, a short one, a loop, and a manual play's motion.
+defineMotion('co-entry', {
+  verb: 'appear',
+  keyframes: [
+    { opacity: 0, y: 24 },
+    { opacity: 1, y: 0 },
+  ],
+  timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
+});
+defineMotion('co-quick', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+  timing: { duration: 'duration.short1', easing: 'easing.linear' },
+});
+defineMotion('co-loop', {
+  verb: 'loop',
+  keyframes: [{ scale: 1 }, { scale: 1.1 }, { scale: 1 }],
+  pause: 'control',
+});
+defineMotion('co-glow', { keyframes: { opacity: 0.5 } });
 
 let root: HTMLElement;
 let reports: string[];
@@ -524,5 +550,74 @@ describe('a legacy binding and a new trigger on one element (spec §5)', () => {
     expect(packageReports()).toEqual([
       '[@udixio/motion] "parallax" ignored: this element has a scroll trigger ("co-drift"), which takes the place of a legacy scrub.',
     ]);
+  });
+});
+
+describe('legacy claims made in their call (spec §5.1)', () => {
+  /** The views of the legacy claims that an element holds now. */
+  const legacyClaimsOf = (el: HTMLElement) =>
+    claimsOf(el)
+      .claims()
+      .filter((view) => view.source.startsWith('legacy:'));
+
+  it('a legacy play is listed in its call, at the level of a presence, and its claim ends with the play', async () => {
+    const el = element();
+    const entry = legacy(motion(el, 'co-entry'));
+    entry.handle!.pause();
+    expect(legacyClaimsOf(el).length).toBeGreaterThan(0);
+    expect(
+      legacyClaimsOf(el).every((view) => view.level === CLAIM_LEVELS.presence),
+    ).toBe(true);
+    entry.handle!.play();
+    expect(await entry.handle!.finished).toBe('finished');
+    expect(legacyClaimsOf(el)).toEqual([]);
+  });
+
+  it('a manual play made on an element covered by a legacy entry is listed above it, and the legacy claim is the one seen', () => {
+    const el = element();
+    legacy(motion(el, 'co-entry')).handle!.pause();
+    const attachment = attached(attach(el, {}));
+    attachment.play('co-glow');
+    const opacity = claimsOf(el)
+      .claims()
+      .filter((view) => view.channel === 'opacity');
+    const legacyView = opacity.find((view) => view.source === 'legacy:appear');
+    const manual = opacity.find((view) => view.source === 'manual');
+    // Listed, not the top: the legacy entry's claim is the one seen.
+    expect(legacyView).toMatchObject({
+      level: CLAIM_LEVELS.presence,
+      top: true,
+    });
+    expect(manual).toBeDefined();
+    expect(manual?.top).toBe(false);
+  });
+
+  it("a legacy loop is claimed at the driver's level, and a manual play is the top above it", () => {
+    const el = element();
+    legacy(motion(el, 'co-loop'));
+    const loop = legacyClaimsOf(el);
+    expect(loop.length).toBeGreaterThan(0);
+    expect(loop.every((view) => view.level === CLAIM_LEVELS.driver)).toBe(true);
+    const attachment = attached(attach(el, {}));
+    attachment.play('co-lift');
+    const scale = claimsOf(el)
+      .claims()
+      .filter((view) => view.channel === 'scaleX');
+    expect(scale.find((view) => view.source === 'legacy:loop')?.top).toBe(
+      false,
+    );
+    expect(scale.find((view) => view.source === 'manual')?.top).toBe(true);
+  });
+
+  it('a legacy play that ended, and a binding destroyed, leave no claim', async () => {
+    const quickEl = element();
+    const quick = legacy(motion(quickEl, 'co-quick'));
+    expect(await quick.handle!.finished).toBe('finished');
+    expect(legacyClaimsOf(quickEl)).toEqual([]);
+    const destroyedEl = element();
+    const destroyed = legacy(motion(destroyedEl, 'co-entry'));
+    expect(legacyClaimsOf(destroyedEl).length).toBeGreaterThan(0);
+    destroyed.destroy();
+    expect(legacyClaimsOf(destroyedEl)).toEqual([]);
   });
 });

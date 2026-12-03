@@ -1,15 +1,7 @@
 // The engine's part of the attachments (spec §3.2 to §3.4): the trigger of each name an attachment gives, the comparison that
-// `update` makes, the names an element holds, and the runtime a trigger reads. The facade in `attach.ts` is its only caller, and
-// it loads this module with the engine entry.
-import {
-  claimsOf,
-  CLAIM_LEVELS,
-  type ClaimSource,
-  type DrivenClaim,
-  type HeldClaim,
-  type SettleListener,
-  expectAxes,
-} from './claims.js';
+// `update` makes, the names an element holds, and the runtime a trigger reads. The facade in `attach.ts` is its only caller: it binds
+// an attachment in the call that makes it.
+import { claimsOf, CLAIM_LEVELS, expectAxes } from './claims.js';
 import { timesAxesApart } from './axis-split-request.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
@@ -19,43 +11,28 @@ import {
   type MotionSource,
 } from './define-motion.js';
 import {
-  FADE_TIMING,
   partsEventsOf,
   planOf,
   playParts,
   reducedCauseOf,
   reducedPartsOf,
   sourceOf,
-  styleOf,
   type PlayPart,
 } from './manual-play.js';
-import {
-  readMotion,
-  unreadReasonOf,
-  unreadSubjectOf,
-  type UnreadMotion,
-} from './read-motion.js';
+import { readMotion, type UnreadMotion } from './read-motion.js';
 import { isMotionDevelopment } from './development.js';
-import type { MotionPhase } from './events.js';
-import { dispatchMotionEnd, dispatchMotionStart } from './events.js';
 import { elementLabel, motionBox } from './box.js';
 import { cancelledHandle, deferredHandle } from './compose.js';
 import { bindings } from './kind-bindings.js';
-import { presencePhaseOf, type InertHold } from './presence-state.js';
+import { holdAbsent, type InertHold } from './presence-state.js';
 import { reportNoBox, reportReserved } from './ignored-report.js';
-import { channelsOf, type Channel, type StyleKeyframe } from './keyframes.js';
-import { timeScaleIn } from './motion-style.js';
-import { getMotionRuntime, retainMotionRuntime } from './runtime.js';
-import { reducedPlan, type ReducedCause } from './reduced-form.js';
-import { AT_ONCE_PLAN, planTiming, type TimingPlan } from './timing-plan.js';
+import { channelsOf } from './keyframes.js';
 import {
   BUILT_IN_FACTS,
-  DEFINED_TRIGGER_FACTS,
   isReservedTriggerName,
   onTriggerDefined,
   resolveTrigger,
   type DriverTrigger,
-  type EventTrigger,
   type StateTrigger,
   type Trigger,
 } from './trigger.js';
@@ -70,6 +47,10 @@ import type {
   TriggerBinding,
   TriggerRuntime,
 } from './attach.js';
+import { bindEvent } from './binders/event.js';
+import { bindState } from './binders/state.js';
+import { bindDriver } from './binders/driver.js';
+import { reportUnread, reportOnce, onReducedChange } from './binders/shared.js';
 
 /** The binder of the presence trigger: the one built-in trigger that reads the presence runtime. */
 type PresenceBinder = (first: PresenceRuntime) => TriggerBinding;
@@ -96,8 +77,7 @@ export interface AttachedView {
 const boundViews = new WeakMap<Element, AttachedView[]>();
 
 /**
- * The attachments the engine has bound on an element, in the order they were bound. Nothing is listed while the engine is not loaded,
- * and nothing for an attachment whose box is marked none.
+ * The attachments bound on an element, in the order they were bound. Nothing is listed for an attachment whose box is marked none.
  * @param element - The element the attachments were made on.
  * @returns The views: a copy, which the caller may keep.
  */
@@ -121,9 +101,6 @@ function unlistView(element: Element, view: AttachedView): void {
 
 /** The owner of each trigger name an element holds: a name is held once per element. */
 const holders = new WeakMap<Element, Map<string, object>>();
-
-/** The reports already made, by element, so that each is made once per element. */
-const reports = new WeakMap<Element, Set<string>>();
 
 /** The readings of the motions defined by name: one reading, so one frames array, per motion. */
 const namedReadings = new Map<string, MotionReading | UnreadMotion>();
@@ -232,7 +209,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   if (box.getAttribute('data-motion-box') === 'none') {
     if (development)
       reportNoBox(box, motionLabelOf(record.description), elementLabel(box));
-    record.absent?.release();
     return inertAttachment();
   }
   const claims = claimsOf(box);
@@ -248,8 +224,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   let detached = false;
   /** Whether the first description is being applied: a trigger that an update adds after it is late (`late`). */
   let attaching = true;
-  /** The hold of an element attached absent before the engine landed: released once its presence takes it over, or no longer needs it. */
-  let absent: InertHold | undefined = record.absent;
+  /** The hold of the element while its absent presence waits for its motion: see `syncHold`. */
+  let absent: InertHold | undefined;
 
   /** Frees the name the attachment holds on the element, once its trigger is gone. */
   function freeName(name: string): void {
@@ -263,10 +239,39 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     waiting.add(slot);
   }
 
+  /**
+   * Holds the element while its presence is absent and waits for its motion: its phase is `exit` and it is `inert`, as an exit leaves
+   * them, so that `present: false` never shows the element. The hold is made when the presence waits, and released once it does not:
+   * the presence binds and takes the element over, the element is shown, the presence is removed, or nothing is left to wait for
+   * (spec §3.7).
+   */
+  function syncHold(): void {
+    const presence = slots.get('presence');
+    if (
+      !presentWanted &&
+      presence !== undefined &&
+      presence.bound === undefined &&
+      waiting.has(presence)
+    ) {
+      if (absent === undefined)
+        absent = holdAbsent(
+          element,
+          presence.options.restoreFocus as
+            Element | (() => Element | null | undefined) | undefined,
+          development,
+        );
+      return;
+    }
+    absent?.release();
+    absent = undefined;
+  }
+
   /** Binds a slot if its trigger, its motions and its name are all here; otherwise it waits, or is reported and not bound. */
   function attempt(slot: Slot): void {
     if (detached) return;
     if (slot.bound !== undefined) return reviseBound(slot);
+    // The slot waits only while this attempt finds something to wait for: `waitFor` puts it back, and every other outcome leaves it out.
+    waiting.delete(slot);
     const definition = definitionOf(slot.name);
     if (definition === undefined) {
       // A reserved name is reported and not waited for: no trigger can be defined under it.
@@ -304,12 +309,11 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       );
       return;
     }
-    waiting.delete(slot);
     slot.reading = read.reading;
     slot.exitReading = read.exit;
     let trigger: TriggerBinding;
     if ('presence' in definition) {
-      // The presence takes the element over: the hold of an element attached absent gives way to the hold it sets itself.
+      // The presence takes the element over: the hold of an absent element gives way here, and the presence holds it as an exit does.
       absent?.release();
       absent = undefined;
       trigger = definition.presence(presenceRuntimeOf(slot));
@@ -441,10 +445,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       ...runtimeOf(slot),
       present: () => presentWanted,
       enterOnAttach:
-        !record.arrivedLate &&
-        !slot.waited &&
-        !slot.late &&
-        slot.options.enterOnAttach !== false,
+        !slot.waited && !slot.late && slot.options.enterOnAttach !== false,
     };
   }
 
@@ -511,6 +512,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
             error,
           );
         }
+        syncHold();
       },
     };
     return slot;
@@ -566,13 +568,13 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     // A bound presence is told of a change of presence once its new description is in place; one that waits takes the value when it binds.
     if (presentWanted !== presentBefore)
       void slots.get('presence')?.bound?.trigger.setPresent?.(presentWanted);
-    settleAbsent();
+    syncHold();
   }
 
   /** Shows or hides the element through the presence trigger: resolves when its entry or its exit has ended, and never rejects. */
   function setPresent(present: boolean): Promise<'finished' | 'cancelled'> {
     presentWanted = present;
-    settleAbsent();
+    syncHold();
     const presence = slots.get('presence');
     if (presence === undefined) return Promise.resolve('finished');
     if (presence.bound !== undefined)
@@ -586,19 +588,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     return new Promise<'finished' | 'cancelled'>((resolve) => {
       presence.arrival = resolve;
     });
-  }
-
-  /**
-   * Releases the hold of an element attached absent before the engine landed, once nothing needs it: the element is shown, or it has no
-   * presence to wait for. A presence that waits for its motion keeps the hold until it binds (spec §3.7).
-   */
-  function settleAbsent(): void {
-    if (absent === undefined) return;
-    const presence = slots.get('presence');
-    if (!presentWanted && presence !== undefined && waiting.has(presence))
-      return;
-    absent.release();
-    absent = undefined;
   }
 
   /** Detaches every trigger, every claim of the attachment with them, and what it kept: the returns still running are cancelled too. */
@@ -926,72 +915,6 @@ function entriesOf(
   return entries;
 }
 
-/** Reports once per element a motion that has nothing to play, with the reason. */
-function reportUnread(
-  element: Element,
-  trigger: string,
-  read: UnreadMotion,
-  development: boolean,
-): void {
-  reportOnce(
-    element,
-    development,
-    `unread:${trigger}:${read.key}`,
-    `[@udixio/motion] ${unreadSubjectOf(read)} gives ${trigger} nothing to play: ${unreadReasonOf(read)}`,
-  );
-}
-
-/** Makes a development report once per element and key. */
-function reportOnce(
-  element: Element,
-  development: boolean,
-  key: string,
-  message: string,
-): void {
-  if (!development) return;
-  let made = reports.get(element);
-  if (made === undefined) {
-    made = new Set();
-    reports.set(element, made);
-  }
-  if (made.has(key)) return;
-  made.add(key);
-  console.warn(message);
-}
-
-/** Calls `listener` after each change of the reduced state, while the subscription holds a lease on the runtime. */
-function onReducedChange(listener: () => void): () => void {
-  const runtime = getMotionRuntime();
-  const release = retainMotionRuntime(runtime);
-  const unsubscribe = runtime.policy.subscribe(listener);
-  return () => {
-    unsubscribe();
-    release();
-  };
-}
-
-/**
- * The notifications of a trigger's play: the registry calls them, in order, and they dispatch `motion-start` and `motion-end` on the
- * element. No other code dispatches them.
- * @param element - The element the play is on.
- * @param trigger - The name of the trigger.
- * @param phase - `enter` for a play that comes in, `exit` for a return.
- * @param reduced - Whether the play is reduced.
- * @returns The start and the settlement of the play.
- */
-function eventsOf(
-  element: MotionElement,
-  trigger: string,
-  phase: MotionPhase,
-  reduced: boolean,
-): { readonly onStart: () => void; readonly onSettle: SettleListener } {
-  return {
-    onStart: () => dispatchMotionStart(element, { trigger, phase, reduced }),
-    onSettle: (outcome) =>
-      dispatchMotionEnd(element, { trigger, phase, reduced, outcome }),
-  };
-}
-
 /** Binds a trigger defined by the app, on its contract. */
 function bindDefined(
   name: string,
@@ -1009,492 +932,6 @@ function bindDefined(
     case 'driver':
       return bindDriver(name, trigger, runtime, options, owner);
   }
-}
-
-/**
- * An event trigger: each occurrence plays the motion once, at level 8, and releases it at its end. Under a reduced cause it plays the
- * reduced form of the motion, which is `none` by default (the model, §3.3): nothing animates, and its events are sent in the call.
- */
-function bindEvent(
-  name: string,
-  trigger: EventTrigger,
-  first: TriggerRuntime,
-  options: object,
-  owner: object,
-): TriggerBinding {
-  let current = first;
-  let running = false;
-  let handle: MotionHandle | null = null;
-  const stop = trigger.watch(
-    first.element,
-    () => {
-      const reading = current.motion;
-      if (reading === undefined) return;
-      const cause = current.reducedCause();
-      const parts: PlayPart[] =
-        cause === null
-          ? [
-              {
-                frames: reading.frames,
-                plan: planOf(current.element, reading, 'event'),
-                atEnd: 'release',
-              },
-            ]
-          : reducedPartsOf(
-              current.element,
-              reading,
-              cause,
-              'release',
-              'enter',
-              DEFINED_TRIGGER_FACTS.event.reduced,
-            );
-      const events = partsEventsOf(
-        current.element,
-        name,
-        'enter',
-        cause !== null,
-        parts.length,
-      );
-      let open = parts.length;
-      handle = playParts(
-        current.claims,
-        sourceOf(name, CLAIM_LEVELS.event, owner, reading),
-        parts,
-        {
-          onStart: () => {
-            running = true;
-            events.onStart?.();
-          },
-          onSettle: (outcome) => {
-            open -= 1;
-            if (open === 0) running = false;
-            events.onSettle?.(outcome);
-          },
-        },
-      );
-    },
-    options,
-  );
-  const dispose = () => {
-    stop();
-    handle?.cancel();
-  };
-  return {
-    binding: {
-      trigger: name,
-      contract: 'event',
-      get handle() {
-        return handle;
-      },
-      get active() {
-        return running;
-      },
-      detach: dispose,
-    },
-    update(next) {
-      current = next;
-    },
-    // Released, no play starts again: the one that runs ends as its atEnd says.
-    release: stop,
-    detach: dispose,
-  };
-}
-
-/** The level of a state trigger by its name: `hover` and `press` keep their own levels; every other state has the level of the states. */
-function stateLevelOf(name: string): number {
-  return name === 'hover' || name === 'press'
-    ? CLAIM_LEVELS[name]
-    : CLAIM_LEVELS.state;
-}
-
-/** What a state or a driver shows from its reading: the frames of its claim, the plan of its transition, and the channels that change at once. */
-interface Shown {
-  readonly frames: readonly StyleKeyframe[];
-  readonly plan: TimingPlan;
-  readonly atOnce: ReadonlySet<Channel>;
-}
-
-/**
- * What a state or a driver shows from its reading under a cause (spec §3.8). Without a cause, its motion as it is. Under one, its reduced
- * form: `fade` animates the opacity on the effects spring and sets the rest at once; `end` and a keyframe set the frame at once; `none`
- * and `start` show nothing under a state, and nothing under a driver.
- * @param element - The element the motion is on.
- * @param reading - The motion the trigger plays.
- * @param cause - Why the motion is reduced now, or null.
- * @param contract - The contract of the trigger: `state` or `driver`.
- * @returns What it shows, or undefined when its reduced form shows nothing.
- */
-function showOf(
-  element: MotionElement,
-  reading: MotionReading,
-  cause: ReducedCause | null,
-  contract: 'state' | 'driver',
-): Shown | undefined {
-  if (cause === null)
-    return {
-      frames: reading.frames,
-      plan: planOf(element, reading, contract),
-      atOnce: new Set(),
-    };
-  const form = reading.reduced ?? DEFINED_TRIGGER_FACTS[contract].reduced;
-  const { fade, set } = reducedPlan(reading.frames, form, {
-    contract,
-    phase: 'enter',
-    cause,
-  });
-  if (fade === null && set === null) return undefined;
-  return {
-    frames: typeof form === 'string' ? reading.frames : [form],
-    plan:
-      fade === null
-        ? planOf(element, reading, contract)
-        : planTiming(reading.frames, {
-            contract,
-            timing: FADE_TIMING,
-            delay: reading.delay,
-            scale: timeScaleIn(styleOf(element)),
-          }),
-    atOnce: new Set(set === null ? [] : channelsOf([set])),
-  };
-}
-
-/** Makes a stop function run once: a subscription to the reduced policy gives its lease back on each call, so a second call does nothing. */
-function once(stop: () => void): () => void {
-  let done = false;
-  return () => {
-    if (done) return;
-    done = true;
-    stop();
-  };
-}
-
-/**
- * Starts the watch of a trigger. A `set` the trigger makes while it starts runs as it is; when it throws, the error is kept, and it is
- * thrown once the trigger has returned its stop function and the watch is stopped: a binding that does not start leaves no listener.
- * @param watch - The `watch` of the trigger, given the setter that the binder passes it.
- * @param set - The setter of the binder.
- * @returns The function that stops watching.
- */
-function startWatch<A extends unknown[]>(
-  watch: (set: (...args: A) => void) => () => void,
-  set: (...args: A) => void,
-): () => void {
-  let starting = true;
-  let failure: { readonly error: unknown } | undefined;
-  const stop = watch((...args) => {
-    if (!starting) return set(...args);
-    try {
-      set(...args);
-    } catch (error) {
-      failure ??= { error };
-    }
-  });
-  starting = false;
-  if (failure === undefined) return stop;
-  stop();
-  throw failure.error;
-}
-
-/**
- * A state trigger: while it is active the motion holds its last keyframe, at its level (spec §3.2). Under a reduced cause it shows its
- * reduced form at once (spec §3.8), and its events are sent in the call all the same. Released while active, it returns to what is under
- * it. While the element is leaving (spec §3.5) it is remembered and claims nothing: the mark of the element is watched, and the state
- * claims once the mark no longer says `exit`. A return it runs is finished at once by the reduced policy until it ends (spec §3.8).
- */
-function bindState(
-  name: string,
-  trigger: StateTrigger,
-  first: TriggerRuntime,
-  options: object,
-  owner: object,
-  rank: number,
-): TriggerBinding {
-  const level = stateLevelOf(name);
-  let current = first;
-  let active = false;
-  let released = false;
-  /** What the state shows while it is active: its reading, and its hold, which is none when its reduced form shows nothing. */
-  let shown:
-    | { readonly reading: MotionReading; readonly hold: HeldClaim | undefined }
-    | undefined;
-  /** The return the state runs, from the stop of the state to the end of the return. */
-  let returning:
-    | { readonly reading: MotionReading; readonly handle: MotionHandle }
-    | undefined;
-  let handle: MotionHandle | null = null;
-  /** The watch of the element's phase mark, while a state remembered during an exit waits for the exit to end. */
-  let phase: MutationObserver | undefined;
-  let stop: () => void = () => undefined;
-  const claimOf = (reading: MotionReading): ClaimSource =>
-    sourceOf(
-      name,
-      level,
-      owner,
-      reading,
-      level === CLAIM_LEVELS.state ? rank : undefined,
-    );
-
-  /** The lease on the reduced policy: kept while the state is attached and while its return runs. */
-  const stopWatchingPolicy = once(
-    first.onReducedChange(() => {
-      if (current.reducedCause() === null) return;
-      // The policy turning reduced finishes at once the transitions of the state's hold, or of its return (spec §3.8).
-      const reading = shown?.reading ?? returning?.reading;
-      if (reading !== undefined)
-        current.claims.settle(channelsOf(reading.frames));
-    }),
-  );
-  /** Whether the element is leaving: a state set now is remembered and claims nothing, until the mark no longer says `exit` (spec §3.5). */
-  const leaving = (): boolean => presencePhaseOf(first.element) === 'exit';
-  const unwatchPhase = (): void => {
-    phase?.disconnect();
-    phase = undefined;
-  };
-  /** Remembers a state set while the element leaves: the mark is watched, and the state claims once it no longer says `exit`, whoever wrote it. */
-  const watchPhase = (): void => {
-    if (phase !== undefined) return;
-    phase = new MutationObserver(() => {
-      if (leaving()) return;
-      unwatchPhase();
-      const reading = current.motion;
-      if (reading !== undefined) start(reading);
-    });
-    phase.observe(first.element, {
-      attributes: true,
-      attributeFilter: ['data-motion-phase', 'data-motion-presence'],
-    });
-  };
-
-  /** The state starts: it holds its frame, or, when its reduced form shows nothing, it sends its events in an empty play. */
-  const start = (reading: MotionReading): void => {
-    unwatchPhase();
-    const cause = current.reducedCause();
-    const events = eventsOf(current.element, name, 'enter', cause !== null);
-    const show = showOf(current.element, reading, cause, 'state');
-    if (show === undefined) {
-      shown = { reading, hold: undefined };
-      handle = current.claims.play(
-        claimOf(reading),
-        [],
-        AT_ONCE_PLAN,
-        'release',
-        events,
-      ).handle;
-      return;
-    }
-    const hold = current.claims.hold(claimOf(reading), show.frames, show.plan, {
-      ...events,
-      atOnce: show.atOnce,
-    });
-    shown = { reading, hold };
-    handle = hold.handle;
-  };
-  /** Follows a return from its start to its end: while it runs, the reduced policy finishes it at once (spec §3.8). */
-  const followReturn = (reading: MotionReading, ret: MotionHandle): void => {
-    const running = { reading, handle: ret };
-    returning = running;
-    void ret.finished.then(() => {
-      if (returning === running) returning = undefined;
-      if (released && returning === undefined) stopWatchingPolicy();
-    });
-  };
-  /** The state stops: its hold gives back under the cause now; after an empty start, its events are sent in an empty play. */
-  const leave = (): void => {
-    if (shown === undefined) return;
-    const { reading, hold } = shown;
-    shown = undefined;
-    const cause = current.reducedCause();
-    const events = eventsOf(current.element, name, 'exit', cause !== null);
-    if (hold === undefined) {
-      handle = current.claims.play(
-        claimOf(reading),
-        [],
-        AT_ONCE_PLAN,
-        'release',
-        events,
-      ).handle;
-      return;
-    }
-    const atOnce =
-      cause === null
-        ? []
-        : (showOf(current.element, reading, cause, 'state')?.atOnce ?? []);
-    handle = hold.release({ ...events, atOnce });
-    followReturn(reading, handle);
-  };
-  /** The trigger's setter: the state starts or stops, or, set while the element leaves, it is remembered (spec §3.5). */
-  const set = (next: boolean): void => {
-    if (released || next === active) return;
-    active = next;
-    if (!next) {
-      unwatchPhase();
-      leave();
-      return;
-    }
-    if (leaving()) {
-      watchPhase();
-      return;
-    }
-    const reading = current.motion;
-    if (reading !== undefined) start(reading);
-  };
-  /** Stops the state for good: its trigger, its phase watch and its lease are released, and its hold or return is cancelled. */
-  const dispose = (): void => {
-    released = true;
-    stop();
-    unwatchPhase();
-    stopWatchingPolicy();
-    active = false;
-    handle?.cancel();
-    shown = undefined;
-    returning = undefined;
-  };
-
-  try {
-    stop = once(
-      startWatch(
-        (guarded) => trigger.watch(first.element, guarded, options),
-        set,
-      ),
-    );
-  } catch (error) {
-    dispose();
-    throw error;
-  }
-  return {
-    binding: {
-      trigger: name,
-      contract: 'state',
-      get handle() {
-        return handle;
-      },
-      get active() {
-        return active;
-      },
-      detach: dispose,
-    },
-    update(next) {
-      current = next;
-    },
-    release() {
-      released = true;
-      stop();
-      unwatchPhase();
-      if (active) {
-        active = false;
-        leave();
-      }
-      if (returning === undefined) stopWatchingPolicy();
-    },
-    detach: dispose,
-  };
-}
-
-/** The binding of a driver with no motion to drive: it makes no timeline, starts no watch and holds no lease. */
-function inertDriver(name: string): TriggerBinding {
-  const nothing = (): void => undefined;
-  return {
-    binding: {
-      trigger: name,
-      contract: 'driver',
-      handle: null,
-      active: true,
-      detach: nothing,
-    },
-    update: nothing,
-    release: nothing,
-    detach: nothing,
-  };
-}
-
-/**
- * A driver trigger: its progress seeks the motion, on the timeline the trigger gives or on a paused animation. Under a reduced cause it
- * animates nothing: its reduced form shows at once, and the driver starts again at the progress it has when the policy turns back (spec
- * §3.8). A driver with no motion drives nothing, so it makes no timeline and starts no watch.
- */
-function bindDriver(
-  name: string,
-  trigger: DriverTrigger,
-  first: TriggerRuntime,
-  options: object,
-  owner: object,
-): TriggerBinding {
-  const reading = first.motion;
-  if (reading === undefined) return inertDriver(name);
-  const timeline = trigger.timeline?.(first.element, options) ?? null;
-  const range =
-    timeline === null ? undefined : trigger.range?.(first.element, options);
-  let progress = 0;
-  let driven: DrivenClaim | undefined;
-  let reduced: HeldClaim | undefined;
-  let stop: () => void = () => undefined;
-  /** Shows the motion as the cause now says: driven at the progress it has, or its reduced form, held at once. */
-  const sync = (): void => {
-    const cause = first.reducedCause();
-    if (cause === null) {
-      reduced?.handle.cancel();
-      reduced = undefined;
-      if (driven === undefined) {
-        driven = first.claims.drive(
-          sourceOf(name, CLAIM_LEVELS.driver, owner, reading),
-          reading.frames,
-          timeline,
-          range,
-        );
-        driven.seek(progress);
-      }
-      return;
-    }
-    driven?.stop();
-    driven = undefined;
-    const shown =
-      reduced === undefined
-        ? showOf(first.element, reading, cause, 'driver')
-        : undefined;
-    if (shown !== undefined)
-      reduced = first.claims.hold(
-        sourceOf(name, CLAIM_LEVELS.driver, owner, reading),
-        shown.frames,
-        shown.plan,
-        { atOnce: shown.atOnce },
-      );
-  };
-  const stopWatchingPolicy = once(first.onReducedChange(sync));
-  const dispose = (): void => {
-    stop();
-    stopWatchingPolicy();
-    driven?.stop();
-    driven = undefined;
-    reduced?.handle.cancel();
-    reduced = undefined;
-  };
-  try {
-    stop = once(
-      startWatch(
-        (guarded) => trigger.watch(first.element, guarded, options),
-        (next: number) => {
-          progress = next;
-          driven?.seek(next);
-        },
-      ),
-    );
-    sync();
-  } catch (error) {
-    dispose();
-    throw error;
-  }
-  return {
-    binding: {
-      trigger: name,
-      contract: 'driver',
-      handle: null,
-      active: true,
-      detach: dispose,
-    },
-    update() {},
-    release: dispose,
-    detach: dispose,
-  };
 }
 
 /** Calls each waiting slot again: a trigger, a motion or a built-in binder was defined. */

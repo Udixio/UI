@@ -7,18 +7,12 @@ import {
   handBackAim,
 } from './claims.js';
 import { registerBuiltInTrigger } from './attachment.js';
-import { engineModule, loadEngine } from './feature-loader.js';
 import { readMotion } from './read-motion.js';
 import { defineTrigger } from './trigger.js';
 import * as main from './index.js';
+import * as engineEntry from './engine-entry.js';
 
 describe('the engine entry', () => {
-  it('is not loaded until it is asked for, then hands its API to the main entry', async () => {
-    expect(engineModule()).toBeUndefined();
-    await loadEngine();
-    expect(engineModule()?.claimsOf).toBe(claimsOf);
-  });
-
   it('exports the values of the engine modules, the same objects as the modules export', async () => {
     const engine = await import('./engine-entry.js');
     expect(engine.CLAIM_LEVELS).toBe(CLAIM_LEVELS);
@@ -29,36 +23,46 @@ describe('the engine entry', () => {
     expect(engine.readMotion).toBe(readMotion);
   });
 
-  it('adopts the legacy claims made before it evaluated: a play that started before the engine is listed once the engine is there', async () => {
+  it('a legacy play that starts before the engine entry is evaluated is listed in the registry at once, and the entry adds nothing to it', async () => {
     vi.resetModules();
     const legacy = await import('./legacy-claims.js');
     const claims = await import('./claims.js');
     const element = {} as MotionElement;
     legacy.claimLegacy(element, 'appear', ['opacity'], { name: 'fade' });
-    expect(claims.claimsOf(element).claims()).toEqual([]);
-    await import('./engine-entry.js');
-    expect(
+    const listed = () =>
       claims
         .claimsOf(element)
         .claims()
-        .map(({ source, level }) => [source, level]),
-    ).toEqual([['legacy:appear', CLAIM_LEVELS.presence]]);
+        .map(({ source, level }) => [source, level]);
+    expect(listed()).toEqual([['legacy:appear', CLAIM_LEVELS.presence]]);
+    await import('./engine-entry.js');
+    expect(listed()).toEqual([['legacy:appear', CLAIM_LEVELS.presence]]);
   });
 
-  it('is not part of the main entry: the values it holds are not exported by ./index.js', () => {
-    for (const name of [
-      'claimsOf',
-      'planTiming',
-      'playPlan',
-      'dispatchMotionStart',
-      'defineTrigger',
-      'readMotion',
-      'BUILT_IN_FACTS',
-    ]) {
-      expect(name in main).toBe(false);
-    }
-    expect(typeof main.loadEngine).toBe('function');
-    expect(typeof main.engineModule).toBe('function');
+  it('the main entry exports defineTrigger, resolveTrigger, onTriggerDefined, the trigger tables and readMotion', () => {
+    expect(main.defineTrigger).toBe(defineTrigger);
+    expect(typeof main.resolveTrigger).toBe('function');
+    expect(typeof main.onTriggerDefined).toBe('function');
+    expect(main.BUILT_IN_FACTS).toBeDefined();
+    expect(main.DEFINED_TRIGGER_FACTS).toBeDefined();
+    expect(main.RESERVED_TRIGGER_WORDS).toBeDefined();
+    expect(main.RESERVED_TRIGGER_PREFIXES).toBeDefined();
+    expect(main.readMotion).toBe(readMotion);
+  });
+
+  it('the engine entry re-exports the same objects as the main entry', () => {
+    expect(engineEntry.defineTrigger).toBe(main.defineTrigger);
+    expect(engineEntry.resolveTrigger).toBe(main.resolveTrigger);
+    expect(engineEntry.onTriggerDefined).toBe(main.onTriggerDefined);
+    expect(engineEntry.BUILT_IN_FACTS).toBe(main.BUILT_IN_FACTS);
+    expect(engineEntry.DEFINED_TRIGGER_FACTS).toBe(main.DEFINED_TRIGGER_FACTS);
+    expect(engineEntry.RESERVED_TRIGGER_WORDS).toBe(
+      main.RESERVED_TRIGGER_WORDS,
+    );
+    expect(engineEntry.RESERVED_TRIGGER_PREFIXES).toBe(
+      main.RESERVED_TRIGGER_PREFIXES,
+    );
+    expect(engineEntry.readMotion).toBe(main.readMotion);
   });
 });
 

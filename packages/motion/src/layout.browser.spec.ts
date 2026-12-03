@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { getMotion, motion, motionWhenDefined, type DeferredMotion, type MotionBinding } from './bind.js';
+import {
+  getMotion,
+  motion,
+  motionWhenDefined,
+  type DeferredMotion,
+  type MotionBinding,
+} from './bind.js';
 import type { MotionHandle } from './contract.js';
 import { fade, reflow } from './presets.js';
 import { attach, type Attachment } from './attach.js';
 import { animateStyle } from './animate.js';
-import { loadEngine } from './feature-loader.js';
 import { defineMotion } from './define-motion.js';
 import { springOffset, springVelocity } from './spring.js';
 import { springParams } from './tokens.js';
@@ -12,25 +17,33 @@ import { loadLayoutEngine } from './layout-loader.js';
 import { isFlying, retarget } from './layout.js';
 import { ownOf } from './layout/measure.js';
 
-// Every test here binds a layout motion and expects it to follow at once: the engine is loaded before the first test.
+// Every test here binds a layout motion and expects it to follow at once: the layout engine is loaded before the first test.
 await loadLayoutEngine();
-await loadEngine();
 
 type Rect = { left: number; top: number; width: number; height: number };
 
-const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
 
 /** The box of `element` relative to `origin`, so that the page position and scrolling do not matter. */
 function local(element: HTMLElement, origin: HTMLElement): Rect {
   const r = element.getBoundingClientRect();
   const o = origin.getBoundingClientRect();
-  return { left: r.left - o.left, top: r.top - o.top, width: r.width, height: r.height };
+  return {
+    left: r.left - o.left,
+    top: r.top - o.top,
+    width: r.width,
+    height: r.height,
+  };
 }
 
 function expectNear(actual: Rect, expected: Rect, tolerance: number): void {
   for (const key of ['left', 'top', 'width', 'height'] as const) {
-    expect(Math.abs(actual[key] - expected[key]), `${key} measured ${actual[key]}, expected ${expected[key]}`).toBeLessThanOrEqual(tolerance);
+    expect(
+      Math.abs(actual[key] - expected[key]),
+      `${key} measured ${actual[key]}, expected ${expected[key]}`,
+    ).toBeLessThanOrEqual(tolerance);
   }
 }
 
@@ -56,7 +69,9 @@ let bindings: MotionBinding[];
 let deferreds: DeferredMotion[];
 const attached: Attachment[] = [];
 
-defineMotion('layout-present-fade', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
+defineMotion('layout-present-fade', {
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
 
 /** Build the test markup in a host with its own stylesheet. */
 function page(stylesheet: string, markup: string): void {
@@ -98,7 +113,10 @@ afterEach(() => {
 });
 
 it('starts from where the element was and ends in its new place with nothing inline', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -108,14 +126,21 @@ it('starts from where the element was and ends in its new place with nothing inl
   expect(binding.handle).not.toBeNull();
   expectNear(local(box, row), before, 1);
   await moving(binding).finished;
-  expectNear(local(box, row), { left: 250, top: 0, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(box, row),
+    { left: 250, top: 0, width: 50, height: 40 },
+    0.5,
+  );
   expect(box.style.translate).toBe('');
   expect(box.style.scale).toBe('');
   expect(box.getAnimations()).toHaveLength(0);
 });
 
 it('writes no presence attribute, and rejects setPresent with a TypeError', () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const binding = bindTo(byId('box'));
   expect(binding.verb).toBe('layout');
   expect(byId('box').dataset.motionPresence).toBeUndefined();
@@ -124,7 +149,10 @@ it('writes no presence attribute, and rejects setPresent with a TypeError', () =
 });
 
 it('binds the reflow preset by reference and by name', () => {
-  page(css(), '<div class="row"><div class="box" id="a"></div></div><div class="row"><div class="box" id="b"></div></div>');
+  page(
+    css(),
+    '<div class="row"><div class="box" id="a"></div></div><div class="row"><div class="box" id="b"></div></div>',
+  );
   deferreds.push(motionWhenDefined(byId('a'), 'reflow'));
   bindings.push(motion(byId('b'), reflow));
   expect(deferreds[0].binding?.verb).toBe('layout');
@@ -132,20 +160,40 @@ it('binds the reflow preset by reference and by name', () => {
 });
 
 it('moves three followed children to their new order, each to its exact place', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>',
+  );
   const row = byId('row');
   for (const id of ['a', 'b', 'c']) bindTo(byId(id));
   row.append(row.firstElementChild as HTMLElement);
   await Promise.resolve();
   expect(document.getAnimations()).toHaveLength(3);
-  await Promise.all(['a', 'b', 'c'].map(id => moving(getMotion(byId(id))!).finished));
-  expectNear(local(byId('a'), row), { left: 100, top: 0, width: 50, height: 40 }, 0.5);
-  expectNear(local(byId('b'), row), { left: 0, top: 0, width: 50, height: 40 }, 0.5);
-  expectNear(local(byId('c'), row), { left: 50, top: 0, width: 50, height: 40 }, 0.5);
+  await Promise.all(
+    ['a', 'b', 'c'].map((id) => moving(getMotion(byId(id))!).finished),
+  );
+  expectNear(
+    local(byId('a'), row),
+    { left: 100, top: 0, width: 50, height: 40 },
+    0.5,
+  );
+  expectNear(
+    local(byId('b'), row),
+    { left: 0, top: 0, width: 50, height: 40 },
+    0.5,
+  );
+  expectNear(
+    local(byId('c'), row),
+    { left: 50, top: 0, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('animates a size change as a scale and ends at the natural width with nothing inline', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -160,7 +208,10 @@ it('animates a size change as a scale and ends at the natural width with nothing
 });
 
 it('[Review Focus 1] a second change mid-course starts from the visual position, without a jump', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -183,7 +234,8 @@ it('[Review Focus 1] a second change mid-course starts from the visual position,
 
 it('[Review Focus 2] a change after a scroll starts from the scrolled position', async () => {
   page(
-    css() + `
+    css() +
+      `
       .scroller { width: 300px; height: 100px; overflow: auto; overflow-anchor: none; }
       .column { display: flex; flex-direction: column; justify-content: flex-start; height: 300px; }
       .column.end { justify-content: flex-end; }
@@ -203,11 +255,18 @@ it('[Review Focus 2] a change after a scroll starts from the scrolled position',
   await Promise.resolve();
   expectNear(local(box, scroller), before, 1);
   await moving(binding).finished;
-  expectNear(local(box, scroller), { left: 0, top: 220, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(box, scroller),
+    { left: 0, top: 220, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('[Review Focus 3] a hidden element moves nothing, when it is hidden and when it is shown again', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const box = byId('box');
   const binding = bindTo(box);
   box.hidden = true;
@@ -220,7 +279,10 @@ it('[Review Focus 3] a hidden element moves nothing, when it is hidden and when 
 });
 
 it('an element without presence that is hidden moves its neighbours at once', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>',
+  );
   const row = byId('row');
   bindTo(byId('a'));
   const second = bindTo(byId('b'));
@@ -230,12 +292,23 @@ it('an element without presence that is hidden moves its neighbours at once', as
   expect(second.handle).not.toBeNull();
   expect(third.handle).not.toBeNull();
   await Promise.all([moving(second).finished, moving(third).finished]);
-  expectNear(local(byId('b'), row), { left: 0, top: 0, width: 50, height: 40 }, 0.5);
-  expectNear(local(byId('c'), row), { left: 50, top: 0, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(byId('b'), row),
+    { left: 0, top: 0, width: 50, height: 40 },
+    0.5,
+  );
+  expectNear(
+    local(byId('c'), row),
+    { left: 50, top: 0, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('[Review Focus 4] an author transform is the rest state, read back as the start of the move', async () => {
-  page(css(), '<div class="row" id="row"><div class="box author" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box author" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -250,7 +323,11 @@ it('[Review Focus 4] an author transform is the rest state, read back as the sta
   expect(getComputedStyle(box).scale).toBe(scaleBefore);
   expect(box.style.translate).toBe('');
   expect(box.style.scale).toBe('');
-  expectNear(local(box, row), { left: 267.25, top: 1, width: 47.5, height: 38 }, 0.5);
+  expectNear(
+    local(box, row),
+    { left: 267.25, top: 1, width: 47.5, height: 38 },
+    0.5,
+  );
 });
 
 it('[Y1] a flight of an element whose rest is translate: -50% 0 starts where the element is, and ends at its rest', async () => {
@@ -295,7 +372,11 @@ it('[Y3] a flight of an element whose rest is translate: calc(50% + 10px) -25% s
   expectNear(local(box, row), before, 1);
   await moving(binding).finished;
   expect(box.style.translate).toBe('');
-  expectNear(local(box, row), { left: 35, top: -10, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(box, row),
+    { left: 35, top: -10, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('[Y4] a percentage of translate resolves against the exact border box, a fraction of a pixel included', () => {
@@ -307,14 +388,21 @@ it('[Y4] a percentage of translate resolves against the exact border box, a frac
   );
   const box = byId('box');
   const own = ownOf(box);
-  expect(Math.abs(own.x + box.getBoundingClientRect().width)).toBeLessThan(0.01);
-  expect(Math.abs(own.y + box.getBoundingClientRect().height)).toBeLessThan(0.01);
+  expect(Math.abs(own.x + box.getBoundingClientRect().width)).toBeLessThan(
+    0.01,
+  );
+  expect(Math.abs(own.y + box.getBoundingClientRect().height)).toBeLessThan(
+    0.01,
+  );
   const framed = byId('framed');
   expect(framed.getBoundingClientRect().width).toBe(114.5);
   expect(Math.abs(ownOf(framed).x + 114.5)).toBeLessThan(0.01);
 });
 it('[Review Focus 5] a width change seen only by the ResizeObserver refreshes the cache without animating', async () => {
-  page(css(300), '<div class="row end" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(300),
+    '<div class="row end" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -322,7 +410,11 @@ it('[Review Focus 5] a width change seen only by the ResizeObserver refreshes th
   await nextFrame();
   await nextFrame();
   expect(binding.handle).toBeNull();
-  expectNear(local(box, row), { left: 150, top: 0, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(box, row),
+    { left: 150, top: 0, width: 50, height: 40 },
+    0.5,
+  );
   const before = local(box, row);
   row.classList.replace('end', 'start');
   await Promise.resolve();
@@ -332,13 +424,16 @@ it('[Review Focus 5] a width change seen only by the ResizeObserver refreshes th
 });
 
 it('a resize followed immediately by a change starts from the resized position', async () => {
-  page(css(300), '<div class="row end" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(300),
+    '<div class="row end" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
   // Wait for the observer's callback itself, not for a frame: rAF callbacks run before the ResizeObserver
   // delivery, so one frame cannot prove that the cache was refreshed. The engine's observer is older, so it runs first.
-  const resized = new Promise<void>(resolve => {
+  const resized = new Promise<void>((resolve) => {
     const observer = new ResizeObserver(() => {
       observer.disconnect();
       resolve();
@@ -361,7 +456,10 @@ it('a resize followed immediately by a change starts from the resized position',
 
 it('moves nothing under reduced motion: the element is at its new place at once', async () => {
   document.documentElement.dataset.motionPolicy = 'reduce';
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -369,11 +467,18 @@ it('moves nothing under reduced motion: the element is at its new place at once'
   await Promise.resolve();
   expect(binding.handle).toBeNull();
   expect(document.getAnimations()).toHaveLength(0);
-  expectNear(local(box, row), { left: 250, top: 0, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(box, row),
+    { left: 250, top: 0, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('moves nothing when --udx-motion is none on the scope', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   row.style.setProperty('--udx-motion', 'none');
@@ -382,12 +487,17 @@ it('moves nothing when --udx-motion is none on the scope', async () => {
   await Promise.resolve();
   expect(binding.handle).toBeNull();
   expect(document.getAnimations()).toHaveLength(0);
-  expectNear(local(box, row), { left: 250, top: 0, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(box, row),
+    { left: 250, top: 0, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('follows a change on a neighbour of its row when the scope is an ancestor', async () => {
   page(
-    css() + '.scope { display: flex; } .other { flex: none; width: 0; height: 40px; } .other.grow { width: 100px; }',
+    css() +
+      '.scope { display: flex; } .other { flex: none; width: 0; height: 40px; } .other.grow { width: 100px; }',
     '<div class="scope" id="scope" data-motion-scope><div class="other" id="other"></div><div class="row" id="row"><div class="box" id="box"></div></div></div>',
   );
   const scope = byId('scope');
@@ -399,11 +509,18 @@ it('follows a change on a neighbour of its row when the scope is an ancestor', a
   expect(binding.handle).not.toBeNull();
   expectNear(local(box, scope), before, 1);
   await moving(binding).finished;
-  expectNear(local(box, scope), { left: 100, top: 0, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(box, scope),
+    { left: 100, top: 0, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('destroy() in flight cancels the move and leaves nothing inline; a later change starts nothing', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -422,7 +539,10 @@ it('destroy() in flight cancels the move and leaves nothing inline; a later chan
 });
 
 it('play() after an unobserved change flies the element from its last measured place', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -437,7 +557,10 @@ it('play() after an unobserved change flies the element from its last measured p
 });
 
 it('an unrelated mutation does not restart a move in flight', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -448,7 +571,11 @@ it('an unrelated mutation does not restart a move in flight', async () => {
   await Promise.resolve();
   expect(binding.handle).toBe(first);
   await expect(first.finished).resolves.toBe('finished');
-  expectNear(local(box, row), { left: 250, top: 0, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(box, row),
+    { left: 250, top: 0, width: 50, height: 40 },
+    0.5,
+  );
   expect(box.style.translate).toBe('');
   expect(box.style.scale).toBe('');
 });
@@ -480,16 +607,27 @@ it('only the element whose destination changed is restarted', async () => {
 
 /** The spring of the default layout move, and the two layout motions of the keyframe tests. */
 const spring = springParams('spring.default.spatial', 'expressive');
-const restarting = defineMotion('restart-reflow', { verb: 'layout', interrupt: 'restart' });
-const curved = defineMotion('curved-reflow', { verb: 'layout', timing: { duration: 'duration.medium2', easing: 'easing.standard' } });
+const restarting = defineMotion('restart-reflow', {
+  verb: 'layout',
+  interrupt: 'restart',
+});
+const curved = defineMotion('curved-reflow', {
+  verb: 'layout',
+  timing: { duration: 'duration.medium2', easing: 'easing.standard' },
+});
 
 /** Keyframes of the move running on `element`. */
 function keyframeCount(element: HTMLElement): number {
-  return (element.getAnimations()[0].effect as KeyframeEffect).getKeyframes().length;
+  return (element.getAnimations()[0].effect as KeyframeEffect).getKeyframes()
+    .length;
 }
 
 /** Chord of a move over 16 ms, in px/s: its displacement from a seek to its first instant, divided by 16 ms. */
-function chordOf16ms(element: HTMLElement, origin: HTMLElement, handle: MotionHandle): number {
+function chordOf16ms(
+  element: HTMLElement,
+  origin: HTMLElement,
+  handle: MotionHandle,
+): number {
   handle.pause();
   handle.seek(0);
   const left0 = local(element, origin).left;
@@ -499,11 +637,18 @@ function chordOf16ms(element: HTMLElement, origin: HTMLElement, handle: MotionHa
 
 /** Chord over 16 ms of the continuous spring that starts `offset` from its target with `velocity`, in px/s. */
 function springChord16ms(offset: number, velocity: number): number {
-  return (springOffset(spring, offset, velocity, 0.016) - springOffset(spring, offset, velocity, 0)) / 0.016;
+  return (
+    (springOffset(spring, offset, velocity, 0.016) -
+      springOffset(spring, offset, velocity, 0)) /
+    0.016
+  );
 }
 
 it('an interrupted move restarts with the velocity it had', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -512,20 +657,34 @@ it('an interrupted move restarts with the velocity it had', async () => {
   const first = moving(binding);
   first.pause();
   first.seek(first.duration * 0.15);
-  const velocity = springVelocity(spring, -250, 0, (0.15 * first.duration) / 1000);
+  const velocity = springVelocity(
+    spring,
+    -250,
+    0,
+    (0.15 * first.duration) / 1000,
+  );
   const offset = local(box, row).left; // distance to the new rest (left 0) at the interruption
   row.classList.remove('end');
   await Promise.resolve();
   // The chord is compared with the continuous spring's chord, not with the instantaneous velocity, because the spring's acceleration (about 1e5 px/s²) changes the velocity by more than the tolerance within 16 ms.
   const measured = chordOf16ms(box, row, moving(binding));
   const expected = springChord16ms(offset, velocity);
-  expect(Math.abs(measured - expected), `chord measured ${measured} px/s, expected ${expected} px/s`).toBeLessThanOrEqual(0.05 * Math.abs(expected));
+  expect(
+    Math.abs(measured - expected),
+    `chord measured ${measured} px/s, expected ${expected} px/s`,
+  ).toBeLessThanOrEqual(0.05 * Math.abs(expected));
   const fromRest = springChord16ms(offset, 0);
-  expect(Math.abs(measured - fromRest), `chord measured ${measured} px/s, from rest ${fromRest} px/s`).toBeGreaterThan(500);
+  expect(
+    Math.abs(measured - fromRest),
+    `chord measured ${measured} px/s, from rest ${fromRest} px/s`,
+  ).toBeGreaterThan(500);
 });
 
 it('[Review Focus 1] interrupted while overshooting: continuous position, carried chord, exact arrival', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -536,14 +695,22 @@ it('[Review Focus 1] interrupted while overshooting: continuous position, carrie
   first.seek(first.duration * 0.6);
   const mid = local(box, row);
   expect(mid.left).toBeGreaterThan(250);
-  const velocity = springVelocity(spring, -250, 0, (0.6 * first.duration) / 1000);
+  const velocity = springVelocity(
+    spring,
+    -250,
+    0,
+    (0.6 * first.duration) / 1000,
+  );
   row.classList.remove('end');
   await Promise.resolve();
   expectNear(local(box, row), mid, 2);
   const second = moving(binding);
   const measured = chordOf16ms(box, row, second);
   const expected = springChord16ms(mid.left, velocity);
-  expect(Math.abs(measured - expected), `chord measured ${measured} px/s, expected ${expected} px/s`).toBeLessThanOrEqual(0.05 * Math.abs(expected));
+  expect(
+    Math.abs(measured - expected),
+    `chord measured ${measured} px/s, expected ${expected} px/s`,
+  ).toBeLessThanOrEqual(0.05 * Math.abs(expected));
   second.play();
   await second.finished;
   expectNear(local(box, row), { left: 0, top: 0, width: 50, height: 40 }, 0.5);
@@ -552,7 +719,10 @@ it('[Review Focus 1] interrupted while overshooting: continuous position, carrie
 });
 
 it('a move from rest keeps two keyframes, and a carried move has at least nine', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = bindTo(box);
@@ -568,7 +738,10 @@ it('a move from rest keeps two keyframes, and a carried move has at least nine',
 });
 
 it('a move of an element defined with interrupt restart starts from rest, with two keyframes', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = motion(box, restarting);
@@ -584,7 +757,10 @@ it('a move of an element defined with interrupt restart starts from rest, with t
 });
 
 it('an interrupted curve move starts from rest, with two keyframes', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const row = byId('row');
   const box = byId('box');
   const binding = motion(box, curved);
@@ -630,12 +806,21 @@ function seekAll(handle: MotionHandle, root: HTMLElement, ms: number): void {
 /** The element is `width` by `height` as measured on screen, within half a pixel. */
 function expectSize(element: HTMLElement, width: number, height: number): void {
   const r = element.getBoundingClientRect();
-  expect(Math.abs(r.width - width), `width measured ${r.width}, expected ${width}`).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(r.height - height), `height measured ${r.height}, expected ${height}`).toBeLessThanOrEqual(0.5);
+  expect(
+    Math.abs(r.width - width),
+    `width measured ${r.width}, expected ${width}`,
+  ).toBeLessThanOrEqual(0.5);
+  expect(
+    Math.abs(r.height - height),
+    `height measured ${r.height}, expected ${height}`,
+  ).toBeLessThanOrEqual(0.5);
 }
 
 it('a child keeps its size while its card resizes, and the card shows an intermediate width', async () => {
-  page(cardCss, '<div class="card" id="card"><div class="child" id="child"></div></div>');
+  page(
+    cardCss,
+    '<div class="card" id="card"><div class="child" id="child"></div></div>',
+  );
   const card = byId('card');
   const child = byId('child');
   const binding = bindTo(card);
@@ -645,7 +830,9 @@ it('a child keeps its size while its card resizes, and the card shows an interme
   for (const share of SHARES) {
     seekAll(handle, card, share * handle.duration);
     const width = card.getBoundingClientRect().width;
-    expect(width, `card width ${width} at ${share * 100} %`).toBeGreaterThan(200);
+    expect(width, `card width ${width} at ${share * 100} %`).toBeGreaterThan(
+      200,
+    );
     expectSize(child, 80, 20);
   }
 });
@@ -669,17 +856,27 @@ it('[Review Focus 2] a centred child stays centred, and a child at the right kee
     seekAll(handleB, b, share * handleB.duration);
     const card = a.getBoundingClientRect();
     const centred = byId('centred').getBoundingClientRect();
-    const offset = centred.left + centred.width / 2 - (card.left + card.width / 2);
-    expect(Math.abs(offset), `centre offset ${offset} px at ${share * 100} %`).toBeLessThanOrEqual(1);
+    const offset =
+      centred.left + centred.width / 2 - (card.left + card.width / 2);
+    expect(
+      Math.abs(offset),
+      `centre offset ${offset} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(1);
     const cardB = b.getBoundingClientRect();
     const right = byId('right').getBoundingClientRect();
     const gap = cardB.right - right.right;
-    expect(Math.abs(gap - 20), `right gap ${gap} px at ${share * 100} %`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(gap - 20),
+      `right gap ${gap} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(1);
   }
 });
 
 it('a block title with text keeps its final width, and its start edge stays 20 px from the left', async () => {
-  page(cardCss, '<div class="card" id="card"><h3 class="title" id="title">Title</h3></div>');
+  page(
+    cardCss,
+    '<div class="card" id="card"><h3 class="title" id="title">Title</h3></div>',
+  );
   const card = byId('card');
   const title = byId('title');
   const binding = bindTo(card);
@@ -690,13 +887,22 @@ it('a block title with text keeps its final width, and its start edge stays 20 p
     seekAll(handle, card, share * handle.duration);
     const r = title.getBoundingClientRect();
     const c = card.getBoundingClientRect();
-    expect(Math.abs(r.width - 360), `title width ${r.width} px at ${share * 100} %`).toBeLessThanOrEqual(0.5);
-    expect(Math.abs(r.left - c.left - 20), `title edge ${r.left - c.left} px at ${share * 100} %`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(r.width - 360),
+      `title width ${r.width} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(r.left - c.left - 20),
+      `title edge ${r.left - c.left} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(1);
   }
 });
 
 it('the innermost child of a nested box keeps its size', async () => {
-  page(cardCss, '<div class="card" id="card"><div class="inner" id="inner"><div class="tiny" id="tiny"></div></div></div>');
+  page(
+    cardCss,
+    '<div class="card" id="card"><div class="inner" id="inner"><div class="tiny" id="tiny"></div></div></div>',
+  );
   const card = byId('card');
   const tiny = byId('tiny');
   const binding = bindTo(card);
@@ -710,7 +916,10 @@ it('the innermost child of a nested box keeps its size', async () => {
 });
 
 it('[Review Focus 5] a text change seen without a move is in the cache before the next move', async () => {
-  page(cardCss, '<div class="card" id="card"><span class="label" id="label">Short</span></div>');
+  page(
+    cardCss,
+    '<div class="card" id="card"><span class="label" id="label">Short</span></div>',
+  );
   const card = byId('card');
   const label = byId('label');
   const binding = bindTo(card);
@@ -727,12 +936,18 @@ it('[Review Focus 5] a text change seen without a move is in the cache before th
     const q = (card.getBoundingClientRect().width - 200) / 200;
     const expected = before.left + (finalLeft - before.left) * q;
     const actual = local(label, card).left;
-    expect(Math.abs(actual - expected), `left ${actual} px, interpolation ${expected} px at ${share * 100} %`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(actual - expected),
+      `left ${actual} px, interpolation ${expected} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(1);
   }
 });
 
 it('once finished, nothing under the card keeps an inline transform or an animation', async () => {
-  page(cardCss, '<div class="card" id="card"><div class="child" id="child"></div><h3 class="title">Title</h3><div class="inner"><div class="tiny"></div></div></div>');
+  page(
+    cardCss,
+    '<div class="card" id="card"><div class="child" id="child"></div><h3 class="title">Title</h3><div class="inner"><div class="tiny"></div></div></div>',
+  );
   const card = byId('card');
   const binding = bindTo(card);
   card.classList.add('wide');
@@ -747,7 +962,10 @@ it('once finished, nothing under the card keeps an inline transform or an animat
 });
 
 it('a card that only moves animates none of its children', async () => {
-  page(css() + cardCss, '<div class="row" id="row"><div class="card" id="card"><div class="child" id="child"></div></div></div>');
+  page(
+    css() + cardCss,
+    '<div class="row" id="row"><div class="card" id="card"><div class="child" id="child"></div></div></div>',
+  );
   const row = byId('row');
   const card = byId('card');
   const binding = bindTo(card);
@@ -759,26 +977,45 @@ it('a card that only moves animates none of its children', async () => {
 });
 
 it('a card of 30 children animates at most 24 of them', async () => {
-  const children = Array.from({ length: 30 }, () => '<div class="child"></div>').join('');
+  const children = Array.from(
+    { length: 30 },
+    () => '<div class="child"></div>',
+  ).join('');
   page(cardCss, `<div class="card" id="card">${children}</div>`);
   const card = byId('card');
   const binding = bindTo(card);
   card.classList.add('wide');
   await Promise.resolve();
-  const animated = Array.from(card.querySelectorAll<HTMLElement>('*')).filter(element => element.getAnimations().length > 0);
-  expect(animated.length, `${animated.length} children animated`).toBeGreaterThan(0);
-  expect(animated.length, `${animated.length} children animated`).toBeLessThanOrEqual(24);
+  const animated = Array.from(card.querySelectorAll<HTMLElement>('*')).filter(
+    (element) => element.getAnimations().length > 0,
+  );
+  expect(
+    animated.length,
+    `${animated.length} children animated`,
+  ).toBeGreaterThan(0);
+  expect(
+    animated.length,
+    `${animated.length} children animated`,
+  ).toBeLessThanOrEqual(24);
   await moving(binding).finished;
 });
 
 /** On screen, the distance from the right edge of `child` to the right edge of `card`. */
-const rightGap = (card: HTMLElement, child: HTMLElement): number => card.getBoundingClientRect().right - child.getBoundingClientRect().right;
+const rightGap = (card: HTMLElement, child: HTMLElement): number =>
+  card.getBoundingClientRect().right - child.getBoundingClientRect().right;
 
 /** A card that grows, with a right-aligned child that must stay 20 px from its visual right edge. */
-const syncPage = (): void => page(cardCss, '<div class="card" id="card"><div class="child right" id="child"></div></div>');
+const syncPage = (): void =>
+  page(
+    cardCss,
+    '<div class="card" id="card"><div class="child right" id="child"></div></div>',
+  );
 
 it('a card at rest scale one half keeps its right-aligned child at the same distance on screen', async () => {
-  page(`${cardCss} .card.scaled { scale: 0.5; }`, '<div class="card scaled" id="card"><div class="child right" id="child"></div></div>');
+  page(
+    `${cardCss} .card.scaled { scale: 0.5; }`,
+    '<div class="card scaled" id="card"><div class="child right" id="child"></div></div>',
+  );
   const card = byId('card');
   const child = byId('child');
   const binding = bindTo(card);
@@ -788,7 +1025,10 @@ it('a card at rest scale one half keeps its right-aligned child at the same dist
   for (const share of SHARES) {
     seekAll(handle, card, share * handle.duration);
     const gap = rightGap(card, child);
-    expect(Math.abs(gap - 10), `gap ${gap} px at ${share * 100} %`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(gap - 10),
+      `gap ${gap} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(1);
     expectSize(child, 40, 10);
   }
 });
@@ -804,7 +1044,10 @@ it('[sync] a right-aligned child stays 20 px from the visual right edge of its c
   for (const share of SHARES) {
     seekAll(handle, card, share * handle.duration);
     const gap = rightGap(card, child);
-    expect(Math.abs(gap - 20), `gap ${gap} px at ${share * 100} %`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(gap - 20),
+      `gap ${gap} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(1);
   }
 });
 
@@ -820,7 +1063,10 @@ it('[sync] a right-aligned child stays 20 px from the visual right edge of its c
   for (const share of SHARES) {
     seekAll(handle, card, share * handle.duration);
     const gap = rightGap(card, child);
-    expect(Math.abs(gap - 20), `gap ${gap} px at ${share * 100} %`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(gap - 20),
+      `gap ${gap} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(1);
   }
 });
 
@@ -839,12 +1085,18 @@ it('[sync] a right-aligned child stays 20 px from the visual right edge of its c
   for (const share of SHARES) {
     seekAll(second, card, share * second.duration);
     const gap = rightGap(card, child);
-    expect(Math.abs(gap - 20), `gap ${gap} px at ${share * 100} %`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(gap - 20),
+      `gap ${gap} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(1);
   }
 });
 
 it('[Review Focus 4] an interrupted move hands its content over without a jump, and arrives exact', async () => {
-  page(cardCss, '<div class="card" id="card"><h3 class="title" id="title">Title</h3><div class="inner" id="inner"><div class="tiny" id="tiny"></div></div><div class="child right" id="child"></div></div>');
+  page(
+    cardCss,
+    '<div class="card" id="card"><h3 class="title" id="title">Title</h3><div class="inner" id="inner"><div class="tiny" id="tiny"></div></div><div class="child right" id="child"></div></div>',
+  );
   const card = byId('card');
   const nodes = ['title', 'inner', 'tiny', 'child'].map(byId);
   const binding = bindTo(card);
@@ -852,21 +1104,30 @@ it('[Review Focus 4] an interrupted move hands its content over without a jump, 
   await Promise.resolve();
   const first = moving(binding);
   seekAll(first, card, 0.15 * first.duration);
-  const before = nodes.map(node => node.getBoundingClientRect());
+  const before = nodes.map((node) => node.getBoundingClientRect());
   card.classList.remove('wide');
   await Promise.resolve();
-  const after = nodes.map(node => node.getBoundingClientRect());
+  const after = nodes.map((node) => node.getBoundingClientRect());
   // A text node takes its destination width at once, by design: its glyphs are never stretched, so only its box changes.
   nodes.forEach((node, i) => {
-    const keys = node.id === 'title' ? (['left', 'top', 'height'] as const) : (['left', 'top', 'width', 'height'] as const);
+    const keys =
+      node.id === 'title'
+        ? (['left', 'top', 'height'] as const)
+        : (['left', 'top', 'width', 'height'] as const);
     for (const key of keys) {
-      expect(Math.abs(after[i][key] - before[i][key]), `${node.id} ${key}: ${after[i][key]} after, ${before[i][key]} before`).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs(after[i][key] - before[i][key]),
+        `${node.id} ${key}: ${after[i][key]} after, ${before[i][key]} before`,
+      ).toBeLessThanOrEqual(2);
     }
   });
   await moving(binding).finished;
   const child = byId('child');
   expectSize(child, 80, 20);
-  expect(Math.abs(rightGap(card, child) - 20), `gap ${rightGap(card, child)} px at the end`).toBeLessThanOrEqual(0.5);
+  expect(
+    Math.abs(rightGap(card, child) - 20),
+    `gap ${rightGap(card, child)} px at the end`,
+  ).toBeLessThanOrEqual(0.5);
   for (const element of [card, ...card.querySelectorAll<HTMLElement>('*')]) {
     expect(element.style.translate).toBe('');
     expect(element.style.scale).toBe('');
@@ -875,7 +1136,10 @@ it('[Review Focus 4] an interrupted move hands its content over without a jump, 
 });
 
 it('a carried move that returns to the size the card looks like keeps its content undistorted', async () => {
-  page(cardCss, '<div class="card" id="card"><div class="child" id="child"></div></div>');
+  page(
+    cardCss,
+    '<div class="card" id="card"><div class="child" id="child"></div></div>',
+  );
   const card = byId('card');
   const child = byId('child');
   const binding = bindTo(card);
@@ -906,7 +1170,8 @@ const nestedCss = `
   .item.start { margin-left: 0; margin-right: auto; }
   .dot { width: 10px; height: 10px; }
 `;
-const nestedMarkup = '<div class="scope" id="scope" data-motion-scope><div class="card" id="card"><div class="item" id="item"><div class="dot" id="dot"></div></div></div></div>';
+const nestedMarkup =
+  '<div class="scope" id="scope" data-motion-scope><div class="card" id="card"><div class="item" id="item"><div class="dot" id="dot"></div></div></div></div>';
 
 it('[Review Focus 3] a followed child keeps its size and its place while its followed card resizes', async () => {
   page(nestedCss, nestedMarkup);
@@ -922,13 +1187,19 @@ it('[Review Focus 3] a followed child keeps its size and its place while its fol
     seekAll(handle, card, share * handle.duration);
     expectSize(item, 40, 40);
     const gap = rightGap(card, item);
-    expect(Math.abs(gap - 20), `gap ${gap} px at ${share * 100} %`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(gap - 20),
+      `gap ${gap} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(1);
     expectSize(dot, 10, 10);
   }
 });
 
 it('a followed child centred in a followed card that resizes is, at each share, where a linear interpolation of its boxes puts it', async () => {
-  page(nestedCss + '.item.centred { margin: 0 auto; }', nestedMarkup.replace('class="item"', 'class="item centred"'));
+  page(
+    nestedCss + '.item.centred { margin: 0 auto; }',
+    nestedMarkup.replace('class="item"', 'class="item centred"'),
+  );
   const scope = byId('scope');
   const card = byId('card');
   const item = byId('item');
@@ -946,13 +1217,19 @@ it('a followed child centred in a followed card that resizes is, at each share, 
     const q = (card.getBoundingClientRect().width - 200) / 200;
     const expected = startLeft + (endLeft - startLeft) * q;
     const actual = local(item, scope).left;
-    expect(Math.abs(actual - expected), `left ${actual} px, interpolation ${expected} px at ${share * 100} %`).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(actual - expected),
+      `left ${actual} px, interpolation ${expected} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(2);
     expectSize(item, 40, 40);
   }
 });
 
 it('a followed child that also moves inside its resizing card is, at each share, where a linear interpolation of its boxes puts it', async () => {
-  page(nestedCss + '.item.centred { margin: 0 auto; }', nestedMarkup.replace('class="item"', 'class="item centred"'));
+  page(
+    nestedCss + '.item.centred { margin: 0 auto; }',
+    nestedMarkup.replace('class="item"', 'class="item centred"'),
+  );
   const scope = byId('scope');
   const card = byId('card');
   const item = byId('item');
@@ -971,14 +1248,18 @@ it('a followed child that also moves inside its resizing card is, at each share,
     const q = (card.getBoundingClientRect().width - 200) / 200;
     const expected = startLeft + (endLeft - startLeft) * q;
     const actual = local(item, scope).left;
-    expect(Math.abs(actual - expected), `left ${actual} px, interpolation ${expected} px at ${share * 100} %`).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(actual - expected),
+      `left ${actual} px, interpolation ${expected} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(2);
     expectSize(item, 40, 40);
   }
 });
 
 it('a followed child centred in a card that resizes on both axes is, at each share, where a linear interpolation of its boxes puts it', async () => {
   page(
-    nestedCss + '.item.centred { margin: 0 auto; } .card.wide { height: 120px; }',
+    nestedCss +
+      '.item.centred { margin: 0 auto; } .card.wide { height: 120px; }',
     nestedMarkup.replace('class="item"', 'class="item centred"'),
   );
   const scope = byId('scope');
@@ -1001,8 +1282,14 @@ it('a followed child centred in a card that resizes on both axes is, at each sha
     const actual = local(item, scope);
     const expectedLeft = start.left + (180 - start.left) * qx;
     const expectedTop = start.top + (40 - start.top) * qy;
-    expect(Math.abs(actual.left - expectedLeft), `left ${actual.left} px, interpolation ${expectedLeft} px at ${share * 100} %`).toBeLessThanOrEqual(2);
-    expect(Math.abs(actual.top - expectedTop), `top ${actual.top} px, interpolation ${expectedTop} px at ${share * 100} %`).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(actual.left - expectedLeft),
+      `left ${actual.left} px, interpolation ${expectedLeft} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(actual.top - expectedTop),
+      `top ${actual.top} px, interpolation ${expectedTop} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(2);
     expectSize(item, 40, 40);
   }
 });
@@ -1017,8 +1304,16 @@ it('[Review Focus 3] once the card has finished, its followed child and its dot 
   card.classList.add('wide');
   await Promise.resolve();
   await moving(cardBinding).finished;
-  expectNear(local(item, card), { left: 340, top: 10, width: 40, height: 40 }, 0.5);
-  expectNear(local(dot, card), { left: 340, top: 10, width: 10, height: 10 }, 0.5);
+  expectNear(
+    local(item, card),
+    { left: 340, top: 10, width: 40, height: 40 },
+    0.5,
+  );
+  expectNear(
+    local(dot, card),
+    { left: 340, top: 10, width: 10, height: 10 },
+    0.5,
+  );
   for (const element of [card, item, dot]) {
     expect(element.style.translate).toBe('');
     expect(element.style.scale).toBe('');
@@ -1038,18 +1333,29 @@ it('[Review Focus 3] interrupted at 15 %, the child and its dot keep their place
   await Promise.resolve();
   const first = moving(cardBinding);
   seekAll(first, card, 0.15 * first.duration);
-  const before = [item, dot].map(element => element.getBoundingClientRect());
+  const before = [item, dot].map((element) => element.getBoundingClientRect());
   card.classList.remove('wide');
   await Promise.resolve();
-  const after = [item, dot].map(element => element.getBoundingClientRect());
+  const after = [item, dot].map((element) => element.getBoundingClientRect());
   [item, dot].forEach((element, i) => {
     for (const key of ['left', 'top', 'width', 'height'] as const) {
-      expect(Math.abs(after[i][key] - before[i][key]), `${element.id} ${key}: ${after[i][key]} after, ${before[i][key]} before`).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs(after[i][key] - before[i][key]),
+        `${element.id} ${key}: ${after[i][key]} after, ${before[i][key]} before`,
+      ).toBeLessThanOrEqual(2);
     }
   });
   await moving(cardBinding).finished;
-  expectNear(local(item, card), { left: 140, top: 10, width: 40, height: 40 }, 0.5);
-  expectNear(local(dot, card), { left: 140, top: 10, width: 10, height: 10 }, 0.5);
+  expectNear(
+    local(item, card),
+    { left: 140, top: 10, width: 40, height: 40 },
+    0.5,
+  );
+  expectNear(
+    local(dot, card),
+    { left: 140, top: 10, width: 10, height: 10 },
+    0.5,
+  );
   expect(itemBinding.handle).toBeNull();
   for (const element of [card, item, dot]) {
     expect(element.style.translate).toBe('');
@@ -1089,12 +1395,18 @@ it('[Review Focus 3] a child that moves alone inside a card at rest plays its ow
   expect(itemBinding.handle).not.toBeNull();
   expect(keyframeCount(item)).toBe(2);
   await moving(itemBinding).finished;
-  expectNear(local(item, card), { left: 20, top: 10, width: 40, height: 40 }, 0.5);
+  expectNear(
+    local(item, card),
+    { left: 20, top: 10, width: 40, height: 40 },
+    0.5,
+  );
 });
 
 /** Whether an animation is a layout move: it animates the translate or the scale of its element. */
 function isMove(animation: Animation): boolean {
-  return (animation.effect as KeyframeEffect).getKeyframes().some(frame => frame.translate != null || frame.scale != null);
+  return (animation.effect as KeyframeEffect)
+    .getKeyframes()
+    .some((frame) => frame.translate != null || frame.scale != null);
 }
 
 /** Two 50 px boxes of 40 px per column item, stacked in a 200 px column: `.stack.end` packs them to the bottom. */
@@ -1102,10 +1414,14 @@ const stackCss = `
   .stack { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; width: 100px; height: 200px; }
   .stack.end { justify-content: flex-end; }
 `;
-const stackMarkup = '<div class="stack" id="stack"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>';
+const stackMarkup =
+  '<div class="stack" id="stack"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>';
 
 /** Bind an item to fade and to reflow, the two motions of a list item, and remember both so that cleanup destroys them. */
-function bindItem(element: HTMLElement, options: { settled?: boolean }): [MotionBinding, MotionBinding] {
+function bindItem(
+  element: HTMLElement,
+  options: { settled?: boolean },
+): [MotionBinding, MotionBinding] {
   const presence = motion(element, fade, options);
   const layout = motion(element, reflow);
   bindings.push(presence, layout);
@@ -1115,7 +1431,9 @@ function bindItem(element: HTMLElement, options: { settled?: boolean }): [Motion
 it('[Review Focus 1] an item inserted between two followed items fades in, moves nothing, and the items below it move', async () => {
   page(css() + stackCss, stackMarkup);
   const stack = byId('stack');
-  const layouts = ['a', 'b', 'c'].map(id => bindItem(byId(id), { settled: true })[1]);
+  const layouts = ['a', 'b', 'c'].map(
+    (id) => bindItem(byId(id), { settled: true })[1],
+  );
   const fresh = document.createElement('div');
   fresh.className = 'box';
   stack.insertBefore(fresh, byId('b'));
@@ -1124,22 +1442,48 @@ it('[Review Focus 1] an item inserted between two followed items fades in, moves
 
   expect(fresh.getAnimations()).toHaveLength(1);
   expect(isMove(fresh.getAnimations()[0])).toBe(false);
-  expect((fresh.getAnimations()[0].effect as KeyframeEffect).getKeyframes().every(frame => frame.opacity != null)).toBe(true);
+  expect(
+    (fresh.getAnimations()[0].effect as KeyframeEffect)
+      .getKeyframes()
+      .every((frame) => frame.opacity != null),
+  ).toBe(true);
   expect(freshLayout.handle).toBeNull();
   expect(byId('a').getAnimations()).toHaveLength(0);
   expect(byId('b').getAnimations().some(isMove)).toBe(true);
   expect(byId('c').getAnimations().some(isMove)).toBe(true);
 
   const moves = [moving(layouts[1]).finished, moving(layouts[2]).finished];
-  expect(await Promise.all([freshFade.setPresent(true), ...moves])).toEqual(['finished', 'finished', 'finished']);
-  expectNear(local(byId('a'), stack), { left: 0, top: 0, width: 50, height: 40 }, 0.5);
-  expectNear(local(fresh, stack), { left: 0, top: 40, width: 50, height: 40 }, 0.5);
-  expectNear(local(byId('b'), stack), { left: 0, top: 80, width: 50, height: 40 }, 0.5);
-  expectNear(local(byId('c'), stack), { left: 0, top: 120, width: 50, height: 40 }, 0.5);
+  expect(await Promise.all([freshFade.setPresent(true), ...moves])).toEqual([
+    'finished',
+    'finished',
+    'finished',
+  ]);
+  expectNear(
+    local(byId('a'), stack),
+    { left: 0, top: 0, width: 50, height: 40 },
+    0.5,
+  );
+  expectNear(
+    local(fresh, stack),
+    { left: 0, top: 40, width: 50, height: 40 },
+    0.5,
+  );
+  expectNear(
+    local(byId('b'), stack),
+    { left: 0, top: 80, width: 50, height: 40 },
+    0.5,
+  );
+  expectNear(
+    local(byId('c'), stack),
+    { left: 0, top: 120, width: 50, height: 40 },
+    0.5,
+  );
   for (const element of [byId('a'), fresh, byId('b'), byId('c')]) {
     expect(element.style.translate).toBe('');
     expect(element.style.scale).toBe('');
-    expect(Array.from(element.style).filter(property => property !== 'opacity')).toEqual([]);
+    expect(
+      Array.from(element.style).filter((property) => property !== 'opacity'),
+    ).toEqual([]);
   }
 });
 
@@ -1157,8 +1501,16 @@ it('[Review Focus 1] an item that starts leaving gets no layout move while its c
   expect(byId('b').getAnimations().some(isMove)).toBe(false);
   const moves = [moving(layoutA).finished, moving(layoutC).finished];
   await Promise.all([exit, ...moves]);
-  expectNear(local(byId('a'), stack), { left: 0, top: 80, width: 50, height: 40 }, 0.5);
-  expectNear(local(byId('c'), stack), { left: 0, top: 160, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(byId('a'), stack),
+    { left: 0, top: 80, width: 50, height: 40 },
+    0.5,
+  );
+  expectNear(
+    local(byId('c'), stack),
+    { left: 0, top: 160, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('[Review Focus 1] a move in flight stops at the next flush of an item that is leaving', async () => {
@@ -1188,7 +1540,9 @@ const roundCss = `${cardCss}
 
 /** The top-left corner radius of `element` in px, horizontal then vertical: a computed value is `h`, or `h v`. */
 function cornerOf(element: HTMLElement): [number, number] {
-  const [h, v = h] = getComputedStyle(element).borderTopLeftRadius.split(' ').map(value => parseFloat(value));
+  const [h, v = h] = getComputedStyle(element)
+    .borderTopLeftRadius.split(' ')
+    .map((value) => parseFloat(value));
   return [h, v];
 }
 
@@ -1205,8 +1559,14 @@ it('a rounded card keeps its corners round at each instant of its resize', async
     const [h, v] = cornerOf(card);
     const kx = rect.width / 400;
     const ky = rect.height / 60;
-    expect(Math.abs(h * kx - 16), `horizontal radius ${h * kx} px at ${share * 100} %`).toBeLessThanOrEqual(0.5);
-    expect(Math.abs(v * ky - 16), `vertical radius ${v * ky} px at ${share * 100} %`).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(h * kx - 16),
+      `horizontal radius ${h * kx} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(v * ky - 16),
+      `vertical radius ${v * ky} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(0.5);
   }
 });
 
@@ -1217,7 +1577,11 @@ it('a radius in percent is not corrected: the card keeps two keyframes and no ra
   card.classList.add('wide');
   await Promise.resolve();
   expect(keyframeCount(card)).toBe(2);
-  expect((card.getAnimations()[0].effect as KeyframeEffect).getKeyframes().some(frame => frame.borderRadius !== undefined)).toBe(false);
+  expect(
+    (card.getAnimations()[0].effect as KeyframeEffect)
+      .getKeyframes()
+      .some((frame) => frame.borderRadius !== undefined),
+  ).toBe(false);
   await moving(binding).finished;
 });
 
@@ -1232,7 +1596,10 @@ it('a card without a radius keeps the two keyframes of its move', async () => {
 });
 
 it('a rounded box in a resizing card keeps its corners round as it widens', async () => {
-  page(roundCss, '<div class="card" id="card"><div class="panel" id="panel"></div></div>');
+  page(
+    roundCss,
+    '<div class="card" id="card"><div class="panel" id="panel"></div></div>',
+  );
   const card = byId('card');
   const panel = byId('panel');
   const binding = bindTo(card);
@@ -1243,12 +1610,18 @@ it('a rounded box in a resizing card keeps its corners round as it widens', asyn
     seekAll(handle, card, share * handle.duration);
     const [h] = cornerOf(panel);
     const k = panel.getBoundingClientRect().width / 360;
-    expect(Math.abs(h * k - 8), `radius ${h * k} px at ${share * 100} %`).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(h * k - 8),
+      `radius ${h * k} px at ${share * 100} %`,
+    ).toBeLessThanOrEqual(0.5);
   }
 });
 
 it('once finished, the card and its content have their stylesheet radius and no inline one', async () => {
-  page(roundCss, '<div class="card round" id="card"><div class="panel" id="panel"></div></div>');
+  page(
+    roundCss,
+    '<div class="card round" id="card"><div class="panel" id="panel"></div></div>',
+  );
   const card = byId('card');
   const panel = byId('panel');
   const binding = bindTo(card);
@@ -1277,7 +1650,8 @@ function padding(height: number): HTMLElement {
 // an element inserted above the viewport during a flight leaves the content where it is (scrollTop stays the same).
 it('holds the overflow anchoring of a scrolling container while a flight runs, so an insertion above the viewport does not scroll it', async () => {
   page(
-    css() + `
+    css() +
+      `
       .scroller { width: 300px; height: 100px; overflow: auto; }
       .column { display: flex; flex-direction: column; height: 800px; }
       .column > .after { flex: none; height: 400px; }
@@ -1305,7 +1679,8 @@ it('holds the overflow anchoring of a scrolling container while a flight runs, s
 
 it('holds the overflow anchoring of the page while a flight runs, and gives it back once the flight has ended', async () => {
   page(
-    css() + `
+    css() +
+      `
       .column { display: flex; flex-direction: column; height: 2400px; }
       .column > .after { flex: none; height: 2000px; }
     `,
@@ -1351,9 +1726,21 @@ it('a new presence that is leaving is busy for the layout, as a legacy exit is: 
   expect(layoutB.handle).toBeNull();
   expect(b.getAnimations().some(isMove)).toBe(false);
   const moves = [moving(layoutA).finished, moving(layoutC).finished];
-  expect(await Promise.all([exit, ...moves])).toEqual(['finished', 'finished', 'finished']);
-  expectNear(local(byId('a'), stack), { left: 0, top: 80, width: 50, height: 40 }, 0.5);
-  expectNear(local(byId('c'), stack), { left: 0, top: 160, width: 50, height: 40 }, 0.5);
+  expect(await Promise.all([exit, ...moves])).toEqual([
+    'finished',
+    'finished',
+    'finished',
+  ]);
+  expectNear(
+    local(byId('a'), stack),
+    { left: 0, top: 80, width: 50, height: 40 },
+    0.5,
+  );
+  expectNear(
+    local(byId('c'), stack),
+    { left: 0, top: 160, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('an authored data-motion-presence that names a trigger is not a presence mark: a container change moves the element', async () => {
@@ -1366,7 +1753,11 @@ it('an authored data-motion-presence that names a trigger is not a presence mark
   await Promise.resolve();
   expect(layoutB.handle).not.toBeNull();
   await moving(layoutB).finished;
-  expectNear(local(b, stack), { left: 0, top: 120, width: 50, height: 40 }, 0.5);
+  expectNear(
+    local(b, stack),
+    { left: 0, top: 120, width: 50, height: 40 },
+    0.5,
+  );
 });
 
 it('a hidden change on an element in a presence is announced by the presence: the layout does not flush for it', async () => {
@@ -1423,7 +1814,10 @@ it('[Y2] a play that writes transform on an element with a layout warns once per
 });
 
 it('retarget and isFlying on an element at rest: nothing is in flight, and the change runs alone and plans nothing', () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="box"></div></div>',
+  );
   const box = byId('box');
   bindTo(box);
   expect(isFlying(box)).toBe(false);
@@ -1436,7 +1830,10 @@ it('retarget and isFlying on an element at rest: nothing is in flight, and the c
 });
 
 it('retarget on an element removed while it is in flight: the change runs alone, and the flight is left to the next flush', async () => {
-  page(css(), '<div class="row" id="row"><div class="box" id="gone"></div><div class="box" id="box"></div></div>');
+  page(
+    css(),
+    '<div class="row" id="row"><div class="box" id="gone"></div><div class="box" id="box"></div></div>',
+  );
   const box = byId('box');
   const binding = bindTo(box);
   byId('gone').remove();

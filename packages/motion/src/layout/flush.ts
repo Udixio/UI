@@ -1,17 +1,52 @@
-import { flipFrames, sameBox, toLayoutBox, toVisualBox, type Box, type OwnTransform } from '../flip.js';
+import {
+  flipFrames,
+  sameBox,
+  toLayoutBox,
+  toVisualBox,
+  type Box,
+  type OwnTransform,
+} from '../flip.js';
 import { motionDisabledIn, motionScaleIn } from '../play.js';
 import type { ContentPlan, Stretch } from '../project.js';
 import { waapiProvider } from '../providers/waapi.js';
 import type { MotionRuntime } from '../runtime.js';
 import { anchorOf, holdAnchor, releaseAnchor } from '../anchor.js';
 import { playbackOf, restFrames, startContent, stopFlight } from './flight.js';
-import { centredOn, contentPlanOf, depthOf, flyingChange, isNegligible, resizes, scalesMoving, stretchesCorners } from './plan.js';
-import { contentOf, hasText, measure, measureWith, ownOf, radiiOf, referenceOf, unitOf, visualBoxOf } from './measure.js';
+import {
+  centredOn,
+  contentPlanOf,
+  depthOf,
+  flyingChange,
+  isNegligible,
+  resizes,
+  scalesMoving,
+  stretchesCorners,
+} from './plan.js';
+import {
+  contentOf,
+  hasText,
+  measure,
+  measureWith,
+  ownOf,
+  radiiOf,
+  referenceOf,
+  unitOf,
+  visualBoxOf,
+} from './measure.js';
 import { dispose, layoutScopeOf, relevant, scopeOf, scopes } from './scope.js';
 import { SHARED_WINDOW, sharedOf } from '../shared-registry.js';
-import { FIELDS, type Change, type Field, type Item, type PlannedMove, type ReferenceRects, type Scope, type Velocity } from './types.js';
+import {
+  FIELDS,
+  type Change,
+  type Field,
+  type Item,
+  type PlannedMove,
+  type ReferenceRects,
+  type Scope,
+  type Velocity,
+} from './types.js';
 import { presencePhaseOf } from '../presence-state.js';
-import { engineModule } from '../feature-loader.js';
+import { settleClaims } from '../claims.js';
 import { AXIS_CHANNELS } from '../axes.js';
 
 /** A changed element whose content is planned in this flush: its content nodes go to `list`; `from` and `visual` are its visual boxes before and after. */
@@ -29,16 +64,24 @@ export function scopeFor(root: HTMLElement): Scope {
   const scope: Scope = {
     root,
     items: new Map(),
-    observer: new MutationObserver(records => {
+    observer: new MutationObserver((records) => {
       const changes = records.filter(relevant);
       if (changes.length > 0) flush(scope, changes);
     }),
     resize: new ResizeObserver(() => refresh(scope, true)),
     onScroll: () => refresh(scope, false),
   };
-  scope.observer.observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
+  scope.observer.observe(root, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    characterData: true,
+  });
   scope.resize.observe(root);
-  root.addEventListener('scroll', scope.onScroll, { capture: true, passive: true });
+  root.addEventListener('scroll', scope.onScroll, {
+    capture: true,
+    passive: true,
+  });
   scopes.set(root, scope);
   return scope;
 }
@@ -53,12 +96,19 @@ function adopt(element: HTMLElement, item: Item): void {
 }
 
 /** The followed elements that a mutation may have changed the content of: the nearest followed element containing each changed node. */
-function dirtyItemsOf(scope: Scope, records: readonly MutationRecord[]): Set<Item> {
+function dirtyItemsOf(
+  scope: Scope,
+  records: readonly MutationRecord[],
+): Set<Item> {
   const dirty = new Set<Item>();
   for (const record of records) {
-    let node: Element | null = record.target instanceof Element ? record.target : record.target.parentElement;
+    let node: Element | null =
+      record.target instanceof Element
+        ? record.target
+        : record.target.parentElement;
     for (; node; node = node.parentElement) {
-      const item = node instanceof HTMLElement ? scope.items.get(node) : undefined;
+      const item =
+        node instanceof HTMLElement ? scope.items.get(node) : undefined;
       if (item) {
         dirty.add(item);
         break;
@@ -101,7 +151,13 @@ function isEmpty(box: Box): boolean {
  * The box a shared identity was last seen at, in the frame of the reference of `element`, when `element` is visible and
  * the identity was held by another element that went away at most `SHARED_WINDOW` ms ago (reads only).
  */
-function arrivalOf(scope: Scope, element: HTMLElement, key: string, runtime: MotionRuntime, rects: ReferenceRects): Box | undefined {
+function arrivalOf(
+  scope: Scope,
+  element: HTMLElement,
+  key: string,
+  runtime: MotionRuntime,
+  rects: ReferenceRects,
+): Box | undefined {
   const rect = element.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return undefined;
   const page = sharedOf(runtime).recall(key, element, SHARED_WINDOW);
@@ -126,7 +182,10 @@ function arrivalOf(scope: Scope, element: HTMLElement, key: string, runtime: Mot
  * Reads come first in each pass, and a pass never reads after its own writes: the browser then recalculates
  * the style at most once per flush, not once per element. `records` are the mutations that caused the flush.
  */
-export function flush(scope: Scope, records: readonly MutationRecord[] = []): void {
+export function flush(
+  scope: Scope,
+  records: readonly MutationRecord[] = [],
+): void {
   for (const [element, item] of [...scope.items]) {
     if (element.isConnected && !scope.root.contains(element)) {
       scope.items.delete(element);
@@ -163,7 +222,11 @@ export function flush(scope: Scope, records: readonly MutationRecord[] = []): vo
       continue;
     }
     // A keyed element at rest, with no visible box yet, may arrive in the place of its shared identity.
-    if (item.shared !== undefined && item.handle === null && (!item.visual || isEmpty(item.visual))) {
+    if (
+      item.shared !== undefined &&
+      item.handle === null &&
+      (!item.visual || isEmpty(item.visual))
+    ) {
       const from = arrivalOf(scope, element, item.shared, item.runtime, rects);
       if (from) {
         nested = true;
@@ -204,7 +267,13 @@ export function flush(scope: Scope, records: readonly MutationRecord[] = []): vo
         item.visual = visualNow;
         if (dirty.has(item)) item.content = contentOf(scope, element);
       } else {
-        changed.push([element, item, toVisualBox(item.layout, own), null, null]);
+        changed.push([
+          element,
+          item,
+          toVisualBox(item.layout, own),
+          null,
+          null,
+        ]);
       }
     }
   }
@@ -224,9 +293,14 @@ export function flush(scope: Scope, records: readonly MutationRecord[] = []): vo
  * @param scale - The motion scale of the element.
  * @returns The velocity the move starts with, or null.
  */
-function carriedVelocity(own: Velocity | null, settled: Partial<Record<Field, number>> | undefined, scale: number): Velocity | null {
+function carriedVelocity(
+  own: Velocity | null,
+  settled: Partial<Record<Field, number>> | undefined,
+  scale: number,
+): Velocity | null {
   const total = {} as Velocity;
-  for (const field of FIELDS) total[field] = (own?.[field] ?? 0) + (settled?.[field] ?? 0) * scale;
+  for (const field of FIELDS)
+    total[field] = (own?.[field] ?? 0) + (settled?.[field] ?? 0) * scale;
   return isNegligible(total) ? null : total;
 }
 
@@ -239,20 +313,48 @@ function carriedVelocity(own: Velocity | null, settled: Partial<Record<Field, nu
  * @param morphs - The elements that arrive in the place of their shared identity.
  * @param replanned - The elements in flight that are planned again: their new flight starts at the time of the timeline now.
  */
-function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HTMLElement> | undefined, replanned: Set<HTMLElement>): void {
+function replan(
+  scope: Scope,
+  changed: Change[],
+  nested: boolean,
+  morphs: Set<HTMLElement> | undefined,
+  replanned: Set<HTMLElement>,
+): void {
   // 1b. A followed child of a changed element is changed too, moved or not: its reference may now carry it as content.
   // Its box is planned in pass 3, from the content its reference is running when that carries it; a child in flight
   // by itself starts as an element in flight does.
   if (nested) {
     const changing = new Set(changed.map(([element]) => element));
-    for (let grew = true; grew; ) {
+    for (let grew = true; grew;) {
       grew = false;
       for (const [element, item] of scope.items) {
-        if (changing.has(element) || !element.isConnected || !item.layout || !item.visual || !changing.has(referenceOf(scope, element))) continue;
+        if (
+          changing.has(element) ||
+          !element.isConnected ||
+          !item.layout ||
+          !item.visual ||
+          !changing.has(referenceOf(scope, element))
+        )
+          continue;
         if (item.handle !== null && item.projector === null) {
-          changed.push(flyingChange(element, item, item.layout, item.visual, ownOf(element)));
+          changed.push(
+            flyingChange(
+              element,
+              item,
+              item.layout,
+              item.visual,
+              ownOf(element),
+            ),
+          );
           replanned.add(element);
-        } else changed.push([element, item, toVisualBox(item.layout, ownOf(element)), null, null]);
+        } else
+          changed.push([
+            element,
+            item,
+            toVisualBox(item.layout, ownOf(element)),
+            null,
+            null,
+          ]);
         changing.add(element);
         grew = true;
       }
@@ -264,8 +366,9 @@ function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HT
   // What each element's settled transitions had: the flight planned for the element starts with it (spec §9.2, point 5).
   const settled = new Map<HTMLElement, Partial<Record<Field, number>>>();
   for (const [element] of changed) {
-    const velocities = engineModule()?.settleClaims(element, AXIS_CHANNELS);
-    if (velocities !== undefined) settled.set(element, { ...settled.get(element), ...velocities });
+    const velocities = settleClaims(element, AXIS_CHANNELS);
+    if (velocities !== undefined)
+      settled.set(element, { ...settled.get(element), ...velocities });
   }
   // 3. Reads, after the writes above: measure the new rest state of the changed elements, one computed style
   // per element, from which the move's rest transform, disabled flag and scale are all taken. The content is
@@ -273,8 +376,12 @@ function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HT
   // contains: a changed element whose reference has a content plan joins that content, and has no move of its own.
   const rectsAfterWrites: ReferenceRects = new Map();
   // Without a nested element, no changed element references another, and the order of the change is kept.
-  const references = new Set(nested ? changed.map(([element]) => referenceOf(scope, element)) : []);
-  const ordered = nested ? [...changed].sort((a, b) => depthOf(scope, a[0]) - depthOf(scope, b[0])) : changed;
+  const references = new Set(
+    nested ? changed.map(([element]) => referenceOf(scope, element)) : [],
+  );
+  const ordered = nested
+    ? [...changed].sort((a, b) => depthOf(scope, a[0]) - depthOf(scope, b[0]))
+    : changed;
   const hosts = new Map<HTMLElement, Host>();
   const nodes = new Map<HTMLElement, Item>(); // the followed elements that join a content plan, by element
   const planned: PlannedMove[] = [];
@@ -286,7 +393,10 @@ function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HT
     const visual = measureWith(scope, element, item, style, rectsAfterWrites);
     // A morph plays its own move: it neither joins the content of its reference nor carries any content of its own.
     const morph = morphs !== undefined && morphs.has(element);
-    const host = !morph && hosts.size > 0 ? hosts.get(referenceOf(scope, element)) : undefined;
+    const host =
+      !morph && hosts.size > 0
+        ? hosts.get(referenceOf(scope, element))
+        : undefined;
     if (host) {
       // A node of the content of its reference: its own content hangs from it, and it is moved with the reference's content.
       const kind = hasText(element) ? 'text' : 'box';
@@ -299,51 +409,105 @@ function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HT
         rest: item.rest,
         radii: kind === 'box' ? radiiOf(style) : null,
         unit: host.unit,
-        children: kind === 'box' ? contentPlanOf(contentBefore, item.content, element, host.live) : [],
+        children:
+          kind === 'box'
+            ? contentPlanOf(contentBefore, item.content, element, host.live)
+            : [],
       };
       host.list.push(node);
       nodes.set(element, item);
-      if (kind === 'box') hosts.set(element, { from, visual, list: node.children, unit: unitOf(element, element.getBoundingClientRect()), live: host.live });
+      if (kind === 'box')
+        hosts.set(element, {
+          from,
+          visual,
+          list: node.children,
+          unit: unitOf(element, element.getBoundingClientRect()),
+          live: host.live,
+        });
       continue;
     }
     // A move with a visible velocity still flies when its frames are null: the element is then at its destination.
     const carry = carriedVelocity(velocity, settled.get(element), scale);
-    const frames = flipFrames(from, visual, item.rest) ?? (carry && restFrames(item.rest));
+    const frames =
+      flipFrames(from, visual, item.rest) ?? (carry && restFrames(item.rest));
     if (!frames) continue;
     // Its content follows a move that resizes it, or a scale that the velocity still carries, even at the same size.
     // A reference with followed children has a content plan even without content of its own: the children are its content.
     const follows = resizes(frames) || scalesMoving(carry);
-    const content = !morph && follows && (item.content.length > 0 || references.has(element)) ? contentPlanOf(contentBefore, item.content, element, live) : null;
-    if (content) hosts.set(element, { from, visual, list: content, unit: unitOf(element, element.getBoundingClientRect()), live });
+    const content =
+      !morph && follows && (item.content.length > 0 || references.has(element))
+        ? contentPlanOf(contentBefore, item.content, element, live)
+        : null;
+    if (content)
+      hosts.set(element, {
+        from,
+        visual,
+        list: content,
+        unit: unitOf(element, element.getBoundingClientRect()),
+        live,
+      });
     // A move that changes the size of its element by more than 3 % keeps its px corner radii round.
     const radii = stretchesCorners(frames) ? radiiOf(style) : null;
-    planned.push({ element, item, frames, velocity: carry, disabled, scale, content, radii, morph });
+    planned.push({
+      element,
+      item,
+      frames,
+      velocity: carry,
+      disabled,
+      scale,
+      content,
+      radii,
+      morph,
+    });
   }
   if (planned.length === 0) return;
   // The scroller that anchors the scope is read before the writes: its anchoring is held while each flight runs.
   const scroller = anchorOf(scope.root);
   // 4. Writes only: no style is read from here on. The scheme and the policy are read once, before the writes.
-  const scheme = scope.root.ownerDocument.documentElement.dataset.motionScheme === 'standard' ? 'standard' : 'expressive';
+  const scheme =
+    scope.root.ownerDocument.documentElement.dataset.motionScheme === 'standard'
+      ? 'standard'
+      : 'expressive';
   if (planned[0].item.runtime.policy.reduced) return;
   for (const move of planned) {
     const { element, item, disabled, scale } = move;
     if (disabled || scale === 0) continue;
     try {
       const playback = playbackOf(move, scheme);
-      if (!playback || !Number.isFinite(playback.duration) || playback.duration <= 0) continue;
-      const handle = waapiProvider.animate({ target: element, keyframes: playback.keyframes, timing: { duration: playback.duration, easing: playback.easing }, commit: false, styles: playback.styles ?? undefined, startTime: replanned.has(element) ? (element.ownerDocument.timeline.currentTime ?? undefined) : undefined });
+      if (
+        !playback ||
+        !Number.isFinite(playback.duration) ||
+        playback.duration <= 0
+      )
+        continue;
+      const handle = waapiProvider.animate({
+        target: element,
+        keyframes: playback.keyframes,
+        timing: { duration: playback.duration, easing: playback.easing },
+        commit: false,
+        styles: playback.styles ?? undefined,
+        startTime: replanned.has(element)
+          ? (element.ownerDocument.timeline.currentTime ?? undefined)
+          : undefined,
+      });
       holdAnchor(scroller);
       item.handle = handle;
       item.flight = playback.flight;
       // A keyed element keeps the frames and the easing of its move: they tell where it is once it is detached.
-      if (item.shared !== undefined) item.path = { frames: playback.keyframes, easing: playback.easing, reference: referenceOf(scope, element) };
+      if (item.shared !== undefined)
+        item.path = {
+          frames: playback.keyframes,
+          easing: playback.easing,
+          reference: referenceOf(scope, element),
+        };
       void handle.finished.then(() => {
         releaseAnchor(scroller);
         if (item.handle === handle) stopFlight(item);
       });
       startContent(item, move, playback, nodes);
     } catch (error) {
-      if (item.development) console.error('[@udixio/motion] layout move could not animate:', error);
+      if (item.development)
+        console.error('[@udixio/motion] layout move could not animate:', error);
     }
   }
 }
@@ -358,7 +522,13 @@ function replan(scope: Scope, changed: Change[], nested: boolean, morphs: Set<HT
  * @param own - Where its flight is now, as an own transform.
  * @param change - What changes the rest of the element.
  */
-export function replanFlight(scope: Scope, element: HTMLElement, item: Item, own: OwnTransform, change?: () => void): void {
+export function replanFlight(
+  scope: Scope,
+  element: HTMLElement,
+  item: Item,
+  own: OwnTransform,
+  change?: () => void,
+): void {
   if (!isFollowed(element) || !item.layout || !item.visual) return change?.();
   // Where it is, and the velocity it has, are read before the flight stops.
   const moving = flyingChange(element, item, item.layout, item.visual, own);
@@ -378,11 +548,20 @@ function refresh(scope: Scope, content: boolean): void {
   for (const [element, item] of scope.items) {
     // An element animated as content is measured with its projector, whose move it follows. An element entering or leaving, or held by a gesture, is
     // measured once present or released.
-    if (!element.isConnected || item.projector !== null || isPresenceBusy(element) || isHeld(element)) continue;
+    if (
+      !element.isConnected ||
+      item.projector !== null ||
+      isPresenceBusy(element) ||
+      isHeld(element)
+    )
+      continue;
     if (item.handle === null) {
       measure(scope, element, item, rects, content);
     } else {
-      item.layout = toLayoutBox(visualBoxOf(scope, element, rects), ownOf(element));
+      item.layout = toLayoutBox(
+        visualBoxOf(scope, element, rects),
+        ownOf(element),
+      );
       item.visual = toVisualBox(item.layout, item.rest);
     }
   }

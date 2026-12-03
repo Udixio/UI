@@ -1,22 +1,64 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMotion, getMotions, motion, type BindOptions, type MotionBinding, type MotionSource } from './bind.js';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import {
+  getMotion,
+  getMotions,
+  motion,
+  type BindOptions,
+  type MotionBinding,
+  type MotionSource,
+} from './bind.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import { defineGesture } from './gesture.js';
 import { gesture, getGesture } from './gesture-binding.js';
-import { loadContinuous, loadEngine, loadGestures, loadStates, loadValues } from './feature-loader.js';
-import { attach, attachmentsOf, getBinding, type Attachment } from './attach.js';
+import {
+  loadContinuous,
+  loadGestures,
+  loadStates,
+  loadValues,
+} from './feature-loader.js';
+import {
+  attach,
+  attachmentsOf,
+  getBinding,
+  type Attachment,
+} from './attach.js';
 import { fade, press } from './presets.js';
 import { getValue, value } from './value-binding.js';
 import { defineValue } from './value.js';
 import { inspect, revert, type MotionInspection } from './scope-entry.js';
-import { restoreLoads, watchLoads } from './test-utils/module-loads.js';
 
-defineMotion('scope-breathe', { verb: 'loop', keyframes: [{ scale: 1 }, { scale: 1.1 }, { scale: 1 }], pause: 'control' });
-defineMotion('scope-press', { verb: 'emphasize', keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }] });
-defineMotion('scope-fade', { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }] });
-defineGesture('scope-card', { type: 'drag', bounds: 'none', alternative: 'arrows' });
-defineValue('scope-count', { source: 'state', range: [0, 100], timing: 'none' });
+defineMotion('scope-breathe', {
+  verb: 'loop',
+  keyframes: [{ scale: 1 }, { scale: 1.1 }, { scale: 1 }],
+  pause: 'control',
+});
+defineMotion('scope-press', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
+defineMotion('scope-fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+defineGesture('scope-card', {
+  type: 'drag',
+  bounds: 'none',
+  alternative: 'arrows',
+});
+defineValue('scope-count', {
+  source: 'state',
+  range: [0, 100],
+  timing: 'none',
+});
 
 // The continuous, value and gesture modules load on the first bind of their kind: these tests run with them loaded.
 beforeAll(async () => {
@@ -49,7 +91,11 @@ afterEach(() => {
 });
 
 /** Bind a motion, and remember the binding so that cleanup destroys it. */
-function bindTo(target: HTMLElement, source: MotionSource, options?: BindOptions): MotionBinding {
+function bindTo(
+  target: HTMLElement,
+  source: MotionSource,
+  options?: BindOptions,
+): MotionBinding {
   const binding = motion(target, source, options);
   bindings.push(binding);
   return binding;
@@ -63,7 +109,10 @@ function element(parent: HTMLElement = section, id = ''): HTMLElement {
 }
 
 /** Two frames: the attribute observer has reported. */
-const twoFrames = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+const twoFrames = () =>
+  new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
 
 it('revert destroys every binding under the root and its descendants, and leaves the bindings outside it', () => {
   const inside = element();
@@ -139,12 +188,32 @@ it('inspect lists the bindings under the root with their kinds, names, verbs and
   const report: MotionInspection = inspect(section);
   expect(report.bindings).toEqual(
     expect.arrayContaining([
-      { element: expect.stringContaining('#scope-presence'), kind: 'presence', name: 'fade', verb: 'appear', state: 'absent' },
-      { element: expect.any(String), kind: 'emphasis', name: 'press', verb: 'emphasize', state: 'idle' },
-      { element: expect.any(String), kind: 'loop', name: 'scope-breathe', verb: 'loop', state: 'paused' },
+      {
+        element: expect.stringContaining('#scope-presence'),
+        kind: 'presence',
+        name: 'fade',
+        verb: 'appear',
+        state: 'absent',
+      },
+      {
+        element: expect.any(String),
+        kind: 'emphasis',
+        name: 'press',
+        verb: 'emphasize',
+        state: 'idle',
+      },
+      {
+        element: expect.any(String),
+        kind: 'loop',
+        name: 'scope-breathe',
+        verb: 'loop',
+        state: 'paused',
+      },
     ]),
   );
-  expect(report.definitions).toEqual(expect.arrayContaining(['fade', 'press', 'scope-breathe']));
+  expect(report.definitions).toEqual(
+    expect.arrayContaining(['fade', 'press', 'scope-breathe']),
+  );
   expect(JSON.parse(JSON.stringify(report))).toEqual(report);
 });
 
@@ -161,12 +230,17 @@ it('inspect is read-only: the page and its bindings are the same after it', () =
 it('inspect reports the document policy under reduced motion, and no policy otherwise', () => {
   expect(inspect(section).policy).toEqual({ reduced: false, source: 'none' });
   document.documentElement.dataset.motionPolicy = 'reduce';
-  expect(inspect(section).policy).toEqual({ reduced: true, source: 'document' });
+  expect(inspect(section).policy).toEqual({
+    reduced: true,
+    source: 'document',
+  });
 });
 
 it('importing the scope entry exposes inspect on globalThis.udixio.motion in development', async () => {
   await import('./scope-entry.js');
-  const host = globalThis as unknown as { udixio?: { motion?: { inspect?: unknown } } };
+  const host = globalThis as unknown as {
+    udixio?: { motion?: { inspect?: unknown } };
+  };
   expect(host.udixio?.motion?.inspect).toBe(inspect);
 });
 
@@ -174,20 +248,14 @@ defineMotion('scope-enter', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 defineMotion('scope-lift', { keyframes: { scale: 1.04 } });
 defineMotion('scope-dip', { keyframes: { scale: 0.96 } });
 
-it('revert detaches an attachment the engine has not bound yet, and nothing binds when the engine lands', async () => {
+it('revert detaches an attachment at once, and nothing of it is left on the element', async () => {
   const card = element();
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  await watchLoads('engine-entry', 'all');
-  try {
-    attach(card, { presence: 'scope-enter', hover: 'scope-lift' });
-    expect(attachmentsOf(card)).toHaveLength(1);
-    revert(section);
-    expect(attachmentsOf(card)).toHaveLength(0);
-  } finally {
-    await restoreLoads('engine-entry');
-    warn.mockRestore();
-  }
-  await loadEngine();
+  attach(card, { presence: 'scope-enter', hover: 'scope-lift' });
+  expect(attachmentsOf(card)).toHaveLength(1);
+  revert(section);
+  expect(attachmentsOf(card)).toHaveLength(0);
+  // The states entry lands after the revert: a hover that was still waiting for it would bind now.
+  await loadStates();
   await twoFrames();
   await twoFrames();
   expect(getBinding(card, 'hover')).toBeUndefined();
@@ -201,7 +269,6 @@ describe('the attachments of the engine under the root', () => {
   const attachments: Attachment[] = [];
 
   beforeAll(async () => {
-    await loadEngine();
     await loadStates();
   });
 
@@ -218,9 +285,18 @@ describe('the attachments of the engine under the root', () => {
   it('O2: inspect lists the triggers of an attached element and its claims per channel, by owner', async () => {
     const card = element();
     attachments.push(attach(card, { hover: 'scope-lift', press: 'scope-dip' }));
-    card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse', bubbles: false }));
-    expect(await until(() => getBinding(card, 'hover')?.active === true)).toBe(true);
-    expect(await until(() => inspect(section).attachments[0]?.claims.length === 2)).toBe(true);
+    card.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    expect(await until(() => getBinding(card, 'hover')?.active === true)).toBe(
+      true,
+    );
+    expect(
+      await until(() => inspect(section).attachments[0]?.claims.length === 2),
+    ).toBe(true);
     const report = inspect(section);
     expect(report.attachments).toEqual([
       {
@@ -238,17 +314,37 @@ describe('the attachments of the engine under the root', () => {
 
   it('O2: revert detaches the triggers: nothing inline, no animation, no mark, and no listener', async () => {
     const card = element();
-    attachments.push(attach(card, { presence: 'scope-enter', hover: 'scope-lift' }));
-    expect(await until(() => getBinding(card, 'hover') !== undefined && card.hasAttribute('data-motion-phase'))).toBe(true);
-    card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse', bubbles: false }));
-    expect(await until(() => getBinding(card, 'hover')?.active === true)).toBe(true);
+    attachments.push(
+      attach(card, { presence: 'scope-enter', hover: 'scope-lift' }),
+    );
+    expect(
+      await until(
+        () =>
+          getBinding(card, 'hover') !== undefined &&
+          card.hasAttribute('data-motion-phase'),
+      ),
+    ).toBe(true);
+    card.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    expect(await until(() => getBinding(card, 'hover')?.active === true)).toBe(
+      true,
+    );
     revert(section);
     expect(card.style.scale).toBe('');
     expect(card.style.opacity).toBe('');
     expect(card.getAnimations()).toHaveLength(0);
     expect(card.hasAttribute('data-motion-phase')).toBe(false);
     expect(inspect(section).attachments).toEqual([]);
-    card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse', bubbles: false }));
+    card.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
     await twoFrames();
     await twoFrames();
     expect(card.getAnimations()).toHaveLength(0);
