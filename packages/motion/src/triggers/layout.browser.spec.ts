@@ -279,6 +279,68 @@ describe('the layout trigger flies an element when its box moves (spec §3.9)', 
     expectNear(local(a, row), { left: 0, top: 0, width: 50, height: 40 }, 0.5);
   });
 
+  it('[Q1] --udx-motion-layout: none on the element binds nothing: a neighbour moves it at once, with no flight', async () => {
+    page(
+      '<div class="row" id="row"><div class="box" id="s"></div><div class="box" id="a"></div><div class="box" id="b"></div></div>',
+    );
+    const row = byId('row');
+    const s = byId('s');
+    const a = byId('a');
+    a.style.setProperty('--udx-motion-layout', 'none');
+    keep(attach(a, { layout: true }, { development: true }));
+    expect(getBinding(a, 'layout')).toBeDefined();
+    expect(getBinding(a, 'layout')?.handle ?? null).toBeNull();
+    s.remove();
+    await Promise.resolve();
+    expect(a.getAnimations()).toHaveLength(0);
+    expectNear(local(a, row), { left: 0, top: 0, width: 50, height: 40 }, 0.5);
+  });
+
+  it('[Q1] --udx-motion-layout: none on an ancestor counts too: the switch is read as a computed style', async () => {
+    page(
+      '<div class="row" id="row"><div class="box" id="s"></div><div class="box" id="a"></div><div class="box" id="b"></div></div>',
+    );
+    const row = byId('row');
+    const s = byId('s');
+    const a = byId('a');
+    row.style.setProperty('--udx-motion-layout', 'none');
+    keep(attach(a, { layout: true }, { development: true }));
+    s.remove();
+    await Promise.resolve();
+    expect(a.getAnimations()).toHaveLength(0);
+    expectNear(local(a, row), { left: 0, top: 0, width: 50, height: 40 }, 0.5);
+  });
+
+  it('[Q1] the switch is read at each attach: set while bound it waits for the next re-attach, and cleared it lets the layout follow again', async () => {
+    page(
+      '<div class="row" id="row"><div class="box" id="s"></div><div class="box" id="a"></div><div class="box" id="b"></div></div>',
+    );
+    const row = byId('row');
+    const s = byId('s');
+    const a = byId('a');
+    const attachment = keep(
+      attach(a, { layout: { timing: SHORT } }, { development: true }),
+    );
+    // Set while bound, the switch takes no effect yet: the element still flies.
+    a.style.setProperty('--udx-motion-layout', 'none');
+    s.remove();
+    await Promise.resolve();
+    await flightOf(a).finished;
+    // A re-attach reads it again: under the switch the element binds nothing, so the next move is at once.
+    attachment.update({ layout: { timing: LONG } });
+    row.prepend(s);
+    await Promise.resolve();
+    expect(a.getAnimations()).toHaveLength(0);
+    expectNear(local(a, row), { left: 50, top: 0, width: 50, height: 40 }, 0.5);
+    // Cleared, the next re-attach follows the layout again.
+    a.style.removeProperty('--udx-motion-layout');
+    attachment.update({ layout: { timing: SHORT } });
+    s.remove();
+    await Promise.resolve();
+    await flightOf(a).finished;
+    expectNear(local(a, row), { left: 0, top: 0, width: 50, height: 40 }, 0.5);
+  });
+
   it('a held hover composes with the flight: the element keeps its hover, and flies to its new place', async () => {
     page(
       '<div class="row" id="row"><div class="box" id="s"></div><div class="box" id="a"></div><div class="box" id="b"></div></div>',

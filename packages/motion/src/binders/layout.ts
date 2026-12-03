@@ -13,6 +13,7 @@ import {
 } from '../layout-loader.js';
 import { reportLoadFailure } from '../load-report.js';
 import { NAME_PATTERN } from '../manifest-contract.js';
+import { layoutDisabledIn } from '../motion-style.js';
 import { getMotionRuntime, retainMotionRuntime } from '../runtime.js';
 import type { Timing } from '../tokens.js';
 import { reportOnce } from './shared.js';
@@ -45,6 +46,10 @@ function unboundTrigger(name: string): TriggerBinding {
  * The `layout` binder: the element follows its layout from the place it has, and its box flies when it moves. A layout on an SVG element
  * binds nothing, and a `shared` identity that is not kebab-case binds nothing either: each is reported once in development, and nothing
  * throws (ruling 16).
+ *
+ * `--udx-motion-layout: none`, read as a computed style (an ancestor's value counts), makes the trigger bind nothing. The switch is read
+ * when the trigger binds, at attach and at each re-attach, not while the layout is bound: a change of it takes effect at the next attach.
+ * The flight engine reads `--udx-motion: none` on its own: that switch stops a move in progress and leaves the binding in place.
  * @param first - The runtime the trigger is bound with.
  * @returns The trigger, whose binding is the flight's.
  */
@@ -60,6 +65,8 @@ export function bindLayout(first: TriggerRuntime): TriggerBinding {
     return unboundTrigger(first.name);
   }
   const target: HTMLElement = box;
+  if (layoutDisabledIn(getComputedStyle(target)))
+    return unboundTrigger(first.name);
   const runtime = getMotionRuntime();
   const releaseRuntime = retainMotionRuntime(runtime);
   let current = first;
