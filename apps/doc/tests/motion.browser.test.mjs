@@ -651,8 +651,9 @@ test(`${name}: tracks reveal as they scroll into view`, async () => {
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto(base + motionUrl('reveal'));
-    // The React tab of the demo: a track list in a box that scrolls.
-    const panel = '[data-example-panel][data-framework="react"][data-view="preview"]';
+    // The React tab of the reveal example (the page holds others): a track list in a box that scrolls.
+    const usage = '.motion-usage[data-example="motion-reveal"]';
+    const panel = `${usage} [data-example-panel][data-framework="react"][data-view="preview"]`;
     const feed = `${panel} ol[aria-label="Tracks"]`;
     const cards = `${feed} > li`;
     await bringScene(page, panel, cards);
@@ -734,8 +735,8 @@ test(`${name}: loops run, pause on demand and resume`, async () => {
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto(base + motionUrl('loop'));
-    // The demo is the React example: its three bars are the loops, and its button holds them.
-    const demo = '[data-example-panel][data-framework="react"][data-view="preview"]';
+    // The demo is the React tab of the loop example (the page holds others): its three bars are the loops, and its button holds them.
+    const demo = '.motion-usage[data-example="motion-loop"] [data-example-panel][data-framework="react"][data-view="preview"]';
     const loops = `${demo} span.origin-bottom`;
     await bringScene(page, demo, loops);
     // One entry per loop: the play states of its animations.
