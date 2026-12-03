@@ -354,7 +354,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'state-contract',
     aliases: ['state contracts', 'state trigger', 'state triggers'],
     definition:
-      'The contract of a trigger that holds a motion for as long as a state is active: its watcher calls `set(true)` when the state begins and `set(false)` when it ends, and the motion end is held on the element until then. `hover` is one, at level 5, and `press` another, at level 7; a defined state is at level 4.',
+      'The contract of a trigger that holds a motion for as long as a state is active: its watcher calls `set` at once with the state the element is in, then `set(true)` when the state begins and `set(false)` when it ends, and the motion end is held on the element until then. `hover` is one, at level 5, and `press` another, at level 7; a defined state is at level 4.',
   },
   {
     term: 'target',
