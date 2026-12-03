@@ -57,14 +57,15 @@ export function expectNoJump(
   samples: readonly Sample[],
   unit: 'px' | 'scale',
   reference: readonly Sample[],
+  tolerance: number = unit === 'px'
+    ? NO_JUMP.referencePx
+    : NO_JUMP.referenceScale,
 ): void {
   if (reference.length !== samples.length) {
     throw new Error(
       `The reference has ${reference.length} frames, the transition ${samples.length}`,
     );
   }
-  const tolerance =
-    unit === 'px' ? NO_JUMP.referencePx : NO_JUMP.referenceScale;
   samples.forEach((sample, index) => {
     const gap = Math.abs(sample.value - reference[index].value);
     if (gap > tolerance)
