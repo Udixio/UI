@@ -9,13 +9,18 @@ import { playEventOnce } from './shared.js';
 
 /**
  * The `change` binder: a play of the motion each time the value the trigger watches (`watch`, a live option) changes by `Object.is`.
- * Under a reduced cause it plays the reduced form, `none` by default, and its events are sent in the call.
- * @param first - The runtime the trigger is bound with: its watched value is the first one, which plays nothing.
+ * Under a reduced cause it plays the reduced form, `none` by default, and its events are sent in the call. An update that re-attaches the
+ * trigger (its motion, its interrupt or its atEnd changed with the value) compares the value with the one the binding it replaces watched,
+ * so that a change made with the new motion plays it.
+ * @param first - The runtime the trigger is bound with. Its watched value is the first one, which plays nothing, unless it replaces a
+ * binding: then it is compared with the value that binding watched.
  * @returns The trigger, whose `replay` plays the motion now.
  */
 export function bindChange(first: TriggerRuntime): TriggerBinding {
   let current = first;
-  let watched: unknown = first.option('watch');
+  const replaced = first.previous;
+  let watched: unknown =
+    replaced === undefined ? first.option('watch') : replaced.option('watch');
   let running = false;
   let handle: MotionHandle | null = null;
 
@@ -41,6 +46,16 @@ export function bindChange(first: TriggerRuntime): TriggerBinding {
     return handle;
   }
 
+  /** Takes the runtime of an update: a watched value that changed plays the motion, from the runtime as it is now. */
+  function update(next: TriggerRuntime): void {
+    current = next;
+    const value = next.option('watch');
+    if (Object.is(value, watched)) return;
+    watched = value;
+    play();
+  }
+
+  update(first);
   return {
     binding: {
       trigger: first.name,
@@ -53,13 +68,7 @@ export function bindChange(first: TriggerRuntime): TriggerBinding {
       },
       detach: cancel,
     },
-    update(next) {
-      current = next;
-      const value = next.option('watch');
-      if (Object.is(value, watched)) return;
-      watched = value;
-      play();
-    },
+    update,
     replay: play,
     // Nothing to stop: a play that runs ends as its atEnd says, and no change plays again once the trigger is released.
     release() {},

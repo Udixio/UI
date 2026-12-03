@@ -122,6 +122,8 @@ interface Slot {
   waited: boolean;
   /** Whether an update added the trigger after the attachment was made: a presence it binds then plays no entry. */
   readonly late: boolean;
+  /** The options the binding this slot replaces read last, when an update re-attached it: undefined for a first binding (`TriggerRuntime.previous`). */
+  readonly seen: Record<string, unknown> | undefined;
   /** The `setPresent` call that waits for the presence to bind: it resolves with the result of the call that applies. */
   arrival: ((result: 'finished' | 'cancelled') => void) | undefined;
   bound:
@@ -442,6 +444,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
 
   /** The runtime a trigger of a slot reads now. */
   function runtimeOf(slot: Slot): TriggerRuntime {
+    const { seen } = slot;
     return {
       name: slot.name,
       element,
@@ -450,6 +453,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       motion: slot.reading,
       exit: slot.exitReading,
       option: <T>(key: string) => slot.options[key] as T | undefined,
+      previous:
+        seen === undefined
+          ? undefined
+          : { option: <T>(key: string) => seen[key] as T | undefined },
       claims,
       reducedCause: () => reducedCauseOf(element),
       onReducedChange,
@@ -512,6 +519,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     motion: MotionSource | undefined,
     exit: MotionSource | 'none' | undefined,
     options: Record<string, unknown>,
+    seen: Record<string, unknown> | undefined,
   ): Slot {
     const slot: Slot = {
       name,
@@ -519,6 +527,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       motion,
       exit,
       options,
+      seen,
       rank: ranks.get(name) ?? 0,
       reading: undefined,
       exitReading: undefined,
@@ -581,11 +590,14 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         attempt(slot);
         continue;
       }
+      let seen: Record<string, unknown> | undefined;
       if (slot !== undefined) {
+        // What the replaced binding read last: a slot that never bound passes on what its predecessor read.
+        seen = slot.bound === undefined ? slot.seen : { ...slot.options };
         slots.delete(name);
         releaseSlot(slot);
       }
-      const created = slotOf(name, key, motion, exit, options);
+      const created = slotOf(name, key, motion, exit, options, seen);
       slots.set(name, created);
       attempt(created);
     }

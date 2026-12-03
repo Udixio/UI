@@ -234,3 +234,127 @@ describe('the kind emphasis, which change takes', () => {
     expect(String(warn.mock.calls[0]?.[0])).toContain('Snackbar');
   });
 });
+
+/** The types of the motion events that start, in order: a play that a new one replaces ends with a `motion-end`, which is not a start. */
+function startsOf(events: unknown[][]): unknown[] {
+  return events.map(([type]) => type).filter((type) => type === 'motion-start');
+}
+
+describe('an update that changes the motion or the interrupt with the watched value (C4)', () => {
+  it('a change that comes with a new motion plays the new motion, as the watched value changed', () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(
+      attach(el, { change: { motion: 'change-blip', watch: 0 } }),
+    );
+    attachment.update({ change: { motion: 'change-slide', watch: 1 } });
+    expect(startsOf(events)).toEqual(['motion-start']);
+    // The slide lasts 1000 ms; the blip it replaces lasts 40 ms.
+    expect(attachment.binding('change')?.handle?.duration).toBe(1000);
+  });
+
+  it('a change of the motion alone re-attaches the trigger, and plays nothing', () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(
+      attach(el, { change: { motion: 'change-blip', watch: 0 } }),
+    );
+    const before = attachment.binding('change');
+    attachment.update({ change: { motion: 'change-slide', watch: 0 } });
+    expect(attachment.binding('change')).not.toBe(before);
+    expect(events).toEqual([]);
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('a change that comes with interrupt carry starts from the value shown', () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { change: { motion: 'change-slide', watch: 0 } }),
+    );
+    attachment.update({ change: { motion: 'change-slide', watch: 1 } });
+    const first = attachment.binding('change')?.handle;
+    first?.pause();
+    first?.seek(250);
+    expect(translateX(el)).toBeCloseTo(50, 0);
+    attachment.update({
+      change: { motion: 'change-slide', watch: 2, interrupt: 'carry' },
+    });
+    expect(attachment.binding('change')?.handle).not.toBe(first);
+    expect(attachment.binding('change')?.handle).not.toBeNull();
+    expect(translateX(el)).toBeCloseTo(50, 0);
+  });
+});
+
+describe('the watched value is compared by Object.is (C5)', () => {
+  it('NaN is the same as NaN: an update that keeps it plays nothing', () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(
+      attach(el, { change: { motion: 'change-blip', watch: Number.NaN } }),
+    );
+    attachment.update({ change: { motion: 'change-blip', watch: Number.NaN } });
+    expect(events).toEqual([]);
+    attachment.update({ change: { motion: 'change-blip', watch: 1 } });
+    expect(startsOf(events)).toEqual(['motion-start']);
+  });
+
+  it('0 and -0 are different values, and each change plays', () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(
+      attach(el, { change: { motion: 'change-blip', watch: 0 } }),
+    );
+    attachment.update({ change: { motion: 'change-blip', watch: -0 } });
+    attachment.update({ change: { motion: 'change-blip', watch: 0 } });
+    expect(startsOf(events)).toEqual(['motion-start', 'motion-start']);
+  });
+
+  it('an object or an array plays each time it is a new one, and the same reference plays nothing', () => {
+    const el = element();
+    const events = recordEvents(el);
+    const list = [1, 2];
+    const attachment = attached(
+      attach(el, { change: { motion: 'change-blip', watch: list } }),
+    );
+    attachment.update({ change: { motion: 'change-blip', watch: list } });
+    expect(events).toEqual([]);
+    // A new array with the same content is a new value.
+    attachment.update({ change: { motion: 'change-blip', watch: [1, 2] } });
+    attachment.update({ change: { motion: 'change-blip', watch: { a: 1 } } });
+    expect(startsOf(events)).toEqual(['motion-start', 'motion-start']);
+  });
+
+  it('a value given after none plays, and none again after a value plays too', () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(
+      attach(el, { change: { motion: 'change-blip' } }),
+    );
+    attachment.update({ change: { motion: 'change-blip', watch: 1 } });
+    expect(startsOf(events)).toEqual(['motion-start']);
+    attachment.update({ change: { motion: 'change-blip' } });
+    expect(startsOf(events)).toEqual(['motion-start', 'motion-start']);
+  });
+});
+
+describe('detach during a play (C6)', () => {
+  it('cancels the play at once: its end says so, and nothing is left on the element', async () => {
+    const el = element();
+    const events = recordEvents(el);
+    const attachment = attached(
+      attach(el, { change: { motion: 'change-slide', watch: 0 } }),
+    );
+    attachment.update({ change: { motion: 'change-slide', watch: 1 } });
+    const handle = attachment.binding('change')?.handle;
+    await nextFrame();
+    expect(el.getAnimations().length).toBeGreaterThan(0);
+    attachment.detach();
+    expect(await handle?.finished).toBe('cancelled');
+    expect(events).toEqual([
+      ['motion-start', 'change', 'enter', undefined, false],
+      ['motion-end', 'change', 'enter', 'cancelled', false],
+    ]);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(translateX(el)).toBe(0);
+  });
+});
