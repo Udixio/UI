@@ -1,0 +1,117 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import ForFramework from '@/components/ForFramework.astro';
+import Choices from '@/components/motion/Choices.astro';
+import Choice from '@/components/motion/Choice.astro';
+import GoodToKnow from '@/components/motion/GoodToKnow.astro';
+import Fact from '@/components/motion/Fact.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
+import MotionTokens from '@/components/motion/MotionTokens.astro';
+import { MotionAppStatesReact } from '@/examples/react/motion-app-states.tsx';
+import { glossaryHref } from '@/lib/motion-glossary';
+---
+<MotionPage
+  slug="app-states"
+  title="Motion: app states"
+  description="Give an element a motion for each state the app is in, such as open or busy, in HTML and React."
+>
+  <Fragment slot="summary">
+    A card turns while the menu is open, and dims while the app is busy. Each state is a name the app sets, and its motion plays
+    while the name is listed.
+  </Fragment>
+
+  <h2 id="when-to-use-it">When to use it</h2>
+  <Choices size="compact">
+    <Choice lead code={false} title="Hover, focus and press" when="Prefer it when" href="/motion/hover-press" link="Hover, focus, press">
+      <Fragment slot="when">the state belongs to the pointer or the keyboard, and the browser knows it without the app's help.</Fragment>
+      <Fragment slot="because">the element follows the pointer and the focus by itself, so no script sets the state.</Fragment>
+    </Choice>
+    <Choice code={false} title="Transitions in CSS" when="Prefer it when" href="/motion/tokens" link="Tokens">
+      <Fragment slot="when">one property changes with the state, and no motion needs a name of its own.</Fragment>
+      <Fragment slot="because">a stylesheet transition on a token's curve holds the state with no script.</Fragment>
+    </Choice>
+    <Choice code={false} title="On change" when="Prefer it when" href="/motion/emphasis" link="On change">
+      <Fragment slot="when">the motion should replay on each change of a value, and leave nothing behind.</Fragment>
+      <Fragment slot="because">a replay ends where it starts, while a state is held for as long as it lasts.</Fragment>
+    </Choice>
+  </Choices>
+
+  <h2 id="what-an-app-state-is">What an app state is</h2>
+  <p>
+    An app state is a name the app gives an element, such as <code>open</code> or <code>busy</code>. The element gives the motion
+    of each name, and lists the names that hold now. A name listed plays its motion, and a name removed from the list gives it back.
+  </p>
+  <ForFramework>
+    <p slot="html">
+      Put one <code>data-motion-state-&lt;name&gt;</code> on the element for each name, with its motion as the value. List the names
+      that hold in <code>data-motion-state</code>, separated by spaces: the page rewrites it when a state changes.
+    </p>
+    <p slot="react">
+      Pass <code>states</code>, with a motion for each name, and <code>state</code>, with the names that hold now:
+      <code>state={'{[open && \'open\']}'}</code> lists <code>open</code> only while <code>open</code> is true.
+    </p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-app-states" layout="split" previewHeight={200}>
+      <HtmlExample slot="html" name="motion-app-states" />
+      <MotionAppStatesReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+
+  <h2 id="the-order">The order of the names</h2>
+  <p>
+    The names of <code>state</code> are in order, and the order decides which motion is on top when two of them set the same
+    property: a later name is on top of an earlier one. App states sit below the hover, the focus and the press, so a pressed card
+    still shows its press over a busy one.
+  </p>
+
+  <h2 id="a-motion-of-a-state">The motion of a state</h2>
+  <p>
+    A state takes a motion name, as the example does, or the keyframes themselves: <code>states={'{{ open: { keyframes: { rotate: 180 } } }}'}</code>.
+    A name that is not in <code>states</code> is reported once in development, and holds nothing.
+  </p>
+
+  <h2 id="when-css-is-enough">When CSS is enough</h2>
+  <p>
+    A colour, a shadow or a border that changes with one flag is a stylesheet transition: see <DocLink href="/motion/tokens">Tokens</DocLink>.
+    Use an app state when the name is one the app owns, and the motion is a set of keyframes the page keeps.
+  </p>
+
+  <h2 id="two-senses-of-state">Two senses of state</h2>
+  <p>
+    Until the old writing goes, <code>state</code> has two senses. On an element that has <code>states</code>, it lists the app states,
+    and a change of it replays nothing. On any other element, it is the value whose change replays the motion, as before. An element
+    with both <code>states</code> and a replaying <code>state</code> is not written: give it one of the two.
+  </p>
+
+  <h2 id="reduced-motion">Reduced motion</h2>
+  <p>
+    Under <DocLink href={glossaryHref('policy')}>reduced motion</DocLink>, a state shows its end frame while it holds, with no curve,
+    and gives it back at once when it ends. The reduced forms are in <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+  </p>
+
+  <h2 id="good-to-know">Good to know</h2>
+  <GoodToKnow>
+    <Fact label="Timing">
+      <p>
+        A state plays on the fast springs, the default of a state: its spatial properties on <code>spring.fast.spatial</code>, and the others
+        on <code>spring.fast.effects</code>. A motion can name another timing.
+      </p>
+      <MotionTokens tokens={['spring.fast.spatial', 'spring.fast.effects']} />
+    </Fact>
+    <Fact label="Limits">
+      <ul>
+        <li>A name that is not in <code>states</code> is reported in development and holds nothing.</li>
+        <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
+      </ul>
+    </Fact>
+  </GoodToKnow>
+</MotionPage>

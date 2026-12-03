@@ -23,6 +23,8 @@ const motionPages = [
   motionUrl('presence'),
   motionUrl('lists'),
   motionUrl('emphasis'),
+  motionUrl('hover-press'),
+  motionUrl('app-states'),
   motionUrl('layout'),
   motionUrl('shared-elements'),
   motionUrl('gestures'),
@@ -629,6 +631,135 @@ for (const name of browsers) {
           .locator(panel)
           .getByRole('button', { name: 'Save to library', exact: true })
           .waitFor();
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  /** The preview of one example in one reading: its island, when the reading has one, is hydrated once it is in view. */
+  async function previewOf(page, example, framework) {
+    const panel = `.motion-usage[data-example="${example}"] [data-example-panel][data-framework="${framework}"][data-view="preview"]`;
+    await page
+      .locator(panel)
+      .evaluate((element) => element.scrollIntoView({ block: 'start' }));
+    if (framework !== 'html') {
+      await page.waitForFunction(
+        (selector) => {
+          const island = document.querySelector(`${selector} astro-island`);
+          return island !== null && !island.hasAttribute('ssr');
+        },
+        panel,
+        { timeout: 30000 },
+      );
+    }
+    return panel;
+  }
+
+  test(`${name}: the preview of motion-focus plays on Tab, in React and in HTML`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('hover-press', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-focus', framework);
+        const card = page.locator(`${panel} [role="group"]`);
+        // A real keyboard move: Shift+Tab to the element before the first button, then Tab into the card.
+        await card.getByRole('button').first().focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).scale !== 'none',
+          await card.elementHandle(),
+          { timeout: 5000 },
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-hold-false plays on hover, and gives back while the pointer stays`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('hover-press', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-hold-false', framework);
+        const card = page.locator(`${panel} article`);
+        const handle = await card.elementHandle();
+        // The island may move the card as it hydrates: the pointer goes to it once the layout has settled.
+        await card.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        // Sampled every frame from the page, so that a play shorter than a poll is still seen.
+        await handle.evaluate((element) => {
+          window.__played = false;
+          window.__stopSampling = false;
+          const sample = () => {
+            if (element.getAnimations().length > 0) window.__played = true;
+            if (!window.__stopSampling) requestAnimationFrame(sample);
+          };
+          sample();
+        });
+        await card.hover();
+        await page.waitForFunction(() => window.__played === true, null, {
+          timeout: 5000,
+        });
+        // With hold: false the play ends and nothing is held, though the pointer is still over the card.
+        await page.waitForFunction(
+          (element) =>
+            element.getAnimations().length === 0 && element.matches(':hover'),
+          handle,
+          { timeout: 5000 },
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-app-states turns its card on its switch`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html']) {
+        await page.goto(base + motionUrl('app-states', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-app-states', framework);
+        const card = page.locator(`${panel} figure`);
+        const handle = await card.elementHandle();
+        const open = page
+          .locator(panel)
+          .getByRole('switch', { name: 'Open', exact: true });
+        await open.click();
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).rotate !== 'none',
+          handle,
+          { timeout: 5000 },
+        );
+        await open.click();
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).rotate === 'none',
+          handle,
+          { timeout: 5000 },
+        );
       }
       assert.deepEqual(await errors(), []);
     } finally {

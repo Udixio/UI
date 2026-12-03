@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = new URL('../src/', import.meta.url);
-const read = path => readFileSync(new URL(path, root), 'utf8');
-const lines = source => source.replace(/\n$/, '').split('\n');
+const read = (path) => readFileSync(new URL(path, root), 'utf8');
+const lines = (source) => source.replace(/\n$/, '').split('\n');
 const FILES = {
-  html: name => `examples/html/${name}.html`,
-  react: name => `examples/react/${name}.tsx`,
-  angular: name => `examples/angular/${name}.ts`,
-  svelte: name => `examples/svelte/${name}.svelte`,
+  html: (name) => `examples/html/${name}.html`,
+  react: (name) => `examples/react/${name}.tsx`,
+  angular: (name) => `examples/angular/${name}.ts`,
+  svelte: (name) => `examples/svelte/${name}.svelte`,
 };
 /** The split code column shows about 54 characters at 1440 px (task-template.md §2): a longer line wraps. */
 const MEASURE = 56;
@@ -20,7 +20,10 @@ const FOLD = 24;
 
 const assertMeasure = (path, source) => {
   for (const [index, line] of lines(source).entries()) {
-    assert.ok(line.length <= MEASURE, `${path}:${index + 1} is ${line.length} characters (at most ${MEASURE})`);
+    assert.ok(
+      line.length <= MEASURE,
+      `${path}:${index + 1} is ${line.length} characters (at most ${MEASURE})`,
+    );
   }
 };
 
@@ -35,25 +38,44 @@ test('Getting started: the file of step 3 shows its attachment above the fold, a
     const path = file('motion-getting-started');
     const source = read(path);
     assertMeasure(path, source);
-    const line = lines(source).findIndex(text => attach[framework].test(text)) + 1;
-    assert.ok(line > 0 && line <= FOLD - 2, `${path}: the attachment is on line ${line}, under the fold of ${FOLD} lines`);
+    const line =
+      lines(source).findIndex((text) => attach[framework].test(text)) + 1;
+    assert.ok(
+      line > 0 && line <= FOLD - 2,
+      `${path}: the attachment is on line ${line}, under the fold of ${FOLD} lines`,
+    );
     // The toast stays until Undo: no timer (WCAG 2.2.1, an action must not leave by itself).
-    assert.doesNotMatch(source, /setTimeout/, `${path}: the toast still leaves on a timer`);
+    assert.doesNotMatch(
+      source,
+      /setTimeout/,
+      `${path}: the toast still leaves on a timer`,
+    );
     if (framework === 'html') {
       // HTML keeps one file: the definition is in its module script.
       assert.match(source, /defineMotion\('toast'/, path);
       continue;
     }
     // The definition is not in the demo: it imports the module of step 2.
-    assert.doesNotMatch(source, /defineMotion/, `${path}: the definition of step 2 is still in the demo`);
-    assert.match(source, /^\s*import '\.\/motion-toast';( \/\/ .*)?$/m, `${path}: the demo does not import the module of step 2`);
+    assert.doesNotMatch(
+      source,
+      /defineMotion/,
+      `${path}: the definition of step 2 is still in the demo`,
+    );
+    assert.match(
+      source,
+      /^\s*import '\.\/motion-toast';( \/\/ .*)?$/m,
+      `${path}: the demo does not import the module of step 2`,
+    );
     const module = `examples/${framework}/motion-toast.ts`;
     assert.ok(existsSync(new URL(module, root)), `${module} is missing`);
     assertMeasure(module, read(module));
     assert.match(read(module), /defineMotion\('toast'/, module);
   }
   // Step 2 shows the module itself, not a copy of it.
-  assert.match(read('pages/motion/_getting-started.astro'), /motion-toast\.ts\?raw/);
+  assert.match(
+    read('pages/motion/_getting-started.astro'),
+    /motion-toast\.ts\?raw/,
+  );
 });
 
 test('Loop: the equalizer beats every 800, 1100 and 1400 ms, from one definition, in every framework', () => {
@@ -61,9 +83,22 @@ test('Loop: the equalizer beats every 800, 1100 and 1400 ms, from one definition
     const path = file('motion-loop');
     const source = read(path);
     assertMeasure(path, source);
-    assert.equal(source.match(/verb: 'loop'/g)?.length, 1, `${path}: the three beats are not one definition`);
-    for (const duration of [800, 1100, 1400]) assert.match(source, new RegExp(`\\b${duration}\\b`), `${path}: no beat of ${duration} ms`);
-    assert.doesNotMatch(source, /duration\.(medium4|long3|extraLong1)/, `${path}: a beat still takes a duration token`);
+    assert.equal(
+      source.match(/verb: 'loop'/g)?.length,
+      1,
+      `${path}: the three beats are not one definition`,
+    );
+    for (const duration of [800, 1100, 1400])
+      assert.match(
+        source,
+        new RegExp(`\\b${duration}\\b`),
+        `${path}: no beat of ${duration} ms`,
+      );
+    assert.doesNotMatch(
+      source,
+      /duration\.(medium4|long3|extraLong1)/,
+      `${path}: a beat still takes a duration token`,
+    );
   }
 });
 
@@ -79,23 +114,87 @@ test('Hover and press: one attribute per trigger in HTML, the hover and press pr
   assert.match(page, /MotionUsage name="motion-hover-press"/);
   assert.equal(
     page.match(/Arrives with step 5\/8\./g)?.length,
-    4,
-    'Angular and Svelte read the same sentence, in each of the two blocks',
+    8,
+    'Angular and Svelte read the same sentence, in each of the four blocks',
   );
-  assert.doesNotMatch(read('components/motion/root/define-sample.ts'), /verb/, 'the home sample has no verb');
+  assert.doesNotMatch(
+    read('components/motion/root/define-sample.ts'),
+    /verb/,
+    'the home sample has no verb',
+  );
 });
 
 test('Values and Sequences: every live example sits beside its code (split), and its code fits the column', () => {
   for (const page of ['values', 'sequences']) {
     const source = read(`pages/motion/_${page}.astro`);
-    const usages = [...source.matchAll(/<MotionUsage\b([^>]*)>/g)].map(([, attributes]) => attributes);
-    const live = usages.filter(attributes => !/live=\{false\}/.test(attributes));
-    assert.ok(live.length >= 2, `/motion/${page}: ${live.length} live examples`);
+    const usages = [...source.matchAll(/<MotionUsage\b([^>]*)>/g)].map(
+      ([, attributes]) => attributes,
+    );
+    const live = usages.filter(
+      (attributes) => !/live=\{false\}/.test(attributes),
+    );
+    assert.ok(
+      live.length >= 2,
+      `/motion/${page}: ${live.length} live examples`,
+    );
     for (const attributes of live) {
-      assert.match(attributes, /layout="split"/, `/motion/${page}: <MotionUsage${attributes}> keeps the Preview / Code switch`);
+      assert.match(
+        attributes,
+        /layout="split"/,
+        `/motion/${page}: <MotionUsage${attributes}> keeps the Preview / Code switch`,
+      );
     }
   }
   for (const name of ['motion-counters-plays', 'motion-sequences-timeline']) {
-    for (const file of Object.values(FILES)) assertMeasure(file(name), read(file(name)));
+    for (const file of Object.values(FILES))
+      assertMeasure(file(name), read(file(name)));
+  }
+});
+
+test('Focus, hold: the markup names each trigger in one attribute, and the hold is an option', () => {
+  const focusHtml = read('examples/html/motion-focus.html');
+  const focusReact = read('examples/react/motion-focus.tsx');
+  assert.match(focusHtml, /data-motion-focus="lift"/);
+  assert.match(focusHtml, /data-motion-focus-within/);
+  assert.match(focusReact, /focus=\{\{ motion: 'lift', within: true \}\}/);
+  const holdHtml = read('examples/html/motion-hold-false.html');
+  const holdReact = read('examples/react/motion-hold-false.tsx');
+  assert.match(holdHtml, /data-motion-hover="wiggle"/);
+  assert.match(holdHtml, /data-motion-hover-hold="false"/);
+  assert.match(holdReact, /hover=\{\{ motion: 'wiggle', hold: false \}\}/);
+  assert.doesNotMatch(holdHtml + holdReact, /verb:|data-motion="/);
+  const page = read('pages/motion/_hover-press.astro');
+  assert.match(page, /MotionUsage name="motion-focus"/);
+  assert.match(page, /MotionUsage name="motion-hold-false"/);
+});
+
+test('App states: each state is named on the element, in HTML and in React, and the page reads its example', () => {
+  const html = read('examples/html/motion-app-states.html');
+  const react = read('examples/react/motion-app-states.tsx');
+  assert.match(html, /data-motion-state-open="half-turn"/);
+  assert.match(html, /data-motion-state-busy="dim"/);
+  assert.match(html, /data-motion-state="/);
+  assert.match(react, /states=\{\{ open: 'half-turn', busy: 'dim' \}\}/);
+  assert.match(react, /state=\{\[open && 'open', busy && 'busy'\]\}/);
+  assert.match(
+    read('pages/motion/_app-states.astro'),
+    /MotionUsage name="motion-app-states"/,
+  );
+  assert.match(
+    read('pages/motion/_app-states.astro'),
+    /Arrives with step 5\/8\./,
+  );
+});
+
+test('Focus, hold, App states: each example is in the four folders', () => {
+  for (const name of [
+    'motion-focus',
+    'motion-hold-false',
+    'motion-app-states',
+  ]) {
+    for (const file of Object.values(FILES)) {
+      const path = file(name);
+      assert.ok(existsSync(new URL(path, root)), `${path} is missing`);
+    }
   }
 });

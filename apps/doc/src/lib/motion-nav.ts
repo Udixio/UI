@@ -109,7 +109,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion',
     perFramework: false,
     hints: [],
-    summary: 'What @udixio/motion does, question by question: what moves, when, on what and how to steer it, then the tools and the system.',
+    summary:
+      'What @udixio/motion does, question by question: what moves, when, on what and how to steer it, then the tools and the system.',
     related: [],
   },
   {
@@ -119,7 +120,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion/getting-started',
     perFramework: true,
     hints: ['defineMotion'],
-    summary: 'A first motion in four steps: install the package, define a motion, attach it to a toast, and see it play.',
+    summary:
+      'A first motion in four steps: install the package, define a motion, attach it to a toast, and see it play.',
     related: [],
   },
   {
@@ -129,7 +131,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion/how-it-works',
     perFramework: true,
     hints: [],
-    summary: 'Define, attach, trigger, play: the parts of the library, its seven verbs, what an element can carry, and the words the rest of the documentation uses.',
+    summary:
+      'Define, attach, trigger, play: the parts of the library, its seven verbs, what an element can carry, and the words the rest of the documentation uses.',
     related: ['choosing-an-api', 'getting-started'],
   },
   {
@@ -139,7 +142,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion/choosing-an-api',
     perFramework: true,
     hints: [],
-    summary: 'When two parts of the library answer the same need, which one to take: a motion or any CSS property, an element or a component, a preset or your own motion, a loop, a scroll effect, a cascade.',
+    summary:
+      'When two parts of the library answer the same need, which one to take: a motion or any CSS property, an element or a component, a preset or your own motion, a loop, a scroll effect, a cascade.',
     related: ['how-it-works'],
   },
   {
@@ -151,7 +155,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion'],
-    summary: 'Sixteen motions come ready-made: name one on an element and it plays, by the same name in every framework.',
+    summary:
+      'Sixteen motions come ready-made: name one on an element and it plays, by the same name in every framework.',
     related: ['presence', 'emphasis', 'tokens'],
   },
   {
@@ -163,7 +168,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · appear'],
-    summary: 'An element that appears plays its entry, and an element that leaves plays its exit before it is gone.',
+    summary:
+      'An element that appears plays its entry, and an element that leaves plays its exit before it is gone.',
     related: ['lists', 'emphasis', 'accessibility'],
     scene: 'presence',
   },
@@ -176,21 +182,36 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · emphasize'],
-    summary: 'A short motion that replays on each change of state: a press, or a shake when a value is wrong.',
+    summary:
+      'A short motion that replays on each change of state: a press, or a shake when a value is wrong.',
     related: ['presence', 'values', 'accessibility'],
     scene: 'emphasis',
   },
   {
     slug: 'hover-press',
-    label: 'Hover and press',
-    need: 'Respond to hover and press',
+    label: 'Hover, focus, press',
+    need: 'Respond to hover, focus and press',
     section: 'Triggers',
     href: '/motion/hover-press',
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion'],
-    summary: 'A motion while the pointer is over an element, and another while it is pressed: each plays when its state starts, and gives back when it ends.',
-    related: ['emphasis', 'presence', 'accessibility'],
+    summary:
+      'A motion while the pointer is over an element, while it has the keyboard focus, and while it is pressed: each plays when its state starts, and gives back when it ends.',
+    related: ['app-states', 'emphasis', 'accessibility'],
+  },
+  {
+    slug: 'app-states',
+    label: 'App states',
+    need: 'Show what the app is doing',
+    section: 'Triggers',
+    href: '/motion/app-states',
+    perFramework: true,
+    tabs: ['guide'],
+    hints: ['defineMotion'],
+    summary:
+      'A motion for each state the app is in, such as open or busy: the element lists the states that hold, and each plays its motion while it is listed.',
+    related: ['hover-press', 'emphasis', 'tokens'],
   },
   {
     slug: 'reveal',
@@ -201,7 +222,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · reveal'],
-    summary: 'Waits in its first frame until it enters the view, then plays once, or on each entry if you ask.',
+    summary:
+      'Waits in its first frame until it enters the view, then plays once, or on each entry if you ask.',
     related: ['scrub', 'counters'],
     scene: 'reveal',
   },
@@ -214,7 +236,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · scrub'],
-    summary: 'Runs a motion as the page scrolls, from its first frame to its last, in browsers that have scroll timelines.',
+    summary:
+      'Runs a motion as the page scrolls, from its first frame to its last, in browsers that have scroll timelines.',
     related: ['reveal', 'values'],
     scene: 'thread',
   },
@@ -227,7 +250,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · loop'],
-    summary: 'Plays forever, rests off-screen, and always comes with a way to pause it.',
+    summary:
+      'Plays forever, rests off-screen, and always comes with a way to pause it.',
     related: ['accessibility', 'svg', 'emphasis'],
     scene: 'loop',
   },
@@ -240,7 +264,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · stagger'],
-    summary: 'Items added together cascade in visual order; a leaving item lets its neighbours close the gap.',
+    summary:
+      'Items added together cascade in visual order; a leaving item lets its neighbours close the gap.',
     related: ['presence', 'layout', 'shared-elements'],
     scene: 'inbox',
   },
@@ -253,7 +278,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · split'],
-    summary: 'The text is split into words, characters or lines, and each piece plays in turn; it is read once, in full.',
+    summary:
+      'The text is split into words, characters or lines, and each piece plays in turn; it is read once, in full.',
     related: ['sequences', 'reveal', 'counters'],
     scene: 'text',
   },
@@ -266,7 +292,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · draw', 'morph'],
-    summary: 'A stroke is drawn, a dot travels along a path, and one path morphs into another.',
+    summary:
+      'A stroke is drawn, a dot travels along a path, and one path morphs into another.',
     related: ['sequences', 'shared-elements', 'loop'],
     scene: 'svg',
   },
@@ -279,7 +306,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · shared'],
-    summary: 'Elements that share a key travel from one to the other: a thumbnail opens into its detail and closes back.',
+    summary:
+      'Elements that share a key travel from one to the other: a thumbnail opens into its detail and closes back.',
     related: ['layout', 'svg'],
     scene: 'gallery',
   },
@@ -292,7 +320,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · layout'],
-    summary: 'An element that changes its place or its size travels to the new one, and its content keeps its shape.',
+    summary:
+      'An element that changes its place or its size travels to the new one, and its content keeps its shape.',
     related: ['shared-elements', 'lists', 'gestures'],
     scene: 'resize',
   },
@@ -305,7 +334,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineSequence'],
-    summary: 'Steps that play in order from one root, with one handle to play, pause and seek them.',
+    summary:
+      'Steps that play in order from one root, with one handle to play, pause and seek them.',
     related: ['reveal', 'text', 'svg'],
     scene: 'launch',
   },
@@ -318,7 +348,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['animateStyle'],
-    summary: 'Animates any CSS property over a token\'s timing, or follows a moving target over a spring.',
+    summary:
+      "Animates any CSS property over a token's timing, or follows a moving target over a spring.",
     related: ['tokens', 'values', 'per-breakpoint'],
     scene: 'animate',
   },
@@ -331,7 +362,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineValue'],
-    summary: 'A continuous value, from the pointer, the scroll, a state or the time, is written to a CSS variable.',
+    summary:
+      'A continuous value, from the pointer, the scroll, a state or the time, is written to a CSS variable.',
     related: ['gestures', 'scrub', 'sequences'],
     scene: 'pointer',
   },
@@ -343,7 +375,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion/values#counters',
     perFramework: true,
     hints: ['defineValue · format'],
-    summary: 'A formatted value that counts to each new number; screen readers get the final one.',
+    summary:
+      'A formatted value that counts to each new number; screen readers get the final one.',
     related: ['reveal', 'text', 'values'],
     scene: 'counters',
     nav: false,
@@ -357,7 +390,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineGesture'],
-    summary: 'Drag an element, swipe it away or reorder a list, each with a keyboard alternative.',
+    summary:
+      'Drag an element, swipe it away or reorder a list, each with a keyboard alternative.',
     related: ['layout', 'values', 'lists'],
     scene: 'gestures',
   },
@@ -370,7 +404,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · timing'],
-    summary: 'Springs, durations and easings are named tokens: a motion refers to them by name instead of by value.',
+    summary:
+      'Springs, durations and easings are named tokens: a motion refers to them by name instead of by value.',
     related: ['per-breakpoint', 'animate', 'accessibility'],
     scene: 'springs',
   },
@@ -383,7 +418,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: [],
-    summary: 'Under the reduced-motion policy an appearance becomes a short fade, a reveal shows at once, and a loop does not play.',
+    summary:
+      'Under the reduced-motion policy an appearance becomes a short fade, a reveal shows at once, and a loop does not play.',
     related: ['per-breakpoint', 'loop', 'tokens'],
     scene: 'policy',
   },
@@ -396,7 +432,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: [],
-    summary: 'An element can take another motion, or none, at each breakpoint, so a phone and a desktop can play different ones.',
+    summary:
+      'An element can take another motion, or none, at each breakpoint, so a phone and a desktop can play different ones.',
     related: ['tokens', 'accessibility', 'animate'],
     scene: 'scopes',
   },
@@ -408,7 +445,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion/loading-and-weight',
     perFramework: false,
     hints: [],
-    summary: 'What each import path and adapter weighs, gzipped, and when it loads; from which release of each browser a feature works, and what the package does in older ones.',
+    summary:
+      'What each import path and adapter weighs, gzipped, and when it loads; from which release of each browser a feature works, and what the package does in older ones.',
     related: ['getting-started', 'api'],
   },
   {
@@ -418,7 +456,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion/recipes',
     perFramework: true,
     hints: [],
-    summary: 'A dialog, toasts, an accordion, a tab indicator and a navigation menu, each complete in HTML, React, Angular and Svelte.',
+    summary:
+      'A dialog, toasts, an accordion, a tab indicator and a navigation menu, each complete in HTML, React, Angular and Svelte.',
     related: [],
     nav: false,
   },
@@ -431,7 +470,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     features: ['presence'],
     hints: [],
-    summary: 'A dialog that enters over a scrim, and gives focus back to the button that opened it when it leaves.',
+    summary:
+      'A dialog that enters over a scrim, and gives focus back to the button that opened it when it leaves.',
     related: ['presence', 'accessibility', 'recipes/toasts'],
   },
   {
@@ -443,7 +483,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     features: ['presence', 'lists'],
     hints: [],
-    summary: 'Each message enters after the last, leaves after four seconds or on Undo, and the others close the gap.',
+    summary:
+      'Each message enters after the last, leaves after four seconds or on Undo, and the others close the gap.',
     related: ['lists', 'presence', 'recipes/dialog'],
   },
   {
@@ -455,7 +496,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     features: ['presence', 'layout'],
     hints: [],
-    summary: 'Each answer opens in place, and every answer stays in the page for search engines and assistants.',
+    summary:
+      'Each answer opens in place, and every answer stays in the page for search engines and assistants.',
     related: ['presence', 'layout', 'recipes/navigation-menu'],
   },
   {
@@ -467,7 +509,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     features: ['shared-elements', 'layout'],
     hints: [],
-    summary: 'The indicator travels from the tab you leave to the tab you choose, and every panel stays in the page.',
+    summary:
+      'The indicator travels from the tab you leave to the tab you choose, and every panel stays in the page.',
     related: ['shared-elements', 'layout', 'recipes/accordion'],
   },
   {
@@ -479,7 +522,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     features: ['presence'],
     hints: [],
-    summary: 'Each submenu grows from its trigger, and its links stay in the page for search engines.',
+    summary:
+      'Each submenu grows from its trigger, and its links stay in the page for search engines.',
     related: ['presence', 'accessibility', 'recipes/tab-indicator'],
   },
   {
@@ -489,7 +533,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion/api',
     perFramework: false,
     hints: [],
-    summary: 'Every export of @udixio/motion and of its adapters, grouped by task: signature, options, defaults and the import path to take it from.',
+    summary:
+      'Every export of @udixio/motion and of its adapters, grouped by task: signature, options, defaults and the import path to take it from.',
     related: [],
   },
   {
@@ -499,7 +544,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion/glossary',
     perFramework: false,
     hints: [],
-    summary: 'The words of the library, each with its meaning and where it shows up: binding, handle, presence, emphasis, kind, token and the others.',
+    summary:
+      'The words of the library, each with its meaning and where it shows up: binding, handle, presence, emphasis, kind, token and the others.',
     related: ['how-it-works'],
   },
   {
@@ -509,7 +555,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     href: '/motion/troubleshooting',
     perFramework: true,
     hints: [],
-    summary: 'What to check when nothing animates, text stretches, focus is lost or an entry replays: each symptom with its cause and its fix.',
+    summary:
+      'What to check when nothing animates, text stretches, focus is lost or an entry replays: each symptom with its cause and its fix.',
     related: [],
   },
   {
@@ -521,7 +568,8 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     tabs: ['guide'],
     hints: ['inspect', 'revert'],
-    summary: 'Lists the motions of a page or a section and the state of each, in development, and removes them to leave each element as its stylesheet sets it.',
+    summary:
+      'Lists the motions of a page or a section and the state of each, in development, and removes them to leave each element as its stylesheet sets it.',
     related: [],
   },
   {
@@ -550,9 +598,9 @@ export const MOTION_NEEDS: MotionNeed[] = [
 /** The side panel of the Animation section: its pages, grouped by section. */
 export const MOTION_SECTIONS: NavSection[] = SECTION_ORDER.map((category) => ({
   category,
-  pages: MOTION_NEEDS.filter((need) => need.section === category && need.nav !== false).map(
-    ({ slug, label, href }) => ({ slug, label, href }),
-  ),
+  pages: MOTION_NEEDS.filter(
+    (need) => need.section === category && need.nav !== false,
+  ).map(({ slug, label, href }) => ({ slug, label, href })),
 }));
 
 /** What a tab adds to the title of its reading, and the sentence that opens its description. */
