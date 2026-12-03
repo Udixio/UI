@@ -1,0 +1,16 @@
+<!-- A headline whose words rise in turn as it enters the view: the text is cut once, and each word plays from its own delay. -->
+<h2
+  data-headline
+  data-motion-in-view="rise"
+  data-motion-split="words"
+  class="max-w-80 text-headline-medium text-on-surface"
+>
+  Every word arrives in turn, and is read once.
+</h2>
+
+<script type="module">
+  import { connectMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  connectMotion();
+</script>

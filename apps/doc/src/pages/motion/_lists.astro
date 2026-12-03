@@ -17,6 +17,7 @@ import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionListsReact } from '@/examples/react/motion-lists.tsx';
 import { MotionListsAngular } from '@/examples/angular/motion-lists.ts';
 import MotionListsSvelte from '@/examples/svelte/motion-lists.svelte';
+import { MotionStaggerReact } from '@/examples/react/motion-stagger.tsx';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineListItem = `import { defineMotion } from '@udixio/motion';
@@ -79,6 +80,30 @@ defineMotion('list-item', {
     <MotionListsAngular slot="angular" client:visible />
     <MotionListsSvelte slot="svelte" client:visible />
   </MotionUsage>
+
+  <h2 id="stagger-the-elements">Stagger the elements that show together</h2>
+  <p>
+    <code>stagger</code> is a prop of the element: the elements that show or hide in the same task cascade in visual order, one step after the
+    other. The step is <code>tight</code>, <code>normal</code> or <code>loose</code>. In React, <code>{'stagger={{ step: \'tight\', origin: \'center\' }}'}</code>
+    starts the cascade in the middle; in HTML the step is the only option.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-stagger="normal"</code> on each item, beside its <code>data-motion-presence</code>: the items whose <code>hidden</code> changes in one task cascade.</p>
+    <p slot="react">Give each <code>&lt;Motion&gt;</code> the <code>stagger</code> prop, beside its <code>presence</code>: the items whose <code>present</code> changes together cascade.</p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-stagger" layout="split" previewHeight={[300, 300]}>
+      <HtmlExample slot="html" name="motion-stagger" />
+      <MotionStaggerReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+  <p>Hiding them cascades their exits in the same order. A single item shown alone plays at once.</p>
 
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>

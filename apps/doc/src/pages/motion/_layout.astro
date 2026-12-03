@@ -17,6 +17,8 @@ import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionLayoutReact } from '@/examples/react/motion-layout.tsx';
 import { MotionLayoutAngular } from '@/examples/angular/motion-layout.ts';
 import MotionLayoutSvelte from '@/examples/svelte/motion-layout.svelte';
+import { MotionLayoutTriggerReact } from '@/examples/react/motion-layout-trigger.tsx';
+import { MotionLayoutWatchReact } from '@/examples/react/motion-layout-watch.tsx';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineCardMove = `import { defineMotion } from '@udixio/motion';
@@ -72,6 +74,57 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
     <MotionLayoutSvelte slot="svelte" client:visible />
   </MotionUsage>
 
+  <h2 id="the-layout-trigger">The layout trigger</h2>
+  <p>
+    <code>layout</code> is a trigger of its own: an element that has it follows its layout, and each move of its box flies it from
+    its old place to its new one. It takes no name and no preset: the change of the layout around it is the trigger.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-layout</code> on each element that moves, inside a <code>data-motion-scope</code> container.</p>
+    <p slot="react">Pass the <code>layout</code> prop to each <code>&lt;Motion&gt;</code> that moves, inside a <code>data-motion-scope</code> container.</p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-layout-trigger" layout="split" previewHeight={300}>
+      <HtmlExample slot="html" name="motion-layout-trigger" />
+      <MotionLayoutTriggerReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+  <p>
+    The card below has no state of its own: it flies because the card above grows, since both are in one scope and both carry the trigger.
+  </p>
+
+  <h2 id="watch-an-inline-style">Watch an inline style</h2>
+  <p>
+    The layout does not observe an inline <code>style</code>: a change of it moves nothing on its own. The option <code>watch</code> names the
+    value that changes with the style. A change of that value compares the layout at once, and flies the element if its box has moved.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-layout-watch</code> on the element, with the value that changes: a change of the attribute compares the layout.</p>
+    <p slot="react">Pass <code>{'layout={{ watch: wide }}'}</code>, with the value that changes with the style, to the <code>&lt;Motion&gt;</code>.</p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-layout-watch" layout="split" previewHeight={160}>
+      <HtmlExample slot="html" name="motion-layout-watch" />
+      <MotionLayoutWatchReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
+  <p>
+    Without <code>watch</code>, the card would jump to its new width, since the layout is not told of it. The option is live: a change of it
+    does not attach the trigger again.
+  </p>
+
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>
   <p>
@@ -101,6 +154,10 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
     <li>
       The layout engine loads when the first layout motion binds. A change made before it has loaded does not move:
       <code>await loadLayoutEngine()</code>, from <code>@udixio/motion</code>, loads it in advance.
+    </li>
+    <li>
+      A layout neighbour of a presence flies when the presence's exit ends, not when it starts: the element that leaves keeps its place
+      until its exit has played, and then the elements around it close the gap.
     </li>
   </ul>
 

@@ -1,0 +1,83 @@
+<!-- Five items that show and hide together: each is a presence with the same stagger, so they cascade in and out in visual order. -->
+<div id="stagger-demo" class="flex w-full max-w-80 flex-col items-start gap-4">
+  <div class="flex gap-2">
+    <button
+      type="button"
+      data-show
+      class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+    >
+      Show all
+    </button>
+    <button
+      type="button"
+      data-hide
+      class="h-10 rounded-full border border-outline px-4 text-label-large text-primary"
+    >
+      Hide all
+    </button>
+  </div>
+  <ul data-motion-scope class="flex w-full flex-col gap-2">
+    <li
+      data-item
+      data-motion-presence="rise"
+      data-motion-stagger="normal"
+      hidden
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+    >
+      Intro
+    </li>
+    <li
+      data-item
+      data-motion-presence="rise"
+      data-motion-stagger="normal"
+      hidden
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+    >
+      Morning
+    </li>
+    <li
+      data-item
+      data-motion-presence="rise"
+      data-motion-stagger="normal"
+      hidden
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+    >
+      Harbour
+    </li>
+    <li
+      data-item
+      data-motion-presence="rise"
+      data-motion-stagger="normal"
+      hidden
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+    >
+      Afterglow
+    </li>
+    <li
+      data-item
+      data-motion-presence="rise"
+      data-motion-stagger="normal"
+      hidden
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+    >
+      Halfway
+    </li>
+  </ul>
+</div>
+
+<script type="module">
+  import { connectMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  connectMotion();
+
+  const demo = document.getElementById('stagger-demo');
+  const items = [...demo.querySelectorAll('[data-item]')];
+  // The items that change in one task cascade together, in visual order.
+  demo.querySelector('[data-show]').addEventListener('click', () => {
+    for (const item of items) item.hidden = false;
+  });
+  demo.querySelector('[data-hide]').addEventListener('click', () => {
+    for (const item of items) item.hidden = true;
+  });
+</script>

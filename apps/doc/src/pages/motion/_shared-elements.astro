@@ -17,6 +17,7 @@ import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionSharedElementsReact } from '@/examples/react/motion-shared-elements.tsx';
 import { MotionSharedElementsAngular } from '@/examples/angular/motion-shared-elements.ts';
 import MotionSharedElementsSvelte from '@/examples/svelte/motion-shared-elements.svelte';
+import { MotionSharedElementReact } from '@/examples/react/motion-shared-element.tsx';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineCoverMorph = `import { defineMotion, defineShared } from '@udixio/motion';
@@ -71,6 +72,28 @@ defineMotion('cover-morph', { verb: 'layout', shared: defineShared('cover') });`
     <MotionSharedElementsAngular slot="angular" client:visible />
     <MotionSharedElementsSvelte slot="svelte" client:visible />
   </MotionUsage>
+
+  <h2 id="with-the-layout-trigger">With the layout trigger</h2>
+  <p>
+    The same morph is written as two props of each element, with no name: <code>layout</code>, which is the trigger, and <code>shared</code>,
+    which is the key. Both elements carry the same key, and the one that appears starts from the place and size of the one that was shown.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-layout</code> and the same <code>data-motion-shared</code> key on the cover and on the player.</p>
+    <p slot="react">Pass <code>layout</code> and the same <code>shared</code> key to the cover and to the player.</p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <MotionUsage name="motion-shared-element" layout="split" previewHeight={[412, 384]}>
+      <HtmlExample slot="html" name="motion-shared-element" />
+      <MotionSharedElementReact slot="react" client:visible />
+    </MotionUsage>
+  </ForFramework>
 
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>

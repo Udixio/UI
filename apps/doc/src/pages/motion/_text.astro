@@ -15,6 +15,7 @@ import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionTextReact } from '@/examples/react/motion-text.tsx';
 import { MotionTextAngular } from '@/examples/angular/motion-text.ts';
 import MotionTextSvelte from '@/examples/svelte/motion-text.svelte';
+import { MotionSplitReact } from '@/examples/react/motion-split.tsx';
 import { glossaryHref } from '@/lib/motion-glossary';
 ---
 <MotionPage
@@ -74,6 +75,29 @@ import { glossaryHref } from '@/lib/motion-glossary';
     <MotionTextAngular slot="angular" client:idle />
     <MotionTextSvelte slot="svelte" client:idle />
   </MotionUsage>
+
+  <h2 id="split-a-headline">Split a headline as it enters</h2>
+  <p>
+    <code>split</code> is a prop of the element, beside its trigger: the motion plays on the words, the letters or the lines of the text, in turn.
+    Here the headline rises word by word as it enters the view.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-in-view="rise"</code> and <code>data-motion-split="words"</code> on the element.</p>
+    <p slot="react">Pass <code>inView="rise"</code> and <code>split="words"</code> to the <code>&lt;Motion&gt;</code>.</p>
+  </ForFramework>
+  <ForFramework>
+    <Fragment slot="angular">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    <Fragment slot="svelte">
+      <p>Arrives with step 5/8.</p>
+    </Fragment>
+    {/* Hydrated when idle, below the fold: an island hydrated as the headline enters the view would find it in view, and a reveal keeps that state. */}
+    <MotionUsage name="motion-split" layout="split" previewHeight={[112, 112]}>
+      <HtmlExample slot="html" name="motion-split" />
+      <MotionSplitReact slot="react" client:idle />
+    </MotionUsage>
+  </ForFramework>
 
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>

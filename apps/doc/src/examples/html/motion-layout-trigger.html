@@ -1,0 +1,47 @@
+<!-- Two cards in one scope, each with the layout trigger: the card above opens, and the card below flies down to make room. -->
+<div
+  id="layout-trigger-demo"
+  data-motion-scope
+  class="flex w-full max-w-88 flex-col items-start gap-3"
+>
+  <div
+    data-card="top"
+    data-motion-layout
+    class="flex h-16 w-full items-center gap-3 rounded-2xl bg-surface-container-high px-4 data-[open]:h-40"
+  >
+    <span class="size-10 shrink-0 rounded-xl bg-tertiary-container"></span>
+    <span class="flex min-w-0 flex-col">
+      <span class="text-title-medium text-on-surface">Night drive</span>
+      <span class="text-body-small text-on-surface-variant">Low tide</span>
+    </span>
+  </div>
+  <div
+    data-card="bottom"
+    data-motion-layout
+    class="flex h-16 w-full items-center rounded-2xl bg-surface-container px-4 text-body-large text-on-surface"
+  >
+    Up next: Harbour
+  </div>
+  <button
+    type="button"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Expand
+  </button>
+</div>
+
+<script type="module">
+  import { connectMotion } from '@udixio/motion';
+
+  connectMotion();
+
+  const demo = document.getElementById('layout-trigger-demo');
+  const card = demo.querySelector('[data-card="top"]');
+  const toggle = demo.querySelector('button');
+
+  toggle.addEventListener('click', () => {
+    // An attribute is observed: both cards move to their new places, with no call of your own.
+    const open = card.toggleAttribute('data-open');
+    toggle.textContent = open ? 'Close' : 'Expand';
+  });
+</script>
