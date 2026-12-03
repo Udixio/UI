@@ -5,6 +5,7 @@ import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 import { cancelledHandle } from '../compose.js';
 import { BUILT_IN_FACTS } from '../built-in-triggers.js';
 import type { MotionHandle } from '../contract.js';
+import { playOnTarget } from '../target.js';
 import { playEventOnce } from './shared.js';
 
 /**
@@ -31,17 +32,20 @@ export function bindChange(first: TriggerRuntime): TriggerBinding {
   function play(): MotionHandle {
     const reading = current.motion;
     if (reading === undefined) return cancelledHandle();
-    handle = playEventOnce(
-      current,
-      reading,
-      BUILT_IN_FACTS.change,
-      {
-        from: current.option('interrupt') === 'carry' ? 'current' : 'first',
-        atEnd: current.option<'release' | 'keep'>('atEnd') ?? 'release',
-      },
-      (active) => {
-        running = active;
-      },
+    // A change does not cascade: its play goes to the element, with no delay (`playOnTarget`, phase undefined).
+    handle = playOnTarget(current, undefined, () =>
+      playEventOnce(
+        current,
+        reading,
+        BUILT_IN_FACTS.change,
+        {
+          from: current.option('interrupt') === 'carry' ? 'current' : 'first',
+          atEnd: current.option<'release' | 'keep'>('atEnd') ?? 'release',
+        },
+        (active) => {
+          running = active;
+        },
+      ),
     );
     return handle;
   }

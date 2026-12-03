@@ -9,6 +9,7 @@ import { channelsOf } from '../keyframes.js';
 import { BUILT_IN_FACTS } from '../built-in-triggers.js';
 import { sourceOf } from '../manual-play.js';
 import { AT_ONCE_PLAN } from '../timing-plan.js';
+import { playOnTarget } from '../target.js';
 import {
   viewAmountOf,
   viewedBox,
@@ -114,17 +115,22 @@ export const bindInView: BuiltInBinder = (first) => {
     handle?.cancel();
   }
 
-  /** Plays the motion from its first keyframe: the play replaces the hold of the element. */
+  /**
+   * Plays the motion from its first keyframe: the play replaces the hold of the element. The play is the element's: a cascade of its
+   * target delays it (`playOnTarget`).
+   */
   function play(reading: MotionReading): MotionHandle {
     unhold();
-    handle = playEventOnce(
-      current,
-      reading,
-      BUILT_IN_FACTS['in-view'],
-      { atEnd, from: 'first' },
-      (active) => {
-        running = active;
-      },
+    handle = playOnTarget(current, 'enter', ({ delay }) =>
+      playEventOnce(
+        current,
+        reading,
+        BUILT_IN_FACTS['in-view'],
+        { atEnd, from: 'first', delay },
+        (active) => {
+          running = active;
+        },
+      ),
     );
     return handle;
   }

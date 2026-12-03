@@ -7,14 +7,24 @@ import type { StaggerStep } from './attach.js';
 type Origin = 'first' | 'last' | 'center';
 type Phase = 'enter' | 'exit';
 type Box = { top: number; left: number; height: number };
+/** The group of a cascade: an object (a definition, for the legacy binder) or a string (a trigger, see `staggerGroupOf`). */
+export type CascadeGroup = object | string;
+
 type Entry = {
   target: Element;
-  group: object;
+  group: CascadeGroup;
   scope: Element;
   options: StaggerOptions;
   play: (delay: number) => MotionHandle;
   deferred: ReturnType<typeof deferredHandle>;
 };
+
+/** What the cascade partitions an entry by: its group, its layout scope, and its phase in `options`. */
+export interface CascadeKey {
+  readonly group: CascadeGroup;
+  readonly scope: object;
+  readonly options: { readonly phase: Phase };
+}
 
 /** How an element takes its place in a cascade with the elements that start with it. */
 export interface StaggerOptions {
@@ -108,13 +118,23 @@ export function staggerCap(style: CSSStyleDeclaration): number {
 }
 
 /**
- * Start `play` with the delay of `target` among the elements of the same group (the same definition, in the
- * same layout scope, entering or leaving) asking in the same task. Returns at once a handle that stands for the animation until
+ * The group of the elements that cascade for one trigger: `presence` and `in-view` of the element's target. The cascade partitions
+ * its entries by group, layout scope and phase, so that one trigger's entries enter together, and its exits apart.
+ * @param trigger - The name of the trigger.
+ * @returns The group.
+ */
+export function staggerGroupOf(trigger: string): string {
+  return `trigger:${trigger}`;
+}
+
+/**
+ * Start `play` with the delay of `target` among the elements of the same group (the same definition or trigger, in the same
+ * layout scope, entering or leaving) asking in the same task. Returns at once a handle that stands for the animation until
  * the batch runs in a microtask.
  */
 export function staggered(
   target: MotionElement,
-  group: object,
+  group: CascadeGroup,
   options: StaggerOptions,
   play: (delay: number) => MotionHandle,
 ): MotionHandle {
@@ -138,16 +158,22 @@ function slot<K, V>(map: Map<K, V>, key: K, make: () => V): V {
   return value;
 }
 
-/** The queued entries of each group, scope and phase, in order of arrival. */
-function partition(entries: Entry[]): Entry[][] {
-  const byGroup = new Map<object, Map<Element, Map<Phase, Entry[]>>>();
+/**
+ * The cascades of a batch: its entries partitioned by group, then layout scope, then phase, each cascade in order of arrival.
+ * @param entries - The entries of one batch.
+ * @returns One array per cascade.
+ */
+export function partitionCascades<E extends CascadeKey>(
+  entries: readonly E[],
+): E[][] {
+  const byGroup = new Map<CascadeGroup, Map<object, Map<Phase, E[]>>>();
   for (const entry of entries) {
     const byScope = slot(
       byGroup,
       entry.group,
-      () => new Map<Element, Map<Phase, Entry[]>>(),
+      () => new Map<object, Map<Phase, E[]>>(),
     );
-    const byPhase = slot(byScope, entry.scope, () => new Map<Phase, Entry[]>());
+    const byPhase = slot(byScope, entry.scope, () => new Map<Phase, E[]>());
     slot(byPhase, entry.options.phase, () => []).push(entry);
   }
   return [...byGroup.values()].flatMap((byScope) =>
@@ -183,7 +209,7 @@ function flushQueue(): void {
   const entries = queue;
   queue = [];
   const delays = new Map<Entry, number>();
-  for (const members of partition(
+  for (const members of partitionCascades(
     entries.filter((entry) => !entry.deferred.cancelled),
   ))
     for (const [entry, delay] of delaysOf(members)) delays.set(entry, delay);

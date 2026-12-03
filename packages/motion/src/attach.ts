@@ -271,6 +271,8 @@ export interface TriggerRuntime {
   readonly exit?: MotionReading | 'none';
   /** The attachment that owns the claims of the trigger: `detach` ends them. */
   readonly owner: Attachment;
+  /** The target of the element as the attachment gives it now: its stagger, its split and its shared identity, read as they are now. */
+  readonly target: Readonly<Target>;
   /** The option of the trigger with this key, read as it is now: a function option gives the latest function. */
   option<T>(key: string): T | undefined;
   /** The options of the binding this one replaces, as it read them last, when an update re-attached the trigger; undefined for a first binding. */
