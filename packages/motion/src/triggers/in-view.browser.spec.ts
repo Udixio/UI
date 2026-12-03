@@ -384,6 +384,37 @@ it('a part shown below the amount keeps the state, and the hold is made once the
   );
 });
 
+it('a track clipped out of a scrolling list waits in its first keyframe while its unclipped box is in the viewport, and plays once scrolled in', async () => {
+  // The list is at the top of the page: the track's own box lies inside the viewport, but below the part of the list that shows.
+  const list = document.createElement('div');
+  list.style.height = '120px';
+  list.style.overflow = 'auto';
+  const leading = document.createElement('div');
+  leading.style.height = '160px';
+  const element = document.createElement('div');
+  element.style.height = '60px';
+  const trailing = document.createElement('div');
+  trailing.style.height = '400px';
+  list.append(leading, element, trailing);
+  page.prepend(list);
+  expect(element.getBoundingClientRect().bottom).toBeLessThan(
+    window.innerHeight * 0.9,
+  );
+  attached(attach(element, { inView: 'iv-rise' }));
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('0');
+  // Scrolled into the list, it plays from its first keyframe, once.
+  list.scrollTop = 140;
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  list.scrollTop = 0;
+  await frames(4);
+  list.scrollTop = 140;
+  await frames(6);
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
 it('an amount out of range is read clamped, throws nothing, and is reported once', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const element = item();
