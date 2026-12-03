@@ -47,6 +47,7 @@ import type {
   TriggerBinding,
   TriggerRuntime,
 } from './attach.js';
+import { eventOf } from './binders/event-of.js';
 import { bindEvent } from './binders/event.js';
 import { bindState } from './binders/state.js';
 import { bindDriver } from './binders/driver.js';
@@ -819,7 +820,10 @@ function entriesOf(
   return entries;
 }
 
-/** Binds a trigger defined by the app, on its contract. */
+/**
+ * Binds a trigger defined by the app, on its contract. A state given `hold: false` is bound as its event form, so that each start
+ * plays once and nothing holds (spec §3.4).
+ */
 function bindDefined(
   name: string,
   trigger: Trigger,
@@ -832,6 +836,8 @@ function bindDefined(
     case 'event':
       return bindEvent(name, trigger, runtime, options, owner);
     case 'state':
+      if ((options as { hold?: unknown }).hold === false)
+        return bindEvent(name, eventOf(trigger), runtime, options, owner);
       return bindState(name, trigger, runtime, options, owner, rank);
     case 'driver':
       return bindDriver(name, trigger, runtime, options, owner);
