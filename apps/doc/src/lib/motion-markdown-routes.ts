@@ -31,7 +31,6 @@ import {
 import { FRAMEWORK_LABELS } from './motion-facts.ts';
 import {
   markdownPath,
-  MARKDOWN_EXTENSION,
   type MarkdownLinks,
 } from './motion-markdown.ts';
 import { MOTION_NEEDS } from './motion-nav.ts';
