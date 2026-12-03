@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   TRACE_CAP_TAIL_MS,
   capSecondsOf,
+  curveStart,
   defaultCapMs,
   recordingEnds,
 } from '../src/components/motion/traceRecording.ts';
@@ -74,4 +75,11 @@ test('a held animation never idles, so the cap ends the recording', () => {
 
 test('with no cap, only idleness ends a recording', () => {
   assert.equal(recordingEnds({ ...idle, seconds: 60, animations: 1 }), false);
+});
+
+test('a curve starts from its first frame when it is a flight, else from its configured start', () => {
+  const frames = [{ value: -88 }, { value: -40 }];
+  assert.equal(curveStart(frames, 88, true), -88);
+  assert.equal(curveStart(frames, 88, false), 88);
+  assert.equal(curveStart([], 88, true), 88);
 });

@@ -65,3 +65,20 @@ export function recordingEnds(state: RecordingState): boolean {
     state.secondsSinceChange >= state.idleSeconds && state.animations === 0
   );
 }
+
+/**
+ * Where a curve starts: the value of the first frame of its recording when the curve starts from its own frame (a flight, which starts
+ * from where its element was), else the configured start. Before any recording, the configured start stands.
+ * @param frames - The samples of the recording, its first frame first.
+ * @param from - The configured start of the curve.
+ * @param fromFirstFrame - Whether the curve starts from its first frame.
+ * @returns The value the curve starts from.
+ */
+export function curveStart(
+  frames: readonly { readonly value: number }[],
+  from: number,
+  fromFirstFrame: boolean,
+): number {
+  const first = frames[0];
+  return fromFirstFrame && first !== undefined ? first.value : from;
+}

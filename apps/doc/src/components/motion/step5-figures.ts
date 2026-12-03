@@ -35,6 +35,12 @@ export const LOOP_PERIOD_MS = 1000;
 /** The distance between two boxes of the layout figure, in px: a box is 80 px wide (`w-20`), and the row has a gap of 8 px (`gap-2`). */
 export const LAYOUT_STEP = 88;
 
+/** The two names of the layout button: the move it makes next, the middle box to the front, or back to its place. */
+export const LAYOUT_BUTTON = {
+  front: 'Move the middle box to the front',
+  back: 'Move the middle box back',
+} as const;
+
 /** The tile every target of the figures is: a block in the theme's container colours. */
 export const TILE =
   'grid h-24 w-40 place-items-center rounded-2xl bg-primary-container text-label-large text-on-primary-container';
@@ -73,6 +79,7 @@ export type FigureTrace = Pick<
   | 'start'
   | 'property'
   | 'from'
+  | 'fromFirstFrame'
   | 'to'
   | 'fromLabel'
   | 'toLabel'
@@ -183,12 +190,13 @@ export const TRACES: Record<Step5Figure, FigureTrace> = {
     start: 'motion',
     property: 'x',
     from: LAYOUT_STEP,
+    fromFirstFrame: true,
     to: 0,
     fromLabel: 'Old place',
     toLabel: 'New place',
     label: 'Translate x of the box, frame by frame',
     invitation:
-      'Move the middle box to the front: the curve of its flight is drawn here.',
+      'Move the middle box to the front or back: the curve of each flight is drawn here.',
     reducedSentence:
       'Reduced motion is on: the box is moved at once, so there is no flight to draw.',
   },

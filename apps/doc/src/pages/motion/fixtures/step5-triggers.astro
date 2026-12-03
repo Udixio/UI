@@ -21,6 +21,7 @@ import {
 import {
   BOX,
   ITEM,
+  LAYOUT_BUTTON,
   STAGGER_ITEMS,
   TILE,
   TRACES,
@@ -119,7 +120,7 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
       <Step5Figure figure="layout">
         <LayoutReact slot="react" client:visible />
         <Fragment slot="html">
-          <button type="button" class={CONTROL} data-step5-control="layout-html">Move the middle box to the front</button>
+          <button type="button" class={CONTROL} data-step5-control="layout-html">{LAYOUT_BUTTON.front}</button>
           <div class="flex gap-2">
             <div class={BOX} data-motion-layout>A</div>
             <div class={BOX} data-motion-layout data-step5-target={targetName('layout', 'html')}>B</div>
@@ -166,6 +167,7 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
   // The HTML readings: each native control writes the attribute that its target watches or names, which connectMotion then reads.
   // The names are defined before connectMotion runs, by the module this script imports.
   import '@/components/motion/step5-motions';
+  import { LAYOUT_BUTTON } from '@/components/motion/step5-figures';
 
   const targetNamed = (name: string) =>
     document.querySelector<HTMLElement>("[data-step5-target='" + name + "']");
@@ -192,14 +194,21 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
       );
     });
 
-  // The layout reading: the button moves the middle box in front of the first one, once; the layout then flies it.
-  document
-    .querySelector<HTMLButtonElement>("[data-step5-control='layout-html']")
-    ?.addEventListener('click', () => {
-      const box = targetNamed('layout-html');
-      if (box?.parentElement && box.previousElementSibling)
-        box.parentElement.prepend(box);
+  // The layout reading: each click moves the middle box to the front, then back to its place; the layout flies it, and the button
+  // names the move it makes next.
+  const layoutButton = document.querySelector<HTMLButtonElement>("[data-step5-control='layout-html']");
+  const layoutBox = targetNamed('layout-html');
+  const layoutRow = layoutBox?.parentElement ?? null;
+  // The box goes back in front of the one that followed it at the start.
+  const layoutPlace = layoutBox?.nextElementSibling ?? null;
+  if (layoutButton && layoutBox && layoutRow) {
+    layoutButton.addEventListener('click', () => {
+      if (layoutRow.firstElementChild === layoutBox) layoutRow.insertBefore(layoutBox, layoutPlace);
+      else layoutRow.prepend(layoutBox);
+      layoutButton.textContent =
+        layoutRow.firstElementChild === layoutBox ? LAYOUT_BUTTON.back : LAYOUT_BUTTON.front;
     });
+  }
 
   // The change and split readings: each click writes the next value of the one it watches.
   for (const name of ['change-html', 'split-html']) {
