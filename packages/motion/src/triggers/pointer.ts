@@ -78,8 +78,9 @@ function placeOf(
 
 /**
  * The pointer trigger: the progress is the place of the pointer over the area, along the axis (`x` by default). The area is the element
- * by default, another element, or the window, whose box is the viewport. The box is read at each move, so the place is the one the pointer
- * has now, and a pointer outside the box sets nothing.
+ * by default, another element, or the window, whose box is the viewport. The box of an element area is read as the pointer enters it and
+ * kept until the next enter, a scroll of any element or a resize of the area: a motion moves the element, and a box read at each move would
+ * follow the progress the move sets. A pointer outside the box sets nothing.
  */
 export const pointerTrigger: DriverTrigger<PointerOptions> = {
   contract: 'driver',
@@ -89,8 +90,15 @@ export const pointerTrigger: DriverTrigger<PointerOptions> = {
     const area =
       options.area === 'window' ? undefined : (options.area ?? element);
     const target: EventTarget = area ?? view;
-    const boxNow = (): Box =>
-      area === undefined ? viewportOf(view) : boxOfElement(area);
+    let kept: Box | undefined;
+    const forget = (): void => {
+      kept = undefined;
+    };
+    const boxNow = (): Box => {
+      if (area === undefined) return viewportOf(view);
+      kept ??= boxOfElement(area);
+      return kept;
+    };
     const onMove = (event: Event): void => {
       const { clientX: x, clientY: y } = event as PointerEvent;
       const box = boxNow();
@@ -99,8 +107,31 @@ export const pointerTrigger: DriverTrigger<PointerOptions> = {
       if (place !== undefined) set(place);
     };
     target.addEventListener('pointermove', onMove, { passive: true });
+    const stops: (() => void)[] = [
+      () => target.removeEventListener('pointermove', onMove),
+    ];
+    if (area !== undefined) {
+      const onEnter = (): void => {
+        kept = boxOfElement(area);
+      };
+      area.addEventListener('pointerenter', onEnter, { passive: true });
+      // Scroll events do not bubble: a capture listener on the window hears the scroll of each ancestor of the area.
+      view.addEventListener('scroll', forget, { capture: true, passive: true });
+      // The observer is made of the element's own window, as the scroll trigger's is.
+      const Sizes = Reflect.get(
+        view,
+        'ResizeObserver',
+      ) as typeof ResizeObserver;
+      const sizes = new Sizes(forget);
+      sizes.observe(area);
+      stops.push(
+        () => area.removeEventListener('pointerenter', onEnter),
+        () => view.removeEventListener('scroll', forget, { capture: true }),
+        () => sizes.disconnect(),
+      );
+    }
     return () => {
-      target.removeEventListener('pointermove', onMove);
+      for (const stop of stops) stop();
     };
   },
 };
