@@ -150,6 +150,112 @@ function isContainingBlock(
 }
 
 /**
+ * The element whose box lays `node` out: its parent, or, for an absolutely or fixed positioned element, its containing block.
+ * The root element, or null, past the last ancestor that lays it out.
+ */
+function layoutParent(node: Element, html: Element): Element | null {
+  const position = getComputedStyle(node).position;
+  let next = node.parentElement;
+  if (position === 'absolute' || position === 'fixed') {
+    while (
+      next &&
+      next !== html &&
+      !isContainingBlock(getComputedStyle(next), position)
+    )
+      next = next.parentElement;
+  }
+  return next;
+}
+
+/** Whether the overflow of the body is the viewport's: it is when the root's overflow is visible, and the body then clips nothing. */
+function bodyPropagates(html: Element): boolean {
+  const style = getComputedStyle(html);
+  return style.overflowX === 'visible' && style.overflowY === 'visible';
+}
+
+/** Whether an ancestor with this style draws no box of its own, so clips nothing: `display: contents`, or a body whose overflow is the viewport's. */
+function isBoxless(
+  element: Element,
+  style: CSSStyleDeclaration,
+  body: Element | null,
+  propagates: boolean,
+): boolean {
+  return style.display === 'contents' || (element === body && propagates);
+}
+
+/** The containments that clip what overflows the padding box, as `overflow: clip` does. */
+const PAINT_CONTAINMENT = /\b(paint|content|strict)\b/;
+
+/**
+ * The box an ancestor clips its content to, in the viewport: its padding box, inside its borders and scrollbars. A transform that
+ * scales the ancestor scales its borders and scrollbars too, so they are read at that scale.
+ */
+function clipBoxOf(element: Element): DOMRectReadOnly {
+  const box = element.getBoundingClientRect();
+  const offsetWidth = (element as Partial<HTMLElement>).offsetWidth ?? 0;
+  const offsetHeight = (element as Partial<HTMLElement>).offsetHeight ?? 0;
+  const scaleX = offsetWidth > 0 ? box.width / offsetWidth : 1;
+  const scaleY = offsetHeight > 0 ? box.height / offsetHeight : 1;
+  return new DOMRectReadOnly(
+    box.left + element.clientLeft * scaleX,
+    box.top + element.clientTop * scaleY,
+    element.clientWidth * scaleX,
+    element.clientHeight * scaleY,
+  );
+}
+
+/**
+ * The part of `element`'s box that its ancestors leave visible, in the viewport, as an `IntersectionObserver` reads it before the root
+ * clips it: each ancestor that lays it out, up to `root`, clips it to its padding box on each axis it does not let overflow show
+ * (`overflow` other than visible, or paint containment). The root itself is left out: its box is the bounds the observer reports. Null
+ * when nothing of the box is visible, or when the element is not laid out inside `root`. An SVG element inside an `<svg>` lays its
+ * content out in the coordinates of that `<svg>`, which has no CSS padding box: it is crossed without clipping.
+ * @param element - The element whose box is read.
+ * @param root - The element the view is read in: the viewport when it is null.
+ * @returns The visible part of the box, or null.
+ */
+export function visibleBox(
+  element: Element,
+  root: Element | null = null,
+): DOMRectReadOnly | null {
+  const { documentElement: html, body } = element.ownerDocument;
+  const propagates = bodyPropagates(html);
+  let { left, top, right, bottom } = element.getBoundingClientRect();
+  let node: Element = element;
+  for (;;) {
+    const next = layoutParent(node, html);
+    if (next !== null && next === root) break;
+    if (!next || next === html) {
+      if (root !== null) return null;
+      break;
+    }
+    const style = getComputedStyle(next);
+    const inSvg =
+      (next as Partial<SVGElement>).ownerSVGElement !== undefined &&
+      (next as SVGElement).ownerSVGElement !== null;
+    if (!inSvg && !isBoxless(next, style, body, propagates)) {
+      const contained = PAINT_CONTAINMENT.test(style.contain);
+      const clipsX = contained || style.overflowX !== 'visible';
+      const clipsY = contained || style.overflowY !== 'visible';
+      if (clipsX || clipsY) {
+        const clip = clipBoxOf(next);
+        if (clipsX) {
+          left = Math.max(left, clip.left);
+          right = Math.min(right, clip.right);
+        }
+        if (clipsY) {
+          top = Math.max(top, clip.top);
+          bottom = Math.min(bottom, clip.bottom);
+        }
+      }
+    }
+    node = next;
+  }
+  if (right < left || bottom < top) return null;
+  return new DOMRectReadOnly(left, top, right - left, bottom - top);
+}
+
+/**
  * The box that decides whether a motion on `element` is in view: the nearest box that clips it without scrolling
  * (`overflow: hidden` or `clip`), else the element itself. The motion moves the element, not that box, so an element
  * that starts outside its clipping track is in view while the track is. The search follows the containing blocks, not the
@@ -158,29 +264,15 @@ function isContainingBlock(
  */
 export function viewedBox(element: Element): Element {
   const { documentElement: html, body } = element.ownerDocument;
-  // The overflow of the body is the viewport's when the root's is visible: the body then clips nothing.
-  const rootStyle = getComputedStyle(html);
-  const bodyPropagates =
-    rootStyle.overflowX === 'visible' && rootStyle.overflowY === 'visible';
+  const propagates = bodyPropagates(html);
   let node: Element = element;
   for (;;) {
-    const position = getComputedStyle(node).position;
-    let next = node.parentElement;
-    if (position === 'absolute' || position === 'fixed') {
-      while (
-        next &&
-        next !== html &&
-        !isContainingBlock(getComputedStyle(next), position)
-      )
-        next = next.parentElement;
-    }
+    const next = layoutParent(node, html);
     if (!next || next === html) return element;
     const style = getComputedStyle(next);
     const hides =
       style.overflowX !== 'visible' || style.overflowY !== 'visible';
-    const boxless =
-      style.display === 'contents' || (next === body && bodyPropagates);
-    if (hides && !boxless)
+    if (hides && !isBoxless(next, style, body, propagates))
       return NON_SCROLLING.has(style.overflowX) ||
         NON_SCROLLING.has(style.overflowY)
         ? next

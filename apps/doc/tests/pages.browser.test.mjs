@@ -858,10 +858,12 @@ for (const name of browsers) {
         const list = page.locator(`${panel} ol`);
         const last = page.locator(`${panel} li`).last();
         const handle = await last.elementHandle();
-        // The last track is below the box: it waits in its first frame.
-        assert.equal(
-          await last.evaluate((element) => getComputedStyle(element).opacity),
-          '0',
+        // The last track is below the box: it waits in its first frame. The observer's first report comes a few frames after the
+        // attach, so the hold is waited for; the track is clipped out of sight until then.
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).opacity === '0',
+          handle,
+          { timeout: 5000 },
         );
         await list.evaluate((element) => {
           element.scrollTop = element.scrollHeight;
