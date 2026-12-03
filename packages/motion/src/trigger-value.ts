@@ -93,6 +93,25 @@ export function keyOf(name: string, value: unknown): string {
   ]);
 }
 
+/**
+ * The comparison key of the app states of an attachment: each name with the key of its motion, sorted by name. A name whose motion is
+ * undefined is left out.
+ * @param states - The motions of the names, by name.
+ * @returns The key.
+ */
+export function statesKeyOf(
+  states: Readonly<Record<string, MotionSource | undefined>>,
+): string {
+  const defined = Object.entries(states).filter(
+    (entry): entry is [string, MotionSource] => entry[1] !== undefined,
+  );
+  return JSON.stringify(
+    defined
+      .map(([name, source]) => [name, motionKeyOf(source)] as const)
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+}
+
 /** The comparison key of a motion source. */
 function motionKeyOf(motion: MotionSource): string {
   const name = nameOf(motion);

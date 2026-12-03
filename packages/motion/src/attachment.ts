@@ -53,6 +53,7 @@ import { bindEvent } from './binders/event.js';
 import { bindState } from './binders/state.js';
 import { bindDriver } from './binders/driver.js';
 import { bindChange } from './binders/change.js';
+import { syncAppStates, type AppStatesBinding } from './binders/app-states.js';
 import { reportUnread, reportOnce, onReducedChange } from './binders/shared.js';
 
 /** A binder of the engine for a built-in trigger: it reads the runtime of the attachment, and returns the trigger it binds. */
@@ -223,6 +224,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   let attaching = true;
   /** The hold of the element while its absent presence waits for its motion: see `syncHold`. */
   let absent: InertHold | undefined;
+  let apps: AppStatesBinding | undefined; // The app states, kept in step with `states` and `state` by each update.
+  let appStates = 0; // The number of names of `states`: a defined state ranks above every one of them.
 
   /** Frees the name the attachment holds on the element, once its trigger is gone. */
   function freeName(name: string): void {
@@ -324,7 +327,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         runtimeOf(slot),
         optionsOf(slot),
         owner,
-        slot.rank,
+        slot.rank + appStates,
       );
     // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
     holdersOf(element).set(slot.name, owner);
@@ -529,6 +532,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
    */
   function update(what: Attached): void {
     if (detached) return;
+    appStates = Object.keys(what.states ?? {}).length;
     const next = entriesOf(what, element, development).map(([name, value]) => ({
       name,
       key: keyOf(name, value),
@@ -572,6 +576,15 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     // A bound presence is told of a change of presence once its new description is in place; one that waits takes the value when it binds.
     if (presentWanted !== presentBefore)
       void slots.get('presence')?.bound?.trigger.setPresent?.(presentWanted);
+    apps = syncAppStates(apps, what, {
+      element,
+      box,
+      owner,
+      claims,
+      development,
+      read: readingOf,
+      returning,
+    });
     syncHold();
   }
 
@@ -603,6 +616,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     for (const waiting of [...waits]) waiting.handle.cancel();
     for (const slot of slots.values()) detachSlot(slot);
     slots.clear();
+    apps?.detach();
     for (const handle of returning) handle.cancel();
     returning.clear();
     claims.forget(owner);
@@ -703,7 +717,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const bound: BoundAttachment = {
     update,
     setPresent,
-    binding: (trigger) => slots.get(trigger)?.bound?.binding,
+    binding: (trigger) =>
+      slots.get(trigger)?.bound?.binding ?? apps?.binding(trigger),
     play,
     detach,
   };

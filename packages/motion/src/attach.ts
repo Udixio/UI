@@ -33,6 +33,7 @@ import { presenceTrigger } from './triggers/presence.js';
 import type { ReducedCause } from './reduced-form.js';
 import {
   APP_STATE_FACTS,
+  APP_STATE_PREFIX,
   BUILT_IN_TRIGGERS,
   builtInFactsOf,
 } from './built-in-triggers.js';
@@ -166,7 +167,7 @@ export interface Triggers {
   /** The keyboard focus on the element: a state, held while it lasts. */
   focus?: Of<FocusOptions>;
   /** The app states: each name listed in `state` plays its motion while it is listed. */
-  states?: Readonly<Record<string, MotionSource>>;
+  states?: Readonly<Record<string, MotionSource | undefined>>;
   /** The progress of a scroll over the element, or over its container. */
   scroll?: Of<ScrollOptions>;
   /** Each change of the value watched plays the motion. */
@@ -465,8 +466,8 @@ export function attachmentsOf(element: Element): readonly Attachment[] {
 
 /**
  * The names of the triggers an attachment was asked for, as its description stands after the last `update`: the built-in ones first, in
- * the order of the core's list, then the defined ones in key order. Empty once it is detached. It names what was asked, where the engine's
- * view names what it has bound (spec §3.3).
+ * the order of the core's list, then the app states, as `state-<name>`, then the defined ones in key order. Empty once it is detached.
+ * It names what was asked, where the engine's view names what it has bound (spec §3.3).
  * @param attachment - The attachment that `attach` returned.
  * @returns The names of its triggers.
  */
@@ -483,7 +484,10 @@ export function triggerNamesOf(attachment: Attachment): readonly string[] {
         value !== undefined && !RESERVED_UNDER_TRIGGERS.has(name),
     )
     .map(([name]) => name);
-  return [...builtIn, ...defined];
+  const apps = Object.keys(what.states ?? {}).map(
+    (name) => APP_STATE_PREFIX + name,
+  );
+  return [...builtIn, ...apps, ...defined];
 }
 
 /**
