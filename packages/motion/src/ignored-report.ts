@@ -3,6 +3,15 @@ import type { TakenKind } from './kind-bindings.js';
 // The development reports of a motion that an element leaves out. Shared by the old bindings (slots.ts) and the attachments of the engine
 // (attachment.ts), so that both report it the same way: once per element and reason, on console.error.
 
+/** The name a report gives the legacy binding of a kind that a trigger takes the place of: a scrub is the `view` kind. */
+const LEGACY_NAME: Readonly<Record<MotionKind, string>> = {
+  presence: 'presence',
+  emphasis: 'emphasis',
+  layout: 'layout',
+  view: 'scrub',
+  loop: 'loop',
+};
+
 /**
  * Why a motion is left out: a development report is made once per element and reason, whatever the message says.
  * - `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.
@@ -101,8 +110,6 @@ export function reportTaken(
   reportIgnored(
     target,
     'taken-legacy-kind',
-    taken.trigger === 'presence'
-      ? `"${ignored}" ignored: this element has a presence trigger${by}, which takes the place of a legacy presence.`
-      : `"${ignored}" ignored: this element has a scroll trigger${by}, which takes the place of a legacy scrub.`,
+    `"${ignored}" ignored: this element has a ${taken.trigger} trigger${by}, which takes the place of a legacy ${LEGACY_NAME[taken.kind]}.`,
   );
 }

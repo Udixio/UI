@@ -222,6 +222,12 @@ export interface ManualPlayOptions {
   atEnd?: 'release' | 'keep';
 }
 
+/** A replay of a trigger of an attachment, by its name: `play({ trigger: 'change' })` plays that trigger's motion again, now. */
+export interface TriggerReplay {
+  /** The name of the trigger: a trigger that replays (such as `change`) plays again; any other name gives a cancelled handle. */
+  readonly trigger: string;
+}
+
 /** What `attach` returns: the handle of one element's triggers, which the caller updates and detaches. */
 export interface Attachment {
   /** New values: a trigger whose value changed (by content) is attached again; the others are kept. A trigger whose value is `undefined` or `null` binds nothing. */
@@ -233,6 +239,11 @@ export interface Attachment {
    * nothing to play, unread or invalid, gives a cancelled handle.
    */
   play(what: MotionSource, options?: ManualPlayOptions): MotionHandle;
+  /**
+   * Replays the motion of a trigger that replays, by its name, now: the handle is the registry's, so `reverse()` works on it. Any other
+   * name gives a cancelled handle, and development reports it once.
+   */
+  play(what: TriggerReplay): MotionHandle;
   /** The binding of a trigger of this attachment: undefined when it holds no such trigger, and while the trigger waits for its motion or its entry. */
   binding(trigger: string): Binding | undefined;
   /** Detaches every trigger of this attachment: its claims end, and nothing is left on the element. */
@@ -281,6 +292,8 @@ export interface TriggerBinding {
   update(runtime: TriggerRuntime): void;
   /** Shows or hides the element, for a presence. */
   setPresent?(present: boolean): Promise<'finished' | 'cancelled'>;
+  /** Plays the motion again now, for a trigger that replays (such as `change`): `play({ trigger })` calls it. */
+  replay?(): MotionHandle;
   /** Stops the trigger as an update removes it: it stops watching, and its claims go back with their return. */
   release(): void;
   /** Stops the trigger: its watchers stop, and its claims end at once. */
@@ -300,7 +313,10 @@ export interface BoundAttachment {
   update(what: Attached): void;
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
   binding(trigger: string): Binding | undefined;
-  play(what: MotionSource, options?: ManualPlayOptions): MotionHandle;
+  play(
+    what: MotionSource | TriggerReplay,
+    options?: ManualPlayOptions,
+  ): MotionHandle;
   detach(): void;
 }
 
@@ -380,7 +396,7 @@ export function attach(
       made.description = { ...made.description, present };
       return made.bound?.setPresent(present) ?? Promise.resolve('cancelled');
     },
-    play(what, options) {
+    play(what: MotionSource | TriggerReplay, options?: ManualPlayOptions) {
       if (made.detached) return cancelledHandle();
       return made.bound?.play(what, options) ?? cancelledHandle();
     },
@@ -525,6 +541,7 @@ function syncKinds(
           owner,
           trigger: name,
           motion: motionNameOf(parseOf(name, value).motion),
+          kind,
         },
       ]);
   }
