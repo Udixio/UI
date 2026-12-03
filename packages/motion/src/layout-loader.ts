@@ -4,12 +4,16 @@ import { isHtmlElement } from './html-element.js';
 
 export { isHtmlElement };
 
+/** A layout follows HTML elements only: the layout engine measures the boxes of HTML. */
+export const LAYOUT_ON_SVG =
+  'A layout motion applies to an HTML element, not to an SVG element';
+
 type LayoutEngine = typeof import('./layout.js');
 
 let engine: LayoutEngine | undefined;
 
 const loadModule = loader(() =>
-  import('./layout.js').then(module => {
+  import('./layout.js').then((module) => {
     engine = module;
   }),
 );

@@ -265,6 +265,8 @@ export interface TriggerRuntime {
   readonly element: MotionElement;
   /** The element whose claims the trigger makes: the element itself, or its box when it has none. */
   readonly box: MotionElement;
+  /** The shared identity of the element, as the attachment gives it now (`Target.shared`): a layout holds it. */
+  readonly shared: string | undefined;
   /** The motion the trigger plays, read; undefined when it has none. */
   readonly motion: MotionReading | undefined;
   /** The exit of a presence: its motion, or 'none'; absent when it names none (the entry plays backwards), and for the other triggers. */

@@ -159,6 +159,7 @@ export function bindAppStates(
       name: trigger,
       element,
       box,
+      shared: undefined,
       motion: reading,
       owner,
       option: () => undefined,

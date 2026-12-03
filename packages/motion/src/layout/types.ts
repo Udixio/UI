@@ -1,5 +1,5 @@
 import type { MotionHandle, VisualFrame } from '../contract.js';
-import type { LegacySpec } from '../define-motion.js';
+import type { Timing } from '../tokens.js';
 import type { Box, OwnTransform } from '../flip.js';
 import type { ContentPlan, Radii } from '../project.js';
 import type { MotionRuntime } from '../runtime.js';
@@ -34,9 +34,15 @@ export interface ContentNode {
   children: ContentNode[];
 }
 
+/** The options of the flight of a followed element: its timing, and how a flight that starts while another runs goes on. */
+export interface LayoutFlight {
+  readonly timing?: Timing;
+  readonly interrupt?: 'carry' | 'restart';
+}
+
 /** A followed element: its last measures and the move in flight, with the content it carries. */
 export interface Item {
-  spec: Readonly<LegacySpec>;
+  spec: Readonly<LayoutFlight>;
   runtime: MotionRuntime;
   development: boolean;
   shared: string | undefined; // the shared identity this element holds, when it is keyed
@@ -52,7 +58,11 @@ export interface Item {
   projector: Item | null; // the followed element whose move animates this one as its content; null when it moves by itself
   // The frames and easing of the move in flight of a keyed element, with the reference its boxes are relative to: they tell
   // where it is on the screen once it is detached. Null at rest, and for an element with no shared identity.
-  path: { frames: VisualFrame[]; easing: string; reference: HTMLElement } | null;
+  path: {
+    frames: VisualFrame[];
+    easing: string;
+    reference: HTMLElement;
+  } | null;
 }
 
 /** The followed elements under one root, watched together. */
@@ -77,9 +87,14 @@ export interface PlannedMove {
   morph: boolean;
 }
 
-
 /** A followed element that changes in a flush: the visual box it starts from, and the velocity and the live content boxes it carries (null when it carries none). */
-export type Change = [HTMLElement, Item, Box, Velocity | null, Map<HTMLElement, Box> | null];
+export type Change = [
+  HTMLElement,
+  Item,
+  Box,
+  Velocity | null,
+  Map<HTMLElement, Box> | null,
+];
 
 /**
  * The reference rects read by one pass. A cache is only valid between two writes: each pass that reads
@@ -88,7 +103,12 @@ export type Change = [HTMLElement, Item, Box, Velocity | null, Map<HTMLElement, 
 export type ReferenceRects = Map<HTMLElement, DOMRect>;
 
 /** Mutations of these attributes never move anything: the library writes them itself. */
-export const IGNORED_ATTRIBUTES = new Set(['style', 'data-motion-presence', 'data-motion-phase', 'inert']);
+export const IGNORED_ATTRIBUTES = new Set([
+  'style',
+  'data-motion-presence',
+  'data-motion-phase',
+  'inert',
+]);
 
 /** Content nodes measured per followed element: the nodes beyond this budget are neither measured nor animated. */
 export const CONTENT_BUDGET = 24;

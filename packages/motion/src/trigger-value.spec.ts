@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { statesKeyOf } from './trigger-value.js';
+import { keyOf, statesKeyOf } from './trigger-value.js';
 
 describe('statesKeyOf: the comparison key of the app states of an attachment', () => {
   it('does not depend on the order of the names', () => {
@@ -17,6 +17,34 @@ describe('statesKeyOf: the comparison key of the app states of an attachment', (
   it('changes with the motion of a name', () => {
     expect(statesKeyOf({ open: 'app-open' })).not.toBe(
       statesKeyOf({ open: 'app-busy' }),
+    );
+  });
+});
+
+describe('keyOf: the comparison key of a layout value', () => {
+  it('is the same for true and for options that only watch, since watch is live', () => {
+    expect(keyOf('layout', { watch: 1 })).toBe(keyOf('layout', true));
+    expect(keyOf('layout', { watch: 2 })).toBe(keyOf('layout', { watch: 1 }));
+  });
+
+  it('changes with the timing of the flight', () => {
+    expect(keyOf('layout', { timing: 'spring.slow.spatial' })).not.toBe(
+      keyOf('layout', true),
+    );
+    expect(keyOf('layout', { timing: 'spring.slow.spatial' })).not.toBe(
+      keyOf('layout', { timing: 'spring.fast.spatial' }),
+    );
+  });
+
+  it('changes with the interrupt of the flight', () => {
+    expect(keyOf('layout', { interrupt: 'restart' })).not.toBe(
+      keyOf('layout', { interrupt: 'carry' }),
+    );
+  });
+
+  it('keeps the timing when only the watch beside it changes', () => {
+    expect(keyOf('layout', { timing: 'spring.slow.spatial', watch: 1 })).toBe(
+      keyOf('layout', { timing: 'spring.slow.spatial', watch: 2 }),
     );
   });
 });

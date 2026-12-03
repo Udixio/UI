@@ -42,6 +42,7 @@ import type {
 } from './attach.js';
 import { bindDefined } from './binders/defined.js';
 import { bindInView } from './binders/in-view.js';
+import { bindLayout } from './binders/layout.js';
 import { bindChange } from './binders/change.js';
 import { syncAppStates, type AppStatesBinding } from './binders/app-states.js';
 import {
@@ -239,6 +240,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const waits = new Set<ReturnType<typeof deferredHandle>>();
   /** Whether the attachment is present, as its presence trigger is told: a trigger bound later reads it too. */
   let presentWanted = record.description.present ?? true;
+  /** The shared identity of the element, as the attachment gives it now (`Target.shared`): a layout holds it. */
+  let shared: string | undefined;
   let detached = false;
   /** Whether the first description is being applied: a trigger that an update adds after it is late (`late`). */
   let attaching = true;
@@ -452,6 +455,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       name: slot.name,
       element,
       box,
+      shared,
       owner,
       motion: slot.reading,
       exit: slot.exitReading,
@@ -562,6 +566,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   function update(what: Attached): void {
     if (detached) return;
     appStates = Object.keys(what.states ?? {}).length;
+    shared = what.shared;
     const next = entriesOf(what, element, development).map(([name, value]) => ({
       name,
       key: keyOf(name, value),
@@ -891,3 +896,5 @@ onMotionDefined(retryWaiting);
 
 // The in-view trigger is the engine's own binder (spec §3.6): an attachment that names it binds once it is registered.
 registerBuiltInBinder('in-view', bindInView);
+// The layout trigger is the engine's own binder too (spec §3.9): the layout engine it follows is loaded on first use.
+registerBuiltInBinder('layout', bindLayout);

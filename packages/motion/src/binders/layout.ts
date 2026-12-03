@@ -1,0 +1,154 @@
+// The `layout` trigger of the engine (spec §3.9): the element follows its layout, and each move of its box flies it from the place it had.
+// The layout engine is a separate entry, loaded on first use: until it is, the element is not followed, and it starts following from its
+// place once it is. `watch` is live: a change of it compares the layout now. `timing` and `interrupt` are read when the element starts
+// following (a change of either attaches the trigger again), and a change of `shared` follows the element again under the new identity.
+import type { TriggerBinding, TriggerRuntime } from '../attach.js';
+import type { LayoutFlight, LayoutTracking } from '../layout.js';
+import {
+  flyingOn,
+  isHtmlElement,
+  LAYOUT_ON_SVG,
+  layoutEngine,
+  loadLayoutEngine,
+} from '../layout-loader.js';
+import { reportLoadFailure } from '../load-report.js';
+import { NAME_PATTERN } from '../manifest-contract.js';
+import { getMotionRuntime, retainMotionRuntime } from '../runtime.js';
+import type { Timing } from '../tokens.js';
+import { reportOnce } from './shared.js';
+
+/** The flight the options of the trigger give: its timing and its interrupt, each one only when it is given. */
+function flightOf(runtime: TriggerRuntime): Readonly<LayoutFlight> {
+  return {
+    timing: runtime.option<Timing>('timing'),
+    interrupt: runtime.option<'carry' | 'restart'>('interrupt'),
+  };
+}
+
+/** The trigger of a layout that binds nothing: its binding has no flight, and its calls do nothing. */
+function unboundTrigger(name: string): TriggerBinding {
+  return {
+    binding: {
+      trigger: name,
+      contract: 'event',
+      handle: null,
+      active: false,
+      detach() {},
+    },
+    update() {},
+    release() {},
+    detach() {},
+  };
+}
+
+/**
+ * The `layout` binder: the element follows its layout from the place it has, and its box flies when it moves. A layout on an SVG element
+ * binds nothing, and a `shared` identity that is not kebab-case binds nothing either: each is reported once in development, and nothing
+ * throws (ruling 16).
+ * @param first - The runtime the trigger is bound with.
+ * @returns The trigger, whose binding is the flight's.
+ */
+export function bindLayout(first: TriggerRuntime): TriggerBinding {
+  const box = first.box;
+  if (!isHtmlElement(box)) {
+    reportOnce(
+      box,
+      first.development,
+      'layout:svg',
+      `[@udixio/motion] ${LAYOUT_ON_SVG}: the layout trigger binds nothing on this element.`,
+    );
+    return unboundTrigger(first.name);
+  }
+  const target: HTMLElement = box;
+  const runtime = getMotionRuntime();
+  const releaseRuntime = retainMotionRuntime(runtime);
+  let current = first;
+  let watched: unknown = first.option('watch');
+  /** The identity the element follows under: the `shared` of the runtime it was followed with. */
+  let tracked: string | undefined;
+  let tracking: LayoutTracking | undefined;
+  let released = false;
+  // Under reduced motion a flight in progress stops where the layout puts the element.
+  const stopReduced = runtime.policy.subscribe(() => {
+    if (runtime.policy.reduced) tracking?.handle?.cancel();
+  });
+
+  /** Follows the element with the identity and the flight of the current runtime, once the layout engine is loaded. */
+  function follow(): void {
+    const { shared } = current;
+    tracked = shared;
+    if (shared !== undefined && !NAME_PATTERN.test(shared)) {
+      reportOnce(
+        target,
+        current.development,
+        'layout:shared',
+        `[@udixio/motion] Shared identity "${shared}" must be kebab-case: the layout trigger binds nothing.`,
+      );
+      return;
+    }
+    const engine = layoutEngine();
+    if (engine === undefined) {
+      // A failed load leaves the element unfollowed, as the page is not affected; the next bind asks for the engine again.
+      void loadLayoutEngine().then(
+        () => {
+          if (!released && tracking === undefined) follow();
+        },
+        (error: unknown) => {
+          if (current.development) reportLoadFailure('layout', error);
+        },
+      );
+      return;
+    }
+    tracking = engine.trackLayout(target, flightOf(current), {
+      runtime,
+      development: current.development,
+      shared,
+    });
+  }
+
+  /** Stops following the element, and follows it again under the identity the runtime now gives: a change of `shared`. */
+  function retrack(): void {
+    const old = tracking;
+    tracking = undefined;
+    old?.destroy();
+    follow();
+  }
+
+  /** Stops the trigger: the flight ends, the element is no longer followed, and the runtime is let go. */
+  function dispose(): void {
+    if (released) return;
+    released = true;
+    stopReduced();
+    const held = tracking;
+    tracking = undefined;
+    held?.destroy();
+    releaseRuntime();
+  }
+
+  follow();
+
+  return {
+    binding: {
+      trigger: first.name,
+      contract: 'event',
+      get handle() {
+        return tracking?.handle ?? null;
+      },
+      get active() {
+        return flyingOn(target);
+      },
+      detach: dispose,
+    },
+    update(next) {
+      current = next;
+      const value = next.option('watch');
+      const changed = !Object.is(value, watched);
+      watched = value;
+      if (next.shared !== tracked) return retrack();
+      // A change of `watch` compares the layout now, as the scope's observer would: the element flies if its box moved.
+      if (changed) tracking?.flush();
+    },
+    release: dispose,
+    detach: dispose,
+  };
+}

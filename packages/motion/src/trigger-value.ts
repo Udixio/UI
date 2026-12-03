@@ -35,6 +35,7 @@ export function nameOf(source: MotionSource): string | undefined {
  */
 export function parseOf(name: string, value: unknown): Parsed {
   if (name === 'presence') return parsePresenceOf(value);
+  if (builtInFactsOf(name)?.apart === true) return parseFlightOf(value);
   if (typeof value === 'object' && value !== null && 'motion' in value) {
     const { motion, ...options } = value as { motion: MotionSource } & Record<
       string,
@@ -64,6 +65,20 @@ function parsePresenceOf(value: unknown): Parsed {
     return { motion: enter, exit, options };
   }
   return { motion: value as MotionSource, exit: undefined, options: {} };
+}
+
+/**
+ * A flight's value (an apart trigger, spec §3.9): `true`, or its options, which name no motion: the element's own layout moves it, so its
+ * motion and its exit are undefined and its options are read as they are.
+ * @param value - The value of the flight.
+ * @returns The parsed value.
+ */
+function parseFlightOf(value: unknown): Parsed {
+  const options =
+    typeof value === 'object' && value !== null
+      ? { ...(value as Record<string, unknown>) }
+      : {};
+  return { motion: undefined, exit: undefined, options };
 }
 
 /**
