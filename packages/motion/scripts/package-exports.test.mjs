@@ -1516,6 +1516,57 @@ test('no file of src/claims is above 400 lines, but lifecycle.ts, capped at 650'
   }
 });
 
+/** The most lines a file of src/binders or of src/triggers has: a binder is one contract, and a file above this is cut. */
+const BINDER_LINE_LIMIT = 400;
+/** The most lines attachment.ts has once its binders are cut out: its size after the cut, rounded up to the next 50 (spec §6). */
+const ATTACHMENT_LINE_CAP = 950;
+
+/** The source of each file of a folder, by name, excluding the spec files. */
+async function sourcesOf(folder) {
+  const url = new URL(folder, root);
+  const names = (await readdir(url))
+    .filter((name) => name.endsWith('.ts') && !name.endsWith('.spec.ts'))
+    .sort();
+  return new Map(
+    await Promise.all(
+      names.map(async (name) => [
+        name,
+        await readFile(new URL(name, url), 'utf8'),
+      ]),
+    ),
+  );
+}
+
+test('no file of src/binders or src/triggers is above 400 lines, and attachment.ts is at or below its cap', async () => {
+  for (const folder of ['src/binders/', 'src/triggers/']) {
+    for (const [name, code] of await sourcesOf(folder)) {
+      const lines = code.split('\n').length - 1;
+      assert.ok(
+        lines <= BINDER_LINE_LIMIT,
+        `${folder}${name} has ${lines} lines, more than ${BINDER_LINE_LIMIT}`,
+      );
+    }
+  }
+  const attachment = await readFile(new URL('src/attachment.ts', root), 'utf8');
+  const lines = attachment.split('\n').length - 1;
+  assert.ok(
+    lines <= ATTACHMENT_LINE_CAP,
+    `attachment.ts has ${lines} lines, more than ${ATTACHMENT_LINE_CAP}`,
+  );
+});
+
+test('no file of src/binders imports attachment.ts, which imports the binders', async () => {
+  for (const [name, code] of await sourcesOf('src/binders/')) {
+    for (const specifier of relativeImports(code)) {
+      assert.doesNotMatch(
+        specifier,
+        /(^|\/)attachment(\.js)?$/,
+        `binders/${name} imports ${specifier}`,
+      );
+    }
+  }
+});
+
 test('the files of src/claims import each other one way, and none imports the door ../claims.js', async () => {
   const sources = await claimsSources();
   const imports = new Map();
