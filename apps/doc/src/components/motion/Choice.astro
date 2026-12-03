@@ -65,9 +65,11 @@ const shown = reading === undefined || frameworks === undefined || frameworks.in
   </h3>
   <p><span class={label}>{when}</span> <slot name="when" /></p>
   <p><span class={label}>{because}</span> <slot name="because" /></p>
+  {/* A jump to a section of this page is navigation: the markdown mirror leaves the link out, and keeps the section. */}
   <DocLink
     class="mt-auto self-start text-label-large text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface"
     href={href}
+    data-markdown-ignore={href.startsWith('#') ? '' : undefined}
   >{link}</DocLink>
 </li>
 )}

@@ -18,6 +18,8 @@ type Props = {
 const { symbol, level } = Astro.props;
 const Heading = `h${level}` as 'h3' | 'h4' | 'h5';
 const { framework } = symbol;
+// The language of the examples: the framework's own, for an entry of one framework; TypeScript for the others.
+const exampleLanguage = framework === 'react' ? 'tsx' : framework === 'svelte' ? 'svelte' : 'ts';
 const kind = kindLabel(symbol);
 const notes = NOTE_TAGS.filter(([tag]) => symbol.tags[tag] !== undefined);
 const hasParams = (symbol.params?.length ?? 0) > 0;
@@ -33,7 +35,7 @@ const otherEntries = symbol.entries.slice(1);
     {symbol.variants?.map((variant) => (
       <p>From <code>{variant.entry}</code>: <ApiText text={variant.description} framework={framework} inline /></p>
     ))}
-    <pre><code>{importLine(symbol)}{'\n'}{symbol.signatures.join('\n')}</code></pre>
+    <pre data-language="ts"><code>{importLine(symbol)}{'\n'}{symbol.signatures.join('\n')}</code></pre>
     {otherEntries.length > 0 && <p>Also exported by {otherEntries.map((entry, index) => <>{index > 0 && ', '}<code>{entry}</code></>)}.</p>}
     {symbol.resolved && <p>One of <ApiType type={symbol.resolved} framework={framework} />.</p>}
     {showParams && (
@@ -66,7 +68,7 @@ const otherEntries = symbol.entries.slice(1);
       <div><p data-title>{title}</p><ApiText text={symbol.tags[tag]!} framework={framework} /></div>
     ))}
     {symbol.examples.length > 0 && (
-      <div class="flex flex-col gap-3"><p data-title class="mb-0!">{symbol.examples.length > 1 ? 'Examples' : 'Example'}</p>{symbol.examples.map((example) => <pre><code>{example}</code></pre>)}</div>
+      <div class="flex flex-col gap-3"><p data-title class="mb-0!">{symbol.examples.length > 1 ? 'Examples' : 'Example'}</p>{symbol.examples.map((example) => <pre data-language={exampleLanguage}><code>{example}</code></pre>)}</div>
     )}
     {symbol.need && <p>In use: <DocLink href={symbol.need}>{needLabel(symbol.need)}</DocLink></p>}
   </div>

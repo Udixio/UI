@@ -19,6 +19,7 @@ import {
 } from '../src/lib/framework-url.ts';
 import { FRAMEWORK_LINES } from '../src/lib/motion-facts.ts';
 import { MOTION_NEEDS, motionTitle } from '../src/lib/motion-nav.ts';
+import { motionMirrors } from '../src/lib/motion-markdown-routes.ts';
 
 /** The public address of the site (astro.config.ts). */
 const SITE = 'https://ui.udixio.fr/';
@@ -792,5 +793,36 @@ test(
       }
     }
     assert.deepEqual(problems, [], problemList(problems));
+  },
+);
+
+test(
+  'the markdown mirrors of the motion pages are written, and llms.txt links them',
+  { skip: SKIP_WITHOUT_BUILD },
+  () => {
+    const missing = motionMirrors()
+      .map((mirror) => mirror.target)
+      .filter((target) => !existsSync(join(STATIC, target)));
+    assert.deepEqual(missing, []);
+    const loop = readFileSync(join(STATIC, 'react/motion/loop.md'), 'utf8');
+    assert.match(loop, /defineMotion\('spin'/);
+    assert.match(
+      loop,
+      /It pauses by itself while its element is out of view or its tab is hidden/,
+    );
+    assert.doesNotMatch(loop, /Skip to content/);
+    const bare = readFileSync(join(STATIC, 'motion/loop.md'), 'utf8');
+    assert.match(bare, /^> The React reading of this page\./);
+    const llms = readFileSync(join(STATIC, 'llms.txt'), 'utf8');
+    const linked = [
+      ...llms.matchAll(
+        /\]\((https:\/\/ui\.udixio\.fr\/motion(?:[./][^)\s]*)?)\)/g,
+      ),
+    ].map((match) => new URL(match[1]).pathname);
+    assert.ok(linked.length >= 20, `${linked.length} motion links`);
+    assert.deepEqual(
+      linked.filter((path) => !existsSync(join(STATIC, path))),
+      [],
+    );
   },
 );
