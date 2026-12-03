@@ -36,6 +36,7 @@ import type {
   BoundAttachment,
   ManualPlayOptions,
   PresenceRuntime,
+  Target,
   TriggerBinding,
   TriggerReplay,
   TriggerRuntime,
@@ -246,6 +247,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   let absent: InertHold | undefined;
   let apps: AppStatesBinding | undefined; // The app states, kept in step with `states` and `state` by each update.
   let appStates = 0; // The number of names of `states`: a defined state ranks above every one of them.
+  /** The target of the element as the last `update` gave it: every trigger reads it as it is now. */
+  let target: Readonly<Target> = {};
 
   /** Frees the name the attachment holds on the element, once its trigger is gone. */
   function freeName(name: string): void {
@@ -464,6 +467,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
           ? undefined
           : { option: <T>(key: string) => seen[key] as T | undefined },
       claims,
+      get target() {
+        return target;
+      },
       reducedCause: () => reducedCauseOf(element),
       onReducedChange,
       development,
@@ -564,6 +570,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
    */
   function update(what: Attached): void {
     if (detached) return;
+    target = targetOf(what);
     appStates = Object.keys(what.states ?? {}).length;
     const next = entriesOf(what, element, development).map(([name, value]) => ({
       name,
@@ -618,6 +625,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       claims,
       development,
       read: readingOf,
+      get target() {
+        return target;
+      },
       returning,
     });
     syncHold();
@@ -847,6 +857,15 @@ function readingOf(
 export function builtInValueOf(what: Attached, name: string): unknown {
   const key = builtInFactsOf(name)?.key;
   return key === undefined ? undefined : what[key];
+}
+
+/**
+ * The target of a description: its stagger, its split and its shared identity, as the description gives them.
+ * @param what - The description of the attachment.
+ * @returns The target.
+ */
+function targetOf(what: Attached): Readonly<Target> {
+  return { stagger: what.stagger, split: what.split, shared: what.shared };
 }
 
 /** The entries of a description: each built-in trigger by its key, and each defined trigger under `triggers`. */

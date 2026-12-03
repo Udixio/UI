@@ -55,6 +55,18 @@ export const AT_ONCE_PLAN: TimingPlan = {
   repeat: NO_REPEAT,
 };
 
+/**
+ * The plan of a play that starts `ms` later: its delay is added to, and nothing else changes. A plan with no group changes at once,
+ * so it is not delayed. `ms` is already multiplied by the motion scale, as a cascade's delay is.
+ * @param plan - The plan.
+ * @param ms - The delay to add, in milliseconds at the scale of the plan.
+ * @returns The plan, delayed.
+ */
+export function delayedPlan(plan: TimingPlan, ms: number): TimingPlan {
+  if (ms === 0 || plan.groups.length === 0) return plan;
+  return { ...plan, delay: plan.delay + ms };
+}
+
 /** The springs of an event and of a state: spatial properties take the first, the others the second. */
 const SPRINGS: Record<
   'event' | 'state',
