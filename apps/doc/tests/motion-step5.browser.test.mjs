@@ -1,7 +1,7 @@
 // The step 5a fixture (spec §8, D2): the trigger figures, each in a React reading and in an HTML reading. Every reading plays its trigger
 // with a real input and draws its curves, and a flat curve is refused: a curve spans at least an eighth of its box. Under reduced motion
-// each reading shows its sentence and no curve. The page is in neither the navigation nor the sitemap. The pointer, loop and layout
-// figures are not in this step: their triggers dispatch no event, and the maintainer decides how they are traced.
+// each reading shows its sentence and no curve. The page is in neither the navigation nor the sitemap. The pointer and the loop are
+// traced from their interaction, and the layout from the events of its flight.
 // Run against the built site: MOTION_BROWSERS=chromium MOTION_DOC_URL=http://localhost:4322 node --test tests/motion-step5.browser.test.mjs
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,6 +19,9 @@ const FIGURES = [
   'hold-false',
   'change',
   'in-view',
+  'pointer',
+  'loop',
+  'layout',
   'stagger',
   'split',
 ];
@@ -35,6 +38,9 @@ const REDUCED_PHRASE = {
   'hold-false': 'the hover does nothing',
   change: 'a change plays nothing',
   'in-view': 'the card is at rest at once',
+  pointer: 'the tile does not glide',
+  loop: 'the loop shows nothing',
+  layout: 'the box is moved at once',
   stagger: 'the items are at rest at once',
   split: 'the words are at rest at once',
 };
@@ -111,6 +117,23 @@ async function causeTrigger(page, figure, reading, column) {
     case 'split':
       await column.getByRole('button', { name: 'Change the value' }).click();
       return;
+    case 'pointer': {
+      await target.scrollIntoViewIfNeeded();
+      const box = await target.boundingBox();
+      const y = box.y + box.height / 2;
+      // The pointer enters the tile at its left edge, then crosses it to the right one.
+      await page.mouse.move(box.x + 4, y);
+      await page.mouse.move(box.x + box.width - 4, y, { steps: 24 });
+      return;
+    }
+    case 'loop':
+      await column.getByRole('switch').click();
+      return;
+    case 'layout':
+      await column
+        .getByRole('button', { name: 'Move the middle box to the front' })
+        .click();
+      return;
     case 'in-view':
     case 'stagger':
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -159,7 +182,7 @@ for (const name of browsers) {
       await browser?.close();
     });
 
-    it('shows the seven figures, each in a React reading and in an HTML reading', async () => {
+    it('shows the ten figures, each in a React reading and in an HTML reading', async () => {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
