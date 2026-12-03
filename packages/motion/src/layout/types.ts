@@ -1,4 +1,5 @@
 import type { MotionHandle, VisualFrame } from '../contract.js';
+import type { MotionEndDetail } from '../events.js';
 import type { Timing } from '../tokens.js';
 import type { Box, OwnTransform } from '../flip.js';
 import type { ContentPlan, Radii } from '../project.js';
@@ -40,6 +41,9 @@ export interface LayoutFlight {
   readonly interrupt?: 'carry' | 'restart';
 }
 
+/** How a flight ends: `finished` when its move has run its course, `cancelled` when the layout stops it. */
+export type FlightOutcome = MotionEndDetail['outcome'];
+
 /** A followed element: its last measures and the move in flight, with the content it carries. */
 export interface Item {
   spec: Readonly<LayoutFlight>;
@@ -51,6 +55,7 @@ export interface Item {
   rest: OwnTransform; // last rest transform
   handle: MotionHandle | null; // the move in flight
   flight: Flight | null; // the spring the move in flight follows; null at rest or on a curve
+  flightEnd: ((outcome: FlightOutcome) => void) | null; // sends the motion-end of the move in flight once it has stopped; null at rest
   content: readonly ContentNode[]; // the content, measured at rest
   contentPlan: ContentPlan[]; // the content that the move in flight carries; empty when none
   contentHandles: MotionHandle[]; // the moves of the content, which run with the move in flight

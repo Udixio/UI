@@ -454,3 +454,79 @@ describe('the layout trigger flies an element when its box moves (spec §3.9)', 
     );
   });
 });
+
+/** The motion events an element sends, as text: the kind, the trigger, the phase, whether it is reduced, and the outcome of an end. */
+function recordEvents(element: HTMLElement): string[] {
+  const log: string[] = [];
+  element.addEventListener('motion-start', ({ detail }) => {
+    log.push(`start ${detail.trigger} ${detail.phase} ${detail.reduced}`);
+  });
+  element.addEventListener('motion-end', ({ detail }) => {
+    log.push(
+      `end ${detail.trigger} ${detail.phase} ${detail.reduced} ${detail.outcome}`,
+    );
+  });
+  return log;
+}
+
+describe('the layout trigger sends motion-start and motion-end (spec §3.9)', () => {
+  it('a flight sends motion-start, then motion-end with its outcome: finished once it has ended', async () => {
+    page(
+      '<div class="row" id="row"><div class="box" id="s"></div><div class="box" id="a"></div><div class="box" id="b"></div></div>',
+    );
+    const a = byId('a');
+    const events = recordEvents(a);
+    keep(attach(a, { layout: true }, { development: true }));
+    byId('s').remove();
+    await Promise.resolve();
+    expect(await until(() => events.length === 2)).toBe(true);
+    expect(events).toEqual([
+      'start layout enter false',
+      'end layout enter false finished',
+    ]);
+  });
+
+  it('a flight replaced by a new destination ends cancelled before the flight that replaces it starts', async () => {
+    page(
+      '<div class="row" id="row"><div class="box" id="s"></div><div class="box" id="a"></div></div>',
+    );
+    const row = byId('row');
+    const a = byId('a');
+    const events = recordEvents(a);
+    keep(attach(a, { layout: true }, { development: true }));
+    byId('s').remove();
+    await Promise.resolve();
+    expect(await until(() => events.length === 1)).toBe(true);
+    // Two boxes put before the element move its destination past the place the flight started from: the flight it has is replaced.
+    const boxes = [0, 1].map(() => {
+      const box = document.createElement('div');
+      box.className = 'box';
+      return box;
+    });
+    row.prepend(...boxes);
+    expect(await until(() => events.length === 4)).toBe(true);
+    expect(events).toEqual([
+      'start layout enter false',
+      'end layout enter false cancelled',
+      'start layout enter false',
+      'end layout enter false finished',
+    ]);
+  });
+
+  it('a flight the element leaves ends cancelled at once: its motion-end comes when it is detached', async () => {
+    page(
+      '<div class="row" id="row"><div class="box" id="s"></div><div class="box" id="a"></div></div>',
+    );
+    const a = byId('a');
+    const events = recordEvents(a);
+    const attachment = attach(a, { layout: true }, { development: true });
+    byId('s').remove();
+    await Promise.resolve();
+    expect(await until(() => events.length === 1)).toBe(true);
+    attachment.detach();
+    expect(events).toEqual([
+      'start layout enter false',
+      'end layout enter false cancelled',
+    ]);
+  });
+});

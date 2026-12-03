@@ -11,7 +11,13 @@ import type { ContentPlan, Stretch } from '../project.js';
 import { waapiProvider } from '../providers/waapi.js';
 import type { MotionRuntime } from '../runtime.js';
 import { anchorOf, holdAnchor, releaseAnchor } from '../anchor.js';
-import { playbackOf, restFrames, startContent, stopFlight } from './flight.js';
+import {
+  playbackOf,
+  restFrames,
+  startContent,
+  startFlightEvents,
+  stopFlight,
+} from './flight.js';
 import {
   centredOn,
   contentPlanOf,
@@ -500,11 +506,12 @@ function replan(
           easing: playback.easing,
           reference: referenceOf(scope, element),
         };
-      void handle.finished.then(() => {
+      void handle.finished.then((outcome) => {
         releaseAnchor(scroller);
-        if (item.handle === handle) stopFlight(item);
+        if (item.handle === handle) stopFlight(item, outcome);
       });
       startContent(item, move, playback, nodes);
+      startFlightEvents(item, element);
     } catch (error) {
       if (item.development)
         console.error('[@udixio/motion] layout move could not animate:', error);

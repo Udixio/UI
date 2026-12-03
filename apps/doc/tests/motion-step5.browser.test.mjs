@@ -1,0 +1,287 @@
+// The step 5a fixture (spec §8, D2): the trigger figures, each in a React reading and in an HTML reading. Every reading plays its trigger
+// with a real input and draws its curves, and a flat curve is refused: a curve spans at least an eighth of its box. Under reduced motion
+// each reading shows its sentence and no curve. The page is in neither the navigation nor the sitemap. The pointer and the loop are
+// traced from their interaction, and the layout from the events of its flight.
+// Run against the built site: MOTION_BROWSERS=chromium MOTION_DOC_URL=http://localhost:4322 node --test tests/motion-step5.browser.test.mjs
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, firefox, webkit } from 'playwright';
+
+const base = process.env.MOTION_DOC_URL ?? 'http://localhost:4322';
+const PAGE = '/motion/fixtures/step5-triggers';
+const browserTypes = { chromium, firefox, webkit };
+const browsers = (process.env.MOTION_BROWSERS ?? 'chromium')
+  .split(',')
+  .map((name) => name.trim());
+const FIGURES = [
+  'focus',
+  'states',
+  'hold-false',
+  'change',
+  'in-view',
+  'pointer',
+  'loop',
+  'layout',
+  'stagger',
+  'split',
+];
+const READINGS = ['react', 'html'];
+/** A curve spans at least this much of its 96-unit box: a flat trace is refused. */
+const MIN_AMPLITUDE = 12;
+/** The time a trigger's motion, and its trace, take to end, in ms. */
+const SETTLE_MS = 2500;
+const REDUCED = 'Reduced motion is on:';
+/** A phrase of the reduced sentence of each figure, shown in place of its curves under reduced motion. */
+const REDUCED_PHRASE = {
+  focus: 'lifted at once while it has the focus',
+  states: 'dimmed at once while the state holds',
+  'hold-false': 'the hover does nothing',
+  change: 'a change plays nothing',
+  'in-view': 'the card is at rest at once',
+  pointer: 'the tile does not glide',
+  loop: 'the loop shows nothing',
+  layout: 'the box is moved at once',
+  stagger: 'the items are at rest at once',
+  split: 'the words are at rest at once',
+};
+
+const figureOf = (page, figure) =>
+  page.locator('[data-step5-figure="' + figure + '"]');
+const columnOf = (page, figure, reading) =>
+  figureOf(page, figure).locator('[data-step5-reading="' + reading + '"]');
+/** The data-step5-target of a reading's element to trigger; the stagger has two traces, and the first item is the one that starts. */
+const targetOf = (figure, reading) =>
+  figure === 'stagger'
+    ? 'stagger-' + reading + '-first'
+    : figure + '-' + reading;
+
+/** Scrolls a column into view and waits until the islands it holds are hydrated: an island hydrates once it is in view. */
+async function hydrated(page, column) {
+  await column.scrollIntoViewIfNeeded();
+  const handle = await column.elementHandle();
+  await page.waitForFunction(
+    (element) => {
+      const islands = [...element.querySelectorAll('astro-island')];
+      return (
+        islands.length > 0 &&
+        islands.every((island) => !island.hasAttribute('ssr'))
+      );
+    },
+    handle,
+    { timeout: 30000 },
+  );
+  await page.waitForTimeout(200);
+}
+
+/** The points of each polyline of a column: one curve per trace. */
+function curvesOf(column) {
+  return column.evaluate((element) =>
+    [...element.querySelectorAll('polyline')].map(
+      (polyline) => polyline.getAttribute('points') ?? '',
+    ),
+  );
+}
+
+/** The amplitude of a curve: the span of its y values, in the units of the box. */
+function amplitudeOf(points) {
+  const ys = points
+    .split(' ')
+    .filter(Boolean)
+    .map((pair) => Number(pair.split(',')[1]));
+  return ys.length === 0 ? 0 : Math.max(...ys) - Math.min(...ys);
+}
+
+/** Causes a figure's trigger in one reading, with a real input: a key, a pointer, a click on its control, or a scroll. */
+async function causeTrigger(page, figure, reading, column) {
+  const target = column
+    .locator("[data-step5-target='" + targetOf(figure, reading) + "']")
+    .first();
+  switch (figure) {
+    case 'focus':
+      await figureOf(page, figure).locator('h2').click();
+      for (let press = 0; press < 40; press++) {
+        if (
+          await target.evaluate((element) => element === document.activeElement)
+        )
+          return;
+        await page.keyboard.press('Tab');
+      }
+      throw new Error('the keyboard does not reach the ' + reading + ' button');
+    case 'states':
+      await column.getByRole('switch').click();
+      return;
+    case 'hold-false':
+      await target.hover();
+      return;
+    case 'change':
+    case 'split':
+      await column.getByRole('button', { name: 'Change the value' }).click();
+      return;
+    case 'pointer': {
+      await target.scrollIntoViewIfNeeded();
+      const box = await target.boundingBox();
+      const y = box.y + box.height / 2;
+      // The pointer enters the tile at its left edge, then crosses it to the right one.
+      await page.mouse.move(box.x + 4, y);
+      await page.mouse.move(box.x + box.width - 4, y, { steps: 24 });
+      return;
+    }
+    case 'loop':
+      await column.getByRole('switch').click();
+      return;
+    case 'layout':
+      await column
+        .getByRole('button', { name: 'Move the middle box to the front' })
+        .click();
+      return;
+    case 'in-view':
+    case 'stagger':
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(600);
+      await target.evaluate((element) =>
+        element.scrollIntoView({ block: 'center' }),
+      );
+      return;
+    default:
+      throw new Error('no trigger for ' + figure);
+  }
+}
+
+/** A reading plays its trigger: its traces record a new curve, and each curve is not flat. */
+async function assertPlays(page, figure, reading) {
+  const column = columnOf(page, figure, reading);
+  const label = figure + ' in ' + reading;
+  await hydrated(page, column);
+  const before = await curvesOf(column);
+  await causeTrigger(page, figure, reading, column);
+  await page.waitForTimeout(SETTLE_MS);
+  const after = await curvesOf(column);
+  assert.equal(
+    after.length,
+    figure === 'stagger' ? 2 : 1,
+    label + ' draws its traces',
+  );
+  assert.notDeepEqual(after, before, label + ' records a new play');
+  for (const points of after) {
+    assert.ok(
+      amplitudeOf(points) >= MIN_AMPLITUDE,
+      label + ' draws a curve, not a flat trace',
+    );
+  }
+}
+
+for (const name of browsers) {
+  describe('the step 5a fixture in ' + name, () => {
+    let browser;
+
+    before(async () => {
+      browser = await browserTypes[name].launch();
+    });
+
+    after(async () => {
+      await browser?.close();
+    });
+
+    it('shows the ten figures, each in a React reading and in an HTML reading', async () => {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      try {
+        await page.goto(base + PAGE);
+        assert.equal(
+          await page.locator('[data-step5-figure]').count(),
+          FIGURES.length,
+        );
+        for (const figure of FIGURES) {
+          for (const reading of READINGS) {
+            assert.equal(
+              await columnOf(page, figure, reading).count(),
+              1,
+              figure + ' has its ' + reading + ' reading',
+            );
+          }
+        }
+      } finally {
+        await page.close();
+      }
+    });
+
+    for (const figure of FIGURES) {
+      for (const reading of READINGS) {
+        it(
+          figure +
+            ' in ' +
+            reading +
+            ': the trigger plays with a real input, and its curve is not flat',
+          async () => {
+            const page = await browser.newPage({
+              viewport: { width: 1280, height: 900 },
+            });
+            try {
+              await page.goto(base + PAGE);
+              await assertPlays(page, figure, reading);
+            } finally {
+              await page.close();
+            }
+          },
+        );
+      }
+    }
+
+    it('under reduced motion each reading shows its sentence and no curve', async () => {
+      const context = await browser.newContext({
+        reducedMotion: 'reduce',
+        viewport: { width: 375, height: 800 },
+      });
+      const page = await context.newPage();
+      try {
+        await page.goto(base + PAGE);
+        for (const figure of FIGURES) {
+          for (const reading of READINGS) {
+            const column = columnOf(page, figure, reading);
+            const label = figure + ' in ' + reading;
+            await hydrated(page, column);
+            assert.equal(
+              await column.locator('polyline').count(),
+              0,
+              label + ' draws no curve',
+            );
+            const text = await column.textContent();
+            assert.ok(
+              text.includes(REDUCED),
+              label + ' shows the reduced sentence',
+            );
+            assert.ok(
+              text.includes(REDUCED_PHRASE[figure]),
+              label + ' says what its trigger does',
+            );
+          }
+        }
+      } finally {
+        await context.close();
+      }
+    });
+
+    it('is in neither the navigation nor the sitemap', async () => {
+      const page = await browser.newPage();
+      try {
+        await page.goto(base + '/motion/');
+        const links = await page.$$eval('a[href]', (anchors) =>
+          anchors.map((anchor) => anchor.getAttribute('href')),
+        );
+        assert.ok(
+          !links.some((href) => href?.includes('fixtures/step5')),
+          'no link to the fixture',
+        );
+      } finally {
+        await page.close();
+      }
+      const sitemap = await fetch(base + '/sitemap-0.xml');
+      if (sitemap.ok)
+        assert.ok(
+          !(await sitemap.text()).includes('fixtures/step5'),
+          'no sitemap entry',
+        );
+    });
+  });
+}
