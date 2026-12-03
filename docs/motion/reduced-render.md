@@ -23,12 +23,19 @@ A reduced form is one of four words, or a keyframe that is shown at once (`Reduc
 
 Each built-in trigger has a default, which its `reduced` option overrides. `BUILT_IN_FACTS` in `src/built-in-triggers.ts` holds them:
 
-| Trigger    | Contract | Default form |
-| ---------- | -------- | ------------ |
-| `presence` | event    | `fade`       |
-| `hover`    | state    | `end`        |
-| `press`    | state    | `end`        |
-| `scroll`   | driver   | `none`       |
+| Trigger                     | Contract     | Default form |
+| --------------------------- | ------------ | ------------ |
+| `presence`                  | event        | `fade`       |
+| `hover`                     | state        | `end`        |
+| `press`                     | state        | `end`        |
+| `scroll`                    | driver       | `none`       |
+| `focus`                     | state        | `end`        |
+| `state-<name>` (app states) | state        | `end`        |
+| `change`                    | event        | `none`       |
+| `in-view`                   | event        | `end`        |
+| `pointer`                   | driver       | `none`       |
+| `loop`                      | driver       | `none`       |
+| `layout`                    | event, apart | `none`       |
 
 A defined trigger takes the default of its contract: `none` for an event, `end` for a state and `none` for a driver (`DEFINED_TRIGGER_FACTS`).
 
