@@ -6,7 +6,7 @@ import { cancelledHandle } from '../compose.js';
 import { BUILT_IN_FACTS } from '../built-in-triggers.js';
 import type { MotionHandle } from '../contract.js';
 import { playOnTarget } from '../target.js';
-import { playEventOnce } from './shared.js';
+import { type EventPlay, playEventOnce, runningCounter } from './shared.js';
 
 /**
  * The `change` binder: a play of the motion each time the value the trigger watches (`watch`, a live option) changes by `Object.is`.
@@ -32,20 +32,27 @@ export function bindChange(first: TriggerRuntime): TriggerBinding {
   function play(): MotionHandle {
     const reading = current.motion;
     if (reading === undefined) return cancelledHandle();
-    // A change does not cascade: its play goes to the element, with no delay (`playOnTarget`, phase undefined).
-    handle = playOnTarget(current, undefined, () =>
-      playEventOnce(
-        current,
-        reading,
-        BUILT_IN_FACTS.change,
-        {
-          from: current.option('interrupt') === 'carry' ? 'current' : 'first',
-          atEnd: current.option<'release' | 'keep'>('atEnd') ?? 'release',
-        },
-        (active) => {
-          running = active;
-        },
-      ),
+    const event: EventPlay = {
+      from: current.option('interrupt') === 'carry' ? 'current' : 'first',
+      atEnd: current.option<'release' | 'keep'>('atEnd') ?? 'release',
+    };
+    // A change does not cascade: its play goes to the element, or to the pieces of its text, with no delay of its own.
+    const counted = runningCounter((active) => {
+      running = active;
+    });
+    handle = playOnTarget(
+      current,
+      undefined,
+      { reading, level: BUILT_IN_FACTS.change.level },
+      (to) =>
+        playEventOnce(
+          current,
+          reading,
+          BUILT_IN_FACTS.change,
+          event,
+          counted,
+          to,
+        ),
     );
     return handle;
   }

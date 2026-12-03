@@ -37,6 +37,7 @@ import {
 } from './reduced-form.js';
 import {
   AT_ONCE_PLAN,
+  delayedPlan,
   planTiming,
   type Contract,
   type TimingPlan,
@@ -49,6 +50,17 @@ export interface PlayPart {
   readonly atEnd: 'release' | 'keep' | 'hold';
   /** Where the part starts on each property it is the top of (`ClaimRegistry.play`); the registry's own rule when it gives none. */
   readonly from?: 'first' | 'current';
+}
+
+/**
+ * Where a play goes: the element, or one of its pieces (`target.ts`), with the registry of its claims, the delay it starts with (in ms,
+ * at the motion scale), and the listeners of the cascade it is one piece of. Without listeners, the play sends its own events.
+ */
+export interface PlayTarget {
+  readonly element: MotionElement;
+  readonly claims: ClaimRegistry;
+  readonly delay: number;
+  readonly events?: ClaimListeners;
 }
 
 /** The spring of a reduced fade: the effects spring, as the presence's fade plays it (spec `3.8). */
@@ -160,23 +172,23 @@ export function partsEventsOf(
 
 /**
  * Plays a reading now, by hand: the registry takes its parts, in order, and the handle is the registry's own, or the composition of
- * theirs. The events of the play are sent from the registry's notifications. Under a reduced cause the play takes the reduced parts.
- * @param claims - The registry of the element the play is on.
- * @param element - The element the play is on.
+ * theirs. The events of the play are sent from the registry's notifications, or are those of the cascade the play is one piece of.
+ * Under a reduced cause the play takes the reduced parts.
+ * @param to - Where the play goes: the element or one of its pieces, with its delay and the events of its cascade.
  * @param owner - The attachment that owns the claims of the play.
  * @param reading - The motion, read.
  * @param atEnd - How the play ends.
  * @returns The handle of the play.
  */
 export function playManual(
-  claims: ClaimRegistry,
-  element: MotionElement,
+  to: PlayTarget,
   owner: object,
   reading: MotionReading,
   atEnd: 'release' | 'keep',
 ): MotionHandle {
+  const { element, claims, delay, events } = to;
   const cause = reducedCauseOf(element);
-  const parts: PlayPart[] =
+  const parts: PlayPart[] = (
     cause === null
       ? [
           {
@@ -185,12 +197,14 @@ export function playManual(
             atEnd,
           },
         ]
-      : reducedPartsOf(element, reading, cause, atEnd);
+      : reducedPartsOf(element, reading, cause, atEnd)
+  ).map((part) => ({ ...part, plan: delayedPlan(part.plan, delay) }));
   return playParts(
     claims,
     sourceOf('manual', BUILT_IN_FACTS.manual.level, owner, reading),
     parts,
-    partsEventsOf(element, 'manual', 'enter', cause !== null, parts.length),
+    events ??
+      partsEventsOf(element, 'manual', 'enter', cause !== null, parts.length),
   );
 }
 

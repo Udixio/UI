@@ -18,6 +18,7 @@ import type { getGesture, gesture } from './gesture-binding.js';
 import type { press } from './press.js';
 import type { getSequence, sequence } from './sequence.js';
 import type { applySplitFrame, playSplit, revertSplit } from './split-play.js';
+import type { getSplit, splitText } from './text.js';
 import type { getValue, value, valuesOf } from './value-binding.js';
 
 /** The functions that bind values, as the values module provides them once it has evaluated in this copy of the package. */
@@ -38,11 +39,13 @@ export type GestureApi = {
   readonly getGesture: typeof getGesture;
 };
 
-/** The functions that play a split definition, as the text module provides them once it has evaluated in this copy of the package. */
+/** The functions of the text entry, as the entry provides them once it has evaluated in this copy of the package: the split of a definition, and the split of an element's text into pieces. */
 export type TextApi = {
   readonly playSplit: typeof playSplit;
   readonly applySplitFrame: typeof applySplitFrame;
   readonly revertSplit: typeof revertSplit;
+  readonly splitText: typeof splitText;
+  readonly getSplit: typeof getSplit;
 };
 
 /** The functions that bind a scrub and a loop, as the continuous module provides them once it has evaluated in this copy of the package. */

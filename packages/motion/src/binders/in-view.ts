@@ -23,6 +23,7 @@ import {
   once,
   playEventOnce,
   reportOnce,
+  runningCounter,
 } from './shared.js';
 
 /** Whether two boxes overlap: a box that only touches the other one does not. */
@@ -117,20 +118,26 @@ export const bindInView: BuiltInBinder = (first) => {
 
   /**
    * Plays the motion from its first keyframe: the play replaces the hold of the element. The play is the element's: a cascade of its
-   * target delays it (`playOnTarget`).
+   * target delays it, and a split sends it to the pieces of its text (`playOnTarget`).
    */
   function play(reading: MotionReading): MotionHandle {
     unhold();
-    handle = playOnTarget(current, 'enter', ({ delay }) =>
-      playEventOnce(
-        current,
-        reading,
-        BUILT_IN_FACTS['in-view'],
-        { atEnd, from: 'first', delay },
-        (active) => {
-          running = active;
-        },
-      ),
+    const counted = runningCounter((active) => {
+      running = active;
+    });
+    handle = playOnTarget(
+      current,
+      'enter',
+      { reading, level: BUILT_IN_FACTS['in-view'].level },
+      (to) =>
+        playEventOnce(
+          current,
+          reading,
+          BUILT_IN_FACTS['in-view'],
+          { atEnd, from: 'first' },
+          counted,
+          to,
+        ),
     );
     return handle;
   }

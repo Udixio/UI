@@ -1,6 +1,7 @@
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 import type { MotionHandle } from '../contract.js';
 import { DEFINED_TRIGGER_FACTS, type EventTrigger } from '../trigger.js';
+import { wholeOf } from '../target.js';
 import { playEventOnce } from './shared.js';
 
 /**
@@ -29,6 +30,7 @@ export function bindEvent(
         (active) => {
           running = active;
         },
+        wholeOf(current),
       );
     },
     options,

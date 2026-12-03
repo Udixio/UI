@@ -9,7 +9,8 @@ import {
   type MotionReading,
   type MotionSource,
 } from './define-motion.js';
-import { playManual, reducedCauseOf } from './manual-play.js';
+import { reducedCauseOf } from './manual-play.js';
+import { playManualOnTarget, releaseCut } from './target.js';
 import { readMotion, type UnreadMotion } from './read-motion.js';
 import { isMotionDevelopment } from './development.js';
 import { elementLabel, motionBox } from './box.js';
@@ -665,7 +666,35 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     for (const handle of returning) handle.cancel();
     returning.clear();
     claims.forget(owner);
+    releaseCut(element, owner);
     unlistView(element, view);
+  }
+
+  /**
+   * The manual play of a reading: an event of level 8 on the element, or on the pieces of its text when the attachment splits it.
+   * @param reading - The motion, read.
+   * @param atEnd - How the play ends.
+   * @returns The handle of the play.
+   */
+  function playReading(
+    reading: MotionReading,
+    atEnd: 'release' | 'keep',
+  ): MotionHandle {
+    return playManualOnTarget(
+      {
+        name: 'manual',
+        element,
+        claims,
+        owner,
+        get target() {
+          return target;
+        },
+        reducedCause: () => reducedCauseOf(element),
+        development,
+      },
+      reading,
+      atEnd,
+    );
   }
 
   /**
@@ -685,7 +714,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       reportUnread(element, 'manual', reading, development);
       return cancelledHandle();
     }
-    return playManual(claims, element, owner, reading, atEnd);
+    return playReading(reading, atEnd);
   }
 
   /**
@@ -734,8 +763,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       if (reading.frames === null) {
         reportUnread(element, 'manual', reading, development);
         waiting.handle.cancel();
-      } else
-        waiting.resolve(playManual(claims, element, owner, reading, atEnd));
+      } else waiting.resolve(playReading(reading, atEnd));
     });
     waits.add(waiting);
     return waiting.handle;
