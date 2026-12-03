@@ -16,8 +16,7 @@ import {
   type ViewOptions,
 } from '../viewport.js';
 import type { TriggerRuntime } from '../attach.js';
-import type { BuiltInBinder } from '../attachment.js';
-import { eventsOf, once, reportOnce } from './shared.js';
+import { type BuiltInBinder, eventsOf, once, reportOnce } from './shared.js';
 
 /** Whether two boxes overlap: a box that only touches the other one does not. */
 function overlaps(box: DOMRectReadOnly, area: DOMRectReadOnly): boolean {

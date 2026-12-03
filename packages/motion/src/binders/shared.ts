@@ -15,6 +15,10 @@ import { getMotionRuntime, retainMotionRuntime } from '../runtime.js';
 import { reducedPlan, type ReducedCause } from '../reduced-form.js';
 import { planTiming, type TimingPlan } from '../timing-plan.js';
 import { DEFINED_TRIGGER_FACTS } from '../trigger.js';
+import type { TriggerBinding, TriggerRuntime } from '../attach.js';
+
+/** A built-in trigger the engine binds itself: it reads the runtime of the attachment, and returns the trigger it binds. */
+export type BuiltInBinder = (first: TriggerRuntime) => TriggerBinding;
 
 /** The reports already made, by element, so that each is made once per element. */
 const reports = new WeakMap<Element, Set<string>>();

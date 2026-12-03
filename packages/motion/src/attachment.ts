@@ -54,10 +54,12 @@ import { bindState } from './binders/state.js';
 import { bindDriver } from './binders/driver.js';
 import { bindInView } from './binders/in-view.js';
 import { bindChange } from './binders/change.js';
-import { reportUnread, reportOnce, onReducedChange } from './binders/shared.js';
-
-/** A binder of the engine for a built-in trigger: it reads the runtime of the attachment, and returns the trigger it binds. */
-export type BuiltInBinder = (first: TriggerRuntime) => TriggerBinding;
+import {
+  reportUnread,
+  reportOnce,
+  onReducedChange,
+  type BuiltInBinder,
+} from './binders/shared.js';
 
 /** The built-in states and drivers other than the presence, by name, as the modules that hold them register them. */
 const builtIns = new Map<string, StateTrigger | DriverTrigger>();
