@@ -614,4 +614,32 @@ describe('attach: play({ trigger }) replays a trigger that replays, and reports 
     attachment.play({ trigger: 'in-view' });
     expect(messagesWith(warn, 'in-view')).toHaveLength(1);
   });
+
+  it('of a change still waiting for its motion gives a cancelled handle that waits for nothing, and says the motion is not defined', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(
+      attach(el, { change: { motion: 'play-waits', watch: 0 } }),
+    );
+    expect(attachment.binding('change')).toBeUndefined();
+    expect(await attachment.play({ trigger: 'change' }).finished).toBe(
+      'cancelled',
+    );
+    expect(messagesWith(warn, 'its motion is not defined yet')).toHaveLength(1);
+    expect(messagesWith(warn, 'holds no')).toHaveLength(0);
+
+    // The motion lands: the change binds, with its first value, and the play cancelled above is not made again.
+    const events = recordEvents(el);
+    defineMotion('play-waits', { keyframes: { x: 100 } });
+    for (
+      let frame = 0;
+      frame < 300 && attachment.binding('change') === undefined;
+      frame++
+    )
+      await nextFrame();
+    expect(attachment.binding('change')).toBeDefined();
+    await nextFrame();
+    expect(events).toEqual([]);
+    expect(el.getAnimations()).toHaveLength(0);
+  });
 });

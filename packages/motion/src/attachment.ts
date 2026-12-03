@@ -662,17 +662,26 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   }
 
   /**
-   * Replays the motion of the trigger of this name, when it bound one that replays (`TriggerBinding.replay`). Any other name gives a
-   * cancelled handle, and development reports it once on the element.
+   * Replays the motion of the trigger of this name, when it bound one that replays (`TriggerBinding.replay`). A trigger still waiting for
+   * a motion that is not defined yet is reported as such: the play waits for nothing, and is cancelled. Any other name gives a cancelled
+   * handle too, and development reports it once on the element.
    */
   function replayTrigger(name: string): MotionHandle {
-    const trigger = slots.get(name)?.bound?.trigger;
+    const slot = slots.get(name);
+    const trigger = slot?.bound?.trigger;
     if (trigger?.replay !== undefined) return trigger.replay();
+    const awaitsMotion =
+      slot !== undefined &&
+      waiting.has(slot) &&
+      slot.motion !== undefined &&
+      readingOf(slot.motion) === undefined;
     reportOnce(
       element,
       development,
       `replay:${name}`,
-      `[@udixio/motion] play({ trigger: "${name}" }) plays nothing: this attachment holds no "${name}" trigger that replays.`,
+      awaitsMotion
+        ? `[@udixio/motion] play({ trigger: "${name}" }) plays nothing: its motion is not defined yet.`
+        : `[@udixio/motion] play({ trigger: "${name}" }) plays nothing: this attachment holds no "${name}" trigger that replays.`,
     );
     return cancelledHandle();
   }
