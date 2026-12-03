@@ -1,0 +1,220 @@
+// The `in-view` trigger (spec §3.6): out of view, the element waits in the first keyframe of its motion, held at once by a claim of its
+// own at level 8. Entering the view plays the motion from that keyframe, and the play replaces the hold. Under a reduced policy nothing
+// waits and nothing plays. Nothing is written in the `style` attribute.
+import { cancelledHandle } from '../compose.js';
+import { CLAIM_LEVELS, type HeldClaim } from '../claims.js';
+import type { MotionHandle } from '../contract.js';
+import type { MotionReading } from '../define-motion.js';
+import { channelsOf } from '../keyframes.js';
+import { planOf, playParts, sourceOf } from '../manual-play.js';
+import { AT_ONCE_PLAN } from '../timing-plan.js';
+import {
+  viewAmountOf,
+  viewedBox,
+  watchView,
+  type ViewAxis,
+  type ViewOptions,
+} from '../viewport.js';
+import type { TriggerRuntime } from '../attach.js';
+import type { BuiltInBinder } from '../attachment.js';
+import { eventsOf, once, reportOnce } from './shared.js';
+
+/** Whether two boxes overlap: a box that only touches the other one does not. */
+function overlaps(box: DOMRectReadOnly, area: DOMRectReadOnly): boolean {
+  return (
+    box.left < area.right &&
+    box.right > area.left &&
+    box.top < area.bottom &&
+    box.bottom > area.top
+  );
+}
+
+/** The view options of the trigger, each one only when its value is given. An amount out of range is read clamped, and reported once. */
+function viewOptionsOf(first: TriggerRuntime): ViewOptions {
+  const root = first.option<Element | null>('root');
+  const margin = first.option<string>('margin');
+  const amount = first.option<number>('amount');
+  return {
+    ...(root !== undefined && { root }),
+    ...(margin !== undefined && { margin }),
+    ...(amount !== undefined && {
+      amount: viewAmountOf(amount, (message) =>
+        reportOnce(first.element, first.development, 'amount', message),
+      ),
+    }),
+  };
+}
+
+/**
+ * The in-view binder. Out of view it holds the first keyframe; entering the view plays the motion from it, once (`once`, true by
+ * default) or at each entry. In view when it is attached, it rests, unless `playWhenVisible` plays it. Under a reduced policy it rests.
+ * @param first - The runtime of the trigger.
+ * @returns The binding of the trigger.
+ */
+export const bindInView: BuiltInBinder = (first) => {
+  let current = first;
+  const playsOnce = first.option<boolean>('once') ?? true;
+  const playWhenVisible = first.option<boolean>('playWhenVisible') ?? false;
+  const atEnd = first.option<'release' | 'keep'>('atEnd') ?? 'release';
+  const axis = first.option<ViewAxis>('axis') ?? 'block';
+  /** Whether the element is in view by the last report; undefined before the first one. */
+  let visible: boolean | undefined;
+  /** Whether the first report is still to come: the element is in view, or out of it, when it is attached. */
+  let initial = true;
+  /** The root's box the last report was read against: a hold is checked against it. */
+  let lastBounds: DOMRectReadOnly | null = null;
+  let held: HeldClaim | undefined;
+  let handle: MotionHandle | null = null;
+  let running = false;
+  let stopWatching: () => void = () => undefined;
+  let stopPolicy: () => void = () => undefined;
+
+  /**
+   * Holds the first keyframe of the motion at once, by a claim of the trigger at level 8. Nothing is held twice. The hold displaces the box
+   * the view is read on, so the held box is read once against the root's box: if it overlaps it, or there is no root's box, the hold is
+   * lifted and the element rests out of view. Its next entry still plays from the first keyframe.
+   */
+  function holdFirst(
+    reading: MotionReading,
+    bounds: DOMRectReadOnly | null,
+  ): void {
+    const [frame] = reading.frames;
+    if (held !== undefined || frame === undefined) return;
+    held = current.claims.hold(
+      sourceOf(first.name, CLAIM_LEVELS.event, current.owner, reading),
+      [frame],
+      AT_ONCE_PLAN,
+      { atOnce: channelsOf([frame]) },
+    );
+    if (
+      bounds === null ||
+      overlaps(current.element.getBoundingClientRect(), bounds)
+    )
+      unhold();
+  }
+
+  /** Gives the hold up at once, with nothing left of it: the element is at rest. */
+  function unhold(): void {
+    held?.handle.cancel();
+    held = undefined;
+  }
+
+  /** Ends the play that runs, at once, with nothing left of it. */
+  function cancelPlay(): void {
+    handle?.cancel();
+  }
+
+  /** Plays the motion from its first keyframe: the play replaces the hold of the element. */
+  function play(reading: MotionReading): MotionHandle {
+    unhold();
+    const events = eventsOf(current.element, first.name, 'enter', false);
+    const started = playParts(
+      current.claims,
+      sourceOf(first.name, CLAIM_LEVELS.event, current.owner, reading),
+      [
+        {
+          frames: reading.frames,
+          plan: planOf(current.element, reading, 'event'),
+          atEnd,
+          from: 'first',
+        },
+      ],
+      {
+        onStart: () => {
+          running = true;
+          events.onStart();
+        },
+        onSettle: (outcome) => {
+          running = false;
+          events.onSettle(outcome);
+        },
+      },
+    );
+    handle = started;
+    return started;
+  }
+
+  /**
+   * `play({ trigger: 'in-view' })`: plays the motion now, from its first keyframe and in place of the hold, as entering the view does.
+   * With `once` the watch ends here, as the first entry ends it. Reduced, or with no motion, it gives a cancelled handle.
+   */
+  function replay(): MotionHandle {
+    const reading = current.motion;
+    if (reading === undefined || current.reducedCause() !== null)
+      return cancelledHandle();
+    if (playsOnce) stopWatching();
+    return play(reading);
+  }
+
+  /** The reduced policy changes: under it the element is at rest; once it is not, an element still out of view waits again. */
+  function sync(): void {
+    const reading = current.motion;
+    if (reading === undefined) return;
+    if (current.reducedCause() !== null) {
+      unhold();
+      cancelPlay();
+    } else if (visible === false) {
+      holdFirst(reading, lastBounds);
+    }
+  }
+
+  /** The view changes: an element that enters plays, and one that leaves waits in its first keyframe again. */
+  function onView(inView: boolean, bounds: DOMRectReadOnly | null): void {
+    const atAttach = initial;
+    initial = false;
+    visible = inView;
+    lastBounds = bounds;
+    const reading = current.motion;
+    if (!inView) {
+      if (reading !== undefined && current.reducedCause() === null) {
+        cancelPlay();
+        holdFirst(reading, bounds);
+      }
+      return;
+    }
+    // With `once` the first entry ends the watch, so that the element is never held again.
+    if (playsOnce) stopWatching();
+    if (reading === undefined || current.reducedCause() !== null) return;
+    if (atAttach && !playWhenVisible) return;
+    play(reading);
+  }
+
+  /** Stops the trigger: its watch and its policy lease end, and its claims are given back. */
+  function dispose(): void {
+    stopWatching();
+    stopPolicy();
+    held?.handle.cancel();
+    held = undefined;
+    cancelPlay();
+  }
+
+  stopPolicy = once(first.onReducedChange(sync));
+  stopWatching = once(
+    watchView(viewedBox(first.element), axis, onView, viewOptionsOf(first)),
+  );
+
+  return {
+    binding: {
+      trigger: first.name,
+      contract: 'event',
+      get handle() {
+        return handle;
+      },
+      get active() {
+        return running;
+      },
+      detach: dispose,
+    },
+    update(next) {
+      current = next;
+    },
+    replay,
+    release() {
+      stopWatching();
+      stopPolicy();
+      held?.release();
+      held = undefined;
+    },
+    detach: dispose,
+  };
+};

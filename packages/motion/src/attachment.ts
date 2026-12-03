@@ -52,6 +52,7 @@ import { eventOf } from './binders/event-of.js';
 import { bindEvent } from './binders/event.js';
 import { bindState } from './binders/state.js';
 import { bindDriver } from './binders/driver.js';
+import { bindInView } from './binders/in-view.js';
 import { bindChange } from './binders/change.js';
 import { reportUnread, reportOnce, onReducedChange } from './binders/shared.js';
 
@@ -911,3 +912,6 @@ registerBuiltInBinder('change', bindChange);
 
 onTriggerDefined(retryWaiting);
 onMotionDefined(retryWaiting);
+
+// The in-view trigger is the engine's own binder (spec §3.6): an attachment that names it binds once it is registered.
+registerBuiltInBinder('in-view', bindInView);

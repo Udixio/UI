@@ -1,0 +1,398 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { attach, getBinding, type Attachment } from '../attach.js';
+import { defineMotion } from '../define-motion.js';
+import { reserveMotion } from '../slots.js';
+
+// The `in-view` trigger (spec §3.6): an element out of view waits in the first keyframe of its motion, held by a claim of its own.
+// Entering the view plays the motion, once or at each entry, and nothing is written in the `style` attribute.
+
+defineMotion('iv-rise', {
+  keyframes: [
+    { opacity: 0, y: 24 },
+    { opacity: 1, y: 0 },
+  ],
+});
+
+let page: HTMLElement;
+let bottom: HTMLElement;
+const made: Attachment[] = [];
+
+/** Keeps an attachment the test made, so that it is detached after the test. */
+function attached<T extends Attachment>(attachment: T): T {
+  made.push(attachment);
+  return attachment;
+}
+
+/** A spacer of 200vh: above the items, so that an item can be scrolled to the top of the viewport. */
+function spacer(): HTMLElement {
+  const element = document.createElement('div');
+  element.style.height = '200vh';
+  return element;
+}
+
+/** An item between the spacers, with no inline style of its own. */
+function item(): HTMLElement {
+  const element = document.createElement('article');
+  element.textContent = 'Item';
+  bottom.before(element);
+  return element;
+}
+
+/** The next animation frame. */
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+/** Waits `count` frames. */
+async function frames(count: number): Promise<void> {
+  for (let frame = 0; frame < count; frame++) await nextFrame();
+}
+
+/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
+async function until(done: () => boolean, cap = 300): Promise<boolean> {
+  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
+  return done();
+}
+
+/**
+ * Scrolls the page so that the element's layout box is at the top of the viewport. The displacement of a held or playing motion is
+ * taken out: the motion moves the element on the page, not the place the page is scrolled to.
+ */
+function scrollToTop(element: HTMLElement): void {
+  const displaced =
+    parseFloat(getComputedStyle(element).translate.split(' ')[1] ?? '0') || 0;
+  window.scrollTo(
+    0,
+    element.getBoundingClientRect().top - displaced + window.scrollY,
+  );
+}
+
+/**
+ * Waits until a play of the element has ended: it starts (a held first keyframe is not a play), and its opacity reaches the rest value.
+ */
+async function played(element: HTMLElement): Promise<void> {
+  expect(
+    await until(
+      () =>
+        element
+          .getAnimations()
+          .some((animation) => animation.playState === 'running'),
+      600,
+    ),
+  ).toBe(true);
+  expect(
+    await until(() => getComputedStyle(element).opacity === '1', 600),
+  ).toBe(true);
+  await Promise.all(
+    element
+      .getAnimations()
+      .map((animation) => animation.finished.catch(() => undefined)),
+  );
+}
+
+beforeEach(() => {
+  page = document.createElement('div');
+  document.body.append(page);
+  bottom = spacer();
+  page.append(spacer(), bottom);
+  window.scrollTo(0, 0);
+});
+
+afterEach(() => {
+  for (const attachment of made.splice(0)) attachment.detach();
+  page.remove();
+  window.scrollTo(0, 0);
+  delete document.documentElement.dataset.motionPolicy;
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it('below the fold the first keyframe is held unseen, and element.style is empty', async () => {
+  const element = item();
+  attached(attach(element, { inView: 'iv-rise' }));
+  await frames(4);
+  expect(element.getAttribute('style')).toBeNull();
+  expect(getComputedStyle(element).opacity).toBe('0');
+});
+
+it('scrolled in, it plays once', async () => {
+  const element = item();
+  attached(attach(element, { inView: 'iv-rise' }));
+  await frames(4);
+  scrollToTop(element);
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  window.scrollTo(0, 0);
+  await frames(4);
+  scrollToTop(element);
+  await frames(6);
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('with once false it plays at each entry, and holds again when it leaves', async () => {
+  const element = item();
+  attached(attach(element, { inView: { motion: 'iv-rise', once: false } }));
+  await frames(4);
+  scrollToTop(element);
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  window.scrollTo(0, 0);
+  expect(await until(() => getComputedStyle(element).opacity === '0')).toBe(
+    true,
+  );
+  scrollToTop(element);
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('in view at attach it is at rest, and nothing is held', async () => {
+  const element = item();
+  scrollToTop(element);
+  attached(attach(element, { inView: 'iv-rise' }));
+  await frames(4);
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('with playWhenVisible it plays once when it is in view at attach', async () => {
+  const element = item();
+  scrollToTop(element);
+  attached(
+    attach(element, { inView: { motion: 'iv-rise', playWhenVisible: true } }),
+  );
+  // The first report of the observer comes a few frames after the attach: the play starts then.
+  await frames(4);
+  await played(element);
+  window.scrollTo(0, 0);
+  await frames(4);
+  scrollToTop(element);
+  await frames(6);
+  expect(element.getAnimations()).toHaveLength(0);
+});
+
+it('with root, margin and amount 0.5 it plays when half of the box is inside the margin of the root, and not before', async () => {
+  const scroller = document.createElement('div');
+  scroller.style.height = '200px';
+  scroller.style.overflow = 'auto';
+  const leading = document.createElement('div');
+  leading.style.height = '100px';
+  const element = document.createElement('div');
+  element.style.height = '120px';
+  const trailing = document.createElement('div');
+  trailing.style.height = '600px';
+  scroller.append(leading, element, trailing);
+  bottom.before(scroller);
+  // The root's bottom edge moves 40 % of its height up: the margin keeps 120 px of the scroller in view.
+  attached(
+    attach(element, {
+      inView: {
+        motion: 'iv-rise',
+        root: scroller,
+        margin: '0px 0px -40% 0px',
+        amount: 0.5,
+      },
+    }),
+  );
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('0');
+  // At 40 the box is 36 px of the 120 inside the root's margin, which is less than half: it does not play.
+  scroller.scrollTop = 40;
+  await frames(6);
+  expect(getComputedStyle(element).opacity).toBe('0');
+  scroller.scrollTop = 80;
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('under reduced motion it is at rest and nothing is held', async () => {
+  document.documentElement.dataset.motionPolicy = 'reduce';
+  const element = item();
+  attached(attach(element, { inView: 'iv-rise' }));
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  scrollToTop(element);
+  await frames(6);
+  expect(element.getAnimations()).toHaveLength(0);
+});
+
+it('without an IntersectionObserver it is at rest and nothing is held', async () => {
+  vi.stubGlobal('IntersectionObserver', undefined);
+  const element = item();
+  attached(attach(element, { inView: 'iv-rise' }));
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(element.getAnimations()).toHaveLength(0);
+});
+
+it('two elements with the same options share one observer, and two with another margin do not', async () => {
+  const Native = window.IntersectionObserver;
+  let made = 0;
+  class Counted extends Native {
+    constructor(
+      callback: IntersectionObserverCallback,
+      options?: IntersectionObserverInit,
+    ) {
+      made += 1;
+      super(callback, options);
+    }
+  }
+  vi.stubGlobal('IntersectionObserver', Counted);
+  const same = { motion: 'iv-rise', margin: '0px 0px -30% 0px' } as const;
+  attached(attach(item(), { inView: same }));
+  attached(attach(item(), { inView: same }));
+  expect(made).toBe(1);
+  attached(
+    attach(item(), {
+      inView: { motion: 'iv-rise', margin: '0px 0px -50% 0px' },
+    }),
+  );
+  expect(made).toBe(2);
+});
+
+it('inView takes the kind view: a component that reserves it keeps its element, while an element nobody reserves is held', async () => {
+  const reserved = item();
+  const free = item();
+  const release = reserveMotion(reserved, 'view', 'Carousel');
+  attached(attach(reserved, { inView: 'iv-rise' }));
+  attached(attach(free, { inView: 'iv-rise' }));
+  await frames(4);
+  expect(getBinding(reserved, 'in-view')).toBeUndefined();
+  expect(getComputedStyle(reserved).opacity).toBe('1');
+  // The same trigger on the element nobody reserves is bound and holds its first keyframe: without the binder, this fails too.
+  expect(getBinding(free, 'in-view')).toBeDefined();
+  expect(getComputedStyle(free).opacity).toBe('0');
+  release();
+});
+
+it("play({ trigger: 'in-view' }) replays the motion from its first keyframe, in place of the hold", async () => {
+  const element = item();
+  const attachment = attached(attach(element, { inView: 'iv-rise' }));
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('0');
+  attachment.play({ trigger: 'in-view' });
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it("play({ trigger: 'in-view' }) with once false holds the first keyframe again when the element next leaves", async () => {
+  const element = item();
+  scrollToTop(element);
+  const attachment = attached(
+    attach(element, { inView: { motion: 'iv-rise', once: false } }),
+  );
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  attachment.play({ trigger: 'in-view' });
+  await played(element);
+  window.scrollTo(0, 0);
+  expect(await until(() => getComputedStyle(element).opacity === '0')).toBe(
+    true,
+  );
+});
+
+it('getAnimations() is empty after detach', async () => {
+  const element = item();
+  const attachment = attach(element, { inView: 'iv-rise' });
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('0');
+  attachment.detach();
+  await frames(2);
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+/** The rest box of the element, its bottom edge `gap` px above the top of the viewport: the displacement of a held motion is taken out. */
+function placeAbove(element: HTMLElement, gap: number): void {
+  const displaced =
+    parseFloat(getComputedStyle(element).translate.split(' ')[1] ?? '0') || 0;
+  window.scrollTo(
+    0,
+    window.scrollY + element.getBoundingClientRect().bottom - displaced + gap,
+  );
+}
+
+it('a rest box just above the root, with once false: after a duration nothing plays, the transform is none, and style is empty', async () => {
+  const element = item();
+  placeAbove(element, 10);
+  attached(attach(element, { inView: { motion: 'iv-rise', once: false } }));
+  await frames(90);
+  expect(getComputedStyle(element).transform).toBe('none');
+  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(element.getAttribute('style')).toBeNull();
+  // Scrolled in, it plays once, and nothing plays again while it stays in view.
+  scrollToTop(element);
+  await played(element);
+  await frames(6);
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('a rest box just above the root, with once true: nothing plays unseen', async () => {
+  const element = item();
+  placeAbove(element, 10);
+  attached(attach(element, { inView: 'iv-rise' }));
+  await frames(90);
+  expect(getComputedStyle(element).transform).toBe('none');
+  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(element.getAnimations()).toHaveLength(0);
+});
+
+it('a rest box 200 px out of the root keeps its hold', async () => {
+  const element = item();
+  placeAbove(element, 200);
+  attached(attach(element, { inView: 'iv-rise' }));
+  await frames(6);
+  expect(getComputedStyle(element).opacity).toBe('0');
+});
+
+it('a part shown below the amount keeps the state, and the hold is made once the box is fully out', async () => {
+  const scroller = document.createElement('div');
+  scroller.style.height = '200px';
+  scroller.style.overflow = 'auto';
+  const leading = document.createElement('div');
+  leading.style.height = '200px';
+  const element = document.createElement('div');
+  element.style.height = '120px';
+  const trailing = document.createElement('div');
+  trailing.style.height = '600px';
+  scroller.append(leading, element, trailing);
+  bottom.before(scroller);
+  scroller.scrollTop = 200;
+  attached(
+    attach(element, {
+      inView: {
+        motion: 'iv-rise',
+        once: false,
+        root: scroller,
+        margin: '0px 0px -40% 0px',
+        amount: 0.5,
+      },
+    }),
+  );
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  // At 130 the box has 50 px of 120 inside: intersecting, below the amount, so it is not a leave.
+  scroller.scrollTop = 130;
+  await frames(8);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(element.getAnimations()).toHaveLength(0);
+  // Fully out: the hold is made again.
+  scroller.scrollTop = 0;
+  expect(await until(() => getComputedStyle(element).opacity === '0')).toBe(
+    true,
+  );
+});
+
+it('an amount out of range is read clamped, throws nothing, and is reported once', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const element = item();
+  expect(() =>
+    attached(attach(element, { inView: { motion: 'iv-rise', amount: 1.5 } })),
+  ).not.toThrow();
+  await frames(4);
+  const reports = warn.mock.calls.filter(([message]) =>
+    String(message).includes('inView amount'),
+  );
+  expect(reports).toHaveLength(1);
+});
