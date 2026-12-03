@@ -129,6 +129,30 @@ afterEach(() => {
 });
 
 describe('the layout trigger flies an element when its box moves (spec §3.9)', () => {
+  it('[Y1b] a hide during the exit: the neighbours fly once the exit has ended, not before', async () => {
+    const first = threeWithPresence();
+    const row = byId('row');
+    // The layout measures the row on its first frames: they pass first, so that the hide is the only change.
+    await nextFrame();
+    await nextFrame();
+    const exit = first.setPresent(false);
+    byId('a').hidden = true;
+    await Promise.resolve();
+    // No flight while the exit plays: b is at its place in the DOM, with no transform.
+    expectNear(
+      local(byId('b'), row),
+      { left: 0, top: 0, width: 50, height: 40 },
+      1,
+    );
+    expect(await exit).toBe('finished');
+    // The exit has ended: the layout is told, and b flies from its old place.
+    expectNear(
+      local(byId('b'), row),
+      { left: 50, top: 0, width: 50, height: 40 },
+      1,
+    );
+  });
+
   it('[Y1] three items with layout, one hidden with presence: the neighbours fly', async () => {
     const first = threeWithPresence();
     const row = byId('row');
