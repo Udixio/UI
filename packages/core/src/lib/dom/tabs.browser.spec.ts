@@ -11,8 +11,10 @@ import {
 } from './testing/animated-style.js';
 import {
   animateTabPanelEnter,
+  animateTabPanelExit,
   createTabsIndicatorController,
   createTabsScrollController,
+  TAB_PANEL_TRAVEL_PX,
   type TabsIndicatorController,
   type TabsScrollController,
 } from './tabs.js';
@@ -425,7 +427,7 @@ describe('animateTabPanelEnter in the browser', () => {
     document.body.innerHTML = '';
   });
 
-  /** A 200 px wide panel, so that 100% of its width is 200 px. */
+  /** A 200 px wide panel. The travel of a panel is a fixed distance, so its width does not change the motion. */
   function mountPanel(): HTMLDivElement {
     document.body.innerHTML =
       '<div id="panel" style="width: 200px; height: 50px"></div>';
@@ -441,7 +443,7 @@ describe('animateTabPanelEnter in the browser', () => {
     const slide = animationOf(panel, 'translate');
     expect(
       String((slide.effect as KeyframeEffect).getKeyframes()[0]!.translate),
-    ).toMatch(/^100%/);
+    ).toMatch(/^30px/);
     expect(slide.effect!.getComputedTiming().duration).toBe(
       tokenDuration(panel, 'spring.default.spatial'),
     );
@@ -457,13 +459,16 @@ describe('animateTabPanelEnter in the browser', () => {
     expect(getComputedStyle(panel).opacity).toBe('1');
   });
 
-  it('starts a forward panel one panel width to the right of its rest position, and fully transparent', () => {
+  it('starts a forward panel 30 px to the right of its rest position, and fully transparent', () => {
     const panel = mountPanel();
     const rest = panel.getBoundingClientRect().left;
     animateTabPanelEnter({ panel, direction: 1 });
     freezeAt(panel, 0);
 
-    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(200, 0);
+    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(
+      TAB_PANEL_TRAVEL_PX,
+      0,
+    );
     expect(parseFloat(getComputedStyle(panel).opacity)).toBeCloseTo(0, 2);
   });
 
@@ -473,7 +478,10 @@ describe('animateTabPanelEnter in the browser', () => {
     animateTabPanelEnter({ panel, direction: -1 });
     freezeAt(panel, 0);
 
-    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(-200, 0);
+    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(
+      -TAB_PANEL_TRAVEL_PX,
+      0,
+    );
   });
 
   it('rests the panel at once, without a motion, when the direction is 0', () => {
@@ -504,6 +512,84 @@ describe('animateTabPanelEnter in the browser', () => {
   it('ends a cancelled entrance without a finished result', async () => {
     const panel = mountPanel();
     const motion = animateTabPanelEnter({ panel, direction: -1 });
+
+    motion!.cancel();
+
+    await expect(motion!.finished).resolves.toBe('cancelled');
+    expect(panel.getAnimations()).toHaveLength(0);
+    expect(panel.getAttribute('style')).toBe('width: 200px; height: 50px');
+  });
+});
+
+describe('animateTabPanelExit in the browser', () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-motion-policy');
+    document.body.innerHTML = '';
+  });
+
+  function mountPanel(): HTMLDivElement {
+    document.body.innerHTML =
+      '<div id="panel" style="width: 200px; height: 50px"></div>';
+    return document.querySelector<HTMLDivElement>('#panel')!;
+  }
+
+  it('fades the outgoing panel out and moves it 30 px away from the incoming side, holding its last frame', async () => {
+    const panel = mountPanel();
+    const rest = panel.getBoundingClientRect().left;
+    const motion = animateTabPanelExit({ panel, direction: 1 });
+
+    expect(motion).toBeDefined();
+    const slide = animationOf(panel, 'translate');
+    const keyframes = (slide.effect as KeyframeEffect).getKeyframes();
+    expect(String(keyframes[0]!.translate)).toMatch(/^0(px)?( 0(px)?)?$/);
+    expect(String(keyframes.at(-1)!.translate)).toMatch(/^-30px/);
+    expect(slide.effect!.getComputedTiming().duration).toBe(
+      tokenDuration(panel, {
+        duration: 'duration.short2',
+        easing: 'easing.standardAccelerate',
+      }),
+    );
+
+    await expect(motion!.finished).resolves.toBe('finished');
+    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(
+      -TAB_PANEL_TRAVEL_PX,
+      0,
+    );
+    expect(parseFloat(getComputedStyle(panel).opacity)).toBeCloseTo(0, 2);
+  });
+
+  it('moves a backward panel 30 px to the right', async () => {
+    const panel = mountPanel();
+    const rest = panel.getBoundingClientRect().left;
+    const motion = animateTabPanelExit({ panel, direction: -1 });
+
+    await expect(motion!.finished).resolves.toBe('finished');
+    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(
+      TAB_PANEL_TRAVEL_PX,
+      0,
+    );
+  });
+
+  it('returns no motion, and leaves the panel untouched, when there is no direction', () => {
+    const panel = mountPanel();
+    const motion = animateTabPanelExit({ panel, direction: 0 });
+
+    expect(motion).toBeUndefined();
+    expect(panel.getAnimations()).toHaveLength(0);
+    expect(panel.getAttribute('style')).toBe('width: 200px; height: 50px');
+  });
+
+  it('returns no motion under the document reduced motion policy', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const panel = mountPanel();
+
+    expect(animateTabPanelExit({ panel, direction: 1 })).toBeUndefined();
+    expect(panel.getAnimations()).toHaveLength(0);
+  });
+
+  it('ends a cancelled exit without a finished result, and releases the panel', async () => {
+    const panel = mountPanel();
+    const motion = animateTabPanelExit({ panel, direction: 1 });
 
     motion!.cancel();
 

@@ -1,6 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/svelte';
+import { flushSync } from 'svelte';
 import Fixture from './tabs.fixture.svelte';
 import LazyFixture from './tabs-lazy.fixture.svelte';
 import ScrollableFixture from './tabs-scrollable.fixture.svelte';
@@ -22,6 +29,18 @@ describe('Tabs family', () => {
   it('keeps the inactive panel in the DOM, hidden', () => {
     render(Fixture);
     expect(screen.getByText('Second panel')).not.toBeVisible();
+  });
+
+  it('keeps the outgoing panel inert while it leaves, then shows the incoming one', async () => {
+    render(Fixture);
+    const second = screen.getAllByRole('tab')[1] as HTMLElement;
+
+    flushSync(() => second.click());
+
+    expect(screen.getByText('First panel')).toHaveAttribute('inert');
+    expect(screen.getByText('Second panel')).not.toBeVisible();
+    await waitFor(() => expect(screen.getByText('Second panel')).toBeVisible());
+    expect(screen.getByText('First panel')).not.toBeVisible();
   });
 
   it('mounts a lazy panel only while it is selected', async () => {

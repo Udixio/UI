@@ -61,21 +61,6 @@ export class TabGroup implements OnInit, TabGroupContext {
   });
   readonly selectedIndex = this.selectedTabState.value;
 
-  private previousSelected: number | null = null;
-
-  readonly direction = computed(() => {
-    const current = this.selectedIndex();
-    const previous = this.previousSelected;
-    const nextDirection =
-      previous !== null && current !== null
-        ? current > previous
-          ? 1
-          : -1
-        : 0;
-    this.previousSelected = current;
-    return nextDirection;
-  });
-
   ngOnInit(): void {
     this.selectedTabState.initialize();
   }

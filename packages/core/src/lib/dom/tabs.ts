@@ -15,9 +15,19 @@ import {
 
 /** The indicator follows the selected tab on the default spatial spring: a fast spring overshoots a tab-wide move by 16 px. */
 const DEFAULT_INDICATOR_TIMING: SpringRef = 'spring.default.spatial';
+/**
+ * How far a tab panel travels along the inline axis when it enters or leaves. A shared-axis move: a fixed distance keeps
+ * the motion the same whatever the panel's width.
+ */
+export const TAB_PANEL_TRAVEL_PX = 30;
 /** A new panel slides in on the default spatial spring, and fades in on the default effects spring. */
 const DEFAULT_PANEL_TIMING: SpringRef = 'spring.default.spatial';
 const PANEL_FADE_TIMING: SpringRef = 'spring.default.effects';
+/** The outgoing panel fades out and moves away on a short accelerating curve, before the incoming panel enters. */
+const PANEL_EXIT_TIMING: CurveTiming = {
+  duration: 'duration.short2',
+  easing: 'easing.standardAccelerate',
+};
 
 /** The options of `createTabsIndicatorController`: the tablist, its indicator and the selected tab. */
 export interface TabsIndicatorControllerOptions {
@@ -234,12 +244,11 @@ export function createTabsScrollController({
 }
 
 /**
- * Plays the entrance slide for a newly mounted `TabPanel`: it comes in from
- * `direction` (`-1` left, `1` right, `0` no motion) and settles in place.
- * `TabPanels` only ever mounts the active panel, so there is no outgoing
- * panel to animate in parallel; both adapters call this once per panel
- * mount instead of each owning a separate enter transition. Returns the
- * motion, which the adapter cancels when it unmounts the panel.
+ * Plays the entrance of the incoming `TabPanel`: it comes in from `direction`
+ * (`-1` left, `1` right, `0` no motion) by `TAB_PANEL_TRAVEL_PX` and settles in
+ * place, while it fades in. It runs once the outgoing panel has exited (see
+ * `animateTabPanelExit`) and the panel is displayed. Returns the motion, which
+ * the tab panels controller cancels when the selection moves on.
  */
 export function animateTabPanelEnter({
   panel,
@@ -263,7 +272,10 @@ export function animateTabPanelEnter({
   // Each play releases what it holds at its end, so the panel then rests on its stylesheet.
   const slide = animateStyle(
     panel,
-    [{ translate: `${direction * 100}% 0` }, { translate: '0 0' }],
+    [
+      { translate: `${direction * TAB_PANEL_TRAVEL_PX}px 0` },
+      { translate: '0 0' },
+    ],
     { timing, atEnd: 'release' },
   );
   const fade = animateStyle(panel, [{ opacity: 0 }, { opacity: 1 }], {
@@ -271,4 +283,45 @@ export function animateTabPanelEnter({
     atEnd: 'release',
   });
   return composeHandles([slide, fade]);
+}
+
+/**
+ * Hands an exited `TabPanel` back to its stylesheet. An exit that ended keeps its last frame, and `cancel()` does not
+ * release a play that already finished; an at-once play of nothing replaces the kept frame, as the indicator's destroy does.
+ */
+export function releaseTabPanel(panel: HTMLElement): void {
+  animateStyle(panel, { translate: null, opacity: null }, { atOnce: true });
+}
+
+/**
+ * Plays the exit of the outgoing `TabPanel`: it fades out and moves `TAB_PANEL_TRAVEL_PX` away from the
+ * incoming panel, the opposite sign of `direction`. It keeps its last frame, so the caller releases the motion
+ * once the panel is hidden. Returns `undefined` when there is no motion to play (reduced motion, or no direction):
+ * the caller then swaps the panels at once.
+ */
+export function animateTabPanelExit({
+  panel,
+  direction,
+  reducedMotion = () => false,
+  timing = PANEL_EXIT_TIMING,
+}: {
+  panel: HTMLElement;
+  direction: number;
+  reducedMotion?: () => boolean;
+  /** The curve of the exit; a short accelerating curve by default. */
+  timing?: CurveTiming;
+}): MotionHandle | undefined {
+  // Like the entrance, the exit holds the panel's presence for as long as the panel exists.
+  reserveMotion(panel, 'presence', 'TabPanel');
+  if (motionPolicy.reduced || reducedMotion() || direction === 0)
+    return undefined;
+
+  return animateStyle(
+    panel,
+    [
+      { translate: '0 0', opacity: 1 },
+      { translate: `${-direction * TAB_PANEL_TRAVEL_PX}px 0`, opacity: 0 },
+    ],
+    { timing, atEnd: 'keep' },
+  );
 }

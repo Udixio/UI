@@ -2,12 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  afterRenderEffect,
   booleanAttribute,
   computed,
   inject,
   input,
-  type OnDestroy,
 } from '@angular/core';
 import {
   tabPanelStyle,
@@ -16,7 +14,7 @@ import {
   mergeClassNames,
   type TabPanelInterface,
 } from '@udixio/core';
-import { animateTabPanelEnter } from '@udixio/core/dom';
+import type { TabPanelPresence } from '@udixio/core/dom';
 import { createStyle } from '../utils/create-style';
 import { TAB_GROUP_CONTEXT } from './tab-group-context';
 import { TAB_PANELS_CONTEXT } from './tab-panels-context';
@@ -25,8 +23,9 @@ import { TAB_PANELS_CONTEXT } from './tab-panels-context';
  * TabPanel holds the content for a single tab. `udx-tab-panels` keeps every
  * panel's content in the DOM, so crawlers and in-page search see it, and
  * hides the inactive ones with the native `hidden` attribute, like the React
- * and Svelte adapters. Hidden panels leave the accessibility tree and the tab
- * order.
+ * and Svelte adapters. A panel that is leaving the selection stays displayed
+ * and inert until its exit ends. Hidden panels leave the accessibility tree
+ * and the tab order.
  * @status beta
  * @parent Tabs
  * @category Navigation
@@ -51,17 +50,18 @@ import { TAB_PANELS_CONTEXT } from './tab-panels-context';
     role: 'tabpanel',
     '[id]': 'domId()',
     '[attr.aria-labelledby]': 'labelledBy()',
-    '[attr.tabindex]': 'isActive() ? 0 : null',
-    '[hidden]': '!isActive()',
+    '[attr.tabindex]': "presence() === 'shown' ? 0 : null",
+    '[attr.inert]': "presence() === 'leaving' ? '' : null",
+    '[hidden]': "presence() === 'hidden'",
     '[class]': 'styles()["tabPanel"]',
   },
   template: `
-    @if (!lazy() || isActive()) {
+    @if (!lazy() || presence() !== 'hidden') {
       <ng-content />
     }
   `,
 })
-export class TabPanel implements OnDestroy {
+export class TabPanel {
   /** Renders the content only while this panel is selected. By default every panel stays in the DOM, hidden while inactive. */
   readonly lazy = input(false, { transform: booleanAttribute });
 
@@ -73,19 +73,21 @@ export class TabPanel implements OnDestroy {
     ElementClasses<TabPanelInterface> | ClassNameComponent<TabPanelInterface>
   >();
 
+  /** The host element that `udx-tab-panels` moves through its motion. */
+  readonly hostElement: HTMLElement = inject(ElementRef<HTMLElement>)
+    .nativeElement;
+
   private readonly groupContext = inject(TAB_GROUP_CONTEXT, { optional: true });
   private readonly panelsContext = inject(TAB_PANELS_CONTEXT, {
     optional: true,
   });
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   protected readonly resolvedIndex = computed(() =>
     this.panelsContext?.indexOf(this),
   );
-  protected readonly isActive = computed(() => {
-    const index = this.resolvedIndex();
-    return index != null && this.groupContext?.selectedIndex() === index;
-  });
+  protected readonly presence = computed<TabPanelPresence>(
+    () => this.panelsContext?.presenceOf(this.resolvedIndex()) ?? 'hidden',
+  );
   protected readonly domId = computed(() => {
     const tabsId = this.groupContext?.tabsId();
     const index = this.resolvedIndex();
@@ -96,7 +98,9 @@ export class TabPanel implements OnDestroy {
   protected readonly labelledBy = computed(() => {
     const tabsId = this.groupContext?.tabsId();
     const index = this.resolvedIndex();
-    return tabsId != null && index != null ? `tab-${tabsId}-${index}` : undefined;
+    return tabsId != null && index != null
+      ? `tab-${tabsId}-${index}`
+      : undefined;
   });
 
   protected readonly styles = createStyle(tabPanelStyle, () => ({
@@ -108,23 +112,4 @@ export class TabPanel implements OnDestroy {
       this.hostClass(),
     ),
   }));
-
-  private animation?: ReturnType<typeof animateTabPanelEnter>;
-
-  constructor() {
-    afterRenderEffect(() => {
-      if (!this.isActive()) return;
-      const direction = this.groupContext?.direction() ?? 0;
-      this.animation?.cancel();
-      this.animation = animateTabPanelEnter({
-        panel: this.elementRef.nativeElement,
-        direction,
-      });
-    });
-  }
-
-  /** A panel that leaves while it enters ends its motion with it, as React and Svelte do. */
-  ngOnDestroy(): void {
-    this.animation?.cancel();
-  }
 }

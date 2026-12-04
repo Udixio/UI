@@ -283,7 +283,7 @@ class TabGroupTestHost {
 class LazyTabPanelTestHost {}
 
 describe('TabPanel lazy (Angular)', () => {
-  it('renders a lazy panel only while it is selected', () => {
+  it('renders a lazy panel only while it is selected', async () => {
     const fixture = TestBed.configureTestingModule({
       imports: [LazyTabPanelTestHost],
     }).createComponent(LazyTabPanelTestHost);
@@ -294,6 +294,9 @@ describe('TabPanel lazy (Angular)', () => {
     expect(root.textContent).not.toContain('Second content');
 
     tabButton(fixture as any, 'Two')!.click();
+    fixture.detectChanges();
+    // The lazy panel mounts once the first one has left.
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(root.textContent).toContain('Second content');
@@ -323,10 +326,12 @@ describe('TabGroup + Tabs + TabPanels (Angular)', () => {
     expect(panel.textContent).toContain('First content');
   });
 
-  it('hides every panel except the one matching the selected tab', () => {
+  it('hides every panel except the one matching the selected tab', async () => {
     fixture.detectChanges();
 
     tabButton(fixture as any, 'Two')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     const panels: HTMLElement[] = Array.from(
@@ -354,6 +359,27 @@ describe('TabGroup + Tabs + TabPanels (Angular)', () => {
       '[role="tabpanel"]:not([hidden])',
     ) as HTMLElement;
     expect(visiblePanel.textContent).toContain('First content');
+  });
+
+  it('keeps the outgoing panel inert while it leaves, then shows the incoming one', async () => {
+    fixture.detectChanges();
+
+    tabButton(fixture as any, 'Two')!.click();
+    fixture.detectChanges();
+
+    const panels: HTMLElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('[role="tabpanel"]'),
+    );
+    expect(panels[0]!.hasAttribute('inert')).toBe(true);
+    expect(panels[0]!.hidden).toBe(false);
+    expect(panels[1]!.hidden).toBe(true);
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(panels[0]!.hidden).toBe(true);
+    expect(panels[0]!.hasAttribute('inert')).toBe(false);
+    expect(panels[1]!.hidden).toBe(false);
   });
 });
 

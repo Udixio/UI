@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { vi } from 'vitest';
@@ -398,7 +398,7 @@ describe('TabGroup + Tabs + TabPanels', () => {
     expect(panel).toHaveAttribute('aria-labelledby', tab.id);
   });
 
-  it('shows the selected panel and hides the others in the DOM when the selection changes', () => {
+  it('shows the selected panel and hides the others in the DOM when the selection changes', async () => {
     render(
       <TabGroup defaultSelectedTab={0}>
         <Tabs>
@@ -414,12 +414,17 @@ describe('TabGroup + Tabs + TabPanels', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
 
-    expect(screen.getByText('First content')).toBeInTheDocument();
+    // The outgoing panel leaves first: it stays in the DOM, inert, until its exit ends.
+    expect(screen.getByText('First content')).toHaveAttribute('inert');
+    expect(screen.getByText('Second content')).not.toBeVisible();
+
+    await waitFor(() =>
+      expect(screen.getByText('Second content')).toBeVisible(),
+    );
     expect(screen.getByText('First content')).not.toBeVisible();
-    expect(screen.getByText('Second content')).toBeVisible();
   });
 
-  it('mounts a lazy panel only while it is selected', () => {
+  it('mounts a lazy panel only while it is selected', async () => {
     render(
       <TabGroup defaultSelectedTab={0}>
         <Tabs>
@@ -437,11 +442,16 @@ describe('TabGroup + Tabs + TabPanels', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
 
-    expect(screen.getByText('Second content')).toBeVisible();
+    // The lazy panel mounts once the first one has left.
+    await waitFor(() =>
+      expect(screen.getByText('Second content')).toBeVisible(),
+    );
 
     fireEvent.click(screen.getByRole('tab', { name: 'One' }));
 
-    expect(screen.queryByText('Second content')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Second content')).not.toBeInTheDocument(),
+    );
     expect(screen.getByText('First content')).toBeVisible();
   });
 

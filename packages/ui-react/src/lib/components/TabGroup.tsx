@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useMemo, useRef } from 'react';
+import { type ReactNode, useId, useMemo } from 'react';
 import type { ReactProps, TabGroupInterface } from '@udixio/core';
 import { useControllableState } from '../utils/use-controllable-state';
 import { TabGroupContext, type TabGroupContextValue } from './TabGroupContext';
@@ -39,30 +39,15 @@ export const TabGroup = ({
     stateName: 'selectedTab',
   });
 
-  // Tracks the previous selection (mutated during render, not in an effect)
-  // so the very next render already knows the slide direction -- an effect
-  // would only learn it a frame late, after TabPanels already animated.
-  const previousTabRef = useRef<number | null>(null);
-  const direction =
-    previousTabRef.current !== null && resolvedSelectedTab !== null
-      ? resolvedSelectedTab > previousTabRef.current
-        ? 1
-        : -1
-      : 0;
-  if (resolvedSelectedTab !== previousTabRef.current) {
-    previousTabRef.current = resolvedSelectedTab;
-  }
-
   const tabsId = useId();
 
   const contextValue: TabGroupContextValue = useMemo(
     () => ({
       selectedTab: resolvedSelectedTab,
-      direction,
       tabsId,
       select: setSelectedTab,
     }),
-    [resolvedSelectedTab, direction, tabsId, setSelectedTab],
+    [resolvedSelectedTab, tabsId, setSelectedTab],
   );
 
   return (

@@ -1,5 +1,4 @@
 <script lang="ts">
-import { animateTabPanelEnter } from '@udixio/core/dom';
 import { mergeClassNames, tabPanelStyle, type TabPanelInterface } from '@udixio/core';
 import { untrack } from 'svelte';
   import { createStyle } from '../utils/create-style.svelte';
@@ -12,7 +11,8 @@ import { untrack } from 'svelte';
   const panels = getTabPanelsContext();
   const registration = $state<TabPanelRegistration>({});
   const index = $derived(panels?.indexOf(registration));
-  const active = $derived(index != null && group?.selectedIndex() === index);
+  // Displayed and inert while it leaves the selection; hidden once its exit has ended.
+  const presence = $derived(panels?.presenceOf(index) ?? 'hidden');
   const tabsId = $derived(group?.tabsId());
   const domId = $derived(tabsId !== undefined && index !== undefined ? `tabpanel-${tabsId}-${index}` : undefined);
   const labelledBy = $derived(tabsId !== undefined && index !== undefined ? `tab-${tabsId}-${index}` : undefined);
@@ -27,16 +27,10 @@ import { untrack } from 'svelte';
   $effect(() => {
     registration.element = panel;
   });
-
-  $effect(() => {
-    if (!active || !panel) return;
-    const animation = animateTabPanelEnter({ panel, direction: group?.direction() ?? 0 });
-    return () => animation?.cancel();
-  });
 </script>
 
-{#if !lazy || active}
-  <div {...rest} bind:this={panel} id={domId} role="tabpanel" aria-labelledby={labelledBy} hidden={!active} tabindex="0" class={styles.current['tabPanel']}>
+{#if !lazy || presence !== 'hidden'}
+  <div {...rest} bind:this={panel} id={domId} role="tabpanel" aria-labelledby={labelledBy} hidden={presence === 'hidden'} inert={presence === 'leaving'} tabindex="0" class={styles.current['tabPanel']}>
     {@render children?.()}
   </div>
 {/if}
