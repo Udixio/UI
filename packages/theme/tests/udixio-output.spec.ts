@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { buildGrid } from './helpers/grid.js';
+import { buildGrid, snapshotGrid } from './helpers/grid.js';
 
 const BUILD_TIMEOUT = 180_000;
 
@@ -22,28 +22,7 @@ describe('udixio variant output', () => {
     async () => {
       const grid = await buildGrid(['Udixio']);
 
-      // Sorted for a stable, reviewable diff.
-      const stable = Object.fromEntries(
-        Object.entries(grid)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([key, snapshot]) => [
-            key,
-            {
-              palettes: Object.fromEntries(
-                Object.entries(snapshot.palettes).sort(([a], [b]) =>
-                  a.localeCompare(b),
-                ),
-              ),
-              colors: Object.fromEntries(
-                Object.entries(snapshot.colors).sort(([a], [b]) =>
-                  a.localeCompare(b),
-                ),
-              ),
-            },
-          ]),
-      );
-
-      expect(stable).toMatchSnapshot();
+      expect(snapshotGrid(grid)).toMatchSnapshot();
     },
     BUILD_TIMEOUT,
   );

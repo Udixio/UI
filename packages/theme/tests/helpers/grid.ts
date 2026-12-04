@@ -105,3 +105,41 @@ export async function buildGrid(
 
   return snapshot;
 }
+
+/**
+ * Decimals kept for a palette's hue and chroma in a drift snapshot. The last
+ * float digit of these values varies with the JavaScript engine (a different
+ * Node or V8 rounds the same computation one ulp apart), so full precision
+ * makes the snapshots fail on a machine that changed nothing. Six decimals is
+ * far below any visible difference and far above that noise. The conformance
+ * test compares the raw grid with its own tolerance and does not use this.
+ */
+export const SNAPSHOT_PALETTE_DECIMALS = 6;
+
+const roundForSnapshot = (value: number): number =>
+  Number(value.toFixed(SNAPSHOT_PALETTE_DECIMALS));
+
+const sortedEntries = <T>(record: Record<string, T>): [string, T][] =>
+  Object.entries(record).sort(([a], [b]) => a.localeCompare(b));
+
+/**
+ * Prepares a grid for a drift snapshot: every level sorted so the diff stays
+ * deterministic and readable, and the palettes rounded to
+ * {@link SNAPSHOT_PALETTE_DECIMALS}. Colours stay exact hex strings.
+ */
+export function snapshotGrid(grid: GridSnapshot): GridSnapshot {
+  return Object.fromEntries(
+    sortedEntries(grid).map(([key, snapshot]) => [
+      key,
+      {
+        palettes: Object.fromEntries(
+          sortedEntries(snapshot.palettes).map(([name, [hue, chroma]]) => [
+            name,
+            [roundForSnapshot(hue), roundForSnapshot(chroma)],
+          ]),
+        ),
+        colors: Object.fromEntries(sortedEntries(snapshot.colors)),
+      },
+    ]),
+  );
+}
