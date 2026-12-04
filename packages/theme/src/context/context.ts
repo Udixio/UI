@@ -199,7 +199,14 @@ export class Context {
     return this.getOptions().variant;
   }
 
+  /**
+   * Runs the callback under options that override the current ones for its
+   * duration. Calls may nest: the options in effect before this call (the base
+   * ones, or an enclosing `temp`) are restored on exit, even when the callback
+   * throws.
+   */
   temp<T>(args: Partial<ContextOptions>, callback: () => T): T {
+    const previousTempOptions = this._temOptions;
     const previousOptions = this.getOptions();
     this._version += 1;
     this._temOptions = {
@@ -209,7 +216,7 @@ export class Context {
     try {
       return callback();
     } finally {
-      this._temOptions = null;
+      this._temOptions = previousTempOptions;
       this._version += 1;
     }
   }
