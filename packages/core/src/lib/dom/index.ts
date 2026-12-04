@@ -21,6 +21,7 @@ export * from './snackbar.js';
 export * from './slider.js';
 export * from './state-layer.js';
 export * from './switch.js';
+export * from './tab-panels.js';
 export * from './tabs.js';
 export * from './text-field.js';
 export * from './text-field-autosize.js';

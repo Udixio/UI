@@ -7,12 +7,28 @@ import {
   reserveMotion,
 } from '@udixio/motion/animate';
 import { motionPolicy } from '@udixio/motion/policy';
+import {
+  resolveTabsCentreStep,
+  resolveTabsOverflow,
+  resolveTabsPageStep,
+  type TabsOverflow,
+} from '../behaviors/tabs.behavior.js';
 
 /** The indicator follows the selected tab on the default spatial spring: a fast spring overshoots a tab-wide move by 16 px. */
 const DEFAULT_INDICATOR_TIMING: SpringRef = 'spring.default.spatial';
+/**
+ * How far a tab panel travels along the inline axis when it enters or leaves. A shared-axis move: a fixed distance keeps
+ * the motion the same whatever the panel's width.
+ */
+const TAB_PANEL_TRAVEL_PX = 30;
 /** A new panel slides in on the default spatial spring, and fades in on the default effects spring. */
 const DEFAULT_PANEL_TIMING: SpringRef = 'spring.default.spatial';
 const PANEL_FADE_TIMING: SpringRef = 'spring.default.effects';
+/** The outgoing panel fades out and moves away on a short accelerating curve, before the incoming panel enters. */
+const PANEL_EXIT_TIMING: CurveTiming = {
+  duration: 'duration.short2',
+  easing: 'easing.standardAccelerate',
+};
 
 /** The options of `createTabsIndicatorController`: the tablist, its indicator and the selected tab. */
 export interface TabsIndicatorControllerOptions {
@@ -134,13 +150,175 @@ export function createTabsIndicatorController({
   };
 }
 
+/** The options of `createTabsScrollController`: the tab row, the scrolling tab list inside it and the reduced-motion switch. */
+export interface TabsScrollControllerOptions {
+  /** The tab row: it carries `data-overflow-start` and `data-overflow-end` while tabs are hidden on that side. */
+  root: HTMLElement;
+  /** The scrolling tab list, inside `root`. */
+  viewport: HTMLElement;
+  /** An extra reduced-motion switch, read at each scroll; the document policy always applies. */
+  reducedMotion?: () => boolean;
+}
+
+/** The scroll state of a tab row that can overflow: the scroll buttons and the selected tab use it. */
+export interface TabsScrollController {
+  /** Re-measures the overflow on each side: after each render, on each scroll, resize, or change of a tab. */
+  update(): void;
+  /** Scrolls the row by one page (80% of its visible width) towards a logical side, in the reading direction. */
+  scrollPage(side: 'start' | 'end'): void;
+  /**
+   * Scrolls the row so that `tab` is centred in it. The first centring, on mount, is instant, so that a page which loads does not
+   * scroll to its selected tab; the later ones are smooth, or instant under reduced motion.
+   */
+  centreTab(tab: HTMLElement): void;
+  /** Stops measuring and removes the overflow attributes from `root`. A controller cannot be used after it is destroyed. */
+  destroy(): void;
+}
+
 /**
- * Plays the entrance slide for a newly mounted `TabPanel`: it comes in from
- * `direction` (`-1` left, `1` right, `0` no motion) and settles in place.
- * `TabPanels` only ever mounts the active panel, so there is no outgoing
- * panel to animate in parallel; both adapters call this once per panel
- * mount instead of each owning a separate enter transition. Returns the
- * motion, which the adapter cancels when it unmounts the panel.
+ * Keeps a tab row that can overflow in view of its selection: it marks the sides that hide tabs for the fade and the scroll
+ * buttons, scrolls one page per button press, and centres the selected tab. Logical sides make RTL work: the start side is
+ * left in LTR and right in RTL. The buttons are rendered by each adapter, and every adapter connects this one controller.
+ */
+export function createTabsScrollController({
+  root,
+  viewport,
+  reducedMotion = () => false,
+}: TabsScrollControllerOptions): TabsScrollController {
+  let destroyed = false;
+  let centred = false;
+
+  const isRtl = () => getComputedStyle(viewport).direction === 'rtl';
+  const behavior = (): ScrollBehavior =>
+    motionPolicy.reduced || reducedMotion() ? 'auto' : 'smooth';
+
+  // A tab's width changes with its label, and the overflow with it, so each tab is observed too. The adapter adds and removes tabs
+  // without resizing the row, which the mutation observer reports.
+  const observedTabs = new Set<Element>();
+  const observeTabs = () => {
+    if (!resizeObserver) return;
+    const current = new Set<Element>(Array.from(viewport.children));
+    for (const tab of observedTabs) {
+      if (current.has(tab)) continue;
+      resizeObserver.unobserve(tab);
+      observedTabs.delete(tab);
+    }
+    for (const tab of current) {
+      if (observedTabs.has(tab)) continue;
+      resizeObserver.observe(tab);
+      observedTabs.add(tab);
+    }
+  };
+
+  const overflowAt = (scrollLeft: number): TabsOverflow =>
+    resolveTabsOverflow({
+      scrollLeft,
+      scrollWidth: viewport.scrollWidth,
+      clientWidth: viewport.clientWidth,
+      rtl: isRtl(),
+    });
+
+  const setOverflow = (overflow: TabsOverflow) => {
+    root.toggleAttribute('data-overflow-start', overflow.start);
+    root.toggleAttribute('data-overflow-end', overflow.end);
+  };
+
+  const update = () => {
+    if (destroyed) return;
+    observeTabs();
+    setOverflow(overflowAt(viewport.scrollLeft));
+  };
+
+  // A resize can show or hide a button beside the row, which resizes the row again: the observer's callback therefore only
+  // schedules the measure, for the next frame, rather than changing the layout it observes.
+  let frame: number | undefined;
+  const scheduleUpdate = () => {
+    if (frame !== undefined) return;
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      update();
+    });
+  };
+
+  const resizeObserver =
+    typeof ResizeObserver === 'undefined'
+      ? undefined
+      : new ResizeObserver(() => scheduleUpdate());
+  const mutationObserver =
+    typeof MutationObserver === 'undefined'
+      ? undefined
+      : new MutationObserver(() => update());
+
+  viewport.addEventListener('scroll', update, { passive: true });
+  mutationObserver?.observe(viewport, { childList: true });
+  resizeObserver?.observe(viewport);
+  resizeObserver?.observe(root);
+  update();
+
+  return {
+    update,
+    scrollPage(side) {
+      if (destroyed) return;
+      viewport.scrollBy({
+        left: resolveTabsPageStep({
+          side,
+          clientWidth: viewport.clientWidth,
+          rtl: isRtl(),
+        }),
+        behavior: behavior(),
+      });
+    },
+    centreTab(tab) {
+      if (destroyed) return;
+      const offset = () => {
+        const tabBox = tab.getBoundingClientRect();
+        const viewportBox = viewport.getBoundingClientRect();
+        return resolveTabsCentreStep({
+          tabStart: tabBox.left,
+          tabWidth: tabBox.width,
+          viewportStart: viewportBox.left,
+          viewportWidth: viewport.clientWidth,
+        });
+      };
+      // A side that hides tabs once centred shows its button beside the row, which narrows the row and moves its left edge.
+      // The sides are set for the offset the centring ends on, and the centre is measured again, so the tab ends centred on screen.
+      let left = offset();
+      for (let pass = 0; pass < 2; pass++) {
+        setOverflow(overflowAt(viewport.scrollLeft + left));
+        left = offset();
+      }
+      const instant = !centred;
+      centred = true;
+      viewport.scrollBy({ left, behavior: instant ? 'auto' : behavior() });
+    },
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      viewport.removeEventListener('scroll', update);
+      mutationObserver?.disconnect();
+      resizeObserver?.disconnect();
+      observedTabs.clear();
+      root.removeAttribute('data-overflow-start');
+      root.removeAttribute('data-overflow-end');
+    },
+  };
+}
+
+/**
+ * The sign of `direction` along the inline axis of `panel`. Tabs run right to left in an RTL layout, so the next tab, and the
+ * panel that enters with it, comes from the left there.
+ */
+function inlineDirection(panel: HTMLElement, direction: number): number {
+  return getComputedStyle(panel).direction === 'rtl' ? -direction : direction;
+}
+
+/**
+ * Plays the entrance of the incoming `TabPanel`: it comes in from `direction`
+ * (`-1` left, `1` right, `0` no motion) by `TAB_PANEL_TRAVEL_PX` (mirrored in RTL) and settles in
+ * place, while it fades in. It runs once the outgoing panel has exited (see
+ * `animateTabPanelExit`) and the panel is displayed. Returns the motion, which
+ * the tab panels controller cancels when the selection moves on.
  */
 export function animateTabPanelEnter({
   panel,
@@ -164,7 +342,12 @@ export function animateTabPanelEnter({
   // Each play releases what it holds at its end, so the panel then rests on its stylesheet.
   const slide = animateStyle(
     panel,
-    [{ translate: `${direction * 100}% 0` }, { translate: '0 0' }],
+    [
+      {
+        translate: `${inlineDirection(panel, direction) * TAB_PANEL_TRAVEL_PX}px 0`,
+      },
+      { translate: '0 0' },
+    ],
     { timing, atEnd: 'release' },
   );
   const fade = animateStyle(panel, [{ opacity: 0 }, { opacity: 1 }], {
@@ -172,4 +355,48 @@ export function animateTabPanelEnter({
     atEnd: 'release',
   });
   return composeHandles([slide, fade]);
+}
+
+/**
+ * Hands an exited `TabPanel` back to its stylesheet. An exit that ended keeps its last frame, and `cancel()` does not
+ * release a play that already finished; an at-once play of nothing replaces the kept frame, as the indicator's destroy does.
+ */
+export function releaseTabPanel(panel: HTMLElement): void {
+  animateStyle(panel, { translate: null, opacity: null }, { atOnce: true });
+}
+
+/**
+ * Plays the exit of the outgoing `TabPanel`: it fades out and moves `TAB_PANEL_TRAVEL_PX` away from the
+ * incoming panel, the opposite sign of `direction`. It keeps its last frame, so the caller releases the motion
+ * once the panel is hidden. Returns `undefined` when there is no motion to play (reduced motion, or no direction):
+ * the caller then swaps the panels at once.
+ */
+export function animateTabPanelExit({
+  panel,
+  direction,
+  reducedMotion = () => false,
+  timing = PANEL_EXIT_TIMING,
+}: {
+  panel: HTMLElement;
+  direction: number;
+  reducedMotion?: () => boolean;
+  /** The curve of the exit; a short accelerating curve by default. */
+  timing?: CurveTiming;
+}): MotionHandle | undefined {
+  // Like the entrance, the exit holds the panel's presence for as long as the panel exists.
+  reserveMotion(panel, 'presence', 'TabPanel');
+  if (motionPolicy.reduced || reducedMotion() || direction === 0)
+    return undefined;
+
+  return animateStyle(
+    panel,
+    [
+      { translate: '0 0', opacity: 1 },
+      {
+        translate: `${-inlineDirection(panel, direction) * TAB_PANEL_TRAVEL_PX}px 0`,
+        opacity: 0,
+      },
+    ],
+    { timing, atEnd: 'keep' },
+  );
 }

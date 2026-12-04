@@ -8,11 +8,8 @@ import { createContext } from 'react';
  */
 export interface TabGroupContextValue {
   selectedTab: number | null;
-  direction: number;
   tabsId: string;
   select(index: number | null): void;
 }
 
-export const TabGroupContext = createContext<TabGroupContextValue | null>(
-  null,
-);
+export const TabGroupContext = createContext<TabGroupContextValue | null>(null);

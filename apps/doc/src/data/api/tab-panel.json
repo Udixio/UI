@@ -11,7 +11,7 @@
         "parent": "Tabs",
         "category": "Navigation",
         "devx": "- Must be rendered inside a `TabPanels`, itself inside a `TabGroup`.\n- Pass `lazy` for heavy content that should render only while the panel is selected.",
-        "a11y": "- Exposes `role=\"tabpanel\"`, an `id`/`aria-labelledby` pair matching the\n  connected `Tab`, and `tabIndex={0}` so keyboard users can move focus\n  into the panel content. An inactive panel is `hidden`.",
+        "a11y": "- Exposes `role=\"tabpanel\"`, an `id`/`aria-labelledby` pair matching the\n  connected `Tab`, and `tabIndex={0}` so keyboard users can move focus\n  into the panel content. An inactive panel is `hidden`; a panel that is\n  leaving the selection is `inert` until its exit ends.",
         "limitations": "- A `lazy` panel unmounts when it stops being the selected panel; its scroll position, form input, and focus are not preserved across a switch."
       },
       "methods": [],
@@ -49,6 +49,15 @@
           "required": false,
           "type": {
             "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "ref": {
+          "name": "ref",
+          "description": "The panel element, as for any div: a callback or a ref object. TabPanels attaches its panel through a callback.",
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement>"
           },
           "defaultValue": null
         }

@@ -4,8 +4,16 @@
 
 <script lang="ts">
   import { getNextTabIndex, mergeClassNames, tabsStyle, type TabsInterface } from '@udixio/core';
-import { createTabsIndicatorController, type TabsIndicatorController } from '@udixio/core/dom';
-import { untrack } from 'svelte';
+  import {
+    createTabsIndicatorController,
+    createTabsScrollController,
+    type TabsIndicatorController,
+    type TabsScrollController,
+  } from '@udixio/core/dom';
+  import { iChevronLeft } from '@udixio/icons-rounded-400/chevron_left';
+  import { iChevronRight } from '@udixio/icons-rounded-400/chevron_right';
+  import { untrack } from 'svelte';
+  import IconButton from '../icon-button/IconButton.svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import { getTabGroupContext } from './tab-group-context.svelte';
@@ -29,8 +37,10 @@ import { untrack } from 'svelte';
   const group = getTabGroupContext();
   let tabs = $state<TabRegistration[]>([]);
   let root: HTMLDivElement | undefined = $state();
+  let viewport: HTMLDivElement | undefined = $state();
   let indicator: HTMLSpanElement | undefined = $state();
   let controller: TabsIndicatorController | undefined;
+  let scrollController: TabsScrollController | undefined;
   const ownTabsId = `tabs-${nextTabsId++}`;
 
   // A TabGroup is the owner when Tabs did not receive its own selection.
@@ -97,10 +107,23 @@ import { untrack } from 'svelte';
     onkeydown?.(event);
   };
 
+  /** A press on a scroll button keeps the focus where it is: the roving tab stop, not the button, keeps keyboard focus. */
+  const keepFocus = (event: MouseEvent) => event.preventDefault();
+
+  // The scroll row exists only while the tabs are scrollable: a row that never scrolls has no overflow to track.
   $effect(() => {
-    if (!root || !indicator) return;
+    if (!scrollable || !root || !viewport) return;
+    const created = createTabsScrollController({ root, viewport });
+    scrollController = created;
+    return () => {
+      created.destroy();
+      if (scrollController === created) scrollController = undefined;
+    };
+  });
+  $effect(() => {
+    if (!viewport || !indicator) return;
     const created = createTabsIndicatorController({
-      root,
+      root: viewport,
       indicator,
       selectedTab: () => {
         const index = untrack(() => selectedState.current);
@@ -118,7 +141,9 @@ import { untrack } from 'svelte';
     selectedIndex;
     variant;
     tabs;
+    scrollable;
     controller?.update();
+    scrollController?.update();
   });
   let lastEmitted: number | null = null;
   $effect(() => {
@@ -126,10 +151,42 @@ import { untrack } from 'svelte';
     if (index == null || index === lastEmitted || !tabs[index]) return;
     lastEmitted = index;
     onTabSelected?.({ index, label: tabs[index].label, icon: tabs[index].icon });
+    const element = tabs[index].element;
+    if (scrollable && element) scrollController?.centreTab(element);
   });
 </script>
 
-<div {...rest} bind:this={root} role="tablist" class={styles.current['tabs']} onkeydown={selectFromKeyboard}>
-  {@render children?.()}
-  <span bind:this={indicator} class={styles.current['indicator']}></span>
+<div bind:this={root} class={styles.current['tabs']}>
+  {#if scrollable}
+    <IconButton
+      aria-hidden="true"
+      tabindex={-1}
+      label="Scroll tabs back"
+      icon={iChevronLeft}
+      size="xSmall"
+      shapeFeedback="none"
+      tooltip={false}
+      class={styles.current['scrollButtonStart']}
+      onmousedown={keepFocus}
+      onclick={() => scrollController?.scrollPage('start')}
+    />
+  {/if}
+  <div {...rest} bind:this={viewport} role="tablist" class={styles.current['viewport']} onkeydown={selectFromKeyboard}>
+    {@render children?.()}
+    <span bind:this={indicator} class={styles.current['indicator']}></span>
+  </div>
+  {#if scrollable}
+    <IconButton
+      aria-hidden="true"
+      tabindex={-1}
+      label="Scroll tabs forward"
+      icon={iChevronRight}
+      size="xSmall"
+      shapeFeedback="none"
+      tooltip={false}
+      class={styles.current['scrollButtonEnd']}
+      onmousedown={keepFocus}
+      onclick={() => scrollController?.scrollPage('end')}
+    />
+  {/if}
 </div>

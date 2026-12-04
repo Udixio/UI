@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { vi } from 'vitest';
@@ -129,7 +129,7 @@ describe('Tabs', () => {
       </Tabs>,
     );
 
-    expect(screen.getByRole('tablist')).toHaveClass('resolved-1');
+    expect(screen.getByRole('tablist').parentElement).toHaveClass('resolved-1');
   });
 
   it('uses a roving tabIndex with a single stop in the tab order', () => {
@@ -182,9 +182,7 @@ describe('Tabs', () => {
     // to the full tab button). Collapsing both variants onto one
     // full-tab-width measurement silently dropped that distinction.
     const originalRect = HTMLElement.prototype.getBoundingClientRect;
-    HTMLElement.prototype.getBoundingClientRect = function (
-      this: HTMLElement,
-    ) {
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
       const width = this.classList.contains('content')
         ? 40
         : this.classList.contains('tab')
@@ -218,9 +216,7 @@ describe('Tabs', () => {
 
   it('measures the full tab, not just the content, for the secondary variant', () => {
     const originalRect = HTMLElement.prototype.getBoundingClientRect;
-    HTMLElement.prototype.getBoundingClientRect = function (
-      this: HTMLElement,
-    ) {
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
       const width = this.classList.contains('content')
         ? 40
         : this.classList.contains('tab')
@@ -335,7 +331,10 @@ describe('Tabs', () => {
       </Tabs>,
     );
 
-    expect(screen.getByRole('tab', { name: 'Action' })).toHaveAttribute('form', 'tabs-form');
+    expect(screen.getByRole('tab', { name: 'Action' })).toHaveAttribute(
+      'form',
+      'tabs-form',
+    );
   });
 
   it('sets aria-disabled and blocks navigation for a disabled link tab, and the native attribute for a disabled button tab', () => {
@@ -399,7 +398,7 @@ describe('TabGroup + Tabs + TabPanels', () => {
     expect(panel).toHaveAttribute('aria-labelledby', tab.id);
   });
 
-  it('shows the selected panel and hides the others in the DOM when the selection changes', () => {
+  it('shows the selected panel and hides the others in the DOM when the selection changes', async () => {
     render(
       <TabGroup defaultSelectedTab={0}>
         <Tabs>
@@ -415,12 +414,17 @@ describe('TabGroup + Tabs + TabPanels', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
 
-    expect(screen.getByText('First content')).toBeInTheDocument();
+    // The outgoing panel leaves first: it stays in the DOM, inert, until its exit ends.
+    expect(screen.getByText('First content')).toHaveAttribute('inert');
+    expect(screen.getByText('Second content')).not.toBeVisible();
+
+    await waitFor(() =>
+      expect(screen.getByText('Second content')).toBeVisible(),
+    );
     expect(screen.getByText('First content')).not.toBeVisible();
-    expect(screen.getByText('Second content')).toBeVisible();
   });
 
-  it('mounts a lazy panel only while it is selected', () => {
+  it('mounts a lazy panel only while it is selected', async () => {
     render(
       <TabGroup defaultSelectedTab={0}>
         <Tabs>
@@ -438,11 +442,16 @@ describe('TabGroup + Tabs + TabPanels', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
 
-    expect(screen.getByText('Second content')).toBeVisible();
+    // The lazy panel mounts once the first one has left.
+    await waitFor(() =>
+      expect(screen.getByText('Second content')).toBeVisible(),
+    );
 
     fireEvent.click(screen.getByRole('tab', { name: 'One' }));
 
-    expect(screen.queryByText('Second content')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Second content')).not.toBeInTheDocument(),
+    );
     expect(screen.getByText('First content')).toBeVisible();
   });
 
@@ -497,5 +506,120 @@ describe('TabGroup + Tabs + TabPanels', () => {
     );
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('Tabs scroll affordance', () => {
+  let scrollBy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    // jsdom has no element scrolling: the controller's scrollBy is replaced with a spy.
+    scrollBy = vi.fn();
+    Object.defineProperty(Element.prototype, 'scrollBy', {
+      configurable: true,
+      value: scrollBy,
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollBy');
+  });
+
+  const scrollButton = (
+    container: HTMLElement,
+    direction: 'back' | 'forward',
+  ) =>
+    container.querySelector<HTMLButtonElement>(
+      `button[aria-label="Scroll tabs ${direction}"]`,
+    );
+
+  it('renders no scroll buttons unless the tabs are scrollable', () => {
+    const { container } = render(
+      <Tabs>
+        <Tab label="One" />
+        <Tab label="Two" />
+      </Tabs>,
+    );
+
+    expect(scrollButton(container, 'back')).toBeNull();
+    expect(scrollButton(container, 'forward')).toBeNull();
+  });
+
+  it('keeps the scroll buttons out of the tab order and the accessibility tree', () => {
+    const { container } = render(
+      <Tabs scrollable>
+        <Tab label="One" />
+        <Tab label="Two" />
+      </Tabs>,
+    );
+
+    for (const direction of ['back', 'forward'] as const) {
+      const button = scrollButton(container, direction);
+      expect(button).not.toBeNull();
+      expect(button).toHaveAttribute('aria-hidden', 'true');
+      expect(button).toHaveAttribute('tabindex', '-1');
+    }
+  });
+
+  it('pages the tab row with a scroll button, smoothly', () => {
+    const { container } = render(
+      <Tabs scrollable>
+        <Tab label="One" />
+        <Tab label="Two" />
+      </Tabs>,
+    );
+    scrollBy.mockClear();
+
+    fireEvent.click(scrollButton(container, 'forward') as HTMLButtonElement);
+
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(scrollBy).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: 'smooth' }),
+    );
+  });
+
+  it('keeps keyboard focus on the roving tab when a scroll button is pressed', () => {
+    const { container } = render(
+      <Tabs scrollable>
+        <Tab label="One" />
+        <Tab label="Two" />
+      </Tabs>,
+    );
+
+    // fireEvent returns false when the default action (moving focus) was prevented.
+    expect(
+      fireEvent.mouseDown(
+        scrollButton(container, 'forward') as HTMLButtonElement,
+      ),
+    ).toBe(false);
+  });
+
+  it('scrolls the selected tab to the centre of a scrollable row', () => {
+    render(
+      <Tabs scrollable>
+        <Tab label="One" />
+        <Tab label="Two" />
+      </Tabs>,
+    );
+    scrollBy.mockClear();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
+
+    expect(scrollBy).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: 'smooth' }),
+    );
+  });
+
+  it('does not scroll the row to the selected tab unless it is scrollable', () => {
+    render(
+      <Tabs>
+        <Tab label="One" />
+        <Tab label="Two" />
+      </Tabs>,
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
+
+    expect(scrollBy).not.toHaveBeenCalled();
   });
 });

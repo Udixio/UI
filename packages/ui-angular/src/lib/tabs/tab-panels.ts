@@ -1,11 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  type OnDestroy,
+  type OnInit,
   afterRenderEffect,
   contentChildren,
+  effect,
   forwardRef,
   inject,
   input,
+  signal,
+  untracked,
 } from '@angular/core';
 import {
   tabPanelsStyle,
@@ -14,14 +19,24 @@ import {
   mergeClassNames,
   type TabPanelsInterface,
 } from '@udixio/core';
+import {
+  createTabPanelsController,
+  type TabPanelPresence,
+  type TabPanelsController,
+} from '@udixio/core/dom';
 import { createStyle } from '../utils/create-style';
 import { TAB_GROUP_CONTEXT } from './tab-group-context';
-import { TAB_PANELS_CONTEXT, type TabPanelsContext } from './tab-panels-context';
+import {
+  TAB_PANELS_CONTEXT,
+  type TabPanelsContext,
+} from './tab-panels-context';
 import { TabPanel } from './tab-panel';
 
 /**
- * TabPanels hosts every projected `udx-tab-panel`; each panel resolves its
- * own active/hidden state from the shared `udx-tab-group` selection.
+ * TabPanels hosts every projected `udx-tab-panel` and moves them: when the
+ * selection changes, the outgoing panel slides out, then the incoming one
+ * slides in from the side it comes from. Each panel resolves its state from
+ * the shared `udx-tab-group` selection.
  * @status beta
  * @parent Tabs
  * @category Navigation
@@ -51,7 +66,7 @@ import { TabPanel } from './tab-panel';
     </div>
   `,
 })
-export class TabPanels implements TabPanelsContext {
+export class TabPanels implements TabPanelsContext, OnInit, OnDestroy {
   /** Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes. */
   readonly hostClass = input<string>('', { alias: 'class' });
 
@@ -64,6 +79,9 @@ export class TabPanels implements TabPanelsContext {
     optional: true,
   });
   private readonly panels = contentChildren(TabPanel);
+  /** Bumped when the presence of a panel changes, so the panels that read it render again. */
+  private readonly revision = signal(0);
+  private controller?: TabPanelsController;
   private warned = false;
 
   protected readonly styles = createStyle(tabPanelsStyle, () => ({
@@ -75,6 +93,25 @@ export class TabPanels implements TabPanelsContext {
   }));
 
   constructor() {
+    // The selection moves the panels. Runs once the view has been checked for the new selection; the presence it sets renders
+    // again before the next paint.
+    effect(() => {
+      const selected = this.groupContext?.selectedIndex() ?? null;
+      untracked(() => this.controller?.select(selected));
+    });
+
+    // After each change of the presence or of the panels: connects the panel elements, releases a finished exit and starts a pending enter.
+    afterRenderEffect(() => {
+      const panels = this.panels();
+      void this.revision();
+      const controller = this.controller;
+      if (!controller) return;
+      panels.forEach((panel, index) =>
+        controller.attach(index, panel.hostElement),
+      );
+      controller.flush();
+    });
+
     afterRenderEffect(() => {
       if (this.groupContext || this.warned) return;
       this.warned = true;
@@ -82,8 +119,29 @@ export class TabPanels implements TabPanelsContext {
     });
   }
 
+  ngOnInit(): void {
+    // The group initialises its uncontrolled selection in its own ngOnInit, which runs first.
+    this.controller = createTabPanelsController({
+      selectedIndex: untracked(
+        () => this.groupContext?.selectedIndex() ?? null,
+      ),
+      onChange: () => this.revision.update((count) => count + 1),
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.controller?.destroy();
+  }
+
   indexOf(panel: object): number | undefined {
     const idx = this.panels().indexOf(panel as TabPanel);
     return idx === -1 ? undefined : idx;
+  }
+
+  presenceOf(index: number | undefined): TabPanelPresence {
+    this.revision();
+    return index === undefined || !this.controller
+      ? 'hidden'
+      : this.controller.presence(index);
   }
 }

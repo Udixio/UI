@@ -11,9 +11,15 @@ import {
 } from './testing/animated-style.js';
 import {
   animateTabPanelEnter,
+  animateTabPanelExit,
   createTabsIndicatorController,
+  createTabsScrollController,
   type TabsIndicatorController,
+  type TabsScrollController,
 } from './tabs.js';
+
+/** The distance a panel travels when it enters or leaves, in px (the core's shared-axis travel). */
+const TAB_PANEL_TRAVEL_PX = 30;
 
 /** Three tabs at 0, 100 and 220 px, 100, 120 and 80 px wide, with an indicator under them. */
 function mountTabs() {
@@ -33,12 +39,16 @@ function mountTabs() {
 }
 
 /** The horizontal offset of an element, from its computed `translate`. */
-const xOf = (element: Element) => parseFloat(getComputedStyle(element).translate);
-const widthOf = (element: Element) => parseFloat(getComputedStyle(element).width);
+const xOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).translate);
+const widthOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).width);
 
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
-const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
-  resolveWaapiTiming(element, timing, 'expressive')!.duration;
+const tokenDuration = (
+  element: HTMLElement,
+  timing: Parameters<typeof resolveWaapiTiming>[1],
+) => resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
 /**
  * The state of an element that holds `properties` and nothing else: no motion runs, and its kept frames write exactly those
@@ -168,7 +178,9 @@ describe('createTabsIndicatorController in the browser', () => {
     controller.update();
     const [next] = motionsOf(indicator);
     const [first] = (next!.effect as KeyframeEffect).getKeyframes();
-    expect(Math.abs(parseFloat(String(first!.translate)) - shown)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(parseFloat(String(first!.translate)) - shown),
+    ).toBeLessThanOrEqual(1);
     expectOneSlide(indicator, ['translate', 'width']);
   });
 
@@ -257,7 +269,9 @@ describe('createTabsIndicatorController in the browser', () => {
     controller.update();
     const [slide] = motionsOf(indicator);
     expect(slide!.effect!.getComputedTiming().duration).toBe(450);
-    expect((slide!.effect as KeyframeEffect).getTiming().easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
+    expect((slide!.effect as KeyframeEffect).getTiming().easing).toBe(
+      'cubic-bezier(0.2, 0, 0, 1)',
+    );
   });
 
   it('cancels the running slide on destroy', () => {
@@ -415,9 +429,10 @@ describe('animateTabPanelEnter in the browser', () => {
     document.body.innerHTML = '';
   });
 
-  /** A 200 px wide panel, so that 100% of its width is 200 px. */
+  /** A 200 px wide panel. The travel of a panel is a fixed distance, so its width does not change the motion. */
   function mountPanel(): HTMLDivElement {
-    document.body.innerHTML = '<div id="panel" style="width: 200px; height: 50px"></div>';
+    document.body.innerHTML =
+      '<div id="panel" style="width: 200px; height: 50px"></div>';
     return document.querySelector<HTMLDivElement>('#panel')!;
   }
 
@@ -428,7 +443,9 @@ describe('animateTabPanelEnter in the browser', () => {
     expect(motion).toBeDefined();
     expect(panel.getAnimations()).toHaveLength(2);
     const slide = animationOf(panel, 'translate');
-    expect(String((slide.effect as KeyframeEffect).getKeyframes()[0]!.translate)).toMatch(/^100%/);
+    expect(
+      String((slide.effect as KeyframeEffect).getKeyframes()[0]!.translate),
+    ).toMatch(/^30px/);
     expect(slide.effect!.getComputedTiming().duration).toBe(
       tokenDuration(panel, 'spring.default.spatial'),
     );
@@ -444,14 +461,29 @@ describe('animateTabPanelEnter in the browser', () => {
     expect(getComputedStyle(panel).opacity).toBe('1');
   });
 
-  it('starts a forward panel one panel width to the right of its rest position, and fully transparent', () => {
+  it('starts a forward panel 30 px to the right of its rest position, and fully transparent', () => {
     const panel = mountPanel();
     const rest = panel.getBoundingClientRect().left;
     animateTabPanelEnter({ panel, direction: 1 });
     freezeAt(panel, 0);
 
-    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(200, 0);
+    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(
+      TAB_PANEL_TRAVEL_PX,
+      0,
+    );
     expect(parseFloat(getComputedStyle(panel).opacity)).toBeCloseTo(0, 2);
+  });
+
+  it('mirrors the slide in RTL, so a forward panel comes in from the left', () => {
+    document.body.innerHTML =
+      '<div dir="rtl"><div id="panel" style="width: 200px; height: 50px"></div></div>';
+    const panel = document.querySelector<HTMLDivElement>('#panel')!;
+    animateTabPanelEnter({ panel, direction: 1 });
+
+    const slide = animationOf(panel, 'translate');
+    expect(
+      String((slide.effect as KeyframeEffect).getKeyframes()[0]!.translate),
+    ).toMatch(/^-30px/);
   });
 
   it('slides a backward panel in from the left', () => {
@@ -460,7 +492,10 @@ describe('animateTabPanelEnter in the browser', () => {
     animateTabPanelEnter({ panel, direction: -1 });
     freezeAt(panel, 0);
 
-    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(-200, 0);
+    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(
+      -TAB_PANEL_TRAVEL_PX,
+      0,
+    );
   });
 
   it('rests the panel at once, without a motion, when the direction is 0', () => {
@@ -497,5 +532,268 @@ describe('animateTabPanelEnter in the browser', () => {
     await expect(motion!.finished).resolves.toBe('cancelled');
     expect(panel.getAnimations()).toHaveLength(0);
     expect(panel.getAttribute('style')).toBe('width: 200px; height: 50px');
+  });
+});
+
+describe('animateTabPanelExit in the browser', () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-motion-policy');
+    document.body.innerHTML = '';
+  });
+
+  function mountPanel(): HTMLDivElement {
+    document.body.innerHTML =
+      '<div id="panel" style="width: 200px; height: 50px"></div>';
+    return document.querySelector<HTMLDivElement>('#panel')!;
+  }
+
+  it('fades the outgoing panel out and moves it 30 px away from the incoming side, holding its last frame', async () => {
+    const panel = mountPanel();
+    const rest = panel.getBoundingClientRect().left;
+    const motion = animateTabPanelExit({ panel, direction: 1 });
+
+    expect(motion).toBeDefined();
+    const slide = animationOf(panel, 'translate');
+    const keyframes = (slide.effect as KeyframeEffect).getKeyframes();
+    expect(String(keyframes[0]!.translate)).toMatch(/^0(px)?( 0(px)?)?$/);
+    expect(String(keyframes.at(-1)!.translate)).toMatch(/^-30px/);
+    expect(slide.effect!.getComputedTiming().duration).toBe(
+      tokenDuration(panel, {
+        duration: 'duration.short2',
+        easing: 'easing.standardAccelerate',
+      }),
+    );
+
+    await expect(motion!.finished).resolves.toBe('finished');
+    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(
+      -TAB_PANEL_TRAVEL_PX,
+      0,
+    );
+    expect(parseFloat(getComputedStyle(panel).opacity)).toBeCloseTo(0, 2);
+  });
+
+  it('moves a backward panel 30 px to the right', async () => {
+    const panel = mountPanel();
+    const rest = panel.getBoundingClientRect().left;
+    const motion = animateTabPanelExit({ panel, direction: -1 });
+
+    await expect(motion!.finished).resolves.toBe('finished');
+    expect(panel.getBoundingClientRect().left - rest).toBeCloseTo(
+      TAB_PANEL_TRAVEL_PX,
+      0,
+    );
+  });
+
+  it('mirrors the exit in RTL, moving the outgoing panel towards the right for a forward move', () => {
+    document.body.innerHTML =
+      '<div dir="rtl"><div id="panel" style="width: 200px; height: 50px"></div></div>';
+    const panel = document.querySelector<HTMLDivElement>('#panel')!;
+    const motion = animateTabPanelExit({ panel, direction: 1 });
+
+    const keyframes = (
+      animationOf(panel, 'translate').effect as KeyframeEffect
+    ).getKeyframes();
+    expect(String(keyframes.at(-1)!.translate)).toMatch(/^30px/);
+    motion!.cancel();
+  });
+
+  it('returns no motion, and leaves the panel untouched, when there is no direction', () => {
+    const panel = mountPanel();
+    const motion = animateTabPanelExit({ panel, direction: 0 });
+
+    expect(motion).toBeUndefined();
+    expect(panel.getAnimations()).toHaveLength(0);
+    expect(panel.getAttribute('style')).toBe('width: 200px; height: 50px');
+  });
+
+  it('returns no motion under the document reduced motion policy', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const panel = mountPanel();
+
+    expect(animateTabPanelExit({ panel, direction: 1 })).toBeUndefined();
+    expect(panel.getAnimations()).toHaveLength(0);
+  });
+
+  it('ends a cancelled exit without a finished result, and releases the panel', async () => {
+    const panel = mountPanel();
+    const motion = animateTabPanelExit({ panel, direction: 1 });
+
+    motion!.cancel();
+
+    await expect(motion!.finished).resolves.toBe('cancelled');
+    expect(panel.getAnimations()).toHaveLength(0);
+    expect(panel.getAttribute('style')).toBe('width: 200px; height: 50px');
+  });
+});
+
+describe('createTabsScrollController in the browser', () => {
+  let scroll: TabsScrollController | undefined;
+
+  afterEach(() => {
+    scroll?.destroy();
+    scroll = undefined;
+    document.documentElement.removeAttribute('data-motion-policy');
+    document.body.innerHTML = '';
+  });
+
+  /** Six 100 px tabs in a row of `width` px: 600 px of tabs, so 300 px are hidden when the row is 300 px wide. */
+  function mountRow(width: number, rtl = false) {
+    const root = document.createElement('div');
+    root.style.width = `${width}px`;
+    root.style.position = 'relative';
+    if (rtl) root.dir = 'rtl';
+    const viewport = document.createElement('div');
+    viewport.style.cssText =
+      'display: flex; overflow-x: auto; position: relative; width: 100%';
+    const tabs = Array.from({ length: 6 }, () => {
+      const tab = document.createElement('button');
+      tab.style.cssText = 'flex: 0 0 100px; height: 40px';
+      viewport.append(tab);
+      return tab;
+    });
+    root.append(viewport);
+    document.body.append(root);
+    return { root, viewport, tabs };
+  }
+
+  it('marks the end side of a row that overflows, and no side of a row that fits', () => {
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+    expect(root.hasAttribute('data-overflow-start')).toBe(false);
+    expect(root.hasAttribute('data-overflow-end')).toBe(true);
+
+    document.body.innerHTML = '';
+    const fits = mountRow(700);
+    scroll.destroy();
+    scroll = createTabsScrollController({
+      root: fits.root,
+      viewport: fits.viewport,
+    });
+    expect(fits.root.hasAttribute('data-overflow-start')).toBe(false);
+    expect(fits.root.hasAttribute('data-overflow-end')).toBe(false);
+  });
+
+  it('marks both sides in the middle of the row, and only the start side at its end', async () => {
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    viewport.scrollLeft = 150;
+    await expect
+      .poll(() => root.hasAttribute('data-overflow-start'))
+      .toBe(true);
+    expect(root.hasAttribute('data-overflow-end')).toBe(true);
+
+    viewport.scrollLeft = 300;
+    await expect.poll(() => root.hasAttribute('data-overflow-end')).toBe(false);
+    expect(root.hasAttribute('data-overflow-start')).toBe(true);
+  });
+
+  it('clears the sides when the row grows to fit, and sets them again when it shrinks', async () => {
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    root.style.width = '700px';
+    await expect.poll(() => root.hasAttribute('data-overflow-end')).toBe(false);
+
+    root.style.width = '300px';
+    await expect.poll(() => root.hasAttribute('data-overflow-end')).toBe(true);
+  });
+
+  it('pages 80% of the visible row towards the end, then back, at once under reduced motion', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    scroll.scrollPage('end');
+    expect(viewport.scrollLeft).toBeCloseTo(240, 0);
+
+    scroll.scrollPage('start');
+    expect(viewport.scrollLeft).toBeCloseTo(0, 0);
+  });
+
+  it('pages to the same place with a smooth scroll otherwise', async () => {
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    scroll.scrollPage('end');
+    await expect.poll(() => viewport.scrollLeft).toBeCloseTo(240, 0);
+  });
+
+  it('centres a tab in the row', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const { root, viewport, tabs } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    scroll.centreTab(tabs[3]!);
+
+    const tab = tabs[3]!.getBoundingClientRect();
+    const row = viewport.getBoundingClientRect();
+    expect(
+      tab.left + tab.width / 2 - (row.left + viewport.clientWidth / 2),
+    ).toBeCloseTo(0, 0);
+  });
+
+  it('reads the start side on the right in RTL, and pages back to it', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const { root, viewport } = mountRow(300, true);
+    scroll = createTabsScrollController({ root, viewport });
+    expect(root.hasAttribute('data-overflow-start')).toBe(false);
+    expect(root.hasAttribute('data-overflow-end')).toBe(true);
+
+    scroll.scrollPage('end');
+    expect(viewport.scrollLeft).toBeCloseTo(-240, 0);
+    await expect
+      .poll(() => root.hasAttribute('data-overflow-start'))
+      .toBe(true);
+    expect(root.hasAttribute('data-overflow-end')).toBe(true);
+
+    scroll.scrollPage('start');
+    expect(viewport.scrollLeft).toBeCloseTo(0, 0);
+    await expect
+      .poll(() => root.hasAttribute('data-overflow-start'))
+      .toBe(false);
+  });
+
+  it('marks the overflow when a tab grows, although the row itself does not resize', async () => {
+    const { root, viewport, tabs } = mountRow(700);
+    scroll = createTabsScrollController({ root, viewport });
+    expect(root.hasAttribute('data-overflow-end')).toBe(false);
+
+    tabs[0]!.style.flex = '0 0 400px';
+    await expect.poll(() => root.hasAttribute('data-overflow-end')).toBe(true);
+  });
+
+  it('marks the overflow when a tab is added to the row, although the row does not resize', async () => {
+    const { root, viewport } = mountRow(700);
+    scroll = createTabsScrollController({ root, viewport });
+
+    const added = document.createElement('button');
+    added.style.cssText = 'flex: 0 0 200px; height: 40px';
+    viewport.append(added);
+    await expect.poll(() => root.hasAttribute('data-overflow-end')).toBe(true);
+  });
+
+  it('centres the first tab at once, on mount, and the later ones smoothly', async () => {
+    const { root, viewport, tabs } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    scroll.centreTab(tabs[3]!);
+    // Tab 3 starts at 300 px and its centre is at 350 px; the row's centre is at 150 px: the row scrolls 200 px, at once.
+    expect(viewport.scrollLeft).toBeCloseTo(200, 0);
+
+    scroll.centreTab(tabs[0]!);
+    expect(viewport.scrollLeft).toBeCloseTo(200, 0);
+    await expect.poll(() => viewport.scrollLeft).toBeCloseTo(0, 0);
+  });
+
+  it('stops marking the sides, and clears them, on destroy', async () => {
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+    scroll.destroy();
+    expect(root.hasAttribute('data-overflow-end')).toBe(false);
+
+    viewport.scrollLeft = 100;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(root.hasAttribute('data-overflow-start')).toBe(false);
   });
 });

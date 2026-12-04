@@ -14,11 +14,16 @@ import {
 } from '@udixio/core';
 import {
   createTabsIndicatorController,
+  createTabsScrollController,
   type TabsIndicatorController,
+  type TabsScrollController,
 } from '@udixio/core/dom';
+import { iChevronLeft } from '@udixio/icons-rounded-400/chevron_left';
+import { iChevronRight } from '@udixio/icons-rounded-400/chevron_right';
 
 import { createUseStyle } from '../utils/create-use-style';
 import { useControllableState } from '../utils/use-controllable-state';
+import { IconButton } from './IconButton';
 import { Tab, type ReactTabProps, type TabSelectedEvent } from './Tab';
 import { TabGroupContext } from './TabGroupContext';
 
@@ -32,6 +37,9 @@ export type ReactTabsProps = ReactProps<TabsInterface> & {
 
 export const useTabsStyle = createUseStyle(tabsStyle);
 
+/** A press on a scroll button keeps the focus where it is: the roving tab stop, not the button, keeps keyboard focus. */
+const keepFocus = (event: React.MouseEvent) => event.preventDefault();
+
 /**
  * Tabs organize content across different screens and views
  * @status beta
@@ -43,12 +51,16 @@ export const useTabsStyle = createUseStyle(tabsStyle);
  * - Wrapping in a `TabGroup` shares its selection automatically; do not also
  *   pass `selectedTab` directly to `Tabs` in that case, or the two owners
  *   fight over selection.
+ * - With `scrollable`, the tabs scroll sideways when they overflow, the selected
+ *   tab is centred, and the edges fade; a fine pointer also gets scroll buttons
+ *   on the side that hides tabs. Prefer it to wrapping buttons on narrow screens.
  * @a11y
- * - `role="tablist"` with a shared sliding indicator driven by a
- *   `@udixio/core/dom` controller on `@udixio/motion`, the same one the Angular
- *   adapter uses.
+ * - `role="tablist"` on the scrolling tab list, with a shared sliding indicator
+ *   driven by a `@udixio/core/dom` controller on `@udixio/motion`, the same one
+ *   the Angular and Svelte adapters use.
  * - Roving `tabIndex`: ArrowLeft/ArrowRight move focus and selection between
- *   enabled tabs (wrapping), Home/End jump to the first/last enabled tab.
+ *   enabled tabs (wrapping), Home/End jump to the first/last enabled tab. The
+ *   scroll buttons stay out of the tab order and the accessibility tree.
  * @limitations
  * - Horizontal orientation only.
  */
@@ -92,18 +104,23 @@ export const Tabs = ({
   const disabledFlags = tabChildren.map((child) =>
     Boolean(child.props.disabled),
   );
-  const firstEnabledIndex = disabledFlags.findIndex((isDisabled) => !isDisabled);
+  const firstEnabledIndex = disabledFlags.findIndex(
+    (isDisabled) => !isDisabled,
+  );
   const focusableIndex =
     selectedIndex != null && !disabledFlags[selectedIndex]
       ? selectedIndex
       : firstEnabledIndex;
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const indicatorRef = useRef<HTMLSpanElement | null>(null);
   const controllerRef = useRef<TabsIndicatorController | null>(null);
+  const scrollRef = useRef<TabsScrollController | null>(null);
 
-  const tabRefs = useRef<React.RefObject<HTMLButtonElement | null>[]>([])
-    .current;
+  const tabRefs = useRef<React.RefObject<HTMLButtonElement | null>[]>(
+    [],
+  ).current;
   if (tabRefs.length !== tabChildren.length) {
     tabRefs.length = 0;
     for (let i = 0; i < tabChildren.length; i++) {
@@ -123,17 +140,8 @@ export const Tabs = ({
   const handleOnTabSelected = (args: TabSelectedEvent) => {
     onTabSelected?.(args);
 
-    if (scrollable) {
-      const tabsEl = rootRef.current;
-      const tabSelected: HTMLElement = args.ref.current;
-      if (tabsEl && tabSelected) {
-        const scrollLeft =
-          tabSelected.offsetLeft +
-          tabSelected.offsetWidth / 2 -
-          tabsEl.offsetWidth / 2;
-        tabsEl.scrollTo({ left: scrollLeft, behavior: 'smooth' });
-      }
-    }
+    const tabSelected: HTMLElement | null = args.ref.current;
+    if (scrollable && tabSelected) scrollRef.current?.centreTab(tabSelected);
   };
 
   const generatedId = useId();
@@ -174,9 +182,10 @@ export const Tabs = ({
   variantRef.current = variant;
 
   useLayoutEffect(() => {
-    if (!rootRef.current || !indicatorRef.current) return;
+    if (!rootRef.current || !viewportRef.current || !indicatorRef.current)
+      return;
     controllerRef.current = createTabsIndicatorController({
-      root: rootRef.current,
+      root: viewportRef.current,
       indicator: indicatorRef.current,
       selectedTab: () => {
         const index = selectedIndexRef.current;
@@ -186,12 +195,29 @@ export const Tabs = ({
           : (tabRefs[index]?.current ?? null);
       },
     });
-    return () => controllerRef.current?.destroy();
+    return () => {
+      controllerRef.current?.destroy();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The scroll row exists only while the tabs are scrollable: a row that never scrolls has no overflow to track.
+  useLayoutEffect(() => {
+    if (!scrollable || !rootRef.current || !viewportRef.current) return;
+    const controller = createTabsScrollController({
+      root: rootRef.current,
+      viewport: viewportRef.current,
+    });
+    scrollRef.current = controller;
+    return () => {
+      controller.destroy();
+      scrollRef.current = null;
+    };
+  }, [scrollable]);
+
   useLayoutEffect(() => {
     controllerRef.current?.update();
+    scrollRef.current?.update();
   });
 
   const styles = useTabsStyle({
@@ -204,31 +230,61 @@ export const Tabs = ({
   });
 
   return (
-    <div
-      {...restProps}
-      ref={rootRef}
-      role="tablist"
-      className={styles.tabs}
-      onKeyDown={handleKeyDown}
-    >
-      {tabChildren.map((child, index) =>
-        React.cloneElement(child, {
-          key: index,
-          ref: tabRefs[index],
-          index,
-          variant,
-          selectedTab: selectedIndex,
-          isFocusable: index === focusableIndex,
-          hasPanels,
-          tabsId,
-          contentRef: (el: HTMLSpanElement | null) => {
-            tabContentRefs[index] = el;
-          },
-          onTabSelect: selectTab,
-          onTabSelected: handleOnTabSelected,
-        }),
+    <div ref={rootRef} className={styles.tabs}>
+      {scrollable && (
+        <IconButton
+          icon={iChevronLeft}
+          label="Scroll tabs back"
+          size="xSmall"
+          shapeFeedback="none"
+          tooltip={false}
+          tabIndex={-1}
+          aria-hidden="true"
+          className={styles.scrollButtonStart}
+          onMouseDown={keepFocus}
+          onClick={() => scrollRef.current?.scrollPage('start')}
+        />
       )}
-      <span ref={indicatorRef} className={styles.indicator} />
+      <div
+        {...restProps}
+        ref={viewportRef}
+        role="tablist"
+        className={styles.viewport}
+        onKeyDown={handleKeyDown}
+      >
+        {tabChildren.map((child, index) =>
+          React.cloneElement(child, {
+            key: index,
+            ref: tabRefs[index],
+            index,
+            variant,
+            selectedTab: selectedIndex,
+            isFocusable: index === focusableIndex,
+            hasPanels,
+            tabsId,
+            contentRef: (el: HTMLSpanElement | null) => {
+              tabContentRefs[index] = el;
+            },
+            onTabSelect: selectTab,
+            onTabSelected: handleOnTabSelected,
+          }),
+        )}
+        <span ref={indicatorRef} className={styles.indicator} />
+      </div>
+      {scrollable && (
+        <IconButton
+          icon={iChevronRight}
+          label="Scroll tabs forward"
+          size="xSmall"
+          shapeFeedback="none"
+          tooltip={false}
+          tabIndex={-1}
+          aria-hidden="true"
+          className={styles.scrollButtonEnd}
+          onMouseDown={keepFocus}
+          onClick={() => scrollRef.current?.scrollPage('end')}
+        />
+      )}
     </div>
   );
 };
