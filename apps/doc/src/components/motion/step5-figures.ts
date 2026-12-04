@@ -236,56 +236,106 @@ export const TRACES: Record<Step5Figure, FigureTrace> = {
 /** The title and the sentence of each figure, above its two readings. */
 export const FIGURE_TEXT: Record<
   Step5Figure,
-  { readonly title: string; readonly sentence: string }
+  {
+    readonly title: string;
+    readonly sentence: string;
+    /** What the maintainer does at the gate, step by step. */
+    readonly steps: readonly string[];
+    /** What the maintainer should see. */
+    readonly expect: string;
+  }
 > = {
   focus: {
     title: 'On focus',
     sentence:
       'Tab to the button: it lifts while it has the focus and comes back when the focus leaves.',
+    steps: [
+      'Click an empty part of the page, then press Tab until the Button of the reading has the focus.',
+      'Press Tab again to move the focus on.',
+    ],
+    expect:
+      'The button grows a little while it has the focus and shrinks back when the focus leaves; the curve rises, holds, then comes down.',
   },
   states: {
     title: 'App states',
     sentence:
       'The switch turns the state on: the tile is dimmed for as long as the state holds.',
+    steps: [
+      'Turn the switch on (React), or tick Busy (HTML).',
+      'Turn it off again.',
+    ],
+    expect:
+      'The tile dims while the state is on, then eases back to its full colour.',
   },
   'hold-false': {
     title: 'Hold: false',
     sentence:
       'With hold false the pulse plays once and ends at rest, even while the pointer stays on the button.',
+    steps: ['Move the pointer onto the Button and keep it there.'],
+    expect:
+      'One pulse plays, and the button is back at rest while the pointer is still on it.',
   },
   change: {
     title: 'On change',
     sentence:
       'The text pulses each time its watched value changes. The first value plays nothing.',
+    steps: ['Click Change the value a few times, slowly, then quickly.'],
+    expect:
+      'The text pulses on each click; nothing played when the page loaded.',
   },
   'in-view': {
     title: 'In view',
     sentence:
       'The card rises when it enters the view. Scroll it out of the view and back to play it again.',
+    steps: [
+      'Scroll down until the card has left the screen.',
+      'Scroll back until it is in view again.',
+    ],
+    expect: 'The card rises into its place each time it comes back into view.',
   },
   pointer: {
     title: 'Pointer',
     sentence:
       'The place of the pointer across the tile drives its glide: move the pointer from the left edge to the right one, and the tile follows it.',
+    steps: [
+      'Move the pointer across the tile, from its left edge to its right edge, and back.',
+    ],
+    expect:
+      'The tile slides to the right as the pointer goes right and follows it back, without leaving its column.',
   },
   loop: {
     title: 'Loop',
     sentence:
       'A loop repeats for as long as it runs. The switch pauses it, and turning the pause off plays one breath.',
+    steps: [
+      'Turn the pause off: the React switch, or untick Pause the loop (HTML).',
+      'Turn the pause back on.',
+    ],
+    expect:
+      'The tile breathes, growing and shrinking over and over, and stops when it is paused.',
   },
   layout: {
     title: 'Layout',
     sentence:
       'When the order of the boxes changes, each box flies from the place it had to its new one: the middle box is traced here.',
+    steps: [
+      'Click Move the middle box to the front.',
+      'Click Move the middle box back.',
+    ],
+    expect: 'Box B flies from its place to the front, then back, with no jump.',
   },
   stagger: {
     title: 'Stagger',
     sentence:
       'The items of a list rise one after another: the elements that start together form one cascade.',
+    steps: ['Scroll until the list has left the screen, then back.'],
+    expect: 'The items rise one after another, from the first to the last.',
   },
   split: {
     title: 'Split',
     sentence:
       'The words of the heading rise one after another: the motion plays on its pieces, not on the element.',
+    steps: ['Click Change the value.'],
+    expect: 'The words of the heading rise one by one.',
   },
 };

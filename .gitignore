@@ -72,3 +72,5 @@ out-tsc
 
 # Session token of the local brainstorm companion server
 .superpowers/brainstorm/.last-token
+# The maintainer's verdicts on a gate fixture, written by the doc's dev server (apps/doc/src/pages/api/gate-feedback.ts).
+.superpowers/gate-feedback/

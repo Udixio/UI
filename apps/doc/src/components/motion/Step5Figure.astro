@@ -1,6 +1,8 @@
 ---
-// One figure of the step 5a fixture: its title and sentence, and its two readings side by side, each one labelled. The slots hold the
-// React island and the HTML markup of each reading (step5-triggers.astro). Not a documentation example.
+// One figure of the step 5a fixture: its title and sentence, what the maintainer does and should see at the gate, its two readings side
+// by side, each one labelled, and the form of the maintainer's verdict. The slots hold the React island and the HTML markup of each
+// reading (step5-triggers.astro). Not a documentation example.
+import { GateFeedback } from '@/components/motion/GateFeedback';
 import { FIGURE_TEXT, type Step5Figure } from '@/components/motion/step5-figures';
 
 interface Props {
@@ -19,6 +21,15 @@ const text = FIGURE_TEXT[figure];
 >
   <h2 id={figure + '-title'} class="text-title-large text-on-surface">{text.title}</h2>
   <p class="max-w-[60ch] text-body-medium text-on-surface-variant">{text.sentence}</p>
+  <div data-gate-steps class="flex max-w-[70ch] flex-col gap-2 rounded-2xl border border-outline-variant p-4">
+    <p class="text-label-large text-on-surface">Try it</p>
+    <ol class="list-decimal ps-5 text-body-medium text-on-surface">
+      {text.steps.map((step) => <li>{step}</li>)}
+    </ol>
+    <p class="text-label-large text-on-surface">You should see</p>
+    <p class="text-body-medium text-on-surface">{text.expect}</p>
+    <p class="text-body-small text-on-surface-variant">Both readings, React and HTML, should behave the same.</p>
+  </div>
   <div class="grid gap-6 md:grid-cols-2">
     <div data-step5-reading="react" class="flex flex-col gap-4 self-start">
       <p class="text-label-large text-on-surface-variant">React</p>
@@ -29,4 +40,5 @@ const text = FIGURE_TEXT[figure];
       <slot name="html" />
     </div>
   </div>
+  <GateFeedback client:idle page="step5-triggers" figure={figure} label={'Verdict on ' + text.title} />
 </section>
