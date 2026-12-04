@@ -12,14 +12,40 @@ const browsers = (process.env.MOTION_BROWSERS ?? 'chromium').split(',').map(name
 /** Two frames: the code after them has seen the page painted once. */
 const frames = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
+/** How long the network stays quiet before the page is taken as loaded: Playwright's own `networkidle` window. */
+const QUIET_MS = 500;
+
 /**
- * A scene mounts when its stage nears the view, and the layout engine loads with the first scene that needs it: bring the
- * stage to the view, wait until the scene is mounted (`ready`), then until the page is quiet and two frames have passed.
+ * Waits until no resource of the page has finished loading for `QUIET_MS`. Playwright's `networkidle` is a lifecycle event,
+ * reached once after the load: waited for again, it resolves at once, even while the chunks an island asks for after it are
+ * still on their way.
+ */
+const networkQuiet = page => page.evaluate(quiet => new Promise(resolve => {
+  let since = performance.now();
+  const observer = new PerformanceObserver(() => { since = performance.now(); });
+  observer.observe({ type: 'resource' });
+  const check = () => {
+    if (performance.now() - since < quiet) return setTimeout(check, 50);
+    observer.disconnect();
+    resolve();
+  };
+  check();
+}), QUIET_MS);
+
+/**
+ * A scene mounts when its stage nears the view, its island hydrates there, and the layout engine loads once the hydrated
+ * scene binds its first layout motion: the engine is a chunk of its own, and an element bound before it has arrived is
+ * followed only from its arrival, so a change made earlier does not fly. Bring the stage to the view, wait until the scene
+ * is mounted (`ready`) and its island has hydrated, then until the network is quiet and two frames have passed.
  */
 async function bringScene(page, stage, ready) {
   await page.locator(stage).first().scrollIntoViewIfNeeded();
   await page.waitForSelector(ready);
-  await page.waitForLoadState('networkidle');
+  await page.waitForFunction(selector => {
+    const island = document.querySelector(selector)?.closest('astro-island');
+    return island === null || island === undefined || !island.hasAttribute('ssr');
+  }, ready);
+  await networkQuiet(page);
   await frames(page);
 }
 
@@ -434,16 +460,23 @@ test(`${name}: a mini-player grows into the player, and its content keeps its sh
       return { top: box.top, height: box.height, width: box.width };
     }, selector);
     const toggle = label => page.evaluate(({ panelSelector, playerSelector, text }) => {
-      // Click, then read in the page a task later: React commits the click in a microtask, and the move has just started,
-      // so the player is still where it was (its first frame).
+      // Click, then read in the page a task later: React commits the click in a microtask, and the layout creates the move
+      // in the microtasks that follow, so a task later it is there. The player is read at the first frame of its move, its
+      // motions taken back to their start: by the time a task comes, WebKit may have played a frame of the move already,
+      // and reads it at the live time.
       const element = document.querySelector(playerSelector);
       const before = element.getBoundingClientRect().height;
       [...document.querySelector(panelSelector).querySelectorAll('button')].find(button => button.textContent.trim() === text).click();
-      return new Promise(resolve => setTimeout(() => resolve({
-        animations: element.getAnimations({ subtree: true }).filter(animation => animation.playState !== 'finished').length,
-        height: element.getBoundingClientRect().height,
-        before,
-      }), 0));
+      return new Promise(resolve => setTimeout(() => {
+        const animations = element.getAnimations({ subtree: true }).filter(animation => animation.playState !== 'finished');
+        for (const animation of animations) {
+          animation.pause();
+          animation.currentTime = 0;
+        }
+        const height = element.getBoundingClientRect().height;
+        for (const animation of animations) animation.play();
+        resolve({ animations: animations.length, height, before });
+      }, 0));
     }, { panelSelector: panel, playerSelector: player, text: label });
 
     const closed = await rect(player);
@@ -567,9 +600,11 @@ test(`${name}: the HTML queue takes its leaving tracks out of the DOM, so it hol
     }
     assert.deepEqual(await titles(), ['Paper moon', 'Night drive', 'Glass city', 'Low tide', 'Harbour']);
 
-    // Six clicks 90 ms apart, before the new tracks have entered: the tracks not yet shown leave as well.
+    // Six presses 90 ms apart, before the new tracks have entered: the tracks not yet shown leave as well. The preview centres
+    // the example, so the button moves while the queue changes its height: a pointer pressed on it can be released beside it
+    // when a track leaves in between, and the click then goes to its parent. The key presses it wherever it is.
     for (let click = 1; click <= 6; click += 1) {
-      await add.click();
+      await add.press('Enter');
       await new Promise(resolve => setTimeout(resolve, 90));
     }
     await rest();
@@ -599,19 +634,31 @@ test(`${name}: a cover morphs into its player, and the player closes back into t
     }, selector);
     const atRest = await pageRect(cover);
 
-    // Open: click, then read a task later. The player has started from where the cover was.
-    const opened = await page.evaluate(async ({ coverSelector, playerSelector }) => {
-      const from = document.querySelector(coverSelector).getBoundingClientRect();
-      document.querySelector(coverSelector).click();
+    // Click `from` (or its button named `label`), then read `to` a task later: the layout creates the morph in the microtasks of the click,
+    // so a task later it is there. `to` is read at the first frame of its morph, its animations taken back to their start:
+    // by the time a task comes, WebKit may have played a frame of the morph already, and reads it at the live time.
+    const morph = (fromSelector, label, toSelector) => page.evaluate(async ({ fromSelector, label, toSelector }) => {
+      const source = document.querySelector(fromSelector);
+      const from = source.getBoundingClientRect();
+      (label === null ? source : [...source.querySelectorAll('button')].find(button => button.textContent.trim() === label)).click();
       await new Promise(resolve => setTimeout(resolve, 0));
-      const element = document.querySelector(playerSelector);
+      const element = document.querySelector(toSelector);
+      const animations = element.getAnimations();
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = 0;
+      }
       const to = element.getBoundingClientRect();
+      for (const animation of animations) animation.play();
       return {
-        animations: element.getAnimations().length,
+        animations: animations.length,
         from: { left: from.left, top: from.top, width: from.width, height: from.height },
         to: { left: to.left, top: to.top, width: to.width, height: to.height },
       };
-    }, { coverSelector: cover, playerSelector: player });
+    }, { fromSelector, label, toSelector });
+
+    // Open: the player starts from where the cover was.
+    const opened = await morph(cover, null, player);
     assert.ok(opened.animations >= 1, 'the player has no morph in flight');
     for (const key of ['left', 'top', 'width', 'height'])
       assert.ok(Math.abs(opened.to[key] - opened.from[key]) <= 2, `the player's ${key} is ${opened.to[key]}, the cover's is ${opened.from[key]}`);
@@ -621,18 +668,7 @@ test(`${name}: a cover morphs into its player, and the player closes back into t
     assert.equal(await page.evaluate(selector => { const style = document.querySelector(selector).style; return style.translate !== '' || style.scale !== ''; }, player), false, 'the player keeps an inline transform at rest');
 
     // Close: the cover comes back from the player's last place.
-    const closed = await page.evaluate(async ({ coverSelector, playerSelector }) => {
-      const from = document.querySelector(playerSelector).getBoundingClientRect();
-      [...document.querySelector(playerSelector).querySelectorAll('button')].find(button => button.textContent.trim() === 'Close').click();
-      await new Promise(resolve => setTimeout(resolve, 0));
-      const element = document.querySelector(coverSelector);
-      const to = element.getBoundingClientRect();
-      return {
-        animations: element.getAnimations().length,
-        from: { left: from.left, top: from.top, width: from.width, height: from.height },
-        to: { left: to.left, top: to.top, width: to.width, height: to.height },
-      };
-    }, { coverSelector: cover, playerSelector: player });
+    const closed = await morph(player, 'Close', cover);
     assert.ok(closed.animations >= 1, 'the cover has no morph in flight');
     for (const key of ['left', 'top', 'width', 'height'])
       assert.ok(Math.abs(closed.to[key] - closed.from[key]) <= 2, `the cover's ${key} is ${closed.to[key]}, the player's is ${closed.from[key]}`);
