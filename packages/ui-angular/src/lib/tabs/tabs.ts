@@ -24,8 +24,13 @@ import {
 } from '@udixio/core';
 import {
   createTabsIndicatorController,
+  createTabsScrollController,
   type TabsIndicatorController,
+  type TabsScrollController,
 } from '@udixio/core/dom';
+import { iChevronLeft } from '@udixio/icons-rounded-400/chevron_left';
+import { iChevronRight } from '@udixio/icons-rounded-400/chevron_right';
+import { IconButton } from '../icon-button/icon-button';
 import { createControllableState } from '../utils/create-controllable-state';
 import { createStyle } from '../utils/create-style';
 import { TAB_GROUP_CONTEXT } from './tab-group-context';
@@ -50,12 +55,16 @@ export interface TabSelectedEvent {
  * - Wrapping in a `udx-tab-group` shares its selection automatically; do not
  *   also bind `selectedTab` directly on `udx-tabs` in that case, or the two
  *   owners fight over selection.
+ * - With `scrollable`, the tabs scroll sideways when they overflow, the selected
+ *   tab is centred, and the edges fade; a fine pointer also gets scroll buttons
+ *   on the side that hides tabs. Prefer it to wrapping buttons on narrow screens.
  * @a11y
- * - `role="tablist"` with a shared sliding indicator driven by a
- *   `@udixio/core/dom` controller on `@udixio/motion`, the same one the React
- *   adapter uses.
+ * - `role="tablist"` on the scrolling tab list, with a shared sliding indicator
+ *   driven by a `@udixio/core/dom` controller on `@udixio/motion`, the same one
+ *   the React and Svelte adapters use.
  * - Roving `tabIndex`: ArrowLeft/ArrowRight move focus and selection between
- *   enabled tabs (wrapping), Home/End jump to the first/last enabled tab.
+ *   enabled tabs (wrapping), Home/End jump to the first/last enabled tab. The
+ *   scroll buttons stay out of the tab order and the accessibility tree.
  * @limitations
  * - Horizontal orientation only.
  * - `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`.
@@ -64,19 +73,48 @@ export interface TabSelectedEvent {
   selector: 'udx-tabs',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [
-    { provide: TABS_CONTEXT, useExisting: forwardRef(() => Tabs) },
-  ],
+  imports: [IconButton],
+  providers: [{ provide: TABS_CONTEXT, useExisting: forwardRef(() => Tabs) }],
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'child' },
   template: `
-    <div
-      #root
-      role="tablist"
-      [class]="styles()['tabs']"
-      (keydown)="handleKeyDown($event)"
-    >
-      <ng-content select="udx-tab" />
-      <span #indicator [class]="styles()['indicator']"></span>
+    <div #root [class]="styles()['tabs']">
+      @if (scrollable()) {
+        <udx-icon-button
+          aria-hidden="true"
+          label="Scroll tabs back"
+          size="xSmall"
+          shapeFeedback="none"
+          [icon]="scrollBackIcon"
+          [tooltip]="false"
+          [tabIndex]="-1"
+          [class]="styles()['scrollButtonStart']"
+          (mousedown)="keepFocus($event)"
+          (click)="scrollPage('start')"
+        />
+      }
+      <div
+        #viewport
+        role="tablist"
+        [class]="styles()['viewport']"
+        (keydown)="handleKeyDown($event)"
+      >
+        <ng-content select="udx-tab" />
+        <span #indicator [class]="styles()['indicator']"></span>
+      </div>
+      @if (scrollable()) {
+        <udx-icon-button
+          aria-hidden="true"
+          label="Scroll tabs forward"
+          size="xSmall"
+          shapeFeedback="none"
+          [icon]="scrollForwardIcon"
+          [tooltip]="false"
+          [tabIndex]="-1"
+          [class]="styles()['scrollButtonEnd']"
+          (mousedown)="keepFocus($event)"
+          (click)="scrollPage('end')"
+        />
+      }
     </div>
   `,
 })
@@ -85,7 +123,7 @@ export class Tabs implements OnInit, TabsContext {
 
   /** Visual style: `primary` (icon above label) or `secondary` (icon beside label). */
   readonly variant = input<TabsVariant>('primary');
-  /** Enables horizontal scrolling and auto-centering of the selected tab. */
+  /** Lets the tabs scroll horizontally and centres the selected tab. When they overflow, their edges fade and, with a fine pointer, scroll buttons appear on the side that hides tabs. */
   readonly scrollable = input(false, { transform: booleanAttribute });
   /** Controlled index of the selected tab. */
   readonly selectedTab = input<number | null>();
@@ -159,19 +197,28 @@ export class Tabs implements OnInit, TabsContext {
     ),
   }));
 
+  protected readonly scrollBackIcon = iChevronLeft;
+  protected readonly scrollForwardIcon = iChevronRight;
+
   private readonly root = viewChild<ElementRef<HTMLElement>>('root');
+  private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
   private readonly indicator = viewChild<ElementRef<HTMLElement>>('indicator');
   private indicatorController?: TabsIndicatorController;
+  private scrollController?: TabsScrollController;
   private lastEmittedIndex: number | null = null;
 
   constructor() {
     afterRenderEffect((onCleanup) => {
       const root = this.root()?.nativeElement;
+      const viewport = this.viewport()?.nativeElement;
       const indicator = this.indicator()?.nativeElement;
-      if (!root || !indicator) return;
+      if (!root || !viewport || !indicator) return;
+
+      const scroll = createTabsScrollController({ root, viewport });
+      this.scrollController = scroll;
 
       const controller = createTabsIndicatorController({
-        root,
+        root: viewport,
         indicator,
         // The `primary` variant's indicator hugs the icon+label content
         // (matching the tab's own intrinsic width), while `secondary` spans
@@ -192,8 +239,12 @@ export class Tabs implements OnInit, TabsContext {
 
       onCleanup(() => {
         controller.destroy();
+        scroll.destroy();
         if (this.indicatorController === controller) {
           this.indicatorController = undefined;
+        }
+        if (this.scrollController === scroll) {
+          this.scrollController = undefined;
         }
       });
     });
@@ -202,7 +253,9 @@ export class Tabs implements OnInit, TabsContext {
       this.selectedIndex();
       this.variant();
       this.tabs();
+      this.scrollable();
       this.indicatorController?.update();
+      this.scrollController?.update();
     });
 
     afterRenderEffect(() => {
@@ -212,7 +265,15 @@ export class Tabs implements OnInit, TabsContext {
       const tab = items[idx];
       if (!tab) return;
       this.lastEmittedIndex = idx;
-      this.tabSelected.emit({ index: idx, label: tab.label(), icon: tab.icon() });
+      this.tabSelected.emit({
+        index: idx,
+        label: tab.label(),
+        icon: tab.icon(),
+      });
+      const element = tab.nativeElement;
+      if (this.scrollable() && element) {
+        this.scrollController?.centreTab(element);
+      }
     });
   }
 
@@ -222,6 +283,15 @@ export class Tabs implements OnInit, TabsContext {
 
   select(index: number): void {
     this.selectedTabState.set(index);
+  }
+
+  /** A press on a scroll button keeps the focus where it is: the roving tab stop, not the button, keeps keyboard focus. */
+  protected keepFocus(event: Event): void {
+    event.preventDefault();
+  }
+
+  protected scrollPage(side: 'start' | 'end'): void {
+    this.scrollController?.scrollPage(side);
   }
 
   indexOf(tab: object): number | undefined {

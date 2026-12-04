@@ -3,7 +3,7 @@ export type TabsVariant = 'primary' | 'secondary';
 type Props = {
   /** Visual style: `primary` (icon above label) or `secondary` (icon beside label). */
   variant?: TabsVariant;
-  /** Enables horizontal scrolling and auto-centering of the selected tab. */
+  /** Lets the tabs scroll horizontally and centres the selected tab. When they overflow, their edges fade and, with a fine pointer, scroll buttons appear on the side that hides tabs. */
   scrollable?: boolean;
   /** Controlled index of the selected tab. */
   selectedTab?: number | null;
@@ -16,7 +16,14 @@ export type TabsStates = {
   selectedIndex: number | null;
 };
 
-type Elements = ['tabs', 'indicator'];
+/** `tabs` is the row (the default element), `viewport` the scrolling tab list inside it, and `scrollButtonStart`/`scrollButtonEnd` the buttons on its sides. */
+type Elements = [
+  'tabs',
+  'viewport',
+  'indicator',
+  'scrollButtonStart',
+  'scrollButtonEnd',
+];
 
 /**
  * Tabs organize content across different screens and views.

@@ -7,6 +7,7 @@ import {
 import { fontCss } from '../emit/font.css';
 import { fontFamilyValue } from '../emit/font-family';
 import { stateCss } from '../emit/state.css';
+import { scrollFadeCss } from '../emit/scroll-fade.css';
 import { shadowCss } from '../emit/shadow.css';
 
 export interface TailwindPluginOptions {
@@ -295,6 +296,7 @@ ${resetColors ? '  --color-*: initial;\n' : ''}  ${keys
       .getFonts();
 
     this.outputCss += '\n' + shadowCss();
+    this.outputCss += '\n' + scrollFadeCss();
     this.outputCss += '\n' + stateCss(colorKeys);
     this.outputCss +=
       '\n' +

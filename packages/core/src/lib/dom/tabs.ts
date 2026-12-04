@@ -7,6 +7,11 @@ import {
   reserveMotion,
 } from '@udixio/motion/animate';
 import { motionPolicy } from '@udixio/motion/policy';
+import {
+  resolveTabsCentreStep,
+  resolveTabsOverflow,
+  resolveTabsPageStep,
+} from '../behaviors/tabs.behavior.js';
 
 /** The indicator follows the selected tab on the default spatial spring: a fast spring overshoots a tab-wide move by 16 px. */
 const DEFAULT_INDICATOR_TIMING: SpringRef = 'spring.default.spatial';
@@ -130,6 +135,100 @@ export function createTabsIndicatorController({
         { atOnce: true },
       );
       resizeObserver?.disconnect();
+    },
+  };
+}
+
+/** The options of `createTabsScrollController`: the tab row, the scrolling tab list inside it and the reduced-motion switch. */
+export interface TabsScrollControllerOptions {
+  /** The tab row: it carries `data-overflow-start` and `data-overflow-end` while tabs are hidden on that side. */
+  root: HTMLElement;
+  /** The scrolling tab list, inside `root`. */
+  viewport: HTMLElement;
+  /** An extra reduced-motion switch, read at each scroll; the document policy always applies. */
+  reducedMotion?: () => boolean;
+}
+
+/** The scroll state of a tab row that can overflow: the scroll buttons and the selected tab use it. */
+export interface TabsScrollController {
+  /** Re-measures the overflow on each side: after each render, and on each scroll or resize. */
+  update(): void;
+  /** Scrolls the row by one page (80% of its visible width) towards a logical side, in the reading direction. */
+  scrollPage(side: 'start' | 'end'): void;
+  /** Scrolls the row so that `tab` is centred in it. */
+  centreTab(tab: HTMLElement): void;
+  destroy(): void;
+}
+
+/**
+ * Keeps a tab row that can overflow in view of its selection: it marks the sides that hide tabs for the fade and the scroll
+ * buttons, scrolls one page per button press, and centres the selected tab. Logical sides make RTL work: the start side is
+ * left in LTR and right in RTL. The buttons are rendered by each adapter, and every adapter connects this one controller.
+ */
+export function createTabsScrollController({
+  root,
+  viewport,
+  reducedMotion = () => false,
+}: TabsScrollControllerOptions): TabsScrollController {
+  let destroyed = false;
+
+  const isRtl = () => getComputedStyle(viewport).direction === 'rtl';
+  const behavior = (): ScrollBehavior =>
+    motionPolicy.reduced || reducedMotion() ? 'auto' : 'smooth';
+
+  const update = () => {
+    if (destroyed) return;
+    const overflow = resolveTabsOverflow({
+      scrollLeft: viewport.scrollLeft,
+      scrollWidth: viewport.scrollWidth,
+      clientWidth: viewport.clientWidth,
+      rtl: isRtl(),
+    });
+    root.toggleAttribute('data-overflow-start', overflow.start);
+    root.toggleAttribute('data-overflow-end', overflow.end);
+  };
+
+  viewport.addEventListener('scroll', update, { passive: true });
+  const resizeObserver =
+    typeof ResizeObserver === 'undefined'
+      ? undefined
+      : new ResizeObserver(() => update());
+  resizeObserver?.observe(viewport);
+  resizeObserver?.observe(root);
+  update();
+
+  return {
+    update,
+    scrollPage(side) {
+      if (destroyed) return;
+      viewport.scrollBy({
+        left: resolveTabsPageStep({
+          side,
+          clientWidth: viewport.clientWidth,
+          rtl: isRtl(),
+        }),
+        behavior: behavior(),
+      });
+    },
+    centreTab(tab) {
+      if (destroyed) return;
+      const tabBox = tab.getBoundingClientRect();
+      const viewportBox = viewport.getBoundingClientRect();
+      const left = resolveTabsCentreStep({
+        tabStart: tabBox.left,
+        tabWidth: tabBox.width,
+        viewportStart: viewportBox.left,
+        viewportWidth: viewport.clientWidth,
+      });
+      viewport.scrollBy({ left, behavior: behavior() });
+    },
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      viewport.removeEventListener('scroll', update);
+      resizeObserver?.disconnect();
+      root.removeAttribute('data-overflow-start');
+      root.removeAttribute('data-overflow-end');
     },
   };
 }

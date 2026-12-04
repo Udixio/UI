@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { getNextTabIndex, resolveTabSelection } from './tabs.behavior';
+import {
+  getNextTabIndex,
+  resolveTabSelection,
+  resolveTabsCentreStep,
+  resolveTabsOverflow,
+  resolveTabsPageStep,
+} from './tabs.behavior';
 
 describe('resolveTabSelection', () => {
   it('selects the tab matching the tracked index', () =>
@@ -19,19 +25,35 @@ describe('getNextTabIndex', () => {
 
   it('moves right and wraps to the first tab', () => {
     expect(
-      getNextTabIndex({ key: 'ArrowRight', currentIndex: 0, disabled: noneDisabled }),
+      getNextTabIndex({
+        key: 'ArrowRight',
+        currentIndex: 0,
+        disabled: noneDisabled,
+      }),
     ).toBe(1);
     expect(
-      getNextTabIndex({ key: 'ArrowRight', currentIndex: 3, disabled: noneDisabled }),
+      getNextTabIndex({
+        key: 'ArrowRight',
+        currentIndex: 3,
+        disabled: noneDisabled,
+      }),
     ).toBe(0);
   });
 
   it('moves left and wraps to the last tab', () => {
     expect(
-      getNextTabIndex({ key: 'ArrowLeft', currentIndex: 1, disabled: noneDisabled }),
+      getNextTabIndex({
+        key: 'ArrowLeft',
+        currentIndex: 1,
+        disabled: noneDisabled,
+      }),
     ).toBe(0);
     expect(
-      getNextTabIndex({ key: 'ArrowLeft', currentIndex: 0, disabled: noneDisabled }),
+      getNextTabIndex({
+        key: 'ArrowLeft',
+        currentIndex: 0,
+        disabled: noneDisabled,
+      }),
     ).toBe(3);
   });
 
@@ -89,5 +111,121 @@ describe('getNextTabIndex', () => {
         disabled: [true, true, true],
       }),
     ).toBe(1);
+  });
+});
+
+describe('resolveTabsOverflow', () => {
+  // 500 px of tabs in a 300 px row: 200 px are hidden in total.
+  const row = { scrollWidth: 500, clientWidth: 300 };
+
+  it('hides tabs only at the end when the row sits at its start', () => {
+    expect(resolveTabsOverflow({ ...row, scrollLeft: 0, rtl: false })).toEqual({
+      start: false,
+      end: true,
+    });
+  });
+
+  it('hides tabs on both sides in the middle of the row', () => {
+    expect(
+      resolveTabsOverflow({ ...row, scrollLeft: 100, rtl: false }),
+    ).toEqual({ start: true, end: true });
+  });
+
+  it('hides tabs only at the start when the row sits at its end', () => {
+    expect(
+      resolveTabsOverflow({ ...row, scrollLeft: 200, rtl: false }),
+    ).toEqual({ start: true, end: false });
+  });
+
+  it('hides nothing when the tabs fit', () => {
+    expect(
+      resolveTabsOverflow({
+        scrollWidth: 300,
+        clientWidth: 300,
+        scrollLeft: 0,
+        rtl: false,
+      }),
+    ).toEqual({ start: false, end: false });
+  });
+
+  it('ignores sub-pixel rounding at either end', () => {
+    expect(
+      resolveTabsOverflow({ ...row, scrollLeft: 0.5, rtl: false }),
+    ).toEqual({ start: false, end: true });
+    expect(
+      resolveTabsOverflow({ ...row, scrollLeft: 199.5, rtl: false }),
+    ).toEqual({ start: true, end: false });
+  });
+
+  it('reads the start edge on the right in RTL, where scrollLeft goes negative', () => {
+    expect(resolveTabsOverflow({ ...row, scrollLeft: 0, rtl: true })).toEqual({
+      start: false,
+      end: true,
+    });
+    expect(
+      resolveTabsOverflow({ ...row, scrollLeft: -100, rtl: true }),
+    ).toEqual({ start: true, end: true });
+    expect(
+      resolveTabsOverflow({ ...row, scrollLeft: -200, rtl: true }),
+    ).toEqual({ start: true, end: false });
+  });
+});
+
+describe('resolveTabsPageStep', () => {
+  it('moves 80% of the visible row towards the end, rightwards in LTR', () => {
+    expect(
+      resolveTabsPageStep({ side: 'end', clientWidth: 300, rtl: false }),
+    ).toBeCloseTo(240);
+  });
+
+  it('moves 80% of the visible row towards the start, leftwards in LTR', () => {
+    expect(
+      resolveTabsPageStep({ side: 'start', clientWidth: 300, rtl: false }),
+    ).toBeCloseTo(-240);
+  });
+
+  it('mirrors both directions in RTL, where the start edge is on the right', () => {
+    expect(
+      resolveTabsPageStep({ side: 'start', clientWidth: 300, rtl: true }),
+    ).toBeCloseTo(240);
+    expect(
+      resolveTabsPageStep({ side: 'end', clientWidth: 300, rtl: true }),
+    ).toBeCloseTo(-240);
+  });
+});
+
+describe('resolveTabsCentreStep', () => {
+  it('is zero when the tab is already centred', () => {
+    expect(
+      resolveTabsCentreStep({
+        tabStart: 100,
+        tabWidth: 100,
+        viewportStart: 0,
+        viewportWidth: 300,
+      }),
+    ).toBe(0);
+  });
+
+  it('is the gap between the centres, positive when the tab lies to the right', () => {
+    // The tab centre is at 300, the row centre at 150.
+    expect(
+      resolveTabsCentreStep({
+        tabStart: 250,
+        tabWidth: 100,
+        viewportStart: 0,
+        viewportWidth: 300,
+      }),
+    ).toBe(150);
+  });
+
+  it('is negative when the tab lies to the left', () => {
+    expect(
+      resolveTabsCentreStep({
+        tabStart: -50,
+        tabWidth: 100,
+        viewportStart: 0,
+        viewportWidth: 300,
+      }),
+    ).toBe(-150);
   });
 });

@@ -12,7 +12,9 @@ import {
 import {
   animateTabPanelEnter,
   createTabsIndicatorController,
+  createTabsScrollController,
   type TabsIndicatorController,
+  type TabsScrollController,
 } from './tabs.js';
 
 /** Three tabs at 0, 100 and 220 px, 100, 120 and 80 px wide, with an indicator under them. */
@@ -33,12 +35,16 @@ function mountTabs() {
 }
 
 /** The horizontal offset of an element, from its computed `translate`. */
-const xOf = (element: Element) => parseFloat(getComputedStyle(element).translate);
-const widthOf = (element: Element) => parseFloat(getComputedStyle(element).width);
+const xOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).translate);
+const widthOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).width);
 
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
-const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
-  resolveWaapiTiming(element, timing, 'expressive')!.duration;
+const tokenDuration = (
+  element: HTMLElement,
+  timing: Parameters<typeof resolveWaapiTiming>[1],
+) => resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
 /**
  * The state of an element that holds `properties` and nothing else: no motion runs, and its kept frames write exactly those
@@ -168,7 +174,9 @@ describe('createTabsIndicatorController in the browser', () => {
     controller.update();
     const [next] = motionsOf(indicator);
     const [first] = (next!.effect as KeyframeEffect).getKeyframes();
-    expect(Math.abs(parseFloat(String(first!.translate)) - shown)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(parseFloat(String(first!.translate)) - shown),
+    ).toBeLessThanOrEqual(1);
     expectOneSlide(indicator, ['translate', 'width']);
   });
 
@@ -257,7 +265,9 @@ describe('createTabsIndicatorController in the browser', () => {
     controller.update();
     const [slide] = motionsOf(indicator);
     expect(slide!.effect!.getComputedTiming().duration).toBe(450);
-    expect((slide!.effect as KeyframeEffect).getTiming().easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
+    expect((slide!.effect as KeyframeEffect).getTiming().easing).toBe(
+      'cubic-bezier(0.2, 0, 0, 1)',
+    );
   });
 
   it('cancels the running slide on destroy', () => {
@@ -417,7 +427,8 @@ describe('animateTabPanelEnter in the browser', () => {
 
   /** A 200 px wide panel, so that 100% of its width is 200 px. */
   function mountPanel(): HTMLDivElement {
-    document.body.innerHTML = '<div id="panel" style="width: 200px; height: 50px"></div>';
+    document.body.innerHTML =
+      '<div id="panel" style="width: 200px; height: 50px"></div>';
     return document.querySelector<HTMLDivElement>('#panel')!;
   }
 
@@ -428,7 +439,9 @@ describe('animateTabPanelEnter in the browser', () => {
     expect(motion).toBeDefined();
     expect(panel.getAnimations()).toHaveLength(2);
     const slide = animationOf(panel, 'translate');
-    expect(String((slide.effect as KeyframeEffect).getKeyframes()[0]!.translate)).toMatch(/^100%/);
+    expect(
+      String((slide.effect as KeyframeEffect).getKeyframes()[0]!.translate),
+    ).toMatch(/^100%/);
     expect(slide.effect!.getComputedTiming().duration).toBe(
       tokenDuration(panel, 'spring.default.spatial'),
     );
@@ -497,5 +510,145 @@ describe('animateTabPanelEnter in the browser', () => {
     await expect(motion!.finished).resolves.toBe('cancelled');
     expect(panel.getAnimations()).toHaveLength(0);
     expect(panel.getAttribute('style')).toBe('width: 200px; height: 50px');
+  });
+});
+
+describe('createTabsScrollController in the browser', () => {
+  let scroll: TabsScrollController | undefined;
+
+  afterEach(() => {
+    scroll?.destroy();
+    scroll = undefined;
+    document.documentElement.removeAttribute('data-motion-policy');
+    document.body.innerHTML = '';
+  });
+
+  /** Six 100 px tabs in a row of `width` px: 600 px of tabs, so 300 px are hidden when the row is 300 px wide. */
+  function mountRow(width: number, rtl = false) {
+    const root = document.createElement('div');
+    root.style.width = `${width}px`;
+    root.style.position = 'relative';
+    if (rtl) root.dir = 'rtl';
+    const viewport = document.createElement('div');
+    viewport.style.cssText =
+      'display: flex; overflow-x: auto; position: relative; width: 100%';
+    const tabs = Array.from({ length: 6 }, () => {
+      const tab = document.createElement('button');
+      tab.style.cssText = 'flex: 0 0 100px; height: 40px';
+      viewport.append(tab);
+      return tab;
+    });
+    root.append(viewport);
+    document.body.append(root);
+    return { root, viewport, tabs };
+  }
+
+  it('marks the end side of a row that overflows, and no side of a row that fits', () => {
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+    expect(root.hasAttribute('data-overflow-start')).toBe(false);
+    expect(root.hasAttribute('data-overflow-end')).toBe(true);
+
+    document.body.innerHTML = '';
+    const fits = mountRow(700);
+    scroll.destroy();
+    scroll = createTabsScrollController({
+      root: fits.root,
+      viewport: fits.viewport,
+    });
+    expect(fits.root.hasAttribute('data-overflow-start')).toBe(false);
+    expect(fits.root.hasAttribute('data-overflow-end')).toBe(false);
+  });
+
+  it('marks both sides in the middle of the row, and only the start side at its end', async () => {
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    viewport.scrollLeft = 150;
+    await expect
+      .poll(() => root.hasAttribute('data-overflow-start'))
+      .toBe(true);
+    expect(root.hasAttribute('data-overflow-end')).toBe(true);
+
+    viewport.scrollLeft = 300;
+    await expect.poll(() => root.hasAttribute('data-overflow-end')).toBe(false);
+    expect(root.hasAttribute('data-overflow-start')).toBe(true);
+  });
+
+  it('clears the sides when the row grows to fit, and sets them again when it shrinks', async () => {
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    root.style.width = '700px';
+    await expect.poll(() => root.hasAttribute('data-overflow-end')).toBe(false);
+
+    root.style.width = '300px';
+    await expect.poll(() => root.hasAttribute('data-overflow-end')).toBe(true);
+  });
+
+  it('pages 80% of the visible row towards the end, then back, at once under reduced motion', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    scroll.scrollPage('end');
+    expect(viewport.scrollLeft).toBeCloseTo(240, 0);
+
+    scroll.scrollPage('start');
+    expect(viewport.scrollLeft).toBeCloseTo(0, 0);
+  });
+
+  it('pages to the same place with a smooth scroll otherwise', async () => {
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    scroll.scrollPage('end');
+    await expect.poll(() => viewport.scrollLeft).toBeCloseTo(240, 0);
+  });
+
+  it('centres a tab in the row', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const { root, viewport, tabs } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    scroll.centreTab(tabs[3]!);
+
+    const tab = tabs[3]!.getBoundingClientRect();
+    const row = viewport.getBoundingClientRect();
+    expect(
+      tab.left + tab.width / 2 - (row.left + viewport.clientWidth / 2),
+    ).toBeCloseTo(0, 0);
+  });
+
+  it('reads the start side on the right in RTL, and pages back to it', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const { root, viewport } = mountRow(300, true);
+    scroll = createTabsScrollController({ root, viewport });
+    expect(root.hasAttribute('data-overflow-start')).toBe(false);
+    expect(root.hasAttribute('data-overflow-end')).toBe(true);
+
+    scroll.scrollPage('end');
+    expect(viewport.scrollLeft).toBeCloseTo(-240, 0);
+    await expect
+      .poll(() => root.hasAttribute('data-overflow-start'))
+      .toBe(true);
+    expect(root.hasAttribute('data-overflow-end')).toBe(true);
+
+    scroll.scrollPage('start');
+    expect(viewport.scrollLeft).toBeCloseTo(0, 0);
+    await expect
+      .poll(() => root.hasAttribute('data-overflow-start'))
+      .toBe(false);
+  });
+
+  it('stops marking the sides, and clears them, on destroy', async () => {
+    const { root, viewport } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+    scroll.destroy();
+    expect(root.hasAttribute('data-overflow-end')).toBe(false);
+
+    viewport.scrollLeft = 100;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(root.hasAttribute('data-overflow-start')).toBe(false);
   });
 });

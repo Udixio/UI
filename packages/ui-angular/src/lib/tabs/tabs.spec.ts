@@ -33,8 +33,7 @@ function tabButton(fixture: ComponentFixture<TabsTestHost>, label: string) {
   return Array.from(
     fixture.nativeElement.querySelectorAll('[role="tab"]'),
   ).find((el) => (el as HTMLElement).textContent?.trim() === label) as
-    | HTMLElement
-    | undefined;
+    HTMLElement | undefined;
 }
 
 describe('Tabs (Angular, consuming @udixio/core)', () => {
@@ -174,9 +173,7 @@ class TabsVariantTestHost {
 
 function mockContentAndTabRects(width: { content: number; tab: number }) {
   const original = HTMLElement.prototype.getBoundingClientRect;
-  HTMLElement.prototype.getBoundingClientRect = function (
-    this: HTMLElement,
-  ) {
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
     const value = this.classList.contains('content')
       ? width.content
       : this.classList.contains('tab')
@@ -387,5 +384,117 @@ describe('TabPanel class alias (host is the root)', () => {
     // Through twMerge the consumer's `absolute` must replace it, not sit beside it.
     expect(panel.className).toContain('absolute');
     expect(panel.className.split(/\s+/)).not.toContain('relative');
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [Tabs, Tab],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <udx-tabs [scrollable]="scrollable()">
+      <udx-tab label="One" />
+      <udx-tab label="Two" />
+    </udx-tabs>
+  `,
+})
+class ScrollableTabsTestHost {
+  readonly scrollable = signal(false);
+}
+
+describe('Tabs scroll affordance (Angular)', () => {
+  let fixture: ComponentFixture<ScrollableTabsTestHost>;
+  let scrollBy: jest.Mock;
+
+  beforeEach(async () => {
+    // jsdom has no element scrolling: the controller's scrollBy is replaced with a spy.
+    scrollBy = jest.fn();
+    Object.defineProperty(Element.prototype, 'scrollBy', {
+      configurable: true,
+      value: scrollBy,
+    });
+    await TestBed.configureTestingModule({
+      imports: [ScrollableTabsTestHost],
+    }).compileComponents();
+    fixture = TestBed.createComponent(ScrollableTabsTestHost);
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollBy');
+  });
+
+  const scrollButtons = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('udx-icon-button'));
+  const innerButton = (host: HTMLElement) =>
+    host.querySelector('button') as HTMLButtonElement;
+  const tabNamed = (label: string) =>
+    Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')).find(
+      (el) => (el as HTMLElement).textContent?.trim() === label,
+    ) as HTMLElement | undefined;
+  const makeScrollable = () => {
+    fixture.componentInstance.scrollable.set(true);
+    fixture.detectChanges();
+  };
+
+  it('renders no scroll buttons unless the tabs are scrollable', () => {
+    fixture.detectChanges();
+
+    expect(scrollButtons()).toHaveLength(0);
+  });
+
+  it('keeps the scroll buttons out of the tab order and the accessibility tree', () => {
+    makeScrollable();
+
+    const buttons = scrollButtons();
+    expect(buttons).toHaveLength(2);
+    for (const host of buttons) {
+      expect(host.getAttribute('aria-hidden')).toBe('true');
+      expect(innerButton(host).getAttribute('tabindex')).toBe('-1');
+    }
+  });
+
+  it('pages the tab row with a scroll button, smoothly', () => {
+    makeScrollable();
+    scrollBy.mockClear();
+
+    innerButton(scrollButtons()[1]).click();
+
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(scrollBy).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: 'smooth' }),
+    );
+  });
+
+  it('keeps keyboard focus on the roving tab when a scroll button is pressed', () => {
+    makeScrollable();
+    const event = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true,
+    });
+
+    innerButton(scrollButtons()[1]).dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('scrolls the selected tab to the centre of a scrollable row', () => {
+    makeScrollable();
+    scrollBy.mockClear();
+
+    tabNamed('Two')?.click();
+    fixture.detectChanges();
+
+    expect(scrollBy).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: 'smooth' }),
+    );
+  });
+
+  it('does not scroll the row to the selected tab unless it is scrollable', () => {
+    fixture.detectChanges();
+
+    tabNamed('Two')?.click();
+    fixture.detectChanges();
+
+    expect(scrollBy).not.toHaveBeenCalled();
   });
 });
