@@ -141,7 +141,10 @@ export default defineConfig({
 The tone of a color supplied to a palette is ignored: a palette spans all
 tones. Hex strings are the simple form; callbacks are the advanced form. The
 inherited base follows source-color and variant changes, while a string or
-`Color` remains an absolute palette replacement.
+`Color` replaces the palette without inheriting the base. The variant still
+harmonises it: it keeps the colour's hue and sets its own chroma. For a colour
+used exactly, give a callback that returns its hue and chroma; see
+[Harmonised or exact](/theme/advanced/palettes#harmonised-or-exact).
 
 ### `colors`
 
