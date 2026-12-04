@@ -143,7 +143,7 @@ Set `scrollable` on `Tabs` when the tabs may be wider than the space they get.
 The tab list then scrolls sideways, and the selected tab is centred each time it
 changes. A row whose tabs fit keeps its layout, and nothing extra shows.
 
-The edge of a side that hides tabs fades out. A fine pointer, such as a mouse or
+The edge of a side that hides tabs fades out. On mount, the selected tab is centred at once. A fine pointer, such as a mouse or
 a trackpad, also gets a scroll button on that side; a touch screen scrolls by
 swiping, so it gets none. The buttons stay out of the tab order and the
 accessibility tree, because the arrow keys already reach every tab. A press on a
@@ -188,10 +188,16 @@ either effect.
 When the selection moves, the outgoing panel leaves first: it fades out while it
 moves 30px to one side. The incoming panel then enters from the other side,
 moving 30px and fading in, so the two panels never overlap and the height never
-doubles. A panel that is leaving is `inert` until its exit ends, so it cannot
-take focus or input. Choosing another tab during a transition cancels it and
-enters the latest tab's panel at once. With reduced motion, the panels swap
-without movement.
+doubles. In a right-to-left layout the move is mirrored, so the next tab's panel
+comes in from the left. A panel that is leaving is `inert` until its exit ends,
+so it cannot take focus or input; if the focus was in that panel, it moves to the
+panel that enters.
+
+Choosing another tab during a transition ends the transition at once. A panel
+that is still arriving is cut off where it stands, and a panel that is leaving is
+hidden at once, with no exit; the latest tab's panel then enters. This keeps a
+fast run of selections from replaying each panel's motion in turn. With reduced
+motion, the panels swap without movement.
 
 Each `TabPanel` holds its presence: a presence motion put on a panel is
 ignored, while another kind plays. In React, `TabPanels` renders only its
@@ -213,11 +219,12 @@ so keyboard users can move focus into its content. Inactive panels are
 
 ## Migrating to 3.0
 
-| Before                                              | 3.0                                                                                             |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Tab` `selected` (standalone, per-tab)              | `Tabs`/`TabGroup` `defaultSelectedTab` (single source of truth)                                 |
-| `Tabs`/`TabGroup` `setSelectedTab` (raw dispatcher) | `onSelectedTabChange` (React), `selectedTabChange` (Angular)                                    |
-| `TabGroup` `defaultTab`                             | `defaultSelectedTab`                                                                            |
-| No keyboard navigation                              | Roving tabIndex, ArrowLeft/ArrowRight/Home/End                                                  |
-| No `disabled` on `Tab`                              | `disabled` input/prop                                                                           |
-| No Angular adapter                                  | Full Angular parity (`udx-tabs`, `udx-tab`, `udx-tab-group`, `udx-tab-panels`, `udx-tab-panel`) |
+| Before                                                            | 3.0                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tab` `selected` (standalone, per-tab)                            | `Tabs`/`TabGroup` `defaultSelectedTab` (single source of truth)                                                                                                                                                     |
+| `Tabs`/`TabGroup` `setSelectedTab` (raw dispatcher)               | `onSelectedTabChange` (React), `selectedTabChange` (Angular)                                                                                                                                                        |
+| `TabGroup` `defaultTab`                                           | `defaultSelectedTab`                                                                                                                                                                                                |
+| No keyboard navigation                                            | Roving tabIndex, ArrowLeft/ArrowRight/Home/End                                                                                                                                                                      |
+| No `disabled` on `Tab`                                            | `disabled` input/prop                                                                                                                                                                                               |
+| `className` and `classes.tabs` style the `role="tablist"` element | `className` and `classes.tabs` (`class` and `classes` in Angular and Svelte) style the row that holds the tab list and the scroll buttons; other attributes (`data-*`, `aria-*`) go to the `role="tablist"` element |
+| No Angular adapter                                                | Full Angular parity (`udx-tabs`, `udx-tab`, `udx-tab-group`, `udx-tab-panels`, `udx-tab-panel`)                                                                                                                     |
