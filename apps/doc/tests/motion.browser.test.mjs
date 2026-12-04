@@ -488,8 +488,8 @@ test(`${name}: a queue cascades in at the bottom, and its oldest tracks leave fr
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto(base + motionUrl('lists'));
-    // The React tab of the demo: a queue of five tracks at most, and its Add three button.
-    const panel = '[data-example-panel][data-framework="react"][data-view="preview"]';
+    // The React tab of the motion-lists example (the page holds others): a queue of five tracks at most, and its Add three button.
+    const panel = '.motion-usage[data-example="motion-lists"] [data-example-panel][data-framework="react"][data-view="preview"]';
     const items = `${panel} ul > li`;
     await bringScene(page, panel, items);
     const add = page.locator(panel).getByRole('button', { name: 'Add three', exact: true });
@@ -544,8 +544,8 @@ test(`${name}: the HTML queue takes its leaving tracks out of the DOM, so it hol
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto(base + motionUrl('lists', 'html'));
-    // The HTML reading's demo: the same queue, run by the example's own markup and script.
-    const panel = '[data-example-panel][data-framework="html"][data-view="preview"]';
+    // The HTML reading of the motion-lists example (the page holds others): the same queue, run by the example's own markup and script.
+    const panel = '.motion-usage[data-example="motion-lists"] [data-example-panel][data-framework="html"][data-view="preview"]';
     const items = `${panel} ul > li`;
     await bringScene(page, panel, items);
     const add = page.locator(panel).getByRole('button', { name: 'Add three', exact: true });
