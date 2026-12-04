@@ -41,6 +41,63 @@ const moreTertiaryChroma: PaletteCallback = (_context, base) => {
 };
 ```
 
+## Harmonised or exact
+
+A palette given as a colour is **harmonised**: the active variant's `customPalettes` keeps the colour's hue and sets the palette's chroma. A palette given as a callback is **exact** when it returns the hue and chroma you want: it is used as is. A hex string is the short form of a colour.
+
+```ts
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
+import { Color } from '@udixio/theme';
+
+const brand = Color.fromHex('#00D4FF');
+
+export default defineConfig({
+  sourceColor: '#635BFF',
+  palettes: {
+    // Harmonised: the colour's hue, the variant's chroma
+    brandHarmonised: brand,
+    // Exact: the colour's own hue and chroma
+    brandExact: () => ({ hue: brand.hue, chroma: brand.chroma }),
+  },
+});
+```
+
+The chroma that a harmonised palette takes depends on the variant:
+
+| Variant      | Hue                                  | Chroma                        |
+| ------------ | ------------------------------------ | ----------------------------- |
+| `Udixio`     | the colour's hue                     | the source colour's chroma    |
+| `TonalSpot`  | the colour's hue                     | 16                            |
+| `Vibrant`    | the colour's hue, shifted by a table | 56                            |
+| `Expressive` | the colour's hue, shifted by a table | 24 in light, 16 in dark       |
+| `Neutral`    | the colour's hue                     | 6 for a blue hue, 4 otherwise |
+
+**A role is the palette at a tone, not the colour.** With `Udixio`, the main token of a custom palette takes the primary token's tone, and the main `tertiary` token takes that tone clamped to 20–80. So `brandHarmonised` is the palette at the primary tone; it is not `#00D4FF`.
+
+To get the colour itself as a token, the palette must be exact, and the token must use the colour's tone:
+
+```ts
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
+import { Color, Variants } from '@udixio/theme';
+
+const brand = Color.fromHex('#00D4FF');
+
+export default defineConfig({
+  sourceColor: '#635BFF',
+  variant: Variants.Udixio,
+  palettes: {
+    brandPalette: () => ({ hue: brand.hue, chroma: brand.chroma }),
+  },
+  colors: {
+    brand: Color.fromPalette('brandPalette', { tone: () => brand.tone }),
+  },
+});
+```
+
+Both steps make it exact: the palette has the colour's hue and chroma, and the token asks for the colour's tone. A harmonised palette breaks the first step. With the `Udixio` variant and source `#635BFF`, the same token built on a harmonised `#2E7D32` palette gives `#008021` instead of `#2E7D32`. `#00D4FF` is a special case: it lies on the edge of the sRGB gamut at its own tone, so the harmonised chroma is clipped to the same colour.
+
 ## `api.palettes.get(key)`
 
 Returns a `Palette` instance for the given key. Available after the first `api.load()`.
