@@ -594,9 +594,10 @@ for (const name of browsers) {
       await code.getByRole('button', { name: /^Show all \d+ lines$/ }).waitFor();
       assert.equal(await source.evaluate(element => element.clientHeight), 672, 'the code does not fold again');
 
-      // A short code is shown whole, with no button: the Emphasis demo has 22 lines in React.
+      // A short code is shown whole, with no button: the Emphasis demo has 22 lines in React. The page's other two split codes
+      // are longer and folded, so the check reads the Emphasis block alone.
       await page.goto(base + motionUrl('emphasis'), { waitUntil: 'load' });
-      assert.equal(await page.locator('[data-code-layout="split"] [data-view="code"][data-framework="react"] button').count(), 0, 'a short code is folded');
+      assert.equal(await page.locator('.motion-usage[data-example="motion-emphasis"] [data-code-layout="split"] [data-view="code"][data-framework="react"] button').count(), 0, 'a short code is folded');
 
       // Stacked (a 1280 px viewport gives a card under 768 px): the preview comes first, above its code.
       await page.setViewportSize({ width: 1280, height: 900 });
@@ -615,7 +616,8 @@ for (const name of browsers) {
       const pageErrors = [];
       page.on('pageerror', error => pageErrors.push(error.message));
       await page.goto(base + motionUrl('lists'), { waitUntil: 'load' });
-      const panel = '[data-example-panel][data-framework="react"][data-view="preview"]';
+      // The React tab of the motion-lists example: the page holds others (motion-stagger), so the panel is read by its example.
+      const panel = '.motion-usage[data-example="motion-lists"] [data-example-panel][data-framework="react"][data-view="preview"]';
       const items = `${panel} ul > li`;
       await bringScene(page, panel, items);
       const count = () => page.locator(items).count();
@@ -646,7 +648,7 @@ for (const name of browsers) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
       const page = await context.newPage();
       await page.goto(base + motionUrl('lists'), { waitUntil: 'load' });
-      const panel = '[data-example-panel][data-framework="react"][data-view="preview"]';
+      const panel = '.motion-usage[data-example="motion-lists"] [data-example-panel][data-framework="react"][data-view="preview"]';
       await bringScene(page, panel, `${panel} ul > li`);
       await page.evaluate(scope => [...document.querySelector(scope).querySelectorAll('button')].find(button => button.textContent.trim() === 'Add three').click(), panel);
       await frames(page);
@@ -1029,7 +1031,8 @@ for (const name of browsers) {
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await page.goto(base + motionUrl('shared-elements'), { waitUntil: 'load' });
-      const panel = '[data-example-panel][data-framework="react"][data-view="preview"]';
+      // The React tab of the motion-shared-elements example: the page holds a second cover (motion-shared-element).
+      const panel = '.motion-usage[data-example="motion-shared-elements"] [data-example-panel][data-framework="react"][data-view="preview"]';
       const cover = page.locator(`${panel} button[aria-label="Open the player"]`);
       await bringScene(page, panel, `${panel} button[aria-label="Open the player"]`);
       await cover.focus();
