@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import dts from 'vite-plugin-dts';
 import * as path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { playwright } from '@vitest/browser-playwright';
 
 const getUdixioVite = async () => {
   // @ts-expect-error - NX_GRAPH_CREATION is a global variable set by Nx
@@ -99,13 +100,40 @@ export default defineConfig(async () => ({
   test: {
     watch: false,
     globals: true,
-    environment: 'jsdom',
-    setupFiles: ['./src/tests/setup.ts'],
-    include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],
     coverage: {
       reportsDirectory: './test-output/vitest/coverage',
       provider: 'v8' as const,
     },
+    // The jsdom specs run as `unit`; the browser specs (`*.browser.spec.tsx`) run the real components in Chromium, with the
+    // stylesheet, so layout and the `pointer-fine` variant are the ones a reader sees.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          environment: 'jsdom',
+          setupFiles: ['./src/tests/setup.ts'],
+          include: [
+            '{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
+          ],
+          exclude: ['**/*.browser.spec.tsx', '**/node_modules/**'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'browser',
+          include: ['src/**/*.browser.spec.tsx'],
+          css: true,
+          browser: {
+            enabled: true,
+            provider: playwright(),
+            headless: true,
+            instances: [{ browser: 'chromium' as const }],
+          },
+        },
+      },
+    ],
   },
 }));
