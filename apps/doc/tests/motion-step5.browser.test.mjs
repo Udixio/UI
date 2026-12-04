@@ -3,6 +3,8 @@
 // each reading shows its sentence and no curve. The page is in neither the navigation nor the sitemap. The pointer and the loop are
 // traced from their interaction, and the layout from the events of its flight.
 // The states figure gives its state back too: in both readings, the release is a curve of its own that eases back.
+// On a fresh page, a figure that plays as it comes into view draws its first entry in both readings, and the tile of the pointer figure
+// stays inside its column at rest and at both ends of a sweep.
 // Run against the built site: MOTION_BROWSERS=chromium MOTION_DOC_URL=http://localhost:4322 node --test tests/motion-step5.browser.test.mjs
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,6 +33,8 @@ const READINGS = ['react', 'html'];
 const MIN_AMPLITUDE = 12;
 /** The time a trigger's motion, and its trace, take to end, in ms. */
 const SETTLE_MS = 2500;
+/** The least a pointer sweep moves the tile of the pointer figure: half of its glide (GLIDE_PX in step5-figures.ts), in px. */
+const MIN_GLIDE = 32;
 const REDUCED = 'Reduced motion is on:';
 /** A phrase of the reduced sentence of each figure, shown in place of its curves under reduced motion. */
 const REDUCED_PHRASE = {
@@ -79,6 +83,21 @@ async function hydrated(page, column) {
     { timeout: 30000 },
   );
   await page.waitForTimeout(200);
+}
+
+/**
+ * Waits until the islands that hydrate with the page are hydrated, without scrolling: a reader scrolls to a figure once they are, as on a
+ * page that has loaded. The islands that hydrate on view are left to their view.
+ */
+async function hydratedWithPage(page) {
+  await page.waitForFunction(
+    () =>
+      [...document.querySelectorAll('astro-island[client="load"]')].every(
+        (island) => !island.hasAttribute('ssr'),
+      ),
+    undefined,
+    { timeout: 30000 },
+  );
 }
 
 /** The points of each polyline of a column: one curve per trace. */
@@ -208,6 +227,88 @@ async function assertEasesBack(page, reading) {
   );
 }
 
+/**
+ * Wheel-scrolls the page down a few pixels at a time, as a reader does, until the figure is in the upper part of the view. The figure
+ * plays as it comes into view, so a fresh page reaches it by scrolling, not by a jump.
+ */
+async function wheelTo(page, figure) {
+  await page.mouse.move(640, 450);
+  for (let turn = 0; turn < 400; turn++) {
+    const top = await figureOf(page, figure).evaluate(
+      (element) => element.getBoundingClientRect().top,
+    );
+    if (top < 260) return;
+    await page.mouse.wheel(0, 60);
+    await page.waitForTimeout(40);
+  }
+  throw new Error('the wheel does not reach the ' + figure + ' figure');
+}
+
+/**
+ * The first entry of a figure that plays as it comes into view: on a fresh page, scrolled to, each reading draws that first play. Both
+ * readings listen before the play, so the first curve is not lost to a trace that hydrates after its target has played. The islands
+ * that hydrate with the page are hydrated before the wheel starts: the reader is not timed against hydration.
+ */
+async function assertFirstEntry(page, figure) {
+  await hydratedWithPage(page);
+  await wheelTo(page, figure);
+  await page.waitForTimeout(SETTLE_MS);
+  for (const reading of READINGS) {
+    const column = columnOf(page, figure, reading);
+    const label = figure + ' in ' + reading + ' on its first entry';
+    const curves = await curvesOf(column);
+    assert.equal(
+      curves.length,
+      figure === 'stagger' ? 2 : 1,
+      label + ' draws its traces',
+    );
+    for (const points of curves)
+      assert.ok(
+        amplitudeOf(points) >= MIN_AMPLITUDE,
+        label + ' draws a curve, not a flat trace',
+      );
+  }
+}
+
+/**
+ * The tile of the pointer figure stays inside its column: at rest, at the left end of a pointer sweep, at its right end, and once the
+ * pointer has left. The sweep must move the tile, so that the check is not met by a tile that never glides.
+ */
+async function assertTileInColumn(page, reading) {
+  const column = columnOf(page, 'pointer', reading);
+  const tile = column
+    .locator("[data-step5-target='" + targetOf('pointer', reading) + "']")
+    .first();
+  const label = 'pointer in ' + reading;
+  const inside = async (when) => {
+    const frame = await column.boundingBox();
+    const box = await tile.boundingBox();
+    assert.ok(
+      box.x >= frame.x - 0.5 &&
+        box.x + box.width <= frame.x + frame.width + 0.5,
+      label + ' ' + when + ': the tile lies inside its column',
+    );
+    return box.x;
+  };
+  await hydrated(page, column);
+  const rest = await inside('at rest');
+  const box = await tile.boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 4, y);
+  await page.waitForTimeout(300);
+  await inside('at the left end of a sweep');
+  await page.mouse.move(box.x + box.width - 4, y, { steps: 24 });
+  await page.waitForTimeout(300);
+  const far = await inside('at the right end of a sweep');
+  assert.ok(
+    far - rest >= MIN_GLIDE,
+    label + ' glides: its sweep moves the tile to its far end',
+  );
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300);
+  await inside('once the pointer has left');
+}
+
 for (const name of browsers) {
   describe('the step 5a fixture in ' + name, () => {
     let browser;
@@ -284,6 +385,39 @@ for (const name of browsers) {
         },
       );
     }
+
+    for (const figure of ['in-view', 'stagger']) {
+      it(
+        figure +
+          ': on a fresh page, the first scroll into view draws its curves in both readings',
+        async () => {
+          const page = await browser.newPage({
+            viewport: { width: 1280, height: 900 },
+          });
+          try {
+            await page.goto(base + PAGE);
+            await assertFirstEntry(page, figure);
+          } finally {
+            await page.close();
+          }
+        },
+      );
+    }
+
+    it('pointer: the tile stays inside its column at rest, at both ends of a sweep and after it, in both readings (320 and 1280 px)', async () => {
+      for (const width of [1280, 320]) {
+        const page = await browser.newPage({
+          viewport: { width, height: 900 },
+        });
+        try {
+          await page.goto(base + PAGE);
+          for (const reading of READINGS)
+            await assertTileInColumn(page, reading);
+        } finally {
+          await page.close();
+        }
+      }
+    });
 
     it('under reduced motion each reading shows its sentence and no curve', async () => {
       const context = await browser.newContext({

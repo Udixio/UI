@@ -33,6 +33,9 @@ import {
 /** The native button of the HTML readings: a filled pill in the theme's tokens, as the React buttons are. */
 const CONTROL =
   'justify-self-start rounded-full bg-primary px-4 py-2 text-label-large text-on-primary';
+// The figures that play as they come into view hydrate with the page (client:load), React and HTML alike: an island that hydrates once its
+// card is already in view leaves the card at rest, since an element in view at attach does not play. The traces of the HTML readings
+// hydrate with the page too: a trace that hydrates on view can miss the play that starts as its target enters the view.
 const LAST_ITEM = STAGGER_ITEMS[STAGGER_ITEMS.length - 1];
 const STAGGER_FIRST = targetName('stagger', 'html', 'first');
 const STAGGER_LAST = targetName('stagger', 'html', 'last');
@@ -56,7 +59,7 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
         <FocusReact slot="react" client:visible />
         <Fragment slot="html">
           <button type="button" class={TILE} data-motion-focus="step5-lift" data-step5-target={targetName('focus', 'html')}>Button</button>
-          <ElementTrace client:visible {...TRACES.focus} target={targetSelector(targetName('focus', 'html'))} />
+          <ElementTrace client:load {...TRACES.focus} target={targetSelector(targetName('focus', 'html'))} />
         </Fragment>
       </Step5Figure>
 
@@ -68,7 +71,7 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
             Busy
           </label>
           <div class={TILE} data-motion-state="" data-motion-state-busy="step5-dim" data-step5-target={targetName('states', 'html')}>Tile</div>
-          <ElementTrace client:visible {...TRACES.states} target={targetSelector(targetName('states', 'html'))} />
+          <ElementTrace client:load {...TRACES.states} target={targetSelector(targetName('states', 'html'))} />
         </Fragment>
       </Step5Figure>
 
@@ -76,7 +79,7 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
         <HoldFalseReact slot="react" client:visible />
         <Fragment slot="html">
           <button type="button" class={TILE} data-motion-hover="step5-pulse" data-motion-hover-hold="false" data-step5-target={targetName('hold-false', 'html')}>Button</button>
-          <ElementTrace client:visible {...TRACES['hold-false']} target={targetSelector(targetName('hold-false', 'html'))} />
+          <ElementTrace client:load {...TRACES['hold-false']} target={targetSelector(targetName('hold-false', 'html'))} />
         </Fragment>
       </Step5Figure>
 
@@ -85,15 +88,15 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
         <Fragment slot="html">
           <button type="button" class={CONTROL} data-step5-control="change-html">Change the value</button>
           <p class="text-title-medium text-on-surface" data-motion-change="step5-pulse" data-motion-change-watch="0" data-step5-target={targetName('change', 'html')}>Text</p>
-          <ElementTrace client:visible {...TRACES.change} target={targetSelector(targetName('change', 'html'))} />
+          <ElementTrace client:load {...TRACES.change} target={targetSelector(targetName('change', 'html'))} />
         </Fragment>
       </Step5Figure>
 
       <Step5Figure figure="in-view">
-        <InViewReact slot="react" client:visible />
+        <InViewReact slot="react" client:load />
         <Fragment slot="html">
           <div class={TILE} data-motion-in-view="rise" data-motion-in-view-once="false" data-step5-target={targetName('in-view', 'html')}>Card</div>
-          <ElementTrace client:visible {...TRACES['in-view']} target={targetSelector(targetName('in-view', 'html'))} />
+          <ElementTrace client:load {...TRACES['in-view']} target={targetSelector(targetName('in-view', 'html'))} />
         </Fragment>
       </Step5Figure>
 
@@ -101,7 +104,7 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
         <PointerReact slot="react" client:visible />
         <Fragment slot="html">
           <div class={TILE} data-motion-pointer="step5-glide" data-motion-pointer-axis="x" data-step5-target={targetName('pointer', 'html')}>Tile</div>
-          <ElementTrace client:visible {...TRACES.pointer} target={targetSelector(targetName('pointer', 'html'))} />
+          <ElementTrace client:load {...TRACES.pointer} target={targetSelector(targetName('pointer', 'html'))} />
         </Fragment>
       </Step5Figure>
 
@@ -113,7 +116,7 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
             Pause the loop
           </label>
           <div class={TILE} data-motion-loop="step5-breathe" data-motion-loop-paused="true" data-step5-target={targetName('loop', 'html')}>Tile</div>
-          <ElementTrace client:visible {...TRACES.loop} control={controlSelector('loop-html')} target={targetSelector(targetName('loop', 'html'))} />
+          <ElementTrace client:load {...TRACES.loop} control={controlSelector('loop-html')} target={targetSelector(targetName('loop', 'html'))} />
         </Fragment>
       </Step5Figure>
 
@@ -126,12 +129,12 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
             <div class={BOX} data-motion-layout data-step5-target={targetName('layout', 'html')}>B</div>
             <div class={BOX} data-motion-layout>C</div>
           </div>
-          <ElementTrace client:visible {...TRACES.layout} target={targetSelector(targetName('layout', 'html'))} />
+          <ElementTrace client:load {...TRACES.layout} target={targetSelector(targetName('layout', 'html'))} />
         </Fragment>
       </Step5Figure>
 
       <Step5Figure figure="stagger">
-        <StaggerReact slot="react" client:visible />
+        <StaggerReact slot="react" client:load />
         <Fragment slot="html">
           <ul class="flex flex-col gap-2">
             {STAGGER_ITEMS.map((item) => (
@@ -146,8 +149,8 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
               </li>
             ))}
           </ul>
-          <ElementTrace client:visible {...TRACES.stagger} label="Translate y of the first item, frame by frame" target={targetSelector(STAGGER_FIRST)} />
-          <ElementTrace client:visible {...TRACES.stagger} label="Translate y of the last item, frame by frame" target={targetSelector(STAGGER_LAST)} />
+          <ElementTrace client:load {...TRACES.stagger} label="Translate y of the first item, frame by frame" target={targetSelector(STAGGER_FIRST)} />
+          <ElementTrace client:load {...TRACES.stagger} label="Translate y of the last item, frame by frame" target={targetSelector(STAGGER_LAST)} />
         </Fragment>
       </Step5Figure>
 
@@ -156,7 +159,7 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
         <Fragment slot="html">
           <button type="button" class={CONTROL} data-step5-control="split-html">Change the value</button>
           <p class="text-title-medium text-on-surface" data-motion-change="rise" data-motion-change-watch="0" data-motion-split="words" data-step5-target={targetName('split', 'html')}>Words rise as pieces of the heading</p>
-          <ElementTrace client:visible {...TRACES.split} target={targetSelector(targetName('split', 'html'))} />
+          <ElementTrace client:load {...TRACES.split} target={targetSelector(targetName('split', 'html'))} />
         </Fragment>
       </Step5Figure>
     </div>
