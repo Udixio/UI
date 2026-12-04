@@ -9,7 +9,7 @@ import { createUseStyle } from '../utils/create-use-style';
 export type ReactTabPanelProps = ReactProps<TabPanelInterface> & {
   /** Renders the content only while this panel is selected. By default every panel stays in the DOM, hidden while inactive. */
   lazy?: boolean;
-  /** Set by TabPanels while the panel leaves the selection: it stays displayed but inert until its exit ends. */
+  /** Injected by the parent TabPanels: true while the panel leaves the selection, so it stays displayed and inert until its exit ends. */
   inert?: boolean;
   children?: ReactNode;
 };

@@ -9,8 +9,8 @@
       "tags": {
         "status": "beta",
         "category": "Navigation",
-        "devx": "- Only `Tab` children are rendered; other children are ignored.\n- Use `selectedTab`/`onSelectedTabChange` for controlled selection, or\n  `defaultSelectedTab` (defaults to `0`) when uncontrolled.\n- Wrapping in a `TabGroup` shares its selection automatically; do not also\n  pass `selectedTab` directly to `Tabs` in that case, or the two owners\n  fight over selection.",
-        "a11y": "- `role=\"tablist\"` with a shared sliding indicator driven by a\n  `@udixio/core/dom` controller on `@udixio/motion`, the same one the Angular\n  adapter uses.\n- Roving `tabIndex`: ArrowLeft/ArrowRight move focus and selection between\n  enabled tabs (wrapping), Home/End jump to the first/last enabled tab.",
+        "devx": "- Only `Tab` children are rendered; other children are ignored.\n- Use `selectedTab`/`onSelectedTabChange` for controlled selection, or\n  `defaultSelectedTab` (defaults to `0`) when uncontrolled.\n- Wrapping in a `TabGroup` shares its selection automatically; do not also\n  pass `selectedTab` directly to `Tabs` in that case, or the two owners\n  fight over selection.\n- With `scrollable`, the tabs scroll sideways when they overflow, the selected\n  tab is centred, and the edges fade; a fine pointer also gets scroll buttons\n  on the side that hides tabs. Prefer it to wrapping buttons on narrow screens.",
+        "a11y": "- `role=\"tablist\"` on the scrolling tab list, with a shared sliding indicator\n  driven by a `@udixio/core/dom` controller on `@udixio/motion`, the same one\n  the Angular and Svelte adapters use.\n- Roving `tabIndex`: ArrowLeft/ArrowRight move focus and selection between\n  enabled tabs (wrapping), Home/End jump to the first/last enabled tab. The\n  scroll buttons stay out of the tab order and the accessibility tree.",
         "limitations": "- Horizontal orientation only."
       },
       "methods": [],
@@ -20,7 +20,7 @@
           "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
           "required": false,
           "type": {
-            "name": "string | Partial<Record<\"tabs\" | \"indicator\", string>> | ClassNameComponent<TabsInterface>"
+            "name": "string | Partial<Record<\"viewport\" | \"tabs\" | \"indicator\" | \"scrollButtonStart\" | \"scrollButtonEnd\", string>> | ClassNameComponent<TabsInterface>"
           },
           "defaultValue": null
         },
@@ -37,7 +37,7 @@
         },
         "scrollable": {
           "name": "scrollable",
-          "description": "Enables horizontal scrolling and auto-centering of the selected tab.",
+          "description": "Lets the tabs scroll horizontally and centres the selected tab. When they overflow, their edges fade and, with a fine pointer, scroll buttons appear on the side that hides tabs.",
           "required": false,
           "type": {
             "name": "boolean"
@@ -74,8 +74,8 @@
       "tags": {
         "status": "beta",
         "category": "Navigation",
-        "devx": "- Project `udx-tab` children; other content is ignored.\n- Use `selectedTab`/`selectedTabChange` for controlled selection, or\n  `defaultSelectedTab` (defaults to `0`) when uncontrolled.\n- Wrapping in a `udx-tab-group` shares its selection automatically; do not\n  also bind `selectedTab` directly on `udx-tabs` in that case, or the two\n  owners fight over selection.",
-        "a11y": "- `role=\"tablist\"` with a shared sliding indicator driven by a\n  `@udixio/core/dom` controller on `@udixio/motion`, the same one the React\n  adapter uses.\n- Roving `tabIndex`: ArrowLeft/ArrowRight move focus and selection between\n  enabled tabs (wrapping), Home/End jump to the first/last enabled tab.",
+        "devx": "- Project `udx-tab` children; other content is ignored.\n- Use `selectedTab`/`selectedTabChange` for controlled selection, or\n  `defaultSelectedTab` (defaults to `0`) when uncontrolled.\n- Wrapping in a `udx-tab-group` shares its selection automatically; do not\n  also bind `selectedTab` directly on `udx-tabs` in that case, or the two\n  owners fight over selection.\n- With `scrollable`, the tabs scroll sideways when they overflow, the selected\n  tab is centred, and the edges fade; a fine pointer also gets scroll buttons\n  on the side that hides tabs. Prefer it to wrapping buttons on narrow screens.",
+        "a11y": "- `role=\"tablist\"` on the scrolling tab list, with a shared sliding indicator\n  driven by a `@udixio/core/dom` controller on `@udixio/motion`, the same one\n  the React and Svelte adapters use.\n- Roving `tabIndex`: ArrowLeft/ArrowRight move focus and selection between\n  enabled tabs (wrapping), Home/End jump to the first/last enabled tab. The\n  scroll buttons stay out of the tab order and the accessibility tree.",
         "limitations": "- Horizontal orientation only.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
       "inputs": {
@@ -92,7 +92,7 @@
         },
         "scrollable": {
           "name": "scrollable",
-          "description": "Enables horizontal scrolling and auto-centering of the selected tab.",
+          "description": "Lets the tabs scroll horizontally and centres the selected tab. When they overflow, their edges fade and, with a fine pointer, scroll buttons appear on the side that hides tabs.",
           "required": false,
           "type": {
             "name": "boolean"
@@ -138,7 +138,7 @@
           "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"tabs\" | \"indicator\", string>> | ClassNameComponent<TabsInterface>"
+            "name": "Partial<Record<\"tabs\" | \"viewport\" | \"indicator\" | \"scrollButtonStart\" | \"scrollButtonEnd\", string>> | ClassNameComponent<TabsInterface>"
           },
           "defaultValue": null
         }
@@ -176,14 +176,14 @@
       "tags": {
         "status": "beta",
         "category": "Navigation",
-        "devx": "Use `selectedTab`/`onSelectedTabChange` for controlled selection, or `defaultSelectedTab` for uncontrolled use. A TabGroup shares the selection with TabPanels.",
-        "a11y": "Renders a tablist with roving tabindex and a shared sliding indicator.",
+        "devx": "Use `selectedTab`/`onSelectedTabChange` for controlled selection, or `defaultSelectedTab` for uncontrolled use. A TabGroup shares the selection with TabPanels. With `scrollable`, the tabs scroll sideways when they overflow, the selected tab is centred, and the edges fade; a fine pointer also gets scroll buttons on the side that hides tabs.",
+        "a11y": "Renders a tablist with roving tabindex and a shared sliding indicator. The scroll buttons stay out of the tab order and the accessibility tree.",
         "limitations": "Horizontal orientation only."
       },
       "props": {
         "class": {
           "name": "class",
-          "description": "Classes merged onto the tablist root.",
+          "description": "Classes merged onto the tab row, which holds the tablist and its scroll buttons.",
           "required": false,
           "type": {
             "name": "string"
@@ -194,10 +194,10 @@
         },
         "classes": {
           "name": "classes",
-          "description": "State-aware classes for the tablist and indicator.",
+          "description": "State-aware classes for the row, the tablist, the indicator and the scroll buttons.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"tabs\" | \"indicator\", string>> | ClassNameComponent<TabsInterface>"
+            "name": "Partial<Record<\"tabs\" | \"viewport\" | \"indicator\" | \"scrollButtonStart\" | \"scrollButtonEnd\", string>> | ClassNameComponent<TabsInterface>"
           },
           "defaultValue": null
         },
@@ -262,7 +262,7 @@
         },
         "scrollable": {
           "name": "scrollable",
-          "description": "Enables horizontal scrolling and auto-centering of the selected tab.",
+          "description": "Lets the tabs scroll horizontally and centres the selected tab. When they overflow, their edges fade and, with a fine pointer, scroll buttons appear on the side that hides tabs.",
           "required": false,
           "type": {
             "name": "boolean"

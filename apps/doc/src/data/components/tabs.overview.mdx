@@ -26,6 +26,13 @@ import tabsBasicSvelteSource from '@/examples/svelte/tabs-basic.svelte?raw';
 import tabsPanelsSvelteSource from '@/examples/svelte/tabs-panels.svelte?raw';
 import tabsControlledSvelteSource from '@/examples/svelte/tabs-controlled.svelte?raw';
 import tabsVariantsSvelteSource from '@/examples/svelte/tabs-variants.svelte?raw';
+import TabsScrollableReact from '@/examples/react/tabs-scrollable.tsx';
+import { TabsScrollableAngular } from '@/examples/angular/tabs-scrollable.ts';
+import TabsScrollableSvelte from '@/examples/svelte/tabs-scrollable.svelte';
+import tabsScrollableReactSource from '@/examples/react/tabs-scrollable.tsx?raw';
+import tabsScrollableAngularSource from '@/examples/angular/tabs-scrollable.ts?raw';
+import tabsScrollableSvelteSource from '@/examples/svelte/tabs-scrollable.svelte?raw';
+import tabsScrollableHtmlSource from '../../examples/html/tabs-scrollable.html?raw';
 
 ## Usage
 
@@ -75,7 +82,7 @@ indicator).
 
 Wrap `Tabs` and `TabPanels` in a `TabGroup` to connect them; this lets you
 place the tab list and its panels anywhere in the layout, and drives the
-panel's slide animation. `Tabs` alone (no `TabGroup`) is enough for a
+transition between panels. `Tabs` alone (no `TabGroup`) is enough for a
 navigation-only tab list with no panels, as in the example above.
 
 ```bash
@@ -106,14 +113,13 @@ A lazy panel renders only while it is selected, so its state is not kept when
 another tab is selected. In Angular, `lazy` is a boolean input, so `lazy` and
 `[lazy]="true"` both work.
 
-## Controlled selection and scrollable
+## Controlled selection
 
 Use `selectedTab`/`onSelectedTabChange` (React), `selectedTab`/
 `selectedTabChange` (Angular), or `bind:selectedTab` (Svelte) for controlled
 selection on `Tabs` or
 `TabGroup`; `defaultSelectedTab` (defaults to `0`) seeds the initial
-selection when uncontrolled. Set `scrollable` to `true` to enable horizontal
-scroll with automatic centering of the selected tab.
+selection when uncontrolled.
 
 Do not bind `selectedTab` directly on `Tabs` when it is also wrapped in a
 `TabGroup` — the `TabGroup` is the single source of truth in that case, and
@@ -129,6 +135,32 @@ the two owners would fight over the selection.
   <TabsControlledReact slot="react" client:load />
   <TabsControlledAngular slot="angular" client:load />
   <TabsControlledSvelte slot="svelte" client:load />
+</Code>
+
+## Scrollable tabs
+
+Set `scrollable` on `Tabs` when the tabs may be wider than the space they get.
+The tab list then scrolls sideways, and the selected tab is centred each time it
+changes. A row whose tabs fit keeps its layout, and nothing extra shows.
+
+The edge of a side that hides tabs fades out. A fine pointer, such as a mouse or
+a trackpad, also gets a scroll button on that side; a touch screen scrolls by
+swiping, so it gets none. The buttons stay out of the tab order and the
+accessibility tree, because the arrow keys already reach every tab. A press on a
+button scrolls the list by 80% of its visible width, smoothly, or at once when the
+reader prefers reduced motion.
+
+<Code
+  codes={{
+    react: tabsScrollableReactSource,
+    angular: tabsScrollableAngularSource,
+    svelte: tabsScrollableSvelteSource,
+    html: tabsScrollableHtmlSource,
+  }}
+>
+  <TabsScrollableReact slot="react" client:load />
+  <TabsScrollableAngular slot="angular" client:load />
+  <TabsScrollableSvelte slot="svelte" client:load />
 </Code>
 
 ## Link or action
@@ -147,11 +179,19 @@ alternative to the `label` prop.
 
 ## Motion
 
-The sliding tab indicator and the panel's enter transition are implemented
-once with `@udixio/motion` in `@udixio/core/dom`
-(`createTabsIndicatorController`, `animateTabPanelEnter`), so React, Angular,
-and Svelte share the same timing and reduced-motion behavior — neither adapter
-implements its own version of either effect.
+The sliding tab indicator and the panel transitions are implemented once with
+`@udixio/motion` in `@udixio/core/dom` (`createTabsIndicatorController`,
+`createTabPanelsController`), so React, Angular, and Svelte share the same timing
+and reduced-motion behavior — neither adapter implements its own version of
+either effect.
+
+When the selection moves, the outgoing panel leaves first: it fades out while it
+moves 30px to one side. The incoming panel then enters from the other side,
+moving 30px and fading in, so the two panels never overlap and the height never
+doubles. A panel that is leaving is `inert` until its exit ends, so it cannot
+take focus or input. Choosing another tab during a transition cancels it and
+enters the latest tab's panel at once. With reduced motion, the panels swap
+without movement.
 
 Each `TabPanel` holds its presence: a presence motion put on a panel is
 ignored, while another kind plays. In React, `TabPanels` renders only its
@@ -168,15 +208,16 @@ first/last enabled tab. When a `TabGroup` connects a `TabPanels`, each `Tab`
 exposes `id`/`aria-controls` matched to its `TabPanel`'s `id`/
 `aria-labelledby`, and the selected panel is in the tab order (`tabIndex={0}`)
 so keyboard users can move focus into its content. Inactive panels are
-`hidden`, so they are skipped by the tab order.
+`hidden`, so they are skipped by the tab order. A panel that is leaving is
+`inert` until its exit ends.
 
 ## Migrating to 3.0
 
-| Before                                             | 3.0                                                              |
-| --------------------------------------------------- | ----------------------------------------------------------------- |
-| `Tab` `selected` (standalone, per-tab)               | `Tabs`/`TabGroup` `defaultSelectedTab` (single source of truth)   |
-| `Tabs`/`TabGroup` `setSelectedTab` (raw dispatcher)  | `onSelectedTabChange` (React), `selectedTabChange` (Angular)      |
-| `TabGroup` `defaultTab`                              | `defaultSelectedTab`                                              |
-| No keyboard navigation                               | Roving tabIndex, ArrowLeft/ArrowRight/Home/End                    |
-| No `disabled` on `Tab`                               | `disabled` input/prop                                             |
-| No Angular adapter                                   | Full Angular parity (`udx-tabs`, `udx-tab`, `udx-tab-group`, `udx-tab-panels`, `udx-tab-panel`) |
+| Before                                              | 3.0                                                                                             |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Tab` `selected` (standalone, per-tab)              | `Tabs`/`TabGroup` `defaultSelectedTab` (single source of truth)                                 |
+| `Tabs`/`TabGroup` `setSelectedTab` (raw dispatcher) | `onSelectedTabChange` (React), `selectedTabChange` (Angular)                                    |
+| `TabGroup` `defaultTab`                             | `defaultSelectedTab`                                                                            |
+| No keyboard navigation                              | Roving tabIndex, ArrowLeft/ArrowRight/Home/End                                                  |
+| No `disabled` on `Tab`                              | `disabled` input/prop                                                                           |
+| No Angular adapter                                  | Full Angular parity (`udx-tabs`, `udx-tab`, `udx-tab-group`, `udx-tab-panels`, `udx-tab-panel`) |
