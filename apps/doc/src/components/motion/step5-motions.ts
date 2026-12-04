@@ -16,9 +16,9 @@ export const pulse = defineMotion('step5-pulse', {
 /** A dim: the element fades to 40 % for as long as its state holds. */
 export const dim = defineMotion('step5-dim', { keyframes: { opacity: 0.4 } });
 
-/** A glide: the element moves `GLIDE_PX` to one side of its place and back to the other, as the pointer goes across its area. */
+/** A glide: the element moves `GLIDE_PX` to the right of its place as the pointer goes across its area, and rests in its place. */
 export const glide = defineMotion('step5-glide', {
-  keyframes: [{ x: -GLIDE_PX }, { x: GLIDE_PX }],
+  keyframes: [{ x: 0 }, { x: GLIDE_PX }],
 });
 
 /** A breath: the element grows by 8 % and comes back, over `duration.extraLong4` (1 s): the period of the loop figure. */

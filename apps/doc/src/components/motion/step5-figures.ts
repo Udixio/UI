@@ -26,8 +26,12 @@ export const STAGGER_ITEMS = [1, 2, 3, 4, 5] as const;
 /** The span of the two traces of a stagger, in seconds: one time axis for the first item and the last. */
 export const STAGGER_SPAN = 1.2;
 
-/** How far the pointer glide carries the tile, each way, in px: the glide of step5-motions.ts runs from one end to the other. */
-export const GLIDE_PX = 48;
+/**
+ * How far the pointer glide carries the tile, to the right of its place, in px: the glide of step5-motions.ts runs from its place to this
+ * distance. The tile is 160 px wide (`w-40`), and its column is at least 240 px wide from 320 px up (the reflow width), so the tile stays
+ * in its column at every progress: 160 + 64 fits in 240.
+ */
+export const GLIDE_PX = 64;
 
 /** The period of the loop figure, in ms: one breath of step5-motions.ts, which lasts `duration.extraLong4`. The trace records one period. */
 export const LOOP_PERIOD_MS = 1000;
@@ -157,7 +161,7 @@ export const TRACES: Record<Step5Figure, FigureTrace> = {
   pointer: {
     start: 'interaction',
     property: 'x',
-    from: -GLIDE_PX,
+    from: 0,
     to: GLIDE_PX,
     fromLabel: 'Left',
     toLabel: 'Right',
