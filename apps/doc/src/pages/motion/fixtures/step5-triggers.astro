@@ -6,6 +6,7 @@
 import MotionPage from '@/components/MotionPage.astro';
 import { ElementTrace } from '@/components/motion/ElementTrace';
 import Step5Figure from '@/components/motion/Step5Figure.astro';
+import { GateFeedback } from '@/components/motion/GateFeedback';
 import {
   ChangeReact,
   FocusReact,
@@ -52,6 +53,11 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
       <h1 class="text-headline-small text-on-surface">The triggers, step 5a/8</h1>
       <p class="mt-3 text-body-large text-on-surface-variant">
         Ten figures, each in its React reading and in its HTML reading, with the curve that each reading draws when its trigger plays.
+      </p>
+      <p class="mt-3 text-body-medium text-on-surface-variant" data-gate-intro>
+        For the gate: follow the steps of each figure, then say whether it looks right, with a remark if you have one. Then turn on Reduce
+        motion (the play button at the bottom of the rail) and try a few figures again: each one changes at once, and its curve gives way
+        to a sentence. The light and dark themes are the button below it.
       </p>
     </header>
     <div class="flex flex-col gap-8">
@@ -162,6 +168,15 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
           <ElementTrace client:load {...TRACES.split} target={targetSelector(targetName('split', 'html'))} />
         </Fragment>
       </Step5Figure>
+
+      <section aria-labelledby="overall-title" class="flex flex-col gap-4 rounded-3xl bg-surface-container-low p-6 md:p-8">
+        <h2 id="overall-title" class="text-title-large text-on-surface">Overall</h2>
+        <p class="max-w-[60ch] text-body-medium text-on-surface-variant">
+          Your verdict on the sub-step as a whole, and anything the figures above do not show: reduced motion, the dark theme, a narrow
+          window.
+        </p>
+        <GateFeedback client:idle page="step5-triggers" figure="overall" label="Overall verdict" />
+      </section>
     </div>
   </div>
 </MotionPage>
