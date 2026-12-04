@@ -892,7 +892,10 @@ for (const name of browsers) {
       await page.getByRole('dialog', { name: 'Site menu' }).getByRole('link', { name: 'Lists', exact: true }).click();
       await page.waitForURL(url => splitMotionPath(splitFramework(url.pathname).path)?.slug === 'lists');
       await page.waitForLoadState('networkidle');
-      // The new page is not held inert, nor its scroll locked.
+      // The new page is not held inert, nor its scroll locked. The drawer closes as the page is swapped: for a moment after the
+      // navigation the Navigation island and the sheet's backdrop are still inert, so the check waits until nothing but the
+      // sheet is inert (the state the page keeps), then reads it.
+      await page.waitForFunction(() => [...document.body.children].filter(child => child.inert && !child.contains(document.getElementById('site-drawer')) && !child.matches('[aria-hidden="true"]')).length === 0, null, { timeout: 5000 });
       assert.deepEqual(await page.evaluate(() => [...document.body.children].filter(child => child.inert && !child.contains(document.getElementById('site-drawer')) && !child.matches('[aria-hidden="true"]')).length), 0);
       assert.equal(await page.evaluate(() => document.body.style.overflow), '');
       await topBarButton(page, 'Menu').click();
