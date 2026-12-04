@@ -39,7 +39,8 @@ import { untrack } from 'svelte';
     warned = true;
     console.warn('TabPanels must be used within a TabGroup');
   });
-  // The selection moves the panels. Runs before the template, so the new presence renders at once.
+  // The selection moves the panels. Runs once the template has rendered the new selection; the presence it sets renders
+  // again before the next paint.
   $effect(() => {
     const selected = group?.selectedIndex() ?? null;
     untrack(() => controller.select(selected));

@@ -209,13 +209,9 @@ export class Tabs implements OnInit, TabsContext {
 
   constructor() {
     afterRenderEffect((onCleanup) => {
-      const root = this.root()?.nativeElement;
       const viewport = this.viewport()?.nativeElement;
       const indicator = this.indicator()?.nativeElement;
-      if (!root || !viewport || !indicator) return;
-
-      const scroll = createTabsScrollController({ root, viewport });
-      this.scrollController = scroll;
+      if (!viewport || !indicator) return;
 
       const controller = createTabsIndicatorController({
         root: viewport,
@@ -239,10 +235,23 @@ export class Tabs implements OnInit, TabsContext {
 
       onCleanup(() => {
         controller.destroy();
-        scroll.destroy();
         if (this.indicatorController === controller) {
           this.indicatorController = undefined;
         }
+      });
+    });
+
+    // The scroll row exists only while the tabs are scrollable: a row that never scrolls has no overflow to track.
+    afterRenderEffect((onCleanup) => {
+      if (!this.scrollable()) return;
+      const root = this.root()?.nativeElement;
+      const viewport = this.viewport()?.nativeElement;
+      if (!root || !viewport) return;
+
+      const scroll = createTabsScrollController({ root, viewport });
+      this.scrollController = scroll;
+      onCleanup(() => {
+        scroll.destroy();
         if (this.scrollController === scroll) {
           this.scrollController = undefined;
         }

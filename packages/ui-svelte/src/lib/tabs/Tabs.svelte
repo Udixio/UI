@@ -110,8 +110,9 @@
   /** A press on a scroll button keeps the focus where it is: the roving tab stop, not the button, keeps keyboard focus. */
   const keepFocus = (event: MouseEvent) => event.preventDefault();
 
+  // The scroll row exists only while the tabs are scrollable: a row that never scrolls has no overflow to track.
   $effect(() => {
-    if (!root || !viewport) return;
+    if (!scrollable || !root || !viewport) return;
     const created = createTabsScrollController({ root, viewport });
     scrollController = created;
     return () => {

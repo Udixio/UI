@@ -93,7 +93,8 @@ export class TabPanels implements TabPanelsContext, OnInit, OnDestroy {
   }));
 
   constructor() {
-    // The selection moves the panels. Runs before the view is refreshed, so the new presence renders at once.
+    // The selection moves the panels. Runs once the view has been checked for the new selection; the presence it sets renders
+    // again before the next paint.
     effect(() => {
       const selected = this.groupContext?.selectedIndex() ?? null;
       untracked(() => this.controller?.select(selected));

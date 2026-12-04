@@ -195,17 +195,25 @@ export const Tabs = ({
           : (tabRefs[index]?.current ?? null);
       },
     });
-    scrollRef.current = createTabsScrollController({
-      root: rootRef.current,
-      viewport: viewportRef.current,
-    });
     return () => {
       controllerRef.current?.destroy();
-      scrollRef.current?.destroy();
-      scrollRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The scroll row exists only while the tabs are scrollable: a row that never scrolls has no overflow to track.
+  useLayoutEffect(() => {
+    if (!scrollable || !rootRef.current || !viewportRef.current) return;
+    const controller = createTabsScrollController({
+      root: rootRef.current,
+      viewport: viewportRef.current,
+    });
+    scrollRef.current = controller;
+    return () => {
+      controller.destroy();
+      scrollRef.current = null;
+    };
+  }, [scrollable]);
 
   useLayoutEffect(() => {
     controllerRef.current?.update();
