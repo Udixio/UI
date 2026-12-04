@@ -516,6 +516,7 @@ export const GROUPS = [
           hasLayout: 'layout',
           pinOutOfFlow: 'lists',
           LayoutTracking: 'layout',
+          LayoutMeasure: 'layout',
           trackLayout: 'layout',
           sharedOf: 'shared-elements',
           SharedRegistry: 'shared-elements',
