@@ -381,6 +381,7 @@
         "isFlying",
         "isStretched",
         "LayoutFlight",
+        "LayoutMeasure",
         "layoutScopeOf",
         "LayoutTracking",
         "lerpBox",
@@ -1239,6 +1240,7 @@
             "api-hasLayout",
             "api-pinOutOfFlow",
             "api-LayoutTracking",
+            "api-LayoutMeasure",
             "api-trackLayout",
             "api-sharedOf",
             "api-SharedRegistry",
@@ -2905,7 +2907,7 @@
         "type": "string[]",
         "description": "The names, each trigger before its options."
       },
-      "description": "The exact names of the attributes the markup gives the triggers: those of the built-in triggers and of their options, then, for each\ndefined trigger, its attribute and those of the options it declares. The scanner observes them once this entry has landed.",
+      "description": "The exact names of the attributes the markup gives the triggers: those of the built-in triggers and of their options, then those of the\ntargets, then, for each defined trigger, its attribute and those of the options it declares. The scanner observes them once this entry\nhas landed.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -7552,6 +7554,59 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
+    "api-LayoutMeasure": {
+      "id": "api-LayoutMeasure",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/layout"
+      ],
+      "name": "LayoutMeasure",
+      "source": "packages/motion/src/layout.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface LayoutMeasure"
+      ],
+      "members": [
+        {
+          "name": "layout",
+          "type": "Box",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The layout box, which the element's own transform does not move."
+        },
+        {
+          "name": "visual",
+          "type": "Box",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The visual box at rest, the one its ancestors see."
+        },
+        {
+          "name": "rest",
+          "type": "OwnTransform",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The rest transform of the element."
+        },
+        {
+          "name": "content",
+          "type": "readonly ContentNode[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The content of the element, measured at rest."
+        }
+      ],
+      "description": "The box a followed element was measured at, at rest: what a tracking that follows it again starts from.",
+      "tags": {},
+      "examples": [],
+      "group": "layout",
+      "need": "/motion/layout",
+      "tier": "advanced"
+    },
     "api-LayoutOptions": {
       "id": "api-LayoutOptions",
       "package": "@udixio/motion",
@@ -7660,6 +7715,14 @@
           "readonly": false,
           "default": null,
           "description": "Compare now, as the scope's observer would."
+        },
+        {
+          "name": "measured",
+          "type": "() => LayoutMeasure | undefined",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "The box the element was last measured at, or undefined while it has none (it is held, or it left the layout)."
         },
         {
           "name": "destroy",
@@ -17355,7 +17418,7 @@
       "source": "packages/motion/src/layout.ts",
       "kind": "function",
       "signatures": [
-        "trackLayout(target: HTMLElement, flight: Readonly<LayoutFlight>, options: { runtime: MotionRuntime; development?: boolean; shared?: string }): LayoutTracking"
+        "trackLayout(target: HTMLElement, flight: Readonly<LayoutFlight>, options: { runtime: MotionRuntime; development?: boolean; shared?: string; measured?: LayoutMeasure; }): LayoutTracking"
       ],
       "params": [
         {
@@ -17374,7 +17437,7 @@
         },
         {
           "name": "options",
-          "type": "{ runtime: MotionRuntime; development?: boolean; shared?: string }",
+          "type": "{ runtime: MotionRuntime; development?: boolean; shared?: string; measured?: LayoutMeasure; }",
           "optional": false,
           "default": null,
           "description": "",
@@ -17402,6 +17465,14 @@
               "readonly": false,
               "default": null,
               "description": ""
+            },
+            {
+              "name": "measured",
+              "type": "LayoutMeasure",
+              "optional": true,
+              "readonly": false,
+              "default": null,
+              "description": ""
             }
           ]
         }
@@ -17410,7 +17481,7 @@
         "type": "LayoutTracking",
         "description": ""
       },
-      "description": "Start following `target`: it moves to its new place when its scope changes, in the flight its options give. A `shared` element holds its identity while it is followed.",
+      "description": "Start following `target`: it moves to its new place when its scope changes, in the flight its options give. A `shared` element holds its\nidentity while it is followed. A `measured` box, from the tracking this one replaces, is the box the element starts from: it is compared\nwith the layout now, rather than measured again, so that a move made since is flown.",
       "tags": {},
       "examples": [],
       "group": "layout",
@@ -17675,6 +17746,14 @@
           "readonly": true,
           "default": null,
           "description": "The target of the element as the attachment gives it now: its stagger, its split and its shared identity, read as they are now."
+        },
+        {
+          "name": "rank",
+          "type": "number",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The rank a state of this trigger holds at its level, read as it is now: a defined state ranks above the app states its attachment holds, so the rank follows their number."
         },
         {
           "name": "option",
@@ -19278,7 +19357,7 @@
         "type": "() => void",
         "description": ""
       },
-      "description": "Call `onChange(inView, rootBounds)` when `element` enters or leaves the view; the first call reports the current state. `options` read\nthe view: its root, its margin, and the part of the element that must show. Their defaults are the viewport, the margin of the axis, and\nany part. Returns a function that stops watching. Without an IntersectionObserver the element is reported in view at once: content is\nnever left hidden.",
+      "description": "Call `onChange(inView, rootBounds)` when `element` enters or leaves the view; the first call reports the current state. `options` read\nthe view: its root, its margin, and the part of the element that must show. Their defaults are the viewport, the margin of the axis, and\nany part. Returns a function that stops watching. Without an IntersectionObserver the element is reported in view at once: content is\nnever left hidden. An element already watched through the same options is not observed again, so a callback that joins it is told the\nstate it was last reported in, in a microtask: after the call has returned, so that the caller holds the stop function by then.",
       "tags": {},
       "examples": [],
       "group": "scroll-pages",
