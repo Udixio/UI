@@ -979,6 +979,28 @@ describe('the state tween of the states entry (spec §9.2)', () => {
    * @param axes - How each axis is read, the rest it returns to and the target of the hover.
    * @returns Kept, one per axis: the change of the first frame over the change the spring alone makes from the same state.
    */
+  /**
+   * The moments, in the spring's own seconds, a first frame may show. The timeline and the start of an animation are read to the
+   * millisecond where the engine reduces the precision of its clock (WebKit gives whole milliseconds), while the value shown follows
+   * the unrounded time: the elapsed time is then known to a millisecond either way, which over a frame of 16 ms moves the change a
+   * spring makes by about 6 percent. Where the clock is finer than a millisecond, the elapsed time is taken as read.
+   * @param time - The time of the frame, on the document timeline.
+   * @param origin - The start time of the animation.
+   * @param speed - The time scale of the element.
+   * @returns The bounds of the elapsed time, in seconds of the spring.
+   */
+  function elapsedBounds(
+    time: number,
+    origin: number,
+    speed: number,
+  ): number[] {
+    const precision =
+      Number.isInteger(time) && Number.isInteger(origin) ? 1 : 0;
+    return [-precision, 0, precision].map(
+      (offset) => (time - origin + offset) / 1000 / speed,
+    );
+  }
+
   async function hopKept(
     el: HTMLElement,
     params: SpringParams,
@@ -997,13 +1019,21 @@ describe('the state tween of the states entry (spec §9.2)', () => {
     const origin = el.getAnimations()[0].startTime;
     if (typeof origin !== 'number')
       throw new Error('the return is not running');
-    const seconds = (time - origin) / 1000;
-    return axes.rest.map(
-      (rest, axis) =>
-        (first[axis] - shown[axis]) /
-        (rest +
-          springOffset(params, shown[axis] - rest, velocity[axis], seconds) -
-          shown[axis]),
+    return axes.rest.map((rest, axis) =>
+      Math.max(
+        ...elapsedBounds(time, origin, 1).map(
+          (seconds) =>
+            (first[axis] - shown[axis]) /
+            (rest +
+              springOffset(
+                params,
+                shown[axis] - rest,
+                velocity[axis],
+                seconds,
+              ) -
+              shown[axis]),
+        ),
+      ),
     );
   }
 
@@ -1059,11 +1089,14 @@ describe('the state tween of the states entry (spec §9.2)', () => {
       const origin = el.getAnimations()[0].startTime;
       if (typeof origin !== 'number')
         throw new Error('the second hover is not running');
-      const seconds = (time - origin) / 1000 / speed;
       const first = scaleOf(el);
-      const kept =
-        (first - s2) /
-        (1.12 + springOffset(params, s2 - 1.12, v2, seconds) - s2);
+      const kept = Math.max(
+        ...elapsedBounds(time, origin, speed).map(
+          (seconds) =>
+            (first - s2) /
+            (1.12 + springOffset(params, s2 - 1.12, v2, seconds) - s2),
+        ),
+      );
       expect(kept).toBeGreaterThanOrEqual(0.9);
 
       await userEvent.unhover(el);
