@@ -894,7 +894,7 @@ for (const name of browsers) {
           Math.abs(opening.width - coverRest) <= 2,
           `${framework}: the player starts ${opening.width} px wide, from the cover (${coverRest} px)`,
         );
-        await settle(page, player);
+        await settleMorph(page, player);
         const playerRest = await page
           .locator(player)
           .evaluate((element) => element.getBoundingClientRect().width);
@@ -909,7 +909,7 @@ for (const name of browsers) {
           Math.abs(closed.width - playerRest) <= 2,
           `${framework}: the cover starts ${closed.width} px wide, from the player at rest (${playerRest} px)`,
         );
-        await settle(page, cover);
+        await settleMorph(page, cover);
 
         // Opened again, and closed while the player still grows, once it has left the cover's box: the cover starts from
         // where the player is in flight, neither from the player's rest nor from its own. The keyboard closes it: a pointer
@@ -952,7 +952,7 @@ for (const name of browsers) {
           closing.width > coverRest + 8 && closing.width < playerRest - 8,
           `${framework}: the cover starts ${closing.width} px wide, from the player in flight, between ${coverRest} and ${playerRest} px`,
         );
-        await settle(page, cover);
+        await settleMorph(page, cover);
       }
       assert.deepEqual(await errors(), []);
     } finally {
@@ -981,7 +981,7 @@ for (const name of browsers) {
   }
 
   /** Waits until an element's morph has ended. */
-  async function settle(page, selector) {
+  async function settleMorph(page, selector) {
     await page.waitForFunction(
       (selector) =>
         document.querySelector(selector)?.getAnimations().length === 0,
