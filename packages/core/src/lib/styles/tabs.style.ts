@@ -6,13 +6,13 @@ const tabsConfig: ClassNameComponent<TabsInterface> = ({
   variant,
 }) => ({
   // The row holds the scrolling tab list and, when it can scroll, a button on each side of it, so its border runs under them too.
-  // The fade reads the inline direction and the length faded on each side that hides tabs; the controller sets the sides.
+  // The fade reads the inline direction, and the one length it fades on each side that hides tabs; the controller sets the sides.
   tabs: cx(
     'flex border-b border-surface-container-highest',
     scrollable &&
       '[--scroll-fade-direction:to_right] rtl:[--scroll-fade-direction:to_left]',
     scrollable &&
-      'data-[overflow-start]:[--scroll-fade-start:calc(var(--spacing)*8)] data-[overflow-end]:[--scroll-fade-end:calc(var(--spacing)*8)]',
+      '[--scroll-fade-length:calc(var(--spacing)*8)] data-[overflow-start]:[--scroll-fade-start:var(--scroll-fade-length)] data-[overflow-end]:[--scroll-fade-end:var(--scroll-fade-length)]',
   ),
   // No background: the tabs show the surface they sit on (Material's container is `surface`, the page's own colour),
   // so a row of tabs on a coloured section or a card keeps that colour. A background goes through `className`.

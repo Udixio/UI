@@ -32,15 +32,16 @@ describe('tabs scroll affordance', () => {
     expect(tabs).not.toContain('--scroll-fade');
   });
 
-  it('reads the inline direction and the faded length of each side from the row', () => {
+  it('reads the inline direction from the row, and one faded length that each overflowing side uses', () => {
     const { tabs } = styleOf(true);
     expect(tabs).toContain('[--scroll-fade-direction:to_right]');
     expect(tabs).toContain('rtl:[--scroll-fade-direction:to_left]');
+    expect(tabs).toContain('[--scroll-fade-length:calc(var(--spacing)*8)]');
     expect(tabs).toContain(
-      'data-[overflow-start]:[--scroll-fade-start:calc(var(--spacing)*8)]',
+      'data-[overflow-start]:[--scroll-fade-start:var(--scroll-fade-length)]',
     );
     expect(tabs).toContain(
-      'data-[overflow-end]:[--scroll-fade-end:calc(var(--spacing)*8)]',
+      'data-[overflow-end]:[--scroll-fade-end:var(--scroll-fade-length)]',
     );
   });
 

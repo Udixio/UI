@@ -77,12 +77,58 @@ export function createTabPanelsController({
   let exited: number | null = null;
   // The incoming panel: pending until the outgoing one has left and this one is displayed, then entering.
   let entering: Entering | null = null;
+  // Set when the selection moved from a panel that held the focus: `inert` would drop it to the page, so the incoming panel takes it.
+  let focusIncoming = false;
 
   const releaseExited = () => {
     if (exited === null) return;
     const element = elements.get(exited);
     if (element) releaseTabPanel(element);
     exited = null;
+  };
+
+  /** The index of the panel that holds the focus, if one of the attached panels does. */
+  const focusedIndex = (): number | undefined => {
+    const active = document.activeElement;
+    if (!active) return undefined;
+    for (const [index, element] of elements) {
+      if (element.contains(active)) return index;
+    }
+    return undefined;
+  };
+
+  /** Starts the enter of the pending panel, once it is displayed. */
+  const startEntering = () => {
+    if (entering === null || entering.started || shown !== entering.index)
+      return;
+    const element = elements.get(entering.index);
+    if (!element || element.hidden) return;
+
+    const current = entering;
+    current.started = true;
+    const motion = animateTabPanelEnter({
+      panel: element,
+      direction: current.direction,
+      reducedMotion,
+    });
+    if (!motion) {
+      entering = null;
+      return;
+    }
+    current.motion = motion;
+    motion.finished.then(() => {
+      if (entering === current) entering = null;
+    });
+  };
+
+  /** Moves the focus to the incoming panel, once it is displayed, when the selection moved away from the focused panel. */
+  const focusIncomingPanel = () => {
+    if (!focusIncoming) return;
+    if (selected === null || shown !== selected) return;
+    const element = elements.get(selected);
+    if (!element || element.hidden) return;
+    focusIncoming = false;
+    element.focus({ preventScroll: true });
   };
 
   const cancelTransitions = () => {
@@ -104,6 +150,9 @@ export function createTabPanelsController({
       const direction =
         selected === null || index === null ? 0 : Math.sign(index - selected);
       selected = index;
+      const focused = focusedIndex();
+      focusIncoming =
+        index !== null && focused !== undefined && focused !== index;
 
       // A transition in progress is interrupted: what is leaving or entering stops now, and the latest selection enters
       // at once, without a second exit.
@@ -155,31 +204,16 @@ export function createTabPanelsController({
         if (!element || element.hidden) releaseExited();
       }
 
-      if (entering === null || entering.started || shown !== entering.index)
-        return;
-      const element = elements.get(entering.index);
-      if (!element || element.hidden) return;
-
-      const current = entering;
-      current.started = true;
-      const motion = animateTabPanelEnter({
-        panel: element,
-        direction: current.direction,
-        reducedMotion,
-      });
-      if (!motion) {
-        entering = null;
-        return;
-      }
-      current.motion = motion;
-      motion.finished.then(() => {
-        if (entering === current) entering = null;
-      });
+      startEntering();
+      focusIncomingPanel();
     },
 
     destroy() {
       cancelTransitions();
       shown = selected;
+      focusIncoming = false;
+      // The adapter re-renders with the settled presence, as after any other change.
+      onChange();
     },
   };
 }

@@ -252,6 +252,65 @@ describe('createTabPanelsController in the browser', () => {
     expect(b!.getAnimations()).toHaveLength(0);
   });
 
+  it('moves the focus to the incoming panel when the outgoing one held it', async () => {
+    const [a, b] = mountPanels(2);
+    b!.tabIndex = 0;
+    const button = document.createElement('button');
+    a!.append(button);
+    button.focus();
+    controller = bindPanels([a!, b!], 0);
+
+    controller.select(1);
+    expect(document.activeElement).not.toBe(b);
+
+    await vi.waitFor(() => expect(controller!.presence(1)).toBe('shown'), {
+      timeout: 3000,
+    });
+    expect(document.activeElement).toBe(b);
+  });
+
+  it('moves the focus at once to the incoming panel under reduced motion', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const [a, b] = mountPanels(2);
+    b!.tabIndex = 0;
+    const button = document.createElement('button');
+    a!.append(button);
+    button.focus();
+    controller = bindPanels([a!, b!], 0);
+
+    controller.select(1);
+
+    expect(document.activeElement).toBe(b);
+  });
+
+  it('leaves the focus alone when it was not in the outgoing panel', () => {
+    const [a, b] = mountPanels(2);
+    b!.tabIndex = 0;
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+    controller = bindPanels([a!, b!], 0);
+
+    controller.select(1);
+
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('notifies the adapter on destroy, so it renders the settled presence', () => {
+    const panels = mountPanels(2);
+    const onChange = vi.fn();
+    const panelsController = createTabPanelsController({
+      selectedIndex: 0,
+      onChange,
+    });
+    panels.forEach((panel, index) => panelsController.attach(index, panel));
+    const before = onChange.mock.calls.length;
+
+    panelsController.destroy();
+
+    expect(onChange.mock.calls.length).toBe(before + 1);
+  });
+
   it('swaps the panels at once when nothing was selected before', () => {
     const [a, b] = mountPanels(2);
     controller = bindPanels([a!, b!], null);

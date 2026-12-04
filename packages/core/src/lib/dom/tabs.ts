@@ -11,6 +11,7 @@ import {
   resolveTabsCentreStep,
   resolveTabsOverflow,
   resolveTabsPageStep,
+  type TabsOverflow,
 } from '../behaviors/tabs.behavior.js';
 
 /** The indicator follows the selected tab on the default spatial spring: a fast spring overshoots a tab-wide move by 16 px. */
@@ -19,7 +20,7 @@ const DEFAULT_INDICATOR_TIMING: SpringRef = 'spring.default.spatial';
  * How far a tab panel travels along the inline axis when it enters or leaves. A shared-axis move: a fixed distance keeps
  * the motion the same whatever the panel's width.
  */
-export const TAB_PANEL_TRAVEL_PX = 30;
+const TAB_PANEL_TRAVEL_PX = 30;
 /** A new panel slides in on the default spatial spring, and fades in on the default effects spring. */
 const DEFAULT_PANEL_TIMING: SpringRef = 'spring.default.spatial';
 const PANEL_FADE_TIMING: SpringRef = 'spring.default.effects';
@@ -161,12 +162,16 @@ export interface TabsScrollControllerOptions {
 
 /** The scroll state of a tab row that can overflow: the scroll buttons and the selected tab use it. */
 export interface TabsScrollController {
-  /** Re-measures the overflow on each side: after each render, and on each scroll or resize. */
+  /** Re-measures the overflow on each side: after each render, on each scroll, resize, or change of a tab. */
   update(): void;
   /** Scrolls the row by one page (80% of its visible width) towards a logical side, in the reading direction. */
   scrollPage(side: 'start' | 'end'): void;
-  /** Scrolls the row so that `tab` is centred in it. */
+  /**
+   * Scrolls the row so that `tab` is centred in it. The first centring, on mount, is instant, so that a page which loads does not
+   * scroll to its selected tab; the later ones are smooth, or instant under reduced motion.
+   */
   centreTab(tab: HTMLElement): void;
+  /** Stops measuring and removes the overflow attributes from `root`. A controller cannot be used after it is destroyed. */
   destroy(): void;
 }
 
@@ -181,28 +186,71 @@ export function createTabsScrollController({
   reducedMotion = () => false,
 }: TabsScrollControllerOptions): TabsScrollController {
   let destroyed = false;
+  let centred = false;
 
   const isRtl = () => getComputedStyle(viewport).direction === 'rtl';
   const behavior = (): ScrollBehavior =>
     motionPolicy.reduced || reducedMotion() ? 'auto' : 'smooth';
 
-  const update = () => {
-    if (destroyed) return;
-    const overflow = resolveTabsOverflow({
-      scrollLeft: viewport.scrollLeft,
+  // A tab's width changes with its label, and the overflow with it, so each tab is observed too. The adapter adds and removes tabs
+  // without resizing the row, which the mutation observer reports.
+  const observedTabs = new Set<Element>();
+  const observeTabs = () => {
+    if (!resizeObserver) return;
+    const current = new Set<Element>(Array.from(viewport.children));
+    for (const tab of observedTabs) {
+      if (current.has(tab)) continue;
+      resizeObserver.unobserve(tab);
+      observedTabs.delete(tab);
+    }
+    for (const tab of current) {
+      if (observedTabs.has(tab)) continue;
+      resizeObserver.observe(tab);
+      observedTabs.add(tab);
+    }
+  };
+
+  const overflowAt = (scrollLeft: number): TabsOverflow =>
+    resolveTabsOverflow({
+      scrollLeft,
       scrollWidth: viewport.scrollWidth,
       clientWidth: viewport.clientWidth,
       rtl: isRtl(),
     });
+
+  const setOverflow = (overflow: TabsOverflow) => {
     root.toggleAttribute('data-overflow-start', overflow.start);
     root.toggleAttribute('data-overflow-end', overflow.end);
   };
 
-  viewport.addEventListener('scroll', update, { passive: true });
+  const update = () => {
+    if (destroyed) return;
+    observeTabs();
+    setOverflow(overflowAt(viewport.scrollLeft));
+  };
+
+  // A resize can show or hide a button beside the row, which resizes the row again: the observer's callback therefore only
+  // schedules the measure, for the next frame, rather than changing the layout it observes.
+  let frame: number | undefined;
+  const scheduleUpdate = () => {
+    if (frame !== undefined) return;
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      update();
+    });
+  };
+
   const resizeObserver =
     typeof ResizeObserver === 'undefined'
       ? undefined
-      : new ResizeObserver(() => update());
+      : new ResizeObserver(() => scheduleUpdate());
+  const mutationObserver =
+    typeof MutationObserver === 'undefined'
+      ? undefined
+      : new MutationObserver(() => update());
+
+  viewport.addEventListener('scroll', update, { passive: true });
+  mutationObserver?.observe(viewport, { childList: true });
   resizeObserver?.observe(viewport);
   resizeObserver?.observe(root);
   update();
@@ -222,21 +270,35 @@ export function createTabsScrollController({
     },
     centreTab(tab) {
       if (destroyed) return;
-      const tabBox = tab.getBoundingClientRect();
-      const viewportBox = viewport.getBoundingClientRect();
-      const left = resolveTabsCentreStep({
-        tabStart: tabBox.left,
-        tabWidth: tabBox.width,
-        viewportStart: viewportBox.left,
-        viewportWidth: viewport.clientWidth,
-      });
-      viewport.scrollBy({ left, behavior: behavior() });
+      const offset = () => {
+        const tabBox = tab.getBoundingClientRect();
+        const viewportBox = viewport.getBoundingClientRect();
+        return resolveTabsCentreStep({
+          tabStart: tabBox.left,
+          tabWidth: tabBox.width,
+          viewportStart: viewportBox.left,
+          viewportWidth: viewport.clientWidth,
+        });
+      };
+      // A side that hides tabs once centred shows its button beside the row, which narrows the row and moves its left edge.
+      // The sides are set for the offset the centring ends on, and the centre is measured again, so the tab ends centred on screen.
+      let left = offset();
+      for (let pass = 0; pass < 2; pass++) {
+        setOverflow(overflowAt(viewport.scrollLeft + left));
+        left = offset();
+      }
+      const instant = !centred;
+      centred = true;
+      viewport.scrollBy({ left, behavior: instant ? 'auto' : behavior() });
     },
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      if (frame !== undefined) cancelAnimationFrame(frame);
       viewport.removeEventListener('scroll', update);
+      mutationObserver?.disconnect();
       resizeObserver?.disconnect();
+      observedTabs.clear();
       root.removeAttribute('data-overflow-start');
       root.removeAttribute('data-overflow-end');
     },
@@ -244,8 +306,16 @@ export function createTabsScrollController({
 }
 
 /**
+ * The sign of `direction` along the inline axis of `panel`. Tabs run right to left in an RTL layout, so the next tab, and the
+ * panel that enters with it, comes from the left there.
+ */
+function inlineDirection(panel: HTMLElement, direction: number): number {
+  return getComputedStyle(panel).direction === 'rtl' ? -direction : direction;
+}
+
+/**
  * Plays the entrance of the incoming `TabPanel`: it comes in from `direction`
- * (`-1` left, `1` right, `0` no motion) by `TAB_PANEL_TRAVEL_PX` and settles in
+ * (`-1` left, `1` right, `0` no motion) by `TAB_PANEL_TRAVEL_PX` (mirrored in RTL) and settles in
  * place, while it fades in. It runs once the outgoing panel has exited (see
  * `animateTabPanelExit`) and the panel is displayed. Returns the motion, which
  * the tab panels controller cancels when the selection moves on.
@@ -273,7 +343,9 @@ export function animateTabPanelEnter({
   const slide = animateStyle(
     panel,
     [
-      { translate: `${direction * TAB_PANEL_TRAVEL_PX}px 0` },
+      {
+        translate: `${inlineDirection(panel, direction) * TAB_PANEL_TRAVEL_PX}px 0`,
+      },
       { translate: '0 0' },
     ],
     { timing, atEnd: 'release' },
@@ -320,7 +392,10 @@ export function animateTabPanelExit({
     panel,
     [
       { translate: '0 0', opacity: 1 },
-      { translate: `${-direction * TAB_PANEL_TRAVEL_PX}px 0`, opacity: 0 },
+      {
+        translate: `${-inlineDirection(panel, direction) * TAB_PANEL_TRAVEL_PX}px 0`,
+        opacity: 0,
+      },
     ],
     { timing, atEnd: 'keep' },
   );

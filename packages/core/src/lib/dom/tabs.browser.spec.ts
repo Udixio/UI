@@ -14,10 +14,12 @@ import {
   animateTabPanelExit,
   createTabsIndicatorController,
   createTabsScrollController,
-  TAB_PANEL_TRAVEL_PX,
   type TabsIndicatorController,
   type TabsScrollController,
 } from './tabs.js';
+
+/** The distance a panel travels when it enters or leaves, in px (the core's shared-axis travel). */
+const TAB_PANEL_TRAVEL_PX = 30;
 
 /** Three tabs at 0, 100 and 220 px, 100, 120 and 80 px wide, with an indicator under them. */
 function mountTabs() {
@@ -472,6 +474,18 @@ describe('animateTabPanelEnter in the browser', () => {
     expect(parseFloat(getComputedStyle(panel).opacity)).toBeCloseTo(0, 2);
   });
 
+  it('mirrors the slide in RTL, so a forward panel comes in from the left', () => {
+    document.body.innerHTML =
+      '<div dir="rtl"><div id="panel" style="width: 200px; height: 50px"></div></div>';
+    const panel = document.querySelector<HTMLDivElement>('#panel')!;
+    animateTabPanelEnter({ panel, direction: 1 });
+
+    const slide = animationOf(panel, 'translate');
+    expect(
+      String((slide.effect as KeyframeEffect).getKeyframes()[0]!.translate),
+    ).toMatch(/^-30px/);
+  });
+
   it('slides a backward panel in from the left', () => {
     const panel = mountPanel();
     const rest = panel.getBoundingClientRect().left;
@@ -568,6 +582,19 @@ describe('animateTabPanelExit in the browser', () => {
       TAB_PANEL_TRAVEL_PX,
       0,
     );
+  });
+
+  it('mirrors the exit in RTL, moving the outgoing panel towards the right for a forward move', () => {
+    document.body.innerHTML =
+      '<div dir="rtl"><div id="panel" style="width: 200px; height: 50px"></div></div>';
+    const panel = document.querySelector<HTMLDivElement>('#panel')!;
+    const motion = animateTabPanelExit({ panel, direction: 1 });
+
+    const keyframes = (
+      animationOf(panel, 'translate').effect as KeyframeEffect
+    ).getKeyframes();
+    expect(String(keyframes.at(-1)!.translate)).toMatch(/^30px/);
+    motion!.cancel();
   });
 
   it('returns no motion, and leaves the panel untouched, when there is no direction', () => {
@@ -725,6 +752,38 @@ describe('createTabsScrollController in the browser', () => {
     await expect
       .poll(() => root.hasAttribute('data-overflow-start'))
       .toBe(false);
+  });
+
+  it('marks the overflow when a tab grows, although the row itself does not resize', async () => {
+    const { root, viewport, tabs } = mountRow(700);
+    scroll = createTabsScrollController({ root, viewport });
+    expect(root.hasAttribute('data-overflow-end')).toBe(false);
+
+    tabs[0]!.style.flex = '0 0 400px';
+    await expect.poll(() => root.hasAttribute('data-overflow-end')).toBe(true);
+  });
+
+  it('marks the overflow when a tab is added to the row, although the row does not resize', async () => {
+    const { root, viewport } = mountRow(700);
+    scroll = createTabsScrollController({ root, viewport });
+
+    const added = document.createElement('button');
+    added.style.cssText = 'flex: 0 0 200px; height: 40px';
+    viewport.append(added);
+    await expect.poll(() => root.hasAttribute('data-overflow-end')).toBe(true);
+  });
+
+  it('centres the first tab at once, on mount, and the later ones smoothly', async () => {
+    const { root, viewport, tabs } = mountRow(300);
+    scroll = createTabsScrollController({ root, viewport });
+
+    scroll.centreTab(tabs[3]!);
+    // Tab 3 starts at 300 px and its centre is at 350 px; the row's centre is at 150 px: the row scrolls 200 px, at once.
+    expect(viewport.scrollLeft).toBeCloseTo(200, 0);
+
+    scroll.centreTab(tabs[0]!);
+    expect(viewport.scrollLeft).toBeCloseTo(200, 0);
+    await expect.poll(() => viewport.scrollLeft).toBeCloseTo(0, 0);
   });
 
   it('stops marking the sides, and clears them, on destroy', async () => {
