@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   type ReactProps,
   type TabPanelInterface,
@@ -6,11 +6,13 @@ import {
 } from '@udixio/core';
 import { createUseStyle } from '../utils/create-use-style';
 
-export type ReactTabPanelProps = ReactProps<TabPanelInterface> & {
+export type ReactTabPanelProps = Omit<ReactProps<TabPanelInterface>, 'ref'> & {
   /** Renders the content only while this panel is selected. By default every panel stays in the DOM, hidden while inactive. */
   lazy?: boolean;
   /** Injected by the parent TabPanels: true while the panel leaves the selection, so it stays displayed and inert until its exit ends. */
   inert?: boolean;
+  /** The panel element, as for any div: a callback or a ref object. TabPanels attaches its panel through a callback. */
+  ref?: Ref<HTMLDivElement>;
   children?: ReactNode;
 };
 
@@ -51,7 +53,7 @@ export const TabPanel = ({
 
   return (
     <div
-      ref={ref as any}
+      ref={ref}
       id={domId}
       role="tabpanel"
       aria-labelledby={labelledBy}

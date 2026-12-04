@@ -51,6 +51,15 @@
             "name": "boolean"
           },
           "defaultValue": null
+        },
+        "ref": {
+          "name": "ref",
+          "description": "The panel element, as for any div: a callback or a ref object. TabPanels attaches its panel through a callback.",
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement>"
+          },
+          "defaultValue": null
         }
       }
     },
