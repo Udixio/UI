@@ -321,3 +321,15 @@ Known limits, written down and not decided: a layout refresh during an exit drop
 - The Angular and Svelte adapters of every trigger. Until then the pages say "Arrives with step 5/8".
 - The deviations 1, 2 and 7 of spec §1.3 that 5a makes (the engine in the main entry; a loop with neither `paused` nor `essential` never throws; `state` keeps its old sense where there is no `states`, until 5c) are carried into the model spec, `docs/superpowers/specs/2026-11-28-motion-model-design.md` §9.3, by the designer (Step 12).
 - When the maintainer accepts 5a: `roadmap.astro` says 5a is done, and the plan of 5b is written from that `feat/anime`.
+
+### Unit re-run after the maintainer's commits
+
+The maintainer's commits (tabs scroll affordance, theme palette and output snapshots) landed on `feat/anime` during the gate and touched `packages/core` and the three adapters. The unit suites were run again on `d8a019be` (orchestrator, clean worktree):
+
+| Suite                       | Result    |
+| --------------------------- | --------- |
+| `packages/core` unit        | 395/395   |
+| `packages/ui-react` vitest  | 602/602   |
+| `packages/ui-angular` jest  | 464/464   |
+| `packages/ui-svelte` vitest | 384/384   |
+| `packages/motion` unit      | 1104/1104 |
