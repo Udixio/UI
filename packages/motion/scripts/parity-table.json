@@ -59,6 +59,11 @@
       "id": "A10",
       "scenario": "on a Udixio component: the host carries the state, the root the pixels",
       "cells": ["react", "angular", "svelte"]
+    },
+    {
+      "id": "A11",
+      "scenario": "A trigger that fails to start throws nothing; the others play",
+      "cells": ["react", "angular", "svelte", "html"]
     }
   ]
 }

@@ -5,6 +5,7 @@ import { bindDriver } from './driver.js';
 import { bindEvent } from './event.js';
 import { eventOf } from './event-of.js';
 import { bindState } from './state.js';
+import { containedTrigger } from './contained.js';
 
 /**
  * Binds a trigger defined by the app, on its contract. A state given `hold: false` is bound as its event form, so that each start
@@ -17,14 +18,20 @@ export function bindDefined(
   options: object,
   owner: object,
 ): TriggerBinding {
-  switch (trigger.contract) {
+  // The failures of the trigger are contained here, whatever its contract: a start that fails reaches the binder, and nothing else does.
+  const contained = containedTrigger(trigger, {
+    element: runtime.element,
+    name,
+    development: runtime.development,
+  });
+  switch (contained.contract) {
     case 'event':
-      return bindEvent(name, trigger, runtime, options);
+      return bindEvent(name, contained, runtime, options);
     case 'state':
       if ((options as { hold?: unknown }).hold === false)
-        return bindEvent(name, eventOf(trigger), runtime, options);
-      return bindState(name, trigger, runtime, options, owner);
+        return bindEvent(name, eventOf(contained), runtime, options);
+      return bindState(name, contained, runtime, options, owner);
     case 'driver':
-      return bindDriver(name, trigger, runtime, options, owner);
+      return bindDriver(name, contained, runtime, options, owner);
   }
 }

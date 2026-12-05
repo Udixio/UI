@@ -157,16 +157,16 @@ test('a missing cell fails', () => {
     rows: [
       ...table.rows,
       {
-        id: 'A11',
+        id: 'A12',
         scenario: 'a scenario that no parity file holds',
         cells: ['react', 'html'],
       },
     ],
   };
   const missingOfNewRow = checkParityTable(withOneMoreRow).missing.filter(
-    (cell) => cell.startsWith('A11 '),
+    (cell) => cell.startsWith('A12 '),
   );
-  assert.deepEqual(missingOfNewRow, ['A11 react', 'A11 html']);
+  assert.deepEqual(missingOfNewRow, ['A12 react', 'A12 html']);
 });
 
 test('a table where A9 loses its html cell reports the html test of A9 as unexpected', () => {

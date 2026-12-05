@@ -153,9 +153,14 @@ class TimedEffect {
   }
 }
 
-/** The reports of a failed binding that a spy of console.error has received: the messages of the core are left out. */
-const reportsOf = (spy: { mock: { calls: unknown[][] } }): unknown[][] =>
-  spy.mock.calls.filter(([message]) => String(message).startsWith('Udixio UI'));
+/** The reports of the core about one trigger, received by a spy of console.error: each names the trigger in quotes. */
+const reportsOf = (
+  spy: { mock: { calls: unknown[][] } },
+  trigger: string,
+): unknown[][] =>
+  spy.mock.calls.filter(([message]) =>
+    String(message).includes('"' + trigger + '"'),
+  );
 
 /** The stops of the listeners that `eventsOf` added: each test ends them. */
 const stops: (() => void)[] = [];
@@ -543,64 +548,70 @@ describe('motion(what, live) with the real core', () => {
     await vi.waitFor(() => expect(getBinding(box, 'hover')).toBeDefined());
   });
 
-  it('reports a binding that fails once in development, and binds nothing', () => {
+  it('A11: A trigger that fails to start throws nothing; the others play', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     render(Fixture, {
       props: {
-        triggers: { presence: 'fade', triggers: { 'svelte-broken': 'fade' } },
+        triggers: { hover: 'dip', triggers: { 'svelte-broken': 'fade' } },
       },
     });
     flushSync();
     const box = boxOf();
-
-    // The trigger that fails takes the whole description with it: nothing is left attached or bound.
-    expect(attachmentsOf(box)).toHaveLength(0);
-    expect(getBinding(box, 'presence')).toBeUndefined();
-    expect(reportsOf(error)).toHaveLength(1);
+    await vi.waitFor(() => expect(getBinding(box, 'hover')).toBeDefined());
+    expect(attachmentsOf(box)).toHaveLength(1);
+    expect(getBinding(box, 'svelte-broken')).toBeUndefined();
+    box.dispatchEvent(new Event('pointerenter'));
+    await vi.waitFor(() => expect(getBinding(box, 'hover')?.active).toBe(true));
+    expect(reportsOf(error, 'svelte-broken')).toHaveLength(1);
   });
 
-  it('detaches the attachment it took when a new first argument fails to bind', async () => {
+  it('a trigger that fails when a new first argument adds it keeps the attachment and the held hover', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { rerender } = render(Fixture, { props: { triggers: HOVER } });
     flushSync();
     const box = boxOf();
     await vi.waitFor(() => expect(getBinding(box, 'hover')).toBeDefined());
-    expect(attachmentsOf(box)).toHaveLength(1);
+    box.dispatchEvent(new Event('pointerenter'));
+    const [attachment] = attachmentsOf(box);
+    const hover = getBinding(box, 'hover');
 
-    // The teardown keeps the attachment for the run that follows: that run takes it, fails to bind, and detaches it.
+    // The new first argument adds a trigger that fails to start: nothing throws, and the attachment and the hover stay.
     await rerender({
       triggers: { hover: 'dip', triggers: { 'svelte-broken': 'fade' } },
     });
     flushSync();
 
-    expect(attachmentsOf(box)).toHaveLength(0);
-    expect(getBinding(box, 'hover')).toBeUndefined();
-    expect(reportsOf(error)).toHaveLength(1);
+    expect(attachmentsOf(box)).toHaveLength(1);
+    expect(attachmentsOf(box)[0]).toBe(attachment);
+    expect(getBinding(box, 'hover')).toBe(hover);
+    expect(getBinding(box, 'hover')?.active).toBe(true);
+    expect(getBinding(box, 'svelte-broken')).toBeUndefined();
+    expect(reportsOf(error, 'svelte-broken')).toHaveLength(1);
   });
 
-  it('lets go of a failed run even when a stop throws, and throws nothing', async () => {
+  it('a stop that throws when its trigger is removed throws nothing, and the hover keeps playing', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { rerender } = render(Fixture, {
-      props: { triggers: { triggers: { 'svelte-stop-throws': 'fade' } } },
-    });
-    flushSync();
-    const box = boxOf();
-    expect(attachmentsOf(box)).toHaveLength(1);
-
-    // The new first argument fails to bind: the run lets go of the attachment it holds, and the stop of its trigger throws.
-    await rerender({
-      triggers: {
-        triggers: { 'svelte-stop-throws': 'fade', 'svelte-broken': 'fade' },
+      props: {
+        triggers: { hover: 'dip', triggers: { 'svelte-stop-throws': 'fade' } },
       },
     });
     flushSync();
+    const box = boxOf();
+    await vi.waitFor(() => expect(getBinding(box, 'hover')).toBeDefined());
+    box.dispatchEvent(new Event('pointerenter'));
+    expect(getBinding(box, 'svelte-stop-throws')).toBeDefined();
 
-    expect(attachmentsOf(box)).toHaveLength(0);
-    // The failure of the binding and the failure of the detach are each reported once.
-    expect(reportsOf(error)).toHaveLength(2);
+    // The trigger goes: its stop throws at the release, and the rest of the update runs.
+    await rerender({ triggers: { hover: 'dip' } });
+    flushSync();
+
+    expect(getBinding(box, 'svelte-stop-throws')).toBeUndefined();
+    expect(getBinding(box, 'hover')?.active).toBe(true);
+    expect(reportsOf(error, 'svelte-stop-throws')).toHaveLength(1);
   });
 
-  it('reports a stop that throws when a teardown lets the attachment go, and throws nothing', async () => {
+  it('a stop that throws when a teardown lets the attachment go is reported once, and throws nothing', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     render(Fixture, {
       props: { triggers: { triggers: { 'svelte-stop-throws': 'fade' } } },
@@ -611,11 +622,13 @@ describe('motion(what, live) with the real core', () => {
 
     // The teardown keeps the attachment for a microtask, and the detach that microtask makes runs the stop that throws.
     cleanup();
-    await vi.waitFor(() => expect(reportsOf(error)).toHaveLength(1));
+    await vi.waitFor(() =>
+      expect(reportsOf(error, 'svelte-stop-throws')).toHaveLength(1),
+    );
     expect(attachmentsOf(box)).toHaveLength(0);
   });
 
-  it('reports a stop that throws when the last trigger goes, once', async () => {
+  it('a stop that throws when the last trigger goes is reported once, and the attachment is gone', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { rerender } = render(Fixture, {
       props: { triggers: { triggers: { 'svelte-stop-throws': 'fade' } } },
@@ -627,7 +640,7 @@ describe('motion(what, live) with the real core', () => {
     await rerender({ triggers: {} });
     flushSync();
 
-    expect(reportsOf(error)).toHaveLength(1);
+    expect(reportsOf(error, 'svelte-stop-throws')).toHaveLength(1);
     expect(attachmentsOf(box)).toHaveLength(0);
   });
 

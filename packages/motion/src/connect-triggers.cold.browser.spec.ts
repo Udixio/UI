@@ -76,7 +76,7 @@ describe('the scanner before the attributes entry has landed', () => {
     expect(getBinding(bad, 'trig-boom')).toBeUndefined();
     expect(
       error.mock.calls.some(([message]) =>
-        String(message).includes('could not be attached'),
+        String(message).includes('"trig-boom"'),
       ),
     ).toBe(true);
   });
