@@ -250,7 +250,7 @@ Rules:
 - One live element holds a key at a time. An element holds its key while it is displayed.
   When two elements with the same key are displayed, the second does not morph, and in
   development an error is reported.
-- The last box of a holder is kept for 600 ms after the holder is hidden or removed. The
+- The last box of a holder is kept for 600 ms after the holder is hidden, removed or released (its binding destroyed). The
   600 ms are counted from the moment the layout engine learns that it is gone. An element
   that arrives after that starts at its own place. While it is kept, the box follows the
   element the holder sat in: when the page scrolls, or a sticky or scrolled ancestor moves,
@@ -1079,7 +1079,7 @@ In HTML, `data-motion-restore-focus="<selector>"` is the same option: the select
 exit starts, and an invalid selector or a match inside the element gives no target.
 Focus outside the element is not moved, and the exit sets `inert` at once.
 
-### The new model (preview: HTML and React)
+### The new model (preview)
 
 `attach(element, triggers)` binds the triggers of one element and returns an `Attachment`, with `update()`, `setPresent()`, `play()`, `binding(trigger)` and `detach()`. `getBinding(element, trigger)` reads a binding back. The built-in triggers are `presence`, `hover`, `press` and `scroll`; `defineTrigger` adds others:
 
@@ -1104,7 +1104,7 @@ The engine is part of the main entry: `attach` binds in its call. The scanner of
 
 The split of `translate` and `scale` into their axes is an entry of its own, `@udixio/motion/axis-split`: a page loads it when two motions may write the two axes of one property, and it never waits for it. Until it lands, two motions on the two axes of one property cover each other, as motions on one property do: the higher one shows, and the lower one waits where it is and goes on with no jump when the entry lands, and in development a failed load is reported once per page, the next motion asking again once two seconds have passed since the failure. A single motion that times its two axes apart and is already running when the entry lands plays unsplit for its whole run. A page or a component that must not show that wait imports `@udixio/motion/axis-split` from its first frame.
 
-HTML and React for now: Angular and Svelte follow with step 5 of 8. The model is recorded in `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md` of the repository.
+The four readings (HTML, React, Angular and Svelte) are on the documentation site. The model is recorded in `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md` of the repository.
 
 #### The attributes of the triggers
 
@@ -1322,14 +1322,13 @@ switches its animations off, whatever these variables name.
 
 `--udx-motion` may name a defined motion as well as `none`. At each trigger (an entry, an exit, a replay, a loop that starts
 or resumes), the element plays the named motion in place of its own, when the name is a defined motion of the same kind (a
-presence, an emphasis, a reveal or a loop; a reveal is replaced by a reveal, never by a scrub). Tailwind picks the motion by
-breakpoint:
+presence, an emphasis, a reveal or a loop; a reveal is replaced by a reveal, never by a scrub). Tailwind sets the variable of a trigger by breakpoint, with one utility per trigger, and `motion-[name]` sets `--udx-motion`:
 
 ```html
-<div data-motion="slide" class="md:motion-[fade]"></div>
+<li data-motion-presence="slide" class="md:motion-enter-[fade]"></li>
 ```
 
-Here the element slides in and out on small screens, and fades from `md` up: `slide` and `fade` are both presences. A name
+Here the element slides in below `md`, and fades in from `md` up; its exit plays the entry backwards, so it fades out too. `slide` and `fade` are both presences. For `--udx-motion`, a name
 of another kind, such as `fade` on a `rise` (a reveal), or one that is not defined, is ignored: the element plays its own
 motion, and a development build reports it once. `none` still turns the motion off.
 The binding's own triggers and its view options (`axis`, `repeat`) stay those of its definition.

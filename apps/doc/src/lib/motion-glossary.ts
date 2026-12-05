@@ -43,7 +43,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'attach',
     aliases: ['attaches', 'attached', 'attaching'],
     definition:
-      'The call that binds the triggers of an element: `attach(element, triggers)` returns an `Attachment`, whose `update()`, `setPresent()`, `play()` and `detach()` act on them. HTML and React for now.',
+      'The call that binds the triggers of an element: `attach(element, triggers)` returns an `Attachment`, whose `update()`, `setPresent()`, `play()` and `detach()` act on them.',
   },
   {
     term: 'axis split',

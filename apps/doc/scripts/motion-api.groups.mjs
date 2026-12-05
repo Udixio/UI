@@ -132,9 +132,9 @@ export const GROUPS = [
   },
   {
     id: 'triggers',
-    title: 'Triggers and attach (new model: HTML and React)',
+    title: 'Triggers and attach (new model)',
     intro:
-      'Bind triggers to an element with attach(): a presence, a hover, a press, a scroll, or a trigger you define with defineTrigger. HTML and React for now.',
+      'Bind triggers to an element with attach(): a presence, a hover, a press, a scroll, or a trigger you define with defineTrigger.',
     sections: [
       {
         title: null,
