@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Design a Page'
+  short_description: 'Design and build a page with the Udixio theme and motion'
+  default_prompt: 'Use $design to design and build this page with Udixio.'

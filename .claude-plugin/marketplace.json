@@ -45,6 +45,28 @@
       "source": "./plugins/udixio-ui-usage",
       "homepage": "https://github.com/Udixio/UI",
       "license": "Apache-2.0"
+    },
+    {
+      "name": "udixio",
+      "description": "Design and build pages with Udixio: a brand kit computed by the theme engine, then a page designed one section at a time and checked in a browser by @udixio/design-check, for React, Angular and Svelte.",
+      "author": {
+        "name": "Udixio"
+      },
+      "category": "development",
+      "keywords": [
+        "design",
+        "brand",
+        "theme",
+        "motion",
+        "landing-page",
+        "react",
+        "angular",
+        "svelte",
+        "design-system"
+      ],
+      "source": "./plugins/udixio",
+      "homepage": "https://github.com/Udixio/UI",
+      "license": "Apache-2.0"
     }
   ]
 }

@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Brand Kit'
+  short_description: 'Turn a brand into a Udixio theme, a DESIGN.md and a signature'
+  default_prompt: 'Use $brand to make the theme and the brand kit of this project.'

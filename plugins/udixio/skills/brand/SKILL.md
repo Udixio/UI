@@ -1,0 +1,46 @@
+---
+name: brand
+description: Create or repair the brand kit of a Udixio project: theme.config.ts computed by the theme engine from the brand's main colour and the one colour that sets it apart, two typefaces at most with the type scale, a short DESIGN.md, design/components.md, and the brand's signature visual. Use when the user asks for a theme, colours, a palette, a typeface or fonts, a brand, an identity, a design system or a DESIGN.md, says the colours are not their brand's or that dark mode looks wrong, or when a page is about to be designed in a project that has no kit yet. Works in React, Angular and Svelte.
+---
+
+# The brand kit
+
+The kit is the user's identity computed by the theme engine, not rebuilt by hand: the fewer values you type, the more the engine decides, in light and in dark. Talk to the user in their language and in plain words; files are in English.
+
+## Start
+
+Run `npx @udixio/design-check doctor`; when `@udixio/theme` is missing, stop and point to `docs get-started/<framework>`. Read the docs before writing: `npx @udixio/design-check docs theme/introduction`, then `theme/configuration`, `theme/variants`, `theme/typography`, `theme/dark-mode`, and `theme/advanced/palettes` for its part "Harmonised or exact". When a kit exists, read it and change only what was asked.
+
+## Ask
+
+Only what is not known yet, in one message, each question with what you will assume if it is skipped:
+
+- what they already have (a site, a logo, visuals): it is reproduced first, then improved;
+- the main colour, then the one colour that sets them apart. Never a palette, never a third colour;
+- a typeface, if they have one; sober or colourful, through a site they like or dislike.
+
+With no identity, propose two or three really different directions (the two colours, the typeface, the temperament, why it suits their trade, the risk it carries), one recommended and one safe.
+
+## theme.config.ts
+
+In the engine's order, building the project and looking after each: (1) `sourceColor`, the main colour exactly as given; (2) the `tertiary` palette, the differentiating colour; (3) the `variant` and the contrast, chosen on purpose, with a comment saying why. Then stop: the engine derives the rest.
+
+- **Harmonised or exact.** A colour given to a palette is harmonised by the variant: the right default. Make a palette exact only where the user's own value must show as it is (a logo, the signature), the way the docs page describes. Derive from the `Color` API; never type a hue or a chroma.
+- **Every override has its reason** in a one-line comment, and the user is told: an exact value the engine does not reproduce, or a defect seen in a capture that the variant cannot fix. Preference is not a reason; several role overrides mean going back to the variant.
+- Another colour the user gave gets a role proposed in everyday words. A hue that lives only in the brand's graphic is a custom palette, shown to the user before use.
+- **Type.** Two families at most, faces this audience would call professional, loaded as the docs say for the framework. The type scale is a stance of the brand (size, weight and tracking of the display and headline roles). Every text style the pages need is defined in the theme.
+- Dark mode is the theme's own: no switch, no script.
+
+Run `npx @udixio/design-check theme` and answer each warning: fix it, or keep it with its reason in a comment. Then `look`, and read the captures in light and dark: the user's colours and typefaces are there.
+
+## DESIGN.md and design/components.md
+
+`DESIGN.md`, short (about 50 to 80 lines) and written for any page of this brand: the product, who decides and who uses, the claim, the temperament, the signature in the user's words, the observable rules that hold on every page, the reason for each theme choice. No value the theme already holds, no per-section composition, no rule that starves the identity. `design/components.md` lists the project's generic components, one line each, added as they are created.
+
+## Signature
+
+The one visual idea that belongs to this brand, built alone before any page depends on it: at its real place and scale at every width, in the shape the user agreed to, with the theme's brand palettes at the strength the identity calls for, and with its motion (`@udixio/motion`; tell the user the mechanism first). It has defined forms and finished edges: blurred spots, glows and orbs are a template background, not a brand's graphic. It leaves a stable zone for text. Judge it on `shot` captures and `probe --motion`, against the user's reference when there is one, until you would defend it as a studio's work; then show the user a still.
+
+## Report
+
+At most ten lines: the two colours, what the theme computed from them, each override and why, the typefaces. Call a colour "exact" only when a generated token equals the value they gave; otherwise name the role that carries it and say it is very close.
