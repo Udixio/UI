@@ -213,13 +213,14 @@ function inlineHold(
  * @param element - The element to hold.
  * @param keyframe - The WAAPI keyframe to hold, as `toWaapiKeyframes` writes it.
  * @param onLost - Told when something other than `cancel` cancels the hold, such as a script of the page.
- * @returns What cancels the hold: its own `cancel` does not tell `onLost`.
+ * @returns What cancels the hold: its own `cancel` does not tell `onLost`. Its `animation` is the hold's animation, which gives
+ * its place in the composite order; a hold written inline, or one that writes nothing, has none.
  */
 export function holdKeyframe(
   element: MotionElement,
   keyframe: Keyframe,
   onLost?: () => void,
-): { cancel(): void } {
+): { cancel(): void; readonly animation?: Animation } {
   const held = heldKeyframe(keyframe);
   // A keyframe that writes no property holds nothing: it creates no animation.
   if (!writesProperty(held)) return { cancel: () => undefined };
@@ -235,6 +236,7 @@ export function holdKeyframe(
       if (!ours) onLost();
     });
   return {
+    animation,
     cancel: () => {
       ours = true;
       animation.cancel();
