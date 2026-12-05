@@ -99,8 +99,8 @@ Resolution order, the first that applies:
 
 ### 2.5 The browser **[Call]** (question 3)
 - Dependency: `playwright-core` (no browser download, no postinstall).
-- The browser is found in this order: `UDIXIO_DESIGN_BROWSER` (a path), a Chromium already in Playwright's cache,
-  the system Chrome or Edge (`channel`). None: exit 3 with the one command to run,
+- The browser is found in this order (the maintainer's decision 3): `UDIXIO_DESIGN_BROWSER` (a path), the system
+  Chrome, Chromium or Edge, then a Chromium already in Playwright's cache. None: exit 3 with the one command to run,
   `npx @udixio/design-check install-browser` (it wraps `playwright-core install chromium`). The tool never downloads
   a browser by itself; the agent asks the user first.
 - Without a browser, `lint`, `theme` and `docs` still work, and the skills must say that the page was not seen.
