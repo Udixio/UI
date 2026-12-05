@@ -7,7 +7,7 @@ import type { MotionElement } from './contract.js';
 import type { MotionReading } from './define-motion.js';
 import { reportIgnored } from './ignored-report.js';
 import { channelsOf } from './keyframes.js';
-import { readMotion } from './read-motion.js';
+import { readNamedMotion } from './read-motion.js';
 
 /** The words of the per-trigger variables of the built-in triggers: the two phases of the presence, then each trigger's name. */
 export const MOTION_VARIABLE_WORDS = [
@@ -57,7 +57,7 @@ export function playedMotion(
     .trim();
   if (value === '') return bound;
   if (value === 'none') return 'none';
-  const read = readMotion(value);
+  const read = readNamedMotion(value);
   if (read === undefined || read.frames === null) {
     if (development)
       reportIgnored(
