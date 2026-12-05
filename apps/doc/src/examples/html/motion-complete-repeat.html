@@ -1,13 +1,12 @@
-<div class="flex flex-col items-center gap-6">
+<div id="complete-repeat-demo" class="flex flex-col items-center gap-6">
   <button
     type="button"
-    id="pulse"
     class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
   >
     Pulse
   </button>
   <div
-    id="card"
+    data-card
     class="grid h-24 w-40 place-items-center rounded-2xl bg-primary-container text-label-large text-on-primary-container"
   >
     Card
@@ -26,8 +25,9 @@
     alternate: true,
   });
 
-  const card = document.getElementById('card');
-  document.getElementById('pulse').addEventListener('click', () => {
+  const demo = document.getElementById('complete-repeat-demo');
+  const card = demo.querySelector('[data-card]');
+  demo.querySelector('button').addEventListener('click', () => {
     // atEnd 'release' gives the card back to its stylesheet at the end.
     animateStyle(card, 'pulse', { atEnd: 'release' });
   });
