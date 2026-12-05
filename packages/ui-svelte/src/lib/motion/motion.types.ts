@@ -1,4 +1,10 @@
-import type { BindOptions, GestureOptions } from '@udixio/motion';
+import type {
+  BindOptions,
+  GestureOptions,
+  Live,
+  MotionEndEvent,
+  MotionStartEvent,
+} from '@udixio/motion';
 
 /**
  * Options of the `motion` attachment. They are read through a getter, so a
@@ -65,6 +71,59 @@ export interface MotionAttachmentOptions {
    * ```
    */
   restoreFocus?: BindOptions['restoreFocus'];
+}
+
+/**
+ * What changes on an element of the `motion` attachment, read through its getter: each key is under the name of the trigger it belongs to,
+ * and `present` and `state` are at the top, as the core's `Live` gives them.
+ */
+export interface MotionLive extends Live {
+  /**
+   * The value the `change` trigger watches: each change of it plays the motion, and the first value plays none. A live option: a new
+   * value attaches nothing again.
+   *
+   * @example
+   * ```svelte
+   * <p {@attach motion({ change: 'shake' }, () => ({ change: { watch: errors } }))}>…</p>
+   * ```
+   */
+  change?: { watch?: unknown };
+  /**
+   * The value the `layout` trigger watches: a change of it flies the element to its new box. A live option.
+   *
+   * @example
+   * ```svelte
+   * <div {@attach motion({ layout: true }, () => ({ layout: { watch: wide } }))}>…</div>
+   * ```
+   */
+  layout?: { watch?: unknown };
+  /**
+   * Pauses a loop while true and plays it again when false (WCAG 2.2.2). A live option.
+   *
+   * @example
+   * ```svelte
+   * <span {@attach motion({ loop: { motion: 'spin', paused: false } }, () => ({ loop: { paused } }))}></span>
+   * ```
+   */
+  loop?: { paused?: boolean };
+  /**
+   * Called when a transition of the element begins, with the `motion-start` event that the core dispatches on it.
+   *
+   * @example
+   * ```svelte
+   * <button {@attach motion({ press: 'dip' }, () => ({ onStart: (event) => track(event) }))}>…</button>
+   * ```
+   */
+  onStart?: (event: MotionStartEvent) => void;
+  /**
+   * Called when a transition of the element ends, with the `motion-end` event that the core dispatches on it.
+   *
+   * @example
+   * ```svelte
+   * <p {@attach motion({ change: 'shake' }, () => ({ change: { watch: errors }, onEnd: done }))}>…</p>
+   * ```
+   */
+  onEnd?: (event: MotionEndEvent) => void;
 }
 
 /**

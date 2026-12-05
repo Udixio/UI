@@ -1,34 +1,47 @@
 import {
+  attach,
   getMotion,
   isMotionDevelopment,
   isPresenceVerb,
   motionsWhenDefined,
   playListed,
   setPresentByHidden,
+  type Attached,
+  type Attachment as CoreAttachment,
   type DeferredMotion,
   type MotionBinding,
   type MotionElement,
+  type MotionEndEvent,
   type MotionKind,
   type MotionSource,
+  type MotionStartEvent,
+  type Target,
+  type Triggers,
 } from '@udixio/motion';
 import { insertedByScript, watchInsertions } from '@udixio/motion/inserted';
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import type { TransitionConfig } from 'svelte/transition';
-import type { MotionAttachmentOptions } from './motion.types';
+import type { MotionAttachmentOptions, MotionLive } from './motion.types';
 
 // Records the nodes that scripts insert, so that an attachment can tell them from the content the page already had.
 watchInsertions();
 
 const sourceKey = (source: MotionSource): string =>
-  typeof source === 'string' ? source : 'name' in source ? source.name : JSON.stringify(source);
+  typeof source === 'string'
+    ? source
+    : 'name' in source
+      ? source.name
+      : JSON.stringify(source);
 
 const isList = (
   source: MotionSource | readonly MotionSource[],
 ): source is readonly MotionSource[] => Array.isArray(source);
 
 /** The motions of a source or a list: a string is split on whitespace, and so is each string of a list. */
-const motionsOf = (source: MotionSource | readonly MotionSource[]): MotionSource[] => {
+const motionsOf = (
+  source: MotionSource | readonly MotionSource[],
+): MotionSource[] => {
   const list: readonly MotionSource[] = isList(source) ? source : [source];
   return list.flatMap((each): MotionSource[] =>
     typeof each === 'string' ? each.split(/\s+/).filter(Boolean) : [each],
@@ -36,11 +49,300 @@ const motionsOf = (source: MotionSource | readonly MotionSource[]): MotionSource
 };
 
 /** The binding of a kind among the deferred motions of an element. */
-const bindingOf = (deferred: readonly DeferredMotion[], kind: MotionKind): MotionBinding | undefined =>
-  deferred.map((each) => each.binding).find((binding) => binding?.kind === kind);
+const bindingOf = (
+  deferred: readonly DeferredMotion[],
+  kind: MotionKind,
+): MotionBinding | undefined =>
+  deferred
+    .map((each) => each.binding)
+    .find((binding) => binding?.kind === kind);
 
 /** The last source bound on an element, to tell a source change from a first mount. */
 const lastKey = new WeakMap<MotionElement, string>();
+
+/** The keys of the triggers: a description with one of them set attaches the element, and one with none attaches nothing. */
+const TRIGGER_KEYS = [
+  'presence',
+  'hover',
+  'press',
+  'focus',
+  'states',
+  'scroll',
+  'change',
+  'inView',
+  'pointer',
+  'loop',
+  'layout',
+  'triggers',
+] as const;
+
+/** Whether a value is a motion (a spec or a definition) rather than the options of a trigger. */
+const isMotionObject = (value: object): boolean =>
+  'keyframes' in value || 'verb' in value || 'spec' in value;
+
+/**
+ * Whether the first argument of `motion` is the new writing: an object that is not a list and is no motion, as the React adapter reads it.
+ * @param value - The first argument.
+ * @returns Whether it is a set of triggers.
+ */
+function isTriggersOptions(value: unknown): value is Triggers & Target {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !isMotionObject(value)
+  );
+}
+
+/** The object form of a presence: its `enter` and `exit`, with the presence options. */
+type PresenceObject = Exclude<NonNullable<Triggers['presence']>, MotionSource>;
+
+/** The object form of the change trigger: its `motion`, with the change options. */
+type ChangeObject = Exclude<NonNullable<Triggers['change']>, MotionSource>;
+
+const isPresenceObject = (
+  presence: NonNullable<Triggers['presence']>,
+): presence is PresenceObject =>
+  typeof presence === 'object' && !isMotionObject(presence);
+
+const isChangeObject = (
+  change: NonNullable<Triggers['change']>,
+): change is ChangeObject => typeof change === 'object' && 'motion' in change;
+
+/** Copies the entries of a value that are defined: an `undefined` from the getter leaves the first argument's value as it is. */
+function definedOf<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, entry]) => entry !== undefined),
+  ) as Partial<T>;
+}
+
+/** Whether a trigger is absent: `undefined` and `null` both give none, as the core reads them. */
+const isAbsent = (value: unknown): value is null | undefined =>
+  value === undefined || value === null;
+
+/**
+ * The presence as `attach` and `update` take it: always its options form, as the React adapter gives it, so that an update compares it
+ * as unchanged. `enterOnAttach` is given only to a run that attaches the element again after its teardown.
+ * @param presence - The presence of the first argument: a motion, or its options.
+ * @param enterOnAttach - Whether the element enters when it is attached: false for content painted before it was attached.
+ * @returns The presence in its options form.
+ */
+function presenceOf(
+  presence: NonNullable<Triggers['presence']>,
+  enterOnAttach: boolean | undefined,
+): PresenceObject {
+  const given: PresenceObject = isPresenceObject(presence)
+    ? presence
+    : { enter: presence };
+  return { ...given, enterOnAttach: given.enterOnAttach ?? enterOnAttach };
+}
+
+/** The change trigger as `attach` takes it: a motion alone becomes its object form, and the getter's `watch` is set on it. */
+function changeOf(
+  change: Triggers['change'],
+  live: MotionLive['change'],
+): Triggers['change'] {
+  if (isAbsent(change) || live === undefined) return change;
+  return {
+    ...(isChangeObject(change) ? change : { motion: change }),
+    ...definedOf(live),
+  };
+}
+
+/** The layout trigger as `attach` takes it: `true` takes the getter's `watch` as its options. */
+function layoutOf(
+  layout: Triggers['layout'],
+  live: MotionLive['layout'],
+): Triggers['layout'] {
+  if (isAbsent(layout) || live === undefined) return layout;
+  return { ...(layout === true ? {} : layout), ...definedOf(live) };
+}
+
+/** The loop trigger as `attach` takes it: the getter's `paused` is set on the loop the first argument gives. */
+function loopOf(
+  loop: Triggers['loop'],
+  live: MotionLive['loop'],
+): Triggers['loop'] {
+  if (isAbsent(loop) || live === undefined) return loop;
+  return { ...loop, ...definedOf(live) };
+}
+
+/**
+ * The description `attach` and `update` take: the triggers of the first argument, with the values of the getter under the trigger each
+ * belongs to, and `present` and `state` at the top.
+ */
+function descriptionOf(
+  what: Triggers & Target,
+  live: MotionLive | undefined,
+  enterOnAttach: boolean | undefined,
+): Attached {
+  return {
+    ...what,
+    presence: isAbsent(what.presence)
+      ? undefined
+      : presenceOf(what.presence, enterOnAttach),
+    change: changeOf(what.change, live?.change),
+    layout: layoutOf(what.layout, live?.layout),
+    loop: loopOf(what.loop, live?.loop),
+    present: live?.present,
+    state: live?.state,
+  };
+}
+
+/** Whether a description gives a trigger: the target alone (`stagger`, `split`, `shared`) attaches nothing. */
+function hasTriggers(description: Attached): boolean {
+  return TRIGGER_KEYS.some(
+    (key) => description[key] !== undefined && description[key] !== null,
+  );
+}
+
+/** The core attachments that a teardown let go, per element, in the order they were let go: the next run takes the first. */
+const kept = new WeakMap<MotionElement, CoreAttachment[]>();
+
+/** The elements whose new-writing attachment was torn down: the content they showed is painted already. */
+const tornDown = new WeakSet<MotionElement>();
+
+/** Takes the core attachment that a teardown of the element let go first, unless a run has taken it since. */
+function takeKept(element: MotionElement): CoreAttachment | undefined {
+  const list = kept.get(element);
+  const core = list?.shift();
+  if (list?.length === 0) kept.delete(element);
+  return core;
+}
+
+/**
+ * Lets a core attachment go with the teardown of its run: a run that binds the element again takes it over, and when none does, it is
+ * detached in a microtask.
+ */
+function keepFor(element: MotionElement, core: CoreAttachment): void {
+  kept.set(element, [...(kept.get(element) ?? []), core]);
+  queueMicrotask(() => {
+    const list = kept.get(element);
+    const index = list?.indexOf(core) ?? -1;
+    if (list === undefined || index < 0) return;
+    list.splice(index, 1);
+    if (list.length === 0) kept.delete(element);
+    core.detach();
+  });
+}
+
+/**
+ * The new writing of `motion`: the triggers of `what`, with the values that `live` gives read in place. A run binds one core attachment,
+ * or takes over the one that the teardown before it let go, so that a change updates the element and does not attach it again. A motion
+ * on a page never throws: a binding that fails is reported once in development, and the element is left unbound.
+ * @param what - The triggers and the target.
+ * @param live - The getter of the values that change apart from the triggers.
+ * @returns The attachment of the element.
+ */
+function bindTriggers(
+  what: Triggers & Target,
+  live: (() => MotionLive) | undefined,
+): Attachment<MotionElement> {
+  return (element) => {
+    // The listeners come first: the core can play a replay while the description is applied below, and its events must reach them.
+    // They read the getter when an event arrives, so the latest function is called, once for each event.
+    const onStart = (event: Event) =>
+      live?.()?.onStart?.(event as MotionStartEvent);
+    const onEnd = (event: Event) => live?.()?.onEnd?.(event as MotionEndEvent);
+    const unlisten = () => {
+      element.removeEventListener('motion-start', onStart);
+      element.removeEventListener('motion-end', onEnd);
+    };
+    element.addEventListener('motion-start', onStart);
+    element.addEventListener('motion-end', onEnd);
+
+    // The core attachment that a teardown let go is taken first. A run that attaches the element again after its teardown finds content
+    // painted already, so its presence plays no entry; an update keeps the core, whose presence keeps its phase.
+    let core = takeKept(element);
+    const enterOnAttach =
+      core === undefined && tornDown.has(element) ? false : undefined;
+    let failed = false;
+    const sync = (description: Attached): void => {
+      if (!hasTriggers(description)) {
+        core?.detach();
+        core = undefined;
+      } else if (core === undefined) core = attach(element, description);
+      else core.update(description);
+    };
+    // Nothing is left bound: the listeners go, and the core attachment this run holds, taken or made, is let go. The run has ended on
+    // the element, as a teardown ends it, so the next run treats its content as painted already. Nothing here throws (ruling 16): a
+    // detach that fails is reported as the failure it is.
+    const fail = (error: unknown): void => {
+      failed = true;
+      tornDown.add(element);
+      unlisten();
+      const held = core;
+      core = undefined;
+      reportFailure(error);
+      try {
+        held?.detach();
+      } catch (detachError) {
+        reportFailure(detachError);
+      }
+    };
+    const apply = (next: MotionLive | undefined): void => {
+      try {
+        sync(descriptionOf(what, next, enterOnAttach));
+      } catch (error) {
+        fail(error);
+      }
+    };
+
+    apply(untrack(() => live?.()));
+    if (failed) return;
+
+    // An effect runs once the DOM is updated, so a layout measures the element's new style. An equal description changes nothing.
+    $effect(() => {
+      if (failed) return;
+      const next = live?.();
+      untrack(() => apply(next));
+    });
+
+    return () => {
+      unlisten();
+      tornDown.add(element);
+      if (core !== undefined) keepFor(element, core);
+    };
+  };
+}
+
+/**
+ * Reports a binding that failed, once, in development: the element plays nothing, and the error is the cause.
+ * @param error - What the core threw.
+ */
+function reportFailure(error: unknown): void {
+  if (isMotionDevelopment())
+    console.error(
+      'Udixio UI: a motion could not be bound to this element, so it plays nothing.',
+      error,
+    );
+}
+
+/**
+ * Binds the triggers of an element: each trigger plays its motion as its contract says, and the target (`stagger`, `split`, `shared`)
+ * shapes them. The first argument is the core's `Triggers & Target`, written as it is: `presence`, `hover`, `press`, `focus`, `states`,
+ * `scroll`, `change`, `inView`, `pointer`, `loop` and `layout`, and the defined triggers under `triggers`. A loop is written in full, with
+ * its `motion` and its `paused`: `loop: 'spin'` alone is refused by the types, as the core refuses it.
+ *
+ * The second argument is a getter for what changes apart from the triggers, read in place: `present` and `state` at the top (the core's
+ * `Live`), `change: { watch }`, `layout: { watch }`, `loop: { paused }`, and `onStart` and `onEnd`. So an element that has both a `change`
+ * and a `layout` sets each `watch` apart. A change of the getter updates the element, which is not attached again. A change of the first
+ * argument runs the attachment again: the element keeps its attachment and is updated with the new triggers, so a held hover survives it.
+ * An element with no trigger attaches nothing. A trigger that fails to bind is reported once in development, and the element is left
+ * unbound: a motion never throws on a page.
+ *
+ * ```svelte
+ * <li {@attach motion({ presence: 'rise', layout: true, stagger: 'normal' })} transition:presence>…</li>
+ * <button {@attach motion({ press: 'dip', hover: { keyframes: { y: -2 } } })}>…</button>
+ * <p {@attach motion({ change: 'shake' }, () => ({ change: { watch: errors } }))}>…</p>
+ * <span {@attach motion({ loop: { motion: 'spin', paused: false } }, () => ({ loop: { paused } }))}></span>
+ * <svg {@attach motion({ states: { open: openFrame } }, () => ({ state: open ? 'open' : null }))}></svg>
+ * ```
+ */
+export function motion(
+  what: Triggers & Target,
+  live?: () => MotionLive,
+): Attachment<MotionElement>;
 
 /**
  * Binds a `@udixio/motion` motion to the element it is placed on -- the Svelte
@@ -85,6 +387,23 @@ const lastKey = new WeakMap<MotionElement, string>();
  */
 export function motion(
   source: MotionSource | readonly MotionSource[],
+  options?: () => MotionAttachmentOptions,
+): Attachment<MotionElement>;
+export function motion(
+  first: MotionSource | readonly MotionSource[] | (Triggers & Target),
+  second?: () => MotionAttachmentOptions | MotionLive,
+): Attachment<MotionElement> {
+  if (isTriggersOptions(first))
+    return bindTriggers(first, second as (() => MotionLive) | undefined);
+  return bindLegacy(
+    first,
+    second as (() => MotionAttachmentOptions) | undefined,
+  );
+}
+
+/** The legacy writing: a motion name, a spec or a list of them, with the options read through a getter. */
+function bindLegacy(
+  source: MotionSource | readonly MotionSource[],
   options: () => MotionAttachmentOptions = () => ({}),
 ): Attachment<MotionElement> {
   return (target) => {
@@ -99,7 +418,9 @@ export function motion(
     const sourceChanged = previousKey !== undefined && previousKey !== key;
     const deferred = motionsWhenDefined(target, sources, {
       present: initial.present ?? true,
-      settled: initial.settled ?? (sourceChanged || !insertedByScript(target) ? true : undefined),
+      settled:
+        initial.settled ??
+        (sourceChanged || !insertedByScript(target) ? true : undefined),
       shared: initial.shared,
       restoreFocus: initial.restoreFocus,
       ...(initial.paused && { paused: true }),
@@ -111,7 +432,8 @@ export function motion(
     if (initial.paused) bindingOf(deferred, 'loop')?.pause();
 
     // An element absent from its first render is hidden at once: it stays in the DOM, and plays no exit.
-    if (initial.present === false && !target.hasAttribute('hidden')) target.setAttribute('hidden', '');
+    if (initial.present === false && !target.hasAttribute('hidden'))
+      target.setAttribute('hidden', '');
 
     // Presence follows the option: each motion takes it, and one not defined yet keeps it for its definition. A change
     // follows `hidden`, as in HTML (`setPresentByHidden`): the element stays displayed while its exit plays, then `hidden`
@@ -119,7 +441,8 @@ export function motion(
     let appliedPresent: boolean | undefined;
     $effect(() => {
       const present = options().present ?? true;
-      const changed = appliedPresent !== undefined && appliedPresent !== present;
+      const changed =
+        appliedPresent !== undefined && appliedPresent !== present;
       appliedPresent = present;
       untrack(() => {
         if (changed) void setPresentByHidden(target, present, deferred);
