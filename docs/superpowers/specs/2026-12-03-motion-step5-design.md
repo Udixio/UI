@@ -95,6 +95,11 @@ Each is carried into the model spec, as its §9.3, when the sub-step that makes 
 9. **`sequence.ts` plays its steps through the old player** (`playMotion`, with `verb: 'appear'` written on each step)
    [Doc: `sequence.ts`, lines 9, 141, 202 and 272]. The removal of the old player therefore moves the inside of a
    sequence to the registry in 5c, one step early, with its surface and its tests unchanged (§5.2).
+10. **An `inView` element that is in view when it is attached plays** (added 2026-12-05, a follow-up of gate 1/3 that
+    the maintainer accepted; made by 5b). The model's §3.3 and §7.6 (point 3) leave it at rest, "what keeps content
+    above the fold from flashing". At gate 1/3 that rule lost the play of every card whose island hydrates once the
+    card is in view. `playWhenVisible` keeps its name and its default becomes true; `playWhenVisible: false` is the
+    rule of the model, for content above the fold that must not move (§3.6).
 
 ---
 
@@ -324,7 +329,8 @@ If the answer is no, the engine stays lazy until 5c, each new trigger is written
 <section {@attach motion({ inView: { motion: 'rise', once: false } })}>Svelte</section>
 ```
 
-- Options: `once` (true), `root`, `margin`, `amount`, `axis`, `playWhenVisible` (false), `atEnd` (the model, §3.3).
+- Options: `once` (true), `root`, `margin`, `amount`, `axis`, `playWhenVisible` (true; amended 2026-12-05, §1.3,
+  deviation 10), `atEnd` (the model, §3.3).
 - **Mechanism.** `bindInView`, in the engine, on `watchView` and `viewedBox`, which the main entry already holds
   [Doc: `viewport.ts`, `index.ts`]. `watchView` shares one observer per axis with a fixed margin today; it takes the
   options and shares one observer per set of options (root, margin, amount), the default margin staying the one of
@@ -333,9 +339,22 @@ If the answer is no, the engine stays lazy until 5c, each new trigger is written
   own source at level 8. Entering the view plays the motion with `from: 'first'` and `atEnd: 'release'`, which replaces
   the hold. Nothing is written inline, where the old binding wrote the frame in the `style` attribute [Doc: `bind.ts`,
   `createRevealBinding`, `hide`].
-- **In view when it is attached, it plays nothing and holds nothing** (the model, §3.3), unless `playWhenVisible`.
-  `once: false` holds the first keyframe again when the element leaves the view. Without an `IntersectionObserver` the
-  element is in view at once, so nothing is ever left hidden [Doc: `watchView`].
+- **In view when it is attached, it plays** (amended 2026-12-05; §1.3, deviation 10; it played nothing and held
+  nothing, unless `playWhenVisible`). The first keyframe is held in the call of `attach`, as it is out of view, and
+  the first report of the observer, a few frames later [Doc: `in-view.browser.spec.ts`, "The first report of the
+  observer comes a few frames after the attach"], plays from it or leaves it held: an element inserted in view is
+  never painted at rest before its play. With `once` that play is the one play.
+  - **`playWhenVisible: false` means "only on a scroll into view"** (`data-motion-in-view-play-when-visible="false"`,
+    read as `data-motion-in-view-once` is): in view at attach, the element plays nothing and holds nothing, and with
+    `once` it never plays, as before the amendment. The name is kept, and only its default changes: no word is
+    added, and `once` is already an option that is true by default [Design].
+  - **Content painted before it was attached** (server HTML, a hydration, HTML present at connect) is seen at rest,
+    then goes to the first keyframe and plays: the play the maintainer asked for at gate 1/3. It is not
+    `enterOnAttach`'s to decide: an in-view motion is not an entry of the presence (§4.5). Content above the fold that
+    must stay still takes `playWhenVisible: false`, and the page "In view" says so beside the option.
+  - `once: false` holds the first keyframe again when the element leaves the view. Without an `IntersectionObserver`
+    the view cannot be read: nothing is held and nothing plays, whatever `playWhenVisible` says, so nothing is ever
+    left hidden [Doc: `watchView`]. Under a reduced policy nothing is held and nothing plays, at attach too.
 - Reduced form `end`: nothing waits and nothing plays; the element is at rest.
 - **The cascade** is the element's `stagger` (§3.10), no longer the motion's: `rise` carries `stagger: 'normal'` today
   [Doc: `presets.ts`], which the new entry points ignore (the model, §7.7, C3).
@@ -366,6 +385,15 @@ If the answer is no, the engine stays lazy until 5c, each new trigger is written
   registry seeks a paused animation, as it does for a scroll without a timeline [Doc: `claims/drive.ts`, `seekRunOn`].
 - A pointer that leaves the area leaves the progress where it is [Design]: a return to the middle is a motion of the
   page's own (a state, or a value with a spring, the model's §3.6).
+- **Before the first move, the element keeps its own style** (added 2026-12-05, a follow-up of gate 1/3 that the
+  maintainer accepted; made by 5b). The binder of a driver sought progress 0 when it bound, so a card of `sway` sat
+  tilted −8° until the pointer came [Doc: the report, section 14, question 1]. The rule is the driver's, not the
+  pointer's: **a driver with no timeline drives nothing until its trigger sets a first progress**, which is what the
+  model's §7.6 says ("a driver writes its frame at its first progress"). The scroll that is measured sets its progress
+  in its `watch`, so it is driven from its attach as today [Doc: `triggers/scroll.ts`, `set(read())`]; a native
+  timeline gives its own progress; the loop is a binder of its own. A defined driver that must show a frame from the
+  start sets one in its `watch`. The first move takes the element from its style to the progress of the pointer at
+  once: easing that step is the page's, as the return is.
 - Level 3, reduced form `none`, no timing, as `scroll`.
 
 ### 3.8 `loop`, and the preset `spin`
@@ -435,6 +463,17 @@ If the answer is no, the engine stays lazy until 5c, each new trigger is written
   [Doc: `layout-held-state.browser.spec.ts`, 18 cases]. Its handle is the flight's own and keeps what it has today.
 - `--udx-motion-layout: none` turns it off; a layout on an SVG element is reported, as today [Doc: `bind.ts`,
   `LAYOUT_ON_SVG`].
+- **The layout entry is asked for in the call of `attach`** of the first element with a `layout` trigger, before any
+  change of its box (recorded 2026-12-05, a follow-up of gate 1/3 that the maintainer accepted). It is what `bindLayout`
+  does since 5a [Doc: `binders/layout.ts`, `follow`]; the decision makes it a rule, with a test in each way to
+  attach (`attach`, an element present at `connectMotion`, an element inserted later). A change made while the entry
+  downloads is still not flown: the page that cannot accept that window calls `loadLayoutEngine()` earlier, and the
+  layout page says so. The entry does not join the main entry (the model, §3.9).
+- **Known limit, WebKit** (recorded 2026-12-05; the maintainer's decision: documented, the layout engine not
+  touched). When a flight takes over as a neighbour is removed, its start value is read live in the flush of the
+  removal while its timing starts at the frame's time: in WebKit the flight is a few milliseconds ahead of the place
+  the element had (about 1 ms in the tests, up to a frame of the move in an event handler) [Doc: the report, section
+  14, question 3]. It is written on the Limits page and in the limits of the layout page.
 - An element with `layout` and the old `name="reflow"`: the new one is kept and the legacy binding of the kind is
   refused, by the rule that already serves `presence` and `scroll` [Doc: `kind-bindings.ts`, `TakenKind`]. The table of
   the kinds a trigger takes gains its rows: `change` takes `emphasis`, `inView` and `scroll` take `view`, `loop` takes
@@ -608,8 +647,9 @@ What "parity with `Presence`" means, case by case:
 - React: hydrated content attaches with `enterOnAttach: false` [Doc: `useMotion.ts`, `hydratedAtFirstRender`]. Angular:
   the server's mark (§4.2). Svelte: `insertedByScript` (§4.3). HTML: an element present at connect [Doc:
   `html-attributes.ts`, `ReadOptions.enterOnAttach`]. The four give the same answer to "was it painted before?".
-- `inView` needs none of it: content in view is at rest (§3.6). A `scroll` or `pointer` driver writes its frame at its
-  first progress; the `drivers` entry is asked for at attach.
+- `inView` needs none of it: content in view when it is attached plays, painted before or not, unless
+  `playWhenVisible: false` (§3.6, amended 2026-12-05). A `scroll` or `pointer` driver writes its frame at its
+  first progress (§3.7); the `drivers` entry is asked for at attach, and the layout entry too (§3.9).
 - `enterOnAttach: true` on server content stays reported and plays no entry (the model, §7.6), until question 6.
 
 ### 4.6 Per breakpoint
@@ -866,42 +906,44 @@ is Chromium, Firefox and WebKit. A test replaces with a double only what is outs
 
 ### 7.2 Browser, three engines
 
-| #   | Case                                                                                                                                                                                                    | Expected                                                                                                        | File                                    |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| E1  | (If question 1 is yes) an element attached in a click handler, on a page that imported the main entry only                                                                                              | Its entry plays in that task; no request for an engine chunk is made.                                           | `attach.browser.spec.ts`                |
-| F1  | Tab to a link with `focus`; click it with a mouse                                                                                                                                                       | The keyboard holds the frame; the mouse click does not (`:focus-visible`).                                      | `triggers/focus.browser.spec.ts`        |
-| F2  | `within`, focus moving between two children                                                                                                                                                             | The frame is held throughout: no return starts between the two.                                                 | same                                    |
-| F3  | `hover`, `focus` and `press` on `scale`, started in each order                                                                                                                                          | The top is always press, then focus, then hover; each release returns to the next, with no jump.                | same                                    |
-| S1  | `state={['a', 'b']}` then `['b', 'a']`, both writing `x`                                                                                                                                                | The later name shows; the swap animates from the value shown, with no jump.                                     | `triggers/app-states.browser.spec.ts`   |
-| S2  | A state on `x` and a hover on `y`                                                                                                                                                                       | Side by side (the split); releasing the state leaves the hover untouched.                                       | same                                    |
-| S3  | A state removed while an entry plays                                                                                                                                                                    | The entry ends at rest; nothing of the state is left.                                                           | same                                    |
-| S4  | HTML: `data-motion-state` changed by the page; an element with no `data-motion-state-*`                                                                                                                 | The first follows the new sense; the second keeps the old replay (until 5c).                                    | `connect-triggers.browser.spec.ts`      |
-| H1  | `hover: { hold: false }` with `shake`: enter, leave half-way, enter again                                                                                                                               | Plays once per enter, ends at rest, nothing plays at leave; an element hovered at attach plays nothing.         | `triggers/states.browser.spec.ts`       |
-| C1  | `change`: the first value; a change; a change during the play, for each `interrupt`                                                                                                                     | Nothing; one play; a restart from the first keyframe, or a continuation from the value shown, with no jump.     | `triggers/change.browser.spec.ts`       |
-| C2  | `play({ trigger: 'change' })`, then `reverse()` at half-way                                                                                                                                             | Replays; reversed, it ends on its first keyframe (ruling 22).                                                   | same                                    |
-| C3  | An update with the same `watch` and a new inline spec of equal content                                                                                                                                  | Nothing plays and nothing is attached again.                                                                    | same                                    |
-| V1  | `inView` below the fold; scrolled in; out; in again, for `once` true and false                                                                                                                          | The first keyframe is held unseen, and `element.style` is empty; it plays once, or at each entry.               | `triggers/in-view.browser.spec.ts`      |
-| V2  | In view at attach, with and without `playWhenVisible`                                                                                                                                                   | At rest and nothing held; or one play.                                                                          | same                                    |
-| V3  | `root`, `margin`, `amount: 0.5`                                                                                                                                                                         | Plays when half of the box is inside the root's margin, and not before.                                         | same                                    |
-| V4  | Reduced motion; no `IntersectionObserver`                                                                                                                                                               | At rest, nothing held, in both.                                                                                 | same                                    |
-| P1  | The pointer at 0 %, 50 % and 100 % of the area, for each axis and each kind of area                                                                                                                     | The motion is at that progress; outside the area it stays.                                                      | `triggers/pointer.browser.spec.ts`      |
-| P2  | A hover on the same channel as a pointer driver, then released                                                                                                                                          | The hover covers; the return follows the driver live, with no jump.                                             | same                                    |
-| L1  | A loop of `spin`: at a quarter of its period; `paused` set and unset                                                                                                                                    | 90°, by the oracle; it stops where it is and goes on from there.                                                | `triggers/loop.browser.spec.ts`         |
-| L2  | Out of view; the tab hidden; reduced motion; a scale of 0; a scale of 4                                                                                                                                 | It rests in the first two; it shows nothing in the next two; its period is four times longer.                   | same                                    |
-| L3  | A loop with neither `paused` nor `essential`, from HTML                                                                                                                                                 | Not attached; one report in development; no throw in either build.                                              | same                                    |
-| L4  | A loop whose opacity flashes four times a second                                                                                                                                                        | One report.                                                                                                     | same                                    |
-| Y1  | `layout` on three items, one removed with `presence`; `layout: { watch }` with a width that changes                                                                                                     | The neighbours fly; the element flies when `watch` changes and not before.                                      | `triggers/layout.browser.spec.ts`       |
-| Y2  | Two elements with one `shared`, one leaving and one entering                                                                                                                                            | The entering one starts from the other's box.                                                                   | same                                    |
-| Y3  | `layout` with the old `reflow` on one element                                                                                                                                                           | One flight; the legacy one is refused and reported.                                                             | `coexistence.browser.spec.ts`           |
-| T1  | Five items with `stagger` entering in one task, two of them with another motion; then leaving                                                                                                           | One cascade by visual rank, each on its own step; the exit is another cascade.                                  | `target.browser.spec.ts`                |
-| T2  | `split: 'words'` with `inView`, and a `hover` on the same element                                                                                                                                       | The words play in cascade at `tight`; the hover moves the element whole.                                        | same                                    |
-| T3  | The `text` entry failing to load                                                                                                                                                                        | The element plays whole; one report.                                                                            | `split-load-failure.browser.spec.ts`    |
-| B1  | `md:motion-enter-[fade]` on an element with `presence="rise"`, at each side of the breakpoint; `motion-hover-none`                                                                                      | `rise` below, `fade` above; the hover holds nothing.                                                            | `played-motion.browser.spec.ts` (5b)    |
-| N1  | A trigger on a reserved channel, on a free channel, a presence on a reserved presence, a layout on a reserved layout; the owner's own trigger; a CSS variable that names a motion on a reserved channel | Refused whole with the owner named; plays; refused; refused; plays; the bound motion plays.                     | `reservation.browser.spec.ts` (5c)      |
-| N2  | The snackbar: open, close, reopen at 40 % of the close, reduced, destroyed                                                                                                                              | Its browser spec passes with its expectations unchanged; `getAnimations()` is empty after `destroy`.            | `core`: `snackbar.browser.spec.ts` (5c) |
-| N3  | The circular progress and the menu on the shorthands                                                                                                                                                    | Their browser specs pass with the same computed transforms, read as a matrix; the spinner starts at 12 o'clock. | `core`: their browser specs (5c)        |
-| X1  | The old names, after 5c                                                                                                                                                                                 | No export of the main entry or of an adapter has a name of §5.2's table (a script test over the built `.d.ts`). | `scripts/*.test.mjs` (5c)               |
-| X2  | `reverse()` on the handle of each of `presence`, `change`, `inView` and a sequence's step                                                                                                               | Each ends on its first keyframe.                                                                                | each trigger's file (5c)                |
+| #   | Case                                                                                                                                                                                                    | Expected                                                                                                        | File                                      |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| E1  | (If question 1 is yes) an element attached in a click handler, on a page that imported the main entry only                                                                                              | Its entry plays in that task; no request for an engine chunk is made.                                           | `attach.browser.spec.ts`                  |
+| F1  | Tab to a link with `focus`; click it with a mouse                                                                                                                                                       | The keyboard holds the frame; the mouse click does not (`:focus-visible`).                                      | `triggers/focus.browser.spec.ts`          |
+| F2  | `within`, focus moving between two children                                                                                                                                                             | The frame is held throughout: no return starts between the two.                                                 | same                                      |
+| F3  | `hover`, `focus` and `press` on `scale`, started in each order                                                                                                                                          | The top is always press, then focus, then hover; each release returns to the next, with no jump.                | same                                      |
+| S1  | `state={['a', 'b']}` then `['b', 'a']`, both writing `x`                                                                                                                                                | The later name shows; the swap animates from the value shown, with no jump.                                     | `triggers/app-states.browser.spec.ts`     |
+| S2  | A state on `x` and a hover on `y`                                                                                                                                                                       | Side by side (the split); releasing the state leaves the hover untouched.                                       | same                                      |
+| S3  | A state removed while an entry plays                                                                                                                                                                    | The entry ends at rest; nothing of the state is left.                                                           | same                                      |
+| S4  | HTML: `data-motion-state` changed by the page; an element with no `data-motion-state-*`                                                                                                                 | The first follows the new sense; the second keeps the old replay (until 5c).                                    | `connect-triggers.browser.spec.ts`        |
+| H1  | `hover: { hold: false }` with `shake`: enter, leave half-way, enter again                                                                                                                               | Plays once per enter, ends at rest, nothing plays at leave; an element hovered at attach plays nothing.         | `triggers/states.browser.spec.ts`         |
+| C1  | `change`: the first value; a change; a change during the play, for each `interrupt`                                                                                                                     | Nothing; one play; a restart from the first keyframe, or a continuation from the value shown, with no jump.     | `triggers/change.browser.spec.ts`         |
+| C2  | `play({ trigger: 'change' })`, then `reverse()` at half-way                                                                                                                                             | Replays; reversed, it ends on its first keyframe (ruling 22).                                                   | same                                      |
+| C3  | An update with the same `watch` and a new inline spec of equal content                                                                                                                                  | Nothing plays and nothing is attached again.                                                                    | same                                      |
+| V1  | `inView` below the fold; scrolled in; out; in again, for `once` true and false                                                                                                                          | The first keyframe is held unseen, and `element.style` is empty; it plays once, or at each entry.               | `triggers/in-view.browser.spec.ts`        |
+| V2  | In view at attach, by default and with `playWhenVisible: false` (amended 2026-12-05)                                                                                                                    | Held in the call of `attach`, then one play; or at rest and nothing held.                                       | same                                      |
+| V3  | `root`, `margin`, `amount: 0.5`                                                                                                                                                                         | Plays when half of the box is inside the root's margin, and not before.                                         | same                                      |
+| V4  | Reduced motion; no `IntersectionObserver`                                                                                                                                                               | At rest, nothing held, in both.                                                                                 | same                                      |
+| P1  | The pointer at 0 %, 50 % and 100 % of the area, for each axis and each kind of area                                                                                                                     | The motion is at that progress; outside the area it stays.                                                      | `triggers/pointer.browser.spec.ts`        |
+| P2  | A hover on the same channel as a pointer driver, then released                                                                                                                                          | The hover covers; the return follows the driver live, with no jump.                                             | same                                      |
+| P3  | A pointer driver before the first move, and after the pointer has left (added 2026-12-05)                                                                                                               | The element has its own style and no animation; after the leave the progress stays.                             | same (5b)                                 |
+| L1  | A loop of `spin`: at a quarter of its period; `paused` set and unset                                                                                                                                    | 90°, by the oracle; it stops where it is and goes on from there.                                                | `triggers/loop.browser.spec.ts`           |
+| L2  | Out of view; the tab hidden; reduced motion; a scale of 0; a scale of 4                                                                                                                                 | It rests in the first two; it shows nothing in the next two; its period is four times longer.                   | same                                      |
+| L3  | A loop with neither `paused` nor `essential`, from HTML                                                                                                                                                 | Not attached; one report in development; no throw in either build.                                              | same                                      |
+| L4  | A loop whose opacity flashes four times a second                                                                                                                                                        | One report.                                                                                                     | same                                      |
+| Y1  | `layout` on three items, one removed with `presence`; `layout: { watch }` with a width that changes                                                                                                     | The neighbours fly; the element flies when `watch` changes and not before.                                      | `triggers/layout.browser.spec.ts`         |
+| Y2  | Two elements with one `shared`, one leaving and one entering                                                                                                                                            | The entering one starts from the other's box.                                                                   | same                                      |
+| Y3  | `layout` with the old `reflow` on one element                                                                                                                                                           | One flight; the legacy one is refused and reported.                                                             | `coexistence.browser.spec.ts`             |
+| Y4  | On a cold page, an element with `layout` attached, and nothing else (added 2026-12-05)                                                                                                                  | The layout entry loads with no change of a box and no other call; a change made once it has flies.              | `layout-loader.cold.browser.spec.ts` (5b) |
+| T1  | Five items with `stagger` entering in one task, two of them with another motion; then leaving                                                                                                           | One cascade by visual rank, each on its own step; the exit is another cascade.                                  | `target.browser.spec.ts`                  |
+| T2  | `split: 'words'` with `inView`, and a `hover` on the same element                                                                                                                                       | The words play in cascade at `tight`; the hover moves the element whole.                                        | same                                      |
+| T3  | The `text` entry failing to load                                                                                                                                                                        | The element plays whole; one report.                                                                            | `split-load-failure.browser.spec.ts`      |
+| B1  | `md:motion-enter-[fade]` on an element with `presence="rise"`, at each side of the breakpoint; `motion-hover-none`                                                                                      | `rise` below, `fade` above; the hover holds nothing.                                                            | `played-motion.browser.spec.ts` (5b)      |
+| N1  | A trigger on a reserved channel, on a free channel, a presence on a reserved presence, a layout on a reserved layout; the owner's own trigger; a CSS variable that names a motion on a reserved channel | Refused whole with the owner named; plays; refused; refused; plays; the bound motion plays.                     | `reservation.browser.spec.ts` (5c)        |
+| N2  | The snackbar: open, close, reopen at 40 % of the close, reduced, destroyed                                                                                                                              | Its browser spec passes with its expectations unchanged; `getAnimations()` is empty after `destroy`.            | `core`: `snackbar.browser.spec.ts` (5c)   |
+| N3  | The circular progress and the menu on the shorthands                                                                                                                                                    | Their browser specs pass with the same computed transforms, read as a matrix; the spinner starts at 12 o'clock. | `core`: their browser specs (5c)          |
+| X1  | The old names, after 5c                                                                                                                                                                                 | No export of the main entry or of an adapter has a name of §5.2's table (a script test over the built `.d.ts`). | `scripts/*.test.mjs` (5c)                 |
+| X2  | `reverse()` on the handle of each of `presence`, `change`, `inView` and a sequence's step                                                                                                               | Each ends on its first keyframe.                                                                                | each trigger's file (5c)                  |
 
 **The parity table** (gate 2/3). One scenario per row, written once in words, and one test per adapter that carries
 its id in its name; a script test fails when a cell has no test.
@@ -973,6 +1015,8 @@ Written with the code, in the task that changes the behaviour (`AGENTS.md`). Tit
   sentence per figure), `step5-adapters` (5b: one scenario of the parity table, the same card in the four readings side
   by side), `step5-components` (5c: the snackbar, the badge, the menu and the two progress indicators, in the three
   adapters, beside a recording of the production build to compare with).
+- `limits` and the limits of `_layout` gain the WebKit handover offset of §3.9 (5b); `_reveal`, `_scrub` and `_layout`
+  follow the amendments of §3.6, §3.7 and §3.9 (5b).
 - `packages/motion/README.md`, `docs/motion/reduced-render.md`, `docs/component-authoring.md` (the reservation: R-rules
   for a controller) and the MCP's bundled copy follow each sub-step.
 - The model is amended at each gate (§9.3), and the step's report is one file with a section per sub-step.
@@ -1075,6 +1119,14 @@ answer follows it. No default is left open.
    step 6/8.** Cost: until then such an entry is not played and development says so; nothing of today regresses.
    **Answer (2026-12-03): later.** It is deferred to step 6/8.
 
+**Accepted by the maintainer on 2026-12-05, after gate 1/3** (the four questions of the report's section 14):
+
+1. The pointer before its first move: the element keeps its own style (§3.7).
+2. The layout engine: asked for as soon as an element with a `layout` trigger is attached (§3.9).
+3. The WebKit handover offset of a layout flight: a known limit, documented; the layout engine is not touched (§3.9).
+4. `inView`: an element in view when it is attached plays, with an option to opt out, `playWhenVisible: false` (§3.6;
+   §1.3, deviation 10).
+
 For his information, with no answer needed:
 
 - `state` has two senses until 5c (§3.3): the new one where the element has `states`.
@@ -1096,11 +1148,13 @@ For his information, with no answer needed:
   ordered by their index in `state`, named `state-<name>`. **`hold: false`** is the event form of a state, made by one
   pure function.
 - **`change`** fires on a live `watch` that attaches nothing again; `Attachment.play({ trigger })` replays.
-  **`inView`** holds the first keyframe out of view by a hold, never inline, and leaves content in view at rest.
-- **`pointer`** is a driver with no timeline. **`loop`** is the time driver: the registry's `drive` takes a period,
+  **`inView`** holds the first keyframe out of view by a hold, never inline, and plays content that is in view when it
+  is attached, unless `playWhenVisible: false` (amended 2026-12-05; it left that content at rest).
+- **`pointer`** is a driver with no timeline, which drives nothing before its first progress (2026-12-05). **`loop`** is the time driver: the registry's `drive` takes a period,
   and the loop is a binder of its own that keeps today's guards; a loop that is neither pausable nor essential is
   ignored (not attached), reported once in development, and never throws (question 4, answered). **`spin`** arrives with it.
-- **The layout** keeps its engine and takes `{ timing, interrupt }`; `watch` flushes it. **`stagger`, `split` and
+- **The layout** keeps its engine and takes `{ timing, interrupt }`; `watch` flushes it; its entry is asked for at the
+  first attach of a `layout` trigger, and its WebKit handover offset is a documented limit (2026-12-05). **`stagger`, `split` and
   `shared`** are the element's; one module says where a play goes.
 - **Angular** is one directive whose selector is the trigger inputs; **Svelte** is `motion(what, live?)` and
   `transition:presence`; both make one `attach` and hold no rule. Parity is a table with a test per cell.
