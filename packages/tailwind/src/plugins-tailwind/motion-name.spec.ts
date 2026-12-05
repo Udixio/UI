@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { compile } from 'tailwindcss';
 import { describe, expect, it } from 'vitest';
 import { main } from '../main';
+import { MOTION_VARIABLE_WORDS } from './motion-name';
 
 const tailwindDir = dirname(
   createRequire(import.meta.url).resolve('tailwindcss/index.css'),
@@ -41,6 +42,56 @@ async function build(candidates: string[]): Promise<string> {
   );
   return compiled.build(candidates);
 }
+
+describe('motion-<trigger>-[name] and motion-<trigger>-none', () => {
+  it.each(MOTION_VARIABLE_WORDS)(
+    'motion-%s-[name] sets --udx-motion-%s to the named motion',
+    async (word) => {
+      const css = await build([`motion-${word}-[fade]`]);
+      expect(css).toMatch(
+        new RegExp(
+          `\\.motion-${word}-\\\\\\[fade\\\\\\]\\s*\\{\\s*--udx-motion-${word}: fade;`,
+        ),
+      );
+    },
+  );
+
+  it.each(MOTION_VARIABLE_WORDS)(
+    'motion-%s-none sets --udx-motion-%s to none',
+    async (word) => {
+      const css = await build([`motion-${word}-none`]);
+      expect(css).toMatch(
+        new RegExp(
+          `\\.motion-${word}-none\\s*\\{\\s*--udx-motion-${word}: none;`,
+        ),
+      );
+    },
+  );
+
+  it('applies a trigger utility under a breakpoint variant', async () => {
+    const css = await build(['md:motion-in-view-none']);
+    expect(css).toMatch(
+      /@media \(width >= 48rem\)\s*\{\s*\.md\\:motion-in-view-none\s*\{\s*--udx-motion-in-view: none;/,
+    );
+  });
+
+  it('sets --udx-motion-layout to none', async () => {
+    const css = await build(['motion-layout-none']);
+    expect(css).toMatch(
+      /\.motion-layout-none\s*\{\s*--udx-motion-layout: none;/,
+    );
+  });
+
+  it('takes no bracketed name for the layout, which is not a utility', async () => {
+    const css = await build(['motion-layout-[fade]']);
+    expect(css).not.toContain('--udx-motion-layout');
+  });
+
+  it('takes no bare name for a trigger, which is not a utility', async () => {
+    const css = await build(['motion-enter']);
+    expect(css).not.toContain('--udx-motion-');
+  });
+});
 
 describe('motion-[name] and motion-none', () => {
   it('sets --udx-motion to the named motion', async () => {

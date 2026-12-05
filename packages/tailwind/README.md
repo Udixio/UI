@@ -148,6 +148,8 @@ in brackets, as motion names are not theme values. `md:[--udx-motion:fade]`
 still works and means the same. A name that `@udixio/motion` does not define
 as a motion of the same kind is ignored, and the element keeps its own motion: a reveal such as `rise` cannot become a presence such as `fade`.
 
+To change one trigger only, use `motion-<trigger>-[name]` or `motion-<trigger>-none`, where the trigger is `enter`, `exit`, `change`, `in-view`, `hover`, `focus`, `press`, `scroll`, `pointer` or `loop`. They set `--udx-motion-<trigger>`, so `md:motion-in-view-none` turns the in-view motion off from `md` up. `motion-layout-none` turns the layout motion off.
+
 ## Node and browser
 
 Two entry points. The node build writes `outFile` to disk; the browser build
