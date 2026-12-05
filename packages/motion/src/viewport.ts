@@ -79,6 +79,64 @@ export function viewAmountOf(
   return read;
 }
 
+/** The margin of a view: the one its options give, else the default of its axis. */
+function marginOf(axis: ViewAxis, options: ViewOptions): string {
+  return options.margin ?? ROOT_MARGIN[axis];
+}
+
+/** The four sides of a margin, top, right, bottom and left, as the `rootMargin` of an `IntersectionObserver` gives them. */
+function sidesOf(margin: string): [string, string, string, string] {
+  const [top, right = top, bottom = top, left = right] = margin
+    .trim()
+    .split(/\s+/);
+  return [top, right, bottom, left];
+}
+
+/** A side of a margin in pixels: a length in px (or none), or a percentage of `reference`. A value that is not a length reads as 0. */
+function pixelsOf(side: string, reference: number): number {
+  const match = /^(-?\d*\.?\d+)(px|%)?$/.exec(side);
+  if (!match) return 0;
+  const value = Number(match[1]);
+  return match[2] === '%' ? (value / 100) * reference : value;
+}
+
+/** The viewport's box as an observer reads it for the viewport root: the page's width and height, without the scrollbars. */
+function viewportBox(): DOMRectReadOnly {
+  return new DOMRectReadOnly(
+    0,
+    0,
+    document.documentElement.clientWidth,
+    document.documentElement.clientHeight,
+  );
+}
+
+/**
+ * The box an observer reads a view against: the root's box (the viewport when there is no root), grown by the margin of the view as the
+ * `IntersectionObserver` grows it. A percentage is of the root's width for the left and right sides and of its height for the top and bottom
+ * ones. It is computed from the layout, so that a box read at rest is read against the box that the observer's entries are read against.
+ * @param options - The options of the view: its root and its margin.
+ * @param axis - The axis of the view, which gives the default margin.
+ * @returns The root's box, with the margin applied.
+ */
+export function rootBoxOf(
+  options: ViewOptions,
+  axis: ViewAxis,
+): DOMRectReadOnly {
+  const root = options.root ?? null;
+  const base = root ? root.getBoundingClientRect() : viewportBox();
+  const [top, right, bottom, left] = sidesOf(marginOf(axis, options));
+  const grownLeft = pixelsOf(left, base.width);
+  const grownRight = pixelsOf(right, base.width);
+  const grownTop = pixelsOf(top, base.height);
+  const grownBottom = pixelsOf(bottom, base.height);
+  return new DOMRectReadOnly(
+    base.left - grownLeft,
+    base.top - grownTop,
+    base.width + grownLeft + grownRight,
+    base.height + grownTop + grownBottom,
+  );
+}
+
 /**
  * The state an entry gives its element, given the state it was last reported in (spec §3.6). It enters once at least `amount` of it is
  * inside the root's margin, and leaves only once none of it is: a part shown below `amount` keeps the state it has. The first entry
@@ -101,7 +159,7 @@ function stateAfter(
  */
 function watchFor(axis: ViewAxis, options: ViewOptions): Watch {
   const root = options.root ?? null;
-  const margin = options.margin ?? ROOT_MARGIN[axis];
+  const margin = marginOf(axis, options);
   const amount = options.amount ?? 0;
   const key = `${axis} ${margin} ${amount}`;
   let byKey = watches.get(root);
