@@ -1,10 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   diagnose,
   nodeIsSupported,
   projectFindings,
   runDoctor,
 } from './doctor';
+import { dispatch } from './dispatch';
 import { formatFinding } from './finding';
 import { detectProject } from './project-kind';
 import { recordIo } from './test-support/command-io';
@@ -138,5 +141,117 @@ describe('diagnose', () => {
       kind: 'doctor-serve',
       message: 'serve: http://localhost:1 (--url)',
     });
+  });
+});
+
+describe('runDoctor: what it cannot read', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('reports a browser variable that names no executable as FAIL doctor-browser, without crashing', async () => {
+    vi.stubEnv('UDIXIO_DESIGN_BROWSER', '/nonexistent/browser-for-the-test');
+    project = await makeProject({ 'package.json': '{}' });
+    const io = recordIo();
+    expect(await runDoctor(['--project', project.dir], io)).toBe(1);
+    expect(io.out.join('\n')).toMatch(
+      /^FAIL doctor-browser browser: UDIXIO_DESIGN_BROWSER names \/nonexistent\/browser-for-the-test/m,
+    );
+  });
+
+  it('reports a design.json that does not hold a valid field as FAIL doctor-config, without crashing', async () => {
+    project = await makeProject({
+      'package.json': '{}',
+      '.udixio/design.json': JSON.stringify({ port: 'x' }),
+    });
+    const io = recordIo();
+    expect(await runDoctor(['--project', project.dir], io)).toBe(1);
+    expect(io.out.join('\n')).toMatch(
+      /^FAIL doctor-config config: \.udixio\/design\.json: "port" must be a whole number/m,
+    );
+  });
+
+  it('still says how the page would be served when a design.json is broken and a --url is given', async () => {
+    project = await makeProject({
+      'package.json': '{}',
+      '.udixio/design.json': '{ not json',
+    });
+    const io = recordIo();
+    await runDoctor(
+      ['--project', project.dir, '--url', 'http://localhost:5173'],
+      io,
+    );
+    expect(io.out.join('\n')).toMatch(
+      /^INFO doctor-serve serve: http:\/\/localhost:5173 \(--url\)$/m,
+    );
+  });
+});
+
+describe('runDoctor --write', () => {
+  it('records .udixio/design.json with the page to check when there is none', async () => {
+    project = await makeProject({ 'package.json': '{}' });
+    const io = recordIo();
+    expect(await runDoctor(['--project', project.dir, '--write'], io)).toBe(0);
+    expect(
+      JSON.parse(
+        await readFile(join(project.dir, '.udixio', 'design.json'), 'utf8'),
+      ),
+    ).toEqual({
+      paths: ['/'],
+    });
+    expect(io.out.join('\n')).toMatch(
+      /^INFO doctor-config \.udixio\/design\.json: written/m,
+    );
+  });
+
+  it('records the server given with --url', async () => {
+    project = await makeProject({ 'package.json': '{}' });
+    await runDoctor(
+      ['--project', project.dir, '--write', '--url', 'http://localhost:5173'],
+      recordIo(),
+    );
+    expect(
+      JSON.parse(
+        await readFile(join(project.dir, '.udixio', 'design.json'), 'utf8'),
+      ),
+    ).toEqual({
+      url: 'http://localhost:5173',
+      paths: ['/'],
+    });
+  });
+
+  it('leaves a design.json that is already there as it is', async () => {
+    const existing = JSON.stringify({
+      command: 'npm start -- --port {port}',
+      paths: ['/', '/docs'],
+    });
+    project = await makeProject({
+      'package.json': '{}',
+      '.udixio/design.json': existing,
+    });
+    const io = recordIo();
+    await runDoctor(['--project', project.dir, '--write'], io);
+    expect(
+      await readFile(join(project.dir, '.udixio', 'design.json'), 'utf8'),
+    ).toBe(existing);
+    expect(io.out.join('\n')).toMatch(/already there: left as it is/);
+  });
+
+  it('refuses a --url that is not an origin, as the other commands do', async () => {
+    project = await makeProject({ 'package.json': '{}' });
+    const err: string[] = [];
+    expect(
+      await dispatch(
+        ['doctor', '--project', project.dir, '--write', '--url', 'file:///etc'],
+        {
+          stdout: () => undefined,
+          stderr: (line) => err.push(line),
+        },
+      ),
+    ).toBe(2);
+    expect(err[0]).toMatch(/^--url needs an origin/);
+    await expect(
+      readFile(join(project.dir, '.udixio', 'design.json'), 'utf8'),
+    ).rejects.toThrow();
   });
 });
