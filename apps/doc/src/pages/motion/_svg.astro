@@ -15,6 +15,8 @@ import MotionOptions from '@/components/motion/MotionOptions.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionSvgReact } from '@/examples/react/motion-svg.tsx';
 import { MotionSvgTraceReact } from '@/examples/react/motion-svg-trace.tsx';
+import { MotionSvgTraceAngular } from '@/examples/angular/motion-svg-trace.ts';
+import MotionSvgTraceSvelte from '@/examples/svelte/motion-svg-trace.svelte';
 import { MotionSvgAngular } from '@/examples/angular/motion-svg.ts';
 import MotionSvgSvelte from '@/examples/svelte/motion-svg.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
@@ -132,13 +134,11 @@ const result = await handle.finished; // 'finished', or 'cancelled' when cancel(
     stroke draws from nothing to all of it on the entry, and undraws on the exit. Name it on <code>scroll</code> instead, and the
     scroll draws it as the element crosses the view.
   </p>
-  <ForFramework>
-    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
-    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
-  </ForFramework>
   <MotionUsage name="motion-svg-trace" layout="split" previewHeight={184}>
     <HtmlExample slot="html" name="motion-svg-trace" />
     <MotionSvgTraceReact slot="react" client:visible />
+    <MotionSvgTraceAngular slot="angular" client:visible />
+    <MotionSvgTraceSvelte slot="svelte" client:visible />
   </MotionUsage>
   <GoodToKnow>
     <Fact label="Limits">

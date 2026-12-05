@@ -18,6 +18,8 @@ import { MotionPresenceReact } from '@/examples/react/motion-presence.tsx';
 import { MotionPresenceAngular } from '@/examples/angular/motion-presence.ts';
 import { MotionPresenceExitReact } from '@/examples/react/motion-presence-exit.tsx';
 import MotionPresenceSvelte from '@/examples/svelte/motion-presence.svelte';
+import { MotionPresenceExitAngular } from '@/examples/angular/motion-presence-exit.ts';
+import MotionPresenceExitSvelte from '@/examples/svelte/motion-presence-exit.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 // The same in every framework: a definition is attached by its name.
@@ -43,6 +45,19 @@ const exitReact = `<Motion
 >
   …
 </Motion>`;
+
+const exitAngular = `<li
+  [udxPresence]="{ enter: 'rise', exit: 'fade' }"
+  [udxMotionPresent]="open()"
+>
+  …
+</li>`;
+
+const exitSvelte = `<li
+  {@attach motion({ presence: { enter: 'rise', exit: 'fade' } }, () => ({ present: open }))}
+>
+  …
+</li>`;
 ---
 <MotionPage
   slug="presence"
@@ -198,16 +213,14 @@ const exitReact = `<Motion
     An element that needs no entry names its exit alone: <code>presence: &#123; exit &#125;</code>. It appears at once, and when it is hidden
     its exit plays. The exit is a motion of its own, which plays forward from its first keyframe to its last.
   </p>
-  <ForFramework>
-    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
-    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
-  </ForFramework>
   <MotionUsage name="motion-presence-exit" layout="split" previewHeight={176}>
     <HtmlExample slot="html" name="motion-presence-exit" />
     <MotionPresenceExitReact slot="react" client:visible />
+    <MotionPresenceExitAngular slot="angular" client:visible />
+    <MotionPresenceExitSvelte slot="svelte" client:visible />
   </MotionUsage>
 
-  <h2 id="an-exit-written-apart">An exit written apart (HTML and React for now)</h2>
+  <h2 id="an-exit-written-apart">An exit written apart</h2>
   <p>
     An exit is the entry backward by default. Written apart, it names its own motion, and plays that motion forward, from the
     element's current values when the motion has one keyframe. It keeps its own delay. An exit that is the entry backward takes
@@ -216,12 +229,18 @@ const exitReact = `<Motion
   <ForFramework>
     <Fragment slot="html"><Code data-code={exitHtml} data-language="html" /></Fragment>
     <Fragment slot="react"><Code data-code={exitReact} data-language="tsx" /></Fragment>
-    <p slot="angular">Arrives with step 5/8.</p>
-    <p slot="svelte">Arrives with step 5/8.</p>
+    <Fragment slot="angular"><Code data-code={exitAngular} data-language="html" /></Fragment>
+    <Fragment slot="svelte"><Code data-code={exitSvelte} data-language="svelte" /></Fragment>
   </ForFramework>
   <ForFramework>
     <p slot="react">
       A <code>Presence</code> has no engine to wait for: a <code>Motion</code> that a button mounts on a click plays its entry at that click.
+    </p>
+    <p slot="angular">
+      An <code>&#64;if</code> has no engine to wait for either: an element that a button adds through <code>&#64;if</code> plays its entry at that click.
+    </p>
+    <p slot="svelte">
+      A <code>&#123;#if&#125;</code> has no engine to wait for either: an element that a button adds through <code>&#123;#if&#125;</code> plays its entry at that click.
     </p>
   </ForFramework>
   <p>

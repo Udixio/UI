@@ -9,6 +9,12 @@ import HtmlExample from '@/components/motion/HtmlExample.astro';
 import { MotionCompleteTimingReact } from '@/examples/react/motion-complete-timing.tsx';
 import { MotionCompleteRepeatReact } from '@/examples/react/motion-complete-repeat.tsx';
 import { MotionCompleteKeyframesReact } from '@/examples/react/motion-complete-keyframes.tsx';
+import { MotionCompleteTimingAngular } from '@/examples/angular/motion-complete-timing.ts';
+import MotionCompleteTimingSvelte from '@/examples/svelte/motion-complete-timing.svelte';
+import { MotionCompleteRepeatAngular } from '@/examples/angular/motion-complete-repeat.ts';
+import MotionCompleteRepeatSvelte from '@/examples/svelte/motion-complete-repeat.svelte';
+import { MotionCompleteKeyframesAngular } from '@/examples/angular/motion-complete-keyframes.ts';
+import MotionCompleteKeyframesSvelte from '@/examples/svelte/motion-complete-keyframes.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 /** Text with inline code between backticks, as parts to render. */
@@ -518,13 +524,11 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
     <code>timingBy</code> takes one timing per key of the keyframes: <code>translate</code> names <code>x</code> and <code>y</code>, and
     a channel without its own key takes <code>timing</code>. Here the opacity follows a curve and the offset a spring.
   </p>
-  <ForFramework>
-    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
-    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
-  </ForFramework>
   <MotionUsage name="motion-complete-timing" layout="split" previewHeight={176}>
     <HtmlExample slot="html" name="motion-complete-timing" />
     <MotionCompleteTimingReact slot="react" client:visible />
+    <MotionCompleteTimingAngular slot="angular" client:visible />
+    <MotionCompleteTimingSvelte slot="svelte" client:visible />
   </MotionUsage>
 
   <h3 id="repeat">Repeat, and go back and forth</h3>
@@ -533,13 +537,11 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
     never between two: an odd number of alternating passes ends on the last keyframe. This pulse plays three passes and gives the card
     back to its stylesheet at the end.
   </p>
-  <ForFramework>
-    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
-    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
-  </ForFramework>
   <MotionUsage name="motion-complete-repeat" layout="split" previewHeight={176}>
     <HtmlExample slot="html" name="motion-complete-repeat" />
     <MotionCompleteRepeatReact slot="react" client:visible />
+    <MotionCompleteRepeatAngular slot="angular" client:visible />
+    <MotionCompleteRepeatSvelte slot="svelte" client:visible />
   </MotionUsage>
 
   <h3 id="offsets-and-easings">Offsets and easings</h3>
@@ -547,13 +549,11 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
     An <code>offset</code> places a keyframe on the motion's time, from 0 to 1, and offsets never go down. An <code>easing</code> on a
     keyframe applies to the interval that follows it, and needs a curve timing: a spring is the easing of its motion.
   </p>
-  <ForFramework>
-    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
-    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
-  </ForFramework>
   <MotionUsage name="motion-complete-keyframes" layout="split" previewHeight={176}>
     <HtmlExample slot="html" name="motion-complete-keyframes" />
     <MotionCompleteKeyframesReact slot="react" client:visible />
+    <MotionCompleteKeyframesAngular slot="angular" client:visible />
+    <MotionCompleteKeyframesSvelte slot="svelte" client:visible />
   </MotionUsage>
 
   <h2 id="stacking">What one element can carry</h2>
