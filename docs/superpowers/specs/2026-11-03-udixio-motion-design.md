@@ -1171,6 +1171,17 @@ Règles fixées pendant l'étape 2d (choix de Claude, sur délégation) :
 - **Un seul porteur vivant par clé** (I17, `first-live`) : un second élément
   visible de même clé ne se transforme pas ; erreur en développement, une
   fois par clé.
+  - Amended 2026-12-05 (ruling on the Angular `@if` swap): a holder is live
+    only until the engine learns that it is gone. A holder whose binding was
+    released (`forget`: binding destroyed, or measured with an empty box) has
+    departed even while its node is still connected and displayed: for the
+    window, the next element with the key starts from its last box, and it
+    neither blocks the arrival nor raises the duplicate report. A framework
+    that removes a node after it released it (Angular's `animate.leave`) then
+    hands the key over as the others do, with no adapter code. A displayed
+    holder that was not released still blocks and is still reported. An
+    element whose box became empty and that shows again is the holder again
+    at its next measure.
 - **Pas de projection du contenu pendant une transformation** : les deux
   porteurs n'ont pas le même contenu, il suit la boîte ; les coins arrondis
   restent corrigés (rayon de l'élément qui arrive).
