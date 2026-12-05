@@ -1411,6 +1411,44 @@ for (const name of browsers) {
     }
   });
 
+  test(`${name}: the table of contents lists the page's sections, not the headings of its live examples, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('text', framework), {
+          waitUntil: 'load',
+        });
+        const toc = page.getByRole('navigation', {
+          name: 'On this page',
+          exact: true,
+        });
+        await toc.getByRole('link').first().waitFor({ timeout: 30000 });
+        const links = await toc.getByRole('link').allTextContents();
+        // The headline of motion-split is an h2 inside a preview: it is not a section of the page, and the table of
+        // contents gives it no id, which would change the markup of an island before it hydrates.
+        assert.ok(
+          !links.some((text) => text.includes('Every word arrives')),
+          `the table of contents lists a demo's headline: ${links.join(' | ')}`,
+        );
+        const ids = await page
+          .locator('main [data-view="preview"] :is(h1, h2)')
+          .evaluateAll((headings) => headings.map((heading) => heading.id));
+        assert.ok(ids.length > 0, 'the page shows no preview headline');
+        assert.deepEqual(
+          ids.filter((id) => id !== ''),
+          [],
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
   test(`${name}: the motion manifest is served as JSON and llms.txt points to it`, async () => {
     const browser = await browserType.launch();
     try {

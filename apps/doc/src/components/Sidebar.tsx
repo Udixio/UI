@@ -1,7 +1,11 @@
 import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { Button, classNames, Divider, useMotion } from '@udixio/ui-react';
 import { useLinkFramework } from '@/lib/framework-choice';
-import { splitFramework, splitMotionPath, withFramework } from '@/lib/framework-url';
+import {
+  splitFramework,
+  splitMotionPath,
+  withFramework,
+} from '@/lib/framework-url';
 
 // ─── Nav mode ─────────────────────────────────────────────────────────────────
 
@@ -139,9 +143,13 @@ export const NavSidebar = ({
                           <Button
                             key={page.slug}
                             size="small"
-                            href={withFramework(resolveHref(page, basePath), framework)}
+                            href={withFramework(
+                              resolveHref(page, basePath),
+                              framework,
+                            )}
                             className={classNames('justify-start w-full', {
-                              'text-secondary bg-transparent shadow-none!': !isActive,
+                              'text-secondary bg-transparent shadow-none!':
+                                !isActive,
                             })}
                             label={page.label}
                             aria-current={isActive ? 'page' : undefined}
@@ -208,9 +216,12 @@ const TocSidebar = () => {
   const headingsRef = useRef<HeadingItem[]>([]);
 
   useEffect(() => {
+    // A heading inside a live example or a scene belongs to the demo, not to the page's sections. The table of contents
+    // leaves it alone: listing it would be wrong, and giving it an id would change markup that its island has not
+    // hydrated yet.
     const nodes = Array.from(
       document.querySelectorAll<HTMLHeadingElement>('main h1, main h2'),
-    );
+    ).filter((el) => !el.closest('[data-view="preview"], [data-motion-scene]'));
 
     if (nodes.length === 0) {
       setHeadings([]);
@@ -304,7 +315,10 @@ const TocSidebar = () => {
             On this page
           </div>
           {title && <p className="mt-2 text-title-large">{title}</p>}
-          <nav aria-label="On this page" className="flex flex-col mt-2 gap-1 w-fit">
+          <nav
+            aria-label="On this page"
+            className="flex flex-col mt-2 gap-1 w-fit"
+          >
             {sections.map((h) => (
               <div key={h.id} className="relative -mx-4">
                 <Button
