@@ -241,6 +241,12 @@ class ClassStrings {
         walk(node.argumentExpression);
         return;
       }
+      if (ts.isCallExpression(node)) {
+        // Only the arguments of a class helper are class strings: nothing is read in the arguments or the result of any other call.
+        if (CLASS_HELPERS.has(calleeName(node) ?? ''))
+          for (const argument of node.arguments) walk(argument);
+        return;
+      }
       ts.forEachChild(node, walk);
     };
     walk(expression);

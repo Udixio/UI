@@ -68,6 +68,15 @@ describe('reactExtractor: the class strings of a file', () => {
     expect(tokens("const v = utils.cn('p-2');")).toEqual(['p-2']);
   });
 
+  it('reads the arguments of a class helper only: the arguments of any other call are not class strings', () => {
+    expect(
+      tokens("const a = <p className={format('bg-blue-500')} />;"),
+    ).toEqual([]);
+    expect(
+      tokens("const a = <p className={cn(format('bg-blue-500'), 'p-2')} />;"),
+    ).toEqual(['p-2']);
+  });
+
   it('keeps out the strings that only decide a branch', () => {
     expect(
       tokens("const a = <p className={tone === 'bg-x' ? 'p-1' : 'p-2'} />;"),
