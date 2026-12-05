@@ -129,6 +129,10 @@ export function createSharedRegistry(document: Document, development: boolean) {
         timer: undefined,
       });
     },
+    /** The element `key` was last remembered on, gone or not: undefined when no memory is kept for it. */
+    holderOf(key: string): Element | undefined {
+      return memories.get(key)?.element;
+    },
     /** The holder of `key` is gone (destroyed, hidden): its box stays valid for a window, then its memory is deleted. */
     forget(key: string, element: Element): void {
       const memory = memories.get(key);

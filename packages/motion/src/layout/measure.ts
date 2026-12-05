@@ -158,11 +158,15 @@ function holdShared(reference: HTMLElement, element: HTMLElement, key: string, r
  * from the element. Not displayed, its box is computed from the frames of its move at the progress of its animation, which
  * an animation keeps on a hidden or detached element: its time is the handle's, and the easing of the move gives the
  * progress. That is the case of a node removed before its binding is destroyed (as Svelte does), and of an element hidden
- * in the change that shows the one taking its place. A reference that is not displayed leaves the rest place in memory.
+ * in the change that shows the one taking its place. A reference that is not displayed leaves the rest place in memory. An
+ * element that has taken the key over since keeps it: this one is not remembered again.
  */
 export function holdInFlight(scope: Scope, element: HTMLElement, key: string, item: Item): void {
   const { handle, path, layout, runtime } = item;
   if (!handle) return;
+  // An element that took the key over since (bound before this one's binding was destroyed) keeps it.
+  const holder = sharedOf(runtime).holderOf(key);
+  if (holder !== undefined && holder !== element) return;
   if (element.getClientRects().length > 0) {
     const reference = referenceOf(scope, element);
     const rects: ReferenceRects = new Map();

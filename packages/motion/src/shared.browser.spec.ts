@@ -694,6 +694,46 @@ it('[Step 8a-4] a holder removed before its binding is destroyed hands over the 
   expectNothingInline(b);
 });
 
+it('[Step 8a-4] a holder removed in flight, whose binding is destroyed after the replacement binds, hands over the place it has on the screen', async () => {
+  page();
+  style.textContent += '\n.list.moved { padding-left: 100px; }';
+  const a = byId('a');
+  const old = bindTo(a);
+  list().classList.add('moved');
+  await Promise.resolve();
+  const flight = moving(old);
+  flight.pause();
+  flight.seek(flight.duration * 0.2);
+  const onScreen = rectOf(a);
+  expect(
+    onScreen.left,
+    `the holder is at ${onScreen.left}, between its rest (0) and its move (100)`,
+  ).toBeGreaterThan(2);
+  expect(onScreen.left).toBeLessThan(98);
+  // Svelte's order when its teardown lets the binding go in a microtask: the node is removed, the replacement binds, and
+  // the old binding is destroyed last.
+  a.remove();
+  const b = card('b');
+  detail().append(b);
+  const binding = bindTo(b);
+  old.destroy();
+  const handle = moving(binding);
+  handle.pause();
+  handle.seek(0);
+  expectNear(rectOf(b), onScreen, 1);
+  handle.play();
+  await handle.finished;
+  expectNear(rectOf(b), natural(), 0.5);
+  expectNothingInline(b);
+  // The replacement holds the key: the old binding, destroyed after it bound, does not take its memory back.
+  const c = card('c');
+  detail().append(c);
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(sharedOf(getMotionRuntime()).recall('card', c)).toBeUndefined();
+  error.mockRestore();
+  c.remove();
+});
+
 it('[Step 8a-4] a rounded holder that resizes in flight, removed before its destruction, hands over the box it has on the screen', async () => {
   page();
   style.textContent +=
