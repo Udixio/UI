@@ -7,25 +7,24 @@ import '@udixio/motion/presets';
   standalone: true,
   imports: [Button, Motion],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    'data-motion-scope': '',
+    class: 'flex w-full max-w-88 flex-col items-start gap-4',
+  },
   template: `
+    <!-- The width is an inline style, which the layout does not observe: udxLayoutWatch names the value that changes with it. -->
     <div
-      data-motion-scope
-      class="flex w-full max-w-88 flex-col items-start gap-4"
-    >
-      <!-- The width is an inline style, which the layout does not observe: udxLayoutWatch names the value that changes with it. -->
-      <div
-        udxLayout
-        [udxLayoutWatch]="wide()"
-        data-card="watched"
-        [style.width]="wide() ? '100%' : '50%'"
-        class="h-20 rounded-2xl bg-tertiary-container"
-      ></div>
-      <udx-button
-        size="small"
-        [label]="wide() ? 'Narrow' : 'Widen'"
-        (click)="toggle()"
-      />
-    </div>
+      udxLayout
+      [udxLayoutWatch]="wide()"
+      data-card="watched"
+      [style.width]="wide() ? '100%' : '50%'"
+      class="h-20 rounded-2xl bg-tertiary-container"
+    ></div>
+    <udx-button
+      size="small"
+      [label]="wide() ? 'Narrow' : 'Widen'"
+      (click)="toggle()"
+    />
   `,
 })
 export class MotionLayoutWatchAngular {
