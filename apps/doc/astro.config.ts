@@ -154,6 +154,9 @@ export default defineConfig({
     }),
     react(),
     angular({
+      // Angular islands hydrate the server render (reuse its DOM) instead of rendering again on the client, as an Angular SSR app
+      // does: an element painted by the server is the one the reader sees, and plays no entry when the island hydrates.
+      useAngularHydration: true,
       vite: {
         // The documentation app mixes React TSX with Angular TypeScript.
         // Restrict Angular compilation to Angular examples and the Angular UI
