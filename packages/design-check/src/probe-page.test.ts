@@ -1,5 +1,5 @@
 // The in-page probe in a real browser, on small pages served by the browser itself (no dev server).
-import { afterAll, beforeAll, it } from 'vitest';
+import { afterAll, beforeAll, expect, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -324,10 +324,15 @@ it('the motion sampler lists the animations and finds the linear bounce, not the
 
 it('the motion report with a scope keeps what is inside it', async () => {
   const motion = await withHtml(MOTION_PAGE, async (page) => {
-    await page.waitForTimeout(500);
-    return page.evaluate(() =>
-      (window as ProbeWindow).__probe!.motionReport('#fade'),
-    );
+    const report = () =>
+      page.evaluate(() =>
+        (window as ProbeWindow).__probe!.motionReport('#fade'),
+      );
+    // The scope's element is read once the probe has sampled it: the sampler runs on an interval.
+    await expect
+      .poll(async () => (await report()).tracks.length, { timeout: 5000 })
+      .toBeGreaterThan(0);
+    return report();
   });
   assert.ok(motion.animations.length > 0);
   assert.ok(
