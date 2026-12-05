@@ -101,6 +101,17 @@ async function eventsOf(page, card, from = 0) {
  * Scrolls a reading into view and waits until its islands are hydrated: an island hydrates once it is in view. A reading with no island
  * (the HTML one) is ready at once. Then a short pause, so that the page has written its first attributes.
  */
+/**
+ * Moves the pointer onto the centre of a card. A card that breathes in a loop never stops moving, so Playwright's hover, which waits for
+ * the element to be still, would never act: the pointer is placed where the card is, and the loop keeps running under it.
+ */
+async function hoverCenter(page, locator) {
+  await locator.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+  const box = await locator.boundingBox();
+  assert.ok(box, 'the card has a box');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 async function hydrated(page, column) {
   await column.scrollIntoViewIfNeeded();
   const handle = await column.elementHandle();
@@ -121,21 +132,41 @@ const name = (figure, reading, part) =>
     ? figure + '-' + reading
     : figure + '-' + reading + '-' + part;
 
-/** The longest end of the animations of the given elements, in ms: how long the exit of the cards takes, at most. */
-async function longestExit(elements) {
-  return elements.evaluateAll((list) =>
-    Math.max(
-      0,
-      ...list.flatMap((element) =>
-        element
+/**
+ * Waits, in the page, until half of the longest running exit of the cards that match a selector has elapsed on the document's timeline:
+ * the exit starts with its earliest animation, and ends with the latest end of them. Returns that longest length, and whether each card
+ * is still connected at the middle. Measured on the animations' own timeline, so that no round trip of the test shifts the read.
+ */
+async function atHalfOfExit(page, selector) {
+  return page.evaluate(async (selector) => {
+    const cards = [...document.querySelectorAll(selector)];
+    const running = () =>
+      cards.flatMap((card) =>
+        card
           .getAnimations({ subtree: true })
-          .map(
-            (animation) =>
-              Number(animation.effect.getComputedTiming().endTime) || 0,
-          ),
-      ),
-    ),
-  );
+          .filter((animation) => animation.playState === 'running'),
+      );
+    const deadline = performance.now() + 1500;
+    while (running().length === 0 && performance.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    const animations = running();
+    const timeline = document.timeline;
+    const now = () => timeline.currentTime ?? performance.now();
+    const starts = animations.map((animation) => animation.startTime ?? now());
+    const start = starts.length === 0 ? now() : Math.min(...starts);
+    const ends = animations.map(
+      (animation, index) =>
+        starts[index] +
+        (Number(animation.effect.getComputedTiming().endTime) || 0),
+    );
+    const longest = Math.max(0, ...ends.map((end) => end - start));
+    const middle = start + longest / 2;
+    while (now() < middle) {
+      await new Promise((resolve) => setTimeout(resolve, 2));
+    }
+    return { longest, connected: cards.map((card) => card.isConnected) };
+  }, selector);
 }
 
 /**
@@ -172,7 +203,7 @@ const SCENARIOS = {
 
   async A2({ page, column, reading }) {
     const card = cardOf(column, name('A2', reading));
-    await card.hover();
+    await hoverCenter(page, card);
     await until(async () => (await readoutOf(column)) === SAME_HELD, {
       message: 'the hover is held',
     });
@@ -190,28 +221,21 @@ const SCENARIOS = {
   },
 
   async A3({ page, column, reading, reduced }) {
-    const cards = column.locator(
-      '[data-step5-card^="' + name('A3', reading) + '-"]',
-    );
+    const selector = '[data-step5-card^="' + name('A3', reading) + '-"]';
+    const cards = column.locator(selector);
     const switchControl = column.getByRole('switch', { name: 'Shown' });
-    const count = async () => cards.count();
-    assert.equal(await count(), 3);
+    assert.equal(await cards.count(), 3);
 
-    // Removed: the cards stay in the DOM through their exit, and leave after it.
+    // Removed: the three cards are still in the DOM at half of the longest exit, and have left after it.
     await switchControl.click();
     if (!reduced) {
-      await until(async () => (await longestExit(cards)) > 0, {
-        message: 'the exit has a duration',
-      });
-      const half = Math.max(1, (await longestExit(cards)) / 2);
-      await page.waitForTimeout(half);
-      for (const handle of await cards.elementHandles()) {
-        assert.equal(
-          await handle.evaluate((node) => node.isConnected),
-          true,
-          'still in the DOM mid-exit',
-        );
-      }
+      const mid = await atHalfOfExit(page, selector);
+      assert.ok(mid.longest > 0, 'the exit has a duration');
+      assert.deepEqual(
+        mid.connected,
+        [true, true, true],
+        'still in the DOM at half of the longest exit',
+      );
     }
     await until(() => allLeft(cards), {
       timeout: 8000,
@@ -230,25 +254,26 @@ const SCENARIOS = {
       );
     }
 
-    // Brought back during the exit: a second run, with the switch pressed again while the cards are still leaving.
+    // Brought back during the exit: switched off, then on again at half of the longest exit.
     await switchControl.click();
-    if (!reduced) {
-      await until(async () => (await longestExit(cards)) > 0, {
-        message: 'the exit has a duration',
-      });
-      await page.waitForTimeout(Math.max(1, (await longestExit(cards)) / 2));
-    }
+    if (!reduced) await atHalfOfExit(page, selector);
     await switchControl.click();
-    await until(async () => (await cards.count()) === 3, {
-      message: 'the cancelled cards are one set',
-    });
-    assert.equal(await cards.count(), 3);
-    for (const handle of await cards.elementHandles()) {
-      assert.equal(
-        await handle.evaluate((node) => node.hasAttribute('inert')),
-        false,
-      );
-    }
+    // The cancelled entry ends at rest: one set of three, none inert, each with its phase at rest.
+    await until(
+      async () => {
+        if ((await cards.count()) !== 3) return false;
+        for (const handle of await cards.elementHandles()) {
+          const settled = await handle.evaluate(
+            (node) =>
+              !node.hasAttribute('inert') &&
+              node.getAttribute('data-motion-phase') === 'rest',
+          );
+          if (!settled) return false;
+        }
+        return true;
+      },
+      { timeout: 8000, message: 'the cancelled cards are one set, at rest' },
+    );
   },
 
   async A4({ page, column, reading }) {
@@ -334,7 +359,7 @@ const SCENARIOS = {
 
   async A7({ page, column, reading }) {
     const card = cardOf(column, name('A7', reading));
-    await card.hover();
+    await hoverCenter(page, card);
     await until(async () => (await readoutOf(column)) === SAME_HELD, {
       message: 'the hover is held',
     });
@@ -406,7 +431,7 @@ const SCENARIOS = {
     );
   },
 
-  async A10({ page, column, reading }) {
+  async A10({ column, reading, reduced }) {
     const card = cardOf(column, name('A10', reading));
     // The host is the element that carries the state: the Card's wrapper in React, the Card's own element in Angular, and the root in Svelte.
     const host = reading === 'react' ? card.locator('xpath=..') : card;
@@ -416,6 +441,8 @@ const SCENARIOS = {
     await until(async () => await isHidden(), {
       message: 'the host is hidden at the exit',
     });
+    // Under reduced motion the exit has no animation, so the end state (hidden) is all there is to read.
+    if (reduced) return;
     const phase = await host.first().getAttribute('data-motion-phase');
     if (reading === 'svelte') {
       // Svelte's Card hides at the start of the exit: the root is the host, and its phase stays exit (a recorded difference).
