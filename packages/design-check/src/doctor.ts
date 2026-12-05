@@ -4,12 +4,14 @@
 // here, since doctor is the command that says so (the commands that need them exit 3). --write records the page to
 // check, and the --url given, in .udixio/design.json when there is no such file yet.
 import { access, mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { BOOLEAN, parseFlags, STRING, UsageError, type FlagSet } from './args';
+import { applyAccepted } from './accept';
 import { BROWSER_ENV, INSTALL_COMMAND, findBrowser } from './browser';
 import {
   DESIGN_CONFIG_PATH,
   readDesignConfig,
+  type AcceptEntry,
   type DesignConfig,
 } from './design-config';
 import { readManifest } from './manifest';
@@ -211,6 +213,12 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
+/** The accept list of the project's design.json: none when the file cannot be read, which doctor reports as a FAIL. */
+async function acceptOf(projectDir: string): Promise<readonly AcceptEntry[]> {
+  const reading = await readConfigReading(projectDir);
+  return 'config' in reading ? (reading.config.accept ?? []) : [];
+}
+
 /**
  * Records .udixio/design.json with the pages to check and the --url given, when the project has no such file. A file
  * that is there is left as it is: it is the user's.
@@ -238,6 +246,35 @@ export async function writeDesignConfig(
   );
 }
 
+/**
+ * A path quoted for the shell of the platform: single quotes on POSIX, where a single quote in the path is written as
+ * '\''; double quotes on Windows.
+ */
+export function shellQuote(
+  path: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  if (platform === 'win32') return '"' + path + '"';
+  return "'" + path.replace(/'/g, "'\\''") + "'";
+}
+
+/**
+ * The fastest way to call this installed CLI again: the node call of the running cli.js (argv[1], resolved to an
+ * absolute path). Node starts in a fraction of a second where a package manager's exec takes several seconds per call.
+ */
+export function runAsFinding(
+  cliPath: string = process.argv[1] ?? '',
+  cwd: string = process.cwd(),
+  platform: NodeJS.Platform = process.platform,
+): Finding {
+  return createFinding(
+    'INFO',
+    'doctor-run',
+    'run as',
+    'node ' + shellQuote(resolve(cwd, cliPath), platform),
+  );
+}
+
 /** Everything doctor reports on a project. */
 export async function diagnose(
   projectDir: string,
@@ -254,6 +291,7 @@ export async function diagnose(
           process.versions.node + ' is older than ' + MIN_NODE.join('.'),
         ),
   );
+  findings.push(runAsFinding());
   findings.push(await browserFinding());
   const manifest = await readManifest(projectDir);
   if (manifest === null)
@@ -317,9 +355,10 @@ export async function runDoctor(
     throw new UsageError(
       '--url needs an origin such as http://localhost:5173\n' + USAGE,
     );
-  const findings = await diagnose(projectDir, url);
+  const diagnosed = await diagnose(projectDir, url);
   if (args.has('--write'))
-    findings.push(await writeDesignConfig(projectDir, url));
+    diagnosed.push(await writeDesignConfig(projectDir, url));
+  const findings = applyAccepted(diagnosed, await acceptOf(projectDir));
   if (args.has('--json'))
     io.stdout(JSON.stringify({ projectDir, findings }, null, 2));
   else {

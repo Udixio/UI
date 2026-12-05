@@ -1,3 +1,5 @@
+import { applyAccepted } from '../accept';
+import { readAccept } from '../design-config';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from '../exit-codes';
 import { printFindings } from '../finding-docs';
 import { lintProject, type LintOptions } from './lint-project';
@@ -19,10 +21,11 @@ export async function runLint(
   io: LintIo,
   options: LintOptions = {},
 ): Promise<ExitCode> {
-  const { findings, files } = await lintProject(projectDir, {
+  const { findings: detected, files } = await lintProject(projectDir, {
     ...options,
     paths,
   });
+  const findings = applyAccepted(detected, await readAccept(projectDir));
   await printFindings(io, findings, projectDir);
 
   const failures = findings.filter((finding) => finding.level === 'FAIL');

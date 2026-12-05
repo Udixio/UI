@@ -464,3 +464,31 @@ describe('probe serving the project', () => {
     TIMEOUT_MS,
   );
 });
+describe('probe: accepted findings', () => {
+  // A link styled as a button in a 60 px box: its label wraps over more than one line.
+  const NARROW_LINK =
+    '<!doctype html><body style="margin:0"><main><a href="#" style="display:inline-block;width:60px;padding:8px;background:#222;color:#fff">Ouvrir un compte</a></main></body>';
+
+  it('without an entry, the label is a WARN wrapped-label', async () => {
+    const { stdout } = await probe(NARROW_LINK, ['--width', '390']);
+    expect(stdout).toMatch(/^WARN wrapped-label "Ouvrir un compte"/m);
+  });
+
+  it('with an entry for it, the WARN is printed as an INFO accepted line with its reason', async () => {
+    const { stdout } = await probe(NARROW_LINK, ['--width', '390'], {
+      '.udixio/design.json': JSON.stringify({
+        accept: [
+          {
+            kind: 'wrapped-label',
+            where: 'Ouvrir',
+            reason: 'two lines by design',
+          },
+        ],
+      }),
+    });
+    expect(stdout).toMatch(
+      /^INFO accepted wrapped-label "Ouvrir un compte" \(section \d+\): two lines by design$/m,
+    );
+    expect(stdout).not.toMatch(/^WARN wrapped-label/m);
+  });
+});

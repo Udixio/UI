@@ -8,12 +8,23 @@ export const DESIGN_CONFIG_PATH = '.udixio/design.json';
 export const PORT_PLACEHOLDER = '{port}';
 
 /**
+ * A finding the project accepts: a WARN of this kind, in a place that holds where (every place when there is none),
+ * is printed as an INFO "accepted" line with the reason. A FAIL is never accepted.
+ */
+export interface AcceptEntry {
+  readonly kind: string;
+  readonly where?: string;
+  readonly reason: string;
+}
+
+/**
  * What .udixio/design.json holds, every field optional.
  *   url      an origin a server already answers on: nothing is started.
  *   command  the command that starts the server, with {port} where the port goes.
  *   port     the port the server listens on: with command, the one given to it; without, a server already running there.
  *   paths    the pages that check reads, "/" by default.
  *   docsUrl  the base of the documentation mirror that docs reads.
+ *   accept   the WARN findings the project accepts, each with its reason (see AcceptEntry).
  */
 export interface DesignConfig {
   readonly url?: string;
@@ -21,7 +32,10 @@ export interface DesignConfig {
   readonly port?: number;
   readonly paths?: readonly string[];
   readonly docsUrl?: string;
+  readonly accept?: readonly AcceptEntry[];
 }
+
+const ACCEPT_FIELDS: readonly string[] = ['kind', 'where', 'reason'];
 
 const STRING_FIELDS = ['url', 'command', 'docsUrl'] as const;
 // The fields that are URLs: each must be an http or https one.
@@ -54,6 +68,45 @@ function stringField(
       DESIGN_CONFIG_PATH + ': "' + name + '" must be an http or https URL',
     );
   return value;
+}
+
+/**
+ * Checks the accept list: a list of objects that hold a kind, a reason and, optionally, a place. An entry without a
+ * reason is refused, and so is a field it does not know: a misspelt "where" would silently widen the entry.
+ */
+function acceptEntries(value: unknown): AcceptEntry[] {
+  if (!Array.isArray(value))
+    throw new Error(
+      DESIGN_CONFIG_PATH +
+        ': "accept" must be a list of { "kind", "where", "reason" } entries',
+    );
+  return value.map((entry: unknown, index: number): AcceptEntry => {
+    const name = DESIGN_CONFIG_PATH + ': accept[' + index + ']';
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry))
+      throw new Error(name + ' must be an object');
+    const record = entry as Readonly<Record<string, unknown>>;
+    const unknown = Object.keys(record).find(
+      (field) => !ACCEPT_FIELDS.includes(field),
+    );
+    if (unknown !== undefined)
+      throw new Error(name + ' has an unknown field "' + unknown + '"');
+    if (typeof record.kind !== 'string' || record.kind === '')
+      throw new Error(name + ' needs a "kind"');
+    if (typeof record.reason !== 'string' || record.reason.trim() === '')
+      throw new Error(
+        name + ' needs a "reason": say why the finding is accepted',
+      );
+    if (
+      record.where !== undefined &&
+      (typeof record.where !== 'string' || record.where === '')
+    )
+      throw new Error(name + ' "where" must be a non-empty string');
+    return {
+      kind: record.kind,
+      reason: record.reason,
+      ...(record.where === undefined ? {} : { where: record.where }),
+    };
+  });
 }
 
 /** Checks the parsed file and keeps the fields it knows. "serve" is read as "command". */
@@ -98,6 +151,7 @@ export function parseDesignConfig(data: unknown): DesignConfig {
       );
     config.paths = paths as string[];
   }
+  if (record.accept !== undefined) config.accept = acceptEntries(record.accept);
   return config;
 }
 
@@ -120,4 +174,11 @@ export async function readDesignConfig(
     throw new Error(DESIGN_CONFIG_PATH + ' is not valid JSON: ' + reason);
   }
   return parseDesignConfig(data);
+}
+
+/** The accepted findings of the project: its accept list, or none. */
+export async function readAccept(
+  projectDir: string,
+): Promise<readonly AcceptEntry[]> {
+  return (await readDesignConfig(projectDir)).accept ?? [];
 }

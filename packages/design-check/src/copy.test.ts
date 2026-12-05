@@ -169,3 +169,42 @@ describe('copy as a command', () => {
     expect(io.err.join('\n')).toMatch(/copy could not run: .*pass --url/);
   });
 });
+
+describe('copy: accepted remarks', () => {
+  it(
+    'prints a remark the project accepts as an INFO accepted line, and counts it as no remark',
+    async () => {
+      server = await startTestServer({
+        '/': main(
+          `<section id="plans"><h2>Nos services</h2><p>Un compte, ouvert en dix minutes.</p></section>`,
+        ),
+      });
+      project = await makeProject({
+        '.udixio/design.json': JSON.stringify({
+          accept: [
+            {
+              kind: 'weak-heading',
+              where: 'Nos services',
+              reason: 'the label of a menu',
+            },
+          ],
+        }),
+      });
+      const io = recordIo();
+      const code = await runCopy(
+        ['--url', server.origin, '--project', project.dir],
+        io,
+      );
+      const stdout = io.out.join('\n');
+      expect(code, stdout).toBe(EXIT_OK);
+      expect(stdout).toMatch(
+        /^INFO accepted weak-heading \[plans\] "Nos services": the label of a menu$/m,
+      );
+      expect(stdout).toMatch(
+        /\(c\) headings that are not statements or answers: 0/,
+      );
+      expect(stdout).not.toMatch(/^\s+\[plans\] "Nos services": generic$/m);
+    },
+    TIMEOUT_MS,
+  );
+});

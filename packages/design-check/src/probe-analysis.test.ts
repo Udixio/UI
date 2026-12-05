@@ -1,6 +1,7 @@
 // The judgement of the probe on measures, without a browser. Ported from the lab's probe.test.mjs.
 import { describe, expect, it } from 'vitest';
-import { formatFinding } from './finding';
+import { applyAccepted } from './accept';
+import { createFinding, formatFinding } from './finding';
 import {
   analyzePage,
   analyzeStates,
@@ -116,6 +117,47 @@ describe('analyzePage', () => {
       'FAIL small-control button.x "Close" (section 3): 16x16 (needs 24x24)',
       'WARN focus-indicator a.nav "Docs" (section 1): Tab 2: the focused element looks the same as when not focused',
       'WARN focus-hidden a.gone: Tab 3 lands on an element that is not visible',
+    ]);
+  });
+
+  it('turns a control painted over content into a WARN overlapping-control that names the control and what it covers', () => {
+    const layout = {
+      overlappingControls: [
+        {
+          selector: 'button.icon-button',
+          label: 'Pause',
+          section: 1,
+          covers: 'text "Remboursé en partie"',
+        },
+      ],
+    };
+    expect(lines(analyzePage({ layout, width: 1024 }))).toEqual([
+      'WARN overlapping-control button.icon-button "Pause" (section 1): covers text "Remboursé en partie"',
+    ]);
+  });
+
+  it('turns a button label that wraps into a WARN wrapped-label, and a heading over the line limit into a WARN long-heading', () => {
+    const layout = {
+      wrappedLabels: [
+        {
+          selector: 'a.button',
+          text: 'Ouvrir un compte',
+          section: 2,
+          lines: 2,
+        },
+      ],
+      longHeadings: [
+        {
+          selector: 'h1',
+          text: 'Tous vos paiements en ligne',
+          section: 2,
+          lines: 5,
+        },
+      ],
+    };
+    expect(lines(analyzePage({ layout, width: 1024 }))).toEqual([
+      'WARN wrapped-label "Ouvrir un compte" (section 2): a.button wraps its label over 2 lines',
+      'WARN long-heading "Tous vos paiements en ligne" (section 2): h1 wraps over 5 lines (at most 4)',
     ]);
   });
 
@@ -433,6 +475,31 @@ describe('findingLines', () => {
         { level: 'WARN', kind: 'tab-height-jump', message: 'b: y' },
       ]),
     ).toEqual(['WARN tab-height-jump b: y']);
+  });
+
+  it('lists an accepted finding last, as an INFO accepted line, and no other INFO finding', () => {
+    const judged = applyAccepted(
+      [
+        createFinding(
+          'WARN',
+          'long-heading',
+          '"Title" (section 1)',
+          'h1 wraps over 5 lines (at most 4)',
+        ),
+        createFinding(
+          'WARN',
+          'wrapped-label',
+          '"Ouvrir" (section 2)',
+          'wraps over 2 lines',
+        ),
+        createFinding('INFO', 'theme-palette', 'brand', 'harmonised'),
+      ],
+      [{ kind: 'long-heading', reason: 'titles run long' }],
+    );
+    expect(findingLines(judged)).toEqual([
+      'WARN wrapped-label "Ouvrir" (section 2): wraps over 2 lines',
+      'INFO accepted long-heading "Title" (section 1): titles run long',
+    ]);
   });
 
   it('leaves out the INFO findings', () => {

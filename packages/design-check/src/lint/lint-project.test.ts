@@ -365,6 +365,43 @@ describe('runLint', () => {
     expect((await run(dir)).code).toBe(EXIT_OK);
   });
 
+  it('prints a WARN the project accepts as an INFO accepted line, with its reason, and counts no warning for it', async () => {
+    const dir = await project({
+      'src/a.tsx': 'export const A = () => <p className="!p-2" />;',
+      '.udixio/design.json': JSON.stringify({
+        accept: [
+          {
+            kind: 'no-important-tailwind-classes',
+            where: 'src/a.tsx',
+            reason: 'the modal needs the padding',
+          },
+        ],
+      }),
+    });
+    const { code, out } = await run(dir);
+    expect(code).toBe(EXIT_OK);
+    expect(out).toContain(
+      'INFO accepted no-important-tailwind-classes src/a.tsx:1: the modal needs the padding',
+    );
+    expect(out.some((line) => line.startsWith('WARN '))).toBe(false);
+    expect(out.at(-1)).toBe('lint: 1 files, 0 errors, 0 warnings');
+  });
+
+  it('never accepts a FAIL: the error still exits 1', async () => {
+    const dir = await project({
+      'src/a.tsx': 'export const A = () => <p className="bg-blue-500" />;',
+      '.udixio/design.json': JSON.stringify({
+        accept: [{ kind: 'no-tailwind-classes', reason: 'the brand blue' }],
+      }),
+    });
+    const { code, out } = await run(dir);
+    expect(code).toBe(EXIT_FINDINGS);
+    expect(out).toContainEqual(
+      expect.stringMatching(/^FAIL no-tailwind-classes src\/a\.tsx:1: /),
+    );
+    expect(out.some((line) => line.startsWith('INFO accepted'))).toBe(false);
+  });
+
   it('exits 0 on an Angular project, with its INFO', async () => {
     const dir = await project(
       { 'src/a.component.html': '<p></p>' },

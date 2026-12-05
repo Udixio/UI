@@ -27,6 +27,8 @@ import {
   type ThemeColour,
   type ThemeSnapshot,
 } from './theme-snapshot';
+import { applyAccepted } from './accept';
+import { readAccept } from './design-config';
 
 // A role is read as an error when its hue is at most this many degrees from the error role's...
 export const ERROR_HUE_RANGE = 25;
@@ -296,7 +298,7 @@ export async function runThemeCheck(
   }
   let findings: Finding[];
   try {
-    findings = await checkTheme(root);
+    findings = applyAccepted(await checkTheme(root), await readAccept(root));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     io.stderr('theme-check error: ' + reason);

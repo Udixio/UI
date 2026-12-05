@@ -5,7 +5,7 @@ import { labelPlace } from './finding-label';
 import { firstScreenFindings, type FirstScreen } from './first-screen-checks';
 import { compositionFindings, type Composition } from './composition-checks';
 import { findingBlocks, seeLine } from './finding-docs';
-import type { LayoutFindings } from './layout-checks';
+import { MAX_HEADING_LINES, type LayoutFindings } from './layout-checks';
 import type { PageChecksResult } from './page-checks';
 import { MOBILE_MAX_WIDTH } from './page-session';
 import type {
@@ -15,6 +15,7 @@ import type {
 } from './probe-page';
 import type { SkippedState } from './probe-states';
 import { analyzeTabHeights, type TabHeightRecord } from './tab-heights';
+import { ACCEPTED_KIND } from './accept';
 
 // The smallest target of a control, in CSS pixels, and on a phone.
 export const MIN_TARGET = 24;
@@ -176,6 +177,38 @@ export function analyzePage({
         entry.selector + ' wraps its text over ' + entry.lines + ' lines',
       ),
     );
+  for (const entry of layout?.overlappingControls ?? [])
+    findings.push(
+      createFinding(
+        'WARN',
+        'overlapping-control',
+        controlPlace(entry),
+        'covers ' + entry.covers,
+      ),
+    );
+  for (const entry of layout?.wrappedLabels ?? [])
+    findings.push(
+      createFinding(
+        'WARN',
+        'wrapped-label',
+        '"' + entry.text + '"' + inSection(entry.section),
+        entry.selector + ' wraps its label over ' + entry.lines + ' lines',
+      ),
+    );
+  for (const entry of layout?.longHeadings ?? [])
+    findings.push(
+      createFinding(
+        'WARN',
+        'long-heading',
+        '"' + entry.text + '"' + inSection(entry.section),
+        entry.selector +
+          ' wraps over ' +
+          entry.lines +
+          ' lines (at most ' +
+          MAX_HEADING_LINES +
+          ')',
+      ),
+    );
   for (const entry of layout?.shortTokens ?? [])
     findings.push(
       createFinding(
@@ -318,7 +351,8 @@ export function analyzeStates(
 export const widthLabel = (width: number): string => '[' + width + 'px]';
 
 /**
- * The finding lines: FAIL, then WARN (INFO is not listed). The findings of a kind are together, at most
+ * The finding lines: FAIL, then WARN, then the accepted findings (INFO accepted, see accept.ts); the other INFO findings
+ * are not listed. The findings of a kind are together, at most
  * MAX_LINES_PER_KIND per kind, level and width, the rest counted. With base, the "see" line of a kind's docs page follows
  * the lines of the kind.
  */
@@ -328,7 +362,7 @@ export function findingLines(
 ): string[] {
   const lines: string[] = [];
   for (const block of findingBlocks(findings)) {
-    if (block.level === 'INFO') continue;
+    if (block.level === 'INFO' && block.kind !== ACCEPTED_KIND) continue;
     const byWidth = new Map<number | undefined, ProbeFinding[]>();
     for (const finding of block.findings) {
       const group = byWidth.get(finding.width) ?? [];

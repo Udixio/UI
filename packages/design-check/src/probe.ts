@@ -43,6 +43,7 @@ import {
 import { measure, type Measures } from './probe-measure';
 import { analyzeMotion, analyzeReducedMotion } from './probe-motion';
 import {
+  acceptedProbe,
   formatReport,
   type ProbeResult,
   type WidthProbe,
@@ -173,7 +174,7 @@ export async function probeProject(
     ? await defaultProbeWidths(target.projectDir)
     : [...options.widths];
   const choice = await requireBrowser();
-  return withServedProject(target, (served) =>
+  const probe = await withServedProject(target, (served) =>
     withBrowser(choice, async (browser): Promise<ProbeResult> => {
       const servedTarget = { ...target, url: served.origin };
       if (widths.length === 1)
@@ -204,6 +205,7 @@ export async function probeProject(
       return { projectDir: target.projectDir, runs, findings };
     }),
   );
+  return acceptedProbe(probe, target.config.accept ?? []);
 }
 
 /** Runs the probe the command line asks for, prints its report through io and resolves the exit code. A mistake in argv throws a UsageError. */

@@ -1,14 +1,16 @@
 // copycheck: the analysis on texts.
-import { it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   analyze,
+  judgeRemarks,
   metaCopy,
   repeatedClaims,
   weakHeadings,
   words,
   type PageSection,
 } from './copycheck';
+import { formatFinding } from './finding';
 
 const section = (
   name: string,
@@ -162,4 +164,45 @@ it('a heading or a list item that describes the mock-up is meta copy, a benefit 
     analyze([section('s', '', { blocks: [], headings: [] })]).metaCopy,
     [],
   );
+});
+describe('judgeRemarks', () => {
+  const sections: PageSection[] = [
+    {
+      name: 'hero',
+      tag: 'section',
+      text: 'Gagnez du temps sur chaque dossier.',
+      headings: ['Nos services', 'Gagnez du temps sur chaque dossier'],
+      blocks: [{ kind: 'heading', text: 'Exemple de tableau de bord' }],
+    },
+  ];
+
+  it('keeps every remark when no entry accepts one', () => {
+    const result = analyze(sections);
+    expect(judgeRemarks(result, [])).toEqual({ result, accepted: [] });
+  });
+
+  it('takes a remark that an entry accepts out of the remarks, and lists it as an INFO accepted finding', () => {
+    const judged = judgeRemarks(analyze(sections), [
+      {
+        kind: 'weak-heading',
+        where: 'Nos services',
+        reason: 'the label of a menu',
+      },
+      { kind: 'meta-copy', reason: 'the mock-up is the subject of this block' },
+    ]);
+    expect(judged.result.weakHeadings).toEqual([]);
+    expect(judged.result.metaCopy).toEqual([]);
+    expect(judged.accepted.map((finding) => formatFinding(finding))).toEqual([
+      'INFO accepted weak-heading [hero] "Nos services": the label of a menu',
+      'INFO accepted meta-copy [hero] "Exemple de tableau de bord": the mock-up is the subject of this block',
+    ]);
+  });
+
+  it('keeps a remark that no entry matches: the place must hold the where', () => {
+    const judged = judgeRemarks(analyze(sections), [
+      { kind: 'weak-heading', where: 'Pricing', reason: 'not this page' },
+    ]);
+    expect(judged.result.weakHeadings).toHaveLength(1);
+    expect(judged.accepted).toEqual([]);
+  });
 });

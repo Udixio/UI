@@ -366,3 +366,43 @@ it('a project without @udixio/theme has no theme to check: INFO theme-unavailabl
     ],
   );
 });
+it('an accepted WARN is printed as INFO accepted with its reason, and is not counted as a warning', async () => {
+  const dir = await project(
+    "{ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { coral: Color.from({ hue: 27, chroma: 75, tone: 60 }) } }",
+  );
+  await mkdir(join(dir, '.udixio'), { recursive: true });
+  await writeFile(
+    join(dir, '.udixio', 'design.json'),
+    JSON.stringify({
+      accept: [
+        {
+          kind: 'theme-error-like',
+          where: 'coral',
+          reason: 'the coral is the brand red',
+        },
+      ],
+    }),
+  );
+  const done = await run(dir);
+  assert.equal(done.code, 0, done.stderr);
+  assert.match(
+    done.stdout,
+    /INFO accepted theme-error-like coral: the coral is the brand red\n/,
+  );
+  assert.doesNotMatch(done.stdout, /WARN theme-error-like/);
+  assert.match(done.stdout, /theme: 0 warnings\n$/);
+});
+
+it('a design.json whose accept entry has no reason stops the theme check with exit 3, and names the entry', async () => {
+  const dir = await project(
+    "{ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio }",
+  );
+  await mkdir(join(dir, '.udixio'), { recursive: true });
+  await writeFile(
+    join(dir, '.udixio', 'design.json'),
+    JSON.stringify({ accept: [{ kind: 'theme-error-like' }] }),
+  );
+  const done = await run(dir);
+  assert.equal(done.code, 3);
+  assert.match(done.stderr, /accept\[0\] needs a "reason"/);
+});

@@ -21,7 +21,13 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 
 `check` runs `lint`, `copy`, `theme` (warnings only), `probe` in light at every width a probe reads by default (390, 1024, 1280 and 1440 pixels, the widths of the first screens, and the breakpoints of the project's source), desktop dark at 1440 with motion and its reduced-motion pass, then `look` (the widths of its captures). Its last line names the widths the stages read. The project's server is started once for all of them.
 
+`probe` without `--width` reads the same widths. At several widths its sections and its focus order print once, each under the widths where it is the same: the boxes and the heading sizes of the sections change with the width, so they are printed at one width (`--width`) and in the `--json` report.
+
 `udixio-design <command> --help` prints the usage of a command on stdout and exits 0.
+
+## Calling it
+
+`npx @udixio/design-check <command>` starts the package manager on every call, about 8 seconds each time. `doctor` prints the faster way to call the same installed CLI, the node call of the file that runs: `INFO doctor-run run as: node '<path>'`. Calling `node '<path>' <command> <options>` starts in about half a second, so agents call the CLI that way, with the path `doctor` prints.
 
 ## Options
 
@@ -63,9 +69,40 @@ Each finding is one line: `LEVEL kind where: detail`.
 
 The findings print kind by kind (FAIL, then WARN, then INFO), and after the findings of a kind that has a documentation page, a command that prints them names that page: `see <base>/<path>.md`. An INFO finding never has one. The pages are in the table of `src/finding-docs-table.ts`. The base is `UDIXIO_DOCS_URL`, else the `docsUrl` of `.udixio/design.json`, else the public site.
 
+The layout kinds of `probe` that a design answers with a change of layout:
+
+- `overlapping-control` (WARN): a control painted over a text, an image or another control it does not belong to, by more than `TOUCH_GAP` (4 px) in both directions. A graphic that holds the whole control is its backdrop (a menu on a signature field), and a control that paints nothing covers nothing. A fixed control floats by design and is not read.
+- `wrapped-label` (WARN): a button, or a link or role of button that paints a surface or a border, whose label wraps over more than one line (`MAX_LABEL_LINES`).
+- `long-heading` (WARN): a heading that wraps over more than four lines (`MAX_HEADING_LINES`).
+
 ```text
 FAIL no-tailwind-classes src/App.tsx:3: `blue-500` is not one of this theme's colours. Use a theme token instead.
 ```
+
+## Accepted findings
+
+A WARN that the project keeps as it is, for a reason, goes in `.udixio/design.json`:
+
+```json
+{
+  "accept": [
+    {
+      "kind": "overlapping-control",
+      "where": "Pause",
+      "reason": "the pause sits on the signature field by design"
+    },
+    { "kind": "long-heading", "reason": "the titles of the catalogue run long" }
+  ]
+}
+```
+
+- `kind` is the kind of the finding. `where`, when given, must be part of the finding's place: the text before the colon of its line, such as `button "Pause" (section 1)`. Without it, the entry accepts every place of the kind.
+- `reason` is required. An entry without a reason, with an empty `where` or with a field it does not know (a misspelt `where`, say) is a config error: the command that reads the list stops with it, and doctor reports it as a FAIL, so that nothing is accepted by mistake.
+- A WARN that an entry accepts prints as `INFO accepted <kind> <place>: <reason>`, is not counted as a warning and changes no exit code. The first entry that matches gives the reason.
+- A FAIL is never accepted.
+- `lint`, `probe`, `look`, `theme`, `copy` and `doctor` apply the list, and `check` applies it through its stages. `copy` has two kinds of its own: the WARN `weak-heading` (a heading that is neither a statement nor an answer) and `meta-copy` (a heading or a list item that describes the mock-up).
+
+To silence a lint rule on one line of source, comment that line instead (see Lint). An accepted finding is for a finding of the page or of the theme, which has no line to comment.
 
 ## Browser
 
@@ -86,6 +123,7 @@ When none is found, the command exits 3 and names the ways out. `npx @udixio/des
 - `port`: the port of the server: the one given to `command`, or the one a running server answers on.
 - `paths`: the pages `check` reads, each starting with `/`. The default is `["/"]`.
 - `docsUrl`: the base of the documentation `docs` reads. `UDIXIO_DOCS_URL` takes precedence over it.
+- `accept`: the WARN findings the project accepts, each with its reason (see Accepted findings).
 
 The server comes from the first of these that applies: `--url`; `url`; `command`, on `port` or on a free port; `port`, a server already running there; the project's Vite dev server, when the project uses Vite. Otherwise the command exits 3 and says so.
 

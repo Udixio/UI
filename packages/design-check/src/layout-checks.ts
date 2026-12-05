@@ -1,11 +1,12 @@
 // What probe looks for in the layout of a page, in the page: content hidden in a horizontal scroll area, chips
-// whose text wraps, short texts broken over two lines, texts that touch, texts that touch the edge of a box beside
-// them, and texts that touch the visible edge of a polygon clip-path (its edge computed from the computed polygon and
-// the element's box). inspectLayout is serialised
+// whose text wraps, buttons whose label wraps, headings that wrap over too many lines, short texts broken over two
+// lines, texts that touch, texts that touch the edge of a box beside them, texts that touch the visible edge of a
+// polygon clip-path (its edge computed from the computed polygon and the element's box), and controls painted over
+// content they do not belong to. inspectLayout is serialised
 // and sent to the page (page.evaluate), so it is self-contained; it needs the in-page probe (probe-page.ts) for the
 // scope and the section numbers. The Node side (probe.ts, analyzePage) decides what is a finding.
 
-import type { ProbeWindow, ScopeSpec } from './probe-page';
+import type { ControlEntry, ProbeWindow, ScopeSpec } from './probe-page';
 
 // How much a scroll area's content may exceed its box before it counts as hidden, in CSS pixels.
 export const SCROLL_TOLERANCE = 2;
@@ -14,6 +15,10 @@ export const CHIP_MIN_RADIUS = 8;
 export const CHIP_MAX_TEXT_LENGTH = 40;
 // A chip whose text is taller than this many line heights has wrapped.
 export const CHIP_WRAP_RATIO = 1.6;
+// A heading that wraps over more lines than this is a long heading, and a control's label that wraps over more lines
+// than this is a wrapped label (a button of one line is what a label should be).
+export const MAX_HEADING_LINES = 4;
+export const MAX_LABEL_LINES = 1;
 // A text of at most this many characters is a short token: a date, a number with its unit, a badge.
 export const SHORT_TOKEN_LENGTH = 12;
 // Two texts on the same line whose gap is under this many pixels touch, and the share of the shorter one's height
@@ -38,6 +43,8 @@ export interface LayoutOptions {
   chipMinRadius: number;
   chipMaxTextLength: number;
   chipWrapRatio: number;
+  maxHeadingLines: number;
+  maxLabelLines: number;
   shortTokenLength: number;
   touchGap: number;
   sameLineOverlap: number;
@@ -52,6 +59,8 @@ export const LAYOUT_OPTIONS: LayoutOptions = {
   chipMinRadius: CHIP_MIN_RADIUS,
   chipMaxTextLength: CHIP_MAX_TEXT_LENGTH,
   chipWrapRatio: CHIP_WRAP_RATIO,
+  maxHeadingLines: MAX_HEADING_LINES,
+  maxLabelLines: MAX_LABEL_LINES,
   shortTokenLength: SHORT_TOKEN_LENGTH,
   touchGap: TOUCH_GAP,
   sameLineOverlap: SAME_LINE_OVERLAP,
@@ -83,6 +92,19 @@ export interface WrappedChipEntry {
   text: string;
   section: number | null;
   lines: number;
+}
+
+/** A text that takes lines: a control's label, or a heading. lines is how many lines it takes. */
+export interface WrappedTextEntry {
+  selector: string;
+  text: string;
+  section: number | null;
+  lines: number;
+}
+
+/** A control painted over content it does not belong to: what it covers is a text, an image or another control. */
+export interface OverlappingControlEntry extends ControlEntry {
+  covers: string;
 }
 
 /** A short text broken over two lines. */
@@ -138,6 +160,9 @@ export interface OffscreenTabEntry {
 export interface LayoutFindings {
   innerScroll: InnerScrollEntry[];
   wrappedChips: WrappedChipEntry[];
+  wrappedLabels: WrappedTextEntry[];
+  longHeadings: WrappedTextEntry[];
+  overlappingControls: OverlappingControlEntry[];
   shortTokens: ShortTokenEntry[];
   touching: TouchingEntry[];
   clipTouching: ClipTouchingEntry[];
@@ -209,6 +234,8 @@ export function inspectLayout({
   chipMinRadius,
   chipMaxTextLength,
   chipWrapRatio,
+  maxHeadingLines,
+  maxLabelLines,
   shortTokenLength,
   touchGap,
   sameLineOverlap,
@@ -230,6 +257,9 @@ export function inspectLayout({
   const found: LayoutFindings = {
     innerScroll: [],
     wrappedChips: [],
+    wrappedLabels: [],
+    longHeadings: [],
+    overlappingControls: [],
     shortTokens: [],
     touching: [],
     clipped: [],
@@ -373,6 +403,14 @@ export function inspectLayout({
     }
     return true;
   };
+  // The rects of the lines of the texts an element holds, at any depth.
+  const textLines = (element: Element): DOMRect[] => {
+    const rects: DOMRect[] = [];
+    const inner = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = inner.nextNode(); node; node = inner.nextNode())
+      if ((node.textContent ?? '').trim()) rects.push(...lineRects(node));
+    return rects;
+  };
   const lineHeightOf = (style: CSSStyleDeclaration): number =>
     style.lineHeight === 'normal'
       ? px(style.fontSize) * 1.2
@@ -390,10 +428,7 @@ export function inspectLayout({
   for (const element of chipCandidates) {
     const style = getComputedStyle(element);
     if (!isChip(element, style)) continue;
-    const rects: DOMRect[] = [];
-    const inner = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    for (let node = inner.nextNode(); node; node = inner.nextNode())
-      if ((node.textContent ?? '').trim()) rects.push(...lineRects(node));
+    const rects = textLines(element);
     if (rects.length === 0) continue;
     const lines = countLines(rects);
     const textHeight =
@@ -861,6 +896,133 @@ export function inspectLayout({
   found.touchingBox = [...touchingBox.values()]
     .slice(0, maxEntries)
     .map((entry) => ({ ...entry, gap: Math.round(entry.gap) }));
+
+  // ----- A control styled as a button whose label wraps over more lines than maxLabelLines: a button, or a link or a
+  // role of button that paints a surface or a border. A chip is a wrapped chip (above), not a label.
+  const paints = (element: Element): boolean =>
+    paintsSurface(element) || bordered(getComputedStyle(element));
+  for (const element of root.querySelectorAll(controlSelector)) {
+    if (found.wrappedLabels.length >= maxEntries) break;
+    if (chips.has(element) || element.closest('[inert]')) continue;
+    const styled =
+      element.matches('button, [role="button"]') ||
+      (element.matches('a[href], [role="link"]') && paints(element));
+    if (!styled || !visible(element)) continue;
+    const lines = countLines(textLines(element));
+    if (lines <= maxLabelLines) continue;
+    found.wrappedLabels.push({
+      selector: probe.describe(element),
+      text: clean(element.textContent).slice(0, 40),
+      section: where(element),
+      lines,
+    });
+  }
+
+  // ----- A heading that wraps over more lines than maxHeadingLines.
+  for (const element of root.querySelectorAll<HTMLElement>(
+    'h1, h2, h3, h4, h5, h6, [role="heading"]',
+  )) {
+    if (found.longHeadings.length >= maxEntries) break;
+    if (element.closest('[inert]') || !visible(element)) continue;
+    const lines = countLines(textLines(element));
+    if (lines <= maxHeadingLines) continue;
+    found.longHeadings.push({
+      selector: probe.describe(element),
+      text: clean(element.textContent).slice(0, 40),
+      section: where(element),
+      lines,
+    });
+  }
+
+  // ----- Controls painted over visible content they do not belong to: a text, an image or another control, the overlap
+  // being more than touchGap in both directions. What is visible is content whatever its role: a decorative image or
+  // an aria-hidden chart is covered too, and an accepted finding (design.json) says when that is meant. A graphic that
+  // holds the whole control is its backdrop (a menu on a signature field, a button on a photo): the control sits on it,
+  // it does not cover it. A control that paints nothing (a link stretched over a card) covers nothing; a fixed or
+  // sticky control floats over the page by design, so it is neither compared nor compared with.
+  const holds = (outer: DOMRect, inner: DOMRect): boolean =>
+    outer.left <= inner.left + touchGap &&
+    outer.top <= inner.top + touchGap &&
+    outer.right >= inner.right - touchGap &&
+    outer.bottom >= inner.bottom - touchGap;
+  const overlaps = (a: Bounds, b: Bounds): boolean =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > touchGap &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > touchGap;
+  const labelOf = (element: Element): string =>
+    clean(
+      element.getAttribute('aria-label') ||
+        element.textContent ||
+        ('value' in element ? String(element.value) : '') ||
+        '',
+    ).slice(0, 40);
+  const floats = (style: CSSStyleDeclaration): boolean =>
+    style.position === 'fixed' || style.position === 'sticky';
+  const controls: { element: Element; box: DOMRect; painted: boolean }[] = [];
+  for (const element of root.querySelectorAll(controlSelector)) {
+    if (element.closest('[inert]') || !visible(element)) continue;
+    if (floats(getComputedStyle(element))) continue;
+    const box = element.getBoundingClientRect();
+    if (box.width <= 1 || box.height <= 1) continue;
+    controls.push({ element, box, painted: paints(element) });
+  }
+  const media = [
+    ...root.querySelectorAll('img, video, canvas, iframe, object, embed, svg'),
+  ].filter(
+    (element) =>
+      !element.parentElement?.closest('svg') &&
+      !element.closest('[inert]') &&
+      visible(element),
+  );
+  for (const [index, { element, box, painted }] of controls.entries()) {
+    if (!painted) continue;
+    const covered = new Set<string>();
+    const cover = (what: string): void => {
+      if (covered.has(what) || found.overlappingControls.length >= maxEntries)
+        return;
+      covered.add(what);
+      found.overlappingControls.push({
+        selector: probe.describe(element),
+        label: labelOf(element),
+        section: where(element),
+        covers: what,
+      });
+    };
+    for (const { node, parent } of texts) {
+      if (element.contains(parent)) continue;
+      // The text of another control is compared as that control, below.
+      const owner = parent.closest(controlSelector);
+      if (owner && !owner.contains(element)) continue;
+      if (lineRects(node).some((rect) => overlaps(box, rect)))
+        cover('text "' + clean(node.textContent).slice(0, 30) + '"');
+    }
+    for (const item of media) {
+      const graphic = item.getBoundingClientRect();
+      if (
+        element.contains(item) ||
+        holds(graphic, box) ||
+        !overlaps(box, graphic)
+      )
+        continue;
+      const name = clean(
+        item.getAttribute('alt') ||
+          item.getAttribute('aria-label') ||
+          item.tagName.toLowerCase(),
+      ).slice(0, 30);
+      cover('image "' + name + '"');
+    }
+    controls.forEach((other, otherIndex) => {
+      if (
+        other.element === element ||
+        element.contains(other.element) ||
+        other.element.contains(element)
+      )
+        return;
+      // Two painted controls over each other are one overlap: the first of them reports it.
+      if (other.painted && otherIndex < index) return;
+      if (overlaps(box, other.box))
+        cover('control "' + labelOf(other.element) + '"');
+    });
+  }
 
   // ----- Content clipped by an ancestor with overflow hidden or clip.
   const CONTROL_SELECTOR = controlSelector;
