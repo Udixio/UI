@@ -43,18 +43,53 @@ function scriptKindOf(path: string): ts.ScriptKind {
   return ts.ScriptKind.JS;
 }
 
-/** The syntax errors of a text: the parser recovers from them, but a file that does not parse is not linted. */
-function syntaxError(
+/**
+ * The one file of a TypeScript program, read from the text given. The program holds this file alone (no library, no
+ * module resolution), so its syntax errors and its checker are the file's own.
+ */
+function programOf(
   path: string,
   text: string,
+): { program: ts.Program; sourceFile: ts.SourceFile } {
+  const sourceFile = ts.createSourceFile(
+    path,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKindOf(path),
+  );
+  const host: ts.CompilerHost = {
+    getSourceFile: (name) => (name === path ? sourceFile : undefined),
+    getDefaultLibFileName: () => 'lib.d.ts',
+    writeFile: () => undefined,
+    getCurrentDirectory: () => '/',
+    getCanonicalFileName: (name) => name,
+    useCaseSensitiveFileNames: () => true,
+    getNewLine: () => '\n',
+    fileExists: (name) => name === path,
+    readFile: () => undefined,
+  };
+  const program = ts.createProgram({
+    rootNames: [path],
+    options: {
+      allowJs: true,
+      jsx: ts.JsxEmit.Preserve,
+      noEmit: true,
+      noLib: true,
+      noResolve: true,
+    },
+    host,
+  });
+  return { program, sourceFile };
+}
+
+/** The first syntax error of the file: the parser recovers from it, but a file that does not parse is not linted. */
+function syntaxError(
+  program: ts.Program,
+  sourceFile: ts.SourceFile,
   index: LineIndex,
 ): { line: number; message: string } | null {
-  const { diagnostics } = ts.transpileModule(text, {
-    fileName: path,
-    reportDiagnostics: true,
-    compilerOptions: { jsx: ts.JsxEmit.Preserve, allowJs: true },
-  });
-  for (const diagnostic of diagnostics ?? []) {
+  for (const diagnostic of program.getSyntacticDiagnostics(sourceFile)) {
     if (diagnostic.start === undefined) continue;
     return {
       line: index.positionAt(diagnostic.start).line,
@@ -357,15 +392,9 @@ export const reactExtractor: Extractor = {
   extensions: SOURCE_EXTENSIONS,
   extract(path, text): Extraction {
     const index = new LineIndex(text);
-    const failure = syntaxError(path, text, index);
+    const { program, sourceFile } = programOf(path, text);
+    const failure = syntaxError(program, sourceFile, index);
     if (failure !== null) return { status: 'error', ...failure };
-    const sourceFile = ts.createSourceFile(
-      path,
-      text,
-      ts.ScriptTarget.Latest,
-      true,
-      scriptKindOf(path),
-    );
     if (hasAngularInlineTemplate(sourceFile))
       return { status: 'unsupported', framework: 'angular' };
 
