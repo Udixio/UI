@@ -35,8 +35,8 @@ function sideBorderWidth(utility: string): number | null {
 
 /**
  * The "side-stripe card": a thick border on one side, usually with rounded corners, to colour-code a block. It flags a
- * one-side border of ${MIN_STRIPE_WIDTH}px or more on an element that also has a corner radius, and one of
- * ${MIN_FILLED_STRIPE_WIDTH}px or more on any element that has a background colour class. A comment
+ * one-side border at least MIN_STRIPE_WIDTH px wide on an element that also has a corner radius, and one at least
+ * MIN_FILLED_STRIPE_WIDTH px wide on any element that has a background colour class. A comment
  * `udixio/no-side-stripe -- reason` right before the element turns the rule off for it.
  */
 export const noSideStripe = elementRule('no-side-stripe', 'FAIL', (element) => {
