@@ -116,12 +116,21 @@ function definedOf<T extends object>(value: T): Partial<T> {
   ) as Partial<T>;
 }
 
-/** The presence as `attach` takes it: `enterOnAttach` is false where the element was torn down, and a presence keeps its own. */
+/** Whether a trigger is absent: `undefined` and `null` both give none, as the core reads them. */
+const isAbsent = (value: unknown): value is null | undefined =>
+  value === undefined || value === null;
+
+/**
+ * The presence as `attach` and `update` take it: always its options form, as the React adapter gives it, so that an update compares it
+ * as unchanged. `enterOnAttach` is given only to a run that attaches the element again after its teardown.
+ * @param presence - The presence of the first argument: a motion, or its options.
+ * @param enterOnAttach - Whether the element enters when it is attached: false for content painted before it was attached.
+ * @returns The presence in its options form.
+ */
 function presenceOf(
-  presence: Triggers['presence'],
+  presence: NonNullable<Triggers['presence']>,
   enterOnAttach: boolean | undefined,
-): Triggers['presence'] {
-  if (presence === undefined || enterOnAttach === undefined) return presence;
+): PresenceObject {
   const given: PresenceObject = isPresenceObject(presence)
     ? presence
     : { enter: presence };
@@ -133,7 +142,7 @@ function changeOf(
   change: Triggers['change'],
   live: MotionLive['change'],
 ): Triggers['change'] {
-  if (change === undefined || live === undefined) return change;
+  if (isAbsent(change) || live === undefined) return change;
   return {
     ...(isChangeObject(change) ? change : { motion: change }),
     ...definedOf(live),
@@ -145,7 +154,7 @@ function layoutOf(
   layout: Triggers['layout'],
   live: MotionLive['layout'],
 ): Triggers['layout'] {
-  if (layout === undefined || live === undefined) return layout;
+  if (isAbsent(layout) || live === undefined) return layout;
   return { ...(layout === true ? {} : layout), ...definedOf(live) };
 }
 
@@ -154,7 +163,7 @@ function loopOf(
   loop: Triggers['loop'],
   live: MotionLive['loop'],
 ): Triggers['loop'] {
-  if (loop === undefined || live === undefined) return loop;
+  if (isAbsent(loop) || live === undefined) return loop;
   return { ...loop, ...definedOf(live) };
 }
 
@@ -169,7 +178,9 @@ function descriptionOf(
 ): Attached {
   return {
     ...what,
-    presence: presenceOf(what.presence, enterOnAttach),
+    presence: isAbsent(what.presence)
+      ? undefined
+      : presenceOf(what.presence, enterOnAttach),
     change: changeOf(what.change, live?.change),
     layout: layoutOf(what.layout, live?.layout),
     loop: loopOf(what.loop, live?.loop),
@@ -217,7 +228,8 @@ function keepFor(element: MotionElement, core: CoreAttachment): void {
 
 /**
  * The new writing of `motion`: the triggers of `what`, with the values that `live` gives read in place. A run binds one core attachment,
- * or takes over the one that the teardown before it let go, so that a change updates the element and does not attach it again.
+ * or takes over the one that the teardown before it let go, so that a change updates the element and does not attach it again. A motion
+ * on a page never throws: a binding that fails is reported once in development, and the element is left unbound.
  * @param what - The triggers and the target.
  * @param live - The getter of the values that change apart from the triggers.
  * @returns The attachment of the element.
@@ -239,9 +251,12 @@ function bindTriggers(
     element.addEventListener('motion-start', onStart);
     element.addEventListener('motion-end', onEnd);
 
-    // Content this element showed before the run is painted already: a presence that binds it now plays no entry.
-    const enterOnAttach = tornDown.has(element) ? false : undefined;
+    // The core attachment that a teardown let go is taken first. A run that attaches the element again after its teardown finds content
+    // painted already, so its presence plays no entry; an update keeps the core, whose presence keeps its phase.
     let core = takeKept(element);
+    const enterOnAttach =
+      core === undefined && tornDown.has(element) ? false : undefined;
+    let failed = false;
     const sync = (description: Attached): void => {
       if (!hasTriggers(description)) {
         core?.detach();
@@ -249,23 +264,32 @@ function bindTriggers(
       } else if (core === undefined) core = attach(element, description);
       else core.update(description);
     };
-    try {
-      sync(
-        descriptionOf(
-          what,
-          untrack(() => live?.()),
-          enterOnAttach,
-        ),
-      );
-    } catch (error) {
+    // Nothing is left bound: the listeners go, and the core attachment this run holds, taken or made, is detached. The run has ended on
+    // the element, as a teardown ends it, so the next run treats its content as painted already.
+    const fail = (error: unknown): void => {
+      failed = true;
+      tornDown.add(element);
       unlisten();
-      throw error;
-    }
+      core?.detach();
+      core = undefined;
+      reportFailure(error);
+    };
+    const apply = (next: MotionLive | undefined): void => {
+      try {
+        sync(descriptionOf(what, next, enterOnAttach));
+      } catch (error) {
+        fail(error);
+      }
+    };
+
+    apply(untrack(() => live?.()));
+    if (failed) return;
 
     // An effect runs once the DOM is updated, so a layout measures the element's new style. An equal description changes nothing.
     $effect(() => {
+      if (failed) return;
       const next = live?.();
-      untrack(() => sync(descriptionOf(what, next, enterOnAttach)));
+      untrack(() => apply(next));
     });
 
     return () => {
@@ -274,6 +298,18 @@ function bindTriggers(
       if (core !== undefined) keepFor(element, core);
     };
   };
+}
+
+/**
+ * Reports a binding that failed, once, in development: the element plays nothing, and the error is the cause.
+ * @param error - What the core threw.
+ */
+function reportFailure(error: unknown): void {
+  if (isMotionDevelopment())
+    console.error(
+      'Udixio UI: a motion could not be bound to this element, so it plays nothing.',
+      error,
+    );
 }
 
 /**
@@ -286,7 +322,8 @@ function bindTriggers(
  * `Live`), `change: { watch }`, `layout: { watch }`, `loop: { paused }`, and `onStart` and `onEnd`. So an element that has both a `change`
  * and a `layout` sets each `watch` apart. A change of the getter updates the element, which is not attached again. A change of the first
  * argument runs the attachment again: the element keeps its attachment and is updated with the new triggers, so a held hover survives it.
- * An element with no trigger attaches nothing.
+ * An element with no trigger attaches nothing. A trigger that fails to bind is reported once in development, and the element is left
+ * unbound: a motion never throws on a page.
  *
  * ```svelte
  * <li {@attach motion({ presence: 'rise', layout: true, stagger: 'normal' })} transition:presence>…</li>

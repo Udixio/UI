@@ -5,6 +5,7 @@ import { cleanup, render, screen } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import {
   attachmentsOf,
+  defineTrigger,
   getBinding,
   getMotion,
   triggerNamesOf,
@@ -16,6 +17,14 @@ import LegacyFixture from './motion.fixture.svelte';
 import Fixture from './motion.parity.fixture.svelte';
 
 type Written = Triggers & Target;
+
+// A trigger whose watch throws when it starts: a binding that fails, as a trigger of the app can.
+defineTrigger('svelte-broken', {
+  contract: 'state',
+  watch: () => {
+    throw new Error('the trigger failed to start');
+  },
+});
 
 /** Each of the eleven triggers, with the name the core gives its binding: `in-view` for `inView`, `state-<name>` for a state. */
 const ELEVEN: [name: string, triggers: Written, binding: string][] = [
@@ -47,28 +56,35 @@ const CHANGE_LOOP_STATES: Written = {
 /** The element the fixture puts its attachments on. */
 const boxOf = (): HTMLElement => screen.getByTestId('box');
 
+/** The reports of a failed binding that a spy of console.error has received: the messages of the core are left out. */
+const reportsOf = (spy: { mock: { calls: unknown[][] } }): unknown[][] =>
+  spy.mock.calls.filter(([message]) => String(message).startsWith('Udixio UI'));
+
 describe('motion(what, live) with the real core', () => {
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
-  it.each(ELEVEN)(
-    'attaches %s, and detaches it with the element',
-    async (_name, triggers, binding) => {
-      render(Fixture, { props: { triggers, state: 'open' } });
-      flushSync();
-      const box = boxOf();
-      await vi.waitFor(() => expect(attachmentsOf(box)).toHaveLength(1));
-      expect(triggerNamesOf(attachmentsOf(box)[0])).toEqual([binding]);
-      await vi.waitFor(() => expect(getBinding(box, binding)).toBeDefined());
+  describe('A1: each of the eleven triggers attaches, and detaches with the element', () => {
+    it.each(ELEVEN)(
+      'attaches %s, and detaches it with the element',
+      async (_name, triggers, binding) => {
+        render(Fixture, { props: { triggers, state: 'open' } });
+        flushSync();
+        const box = boxOf();
+        await vi.waitFor(() => expect(attachmentsOf(box)).toHaveLength(1));
+        expect(triggerNamesOf(attachmentsOf(box)[0])).toEqual([binding]);
+        await vi.waitFor(() => expect(getBinding(box, binding)).toBeDefined());
 
-      cleanup();
-      await vi.waitFor(() => expect(attachmentsOf(box)).toHaveLength(0));
-      expect(getBinding(box, binding)).toBeUndefined();
-    },
-  );
+        cleanup();
+        await vi.waitFor(() => expect(attachmentsOf(box)).toHaveLength(0));
+        expect(getBinding(box, binding)).toBeUndefined();
+      },
+    );
+  });
 
-  it('keeps the attachment, and a held hover, when a value rebuilt with equal content is given (A2)', async () => {
+  it('A2: an input that changes updates in place: a held hover survives it', async () => {
     const { rerender } = render(Fixture, {
       props: { triggers: { hover: 'dip', change: 'shake' }, watch: 0 },
     });
@@ -77,12 +93,15 @@ describe('motion(what, live) with the real core', () => {
     await vi.waitFor(() => expect(getBinding(box, 'hover')).toBeDefined());
     box.dispatchEvent(new Event('pointerenter'));
     const [attachment] = attachmentsOf(box);
+    const hover = getBinding(box, 'hover');
 
-    await rerender({ triggers: { hover: 'dip', change: 'shake' }, watch: 0 });
+    // Another trigger's value changes: the first argument is a new object, and the held hover is kept through it.
+    await rerender({ triggers: { hover: 'dip', change: 'rise' }, watch: 0 });
     flushSync();
 
     expect(attachmentsOf(box)).toHaveLength(1);
     expect(attachmentsOf(box)[0]).toBe(attachment);
+    expect(getBinding(box, 'hover')).toBe(hover);
     expect(getBinding(box, 'hover')?.active).toBe(true);
   });
 
@@ -194,7 +213,7 @@ describe('motion(what, live) with the real core', () => {
     );
   });
 
-  it('changes the watch of change, the paused of loop and the state alone, with no new attachment (A7)', async () => {
+  it('A7: watch, paused and state change alone, with no new attachment', async () => {
     const { rerender } = render(Fixture, {
       props: {
         triggers: CHANGE_LOOP_STATES,
@@ -243,37 +262,149 @@ describe('motion(what, live) with the real core', () => {
     expect(attachmentsOf(box)[0]).toBe(attachment);
   });
 
-  it('calls onStart and onEnd once for each transition, through listeners that are added once (A8)', async () => {
-    const onStart = vi.fn();
-    const onEnd = vi.fn();
+  describe("A8: the start and end events reach the adapter's own listener, once", () => {
+    it('calls onStart and onEnd once for each transition of the element', async () => {
+      const onStart = vi.fn();
+      const onEnd = vi.fn();
+      const { rerender } = render(Fixture, {
+        props: { triggers: CHANGE, watch: 0, onStart, onEnd },
+      });
+      flushSync();
+
+      await rerender({ triggers: CHANGE, watch: 1, onStart, onEnd });
+      flushSync();
+      await vi.waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1), {
+        timeout: 3000,
+      });
+      expect(onStart).toHaveBeenCalledTimes(1);
+      expect(onStart.mock.calls[0][0]).toHaveProperty('type', 'motion-start');
+
+      // The listener reads the getter when an event arrives: the replaced function is the one called.
+      const replacedOnEnd = vi.fn();
+      await rerender({
+        triggers: CHANGE,
+        watch: 2,
+        onStart,
+        onEnd: replacedOnEnd,
+      });
+      flushSync();
+      await vi.waitFor(() => expect(replacedOnEnd).toHaveBeenCalledTimes(1), {
+        timeout: 3000,
+      });
+      expect(onStart).toHaveBeenCalledTimes(2);
+      expect(onEnd).toHaveBeenCalledTimes(1);
+    }, 10000);
+
+    it("never calls onStart or onEnd for a child's motion", async () => {
+      const onStart = vi.fn();
+      const onEnd = vi.fn();
+      const { rerender } = render(Fixture, {
+        props: { triggers: CHANGE, watch: 0, childWatch: 0, onStart, onEnd },
+      });
+      flushSync();
+      const child = screen.getByTestId('child');
+      const childStart = vi.fn();
+      const childEnd = vi.fn();
+      child.addEventListener('motion-start', childStart);
+      child.addEventListener('motion-end', childEnd);
+
+      // Only the child's watch changes: its own change plays, and its events do not bubble up to the box's listeners.
+      await rerender({
+        triggers: CHANGE,
+        watch: 0,
+        childWatch: 1,
+        onStart,
+        onEnd,
+      });
+      flushSync();
+      await vi.waitFor(() => expect(childEnd).toHaveBeenCalledTimes(1), {
+        timeout: 3000,
+      });
+      expect(childStart).toHaveBeenCalledTimes(1);
+      expect(onStart).not.toHaveBeenCalled();
+      expect(onEnd).not.toHaveBeenCalled();
+    }, 10000);
+  });
+
+  it('a first argument that changes on an element with a presence keeps its phase and its entry', async () => {
     const { rerender } = render(Fixture, {
-      props: { triggers: CHANGE, watch: 0, onStart, onEnd },
+      props: { triggers: PRESENCE, present: true },
     });
     flushSync();
+    const box = boxOf();
+    await vi.waitFor(() =>
+      expect(getBinding(box, 'presence')?.handle).toBeTruthy(),
+    );
+    const [attachment] = attachmentsOf(box);
+    const presence = getBinding(box, 'presence');
+    const handle = presence?.handle;
 
-    await rerender({ triggers: CHANGE, watch: 1, onStart, onEnd });
-    flushSync();
-    await vi.waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1), {
-      timeout: 3000,
-    });
-    expect(onStart).toHaveBeenCalledTimes(1);
-    expect(onStart.mock.calls[0][0]).toHaveProperty('type', 'motion-start');
-
-    // The listener reads the getter when an event arrives: the replaced function is the one called.
-    const replacedOnEnd = vi.fn();
+    // A trigger joins the presence: the first argument is a new object, so the attachment runs again.
     await rerender({
-      triggers: CHANGE,
-      watch: 2,
-      onStart,
-      onEnd: replacedOnEnd,
+      triggers: { presence: 'fade', focus: 'dip' },
+      present: true,
     });
     flushSync();
-    await vi.waitFor(() => expect(replacedOnEnd).toHaveBeenCalledTimes(1), {
-      timeout: 3000,
+
+    expect(attachmentsOf(box)[0]).toBe(attachment);
+    expect(getBinding(box, 'presence')).toBe(presence);
+    expect(getBinding(box, 'presence')?.handle).toBe(handle);
+  });
+
+  it('a presence given null is no presence: it is removed, the other triggers stay, and nothing throws', async () => {
+    const { rerender } = render(Fixture, {
+      props: { triggers: { presence: 'fade', hover: 'dip' } },
     });
-    expect(onStart).toHaveBeenCalledTimes(2);
-    expect(onEnd).toHaveBeenCalledTimes(1);
-  }, 10000);
+    flushSync();
+    const box = boxOf();
+    await vi.waitFor(() => expect(getBinding(box, 'presence')).toBeDefined());
+    const [attachment] = attachmentsOf(box);
+
+    // The core reads a null as no trigger, and the type does not allow one: the value is cast.
+    await rerender({
+      triggers: { presence: null, hover: 'dip' } as unknown as Written,
+    });
+    flushSync();
+
+    expect(attachmentsOf(box)[0]).toBe(attachment);
+    expect(getBinding(box, 'presence')).toBeUndefined();
+    await vi.waitFor(() => expect(getBinding(box, 'hover')).toBeDefined());
+  });
+
+  it('reports a binding that fails once in development, and binds nothing', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(Fixture, {
+      props: {
+        triggers: { presence: 'fade', triggers: { 'svelte-broken': 'fade' } },
+      },
+    });
+    flushSync();
+    const box = boxOf();
+
+    // The trigger that fails takes the whole description with it: nothing is left attached or bound.
+    expect(attachmentsOf(box)).toHaveLength(0);
+    expect(getBinding(box, 'presence')).toBeUndefined();
+    expect(reportsOf(error)).toHaveLength(1);
+  });
+
+  it('detaches the attachment it took when a new first argument fails to bind', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender } = render(Fixture, { props: { triggers: HOVER } });
+    flushSync();
+    const box = boxOf();
+    await vi.waitFor(() => expect(getBinding(box, 'hover')).toBeDefined());
+    expect(attachmentsOf(box)).toHaveLength(1);
+
+    // The teardown keeps the attachment for the run that follows: that run takes it, fails to bind, and detaches it.
+    await rerender({
+      triggers: { hover: 'dip', triggers: { 'svelte-broken': 'fade' } },
+    });
+    flushSync();
+
+    expect(attachmentsOf(box)).toHaveLength(0);
+    expect(getBinding(box, 'hover')).toBeUndefined();
+    expect(reportsOf(error)).toHaveLength(1);
+  });
 
   it("keeps motion('fade') on the old writing: the core marks it present, and it attaches nothing", async () => {
     render(LegacyFixture, { props: { source: 'fade' } });
