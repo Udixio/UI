@@ -45,3 +45,46 @@ test('the layout page and the README say when the layout engine is asked for, an
     );
   }
 });
+
+test('the Limits page, the limits of the layout page and the README state the WebKit handover offset of a layout flight', () => {
+  const section = (source, from, to) => {
+    const start = source.indexOf(from);
+    const end = source.indexOf(to, start + from.length);
+    assert.ok(start >= 0 && end > start, `section "${from}" not found`);
+    return source.slice(start, end);
+  };
+  const sources = [
+    [
+      'src/pages/motion/limits.astro',
+      section(
+        read('../src/pages/motion/limits.astro'),
+        '<h2>Layout and shared elements</h2>',
+        '<h2>Tokens and the manifest</h2>',
+      ),
+    ],
+    [
+      'src/pages/motion/_layout.astro',
+      section(
+        read('../src/pages/motion/_layout.astro'),
+        'label="Limits"',
+        '</Fact>',
+      ),
+    ],
+    [
+      'packages/motion/README.md',
+      section(
+        read('../../../packages/motion/README.md'),
+        '### Current limits',
+        '## Development',
+      ),
+    ],
+  ];
+  for (const [name, source] of sources) {
+    const flat = source.replace(/\s+/g, ' ');
+    assert.match(
+      flat,
+      /\b(WebKit|Safari)\b[^.]*a few milliseconds/,
+      `${name} does not state the WebKit handover offset of a layout flight`,
+    );
+  }
+});

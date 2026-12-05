@@ -60,6 +60,7 @@ import MotionPage from '@/components/MotionPage.astro';
     <li>If a moving element needs another <code>transform-origin</code>, the move is wrong: keep the origin at the centre, where the move scales the element.</li>
     <li>If a move is caused by something outside the layout scope, it is not animated: keep the change inside the scope.</li>
     <li>If an element is bound more than 600 ms after the other holder of its shared identity went away, such as an island that hydrates late, it does not morph: hydrate both within that time.</li>
+    <li>If a neighbour is removed and an element flies to fill its place, in Safari (WebKit) its flight starts a few milliseconds ahead of the place it had, up to one frame of the move when the removal is made in an event handler: there is nothing to set, and the move ends at the same place and time.</li>
   </ul>
 
   <h2>Tokens and the manifest</h2>
