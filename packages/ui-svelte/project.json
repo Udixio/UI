@@ -28,7 +28,7 @@
       "executor": "nx:run-commands",
       "options": {
         "cwd": "packages/ui-svelte",
-        "command": "svelte-check --tsconfig ./tsconfig.lib.json --fail-on-warnings"
+        "command": "svelte-check --tsconfig ./tsconfig.lib.json --fail-on-warnings && svelte-check --tsconfig ./tests/tsconfig.json --fail-on-warnings"
       }
     },
     "test": {

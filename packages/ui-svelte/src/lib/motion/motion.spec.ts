@@ -425,7 +425,7 @@ describe('motion attachment', () => {
 });
 
 /** The config of `node` in `direction`: the call starts the presence, and the config reads its duration when it is used. */
-const transitionOf = (node: Element, direction: 'in' | 'out' | 'both') => presence(node)({ direction }) as TransitionConfig;
+const transitionOf = (node: Element, direction: 'in' | 'out') => presence(node)({ direction }) as TransitionConfig;
 
 describe('presence transition', () => {
   beforeEach(() => {
