@@ -1163,14 +1163,16 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-change shakes the sentence on each refusal, in React and in HTML`, async () => {
+  const FOUR_READINGS = ['react', 'angular', 'svelte', 'html'];
+
+  test(`${name}: the preview of motion-change shakes the sentence on each refusal, in React and in HTML, in React, Angular, Svelte and HTML`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('emphasis', framework), {
           waitUntil: 'load',
         });
@@ -1199,14 +1201,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-change-replay plays the change again from its button, and the sentence stays`, async () => {
+  test(`${name}: the preview of motion-change-replay plays the change again from its button, and the sentence stays, in React, Angular, Svelte and HTML`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('emphasis', framework), {
           waitUntil: 'load',
         });
@@ -1239,14 +1241,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-in-view rises a track once it scrolls into the list, and writes no inline style`, async () => {
+  test(`${name}: the preview of motion-in-view rises a track once it scrolls into the list, and writes no inline style, in React, Angular, Svelte and HTML`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('reveal', framework), {
           waitUntil: 'load',
         });
@@ -1280,14 +1282,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-pointer turns the card with the place of the pointer, along x`, async () => {
+  test(`${name}: the preview of motion-pointer turns the card with the place of the pointer, along x, in React, Angular, Svelte and HTML`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('scrub', framework), {
           waitUntil: 'load',
         });
@@ -1317,14 +1319,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-loop-paused holds the spinner on its button, and turns it again`, async () => {
+  test(`${name}: the preview of motion-loop-paused holds the spinner on its button, and turns it again, in React, Angular, Svelte and HTML`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('loop', framework), {
           waitUntil: 'load',
         });
@@ -1365,14 +1367,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-loop-essential runs its bar for ever, with no control to pause it`, async () => {
+  test(`${name}: the preview of motion-loop-essential runs its bar for ever, with no control to pause it, in React, Angular, Svelte and HTML`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('loop', framework), {
           waitUntil: 'load',
         });

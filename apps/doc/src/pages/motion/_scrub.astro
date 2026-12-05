@@ -14,6 +14,8 @@ import MotionUsage from '@/components/motion/MotionUsage.astro';
 import MotionOptions from '@/components/motion/MotionOptions.astro';
 import { MotionScrubReact } from '@/examples/react/motion-scrub.tsx';
 import { MotionPointerReact } from '@/examples/react/motion-pointer.tsx';
+import { MotionPointerAngular } from '@/examples/angular/motion-pointer.ts';
+import MotionPointerSvelte from '@/examples/svelte/motion-pointer.svelte';
 import { MotionScrubAngular } from '@/examples/angular/motion-scrub.ts';
 import MotionScrubSvelte from '@/examples/svelte/motion-scrub.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
@@ -55,6 +57,15 @@ const pointerReact = `<Motion
 >
   Move the pointer across
 </Motion>`;
+const pointerAngular = `<!-- The card turns as the pointer moves across it, from its left edge to its right. -->
+<div [udxPointer]="{ motion: 'sway', axis: 'x' }">
+  Move the pointer across
+</div>`;
+
+const pointerSvelte = `<!-- The card turns as the pointer moves across it, from its left edge to its right. -->
+<div {@attach motion({ pointer: { motion: 'sway', axis: 'x' } })}>
+  Move the pointer across
+</div>`;
 const scrollHtml = `<!-- The image drifts as the page scrolls past it. -->
 <img
   src="/cover.jpg"
@@ -68,6 +79,19 @@ const scrollReact = `<Motion
   src="/cover.jpg"
   alt=""
   scroll={{ motion: 'parallax', range: 'cover' }}
+/>`;
+const scrollAngular = `<!-- The image drifts as the page scrolls past it. -->
+<img
+  src="/cover.jpg"
+  alt=""
+  [udxScroll]="{ motion: 'parallax', range: 'cover' }"
+/>`;
+
+const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
+<img
+  src="/cover.jpg"
+  alt=""
+  {@attach motion({ scroll: { motion: 'parallax', range: 'cover' } })}
 />`;
 ---
 <MotionPage
@@ -167,7 +191,7 @@ const scrollReact = `<Motion
   <h3 id="read-the-scroll-as-a-number">Read the scroll as a number</h3>
   <p>A number that follows the scroll, such as the progress of a reading bar, is a scroll value: see <DocLink href="/motion/values">Values</DocLink>.</p>
 
-  <h2 id="the-scroll-trigger">The scroll trigger (HTML and React for now)</h2>
+  <h2 id="the-scroll-trigger">The scroll trigger</h2>
   <p>
     The scroll trigger links an element to its place in the view: its motion plays forward as the element crosses the viewport,
     and backward when the page scrolls back. Its range is the part of the view the motion spans: one of the six view ranges
@@ -181,8 +205,12 @@ const scrollReact = `<Motion
     <Fragment slot="react">
       <Code data-code={scrollReact} data-language="tsx" />
     </Fragment>
-    <p slot="angular">Arrives with step 5/8.</p>
-    <p slot="svelte">Arrives with step 5/8.</p>
+    <Fragment slot="angular">
+      <Code data-code={scrollAngular} data-language="html" />
+    </Fragment>
+    <Fragment slot="svelte">
+      <Code data-code={scrollSvelte} data-language="html" />
+    </Fragment>
   </ForFramework>
   <p>
     A container's scroll has its own ranges: <code>data-motion-scroll-track="container"</code> with <code>scroll</code>, the whole
@@ -191,7 +219,7 @@ const scrollReact = `<Motion
     same range names. The view timeline comes with {firstRelease}.
   </p>
 
-  <h2 id="the-pointer-trigger">The pointer trigger (HTML and React for now)</h2>
+  <h2 id="the-pointer-trigger">The pointer trigger</h2>
   <p>
     The pointer trigger drives a motion with the place of the pointer over an area: from the left edge of the area to its right
     edge, the pointer plays the keyframes, along the axis you give. The area is the element itself by default, another element, or
@@ -204,21 +232,19 @@ const scrollReact = `<Motion
     <Fragment slot="react">
       <Code data-code={pointerReact} data-language="tsx" />
     </Fragment>
-    <p slot="angular">Arrives with step 5/8.</p>
-    <p slot="svelte">Arrives with step 5/8.</p>
-  </ForFramework>
-  <ForFramework>
     <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
+      <Code data-code={pointerAngular} data-language="html" />
     </Fragment>
     <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
+      <Code data-code={pointerSvelte} data-language="html" />
     </Fragment>
-    <MotionUsage name="motion-pointer" layout="split" previewHeight={160}>
-      <HtmlExample slot="html" name="motion-pointer" />
-      <MotionPointerReact slot="react" client:visible />
-    </MotionUsage>
   </ForFramework>
+  <MotionUsage name="motion-pointer" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-pointer" />
+    <MotionPointerReact slot="react" client:visible />
+    <MotionPointerAngular slot="angular" client:visible />
+    <MotionPointerSvelte slot="svelte" client:visible />
+  </MotionUsage>
   <p>
     Before the first move, the element keeps its own style and has no animation: the first move takes it to the place of the pointer
     at once. When the pointer leaves the area, the progress stays where it is: a return to the start is a motion of its own, such as a
