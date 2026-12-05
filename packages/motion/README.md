@@ -119,7 +119,7 @@ place and size when the layout around it changes, and nothing is left inline at 
 defineMotion('card-move', { verb: 'layout' }); // timing is optional
 ```
 
-The layout engine is loaded the first time a layout motion is bound: it is not in the main entry. A change made before it is loaded is not animated. `await loadLayoutEngine()` (from `@udixio/motion`) preloads it, and `@udixio/motion/layout` exports the engine's functions for advanced use. If it does not load, a layout motion is not followed, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure.
+The layout engine is not in the main entry: it is asked for as soon as the first element with a layout trigger is attached, in that call. A change made while it downloads is shown with no flight; a page that cannot accept that calls `await loadLayoutEngine()` (from `@udixio/motion`) when it loads, and `@udixio/motion/layout` exports the engine's functions for advanced use. If it does not load, a layout motion is not followed, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure.
 
 The preset `reflow` is a layout motion:
 
@@ -257,8 +257,9 @@ Rules:
   the box moves with it.
 - During the morph the content of the element is scaled with it, and its rounded corners
   stay round.
-- The morph is a layout motion, so the layout engine must be loaded, as for any layout
-  motion (see [Layout](#layout)). `await loadLayoutEngine()` (from `@udixio/motion`) preloads it.
+- The morph is a layout motion: the layout engine is asked for as soon as the first element with a layout trigger is
+  attached (see [Layout](#layout)). A change made while it downloads is shown with no flight; a page that cannot accept that
+  calls `await loadLayoutEngine()` (from `@udixio/motion`) when it loads.
 
 Limits:
 
