@@ -11,6 +11,10 @@
 // Exits 1 when a repeated claim is found, 0 otherwise (b, c and d are advice), 2 on usage and 3 when the page
 // could not be rendered.
 
+import { ACCEPTED_KIND, acceptHintLine, applyAccepted } from './accept';
+import type { AcceptEntry } from './design-config';
+import { createFinding, type Finding } from './finding';
+
 // A segment shorter than this many words has no 3-gram worth comparing (a button label, a link).
 export const MIN_CLAIM_WORDS = 4;
 // Two segments repeat each other when this share of the shorter one's 3-grams is in the other.
@@ -355,6 +359,10 @@ export function readSections({
   });
 }
 
+// The kinds of the remarks the report prints: the accept list names them (see judgeRemarks).
+const WEAK_HEADING = 'weak-heading';
+const META_COPY = 'meta-copy';
+
 // The report, as lines of text.
 export function formatReport(
   sections: readonly PageSection[],
@@ -414,6 +422,7 @@ export function formatReport(
     lines.push(
       '  [' + heading.section + '] "' + heading.text + '": ' + heading.reason,
     );
+  if (result.weakHeadings.length > 0) lines.push(acceptHintLine(WEAK_HEADING));
   lines.push('');
   lines.push(
     "(d) WARN meta copy, which describes the mock-up instead of the buyer's gain: " +
@@ -431,5 +440,43 @@ export function formatReport(
         entry.word +
         '"',
     );
+  if (result.metaCopy.length > 0) lines.push(acceptHintLine(META_COPY));
   return lines;
+}
+
+/**
+ * The remarks of an analysis judged by the accept list of the project: a weak heading or a meta copy that an entry
+ * accepts is taken out of the remarks and listed in accepted, as an INFO accepted finding (see accept.ts). The remarks
+ * are WARN findings of the kinds weak-heading and meta-copy, one for each heading or block, in the order of the analysis.
+ */
+export function judgeRemarks(
+  result: CopyAnalysis,
+  accept: readonly AcceptEntry[],
+): { readonly result: CopyAnalysis; readonly accepted: Finding[] } {
+  const weak = result.weakHeadings.map(({ section, text, reason }) =>
+    createFinding(
+      'WARN',
+      WEAK_HEADING,
+      '[' + section + '] "' + text + '"',
+      reason,
+    ),
+  );
+  const meta = result.metaCopy.map(({ section, text, word }) =>
+    createFinding(
+      'WARN',
+      META_COPY,
+      '[' + section + '] "' + text + '"',
+      'says "' + word + '"',
+    ),
+  );
+  const judged = applyAccepted([...weak, ...meta], accept);
+  const kept = (index: number): boolean => judged[index].kind !== ACCEPTED_KIND;
+  return {
+    result: {
+      ...result,
+      weakHeadings: result.weakHeadings.filter((_, index) => kept(index)),
+      metaCopy: result.metaCopy.filter((_, index) => kept(weak.length + index)),
+    },
+    accepted: judged.filter((finding) => finding.kind === ACCEPTED_KIND),
+  };
 }

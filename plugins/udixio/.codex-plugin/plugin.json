@@ -1,0 +1,34 @@
+{
+  "name": "udixio",
+  "version": "0.1.0",
+  "description": "Design and build pages with Udixio: a brand kit computed by the theme engine, then a page designed one section at a time and checked in a browser by @udixio/design-check, for React, Angular and Svelte.",
+  "author": {
+    "name": "Udixio"
+  },
+  "repository": "https://github.com/Udixio/UI",
+  "license": "Apache-2.0",
+  "keywords": [
+    "design",
+    "brand",
+    "theme",
+    "motion",
+    "landing-page",
+    "react",
+    "angular",
+    "svelte",
+    "design-system"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Udixio",
+    "shortDescription": "Design and build pages with the Udixio theme and motion.",
+    "longDescription": "Takes a short request to a finished page: questions, a section plan, a brand kit computed by the Udixio theme engine, the brand's signature visual, then each section through a coarse-to-fine method. The commands of @udixio/design-check decide what is measurable, and the documentation is read page by page instead of being copied. Works in React, Angular and Svelte; the Udixio UI components are optional.",
+    "developerName": "Udixio",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write"],
+    "defaultPrompt": [
+      "I need the home page of my site: we sell online payments.",
+      "Make a theme from our brand colours and typeface."
+    ]
+  }
+}

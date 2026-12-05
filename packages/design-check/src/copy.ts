@@ -8,6 +8,7 @@ import { scrollThroughPage } from './capture';
 import {
   analyze,
   formatReport,
+  judgeRemarks,
   readSections,
   type PageSection,
   type ReadSectionsOptions,
@@ -24,6 +25,8 @@ import {
   TARGET_USAGE,
   type TargetArgs,
 } from './target';
+import { readAccept } from './design-config';
+import { formatFinding } from './finding';
 
 export const USAGE = 'usage: udixio-design copy ' + TARGET_USAGE;
 
@@ -69,9 +72,13 @@ export async function runCopy(
 ): Promise<ExitCode> {
   const target = readTargetArgs(parseFlags(argv, FLAGS, USAGE));
   const sections = await extractSections(target);
-  const result = analyze(sections);
-  for (const line of formatReport(sections, result)) io.stdout(line);
-  return result.claims.length === 0 ? EXIT_OK : EXIT_FINDINGS;
+  const judged = judgeRemarks(
+    analyze(sections),
+    await readAccept(target.projectDir),
+  );
+  for (const line of formatReport(sections, judged.result)) io.stdout(line);
+  for (const finding of judged.accepted) io.stdout(formatFinding(finding));
+  return judged.result.claims.length === 0 ? EXIT_OK : EXIT_FINDINGS;
 }
 
 export const copyCommand: Command = {

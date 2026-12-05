@@ -2,7 +2,11 @@
 import { afterAll, beforeAll, it } from 'vitest';
 import assert from 'node:assert/strict';
 import type { Browser, Page } from 'playwright-core';
-import { inspectLayout, LAYOUT_OPTIONS } from './layout-checks';
+import {
+  inspectLayout,
+  LAYOUT_OPTIONS,
+  MAX_HEADING_LINES,
+} from './layout-checks';
 import { TOP_LEVEL_SELECTOR } from './page-checks';
 import { installProbe, type ScopeSpec } from './probe-page';
 import { launchBrowser } from './test-support/browser';
@@ -117,6 +121,36 @@ it('texts of different boxes on a line with no gap touch, texts of one sentence 
   );
 });
 
+it('a text that touches the edge of a painted or bordered box it is not in is a touch with that box, by the gap TOUCH_GAP bounds', async () => {
+  const layout = await layoutOf(
+    '<div class="row"><div class="card" style="width:100px;height:40px;background:#ccc"></div><span>Caption</span></div>' +
+      '<div class="row"><div class="card" style="width:100px;height:40px;background:#ccc"></div><span style="margin-left:3px">Three</span></div>' +
+      '<div class="row"><div class="card" style="width:100px;height:40px;background:#ccc"></div><span style="margin-left:8px">Eight</span></div>' +
+      '<div class="row"><div class="card" style="width:100px;height:40px;border:1px solid #333"></div><span>Bordered</span></div>' +
+      '<div class="row"><div class="card" style="width:100px;height:40px"></div><span>Unpainted</span></div>' +
+      '<div class="card" style="background:#ccc;padding:0 4px;display:inline-block">Inside</div>',
+  );
+  assert.deepEqual(
+    layout.touchingBox.map((entry) => [entry.text, entry.box, entry.gap]),
+    [
+      ['Caption', 'div.card', 0],
+      ['Three', 'div.card', 3],
+      ['Bordered', 'div.card', 0],
+    ],
+  );
+});
+
+it('a text right under a painted box touches it: its gap, read on the glyphs, is under TOUCH_GAP', async () => {
+  const layout = await layoutOf(
+    '<div class="card" style="height:30px;width:200px;background:#ccc"></div><p style="margin:0">Under the box</p>',
+  );
+  assert.deepEqual(
+    layout.touchingBox.map((entry) => [entry.text, entry.box]),
+    [['Under the box', 'div.card']],
+  );
+  assert.ok(layout.touchingBox[0].gap < LAYOUT_OPTIONS.touchGap);
+});
+
 it('texts hidden by an overflow clip or aria-hidden are not compared', async () => {
   const layout = await layoutOf(
     '<div class="row" style="width:100px;overflow:hidden"><span style="width:120px;flex:none">visible</span><span>clipped</span></div>' +
@@ -226,6 +260,148 @@ it('a text cut with an ellipsis or a line clamp is a truncated text, not clipped
     [
       ['A long singl', 'p'],
       ['Many words t', 'p'],
+    ],
+  );
+});
+
+const PAUSE =
+  '<button aria-label="Pause" style="position:absolute;right:0;top:0;width:40px;height:40px;border:0;border-radius:20px;background:rgba(0,0,0,.25)"></button>';
+const CARD = (inner: string) =>
+  '<div style="position:relative;width:220px;height:80px;background:#eee;margin-bottom:4px">' +
+  inner +
+  '</div>';
+const PNG =
+  'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
+it('a painted control over a text, an image or another control it does not belong to covers it, named with what it covers', async () => {
+  const layout = await layoutOf(
+    CARD(
+      '<p style="position:absolute;right:8px;top:8px;margin:0;white-space:nowrap">Rembours&eacute; en partie</p>' +
+        PAUSE,
+    ) +
+      CARD(
+        '<img alt="Chart" width="200" height="60" style="display:block" src="' +
+          PNG +
+          '">' +
+          PAUSE,
+      ) +
+      CARD(
+        '<a href="#" aria-label="Target" style="position:absolute;left:150px;top:20px;width:80px;height:40px"></a>' +
+          PAUSE,
+      ),
+  );
+  assert.deepEqual(
+    layout.overlappingControls.map((entry) => [entry.label, entry.covers]),
+    [
+      ['Pause', 'text "Remboursé en partie"'],
+      ['Pause', 'image "Chart"'],
+      ['Pause', 'control "Target"'],
+    ],
+  );
+  assert.equal(layout.overlappingControls[0].section, 1);
+  assert.equal(layout.overlappingControls[0].selector, 'button');
+});
+
+it('two painted controls over each other are one overlap, reported once', async () => {
+  const layout = await layoutOf(
+    '<div style="position:relative;width:200px;height:60px">' +
+      '<button aria-label="First" style="position:absolute;left:0;top:0;width:100px;height:40px;border:0;background:#333"></button>' +
+      '<button aria-label="Second" style="position:absolute;left:50px;top:0;width:100px;height:40px;border:0;background:#777"></button>' +
+      '</div>',
+  );
+  assert.deepEqual(
+    layout.overlappingControls.map((entry) => [entry.label, entry.covers]),
+    [['First', 'control "Second"']],
+  );
+});
+
+it('an overlap of TOUCH_GAP or less, a transparent control and a control holding its own text are not overlapping controls', async () => {
+  const layout = await layoutOf(
+    // 3px over an image: within TOUCH_GAP.
+    '<div style="position:relative;width:200px;height:60px"><img alt="Chart" width="100" height="60" style="display:block" src="' +
+      PNG +
+      '"><button aria-label="Near" style="position:absolute;left:97px;top:0;width:60px;height:20px;border:0;background:#333"></button></div>' +
+      // A transparent link stretched over a card: it paints nothing.
+      '<div style="position:relative;width:200px;height:50px"><p style="margin:0">Card text</p><a href="#" aria-label="Whole card" style="position:absolute;inset:0"></a></div>' +
+      // A control with its own label: the label is inside it.
+      '<button style="background:#333;color:#fff">Own label</button>',
+  );
+  assert.deepEqual(layout.overlappingControls, []);
+});
+
+it('decoration is visible content too: a control over a decorative image or an aria-hidden graphic covers it', async () => {
+  const layout = await layoutOf(
+    '<div style="position:relative;width:200px;height:60px"><img alt="" width="200" height="60" style="display:block" src="' +
+      PNG +
+      '"><button aria-label="On a photo" style="position:absolute;left:150px;top:0;width:60px;height:60px;border:0;background:#333"></button></div>' +
+      '<div style="position:relative;width:200px;height:60px"><svg aria-hidden="true" width="200" height="60" style="display:block"><rect width="200" height="60" fill="#888"/></svg><button aria-label="On a chart" style="position:absolute;left:150px;top:0;width:60px;height:60px;border:0;background:#333"></button></div>',
+  );
+  assert.deepEqual(
+    layout.overlappingControls.map((entry) => [entry.label, entry.covers]),
+    [
+      ['On a photo', 'image "img"'],
+      ['On a chart', 'image "svg"'],
+    ],
+  );
+});
+
+it('a control that sits entirely on a graphic is on its backdrop, not over content', async () => {
+  const layout = await layoutOf(
+    '<div style="position:relative;width:220px;height:80px">' +
+      '<svg aria-hidden="true" width="220" height="80" style="position:absolute;left:-10px;top:-10px;width:240px;height:100px"><rect width="240" height="100" fill="#888"/></svg>' +
+      '<button aria-label="On the field" style="position:absolute;left:150px;top:20px;width:60px;height:40px;border:0;background:#333"></button>' +
+      '</div>',
+  );
+  assert.deepEqual(layout.overlappingControls, []);
+});
+
+it('a control fixed to the viewport floats over the page by design and is not an overlapping control', async () => {
+  const layout = await layoutOf(
+    '<p style="margin:0;white-space:nowrap">Text under the fixed header</p>' +
+      '<button aria-label="Fixed" style="position:fixed;left:0;top:0;width:60px;height:24px;border:0;background:#333"></button>',
+  );
+  assert.deepEqual(layout.overlappingControls, []);
+});
+
+it('a button or a link styled as a button whose label wraps over two lines is a wrapped label, a plain link or a label on one line is not', async () => {
+  const layout = await layoutOf(
+    '<button style="width:90px;background:#333;color:#fff;padding:4px 8px">Ouvrir un compte</button> ' +
+      '<a href="#" style="display:inline-block;width:90px;background:#333;color:#fff;padding:4px 8px">Contacter l&rsquo;&eacute;quipe</a> ' +
+      '<p style="width:90px;margin:0"><a href="#">A plain link that wraps over lines</a></p>' +
+      '<button style="background:#333;color:#fff">One line</button>',
+  );
+  assert.deepEqual(
+    layout.wrappedLabels.map((entry) => [entry.text, entry.lines]),
+    [
+      ['Ouvrir un compte', 2],
+      ['Contacter l’équipe', 2],
+    ],
+  );
+});
+
+it('a rounded chip whose label wraps is a wrapped chip, and not a wrapped label as well', async () => {
+  const layout = await layoutOf(
+    '<a href="#" class="chip" style="display:inline-block;width:60px;border-radius:12px;background:#ddd;padding:4px 8px">Place de marche</a>',
+  );
+  assert.deepEqual(
+    layout.wrappedChips.map((chip) => chip.text),
+    ['Place de marche'],
+  );
+  assert.deepEqual(layout.wrappedLabels, []);
+});
+
+it('a heading over MAX_HEADING_LINES lines is a long heading, counted in lines; one of at most that many is not', async () => {
+  const layout = await layoutOf(
+    '<h2>One<br>Two<br>Three<br>Four</h2>' +
+      '<h2>One<br>Two<br>Three<br>Four<br>Five</h2>' +
+      '<h1 role="heading" aria-level="1">One<br>Two<br>Three<br>Four<br>Five<br>Six</h1>',
+  );
+  assert.equal(MAX_HEADING_LINES, 4);
+  assert.deepEqual(
+    layout.longHeadings.map((entry) => [entry.selector, entry.lines]),
+    [
+      ['h2', 5],
+      ['h1', 6],
     ],
   );
 });

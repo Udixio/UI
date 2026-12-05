@@ -15,13 +15,16 @@ import type { Page } from 'playwright-core';
 import { BOOLEAN, parseFlags, type FlagSet } from './args';
 import { requireBrowser } from './browser';
 import {
+  CAPTURES,
   captureRun,
   scrollThroughPage,
+  VIEWPORTS,
   type AfterCaptureContext,
 } from './capture';
 import type { Command } from './dispatch';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
-import { formatFinding, type Finding } from './finding';
+import type { Finding } from './finding';
+import { printFindings } from './finding-docs';
 import { consoleIo, type CommandIo } from './io';
 import {
   mergeFindings,
@@ -48,6 +51,7 @@ import {
   TARGET_USAGE,
   type TargetArgs,
 } from './target';
+import { applyAccepted } from './accept';
 
 export const USAGE =
   'usage: udixio-design look ' +
@@ -74,6 +78,19 @@ export const EXTRA_VIEWPORTS = [
   { name: 'laptop-small-light', ...viewportFor(SMALL_LAPTOP_WIDTH) },
 ] as const;
 export const SECTIONS_CAPTURE = 'desktop-light';
+
+/** The widths a look reads: those of its captures and of its extra viewports, sorted and without repeats. */
+export function lookWidths(): number[] {
+  const widths = new Set<number>(
+    EXTRA_VIEWPORTS.map((viewport) => viewport.width),
+  );
+  for (const name of LOOK_CAPTURES) {
+    const capture = CAPTURES.find((entry) => entry.name === name);
+    if (capture) widths.add(VIEWPORTS[capture.viewport].width);
+  }
+  return [...widths].sort((a, b) => a - b);
+}
+
 export const MENU_CAPTURE = 'mobile-menu';
 // Pauses of the interaction pass, in milliseconds: after each hover or click, for the handlers to run.
 const INTERACTION_PAUSE_MS = 80;
@@ -266,12 +283,15 @@ export async function look(options: LookOptions): Promise<LookResult> {
   );
   return {
     paths: report.shots.map((shot) => join(outDir, shot)),
-    findings: [
-      ...report.findings,
-      ...mergeFindings(failures),
-      ...mergeFindings(warnings),
-      ...infos,
-    ],
+    findings: applyAccepted(
+      [
+        ...report.findings,
+        ...mergeFindings(failures),
+        ...mergeFindings(warnings),
+        ...infos,
+      ],
+      target.config.accept ?? [],
+    ),
   };
 }
 
@@ -280,9 +300,10 @@ export async function runLook(
   argv: readonly string[],
   io: CommandIo = consoleIo,
 ): Promise<ExitCode> {
-  const { paths, findings } = await look(parseLookArgs(argv));
+  const options = parseLookArgs(argv);
+  const { paths, findings } = await look(options);
   for (const path of paths) io.stdout(path);
-  for (const finding of findings) io.stdout(formatFinding(finding));
+  await printFindings(io, findings, options.target.projectDir);
   return findings.some((finding) => finding.level === 'FAIL')
     ? EXIT_FINDINGS
     : EXIT_OK;

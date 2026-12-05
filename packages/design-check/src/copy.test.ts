@@ -155,6 +155,33 @@ describe('copy on a page', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'prints the accept entry of each kind of remark it prints, once, after the remarks of that kind',
+    async () => {
+      const { stdout } = await copy(
+        main(
+          '<section id="hero"><h1>Vos virements arrivent le jour même</h1><h2>Exemple de tableau de bord</h2></section>' +
+            '<section id="plans"><h2>Nos services</h2><p>Un compte, ouvert en dix minutes.</p></section>',
+        ),
+      );
+      const hint = (kind: string): string =>
+        'accept: add { "kind": "' +
+        kind +
+        '", "reason": "<reason>" } to the "accept" list of .udixio/design.json';
+      const lines = stdout.split('\n');
+      expect(
+        lines.filter((line) => line === hint('weak-heading')),
+      ).toHaveLength(1);
+      expect(lines.filter((line) => line === hint('meta-copy'))).toHaveLength(
+        1,
+      );
+      expect(lines.indexOf(hint('weak-heading'))).toBeGreaterThan(
+        lines.findIndex((line) => line.includes('Nos services')),
+      );
+    },
+    TIMEOUT_MS,
+  );
 });
 
 describe('copy as a command', () => {
@@ -168,4 +195,43 @@ describe('copy as a command', () => {
     expect(code).toBe(EXIT_INFRASTRUCTURE);
     expect(io.err.join('\n')).toMatch(/copy could not run: .*pass --url/);
   });
+});
+
+describe('copy: accepted remarks', () => {
+  it(
+    'prints a remark the project accepts as an INFO accepted line, and counts it as no remark',
+    async () => {
+      server = await startTestServer({
+        '/': main(
+          `<section id="plans"><h2>Nos services</h2><p>Un compte, ouvert en dix minutes.</p></section>`,
+        ),
+      });
+      project = await makeProject({
+        '.udixio/design.json': JSON.stringify({
+          accept: [
+            {
+              kind: 'weak-heading',
+              where: 'Nos services',
+              reason: 'the label of a menu',
+            },
+          ],
+        }),
+      });
+      const io = recordIo();
+      const code = await runCopy(
+        ['--url', server.origin, '--project', project.dir],
+        io,
+      );
+      const stdout = io.out.join('\n');
+      expect(code, stdout).toBe(EXIT_OK);
+      expect(stdout).toMatch(
+        /^INFO accepted weak-heading \[plans\] "Nos services": the label of a menu$/m,
+      );
+      expect(stdout).toMatch(
+        /\(c\) headings that are not statements or answers: 0/,
+      );
+      expect(stdout).not.toMatch(/^\s+\[plans\] "Nos services": generic$/m);
+    },
+    TIMEOUT_MS,
+  );
 });

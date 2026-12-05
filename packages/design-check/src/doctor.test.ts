@@ -5,7 +5,9 @@ import {
   diagnose,
   nodeIsSupported,
   projectFindings,
+  runAsFinding,
   runDoctor,
+  shellQuote,
 } from './doctor';
 import { dispatch } from './dispatch';
 import { formatFinding } from './finding';
@@ -31,6 +33,35 @@ describe('nodeIsSupported', () => {
     expect(nodeIsSupported('22.13.0')).toBe(false);
     expect(nodeIsSupported('20.19.0')).toBe(false);
     expect(nodeIsSupported('18.0.0', [18, 0])).toBe(true);
+  });
+});
+
+describe('runAsFinding', () => {
+  it('names the node call of the running cli.js: its absolute path, quoted for a POSIX shell', () => {
+    expect(formatFinding(runAsFinding('/opt/tools/cli.js', '/work'))).toBe(
+      "INFO doctor-run run as: node '/opt/tools/cli.js'",
+    );
+  });
+
+  it('resolves a relative path against the working directory, and escapes a single quote', () => {
+    expect(
+      formatFinding(runAsFinding("bin/it's/cli.js", '/work', 'linux')),
+    ).toBe("INFO doctor-run run as: node '/work/bin/it'\\''s/cli.js'");
+  });
+
+  it('quotes a path with spaces for Windows shells with double quotes', () => {
+    expect(shellQuote('C:\\Program Files\\cli.js', 'win32')).toBe(
+      '"C:\\Program Files\\cli.js"',
+    );
+    expect(shellQuote('/opt/a b/cli.js', 'linux')).toBe("'/opt/a b/cli.js'");
+  });
+
+  it('is part of the diagnosis, on the line after the node version', async () => {
+    const dir = await makeProject({ 'package.json': '{}' });
+    project = dir;
+    const lines = (await diagnose(dir.dir, null)).map(formatFinding);
+    const node = lines.findIndex((line) => line.startsWith('INFO doctor-node'));
+    expect(lines[node + 1]).toMatch(/^INFO doctor-run run as: node '.+'$/);
   });
 });
 
@@ -142,6 +173,46 @@ describe('diagnose', () => {
       kind: 'doctor-serve',
       message: 'serve: http://localhost:1 (--url)',
     });
+  });
+});
+
+describe('runDoctor: accepted findings', () => {
+  it('prints a WARN the project accepts as an INFO accepted line with its reason, and a FAIL is printed as it is', async () => {
+    project = await makeProject({
+      '.udixio/design.json': JSON.stringify({
+        docsUrl: 'http://127.0.0.1:1',
+        accept: [
+          {
+            kind: 'doctor-project',
+            where: 'project',
+            reason: 'the manifest comes with the next step',
+          },
+          { kind: 'doctor-config', reason: 'a failure is never accepted' },
+        ],
+      }),
+    });
+    const io = recordIo();
+    expect(await runDoctor(['--project', project.dir], io)).toBe(0);
+    const text = io.out.join('\n');
+    expect(text).toContain(
+      'INFO accepted doctor-project project: the manifest comes with the next step',
+    );
+    expect(text).not.toMatch(/WARN doctor-project project: no package\.json/);
+  });
+
+  it('reports an accept entry without a reason as a FAIL doctor-config, and accepts nothing', async () => {
+    project = await makeProject({
+      'package.json': '{}',
+      '.udixio/design.json': JSON.stringify({
+        docsUrl: 'http://127.0.0.1:1',
+        accept: [{ kind: 'doctor-serve' }],
+      }),
+    });
+    const io = recordIo();
+    expect(await runDoctor(['--project', project.dir], io)).toBe(1);
+    expect(io.out.join('\n')).toMatch(
+      /FAIL doctor-config config: .*accept\[0\] needs a "reason"/,
+    );
   });
 });
 

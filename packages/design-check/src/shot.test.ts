@@ -52,7 +52,7 @@ describe('parseShotArgs', () => {
       dark: true,
       section: 2,
       tabs: true,
-      out: resolve('a.png'),
+      out: join(PROJECT, 'a.png'),
       scale: 2,
     });
     expect(parseShotArgs(['--project', 'p'])).toEqual({
@@ -77,6 +77,17 @@ describe('parseShotArgs', () => {
     expect(() => parseShotArgs(['--scale'])).toThrow(/--scale needs a value/);
     expect(() => parseShotArgs(['--what'])).toThrow(/unknown option --what/);
     expect(() => parseShotArgs(['p'])).toThrow(UsageError);
+  });
+
+  it('resolves a relative --out against the project, so that a capture never lands in the working directory', () => {
+    expect(
+      parseShotArgs(['--project', 'p', '--out', '.udixio/signature/1440.png'])
+        .out,
+    ).toBe(join(PROJECT, '.udixio', 'signature', '1440.png'));
+    expect(parseShotArgs(['--out', 'a.png']).out).toBe(resolve('a.png'));
+    expect(
+      parseShotArgs(['--project', 'p', '--out', resolve('elsewhere.png')]).out,
+    ).toBe(resolve('elsewhere.png'));
   });
 });
 
@@ -107,7 +118,10 @@ describe('where a shot writes', () => {
     });
     expect(
       tabsTarget(options('--dark', '--width', '900', '--out', 'panels')),
-    ).toEqual({ directory: resolve('panels'), prefix: 'shot-900-dark-tab-' });
+    ).toEqual({
+      directory: join(PROJECT, 'panels'),
+      prefix: 'shot-900-dark-tab-',
+    });
     expect(tabsTarget(options('--scale', '2')).prefix).toBe(
       'shot-1440-light-2x-tab-',
     );

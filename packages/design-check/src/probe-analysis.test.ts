@@ -1,6 +1,7 @@
 // The judgement of the probe on measures, without a browser. Ported from the lab's probe.test.mjs.
 import { describe, expect, it } from 'vitest';
-import { formatFinding } from './finding';
+import { applyAccepted } from './accept';
+import { createFinding, formatFinding } from './finding';
 import {
   analyzePage,
   analyzeStates,
@@ -25,6 +26,7 @@ const controls = {
       by: 'div.overlay',
     },
   ],
+  partlyCovered: [],
   sizes: [
     { selector: 'button.x', label: 'Close', section: 3, width: 16, height: 16 },
     { selector: 'button.ok', label: 'Fine', section: 3, width: 40, height: 40 },
@@ -87,6 +89,25 @@ describe('minTarget', () => {
 });
 
 describe('analyzePage', () => {
+  it('turns a control partly covered into a WARN covered-control that names the covering element', () => {
+    const partly = analyzePage({
+      ...measures,
+      controls: {
+        ...controls,
+        covered: [],
+        partlyCovered: [
+          { selector: 'a.cta', label: 'Start', section: 2, by: 'div.overlay' },
+        ],
+      },
+      width: 1440,
+    });
+    expect(
+      lines(partly.filter((finding) => finding.kind === 'covered-control')),
+    ).toEqual([
+      'WARN covered-control a.cta "Start" (section 2): partly covered by div.overlay',
+    ]);
+  });
+
   it('turns the measures into findings with their level, kind and place', () => {
     expect(lines(analyzePage({ ...measures, width: 1440 }))).toEqual([
       'FAIL header-wraps page: the header is 120px tall',
@@ -96,6 +117,56 @@ describe('analyzePage', () => {
       'FAIL small-control button.x "Close" (section 3): 16x16 (needs 24x24)',
       'WARN focus-indicator a.nav "Docs" (section 1): Tab 2: the focused element looks the same as when not focused',
       'WARN focus-hidden a.gone: Tab 3 lands on an element that is not visible',
+    ]);
+  });
+
+  it('turns a control painted over content into a WARN overlapping-control that names the control and what it covers', () => {
+    const layout = {
+      overlappingControls: [
+        {
+          selector: 'button.icon-button',
+          label: 'Pause',
+          section: 1,
+          covers: 'text "Remboursé en partie"',
+        },
+      ],
+    };
+    expect(lines(analyzePage({ layout, width: 1024 }))).toEqual([
+      'WARN overlapping-control button.icon-button "Pause" (section 1): covers text "Remboursé en partie"',
+    ]);
+  });
+
+  it('turns a button label that wraps into a WARN wrapped-label, and a heading over the line limit into a WARN long-heading', () => {
+    const layout = {
+      wrappedLabels: [
+        {
+          selector: 'a.button',
+          text: 'Ouvrir un compte',
+          section: 2,
+          lines: 2,
+        },
+      ],
+      longHeadings: [
+        {
+          selector: 'h1',
+          text: 'Tous vos paiements en ligne',
+          section: 2,
+          lines: 5,
+        },
+      ],
+    };
+    expect(lines(analyzePage({ layout, width: 1024 }))).toEqual([
+      'WARN wrapped-label "Ouvrir un compte" (section 2): a.button wraps its label over 2 lines',
+      'WARN long-heading "Tous vos paiements en ligne" (section 2): h1 wraps over 5 lines (at most 4)',
+    ]);
+  });
+
+  it('turns a text touching the edge of a box beside it into a WARN text-touching-box that names the box', () => {
+    const layout = {
+      touchingBox: [{ text: 'Title', box: 'div.bezel', section: 1, gap: 0 }],
+    };
+    expect(lines(analyzePage({ layout, width: 1024 }))).toEqual([
+      'WARN text-touching-box "Title" (section 1): gap 0px to the edge of div.bezel',
     ]);
   });
 
@@ -274,6 +345,7 @@ describe('analyzeStates', () => {
       checked: 1,
       skipped: 0,
       covered: [],
+      partlyCovered: [],
       sizes: [
         {
           selector: 'button.x',
@@ -356,9 +428,12 @@ describe('findingLines', () => {
       })),
     ];
     const found = findingLines(findings);
-    expect(found).toHaveLength(10);
+    expect(found).toHaveLength(11);
     expect(found[8]).toBe('FAIL small-control 2 more');
     expect(found[9]).toBe('WARN fast-motion a: x');
+    expect(found[10]).toBe(
+      'accept: add { "kind": "fast-motion", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+    );
   });
 
   it('caps the lines of a kind separately for each width', () => {
@@ -374,6 +449,85 @@ describe('findingLines', () => {
     expect(found).toHaveLength(18);
     expect(found[8]).toBe('FAIL clipped-content 1 more [390px]');
     expect(found[17]).toBe('FAIL clipped-content 1 more [1024px]');
+  });
+
+  it('prints the see line of a kind after its lines, once for all its widths, and none for an INFO', () => {
+    const findings: ProbeFinding[] = [
+      { level: 'FAIL', kind: 'contrast', message: 'a [390px]: x', width: 390 },
+      { level: 'WARN', kind: 'tab-height-jump', message: 'b: y' },
+      {
+        level: 'FAIL',
+        kind: 'contrast',
+        message: 'c [1024px]: z',
+        width: 1024,
+      },
+      { level: 'INFO', kind: 'contrast', message: 'd: w' },
+    ];
+    expect(findingLines(findings, 'http://docs.example')).toEqual([
+      'FAIL contrast a [390px]: x',
+      'FAIL contrast c [1024px]: z',
+      'see http://docs.example/theme/colors.md',
+      'WARN tab-height-jump b: y',
+      'see http://docs.example/components/tabs.md',
+      'accept: add { "kind": "tab-height-jump", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+    ]);
+  });
+
+  it('prints the accept entry of a WARN kind once, for all its widths', () => {
+    const lines = findingLines([
+      {
+        level: 'WARN',
+        kind: 'tab-height-jump',
+        message: 'a [390px]: x',
+        width: 390,
+      },
+      {
+        level: 'WARN',
+        kind: 'tab-height-jump',
+        message: 'a [1440px]: y',
+        width: 1440,
+      },
+    ]);
+    expect(lines.filter((line) => line.startsWith('accept: '))).toEqual([
+      'accept: add { "kind": "tab-height-jump", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+    ]);
+  });
+
+  it('has no see line without a base, as the JSON report lists its lines', () => {
+    expect(
+      findingLines([
+        { level: 'WARN', kind: 'tab-height-jump', message: 'b: y' },
+      ]),
+    ).toEqual([
+      'WARN tab-height-jump b: y',
+      'accept: add { "kind": "tab-height-jump", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+    ]);
+  });
+
+  it('lists an accepted finding last, as an INFO accepted line, and no other INFO finding', () => {
+    const judged = applyAccepted(
+      [
+        createFinding(
+          'WARN',
+          'long-heading',
+          '"Title" (section 1)',
+          'h1 wraps over 5 lines (at most 4)',
+        ),
+        createFinding(
+          'WARN',
+          'wrapped-label',
+          '"Ouvrir" (section 2)',
+          'wraps over 2 lines',
+        ),
+        createFinding('INFO', 'theme-palette', 'brand', 'harmonised'),
+      ],
+      [{ kind: 'long-heading', reason: 'titles run long' }],
+    );
+    expect(findingLines(judged)).toEqual([
+      'WARN wrapped-label "Ouvrir" (section 2): wraps over 2 lines',
+      'accept: add { "kind": "wrapped-label", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+      'INFO accepted long-heading "Title" (section 1): titles run long',
+    ]);
   });
 
   it('leaves out the INFO findings', () => {

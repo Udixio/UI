@@ -11,7 +11,7 @@ import {
   EXIT_OK,
   EXIT_USAGE,
 } from './exit-codes';
-import { parseProbeArgs, runProbe } from './probe';
+import { defaultProbeWidths, parseProbeArgs, runProbe } from './probe';
 import { startTestServer, type TestServer } from './test-support/page-server';
 import { recordIo, type RecordedIo } from './test-support/command-io';
 import { makeProject, type TestProject } from './test-support/project';
@@ -90,10 +90,10 @@ describe('parseProbeArgs', () => {
     );
   });
 
-  it('probes a phone, a tablet and a desktop, and the breakpoints of the source, without --width', () => {
+  it('probes the usual widths of the first screens, and the breakpoints of the source, without --width', () => {
     const options = parseProbeArgs([]);
     expect(options).toMatchObject({
-      widths: [390, 1024, 1440],
+      widths: [390, 1024, 1280, 1440],
       dark: false,
       section: null,
       motion: false,
@@ -102,6 +102,15 @@ describe('parseProbeArgs', () => {
     expect(options.target.path).toBe('/');
     expect(options.target.projectDir).toBe(process.cwd());
     expect(parseProbeArgs(['--width', '768']).breakpoints).toBe(false);
+  });
+
+  it('without --width, reads the usual widths and the breakpoints the project source uses', async () => {
+    project = await makeProject({
+      'src/App.tsx': '<div className="sm:flex lg:grid" />',
+    });
+    expect(await defaultProbeWidths(project.dir)).toEqual([
+      390, 639, 640, 1023, 1024, 1280, 1440,
+    ]);
   });
 
   it('refuses an unknown option, a bad width, a bad url and a bad path', () => {
@@ -165,7 +174,7 @@ describe('probe on a page', () => {
   );
 
   it(
-    'reads 390, 1024 and 1440 without --width and labels each finding with its width',
+    'reads the usual widths without --width and labels each finding with its width',
     async () => {
       const { code, stdout } = await probe(PROBLEM_PAGE);
       expect(code).toBe(EXIT_FINDINGS);
@@ -296,6 +305,8 @@ describe('probe on a page with tabs and disclosures', () => {
       expect(stdout).toMatch(
         /FAIL pixel-contrast page \(tab Two\): .*"Lost in the grey" in h2/,
       );
+      // The docs page of the kinds found is named once, after the findings.
+      expect(stdout.match(/^see \S+\/theme\/colors\.md$/gm)).toHaveLength(1);
       expect(stdout).toMatch(
         /FAIL wrapped-chip "Place de marche".* \(expanded More\)/,
       );
@@ -452,4 +463,32 @@ describe('probe serving the project', () => {
     },
     TIMEOUT_MS,
   );
+});
+describe('probe: accepted findings', () => {
+  // A link styled as a button in a 60 px box: its label wraps over more than one line.
+  const NARROW_LINK =
+    '<!doctype html><body style="margin:0"><main><a href="#" style="display:inline-block;width:60px;padding:8px;background:#222;color:#fff">Ouvrir un compte</a></main></body>';
+
+  it('without an entry, the label is a WARN wrapped-label', async () => {
+    const { stdout } = await probe(NARROW_LINK, ['--width', '390']);
+    expect(stdout).toMatch(/^WARN wrapped-label "Ouvrir un compte"/m);
+  });
+
+  it('with an entry for it, the WARN is printed as an INFO accepted line with its reason', async () => {
+    const { stdout } = await probe(NARROW_LINK, ['--width', '390'], {
+      '.udixio/design.json': JSON.stringify({
+        accept: [
+          {
+            kind: 'wrapped-label',
+            where: 'Ouvrir',
+            reason: 'two lines by design',
+          },
+        ],
+      }),
+    });
+    expect(stdout).toMatch(
+      /^INFO accepted wrapped-label "Ouvrir un compte" \(section \d+\): two lines by design$/m,
+    );
+    expect(stdout).not.toMatch(/^WARN wrapped-label/m);
+  });
 });

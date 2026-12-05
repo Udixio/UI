@@ -30,7 +30,6 @@ async function measureOf(html: string) {
     await page.evaluate(scanContrast, {
       normal: 4.5,
       large: 3,
-      pause: 0,
       maxTargets: MAX_TARGETS,
       minTextSize: MIN_TEXT_SIZE,
     });

@@ -1,13 +1,9 @@
 // The page session: the viewports the commands look at (one table, the others derived from it), the opening of a page in
 // a browser context with the session's viewport, colour scheme, motion preference, scale and touch, and the load of a
 // page. The commands that read a project's page (project-page.ts) and the captures (capture.ts) open their pages here.
-import {
-  errors,
-  type Browser,
-  type BrowserContext,
-  type Page,
-} from 'playwright-core';
+import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { createFinding, type Finding } from './finding';
+import { timed } from './timing';
 
 // The viewports: a width, and the height a viewport of that width is usually taken at. A width in USUAL_HEIGHTS is
 // probed at that height, and its first screen is that height (first-screen-checks.ts); any other width gets the phone
@@ -26,6 +22,10 @@ export const USUAL_HEIGHTS: Readonly<Partial<Record<number, number>>> = {
   [LAPTOP_WIDTH]: LAPTOP_HEIGHT,
   [DEFAULT_WIDTH]: DESKTOP_HEIGHT,
 };
+// The widths that have a usual height, in order: the widths of the first screens that probe reads by default.
+export const USUAL_WIDTHS: readonly number[] = Object.keys(USUAL_HEIGHTS)
+  .map(Number)
+  .sort((a, b) => a - b);
 // A tablet in portrait, which look captures besides the usual widths.
 export const TABLET_WIDTH = 768;
 export const TABLET_HEIGHT = 1024;
@@ -124,32 +124,100 @@ export function networkBusyFinding(where: string): Finding {
   );
 }
 
+// How long the requests of a page may stay quiet after its load, in milliseconds, for the page to count as loaded: no
+// request in flight for this long. Half of Playwright's networkidle (500 ms), which waits for as much again on every
+// load: a page that polls every 100 ms never goes quiet, and one that polls every 250 ms or less is read as busy.
+export const NETWORK_QUIET_MS = 250;
+
+/** The requests of one navigation: settle resolves once none has been in flight for NETWORK_QUIET_MS. */
+export interface NetworkTracker {
+  /** Resolves true when the network went quiet, false when it stayed busy for NETWORK_IDLE_MS. */
+  settle(): Promise<boolean>;
+  /** Stops listening to the page's requests. */
+  stop(): void;
+}
+
 /**
- * Waits for the network to go idle, for at most NETWORK_IDLE_MS, then for the fonts. Resolves whether the network went
- * idle in time.
+ * Counts the requests a page has in flight, from the moment it is called (so before a navigation starts): the request
+ * events of the page are the signal, and a quiet period starts when the last one in flight ends.
  */
-export async function settlePage(page: Page): Promise<boolean> {
-  const idle = await page
-    .waitForLoadState('networkidle', { timeout: NETWORK_IDLE_MS })
-    .then(
-      () => true,
-      (error: unknown) => {
-        if (error instanceof errors.TimeoutError) return false;
-        throw error;
-      },
-    );
-  await page.evaluate(() => document.fonts.ready);
-  return idle;
+export function trackNetwork(page: Page): NetworkTracker {
+  let inFlight = 0;
+  let quietTimer: ReturnType<typeof setTimeout> | undefined;
+  let onQuiet: (() => void) | undefined;
+  const cancelQuiet = (): void => {
+    clearTimeout(quietTimer);
+    quietTimer = undefined;
+  };
+  const armQuiet = (): void => {
+    cancelQuiet();
+    if (inFlight === 0 && onQuiet)
+      quietTimer = setTimeout(() => onQuiet?.(), NETWORK_QUIET_MS);
+  };
+  const started = (): void => {
+    inFlight++;
+    cancelQuiet();
+  };
+  const ended = (): void => {
+    inFlight = Math.max(0, inFlight - 1);
+    armQuiet();
+  };
+  page.on('request', started);
+  page.on('requestfinished', ended);
+  page.on('requestfailed', ended);
+  return {
+    settle: () =>
+      new Promise<boolean>((resolve) => {
+        const giveUp = setTimeout(() => finish(false), NETWORK_IDLE_MS);
+        const finish = (idle: boolean): void => {
+          clearTimeout(giveUp);
+          cancelQuiet();
+          onQuiet = undefined;
+          resolve(idle);
+        };
+        onQuiet = () => finish(true);
+        armQuiet();
+      }),
+    stop: () => {
+      cancelQuiet();
+      page.off('request', started);
+      page.off('requestfinished', ended);
+      page.off('requestfailed', ended);
+    },
+  };
 }
 
-/** Loads the page at url and settles it (settlePage); resolves whether the network went idle in time. */
+/**
+ * Waits for the page's network to go quiet (trackNetwork, for at most NETWORK_IDLE_MS), then for the fonts. Resolves
+ * whether the network went quiet in time.
+ */
+async function settlePage(
+  network: NetworkTracker,
+  page: Page,
+): Promise<boolean> {
+  const quiet = await timed('network quiet', () => network.settle());
+  await timed('fonts', () => page.evaluate(() => document.fonts.ready));
+  return quiet;
+}
+
+/** Loads the page at url and settles it (settlePage); resolves whether the network went quiet in time. */
 export async function gotoPage(page: Page, url: string): Promise<boolean> {
-  await page.goto(url, { waitUntil: 'load' });
-  return settlePage(page);
+  const network = trackNetwork(page);
+  try {
+    await page.goto(url, { waitUntil: 'load' });
+    return await settlePage(network, page);
+  } finally {
+    network.stop();
+  }
 }
 
-/** Reloads the page and settles it (settlePage); resolves whether the network went idle in time. */
+/** Reloads the page and settles it (settlePage); resolves whether the network went quiet in time. */
 export async function reloadPage(page: Page): Promise<boolean> {
-  await page.reload({ waitUntil: 'load' });
-  return settlePage(page);
+  const network = trackNetwork(page);
+  try {
+    await page.reload({ waitUntil: 'load' });
+    return await settlePage(network, page);
+  } finally {
+    network.stop();
+  }
 }

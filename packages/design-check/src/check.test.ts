@@ -16,6 +16,7 @@ import {
   EXIT_OK,
   type ExitCode,
 } from './exit-codes';
+import { defaultProbeWidths } from './probe';
 import { recordIo } from './test-support/command-io';
 
 const CONTEXT = {
@@ -34,16 +35,56 @@ function recorder(codes: Readonly<Record<number, ExitCode>> = {}) {
   return { calls, run };
 }
 
+// A stage of a page that reads the widths given, as the stages of the gate do.
+const pageStage = (
+  name: string,
+  label: string,
+  widths: readonly number[],
+): Stage => ({
+  name,
+  command: 'probe',
+  args: [],
+  scope: 'page',
+  widths: { label, of: async () => widths },
+});
+
+function stageNamed(name: string): Stage {
+  const stage = STAGES.find((entry) => entry.name === name);
+  if (stage === undefined) throw new Error('no stage ' + name);
+  return stage;
+}
+
 describe('the stages', () => {
-  it('are, in order: lint, copy, theme, probe desktop light, probe mobile light, probe dark with motion, look', () => {
+  it('are, in order: lint, copy, theme, probe every width light, probe desktop dark with reduced motion, look (all widths)', () => {
     expect(STAGES.map((stage) => stage.name)).toEqual([
       'lint',
       'copy',
       'theme',
-      'probe desktop light',
-      'probe mobile light',
+      'probe every width light',
       'probe desktop dark with reduced motion',
       'look (all widths)',
+    ]);
+  });
+
+  it('probe in light once, with no --width, so that it reads the widths probe reads by default', () => {
+    const light = stageNamed('probe every width light');
+    expect(light).toMatchObject({ command: 'probe', args: [] });
+    expect(light.widths?.of).toBe(defaultProbeWidths);
+    expect(light.widths?.label).toBe('light');
+  });
+
+  it('probe in dark once, at 1440 with motion, and look reads the widths of its captures', async () => {
+    const dark = stageNamed('probe desktop dark with reduced motion');
+    expect(stageArguments(dark, { ...CONTEXT, path: '/' }).slice(-4)).toEqual([
+      '--width',
+      '1440',
+      '--dark',
+      '--motion',
+    ]);
+    expect(await dark.widths?.of('/nowhere')).toEqual([1440]);
+    const look = stageNamed('look (all widths)');
+    expect(await look.widths?.of('/nowhere')).toEqual([
+      390, 768, 1024, 1280, 1440,
     ]);
   });
 
@@ -53,7 +94,7 @@ describe('the stages', () => {
       origin: 'http://localhost:1',
       path: '/a',
     };
-    const [lint, copy, theme, , , dark] = STAGES;
+    const [lint, copy, theme] = STAGES;
     expect(stageArguments(lint, context)).toEqual(['--project', '/proj']);
     expect(stageArguments(copy, context)).toEqual([
       '--project',
@@ -64,12 +105,6 @@ describe('the stages', () => {
       '/a',
     ]);
     expect(stageArguments(theme, context)).toEqual(['--project', '/proj']);
-    expect(stageArguments(dark, context).slice(-4)).toEqual([
-      '--width',
-      '1440',
-      '--dark',
-      '--motion',
-    ]);
   });
 
   it('lint runs first, on the project alone: it reads the source, not a page', () => {
@@ -84,7 +119,7 @@ describe('the stages', () => {
 });
 
 describe('runGate', () => {
-  it('runs the stages in order and resolves them all passed', async () => {
+  it('runs the stages in order and resolves them all passed, with the widths they read', async () => {
     const { run, calls } = recorder();
     const io = recordIo();
     const result = await runGate(CONTEXT, { run, io });
@@ -92,7 +127,6 @@ describe('runGate', () => {
       'lint',
       'copy',
       'theme',
-      'probe',
       'probe',
       'probe',
       'look',
@@ -105,10 +139,8 @@ describe('runGate', () => {
       'http://localhost:5173',
       '--path',
       '/',
-      '--width',
-      '1440',
     ]);
-    expect(calls[5].slice(-4)).toEqual([
+    expect(calls[4].slice(-4)).toEqual([
       '--width',
       '1440',
       '--dark',
@@ -119,7 +151,9 @@ describe('runGate', () => {
       failed: null,
       code: EXIT_OK,
     });
-    expect(io.out.at(-1)).toBe('== check passed: 7 stages ==');
+    expect(io.out.at(-1)).toBe(
+      '== check passed: 6 stages; widths read: light 390, 1024, 1280, 1440; dark 1440; look 390, 768, 1024, 1280, 1440 ==',
+    );
   });
 
   it('stops at the first failing stage, names it and exits 1', async () => {
@@ -129,11 +163,11 @@ describe('runGate', () => {
     expect(calls).toHaveLength(4);
     expect(result).toEqual({
       passed: ['lint', 'copy', 'theme'],
-      failed: 'probe desktop light',
+      failed: 'probe every width light',
       code: EXIT_FINDINGS,
     });
     expect(io.out.at(-1)).toBe(
-      '== check failed at stage 4/7: probe desktop light (exit 1) ==',
+      '== check failed at stage 4/6: probe every width light (exit 1); widths read: light 390, 1024, 1280, 1440 ==',
     );
   });
 
@@ -143,7 +177,42 @@ describe('runGate', () => {
     const result = await runGate(CONTEXT, { run, io });
     expect(result.failed).toBe('lint');
     expect(result.code).toBe(EXIT_INFRASTRUCTURE);
-    expect(io.out.at(-1)).toMatch(/\(exit 3\)/);
+    expect(io.out.at(-1)).toMatch(/\(exit 3\) ==$/);
+  });
+
+  it('names the widths of the stages that ran before a stage that could not run, and not its own', async () => {
+    const stages = [
+      pageStage('light', 'light', [390]),
+      pageStage('dark', 'dark', [1440]),
+      pageStage('look', 'look', [1280]),
+    ];
+    const { run } = recorder({ 2: EXIT_INFRASTRUCTURE });
+    const io = recordIo();
+    await runGate(CONTEXT, { run, io, stages });
+    expect(io.out.at(-1)).toBe(
+      '== check failed at stage 2/3: dark (exit 3); widths read: light 390 ==',
+    );
+  });
+
+  it('lists the widths of each label once, sorted, over the stages and the paths', async () => {
+    const stages = [
+      pageStage('light one', 'light', [1024, 390]),
+      pageStage('dark', 'dark', [1440]),
+      pageStage('light two', 'light', [640, 390]),
+    ];
+    const io = recordIo();
+    await runGate(CONTEXT, { run: recorder().run, io, stages });
+    expect(io.out.at(-1)).toBe(
+      '== check passed: 3 stages; widths read: light 390, 640, 1024; dark 1440 ==',
+    );
+    const several = recordIo();
+    await runGate(
+      { ...CONTEXT, paths: ['/', '/pricing'] },
+      { run: recorder().run, io: several, stages },
+    );
+    expect(several.out.at(-1)).toBe(
+      '== check passed: 6 stages; widths read: light 390, 640, 1024; dark 1440 ==',
+    );
   });
 
   it('takes the stages as data: a stage a new check adds plugs in with its command', async () => {
@@ -169,8 +238,8 @@ describe('runGate', () => {
       .filter(([command]) => command === 'look')
       .map((argv) => argv[argv.indexOf('--path') + 1]);
     expect(paths).toEqual(['/', '/pricing']);
-    expect(io.out).toContain('== stage 2/7: copy / ==');
-    expect(io.out).toContain('== stage 1/5: copy /pricing ==');
+    expect(io.out).toContain('== stage 2/6: copy / ==');
+    expect(io.out).toContain('== stage 1/4: copy /pricing ==');
   });
 
   it('refuses a stage whose command does not exist', async () => {

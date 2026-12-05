@@ -67,7 +67,7 @@ export interface ShotOptions {
   readonly dark: boolean;
   readonly section: SectionSpec | null;
   readonly tabs: boolean;
-  /** --out: a file, or with --tabs a directory; absolute. */
+  /** --out: a file, or with --tabs a directory; absolute, a relative one being in the project. */
   readonly out: string | null;
   readonly scale: number;
 }
@@ -77,13 +77,15 @@ export function parseShotArgs(argv: readonly string[]): ShotOptions {
   const args = parseFlags(argv, FLAGS, USAGE);
   const section = args.string('--section');
   const out = args.string('--out');
+  const target = readTargetArgs(args);
   return {
-    target: readTargetArgs(args),
+    target,
     width: args.integer('--width') ?? DEFAULT_WIDTH,
     dark: args.has('--dark'),
     section: section === null ? null : parseSectionSpec(section),
     tabs: args.has('--tabs'),
-    out: out === null ? null : resolve(out),
+    // A relative --out is in the project, as every other file the tool writes: never in the working directory.
+    out: out === null ? null : resolve(target.projectDir, out),
     scale: args.integer('--scale') ?? MIN_SCALE,
   };
 }

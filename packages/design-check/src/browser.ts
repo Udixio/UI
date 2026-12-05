@@ -176,6 +176,22 @@ export async function requireBrowser(
   return choice;
 }
 
+/**
+ * Runs callback with one browser of the choice, closed once it is done: a command that reads several pages opens the
+ * browser once for all of them.
+ */
+export async function withBrowser<T>(
+  choice: BrowserChoice,
+  callback: (browser: Browser) => Promise<T>,
+): Promise<T> {
+  const browser = await openBrowser(choice);
+  try {
+    return await callback(browser);
+  } finally {
+    await browser.close();
+  }
+}
+
 /** Launches the browser requireBrowser chooses. */
 export async function launchBrowser(
   search: BrowserSearch = {},

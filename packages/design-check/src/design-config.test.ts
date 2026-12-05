@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseDesignConfig, readDesignConfig } from './design-config';
+import {
+  parseDesignConfig,
+  readAccept,
+  readDesignConfig,
+} from './design-config';
 import { makeProject, type TestProject } from './test-support/project';
 
 let project: TestProject | null = null;
@@ -68,6 +72,94 @@ describe('parseDesignConfig', () => {
       /"paths" must be a list of paths that start with "\/"/,
     );
     expect(() => parseDesignConfig({ paths: [] })).toThrow(/"paths"/);
+  });
+});
+
+describe('parseDesignConfig: accept', () => {
+  it('keeps each accepted finding: its kind, its place when given, and its reason', () => {
+    expect(
+      parseDesignConfig({
+        accept: [
+          {
+            kind: 'overlapping-control',
+            where: 'Pause',
+            reason: 'on the field',
+          },
+          { kind: 'theme-error-like', reason: 'the brand red' },
+        ],
+      }),
+    ).toEqual({
+      accept: [
+        { kind: 'overlapping-control', where: 'Pause', reason: 'on the field' },
+        { kind: 'theme-error-like', reason: 'the brand red' },
+      ],
+    });
+  });
+
+  it('refuses an entry without a reason, or with an empty one: the reason is what makes it an acceptance', () => {
+    expect(() =>
+      parseDesignConfig({ accept: [{ kind: 'wrapped-label' }] }),
+    ).toThrow(/accept\[0\] needs a "reason"/);
+    expect(() =>
+      parseDesignConfig({ accept: [{ kind: 'x', reason: '  ' }] }),
+    ).toThrow(/accept\[0\] needs a "reason"/);
+  });
+
+  it('refuses an entry without a kind, and a place that is empty or not a string', () => {
+    expect(() => parseDesignConfig({ accept: [{ reason: 'why' }] })).toThrow(
+      /accept\[0\] needs a "kind"/,
+    );
+    expect(() =>
+      parseDesignConfig({ accept: [{ kind: 'x', where: '', reason: 'why' }] }),
+    ).toThrow(/accept\[0\] "where" must be a non-empty string/);
+    expect(() =>
+      parseDesignConfig({ accept: [{ kind: 'x', where: 3, reason: 'why' }] }),
+    ).toThrow(/accept\[0\] "where" must be a non-empty string/);
+  });
+
+  it('refuses a misspelt field, which would otherwise widen the entry to every place of its kind', () => {
+    expect(() =>
+      parseDesignConfig({
+        accept: [{ kind: 'x', wher: 'Pause', reason: 'why' }],
+      }),
+    ).toThrow(/accept\[0\] has an unknown field "wher"/);
+  });
+
+  it('refuses what is not a list of entries', () => {
+    expect(() => parseDesignConfig({ accept: 'x' })).toThrow(
+      /"accept" must be a list/,
+    );
+    expect(() => parseDesignConfig({ accept: [['x']] })).toThrow(
+      /accept\[0\] must be an object/,
+    );
+  });
+
+  it('refuses the placeholder of the accept entry the tool prints, as its reason', () => {
+    expect(() =>
+      parseDesignConfig({
+        accept: [{ kind: 'wrapped-label', reason: '<reason>' }],
+      }),
+    ).toThrow(/accept\[0\] needs a "reason"/);
+  });
+
+  it('reads nothing when the file has no accept list', async () => {
+    project = await makeProject({
+      '.udixio/design.json': JSON.stringify({ port: 5174 }),
+    });
+    expect(await readAccept(project.dir)).toEqual([]);
+  });
+
+  it('reads the accept list of the project file', async () => {
+    project = await makeProject({
+      '.udixio/design.json': JSON.stringify({
+        accept: [
+          { kind: 'long-heading', where: 'Hero', reason: 'a long title' },
+        ],
+      }),
+    });
+    expect(await readAccept(project.dir)).toEqual([
+      { kind: 'long-heading', where: 'Hero', reason: 'a long title' },
+    ]);
   });
 });
 

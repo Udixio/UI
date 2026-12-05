@@ -11,24 +11,24 @@
 // under prefers-reduced-motion: reduce. With --filmstrip, eight frames of the first viewport over four seconds in one
 // PNG. Findings are lines "FAIL <kind> <where>: <detail>" or "WARN ...". Exit codes: 0 no FAIL, 1 a FAIL, 2 usage, 3
 // the probe itself could not run (no server, no browser).
-// Without --width the page is probed at 390, 1024 and 1440 pixels, and at each viewport breakpoint the project's source
-// uses and one pixel under it, and each finding is labelled with its width, "[390px]"; with --width, at that width
-// only, unlabelled. --section limits the sections, the controls and the motion to one section and skips the checks of
-// the whole page.
+// Without --width the page is probed at the usual widths (390, 1024, 1280 and 1440 pixels), and at each viewport
+// breakpoint the project's source uses and one pixel under it, and each finding is labelled with its width, "[390px]";
+// with --width, at that width only, unlabelled. --section limits the sections, the controls and the motion to one
+// section and skips the checks of the whole page.
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Browser } from 'playwright-core';
 import { BOOLEAN, integer, parseFlags, STRING, type FlagSet } from './args';
-import { probeWidths } from './breakpoints';
 import type { Command } from './dispatch';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
 import { labelPlace } from './finding-label';
+import { findingDocsBase } from './finding-docs';
+import { requireBrowser, withBrowser } from './browser';
 import { consoleIo, type CommandIo } from './io';
-import { MIN_PROBE_WIDTH } from './breakpoints';
+import { MIN_PROBE_WIDTH, probeWidths } from './breakpoints';
 import {
-  DEFAULT_WIDTH,
-  MOBILE_WIDTH,
   parseSectionSpec,
-  SMALL_LAPTOP_WIDTH,
+  USUAL_WIDTHS,
   type SectionSpec,
 } from './page-session';
 import { LOOK_DIR } from './paths';
@@ -43,11 +43,13 @@ import {
 import { measure, type Measures } from './probe-measure';
 import { analyzeMotion, analyzeReducedMotion } from './probe-motion';
 import {
+  acceptedProbe,
   formatReport,
   type ProbeResult,
   type WidthProbe,
 } from './probe-report';
 import { withServedProject } from './serve';
+import { timed } from './timing';
 import {
   loadTarget,
   readTargetArgs,
@@ -57,12 +59,13 @@ import {
   type TargetArgs,
 } from './target';
 
-// The widths probed when no --width is given: a phone, a small laptop and a desktop.
-export const PROBE_WIDTHS: readonly number[] = [
-  MOBILE_WIDTH,
-  SMALL_LAPTOP_WIDTH,
-  DEFAULT_WIDTH,
-];
+// The widths probed when no --width is given: the usual widths of the first screens (USUAL_WIDTHS), a phone to a desktop.
+export const PROBE_WIDTHS: readonly number[] = USUAL_WIDTHS;
+
+/** The widths a probe reads a project at when it is given no --width: PROBE_WIDTHS and the breakpoints of its source. */
+export function defaultProbeWidths(projectDir: string): Promise<number[]> {
+  return probeWidths(projectDir, PROBE_WIDTHS);
+}
 
 export const USAGE =
   'usage: udixio-design probe ' +
@@ -110,10 +113,23 @@ export function parseProbeArgs(argv: readonly string[]): ProbeOptions {
   };
 }
 
-/** The probe of a project at one width. */
-export async function probeWidth(
+/** The probe of a project at one width, as a timed step of the timing log. */
+export function probeWidth(
   options: ProbeOptions,
   target: Target,
+  browser: Browser,
+  width: number,
+  filmstripName: string,
+): Promise<WidthProbe> {
+  return timed('width ' + width, () =>
+    readWidth(options, target, browser, width, filmstripName),
+  );
+}
+
+async function readWidth(
+  options: ProbeOptions,
+  target: Target,
+  browser: Browser,
   width: number,
   filmstripName: string,
 ): Promise<WidthProbe> {
@@ -121,7 +137,7 @@ export async function probeWidth(
   await mkdir(lookDir, { recursive: true });
   const filmstrip = options.filmstrip ? join(lookDir, filmstripName) : null;
   const { value, findings: pageFindings } = await withProjectPage(
-    { ...target, width, dark: options.dark },
+    { ...target, width, dark: options.dark, browser },
     (context) => measure(context, options, filmstrip),
   );
   const measures: Measures = value;
@@ -148,37 +164,48 @@ export async function probeWidth(
 
 /**
  * The whole probe of a project. One width (--width): the probe at that width. Several: the probes of each width and
- * their findings, each labelled with its width. The project is served once for all of them.
+ * their findings, each labelled with its width. The project is served once for all of them, and read in one browser.
  */
 export async function probeProject(
   options: ProbeOptions,
 ): Promise<ProbeResult> {
   const target = await loadTarget(options.target);
   const widths = options.breakpoints
-    ? await probeWidths(target.projectDir, options.widths)
+    ? await defaultProbeWidths(target.projectDir)
     : [...options.widths];
-  return withServedProject(target, async (served): Promise<ProbeResult> => {
-    const servedTarget = { ...target, url: served.origin };
-    if (widths.length === 1)
-      return probeWidth(options, servedTarget, widths[0], 'filmstrip.png');
-    const runs: WidthProbe[] = [];
-    for (const width of widths)
-      runs.push(
-        await probeWidth(
+  const choice = await requireBrowser();
+  const probe = await withServedProject(target, (served) =>
+    withBrowser(choice, async (browser): Promise<ProbeResult> => {
+      const servedTarget = { ...target, url: served.origin };
+      if (widths.length === 1)
+        return probeWidth(
           options,
           servedTarget,
-          width,
-          'filmstrip-' + width + '.png',
-        ),
+          browser,
+          widths[0],
+          'filmstrip.png',
+        );
+      const runs: WidthProbe[] = [];
+      for (const width of widths)
+        runs.push(
+          await probeWidth(
+            options,
+            servedTarget,
+            browser,
+            width,
+            'filmstrip-' + width + '.png',
+          ),
+        );
+      const findings: ProbeFinding[] = runs.flatMap((run) =>
+        run.findings.map((finding) => ({
+          ...labelPlace(finding, widthLabel(run.options.width)),
+          width: run.options.width,
+        })),
       );
-    const findings: ProbeFinding[] = runs.flatMap((run) =>
-      run.findings.map((finding) => ({
-        ...labelPlace(finding, widthLabel(run.options.width)),
-        width: run.options.width,
-      })),
-    );
-    return { projectDir: target.projectDir, runs, findings };
-  });
+      return { projectDir: target.projectDir, runs, findings };
+    }),
+  );
+  return acceptedProbe(probe, target.config.accept ?? []);
 }
 
 /** Runs the probe the command line asks for, prints its report through io and resolves the exit code. A mistake in argv throws a UsageError. */
@@ -196,7 +223,10 @@ export async function runProbe(
         2,
       ),
     );
-  else io.stdout(formatReport(probe));
+  else {
+    const base = await findingDocsBase(probe.projectDir, probe.findings);
+    io.stdout(formatReport(probe, base));
+  }
   return probe.findings.some((finding) => finding.level === 'FAIL')
     ? EXIT_FINDINGS
     : EXIT_OK;

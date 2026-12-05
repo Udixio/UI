@@ -11,6 +11,7 @@ import {
   MIN_TEXT_SIZE,
   type PixelTargetWindow,
 } from './pixel-contrast';
+import { timed } from './timing';
 
 // The WCAG contrast a text needs: 4.5:1, or 3:1 when it is large (24px, or 18.66px and bold).
 export const CONTRAST_NORMAL = 4.5;
@@ -24,8 +25,6 @@ export const CARD_MIN_SIZE = 32;
 // it is brighter by more than the difference.
 export const BLACK_LUMINANCE = 0.005;
 export const SURFACE_LUMINANCE_DIFF = 0.02;
-// Pause after each scroll step of the contrast scan, for the page to paint and to reveal what scrolls in.
-const SCAN_PAUSE_MS = 80;
 // Failures of one kind that a capture lists; the rest is counted.
 const MAX_LISTED = 6;
 export const SECTIONS_DIR = 'sections';
@@ -72,11 +71,10 @@ export interface ContrastScan {
   readonly pixelTargets: number;
 }
 
-/** The options of scanContrast: the ratios a text needs, the pause per scroll step, and the scope and limits of the scan. */
+/** The options of scanContrast: the ratios a text needs, and the scope and limits of the scan. */
 export interface ContrastScanOptions {
   readonly normal: number;
   readonly large: number;
-  readonly pause: number;
   readonly scope?: string | null;
   readonly maxTargets: number;
   readonly minTextSize: number;
@@ -261,7 +259,6 @@ export function inspectHeader(): HeaderInspection | null {
 export async function scanContrast({
   normal,
   large,
-  pause,
   scope = null,
   maxTargets,
   minTextSize,
@@ -469,7 +466,11 @@ export async function scanContrast({
     : document.documentElement.scrollHeight;
   for (let top = first; top < total; top += height) {
     window.scrollTo({ top, behavior: 'instant' });
-    await new Promise((resolve) => setTimeout(resolve, pause));
+    await new Promise((resolve) =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => resolve(undefined)),
+      ),
+    );
     for (const node of nodes) if (!seen.has(node)) check(node);
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -634,7 +635,9 @@ export async function runPageChecks(
 ): Promise<PageChecksResult> {
   const failures: Finding[] = [];
   const warnings: Finding[] = [];
-  const overflow = await page.evaluate(inspectOverflow);
+  const overflow = await timed('overflow', () =>
+    page.evaluate(inspectOverflow),
+  );
   if (overflow.scrollWidth > overflow.clientWidth) {
     const widest = overflow.offenders
       .map((offender) => offender.selector + ' by ' + offender.overshoot + 'px')
@@ -653,7 +656,9 @@ export async function runPageChecks(
       ),
     );
   }
-  const header = scope ? null : await page.evaluate(inspectHeader);
+  const header = scope
+    ? null
+    : await timed('header', () => page.evaluate(inspectHeader));
   if (
     header &&
     (header.rows > 1 ||
@@ -679,14 +684,15 @@ export async function runPageChecks(
       ),
     );
   }
-  const contrast = await page.evaluate(scanContrast, {
-    normal: CONTRAST_NORMAL,
-    large: CONTRAST_LARGE,
-    pause: SCAN_PAUSE_MS,
-    scope,
-    maxTargets: MAX_TARGETS,
-    minTextSize: MIN_TEXT_SIZE,
-  });
+  const contrast = await timed('contrast scan', () =>
+    page.evaluate(scanContrast, {
+      normal: CONTRAST_NORMAL,
+      large: CONTRAST_LARGE,
+      scope,
+      maxTargets: MAX_TARGETS,
+      minTextSize: MIN_TEXT_SIZE,
+    }),
+  );
   const grouped = new Map<string, ContrastFailure & { count: number }>();
   for (const failure of contrast.failures) {
     const key =
@@ -726,10 +732,12 @@ export async function runPageChecks(
       ),
     );
   // The headings and the large texts over an image, a gradient or any background that is not a flat colour.
-  const pixels = await measurePixelContrast(page, {
-    normal: CONTRAST_NORMAL,
-    large: CONTRAST_LARGE,
-  });
+  const pixels = await timed('pixel contrast', () =>
+    measurePixelContrast(page, {
+      normal: CONTRAST_NORMAL,
+      large: CONTRAST_LARGE,
+    }),
+  );
   for (const failure of pixels.slice(0, MAX_LISTED))
     failures.push(
       createFinding(
@@ -760,12 +768,14 @@ export async function runPageChecks(
       ),
     );
   if (dark && !scope) {
-    const cards = await page.evaluate(inspectBlackCards, {
-      minRadius: CARD_MIN_RADIUS,
-      minSize: CARD_MIN_SIZE,
-      blackLuminance: BLACK_LUMINANCE,
-      luminanceDiff: SURFACE_LUMINANCE_DIFF,
-    });
+    const cards = await timed('black cards', () =>
+      page.evaluate(inspectBlackCards, {
+        minRadius: CARD_MIN_RADIUS,
+        minSize: CARD_MIN_SIZE,
+        blackLuminance: BLACK_LUMINANCE,
+        luminanceDiff: SURFACE_LUMINANCE_DIFF,
+      }),
+    );
     for (const card of cards.slice(0, MAX_LISTED))
       warnings.push(
         createFinding(
