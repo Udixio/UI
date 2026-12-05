@@ -115,7 +115,7 @@ export interface InViewOptions {
   amount?: number;
   /** The axis the view is read along: `block` by default. */
   axis?: ViewAxis;
-  /** Whether an element that is in view when it is attached plays its motion too (false by default). */
+  /** Whether an element already in view when it is attached plays its motion too (true by default). False: it rests there. */
   playWhenVisible?: boolean;
   /** What the play leaves when it ends: `release` gives its claims back, `keep` holds the last frame. */
   atEnd?: 'release' | 'keep';

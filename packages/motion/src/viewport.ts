@@ -305,6 +305,16 @@ export function viewedBox(element: Element): Element {
 }
 
 /**
+ * Whether the view of an element can be read at all: an `IntersectionObserver` exists. Without one, `watchView` reports every element in
+ * view with no root's box, and a motion that reads the view holds nothing and plays nothing on that report (spec §3.6): nothing is left
+ * hidden, and nothing moves for nothing.
+ * @returns Whether a view can be read.
+ */
+export function canReadView(): boolean {
+  return typeof IntersectionObserver !== 'undefined';
+}
+
+/**
  * Call `onChange(inView, rootBounds)` when `element` enters or leaves the view; the first call reports the current state. `options` read
  * the view: its root, its margin, and the part of the element that must show. Their defaults are the viewport, the margin of the axis, and
  * any part. Returns a function that stops watching. Without an IntersectionObserver the element is reported in view at once: content is
@@ -317,7 +327,7 @@ export function watchView(
   onChange: Callback,
   options: ViewOptions = {},
 ): () => void {
-  if (typeof IntersectionObserver === 'undefined') {
+  if (!canReadView()) {
     onChange(true, null);
     return () => {};
   }

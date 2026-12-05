@@ -145,29 +145,128 @@ it('with once false it plays at each entry, and holds again when it leaves', asy
   expect(getComputedStyle(element).opacity).toBe('1');
 });
 
-it('in view at attach it is at rest, and nothing is held', async () => {
+/** Counts the `motion-start` events of an element, with the trigger each one names. */
+function startsOf(element: HTMLElement): string[] {
+  const triggers: string[] = [];
+  element.addEventListener('motion-start', (event) => {
+    triggers.push((event as CustomEvent<{ trigger: string }>).detail.trigger);
+  });
+  return triggers;
+}
+
+it('V2: in view at attach it holds its first keyframe in the call of attach, then plays once', async () => {
   const element = item();
   scrollToTop(element);
   attached(attach(element, { inView: 'iv-rise' }));
-  await frames(4);
-  expect(element.getAnimations()).toHaveLength(0);
-  expect(getComputedStyle(element).opacity).toBe('1');
-});
-
-it('with playWhenVisible it plays once when it is in view at attach', async () => {
-  const element = item();
-  scrollToTop(element);
-  attached(
-    attach(element, { inView: { motion: 'iv-rise', playWhenVisible: true } }),
-  );
-  // The first report of the observer comes a few frames after the attach: the play starts then.
-  await frames(4);
+  // Held at once, before the first report of the observer: the element is never painted at rest before its play.
+  expect(getComputedStyle(element).opacity).toBe('0');
   await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(element.getAttribute('style')).toBeNull();
   window.scrollTo(0, 0);
   await frames(4);
   scrollToTop(element);
   await frames(6);
   expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('V2: with playWhenVisible false it is at rest in view at attach, nothing is held, and with once it never plays', async () => {
+  const element = item();
+  scrollToTop(element);
+  attached(
+    attach(element, { inView: { motion: 'iv-rise', playWhenVisible: false } }),
+  );
+  expect(getComputedStyle(element).opacity).toBe('1');
+  await frames(4);
+  expect(element.getAnimations()).toHaveLength(0);
+  window.scrollTo(0, 0);
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  scrollToTop(element);
+  await frames(6);
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('V2: with playWhenVisible false and once false it plays at the next entry', async () => {
+  const element = item();
+  scrollToTop(element);
+  attached(
+    attach(element, {
+      inView: { motion: 'iv-rise', once: false, playWhenVisible: false },
+    }),
+  );
+  await frames(4);
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  window.scrollTo(0, 0);
+  expect(await until(() => getComputedStyle(element).opacity === '0')).toBe(
+    true,
+  );
+  scrollToTop(element);
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('V2: in view at attach with once false it plays, holds again when it leaves, and plays at the next entry', async () => {
+  const element = item();
+  scrollToTop(element);
+  attached(attach(element, { inView: { motion: 'iv-rise', once: false } }));
+  expect(getComputedStyle(element).opacity).toBe('0');
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  window.scrollTo(0, 0);
+  expect(await until(() => getComputedStyle(element).opacity === '0')).toBe(
+    true,
+  );
+  scrollToTop(element);
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('V2: in view at attach it sends one motion-start, of the trigger in-view', async () => {
+  const element = item();
+  scrollToTop(element);
+  const triggers = startsOf(element);
+  attached(attach(element, { inView: 'iv-rise' }));
+  await played(element);
+  await frames(6);
+  expect(triggers).toEqual(['in-view']);
+});
+
+it('V2: out of view at attach the hold made at attach is kept, unseen, and element.style is empty', async () => {
+  const element = item();
+  attached(attach(element, { inView: 'iv-rise' }));
+  expect(getComputedStyle(element).opacity).toBe('0');
+  await frames(4);
+  expect(getComputedStyle(element).opacity).toBe('0');
+  expect(element.getAttribute('style')).toBeNull();
+});
+
+it('V4: under reduced motion in view at attach nothing is held and nothing plays', async () => {
+  document.documentElement.dataset.motionPolicy = 'reduce';
+  const element = item();
+  scrollToTop(element);
+  attached(attach(element, { inView: 'iv-rise' }));
+  expect(getComputedStyle(element).opacity).toBe('1');
+  await frames(4);
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+});
+
+it('V4: without an IntersectionObserver playWhenVisible true plays nothing either', async () => {
+  vi.stubGlobal('IntersectionObserver', undefined);
+  const element = item();
+  scrollToTop(element);
+  attached(
+    attach(element, { inView: { motion: 'iv-rise', playWhenVisible: true } }),
+  );
+  await frames(4);
+  expect(element.getAnimations()).toHaveLength(0);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(element.getAttribute('style')).toBeNull();
 });
 
 it('with root, margin and amount 0.5 it plays when half of the box is inside the margin of the root, and not before', async () => {
@@ -278,7 +377,9 @@ it("play({ trigger: 'in-view' }) with once false holds the first keyframe again 
   const element = item();
   scrollToTop(element);
   const attachment = attached(
-    attach(element, { inView: { motion: 'iv-rise', once: false } }),
+    attach(element, {
+      inView: { motion: 'iv-rise', once: false, playWhenVisible: false },
+    }),
   );
   await frames(4);
   expect(getComputedStyle(element).opacity).toBe('1');
@@ -364,6 +465,7 @@ it('a part shown below the amount keeps the state, and the hold is made once the
       inView: {
         motion: 'iv-rise',
         once: false,
+        playWhenVisible: false,
         root: scroller,
         margin: '0px 0px -40% 0px',
         amount: 0.5,

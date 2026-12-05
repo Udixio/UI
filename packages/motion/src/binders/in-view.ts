@@ -1,6 +1,7 @@
 // The `in-view` trigger (spec §3.6): out of view, the element waits in the first keyframe of its motion, held at once by a claim of its
-// own at level 8. Entering the view plays the motion from that keyframe, and the play replaces the hold. Under a reduced policy nothing
-// waits and nothing plays. Nothing is written in the `style` attribute.
+// own at level 8. Entering the view plays the motion from that keyframe, and the play replaces the hold. An element in view when it is
+// attached is held the same way, and plays on the first report of the view, unless `playWhenVisible` is false. Under a reduced policy,
+// and where no view can be read, nothing waits and nothing plays. Nothing is written in the `style` attribute.
 import { cancelledHandle } from '../compose.js';
 import type { HeldClaim } from '../claims.js';
 import type { MotionHandle } from '../contract.js';
@@ -11,6 +12,7 @@ import { sourceOf } from '../manual-play.js';
 import { AT_ONCE_PLAN } from '../timing-plan.js';
 import { playOnTarget } from '../target.js';
 import {
+  canReadView,
   viewAmountOf,
   viewedBox,
   visibleBox,
@@ -55,14 +57,15 @@ function viewOptionsOf(first: TriggerRuntime): ViewOptions {
 
 /**
  * The in-view binder. Out of view it holds the first keyframe; entering the view plays the motion from it, once (`once`, true by
- * default) or at each entry. In view when it is attached, it rests, unless `playWhenVisible` plays it. Under a reduced policy it rests.
+ * default) or at each entry. In view when it is attached it is held at once, and plays on the first report, unless `playWhenVisible` is
+ * false, which leaves it at rest. Under a reduced policy it rests, and where no view can be read it holds and plays nothing.
  * @param first - The runtime of the trigger.
  * @returns The binding of the trigger.
  */
 export const bindInView: BuiltInBinder = (first) => {
   let current = first;
   const playsOnce = first.option<boolean>('once') ?? true;
-  const playWhenVisible = first.option<boolean>('playWhenVisible') ?? false;
+  const playWhenVisible = first.option<boolean>('playWhenVisible') ?? true;
   const atEnd = first.option<'release' | 'keep'>('atEnd') ?? 'release';
   const axis = first.option<ViewAxis>('axis') ?? 'block';
   const viewOptions = viewOptionsOf(first);
@@ -81,16 +84,10 @@ export const bindInView: BuiltInBinder = (first) => {
   let stopPolicy: () => void = () => undefined;
 
   /**
-   * Holds the first keyframe of the motion at once, by a claim of the trigger at level 8. Nothing is held twice. The hold displaces the box
-   * the view is read on, so the held box is read once against the root's box: if the part of it its ancestors leave visible overlaps it,
-   * or there is no root's box, the hold is lifted and the element rests out of view. Its next entry still plays from the first keyframe.
-   * The visible part, not the whole box: an element that a scrolling ancestor clips out of sight waits, even when its own box lies inside
-   * the root's. It is read at once, before anything is drawn, so a lifted hold is never seen.
+   * Holds the first keyframe of the motion at once, by a claim of the trigger at level 8. Nothing is held twice.
+   * @param reading - The motion whose first keyframe is held.
    */
-  function holdFirst(
-    reading: MotionReading,
-    bounds: DOMRectReadOnly | null,
-  ): void {
+  function hold(reading: MotionReading): void {
     const [frame] = reading.frames;
     if (held !== undefined || frame === undefined) return;
     held = current.claims.hold(
@@ -104,6 +101,18 @@ export const bindInView: BuiltInBinder = (first) => {
       AT_ONCE_PLAN,
       { atOnce: channelsOf([frame]) },
     );
+  }
+
+  /**
+   * Checks the hold against the root's box, at a report that leaves the element out of view. The hold displaces the box the view is read
+   * on, so the held box is read once against the root's box: if the part of it its ancestors leave visible overlaps it, or there is no
+   * root's box, the hold is lifted and the element rests out of view. The visible part, not the whole box: an element that a scrolling
+   * ancestor clips out of sight waits, even when its own box lies inside the root's. It is read at once, before anything is drawn, so a
+   * lifted hold is never seen.
+   * @param bounds - The root's box the report was read against, or null.
+   */
+  function checkHold(bounds: DOMRectReadOnly | null): void {
+    if (held === undefined) return;
     if (bounds === null) {
       unhold();
       return;
@@ -169,11 +178,15 @@ export const bindInView: BuiltInBinder = (first) => {
       unhold();
       cancelPlay();
     } else if (visible === false) {
-      holdFirst(reading, lastBounds);
+      hold(reading);
+      checkHold(lastBounds);
     }
   }
 
-  /** The view changes: an element that enters plays, and one that leaves waits in its first keyframe again. */
+  /**
+   * The view changes: an element that enters plays, and one that leaves waits in its first keyframe again. The first report decides an
+   * element that is in view when it is attached: it plays, unless `playWhenVisible` is false. A report with no root's box plays nothing.
+   */
   function onView(inView: boolean, bounds: DOMRectReadOnly | null): void {
     const atAttach = initial;
     initial = false;
@@ -183,14 +196,18 @@ export const bindInView: BuiltInBinder = (first) => {
     if (!inView) {
       if (reading !== undefined && current.reducedCause() === null) {
         cancelPlay();
-        holdFirst(reading, bounds);
+        hold(reading);
+        checkHold(bounds);
       }
       return;
     }
     // With `once` the first entry ends the watch, so that the element is never held again.
     if (playsOnce) stopWatching();
     if (reading === undefined || current.reducedCause() !== null) return;
-    if (atAttach && !playWhenVisible) return;
+    if (bounds === null || (atAttach && !playWhenVisible)) {
+      unhold();
+      return;
+    }
     play(reading);
   }
 
@@ -204,6 +221,16 @@ export const bindInView: BuiltInBinder = (first) => {
   }
 
   stopPolicy = once(first.onReducedChange(sync));
+  // In view when it is attached, it plays too (spec §3.6): its first keyframe is held now, before the first report of the view, so that it is
+  // never painted at rest before its play. A reduced policy holds nothing, and so does a view that cannot be read.
+  const reading = current.motion;
+  if (
+    playWhenVisible &&
+    canReadView() &&
+    reading !== undefined &&
+    current.reducedCause() === null
+  )
+    hold(reading);
   stopWatching = once(
     watchView(viewedBox(first.element), axis, onView, viewOptions),
   );
