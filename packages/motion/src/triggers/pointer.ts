@@ -1,6 +1,7 @@
 // The pointer trigger (spec §3.7): the place of the pointer over an area drives the motion, from 0 at the start of the area along the axis
 // to 1 at its end. It is a driver with no timeline: the registry seeks its paused animation by the progress, as it does for a scroll that
-// has no native timeline. A pointer that leaves the area sets nothing, so the motion stays where the pointer left it.
+// has no native timeline. Before the first move the element keeps its own style, and a pointer that leaves the area sets nothing, so the
+// motion stays where the pointer left it.
 import type { PointerOptions } from '../attach.js';
 import type { MotionElement } from '../contract.js';
 import type { DriverTrigger } from '../trigger.js';

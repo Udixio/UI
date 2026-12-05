@@ -30,7 +30,8 @@ export function inertDriver(name: string, active = true): TriggerBinding {
 /**
  * A driver trigger: its progress seeks the motion, on the timeline the trigger gives or on a paused animation. Under a reduced cause it
  * animates nothing: its reduced form shows at once, and the driver starts again at the progress it has when the policy turns back (spec
- * §3.8). A driver with no motion drives nothing, so it makes no timeline and starts no watch.
+ * §3.8). A driver with no motion drives nothing, so it makes no timeline and starts no watch. A driver with no timeline drives nothing
+ * until its trigger sets a first progress: the element keeps its own style until then (spec §3.7).
  */
 export function bindDriver(
   name: string,
@@ -44,24 +45,31 @@ export function bindDriver(
   const timeline = trigger.timeline?.(first.element, options) ?? null;
   const range =
     timeline === null ? undefined : trigger.range?.(first.element, options);
-  let progress = 0;
+  let progress: number | undefined;
   let driven: DrivenClaim | undefined;
   let reduced: HeldClaim | undefined;
   let stop: () => void = () => undefined;
-  /** Shows the motion as the cause now says: driven at the progress it has, or its reduced form, held at once. */
+  let released = false;
+  /**
+   * Shows the motion as the cause now says: driven at the progress it has, or its reduced form, held at once. A driver with no timeline
+   * is driven once it has a progress, so until then it has no claim and its element keeps its own style.
+   */
   const sync = (): void => {
     const cause = first.reducedCause();
     if (cause === null) {
       reduced?.handle.cancel();
       reduced = undefined;
-      if (driven === undefined) {
+      if (
+        driven === undefined &&
+        (timeline !== null || progress !== undefined)
+      ) {
         driven = first.claims.drive(
           sourceOf(name, CLAIM_LEVELS.driver, owner, reading),
           reading.frames,
           timeline,
           range,
         );
-        driven.seek(progress);
+        if (progress !== undefined) driven.seek(progress);
       }
       return;
     }
@@ -81,6 +89,7 @@ export function bindDriver(
   };
   const stopWatchingPolicy = once(first.onReducedChange(sync));
   const dispose = (): void => {
+    released = true;
     stop();
     stopWatchingPolicy();
     driven?.stop();
@@ -93,8 +102,10 @@ export function bindDriver(
       startWatch(
         (guarded) => trigger.watch(first.element, guarded, options),
         (next: number) => {
+          if (released) return;
           progress = next;
-          driven?.seek(next);
+          if (driven === undefined) sync();
+          else driven.seek(next);
         },
       ),
     );
