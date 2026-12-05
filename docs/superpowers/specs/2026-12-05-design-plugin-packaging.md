@@ -292,15 +292,15 @@ Each phase is a branch and a plan; heavy checks run serially (`--parallel=1`), o
 
 Phase 0 is useful alone (a design gate for CI and for humans). Phases 2 and 3 are independent and may run in parallel.
 
-## 7. Questions for the maintainer
+## 7. Maintainer's decisions (2026-12-05)
 
-1. **Name and publication.** A public package `@udixio/design-check` with the bin `udixio-design`, published on
-   `next` with the theme? *Recommended: yes; the plugin itself stays named `udixio` as decided.*
-2. **Where the `next` docs are public.** The site deploys from `main`, and the plugin targets `next` only.
-   *Recommended: a stable public address for the `next` docs, chosen by `docs` when the installed theme is a
-   prerelease, rather than shipping the docs inside the packages now.*
-3. **The browser.** The tools that produced the gains need Chromium. *Recommended: accept it as the plugin's one
-   practical requirement beyond theme and motion: system Chrome first, a Playwright download only after the user
-   agrees, and without a browser the skills say the page was not seen.*
-4. **Evaluation brands and your time.** *Recommended: the two existing references (finance, analytics) and Brindille,
-   and you score one page blind plus two blind pairs, about fifteen minutes, at phase 5 only.*
+1. **Name and publication.** `@udixio/design-check` (bin `udixio-design`) is a public package, but nothing is
+   published on `next` for now: `feat/anime` is about to move to `main`, and the first publish follows that move.
+   Phase 5's "first `next` publish" becomes "the first publish after the move to `main`".
+2. **Docs URL.** No separate `next` docs address: once `feat/anime` is on `main`, the public site is the plugin's
+   docs. `udixio-design docs` reads the public site by default; an environment variable or the config file points
+   it elsewhere (the lab points it at the local server).
+3. **The browser.** Accepted as recommended: system Chrome first, a Playwright download only after the user agrees,
+   and without a browser the skills say the page was not seen.
+4. **Evaluation.** Accepted as recommended: finance, analytics and Brindille, plus the Stripe control; the maintainer
+   scores one page blind and two blind pairs at phase 5 only.
