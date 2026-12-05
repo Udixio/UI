@@ -264,15 +264,21 @@ function bindTriggers(
       } else if (core === undefined) core = attach(element, description);
       else core.update(description);
     };
-    // Nothing is left bound: the listeners go, and the core attachment this run holds, taken or made, is detached. The run has ended on
-    // the element, as a teardown ends it, so the next run treats its content as painted already.
+    // Nothing is left bound: the listeners go, and the core attachment this run holds, taken or made, is let go. The run has ended on
+    // the element, as a teardown ends it, so the next run treats its content as painted already. Nothing here throws (ruling 16): a
+    // detach that fails is reported as the failure it is.
     const fail = (error: unknown): void => {
       failed = true;
       tornDown.add(element);
       unlisten();
-      core?.detach();
+      const held = core;
       core = undefined;
       reportFailure(error);
+      try {
+        held?.detach();
+      } catch (detachError) {
+        reportFailure(detachError);
+      }
     };
     const apply = (next: MotionLive | undefined): void => {
       try {

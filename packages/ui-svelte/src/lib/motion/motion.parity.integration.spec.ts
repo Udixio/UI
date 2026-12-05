@@ -5,6 +5,7 @@ import { cleanup, render, screen } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import {
   attachmentsOf,
+  claimsOf,
   defineTrigger,
   getBinding,
   getMotion,
@@ -23,6 +24,14 @@ defineTrigger('svelte-broken', {
   contract: 'state',
   watch: () => {
     throw new Error('the trigger failed to start');
+  },
+});
+
+// A trigger whose stop throws: a failed run that holds it cannot let it go without a throw.
+defineTrigger('svelte-stop-throws', {
+  contract: 'state',
+  watch: () => () => {
+    throw new Error('the stop failed');
   },
 });
 
@@ -47,8 +56,11 @@ const HOVER: Written = { hover: 'dip' };
 const SECOND: Written = { focus: 'dip' };
 const CHANGE: Written = { change: 'shake' };
 const CHANGE_AND_LAYOUT: Written = { change: 'shake', layout: true };
-const CHANGE_LOOP_STATES: Written = {
+// The first argument of the A7 test: each trigger that its cell names, so that the held hover and the layout stay through each change.
+const A7_TRIGGERS: Written = {
+  hover: 'dip',
   change: 'shake',
+  layout: true,
   loop: { motion: 'spin', paused: false },
   states: { open: 'fade' },
 };
@@ -214,53 +226,92 @@ describe('motion(what, live) with the real core', () => {
   });
 
   it('A7: watch, paused and state change alone, with no new attachment', async () => {
+    const starts: string[] = [];
     const { rerender } = render(Fixture, {
       props: {
-        triggers: CHANGE_LOOP_STATES,
+        triggers: A7_TRIGGERS,
         watch: 0,
+        layoutWatch: 0,
         paused: false,
         state: null,
       },
     });
     flushSync();
     const box = boxOf();
-    await vi.waitFor(() => expect(getBinding(box, 'loop')).toBeDefined());
+    box.addEventListener('motion-start', (event) => {
+      starts.push((event as CustomEvent<{ trigger: string }>).detail.trigger);
+    });
+    await vi.waitFor(() => {
+      expect(getBinding(box, 'hover')).toBeDefined();
+      expect(getBinding(box, 'layout')).toBeDefined();
+      expect(getBinding(box, 'loop')).toBeDefined();
+    });
     const [attachment] = attachmentsOf(box);
+    const hover = getBinding(box, 'hover');
+    const layout = getBinding(box, 'layout');
     const loop = getBinding(box, 'loop');
+    // The loop's claim is listed by its trigger's name, once for each channel it writes.
+    const loopClaims = () =>
+      claimsOf(box)
+        .claims()
+        .filter((view) => view.source === 'loop');
+    expect(loopClaims()).not.toHaveLength(0);
+    // The pointer holds the hover: it is not held before, and it is held from here on, through every change below.
+    expect(getBinding(box, 'hover')?.active).toBe(false);
+    box.dispatchEvent(new Event('pointerenter'));
+    await vi.waitFor(() => expect(getBinding(box, 'hover')?.active).toBe(true));
 
-    await rerender({
-      triggers: CHANGE_LOOP_STATES,
-      watch: 1,
-      paused: false,
-      state: null,
-    });
-    flushSync();
-    await vi.waitFor(() =>
-      expect(getBinding(box, 'change')?.handle).toBeTruthy(),
-    );
+    // Each step moves one value and keeps the others: after it, the attachment and the bindings are the same objects.
+    let values: {
+      watch: number;
+      layoutWatch: number;
+      paused: boolean;
+      state: string | null;
+    } = { watch: 0, layoutWatch: 0, paused: false, state: null };
+    const change = async (next: Partial<typeof values>) => {
+      values = { ...values, ...next };
+      await rerender({ triggers: A7_TRIGGERS, ...values });
+      flushSync();
+    };
+    const sameAttachment = () => {
+      expect(attachmentsOf(box)).toHaveLength(1);
+      expect(attachmentsOf(box)[0]).toBe(attachment);
+      expect(getBinding(box, 'hover')).toBe(hover);
+      expect(getBinding(box, 'hover')?.active).toBe(true);
+    };
 
-    await rerender({
-      triggers: CHANGE_LOOP_STATES,
-      watch: 1,
-      paused: true,
-      state: null,
-    });
-    flushSync();
+    // change.watch alone: the watch replays the change, as a motion that starts on the element.
+    await change({ watch: 1 });
+    await vi.waitFor(() => expect(starts).toContain('change'));
+    sameAttachment();
+
+    // layout.watch alone: the layout binding is kept. A flight needs a box that moved, which jsdom never does: the flight is proven by
+    // Task 15's fixture in three engines.
+    await change({ layoutWatch: 1 });
+    expect(getBinding(box, 'layout')).toBe(layout);
+    sameAttachment();
+
+    // loop.paused alone: the loop's binding and its claim stay through the pause and the resume. The binding does not expose its pause,
+    // and jsdom does not run the animation: the pause reaching it is proven by Task 15's fixture in three engines.
+    await change({ paused: true });
     expect(getBinding(box, 'loop')).toBe(loop);
+    expect(getBinding(box, 'loop')?.active).toBe(true);
+    expect(loopClaims()).not.toHaveLength(0);
+    sameAttachment();
 
-    await rerender({
-      triggers: CHANGE_LOOP_STATES,
-      watch: 1,
-      paused: true,
-      state: 'open',
-    });
-    flushSync();
+    await change({ paused: false });
+    expect(getBinding(box, 'loop')).toBe(loop);
+    expect(getBinding(box, 'loop')?.active).toBe(true);
+    expect(loopClaims()).not.toHaveLength(0);
+    sameAttachment();
+
+    // state alone: the app state moves.
+    await change({ state: 'open' });
     await vi.waitFor(() =>
       expect(getBinding(box, 'state-open')?.active).toBe(true),
     );
-    expect(attachmentsOf(box)).toHaveLength(1);
-    expect(attachmentsOf(box)[0]).toBe(attachment);
-  });
+    sameAttachment();
+  }, 10000);
 
   describe("A8: the start and end events reach the adapter's own listener, once", () => {
     it('calls onStart and onEnd once for each transition of the element', async () => {
@@ -404,6 +455,28 @@ describe('motion(what, live) with the real core', () => {
     expect(attachmentsOf(box)).toHaveLength(0);
     expect(getBinding(box, 'hover')).toBeUndefined();
     expect(reportsOf(error)).toHaveLength(1);
+  });
+
+  it('lets go of a failed run even when a stop throws, and throws nothing', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender } = render(Fixture, {
+      props: { triggers: { triggers: { 'svelte-stop-throws': 'fade' } } },
+    });
+    flushSync();
+    const box = boxOf();
+    expect(attachmentsOf(box)).toHaveLength(1);
+
+    // The new first argument fails to bind: the run lets go of the attachment it holds, and the stop of its trigger throws.
+    await rerender({
+      triggers: {
+        triggers: { 'svelte-stop-throws': 'fade', 'svelte-broken': 'fade' },
+      },
+    });
+    flushSync();
+
+    expect(attachmentsOf(box)).toHaveLength(0);
+    // The failure of the binding and the failure of the detach are each reported once.
+    expect(reportsOf(error)).toHaveLength(2);
   });
 
   it("keeps motion('fade') on the old writing: the core marks it present, and it attaches nothing", async () => {
