@@ -152,8 +152,9 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
     </li>
     <li>An inline style is not observed: give the element a state that changes with it, as the variant below does.</li>
     <li>
-      The layout engine loads when the first layout motion binds. A change made before it has loaded does not move:
-      <code>await loadLayoutEngine()</code>, from <code>@udixio/motion</code>, loads it in advance.
+      The layout engine is asked for as soon as the first element with a layout trigger is attached. A change made while it
+      downloads is shown with no flight; a page that cannot accept that calls <code>await loadLayoutEngine()</code>, from
+      <code>@udixio/motion</code>, when it loads.
     </li>
     <li>
       A layout neighbour of a presence flies when the presence's exit ends, not when it starts: the element that leaves keeps its place
