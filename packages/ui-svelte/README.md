@@ -36,6 +36,39 @@ generated on the server. `generateThemeCss` is exported from both
 
 See `docs/component-authoring.md` at the repository root for the authoring standard.
 
+## Motion
+
+`motion` and `presence` come from `@udixio/ui-svelte`: they bind `@udixio/motion` to an element through `{@attach}`. The first argument
+takes the triggers of the element (`{ presence: 'fade', hover: 'lift' }`); the optional second is a getter for the values that change apart
+from them (`present`, `state`, `change: { watch }`, `layout: { watch }`, `loop: { paused }`, `onStart`, `onEnd`), and a change of the getter
+updates the element in place. The legacy writing, `motion('fade', () => ({ present }))`, keeps working.
+
+- An element that stays in the DOM is rendered with `hidden={!open}`, so its content is in the server HTML. `present` follows `hidden` as in
+  HTML: the exit plays while the element is still displayed, and then `hidden` hides it. An element absent when it attaches is hidden at once,
+  and plays no exit.
+- Transient UI goes in an `{#if}` with `transition:presence`: the element stays until its exit has played, and coming back before then cancels
+  the exit.
+- Content the page had before the attachment, such as server markup that Svelte hydrates, plays no entry. Content that a script inserts plays
+  its entry, unless `presence.enterOnAttach` says otherwise.
+- On a Udixio component the attachment reaches its root, which carries both the state and the pixels.
+
+```svelte
+<script lang="ts">
+  import '@udixio/motion/presets';
+  import { Card, motion, presence } from '@udixio/ui-svelte';
+
+  let { open, saved }: { open: boolean; saved: boolean } = $props();
+</script>
+
+<Card hidden={!open} {@attach motion({ presence: 'fade' }, () => ({ present: open }))}>
+  Weekly report
+</Card>
+
+{#if saved}
+  <p {@attach motion({ presence: 'slide' })} transition:presence>Saved</p>
+{/if}
+```
+
 ## Build notes
 
 `svelte-package` emits declarations through `svelte2tsx`, whose virtual `.svelte.ts` files trip
