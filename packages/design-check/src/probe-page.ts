@@ -1,0 +1,799 @@
+// What probe and shot ask of a page, in the page. installProbe is serialised and sent to the page with
+// page.addInitScript, so it runs before the page's scripts on every load and is self-contained: it defines
+// window.__probe, whose methods the Node side calls with page.evaluate. The motion sampler starts at document
+// start, so it sees the animations of the first second of a load. The Node side (probe.ts) decides what is a finding.
+
+/** What installProbe is given: the sampling interval and duration, the track limit and the top-level section selector. */
+export interface ProbeOptions {
+  intervalMs: number;
+  maxSampleMs: number;
+  trackLimit: number;
+  sectionSelector: string;
+}
+
+/** The scope of a query: a 1-based number among the top-level sections, a CSS selector, or none for the whole page. */
+export type ScopeSpec = number | string | null | undefined;
+
+export interface PageSize {
+  height: number;
+  width: number;
+  viewportWidth: number;
+  viewportHeight: number;
+}
+
+export interface Background {
+  colour: string;
+  image: boolean;
+}
+
+export interface Heading {
+  tag: string;
+  text: string;
+  fontSize: string;
+  fontWeight: string;
+}
+
+export interface SectionInfo {
+  index: number;
+  selector: string;
+  box: { x: number; y: number; width: number; height: number };
+  background: Background;
+  headings: Heading[];
+}
+
+export interface ControlEntry {
+  selector: string;
+  label: string;
+  section: number | null;
+}
+
+export interface ControlSize extends ControlEntry {
+  width: number;
+  height: number;
+}
+
+export interface CoveredControl extends ControlEntry {
+  by: string;
+}
+
+export interface ControlsReport {
+  checked: number;
+  covered: CoveredControl[];
+  sizes: ControlSize[];
+  skipped: number;
+}
+
+export interface CoveredTextEntry {
+  selector: string;
+  text: string;
+  section: number | null;
+  by: string;
+}
+
+export interface CoveredTextReport {
+  checked: number;
+  covered: CoveredTextEntry[];
+}
+
+export interface FocusInfo {
+  key: number;
+  selector: string;
+  label: string;
+  visible: boolean;
+  section: number | null;
+}
+
+export interface AnimationInfo {
+  type: string;
+  name: string;
+  selector: string;
+  duration: number | 'auto';
+  delay: number | undefined;
+  iterations: number | 'infinite' | undefined;
+  direction: string | undefined;
+  fill: string | undefined;
+  easing: string | undefined;
+  properties: string[];
+  keyframes: string[];
+}
+
+export interface AnimationEntry extends AnimationInfo {
+  section: number | null;
+  firstSeen: number;
+  state: string;
+  live: boolean;
+  remaining: number | null;
+}
+
+/** One sample of a tracked element: time, centre x and y, width, height, opacity and transform. */
+export type TrackSample = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  string,
+];
+
+export interface MotionTrack {
+  selector: string;
+  section: number | null;
+  series: TrackSample[];
+}
+
+export interface MotionReport {
+  animations: AnimationEntry[];
+  tracks: MotionTrack[];
+  now: number;
+}
+
+/** The methods installProbe assigns to window.__probe. */
+export interface PageProbe {
+  describe(element: Element): string;
+  scopeRoot(spec: ScopeSpec): Element | null;
+  sectionOf(element: Element): number | null;
+  sections(scopeSpec: ScopeSpec): SectionInfo[];
+  pageSize(): PageSize;
+  controls(scopeSpec: ScopeSpec): ControlsReport;
+  coveredText(scopeSpec: ScopeSpec): CoveredTextReport;
+  freezeTransitions(on: boolean): void;
+  focusInfo(): FocusInfo | null;
+  focusIndicatorShown(): boolean;
+  motionReport(scopeSpec: ScopeSpec): MotionReport;
+}
+
+/** The window once installProbe has run. */
+export type ProbeWindow = Window & { __probe?: PageProbe };
+
+/** The properties that label() reads: form controls have them, other elements do not. */
+interface LabelledElement extends Element {
+  innerText?: string;
+  value?: string;
+  labels?: NodeListOf<HTMLLabelElement> | null;
+}
+
+interface ScrollArea {
+  node: Element;
+  left: number;
+  top: number;
+}
+
+interface ScrollPositions {
+  areas: ScrollArea[];
+  left: number;
+  top: number;
+}
+
+interface TrackedAnimation {
+  info: AnimationInfo;
+  firstSeen: number;
+}
+
+interface Track {
+  selector: string;
+  series: TrackSample[];
+}
+
+export function installProbe({
+  intervalMs,
+  maxSampleMs,
+  trackLimit,
+  sectionSelector,
+}: ProbeOptions): void {
+  if ((window as ProbeWindow).__probe) return;
+  const probe = {} as PageProbe;
+  (window as ProbeWindow).__probe = probe;
+  const MAX_HEADINGS = 4;
+  const MAX_KEYFRAME_PROPERTIES = 4;
+  const round = (value: number): number => Math.round(value * 10) / 10;
+  const clean = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+  const describe = (element: Element): string => {
+    const id = element.id ? '#' + element.id : '';
+    const classes = [...element.classList]
+      .slice(0, 2)
+      .map((name) => '.' + name);
+    return element.tagName.toLowerCase() + id + classes.join('');
+  };
+  probe.describe = describe;
+
+  // The name a control shows or announces.
+  const label = (element: LabelledElement): string => {
+    const labelledby = (element.getAttribute('aria-labelledby') || '')
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ');
+    return clean(
+      element.getAttribute('aria-label') ||
+        labelledby ||
+        element.innerText ||
+        element.labels?.[0]?.innerText ||
+        element.getAttribute('alt') ||
+        element.value ||
+        element.getAttribute('title') ||
+        element.getAttribute('placeholder') ||
+        element.querySelector?.('img[alt]')?.getAttribute('alt') ||
+        '',
+    ).slice(0, 40);
+  };
+
+  const visible = (element: Element): boolean => {
+    if (
+      !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+    )
+      return false;
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  };
+
+  // Any CSS colour (rgb, oklch, color-mix, ...) as [r, g, b, a], through a canvas pixel.
+  const colours = new Map<string, number[]>();
+  let context: CanvasRenderingContext2D | null = null;
+  const pixelContext = (): CanvasRenderingContext2D => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('No 2D canvas context to read colours with.');
+    return ctx;
+  };
+  const parse = (css: string): number[] => {
+    let colour = colours.get(css);
+    if (!colour) {
+      context ??= pixelContext();
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = '#000';
+      context.fillStyle = css;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      colour = [r, g, b, a / 255];
+      colours.set(css, colour);
+    }
+    return colour;
+  };
+  const over = (top: number[], bottom: number[]): number[] => {
+    const alpha = top[3] + bottom[3] * (1 - top[3]);
+    if (alpha === 0) return [0, 0, 0, 0];
+    return [0, 1, 2]
+      .map(
+        (i) => (top[i] * top[3] + bottom[i] * bottom[3] * (1 - top[3])) / alpha,
+      )
+      .concat(alpha);
+  };
+  const hex = ([r, g, b]: number[]): string =>
+    '#' +
+    [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+
+  // The colour behind an element: its own background and its ancestors' down to the first opaque one, over white.
+  // image is true when a background image or gradient is on the way.
+  const effectiveBackground = (element: Element): Background => {
+    const layers: number[][] = [];
+    let image = false;
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.backgroundImage !== 'none') image = true;
+      const colour = parse(style.backgroundColor);
+      if (colour[3] > 0) {
+        layers.push(colour);
+        if (colour[3] >= 0.999) break;
+      }
+    }
+    let result = [255, 255, 255, 1];
+    for (const layer of layers.reverse()) result = over(layer, result);
+    return { colour: hex(result), image };
+  };
+
+  // The top-level header, section and footer elements that have a size; with none, the children of main or body.
+  const topLevel = (): Element[] => {
+    const sized = (element: Element): boolean => {
+      const box = element.getBoundingClientRect();
+      return box.width > 0 && box.height > 0;
+    };
+    const found = [...document.querySelectorAll(sectionSelector)].filter(
+      (element) =>
+        !element.parentElement?.closest(sectionSelector) && sized(element),
+    );
+    if (found.length > 0) return found;
+    const parent = document.querySelector('main') ?? document.body;
+    return [...parent.children].filter(
+      (element) =>
+        !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(
+          element.tagName,
+        ) && sized(element),
+    );
+  };
+
+  // The element a --section value names: a 1-based index among the top-level sections, or a CSS selector.
+  probe.scopeRoot = (spec) => {
+    if (spec === null || spec === undefined) return null;
+    if (typeof spec === 'number') return topLevel()[spec - 1] ?? null;
+    return document.querySelector(spec);
+  };
+
+  const sectionIndexOf = (
+    sections: Element[],
+    element: Element,
+  ): number | null => {
+    const index = sections.findIndex((section) => section.contains(element));
+    return index < 0 ? null : index + 1;
+  };
+  // The number of the top-level section that holds an element, null when none does.
+  probe.sectionOf = (element) => sectionIndexOf(topLevel(), element);
+
+  // The top-level sections with their index among all of them; with a scope, only those that hold it or are inside it.
+  probe.sections = (scopeSpec) => {
+    const scope = probe.scopeRoot(scopeSpec);
+    return topLevel().flatMap((element, index): SectionInfo[] => {
+      if (scope && !element.contains(scope) && !scope.contains(element))
+        return [];
+      const box = element.getBoundingClientRect();
+      const headings = [
+        ...element.querySelectorAll<HTMLElement>(
+          'h1, h2, h3, h4, h5, h6, [role="heading"]',
+        ),
+      ]
+        .filter(visible)
+        .slice(0, MAX_HEADINGS)
+        .map((heading): Heading => {
+          const style = getComputedStyle(heading);
+          return {
+            tag: heading.tagName.toLowerCase(),
+            text: clean(heading.innerText).slice(0, 80),
+            fontSize: style.fontSize,
+            fontWeight: style.fontWeight,
+          };
+        });
+      return [
+        {
+          index: index + 1,
+          selector: describe(element),
+          box: {
+            x: Math.round(box.left + scrollX),
+            y: Math.round(box.top + scrollY),
+            width: Math.round(box.width),
+            height: Math.round(box.height),
+          },
+          background: effectiveBackground(element),
+          headings,
+        },
+      ];
+    });
+  };
+
+  probe.pageSize = () => ({
+    height: document.documentElement.scrollHeight,
+    width: document.documentElement.scrollWidth,
+    viewportWidth: document.documentElement.clientWidth,
+    viewportHeight: window.innerHeight,
+  });
+
+  // The scroll position of the window and of each ancestor of a control: controls() scrolls the control into view,
+  // and puts these back once the control is measured, so the checks read the page as the user left it.
+  const scrollPositions = (control: Element): ScrollPositions => {
+    const areas: ScrollArea[] = [];
+    for (
+      let node = control.parentElement;
+      node && node !== document.documentElement;
+      node = node.parentElement
+    )
+      areas.push({ node, left: node.scrollLeft, top: node.scrollTop });
+    return { areas, left: window.scrollX, top: window.scrollY };
+  };
+  const restoreScrollPositions = ({ areas, left, top }: ScrollPositions) => {
+    for (const area of areas)
+      area.node.scrollTo({
+        left: area.left,
+        top: area.top,
+        behavior: 'instant',
+      });
+    window.scrollTo({ left, top, behavior: 'instant' });
+  };
+
+  // Each visible control (inside the scope, all the page without one) scrolled to the middle of the viewport:
+  // what is at its centre, and its size. Leaves the page and its scrolling areas as they were.
+  probe.controls = (scopeSpec) => {
+    const scope: ParentNode = probe.scopeRoot(scopeSpec) ?? document;
+    const sections = topLevel();
+    const found: ControlsReport = {
+      checked: 0,
+      covered: [],
+      sizes: [],
+      skipped: 0,
+    };
+    const controls = scope.querySelectorAll<LabelledElement>(
+      'a[href], button, input:not([type="hidden"]), [role="button"]',
+    );
+    for (const control of controls) {
+      if (control.closest('[inert]')) continue;
+      if (!visible(control)) {
+        found.skipped++;
+        continue;
+      }
+      const style = getComputedStyle(control);
+      if (style.pointerEvents === 'none') continue;
+      const scrolled = scrollPositions(control);
+      try {
+        control.scrollIntoView({
+          block: 'center',
+          inline: 'center',
+          behavior: 'instant',
+        });
+        const box = control.getBoundingClientRect();
+        // Visually hidden (sr-only, a skip link until it is focused): not a control a pointer reaches.
+        if (box.width <= 1 && box.height <= 1) {
+          found.skipped++;
+          continue;
+        }
+        found.checked++;
+        const where = sectionIndexOf(sections, control);
+        const entry: ControlEntry = {
+          selector: describe(control),
+          label: label(control),
+          section: where,
+        };
+        // An inline link inside a sentence is exempt from the minimum size.
+        if (style.display !== 'inline')
+          found.sizes.push({
+            ...entry,
+            width: Math.round(box.width),
+            height: Math.round(box.height),
+          });
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || hit === control || control.contains(hit)) continue;
+        // A control whose label element is what is hit (a custom checkbox) is reached.
+        if (control.labels && [...control.labels].some((l) => l.contains(hit)))
+          continue;
+        found.covered.push({ ...entry, by: describe(hit) });
+      } finally {
+        restoreScrollPositions(scrolled);
+      }
+    }
+    return found;
+  };
+
+  // ----- Text covered by another element.
+  // How much of a box a text must keep for another element to count as painting over it.
+  const TEXT_SAMPLE_FRACTIONS = [0.1, 0.3, 0.5, 0.7, 0.9];
+  const MAX_LINES_PER_TEXT = 8;
+  const MIN_OPAQUE_ALPHA = 0.9;
+  const MIN_VISIBLE_OPACITY = 0.5;
+  const EXCERPT_LENGTH = 60;
+  const SKIPPED_TEXT_PARENTS = new Set([
+    'SCRIPT',
+    'STYLE',
+    'NOSCRIPT',
+    'TEMPLATE',
+  ]);
+  const REPLACED = new Set([
+    'IMG',
+    'VIDEO',
+    'CANVAS',
+    'IFRAME',
+    'OBJECT',
+    'EMBED',
+  ]);
+  const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+  const opacityOf = (element: Element): number => {
+    let opacity = 1;
+    for (let node: Element | null = element; node; node = node.parentElement)
+      opacity *= Number(getComputedStyle(node).opacity);
+    return opacity;
+  };
+
+  // The box of a rectangle left after the overflow clipping of the ancestors of an element.
+  const clipped = (rect: DOMRect, element: Element) => {
+    let { left, top, right, bottom } = rect;
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible')
+        continue;
+      const box = node.getBoundingClientRect();
+      if (style.overflowX !== 'visible') {
+        left = Math.max(left, box.left);
+        right = Math.min(right, box.right);
+      }
+      if (style.overflowY !== 'visible') {
+        top = Math.max(top, box.top);
+        bottom = Math.min(bottom, box.bottom);
+      }
+    }
+    return { left, top, right, bottom };
+  };
+
+  // Whether an element in the stack at a point paints something that hides the text under it: a flat background
+  // that is nearly opaque, an image, a video, a canvas, a shape of an SVG, or a gradient (unless it is a
+  // decorative glow: aria-hidden or letting the pointer through).
+  const paintsOver = (
+    element: Element,
+    noPointer: WeakSet<Element>,
+  ): boolean => {
+    if (opacityOf(element) < MIN_VISIBLE_OPACITY) return false;
+    const style = getComputedStyle(element);
+    if (REPLACED.has(element.tagName)) return true;
+    if (element.namespaceURI === SVG_NAMESPACE)
+      return (
+        element.tagName.toLowerCase() !== 'svg' &&
+        element.tagName.toLowerCase() !== 'g' &&
+        style.fill !== 'none' &&
+        Number(style.fillOpacity) >= MIN_VISIBLE_OPACITY
+      );
+    if (parse(style.backgroundColor)[3] >= MIN_OPAQUE_ALPHA) return true;
+    if (style.backgroundImage === 'none') return false;
+    if (style.backgroundImage.includes('url(')) return true;
+    return !noPointer.has(element) && !element.closest('[aria-hidden="true"]');
+  };
+
+  // Each visible text (inside the scope, all the page without one) is sampled at five points along the middle of
+  // each line, scrolled to the middle of the viewport: the elements in the stack above the text's own element
+  // that paint over it. Elements that let the pointer through are included, which elementFromPoint would skip.
+  // Text inside the covering element, in an aria-hidden or inert subtree, invisible or clipped is not reported.
+  // Leaves the page at its top.
+  probe.coveredText = (scopeSpec) => {
+    const scope = probe.scopeRoot(scopeSpec) ?? document.body;
+    const sections = topLevel();
+    const noPointer = new WeakSet<Element>();
+    for (const element of document.querySelectorAll('*'))
+      if (getComputedStyle(element).pointerEvents === 'none')
+        noPointer.add(element);
+    const reach = document.createElement('style');
+    reach.textContent =
+      '*, *::before, *::after { pointer-events: auto !important; }';
+    document.head.append(reach);
+    const found: CoveredTextReport = { checked: 0, covered: [] };
+    const reported = new Set<Element>();
+    try {
+      const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const element = node.parentElement;
+        const text = clean(node.textContent ?? '');
+        if (!element || !text || reported.has(element)) continue;
+        if (SKIPPED_TEXT_PARENTS.has(element.tagName)) continue;
+        if (element.closest('[aria-hidden="true"], [inert]')) continue;
+        if (!visible(element)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const bounds = range.getBoundingClientRect();
+        if (bounds.width < 1 || bounds.height < 1) continue;
+        if (bounds.top < 0 || bounds.bottom > innerHeight)
+          window.scrollBy(0, bounds.top + bounds.height / 2 - innerHeight / 2);
+        found.checked++;
+        const lines = [...range.getClientRects()]
+          .filter((rect) => rect.width >= 1 && rect.height >= 1)
+          .slice(0, MAX_LINES_PER_TEXT);
+        let covering: Element | undefined;
+        for (const line of lines) {
+          const box = clipped(line, element);
+          const y = line.top + line.height / 2;
+          for (const fraction of TEXT_SAMPLE_FRACTIONS) {
+            const x = line.left + line.width * fraction;
+            if (
+              x < box.left ||
+              x > box.right ||
+              y < box.top ||
+              y > box.bottom ||
+              x < 0 ||
+              y < 0 ||
+              x >= innerWidth ||
+              y >= innerHeight
+            )
+              continue;
+            const stack = document.elementsFromPoint(x, y);
+            const layer = stack.findIndex(
+              (hit) => hit === element || element.contains(hit),
+            );
+            if (layer < 0) continue;
+            covering = stack
+              .slice(0, layer)
+              .find((hit) => paintsOver(hit, noPointer));
+            if (covering) break;
+          }
+          if (covering) break;
+        }
+        if (!covering) continue;
+        reported.add(element);
+        found.covered.push({
+          selector: describe(element),
+          text: text.slice(0, EXCERPT_LENGTH),
+          section: sectionIndexOf(sections, element),
+          by: describe(covering),
+        });
+      }
+    } finally {
+      reach.remove();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    return found;
+  };
+
+  // ----- Focus order.
+  const FOCUS_PROPERTIES = [
+    'outlineStyle',
+    'outlineWidth',
+    'outlineColor',
+    'boxShadow',
+    'backgroundColor',
+    'color',
+    'borderColor',
+    'textDecorationLine',
+    'transform',
+    'filter',
+  ] as const;
+  const signature = (element: Element): string => {
+    const style = getComputedStyle(element);
+    return FOCUS_PROPERTIES.map((name) => style[name]).join('|');
+  };
+  let freezeStyle: HTMLStyleElement | null = null;
+  // Transitions off, so that a focused element's style is its final one at once.
+  probe.freezeTransitions = (on) => {
+    freezeStyle?.remove();
+    freezeStyle = null;
+    if (!on) return;
+    freezeStyle = document.createElement('style');
+    freezeStyle.textContent =
+      '*, *::before, *::after { transition: none !important; }';
+    document.head.append(freezeStyle);
+  };
+  const elementIds = new WeakMap<Element, number>();
+  let nextElementId = 1;
+  probe.focusInfo = () => {
+    const element = document.activeElement;
+    if (
+      !element ||
+      element === document.body ||
+      element === document.documentElement
+    )
+      return null;
+    const sections = topLevel();
+    let key = elementIds.get(element);
+    if (key === undefined) {
+      key = nextElementId++;
+      elementIds.set(element, key);
+    }
+    return {
+      key,
+      selector: describe(element),
+      label: label(element),
+      visible: visible(element),
+      section: sectionIndexOf(sections, element),
+    };
+  };
+  // Whether the focused element looks different focused and not (and puts the focus back).
+  probe.focusIndicatorShown = () => {
+    const element = document.activeElement as HTMLElement;
+    const focused = signature(element);
+    element.blur();
+    const blurred = signature(element);
+    const focusOptions = { focusVisible: true, preventScroll: true };
+    element.focus(focusOptions);
+    return focused !== blurred;
+  };
+
+  // ----- Motion: every animation seen, and the box, opacity and transform of the elements they target.
+  const animations = new Map<Animation, TrackedAnimation>();
+  const tracks = new Map<Element, Track>();
+  const targetOf = (animation: Animation) =>
+    (animation.effect as KeyframeEffect | null)?.target;
+  const describeAnimation = (animation: Animation): AnimationInfo => {
+    const effect = animation.effect as KeyframeEffect;
+    const timing = effect.getComputedTiming();
+    const frames = effect.getKeyframes();
+    const properties = new Map<string, string[]>();
+    for (const frame of frames)
+      for (const [name, value] of Object.entries(frame)) {
+        if (['offset', 'computedOffset', 'easing', 'composite'].includes(name))
+          continue;
+        if (!properties.has(name)) properties.set(name, []);
+        properties.get(name)?.push(String(value));
+      }
+    const target = effect.target;
+    const frameEasing = frames.find(
+      (frame) => frame.easing !== 'linear',
+    )?.easing;
+    const named = animation as Partial<CSSAnimation & CSSTransition>;
+    return {
+      type: animation.constructor.name,
+      name: named.animationName ?? named.transitionProperty ?? '',
+      selector: target ? describe(target) : '(no target)',
+      duration: typeof timing.duration === 'number' ? timing.duration : 'auto',
+      delay: timing.delay,
+      iterations:
+        timing.iterations === Infinity ? 'infinite' : timing.iterations,
+      direction: timing.direction,
+      fill: timing.fill,
+      easing:
+        timing.easing !== 'linear' || !frameEasing
+          ? timing.easing
+          : frameEasing,
+      properties: [...properties.keys()],
+      keyframes: [...properties]
+        .slice(0, MAX_KEYFRAME_PROPERTIES)
+        .map(([name, values]) =>
+          values.length > 1
+            ? name + ' ' + values[0] + ' -> ' + String(values.at(-1))
+            : name,
+        ),
+    };
+  };
+  const tick = () => {
+    const now = performance.now();
+    if (now > maxSampleMs || !document.documentElement) return;
+    for (const animation of document.getAnimations()) {
+      let entry = animations.get(animation);
+      if (!entry) {
+        try {
+          entry = {
+            info: describeAnimation(animation),
+            firstSeen: Math.round(now),
+          };
+        } catch {
+          continue;
+        }
+        animations.set(animation, entry);
+      }
+      const target = targetOf(animation);
+      if (target && !tracks.has(target) && tracks.size < trackLimit)
+        tracks.set(target, { selector: describe(target), series: [] });
+    }
+    for (const [element, track] of tracks) {
+      if (!element.isConnected) continue;
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      track.series.push([
+        Math.round(now),
+        round(box.left + box.width / 2 + scrollX),
+        round(box.top + box.height / 2 + scrollY),
+        round(box.width),
+        round(box.height),
+        Number(style.opacity),
+        style.transform,
+      ]);
+    }
+  };
+  setInterval(tick, intervalMs);
+
+  // What the sampler saw, and the state of each animation now. With a scope, only the animations and elements inside it.
+  probe.motionReport = (scopeSpec) => {
+    const scope = probe.scopeRoot(scopeSpec);
+    const inScope = (element: Element | null | undefined) =>
+      !scope || (element && scope.contains(element));
+    const sections = topLevel();
+    const live = new Set(document.getAnimations());
+    const list: AnimationEntry[] = [];
+    for (const [animation, entry] of animations) {
+      const target = targetOf(animation);
+      if (!inScope(target)) continue;
+      const timing = (animation.effect as AnimationEffect).getComputedTiming();
+      list.push({
+        ...entry.info,
+        section: target ? sectionIndexOf(sections, target) : null,
+        firstSeen: entry.firstSeen,
+        state: animation.playState,
+        live: live.has(animation),
+        // Running now with an end in sight or not: the time left, null when it never ends.
+        remaining:
+          timing.endTime === Infinity
+            ? null
+            : Math.round(
+                Number(timing.endTime) - Number(timing.localTime ?? 0),
+              ),
+      });
+    }
+    const seen: MotionTrack[] = [];
+    for (const [element, track] of tracks)
+      if (inScope(element))
+        seen.push({
+          selector: track.selector,
+          section: sectionIndexOf(sections, element),
+          series: track.series,
+        });
+    return {
+      animations: list,
+      tracks: seen,
+      now: Math.round(performance.now()),
+    };
+  };
+}

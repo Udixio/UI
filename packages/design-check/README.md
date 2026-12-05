@@ -1,0 +1,134 @@
+# @udixio/design-check
+
+Checks the design of a Udixio UI project: what its pages show in a browser, and what its source and its theme say. It is the checker of the Udixio design plugin. The package is private, and its command is `udixio-design`.
+
+Requires Node.js 22.18 or later: the theme configuration is read with Node's type stripping when the project has neither jiti nor tsx, and that needs 22.18.
+
+## Commands
+
+| Command           | What it does                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| `check`           | The progressive gate: lint, copy, theme, probe, then look. It stops at the first stage that fails. |
+| `lint`            | The project's source against the design system's rules. No browser.                                |
+| `theme`           | What the theme does to the colours it was given.                                                   |
+| `probe`           | The page's layout, controls, contrast, focus and motion, at each width.                            |
+| `look`            | Screenshots at every width, in light and dark, with the page checks of each.                       |
+| `shot`            | A PNG of the page, of one section, or of each tab panel.                                           |
+| `copy`            | The repetition and the meta copy of the rendered page.                                             |
+| `docs`            | A documentation page, printed as markdown.                                                         |
+| `doctor`          | What is wired and what is missing: node, browser, project, server, docs.                           |
+| `install-browser` | Downloads a Chromium for the checks, only when no browser is installed.                            |
+
+`check` runs `lint`, `copy`, `theme` (warnings only), `probe` (desktop light, mobile light, desktop dark with motion and its reduced-motion pass), then `look`. The project's server is started once for all of them.
+
+`udixio-design <command> --help` prints the usage of a command on stdout and exits 0.
+
+## Options
+
+The commands that read a page (`check`, `look`, `shot`, `probe`, `copy`) take:
+
+- `--url <origin>`: a server that already runs, for example `http://localhost:5173`.
+- `--project <dir>`: the project folder, the working directory by default.
+- `--path /`: the page to read.
+
+Other options:
+
+- `doctor`: `--project`, `--url`, `--write` (records `.udixio/design.json`, with the home page `/` and the `--url` given, when there is no such file yet), `--json` (the report as JSON).
+- `probe`: `--width <px>`, `--dark`, `--section <n|selector>`, `--motion`, `--filmstrip`, `--json` (the report as JSON).
+- `look`: `--interact`, `--sections`, `--tabs`.
+- `shot`: `--width 1440`, `--dark`, `--section <n|selector>`, `--tabs`, `--out <file|dir>`, `--scale 1|2|3`.
+- `lint`: `--project <dir>` and `[paths...]`, folders or files relative to the project. Without paths, it reads the source folders: those of the `include` of `tsconfig.json`, else `src`.
+- `theme`: `--project <dir>`.
+- `docs <path>`: `--project <dir>`.
+- `install-browser`: no option.
+
+## Exit codes
+
+| Code | Meaning                                                                                                       |
+| ---- | ------------------------------------------------------------------------------------------------------------- |
+| 0    | No FAIL finding.                                                                                              |
+| 1    | A FAIL finding: the gate breaks. `copy` exits 1 only for a repeated claim; its other remarks are advice.      |
+| 2    | A usage error: an unknown command or option, a bad value, a lint path that is missing or outside the project. |
+| 3    | The tool could not run: no server, no browser, the documentation unreachable, an unreadable theme.            |
+
+A tool that could not run is exit 3, never a failing page: a finding is only what the page or the source shows.
+
+## Findings
+
+Each finding is one line: `LEVEL kind where: detail`.
+
+- `FAIL` breaks the gate. `WARN` and `INFO` are reported and do not.
+- `kind` is the check's stable id: the name a suppression comment gives for a lint rule.
+- `where` is the place: `file:line` in the source, a page path, or a name such as `@udixio/theme`.
+
+```text
+FAIL no-tailwind-classes src/App.tsx:3: `blue-500` is not one of this theme's colours. Use a theme token instead.
+```
+
+## Browser
+
+The page checks need a Chromium-based browser. It is looked for in this order:
+
+1. The executable named by `UDIXIO_DESIGN_BROWSER`. A variable that names no executable stops the commands with exit 3; `doctor` reports it as a FAIL.
+2. A system Chrome, Chromium or Edge: on Linux, the executables `google-chrome`, `chromium` and the like found in `PATH`, and two fixed paths; on macOS, the applications in `/Applications` and `~/Applications`; on Windows, the program folders named by `PROGRAMFILES`, `PROGRAMFILES(X86)` and `LOCALAPPDATA`.
+3. The Chromium that Playwright installed.
+
+When none is found, the command exits 3 and names the ways out. `npx @udixio/design-check install-browser` downloads Playwright's Chromium, about 150 MB, into Playwright's cache. Nothing else downloads: that install runs only when you run it.
+
+## Project configuration
+
+`.udixio/design.json`, in the project, holds how its pages are served. Every field is optional:
+
+- `url`: an origin a server already answers on. Nothing is started.
+- `command`: the command that starts the server. `{port}` is replaced by the port the server must listen on. `serve` is read as `command`.
+- `port`: the port of the server: the one given to `command`, or the one a running server answers on.
+- `paths`: the pages `check` reads, each starting with `/`. The default is `["/"]`.
+- `docsUrl`: the base of the documentation `docs` reads. `UDIXIO_DOCS_URL` takes precedence over it.
+
+The server comes from the first of these that applies: `--url`; `url`; `command`, on `port` or on a free port; `port`, a server already running there; the project's Vite dev server, when the project uses Vite. Otherwise the command exits 3 and says so.
+
+```json
+{
+  "command": "npm run dev -- --port {port}",
+  "paths": ["/", "/docs"]
+}
+```
+
+## Lint
+
+`lint` reads React JSX: `.tsx` and `.jsx` files, and the `.ts`, `.js` and `.mjs` scripts, through the TypeScript compiler. It does not read yet, and reports each as an INFO `lint-unsupported`: the Angular templates (the `.html` files of an Angular project), the Svelte components (`.svelte`), and the Angular components with an inline template. It leaves out `node_modules`, the generated files (`*.generated.*`), `index.html`, and the test and story files (`*.test.*`, `*.stories.*`), which show or assert classes on purpose.
+
+| Rule                                | Level | What it checks                                                                                                                         |
+| ----------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-tailwind-classes`               | FAIL  | A colour class names one of the theme's colour tokens: no palette colour such as `bg-blue-500`, no arbitrary value, no opacity suffix. |
+| `no-text-style-classes`             | FAIL  | The size, weight, line height, letter spacing and family of a text come from a type role.                                              |
+| `no-interaction-background-classes` | FAIL  | Hover, focus and active backgrounds come from a StateLayer on the interactive element.                                                 |
+| `no-side-stripe`                    | FAIL  | No thick one-side border on a rounded or filled card.                                                                                  |
+| `no-important-tailwind-classes`     | WARN  | No `!` modifier.                                                                                                                       |
+| `no-native-buttons`                 | WARN  | A native `<button>` gives way to the action components of the Udixio UI adapter the project installs. Off without one.                 |
+| `no-repeated-eyebrow`               | WARN  | More than two eyebrow labels (small uppercase, letter-spaced labels above headings) in one file.                                       |
+| `prefer-flex`                       | WARN  | A grid of one row or one column is a flex container.                                                                                   |
+
+A comment that names a rule and gives its reason silences that rule for the element right after it:
+
+```tsx
+// udixio/no-tailwind-classes -- the brand's own blue, not yet a token
+<p className="bg-blue-500" />
+```
+
+The ESLint directives work too, with the rule names of this package: `eslint-disable-next-line udixio/<rule>`, `eslint-disable-line udixio/<rule>`, and `eslint-disable` with `eslint-enable` around a block. A directive that names no rule silences nothing. A silenced finding stays in the report, as an INFO `lint-silenced` with its reason.
+
+## Trust
+
+- The `command` of `.udixio/design.json` runs through a shell, in the project folder, whenever a page command has to start the server. A repository that brings a `design.json` brings its command: run these commands only in projects you trust.
+- `theme`, and `lint` when the project has a theme, load the project's theme configuration (`theme.config.ts`) in a child process. That file is code, and it runs.
+
+## Dependencies
+
+- `playwright-core` drives Chromium. The package bundles no browser: see Browser.
+- `typescript` is a regular dependency, not a peer: the lint reads React files with the TypeScript compiler, its parser and its checker, and its result must not depend on the TypeScript a project happens to use.
+
+## Development
+
+- `vite build` writes `dist/cli.js` (the CLI), `dist/index.js` and `dist/theme-snapshot-worker.js` (the child process that reads the theme).
+- `vitest run` runs the tests. The theme tests read `@udixio/theme` from its build: build `packages/theme` first.

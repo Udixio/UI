@@ -1,0 +1,52 @@
+{
+  "name": "@udixio/design-check",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Checks a Udixio UI project's design: the findings of a browser and of its source, for the Udixio design plugin.",
+  "license": "MIT",
+  "author": "Udixio",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "udixio-design": "./dist/cli.js"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "udixio",
+    "design-system",
+    "design",
+    "playwright",
+    "lint"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Udixio/UI.git"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "playwright-core": "^1.64.0",
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "jiti": "2.4.2"
+  }
+}

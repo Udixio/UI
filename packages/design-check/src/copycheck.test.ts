@@ -1,0 +1,165 @@
+// copycheck: the analysis on texts.
+import { it } from 'vitest';
+import assert from 'node:assert/strict';
+import {
+  analyze,
+  metaCopy,
+  repeatedClaims,
+  weakHeadings,
+  words,
+  type PageSection,
+} from './copycheck';
+
+const section = (
+  name: string,
+  text: string,
+  extra: Partial<PageSection> = {},
+): PageSection => ({
+  name,
+  tag: 'section',
+  text,
+  headings: [],
+  ...extra,
+});
+
+it('words folds case, apostrophes and punctuation', () => {
+  assert.deepEqual(words("L’équipe Pavexa, c'est vous !"), [
+    'l',
+    'équipe',
+    'pavexa',
+    'c',
+    'est',
+    'vous',
+  ]);
+});
+
+it('a claim said in two sections is reported with both sections', () => {
+  const pairs = repeatedClaims([
+    section('hero', 'Tout votre argent au même endroit, enfin.'),
+    section(
+      'plans',
+      'Nos offres. Tout votre argent au même endroit pour les équipes.',
+    ),
+  ]);
+  assert.equal(pairs.length, 1);
+  assert.equal(pairs[0].a.section, 'hero');
+  assert.equal(pairs[0].b.section, 'plans');
+  assert.ok(pairs[0].overlap >= 0.5);
+});
+
+it('different claims, a repetition inside one section, and short labels are not reported', () => {
+  assert.deepEqual(
+    repeatedClaims([
+      section(
+        'hero',
+        'Encaissez partout, suivez tout. Encaissez partout, suivez tout.',
+      ),
+      section(
+        'plans',
+        'Des tarifs lisibles pour chaque équipe. Ouvrir un compte',
+      ),
+      section('close', 'Ouvrir un compte'),
+    ]),
+    [],
+  );
+});
+
+it('the header and the footer are not compared, and skipped text is not a claim', () => {
+  const claim = 'Contactez notre équipe commerciale dès aujourd’hui';
+  assert.deepEqual(
+    repeatedClaims([
+      { ...section('top', claim), tag: 'header' },
+      section('hero', claim),
+      { ...section('bottom', claim), tag: 'footer' },
+    ]),
+    [],
+  );
+  assert.deepEqual(
+    repeatedClaims([
+      section('a', claim, { skip: [claim] }),
+      section('b', claim, { skip: [claim] }),
+    ]),
+    [],
+  );
+});
+
+it('the words and pairs that headings share are counted once per heading', () => {
+  const { headingWords } = analyze([
+    section('a', '', {
+      headings: [
+        'Vos paiements au même endroit',
+        'Votre argent au même endroit',
+      ],
+    }),
+    section('b', '', {
+      headings: ['Vos factures au même endroit', 'Un seul tableau'],
+    }),
+  ]);
+  assert.deepEqual(
+    headingWords.pairs.find((entry) => entry.text === 'même endroit'),
+    {
+      text: 'même endroit',
+      count: 3,
+    },
+  );
+  assert.equal(
+    headingWords.words.find((entry) => entry.text === 'endroit')?.count,
+    3,
+  );
+  // A function word is not a content word.
+  assert.equal(
+    headingWords.words.find((entry) => entry.text === 'vos'),
+    undefined,
+  );
+});
+
+it('a short, generic or question heading is weak; a statement is not', () => {
+  const weak = weakHeadings([
+    { section: 's', text: 'Nos services' },
+    { section: 's', text: 'Facturation' },
+    { section: 's', text: 'Peut-on vous confier notre argent ?' },
+    { section: 's', text: 'Vos virements arrivent le jour même' },
+    { section: 's', text: '3 000 clients' },
+  ]);
+  assert.deepEqual(
+    weak.map((heading) => [heading.text, heading.reason.split(' ')[0]]),
+    [
+      ['Nos services', 'generic'],
+      ['Facturation', 'very'],
+      ['Peut-on vous confier notre argent ?', 'a'],
+    ],
+  );
+});
+
+it('a heading or a list item that describes the mock-up is meta copy, a benefit is not', () => {
+  const found = metaCopy([
+    section('hero', '', {
+      blocks: [
+        { kind: 'heading', text: 'Exemple de tableau de bord' },
+        { kind: 'heading', text: 'Ce que montre la maquette' },
+        { kind: 'item', text: 'Voir ci-contre vos paiements du jour' },
+        { kind: 'item', text: 'La maquette ci-dessus illustre le suivi' },
+        { kind: 'item', text: 'Une démonstration de 10 minutes' },
+        { kind: 'item', text: 'This mock-up shows a payment' },
+        { kind: 'heading', text: 'Encaissez partout, suivez tout' },
+        { kind: 'item', text: 'Des virements par exemple le jour même' },
+        { kind: 'item', text: 'Un compte démontré en dix minutes' },
+      ],
+    }),
+  ]);
+  assert.deepEqual(
+    found.map((entry) => [entry.text, entry.word]),
+    [
+      ['Exemple de tableau de bord', 'exemple'],
+      ['Ce que montre la maquette', 'ce que montre'],
+      ['Voir ci-contre vos paiements du jour', 'ci-contre'],
+      ['La maquette ci-dessus illustre le suivi', 'ci-dessus'],
+      ['Une démonstration de 10 minutes', 'démonstration'],
+      ['This mock-up shows a payment', 'mock-up'],
+    ],
+  );
+  assert.deepEqual(
+    analyze([section('s', '', { blocks: [], headings: [] })]).metaCopy,
+    [],
+  );
+});

@@ -1,0 +1,171 @@
+// copy: the command on a rendered page, with the reading of its sections. Ported from the lab's copycheck.test.mjs (the
+// analysis of texts has its own tests, in copycheck.test.ts).
+import { afterEach, describe, expect, it } from 'vitest';
+import { COMMANDS, dispatch } from './dispatch';
+import { EXIT_FINDINGS, EXIT_INFRASTRUCTURE, EXIT_OK } from './exit-codes';
+import { extractSections, runCopy } from './copy';
+import { recordIo } from './test-support/command-io';
+import { startTestServer, type TestServer } from './test-support/page-server';
+import { makeProject, type TestProject } from './test-support/project';
+
+const TIMEOUT_MS = 180000;
+
+let server: TestServer | null = null;
+let project: TestProject | null = null;
+afterEach(async () => {
+  await server?.close();
+  await project?.remove();
+  server = null;
+  project = null;
+});
+
+const main = (body: string): string =>
+  '<!doctype html><html><body style="margin:0"><main>' +
+  body +
+  '</main></body></html>';
+
+async function copy(
+  html: string,
+): Promise<{ code: number; stdout: string; stderr: string }> {
+  server = await startTestServer({ '/': html });
+  project = await makeProject();
+  const io = recordIo();
+  const code = await runCopy(
+    ['--url', server.origin, '--project', project.dir],
+    io,
+  );
+  return { code, stdout: io.out.join('\n'), stderr: io.err.join('\n') };
+}
+
+describe('extractSections', () => {
+  it(
+    'reads the top-level sections of the rendered page: name, text, headings, text to skip and blocks',
+    async () => {
+      server = await startTestServer({
+        '/': main(`
+<header><a href="#x">Docs</a></header>
+<section id="hero"><h1>Encaissez partout</h1><p>Un compte pour tout.</p><a href="#x">Ouvrir un compte</a></section>
+<section><h2>Des tarifs lisibles</h2><ul><li>Aucun frais caché</li></ul></section>`),
+      });
+      project = await makeProject();
+      const sections = await extractSections({
+        projectDir: project.dir,
+        url: server.origin,
+        path: '/',
+      });
+      expect(sections.map((section) => section.name)).toEqual([
+        'header#1',
+        'hero',
+        'section#2',
+      ]);
+      const hero = sections[1];
+      expect(hero.headings).toEqual(['Encaissez partout']);
+      expect(hero.skip).toContain('Ouvrir un compte');
+      expect(hero.blocks).toContainEqual({
+        kind: 'heading',
+        text: 'Encaissez partout',
+      });
+      expect(sections[2].blocks).toContainEqual({
+        kind: 'item',
+        text: 'Aucun frais caché',
+      });
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'takes the children of main for the sections of a page that has none',
+    async () => {
+      server = await startTestServer({
+        '/': main('<div><h1>One</h1></div><div><h2>Two</h2></div>'),
+      });
+      project = await makeProject();
+      const sections = await extractSections({
+        projectDir: project.dir,
+        url: server.origin,
+        path: '/',
+      });
+      expect(sections.map((section) => section.name)).toEqual([
+        'div#1',
+        'div#2',
+      ]);
+    },
+    TIMEOUT_MS,
+  );
+});
+
+describe('copy on a page', () => {
+  it(
+    'renders the page, reads its sections and exits 1 on a repeated claim',
+    async () => {
+      const { code, stdout } = await copy(
+        main(`
+<section id="hero"><h1>Encaissez partout, suivez tout au même endroit</h1>
+  <p>Tout votre argent au même endroit, dans un seul tableau de bord.</p>
+  <a href="#x">Ouvrir un compte</a></section>
+<section id="plans"><h2>Nos services</h2>
+  <p>Tout votre argent au même endroit, dans un seul tableau de bord.</p>
+  <a href="#x">Ouvrir un compte</a></section>`),
+      );
+      expect(code, stdout).toBe(EXIT_FINDINGS);
+      expect(stdout).toMatch(/sections: 2 \(hero, plans\)/);
+      expect(stdout).toMatch(/\(a\) repeated claims: 1/);
+      expect(stdout).toMatch(/\[hero\] "Tout votre argent au même endroit/);
+      expect(stdout).toMatch(/\[plans\] "Nos services": generic/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'exits 0 when no claim is repeated',
+    async () => {
+      const { code, stdout } = await copy(
+        main(`
+<section id="hero"><h1>Vos virements arrivent le jour même</h1><p>Un compte, ouvert en dix minutes.</p></section>
+<section id="plans"><h2>Des tarifs lisibles pour chaque équipe</h2><p>Aucun frais caché sur les paiements.</p></section>`),
+      );
+      expect(code, stdout).toBe(EXIT_OK);
+      expect(stdout).toMatch(/\(a\) repeated claims: 0/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reports meta copy in headings and list items, not in small print or a sample note',
+    async () => {
+      const { code, stdout } = await copy(
+        main(`
+<section id="hero"><h1>Vos virements arrivent le jour même</h1>
+  <h2>Exemple de tableau de bord</h2>
+  <ul><li>Suivez vos paiements ci-contre</li><li>Aucun frais caché</li>
+    <li style="font-size:12px">Données d'exemple fictives</li>
+    <li data-sample-note="">Exemple : données fictives</li></ul>
+  <p data-sample-note="" style="font-size:12px">Exemple fictif</p></section>`),
+      );
+      expect(code, stdout).toBe(EXIT_OK);
+      expect(stdout).toMatch(/\(d\) WARN meta copy.*: 2/);
+      expect(stdout).toMatch(
+        /\[hero\] heading "Exemple de tableau de bord": says "exemple"/,
+      );
+      expect(stdout).toMatch(
+        /\[hero\] item "Suivez vos paiements ci-contre": says "ci-contre"/,
+      );
+      expect(stdout).not.toMatch(/Données d'exemple/);
+      expect(stdout).not.toMatch(/Exemple : données/);
+    },
+    TIMEOUT_MS,
+  );
+});
+
+describe('copy as a command', () => {
+  it('exits 3 when there is no server to read the page from', async () => {
+    project = await makeProject({ 'package.json': '{}' });
+    const io = recordIo();
+    const code = await dispatch(['copy', '--project', project.dir], {
+      ...io,
+      commands: COMMANDS,
+    });
+    expect(code).toBe(EXIT_INFRASTRUCTURE);
+    expect(io.err.join('\n')).toMatch(/copy could not run: .*pass --url/);
+  });
+});

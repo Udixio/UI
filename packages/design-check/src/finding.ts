@@ -1,0 +1,27 @@
+/** FAIL breaks the gate (exit 1); WARN and INFO are reported and do not. */
+export type FindingLevel = 'FAIL' | 'WARN' | 'INFO';
+
+/**
+ * One thing a check found. kind is the check's stable id (the first word after the level on the printed line);
+ * message is the rest of the line: "where: detail".
+ */
+export interface Finding {
+  readonly level: FindingLevel;
+  readonly kind: string;
+  readonly message: string;
+}
+
+/** A finding for a place (where) and what is wrong there (detail). */
+export function createFinding(
+  level: FindingLevel,
+  kind: string,
+  where: string,
+  detail: string,
+): Finding {
+  return { level, kind, message: `${where}: ${detail}` };
+}
+
+/** The line a finding prints as: "<LEVEL> <kind> <where>: <detail>". */
+export function formatFinding({ level, kind, message }: Finding): string {
+  return `${level} ${kind} ${message}`;
+}

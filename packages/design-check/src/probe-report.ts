@@ -1,0 +1,229 @@
+// The text of a probe: what was measured at each width, then the findings.
+import { usualHeightOf } from './page-session';
+import {
+  controlPlace,
+  findingLines,
+  minTarget,
+  type ProbeFinding,
+} from './probe-analysis';
+import { FOCUS_STOPS, MOTION_WINDOW_MS, type Measures } from './probe-measure';
+import { animationLine } from './probe-motion';
+import type { FirstScreen } from './first-screen-checks';
+import type { SectionSpec } from './page-session';
+
+/** The probe of a project at one width. */
+export interface WidthProbe {
+  readonly options: {
+    readonly width: number;
+    readonly dark: boolean;
+    readonly motion: boolean;
+    readonly section: SectionSpec | null;
+  };
+  readonly projectDir: string;
+  readonly measures: Measures;
+  readonly findings: readonly ProbeFinding[];
+  readonly filmstrip: string | null;
+}
+
+/** The probe of a project at several widths: the probes of each width, and their findings labelled with the width. */
+export interface ProbeRuns {
+  readonly projectDir: string;
+  readonly runs: readonly WidthProbe[];
+  readonly findings: readonly ProbeFinding[];
+}
+
+export type ProbeResult = WidthProbe | ProbeRuns;
+
+const px = (value: number): string => Math.round(value) + 'px';
+
+// The line of the first screen: its usual height, and where the primary actions of the first section end.
+function firstScreenLine(firstScreen: FirstScreen, width: number): string {
+  const ends = firstScreen.actions.map((action) => action.bottom);
+  return (
+    'first screen ' +
+    usualHeightOf(width) +
+    'px: ' +
+    ends.length +
+    ' primary action' +
+    (ends.length === 1 ? '' : 's') +
+    (ends.length ? ' ending at y ' + ends.join(', ') : '')
+  );
+}
+
+/** The lines of what a probe at one width measured. */
+export function formatMeasures({
+  options,
+  projectDir,
+  measures,
+  filmstrip,
+}: WidthProbe): string[] {
+  const lines: string[] = [];
+  const mode = [
+    'width ' + options.width,
+    options.dark ? 'dark' : 'light',
+    options.motion ? 'motion' : null,
+    options.section !== null ? 'section ' + options.section : null,
+  ].filter(Boolean);
+  lines.push('probe ' + projectDir + ' (' + mode.join(', ') + ')');
+  const { size, overflow } = measures;
+  lines.push(
+    'page: height ' +
+      px(size.height) +
+      ', viewport ' +
+      size.viewportWidth +
+      'x' +
+      size.viewportHeight +
+      (overflow
+        ? ', overflow ' +
+          (size.width > size.viewportWidth
+            ? size.width +
+              'px wide' +
+              (overflow.offenders.length
+                ? ' (' +
+                  overflow.offenders
+                    .map((o) => o.selector + ' by ' + o.overshoot + 'px')
+                    .join(', ') +
+                  ')'
+                : '')
+            : 'none')
+        : ''),
+  );
+  if (measures.firstScreen)
+    lines.push(firstScreenLine(measures.firstScreen, options.width));
+  lines.push('sections (' + measures.sections.length + '):');
+  for (const section of measures.sections) {
+    const { box, background } = section;
+    lines.push(
+      '  ' +
+        section.index +
+        ' ' +
+        section.selector +
+        '  y=' +
+        box.y +
+        ' ' +
+        box.width +
+        'x' +
+        box.height +
+        '  bg ' +
+        background.colour +
+        (background.image ? ' (+image or gradient)' : ''),
+    );
+    if (section.headings.length === 0) lines.push('      (no heading)');
+    for (const heading of section.headings)
+      lines.push(
+        '      ' +
+          heading.tag +
+          ' "' +
+          heading.text +
+          '" ' +
+          heading.fontSize +
+          '/' +
+          heading.fontWeight,
+      );
+  }
+  const { controls } = measures;
+  const minimum = minTarget(options.width);
+  lines.push(
+    'controls: ' +
+      controls.checked +
+      ' checked, ' +
+      controls.covered.length +
+      ' covered, ' +
+      controls.sizes.filter(
+        (entry) => entry.width < minimum || entry.height < minimum,
+      ).length +
+      ' under ' +
+      minimum +
+      'x' +
+      minimum +
+      ', ' +
+      controls.skipped +
+      ' hidden or skipped',
+  );
+  lines.push(
+    'text: ' +
+      measures.coveredText.checked +
+      ' checked, ' +
+      measures.coveredText.covered.length +
+      ' covered',
+  );
+  lines.push(
+    'states: ' +
+      measures.states.length +
+      ' explored' +
+      (measures.states.length
+        ? ' (' + measures.states.map((state) => state.label).join(', ') + ')'
+        : '') +
+      ', ' +
+      measures.stateSkips.length +
+      ' skipped',
+  );
+  if (measures.focus) {
+    lines.push('focus order (first ' + FOCUS_STOPS + ' Tab stops):');
+    for (const stop of measures.focus)
+      lines.push(
+        '  ' +
+          stop.order +
+          ' ' +
+          controlPlace(stop) +
+          (stop.indicator ? '' : '  [no visible focus change]'),
+      );
+    if (measures.focus.length === 0) lines.push('  (nothing takes focus)');
+  }
+  if (measures.motion) {
+    lines.push(
+      'animations seen in the first ' +
+        MOTION_WINDOW_MS / 1000 +
+        ' s (' +
+        measures.motion.animations.length +
+        '):',
+    );
+    // Animations that read the same (the library gives each button the same ones) are one line, counted.
+    const counted = new Map<string, number>();
+    for (const animation of measures.motion.animations) {
+      const line = animationLine(animation);
+      counted.set(line, (counted.get(line) ?? 0) + 1);
+    }
+    for (const [line, count] of counted)
+      lines.push('  ' + (count > 1 ? count + ' x ' : '') + line);
+    if (measures.motion.animations.length === 0) lines.push('  (none)');
+    const moving = measures.motion.tracks.length;
+    lines.push(
+      'motion sampled on ' +
+        moving +
+        ' animated element' +
+        (moving === 1 ? '' : 's') +
+        ' every 50 ms',
+    );
+    const reduced = (measures.reduced?.animations ?? []).filter(
+      (animation) => animation.state === 'running',
+    ).length;
+    lines.push(
+      'under prefers-reduced-motion: reduce, ' +
+        reduced +
+        ' animation' +
+        (reduced === 1 ? '' : 's') +
+        ' still running',
+    );
+  }
+  if (filmstrip) lines.push('filmstrip: ' + filmstrip);
+  return lines;
+}
+
+/** The text of the report: what was measured at each width, then the findings. */
+export function formatReport(probe: ProbeResult): string {
+  const runs = 'runs' in probe ? probe.runs : [probe];
+  const lines = runs.flatMap((run) => formatMeasures(run));
+  const { findings } = probe;
+  lines.push(
+    'findings (' +
+      findings.filter((finding) => finding.level === 'FAIL').length +
+      ' FAIL, ' +
+      findings.filter((finding) => finding.level === 'WARN').length +
+      ' WARN):',
+  );
+  const found = findingLines(findings);
+  if (found.length === 0) lines.push('  none');
+  for (const line of found) lines.push(line);
+  return lines.join('\n');
+}

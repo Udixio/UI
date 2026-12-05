@@ -1,0 +1,123 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+/** Where a project records how its pages are served: relative to the project directory. */
+export const DESIGN_CONFIG_PATH = '.udixio/design.json';
+
+/** The placeholder of a serve command that stands for the port the server must listen on. */
+export const PORT_PLACEHOLDER = '{port}';
+
+/**
+ * What .udixio/design.json holds, every field optional.
+ *   url      an origin a server already answers on: nothing is started.
+ *   command  the command that starts the server, with {port} where the port goes.
+ *   port     the port the server listens on: with command, the one given to it; without, a server already running there.
+ *   paths    the pages that check reads, "/" by default.
+ *   docsUrl  the base of the documentation mirror that docs reads.
+ */
+export interface DesignConfig {
+  readonly url?: string;
+  readonly command?: string;
+  readonly port?: number;
+  readonly paths?: readonly string[];
+  readonly docsUrl?: string;
+}
+
+const STRING_FIELDS = ['url', 'command', 'docsUrl'] as const;
+// The fields that are URLs: each must be an http or https one.
+const URL_FIELDS: readonly (typeof STRING_FIELDS)[number][] = [
+  'url',
+  'docsUrl',
+];
+
+/** Whether a value is an http or https URL: the form of every URL the tools read, from the command line or a file. */
+export function isHttpUrl(value: string): boolean {
+  return /^https?:\/\//.test(value);
+}
+
+/** Reads a field the file must hold as a string, or nothing. */
+function stringField(
+  data: Readonly<Record<string, unknown>>,
+  name: string,
+): string | undefined {
+  const value = data[name];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || value === '')
+    throw new Error(
+      DESIGN_CONFIG_PATH + ': "' + name + '" must be a non-empty string',
+    );
+  if (
+    URL_FIELDS.includes(name as (typeof URL_FIELDS)[number]) &&
+    !isHttpUrl(value)
+  )
+    throw new Error(
+      DESIGN_CONFIG_PATH + ': "' + name + '" must be an http or https URL',
+    );
+  return value;
+}
+
+/** Checks the parsed file and keeps the fields it knows. "serve" is read as "command". */
+export function parseDesignConfig(data: unknown): DesignConfig {
+  if (typeof data !== 'object' || data === null || Array.isArray(data))
+    throw new Error(DESIGN_CONFIG_PATH + ' must hold a JSON object');
+  const record = data as Readonly<Record<string, unknown>>;
+  const config: { -readonly [K in keyof DesignConfig]: DesignConfig[K] } = {};
+  for (const name of STRING_FIELDS) {
+    const value = stringField(record, name);
+    if (value !== undefined) config[name] = value;
+  }
+  const serve = stringField(record, 'serve');
+  if (serve !== undefined && config.command === undefined)
+    config.command = serve;
+  if (record.port !== undefined) {
+    if (!Number.isInteger(record.port) || (record.port as number) < 1)
+      throw new Error(DESIGN_CONFIG_PATH + ': "port" must be a whole number');
+    config.port = record.port as number;
+  }
+  if (
+    config.command !== undefined &&
+    config.port === undefined &&
+    !config.command.includes(PORT_PLACEHOLDER)
+  )
+    throw new Error(
+      DESIGN_CONFIG_PATH +
+        ': "command" must contain ' +
+        PORT_PLACEHOLDER +
+        ' unless "port" is set',
+    );
+  if (record.paths !== undefined) {
+    const paths = record.paths;
+    if (
+      !Array.isArray(paths) ||
+      paths.length === 0 ||
+      !paths.every((path) => typeof path === 'string' && path.startsWith('/'))
+    )
+      throw new Error(
+        DESIGN_CONFIG_PATH +
+          ': "paths" must be a list of paths that start with "/"',
+      );
+    config.paths = paths as string[];
+  }
+  return config;
+}
+
+/** The project's .udixio/design.json; nothing when the file does not exist. A file that does not parse throws. */
+export async function readDesignConfig(
+  projectDir: string,
+): Promise<DesignConfig> {
+  let text: string;
+  try {
+    text = await readFile(join(projectDir, DESIGN_CONFIG_PATH), 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    throw error;
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(DESIGN_CONFIG_PATH + ' is not valid JSON: ' + reason);
+  }
+  return parseDesignConfig(data);
+}
