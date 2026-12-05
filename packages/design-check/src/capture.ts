@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { openBrowser, requireBrowser, type BrowserChoice } from './browser';
 import { createFinding, type Finding } from './finding';
+import { gotoPage, networkBusyFinding } from './page-session';
 
 // The dark mode is requested both ways: this class on the root element (the theme's darkMode 'class'), set before the
 // page's scripts run, and the emulated prefers-color-scheme (its 'media').
@@ -177,7 +178,7 @@ async function captureOne(
   outDir: string,
   capture: CaptureDefinition,
   { problems, scrollThrough, afterCapture, deviceScaleFactor }: CaptureOptions,
-): Promise<{ measured: Measured; extraShots: string[] }> {
+): Promise<{ measured: Measured; extraShots: string[]; idle: boolean }> {
   // The system scheme follows the capture, as the dark class does: a page that reads prefers-color-scheme (to follow
   // the system, or to undo the class) sees the same scheme.
   const context = await browser.newContext({
@@ -192,8 +193,7 @@ async function captureOne(
       problems.push({ capture: capture.name, message }),
     );
     if (capture.dark) await page.addInitScript(addDarkClass, DARK_CLASS);
-    await page.goto(url, { waitUntil: 'networkidle' });
-    await page.evaluate(() => document.fonts.ready);
+    const idle = await gotoPage(page, url);
     if (scrollThrough)
       await scrollThroughPage(page, VIEWPORTS[capture.viewport].height);
     if (!capture.reduced)
@@ -211,7 +211,7 @@ async function captureOne(
           settle: () => page.evaluate(settleAnimations, ANIMATION_WAIT_MS),
         })
       : [];
-    return { measured, extraShots };
+    return { measured, extraShots, idle };
   } finally {
     await context.close();
   }
@@ -271,11 +271,11 @@ export interface CaptureRunOptions {
   readonly browser?: BrowserChoice;
 }
 
-/** The report of a run: the PNGs written, the failures (as findings), and what was read in the first captures. */
+/** The report of a run: the PNGs written, the findings (FAIL, and INFO for a network that stayed busy), and what was read in the first captures. */
 export interface CaptureReport {
   readonly shots: string[];
   readonly consoleErrors: readonly PageError[];
-  readonly failures: Finding[];
+  readonly findings: Finding[];
   readonly overflowX: {
     readonly desktop: boolean | undefined;
     readonly mobile: boolean | undefined;
@@ -307,6 +307,7 @@ export async function captureRun({
   const consoleErrors: PageError[] = [];
   const measured: Record<string, Measured> = {};
   const extraShots: Record<string, string[]> = {};
+  const busy: string[] = [];
   const browser = await openBrowser(choice ?? (await requireBrowser()));
   try {
     for (const capture of selected) {
@@ -318,6 +319,7 @@ export async function captureRun({
       });
       measured[capture.name] = result.measured;
       extraShots[capture.name] = result.extraShots;
+      if (!result.idle) busy.push(capture.name);
     }
   } finally {
     await browser.close();
@@ -328,7 +330,10 @@ export async function captureRun({
       ...extraShots[capture.name],
     ]),
     consoleErrors,
-    failures: captureFailures(measured, consoleErrors),
+    findings: [
+      ...captureFailures(measured, consoleErrors),
+      ...busy.map((name) => networkBusyFinding(name)),
+    ],
     overflowX: {
       desktop: measured['desktop-light']?.overflowX,
       mobile: measured['mobile-light']?.overflowX,

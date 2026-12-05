@@ -1,6 +1,7 @@
 // The page session's helpers that need no browser launch: the viewport of each width, the touch emulation of a phone,
 // and the reload of a page. Opening a project's page in a browser (withProjectPage) is in project-page.ts.
-import type { Page } from 'playwright-core';
+import { errors, type Page } from 'playwright-core';
+import { createFinding, type Finding } from './finding';
 
 export const DEFAULT_WIDTH = 1440;
 // The device pixels per CSS pixel a capture can be taken at.
@@ -30,11 +31,6 @@ export interface Viewport {
   height: number;
 }
 
-// The load state a reload waits for, as Playwright's reload takes it.
-type LoadState = NonNullable<
-  NonNullable<Parameters<Page['reload']>[0]>['waitUntil']
->;
-
 // The usual height of a width, null when the width has none.
 export const usualHeightOf = (width: number): number | null =>
   USUAL_HEIGHTS[width] ?? null;
@@ -63,11 +59,48 @@ export async function emulateTouch(page: Page, width: number): Promise<void> {
   });
 }
 
-// Reloads the page and waits for the network and the fonts.
-export async function reloadPage(
-  page: Page,
-  waitUntil: LoadState = 'networkidle',
-): Promise<void> {
-  await page.reload({ waitUntil });
+// How long a page may keep its network busy after its load before it is read as it is: a page that polls, or streams,
+// never goes idle.
+export const NETWORK_IDLE_MS = 5000;
+
+/** The INFO of a page whose network stayed busy: it was read after its load and its fonts, as it is. */
+export function networkBusyFinding(where: string): Finding {
+  return createFinding(
+    'INFO',
+    'network-busy',
+    where,
+    'the network stayed busy for ' +
+      NETWORK_IDLE_MS / 1000 +
+      ' s: the page was read after its load and its fonts',
+  );
+}
+
+/**
+ * Waits for the network to go idle, for at most NETWORK_IDLE_MS, then for the fonts. Resolves whether the network went
+ * idle in time.
+ */
+export async function settlePage(page: Page): Promise<boolean> {
+  const idle = await page
+    .waitForLoadState('networkidle', { timeout: NETWORK_IDLE_MS })
+    .then(
+      () => true,
+      (error: unknown) => {
+        if (error instanceof errors.TimeoutError) return false;
+        throw error;
+      },
+    );
   await page.evaluate(() => document.fonts.ready);
+  return idle;
+}
+
+/** Loads the page at url and settles it (settlePage); resolves whether the network went idle in time. */
+export async function gotoPage(page: Page, url: string): Promise<boolean> {
+  await page.goto(url, { waitUntil: 'load' });
+  return settlePage(page);
+}
+
+/** Reloads the page and settles it (settlePage); resolves whether the network went idle in time. */
+export async function reloadPage(page: Page): Promise<boolean> {
+  await page.reload({ waitUntil: 'load' });
+  return settlePage(page);
 }

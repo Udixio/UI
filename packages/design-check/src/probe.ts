@@ -110,13 +110,13 @@ export async function probeWidth(
   const lookDir = join(target.projectDir, LOOK_DIR);
   await mkdir(lookDir, { recursive: true });
   const filmstrip = options.filmstrip ? join(lookDir, filmstripName) : null;
-  const { value, failures } = await withProjectPage(
+  const { value, findings: pageFindings } = await withProjectPage(
     { ...target, width, dark: options.dark },
     (context) => measure(context, options, filmstrip),
   );
   const measures: Measures = value;
   const findings = [
-    ...failures,
+    ...pageFindings,
     ...analyzePage({ ...measures, width }),
     ...analyzeStates(measures, width),
     ...(measures.motion ? analyzeMotion(measures.motion) : []),

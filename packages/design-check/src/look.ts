@@ -30,6 +30,7 @@ import {
   SECTIONS_DIR,
   type LabelledFinding,
 } from './page-checks';
+import { networkBusyFinding, reloadPage } from './page-session';
 import { LOOK_DIR, TABS_DIR } from './paths';
 import { capturePanels } from './probe-states';
 import { withServedProject } from './serve';
@@ -176,8 +177,10 @@ async function captureExtraViewports({
   outDir,
   settle,
   checks,
+  busy,
 }: AfterCaptureContext & {
   checks: (label: string) => Promise<void>;
+  busy: (where: string) => void;
 }): Promise<string[]> {
   const names: string[] = [];
   for (const viewport of EXTRA_VIEWPORTS) {
@@ -185,8 +188,7 @@ async function captureExtraViewports({
       width: viewport.width,
       height: viewport.height,
     });
-    await page.reload({ waitUntil: 'networkidle' });
-    await page.evaluate(() => document.fonts.ready);
+    if (!(await reloadPage(page))) busy(viewport.name);
     await scrollThroughPage(page, viewport.height);
     await settle();
     await page.screenshot({
@@ -211,6 +213,7 @@ export async function look(options: LookOptions): Promise<LookResult> {
   await rm(join(outDir, SECTIONS_DIR), { recursive: true, force: true });
   await rm(join(outDir, TABS_DIR), { recursive: true, force: true });
   const failures: LabelledFinding[] = [];
+  const infos: Finding[] = [];
   const warnings: LabelledFinding[] = [];
   const afterCapture = async (
     context: AfterCaptureContext,
@@ -233,7 +236,13 @@ export async function look(options: LookOptions): Promise<LookResult> {
       names.push(...panels.map((path) => relative(shotsDir, path)));
     }
     if (capture.name === 'laptop-light')
-      names.push(...(await captureExtraViewports({ ...context, checks })));
+      names.push(
+        ...(await captureExtraViewports({
+          ...context,
+          checks,
+          busy: (where) => infos.push(networkBusyFinding(where)),
+        })),
+      );
     return names;
   };
   // The browser is found before the server starts: a missing one is named at once.
@@ -251,9 +260,10 @@ export async function look(options: LookOptions): Promise<LookResult> {
   return {
     paths: report.shots.map((shot) => join(outDir, shot)),
     findings: [
-      ...report.failures,
+      ...report.findings,
       ...mergeFindings(failures),
       ...mergeFindings(warnings),
+      ...infos,
     ],
   };
 }

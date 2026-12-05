@@ -12,6 +12,8 @@ import {
   DEFAULT_WIDTH,
   MIN_SCALE,
   emulateTouch,
+  gotoPage,
+  networkBusyFinding,
   reloadPage,
   viewportFor,
   type Viewport,
@@ -47,12 +49,13 @@ export interface ProjectPageOptions {
 export interface ProjectPageContext {
   readonly page: Page;
   readonly viewport: Viewport;
-  reload(waitUntil?: Parameters<typeof reloadPage>[1]): Promise<void>;
+  reload(): Promise<void>;
 }
 
 /**
  * Serves the project and calls callback on its page, loaded with the probe installed. Resolves what the callback
- * resolved and the failures of the page itself: a console error, an exception, a page with no visible text.
+ * resolved and the findings of the page itself: a console error, an exception, a page with no visible text, and an INFO
+ * when its network never went idle.
  */
 export async function withProjectPage<T>(
   {
@@ -66,13 +69,13 @@ export async function withProjectPage<T>(
     scale = MIN_SCALE,
   }: ProjectPageOptions,
   callback: (context: ProjectPageContext) => Promise<T>,
-): Promise<{ value: T; failures: Finding[] }> {
+): Promise<{ value: T; findings: Finding[] }> {
   const choice = await requireBrowser();
   return withServedProject(
     { projectDir, url, path, config },
     async (served) => {
       const viewport = viewportFor(width);
-      const failures: Finding[] = [];
+      const findings: Finding[] = [];
       const browser = await openBrowser(choice);
       try {
         const context = await browser.newContext({
@@ -83,7 +86,7 @@ export async function withProjectPage<T>(
         });
         const page = await context.newPage();
         watchPageErrors(page, (message) =>
-          failures.push(
+          findings.push(
             createFinding('FAIL', 'console-error', PAGE_WHERE, message),
           ),
         );
@@ -95,10 +98,10 @@ export async function withProjectPage<T>(
           trackLimit: TRACK_LIMIT,
           sectionSelector: TOP_LEVEL_SELECTOR,
         });
-        await page.goto(served.origin + path, { waitUntil: 'networkidle' });
-        await page.evaluate(() => document.fonts.ready);
+        if (!(await gotoPage(page, served.origin + path)))
+          findings.push(networkBusyFinding(PAGE_WHERE));
         if (await page.evaluate(() => document.body.innerText.trim() === ''))
-          failures.push(
+          findings.push(
             createFinding(
               'FAIL',
               'blank-page',
@@ -109,9 +112,11 @@ export async function withProjectPage<T>(
         const value = await callback({
           page,
           viewport,
-          reload: (waitUntil) => reloadPage(page, waitUntil),
+          reload: async () => {
+            await reloadPage(page);
+          },
         });
-        return { value, failures };
+        return { value, findings };
       } finally {
         await browser.close();
       }

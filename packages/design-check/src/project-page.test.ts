@@ -1,5 +1,5 @@
 // The page session against a real server and browser: the viewport of a width, the touch of a phone, the dark scheme asked
-// both ways, the reduced-motion preference, the scale, the path and the failures of the page itself.
+// both ways, the reduced-motion preference, the scale, the path and the findings of the page itself.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -40,7 +40,7 @@ describe('withProjectPage', () => {
   it(
     'opens the page at the viewport of the width, with the probe installed before the page runs',
     async () => {
-      const { value, failures } = await session(
+      const { value, findings } = await session(
         { width: 1024 },
         async ({ page, viewport }) => ({
           viewport,
@@ -53,7 +53,7 @@ describe('withProjectPage', () => {
       expect(value.viewport).toEqual({ width: 1024, height: 768 });
       expect(value.inner).toEqual([1024, 768]);
       expect(value.probe).toBe('object');
-      expect(failures).toEqual([]);
+      expect(findings).toEqual([]);
     },
     TIMEOUT_MS,
   );
@@ -132,20 +132,20 @@ describe('withProjectPage', () => {
   it(
     'reports a console error, an exception and a page with no visible text as FAIL findings',
     async () => {
-      const { failures } = await session({}, async () => undefined, {
+      const { findings } = await session({}, async () => undefined, {
         '/': "<!doctype html><body><script>console.error('first'); setTimeout(() => { throw new Error('second') })</script></body>",
       });
-      expect(failures).toContainEqual({
+      expect(findings).toContainEqual({
         level: 'FAIL',
         kind: 'console-error',
         message: 'page: first',
       });
-      expect(failures).toContainEqual({
+      expect(findings).toContainEqual({
         level: 'FAIL',
         kind: 'console-error',
         message: 'page: second',
       });
-      expect(failures).toContainEqual({
+      expect(findings).toContainEqual({
         level: 'FAIL',
         kind: 'blank-page',
         message: 'page: the page has no visible text',
@@ -180,6 +180,25 @@ describe('withProjectPage', () => {
       readFile(join(fixture.dir, 'starts.log'), 'utf8'),
     ).rejects.toThrow(/ENOENT/);
   });
+
+  it(
+    'reads a page whose network never goes idle as it is after its load, and says so with an INFO',
+    async () => {
+      const { value, findings } = await session(
+        {},
+        ({ page }) => page.evaluate(() => document.body.innerText),
+        {
+          '/': '<!doctype html><body><main>Hello</main><script>setInterval(() => fetch("/poll").catch(() => undefined), 100)</script></body>',
+          '/poll': 'ok',
+        },
+      );
+      expect(value).toBe('Hello');
+      expect(findings).toContainEqual(
+        expect.objectContaining({ level: 'INFO', kind: 'network-busy' }),
+      );
+    },
+    TIMEOUT_MS,
+  );
 
   it('serves nothing and says so when there is neither --url nor a server to start', async () => {
     project = await makeProject({ 'package.json': '{}' });
