@@ -26,6 +26,14 @@ const VITE_SCRIPT = [
   "http.createServer((_, response) => response.end('vite')).listen(port);",
 ].join('\n');
 
+// A server that ignores the stop signal, as a dev server's watcher child may: only a kill ends it.
+const STUBBORN_SERVER_SCRIPT = [
+  "const http = require('node:http');",
+  "process.on('SIGTERM', () => undefined);",
+  'const port = Number(process.argv[process.argv.length - 1]);',
+  "http.createServer((_, response) => response.end('served')).listen(port);",
+].join('\n');
+
 const FAKE_VITE = {
   'package.json': JSON.stringify({ devDependencies: { vite: '8' } }),
   'node_modules/vite/package.json': JSON.stringify({
@@ -156,6 +164,19 @@ describe('serveProject', () => {
       config: {},
     });
     expect(served.source).toMatch(/^vite on port \d+$/);
+    expect(await answers(served.origin)).toBe(true);
+    await served.stop();
+    expect(await answers(served.origin)).toBe(false);
+  });
+
+  it('stops the whole command it started: the shell around the server and a child that ignores the stop signal', async () => {
+    project = await makeProject({ 'server.js': STUBBORN_SERVER_SCRIPT });
+    served = await serveProject({
+      projectDir: project.dir,
+      url: null,
+      path: '/',
+      config: { command: 'node server.js {port}; true' },
+    });
     expect(await answers(served.origin)).toBe(true);
     await served.stop();
     expect(await answers(served.origin)).toBe(false);

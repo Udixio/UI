@@ -14,8 +14,9 @@ export const START_TIMEOUT_MS = 60000;
 export const POLL_INTERVAL_MS = 150;
 // One request waits this long for an answer.
 const REQUEST_TIMEOUT_MS = 2000;
-// A server that ignores the stop signal is killed after this long.
+// A server that ignores the stop signal is killed after this long; the group is looked at this often while it ends.
 const STOP_TIMEOUT_MS = 5000;
+const STOP_POLL_MS = 100;
 // A port found free can be taken before the server binds it, by another run: one more try, twice.
 const ATTEMPTS = 3;
 // The last characters of a server's output that an error quotes.
@@ -115,30 +116,48 @@ export async function waitForPage(
   );
 }
 
-/** Stops a process and what it started: its group on Unix, its tree on Windows. */
+/** Whether a process group still has a process in it: the shell that started a server and what it started. */
+function groupAlive(pid: number): boolean {
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: the group exists but may not be signalled, which is still alive.
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/**
+ * Stops a command and everything it started: its process group on Unix, asked to end with SIGTERM and killed with
+ * SIGKILL once STOP_TIMEOUT_MS has passed, the group being looked at until it is empty (the shell may have ended while
+ * its server runs on); its tree on Windows.
+ */
 async function stopProcess(child: ChildProcess): Promise<void> {
-  if (
-    child.exitCode !== null ||
-    child.signalCode !== null ||
-    child.pid === undefined
-  )
+  const pid = child.pid;
+  if (pid === undefined) return;
+  if (process.platform === 'win32') {
+    await new Promise<void>((done) => {
+      const killer = spawn('taskkill', ['/pid', String(pid), '/T', '/F'], {
+        stdio: 'ignore',
+      });
+      killer.once('error', () => done());
+      killer.once('exit', () => done());
+    });
     return;
-  const exited = new Promise<void>((done) => child.once('exit', () => done()));
+  }
   const signal = (name: NodeJS.Signals): void => {
     try {
-      if (process.platform === 'win32')
-        spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
-          stdio: 'ignore',
-        });
-      else process.kill(-(child.pid as number), name);
+      process.kill(-pid, name);
     } catch {
       // the group is already gone
     }
   };
   signal('SIGTERM');
-  const timer = setTimeout(() => signal('SIGKILL'), STOP_TIMEOUT_MS);
-  await exited;
-  clearTimeout(timer);
+  const deadline = Date.now() + STOP_TIMEOUT_MS;
+  while (groupAlive(pid) && Date.now() < deadline) await sleep(STOP_POLL_MS);
+  if (groupAlive(pid)) signal('SIGKILL');
+  const killedUntil = Date.now() + STOP_TIMEOUT_MS;
+  while (groupAlive(pid) && Date.now() < killedUntil) await sleep(STOP_POLL_MS);
 }
 
 interface Started {
