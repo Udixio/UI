@@ -136,25 +136,14 @@ function calleeName(call: ts.CallExpression): string | null {
   return null;
 }
 
-/** The initialisers bound to a name anywhere in the file, by name. */
-function collectBindings(
-  sourceFile: ts.SourceFile,
-): Map<string, ts.Expression[]> {
-  const bindings = new Map<string, ts.Expression[]>();
-  const visit = (node: ts.Node): void => {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.initializer !== undefined
-    ) {
-      const list = bindings.get(node.name.text) ?? [];
-      list.push(node.initializer);
-      bindings.set(node.name.text, list);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
-  return bindings;
+/** The initialisers of the variables a symbol is: the values its name holds, as the scope of the reference gives them. */
+function initializersOf(symbol: ts.Symbol | undefined): ts.Expression[] {
+  return (symbol?.declarations ?? []).flatMap((declaration) =>
+    ts.isVariableDeclaration(declaration) &&
+    declaration.initializer !== undefined
+      ? [declaration.initializer]
+      : [],
+  );
 }
 
 /** The range of the text of a string literal or of a piece of template, without its delimiters. */
@@ -176,15 +165,19 @@ function innerRange(node: ts.Node, sourceFile: ts.SourceFile): TextRange {
  * are not class strings.
  */
 class ClassStrings {
-  private readonly bindings: Map<string, ts.Expression[]>;
-
-  constructor(private readonly sourceFile: ts.SourceFile) {
-    this.bindings = collectBindings(sourceFile);
-  }
+  constructor(
+    private readonly sourceFile: ts.SourceFile,
+    private readonly checker: ts.TypeChecker,
+  ) {}
 
   /** The ranges of the class strings of an expression, by start offset. */
   collect(expression: ts.Node, ranges: Map<number, TextRange>): void {
-    const seen = new Set<string>();
+    const seen = new Set<ts.Symbol>();
+    const walkSymbol = (symbol: ts.Symbol | undefined): void => {
+      if (symbol === undefined || seen.has(symbol)) return;
+      seen.add(symbol);
+      for (const initializer of initializersOf(symbol)) walk(initializer);
+    };
     const walk = (node: ts.Node): void => {
       if (
         ts.isStringLiteral(node) ||
@@ -204,14 +197,12 @@ class ClassStrings {
         return;
       }
       if (ts.isIdentifier(node)) {
-        if (seen.has(node.text)) return;
-        seen.add(node.text);
-        for (const initializer of this.bindings.get(node.text) ?? [])
-          walk(initializer);
+        walkSymbol(this.checker.getSymbolAtLocation(node));
         return;
       }
       if (ts.isShorthandPropertyAssignment(node)) {
-        walk(node.name);
+        // The name of a shorthand is a key: its value is the variable of the same name, in the scope of the reference.
+        walkSymbol(this.checker.getShorthandAssignmentValueSymbol(node));
         return;
       }
       if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
@@ -398,7 +389,7 @@ export const reactExtractor: Extractor = {
     if (hasAngularInlineTemplate(sourceFile))
       return { status: 'unsupported', framework: 'angular' };
 
-    const classStrings = new ClassStrings(sourceFile);
+    const classStrings = new ClassStrings(sourceFile, program.getTypeChecker());
     const elements: LintElement[] = [];
     const visit = (node: ts.Node): void => {
       if (isJsxElementLike(node)) {

@@ -44,6 +44,19 @@ describe('reactExtractor: the class strings of a file', () => {
     ).toEqual(['a']);
   });
 
+  it('resolves a name in the scope of its reference, not to another binding of the same name', () => {
+    expect(
+      tokens(
+        "const Chip = () => { const tone = 'bg-blue-500'; return <p>{tone}</p>; }; const Card = ({ tone }: { tone: string }) => <div className={tone} />;",
+      ),
+    ).toEqual([]);
+    expect(
+      tokens(
+        "const tone = 'a'; const Card = () => { const tone = 'b c'; return <div className={tone} />; };",
+      ),
+    ).toEqual(['b', 'c']);
+  });
+
   it('does not loop on an identifier bound to itself', () => {
     expect(tokens('let a = a; const b = <p className={a} />;')).toEqual([]);
   });
