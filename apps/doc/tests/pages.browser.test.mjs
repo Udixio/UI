@@ -1484,7 +1484,7 @@ for (const name of browsers) {
 
   const FOUR_READINGS = ['react', 'angular', 'svelte', 'html'];
 
-  test(`${name}: the preview of motion-change shakes the sentence on each refusal, in React and in HTML, in React, Angular, Svelte and HTML`, async () => {
+  test(`${name}: the preview of motion-change shakes the sentence on each refusal, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1520,7 +1520,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-change-replay plays the change again from its button, and the sentence stays, in React, Angular, Svelte and HTML`, async () => {
+  test(`${name}: the preview of motion-change-replay plays the change again from its button, and the sentence stays, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1560,7 +1560,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-in-view rises a track once it scrolls into the list, and writes no inline style, in React, Angular, Svelte and HTML`, async () => {
+  test(`${name}: the preview of motion-in-view rises a track once it scrolls into the list, and writes no inline style, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1601,7 +1601,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-pointer turns the card with the place of the pointer, along x, in React, Angular, Svelte and HTML`, async () => {
+  test(`${name}: the preview of motion-pointer turns the card with the place of the pointer, along x, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1619,12 +1619,24 @@ for (const name of browsers) {
         const handle = await card.elementHandle();
         const box = await card.boundingBox();
         const middle = box.y + box.height / 2;
-        await page.mouse.move(box.x + 4, middle);
-        await page.waitForFunction(
-          (element) => parseFloat(getComputedStyle(element).rotate) < -4,
-          handle,
-          { timeout: 5000 },
-        );
+        // A first move may come before the pointer driver has bound: the element keeps its own style until its first
+        // progress, so a move that lands before the bind is lost. The pointer moves again, a pixel to and fro inside the
+        // left edge, until the card turns, within the same 5 s budget.
+        let turned = false;
+        for (let attempt = 0; attempt < 50 && !turned; attempt += 1) {
+          await page.mouse.move(box.x + 4 + (attempt % 2), middle);
+          turned = await page
+            .waitForFunction(
+              (element) => parseFloat(getComputedStyle(element).rotate) < -4,
+              handle,
+              { timeout: 100 },
+            )
+            .then(
+              () => true,
+              () => false,
+            );
+        }
+        assert.ok(turned, 'the card turns with the pointer at the left edge');
         await page.mouse.move(box.x + box.width - 4, middle, { steps: 10 });
         await page.waitForFunction(
           (element) => parseFloat(getComputedStyle(element).rotate) > 4,
@@ -1638,7 +1650,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-loop-paused holds the spinner on its button, and turns it again, in React, Angular, Svelte and HTML`, async () => {
+  test(`${name}: the preview of motion-loop-paused holds the spinner on its button, and turns it again, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1686,7 +1698,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-loop-essential runs its bar for ever, with no control to pause it, in React, Angular, Svelte and HTML`, async () => {
+  test(`${name}: the preview of motion-loop-essential runs its bar for ever, with no control to pause it, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
