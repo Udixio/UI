@@ -9,6 +9,7 @@ import {
   TRACE_IDLE_MS,
   TRACE_READERS,
   TRACE_SETTLE_EPSILON,
+  TRACE_WINDOW_SECONDS,
   elementSentence,
   windowOf,
   type TraceProperty,
@@ -18,6 +19,8 @@ import {
 import {
   capSecondsOf,
   curveStart,
+  keepWindow,
+  loopRecordingEnds,
   recordingEnds,
   type TimingSpan,
 } from './traceRecording';
@@ -60,6 +63,8 @@ export interface ElementTraceProps {
   start?: TraceStart;
   /** The longest a recording lasts, in ms. Without it a `motion` recording lasts as long as its longest animation (a loop, one period), plus 200 ms. */
   maxMs?: number;
+  /** Whether the target is a loop: the curve follows it while it plays, in a rolling window of `TRACE_WINDOW_SECONDS`, and the recording ends when the loop is paused, not at a cap. It starts from the interaction, as a finite motion does, and ends by itself when the loop has not played within a second. The caption stays the invitation, since the curve has no single period to describe. `false` by default. */
+  looping?: boolean;
   /** Seconds at which a fixed mark is drawn, such as the offset of a keyframe. */
   ticks?: readonly number[];
   /** Seconds the figure spans from the start of its recording, for figures that share one time axis; it slides by default. */
@@ -76,6 +81,8 @@ interface Recording {
   readonly cap: number | undefined;
   last: number;
   lastChange: number;
+  /** Whether the loop of a loop recording has played: until then the recording waits for it. */
+  started: boolean;
   frame: number | undefined;
   samples: TraceSample[];
   marks: number[];
@@ -93,11 +100,19 @@ function timingOf(element: Element): TimingSpan[] {
   });
 }
 
+/** The animations of an element that run at this frame: a loop that is paused runs none. */
+function runningCount(element: Element): number {
+  return element
+    .getAnimations()
+    .filter((animation) => animation.playState === 'running').length;
+}
+
 /**
  * The live source of a trace: it records one property of one element, frame by frame, and hands the samples to `ProgressTrace`.
  * A recording starts from the first pointer enter, focus or press on the target (`interaction`), from its replay (`replay`), or
- * from any of its motions (`motion`); a mark is added when a state is given back before its value has settled. No loop runs
- * between two recordings, and none runs under reduced motion.
+ * from any of its motions (`motion`); a mark is added when a state is given back before its value has settled. A loop (`looping`)
+ * is followed while it plays, and its recording ends when it is paused. No frame loop runs between two recordings, under reduced
+ * motion, or once the target is unbound.
  */
 export function ElementTrace({
   target,
@@ -115,6 +130,7 @@ export function ElementTrace({
   reducedSentence = REDUCED_SENTENCE,
   start = 'interaction',
   maxMs,
+  looping = false,
   ticks = [],
   span,
   size,
@@ -160,6 +176,13 @@ export function ElementTrace({
       if (clear) setView({ samples: [], marks: [], ended: false });
     };
 
+    /** A loop recording: it has played once its loop runs, and it ends once the loop is paused after that, or once the wait has passed. */
+    const loopEnds = (current: Recording, seconds: number): boolean => {
+      const playing = runningCount(current.element) > 0;
+      if (playing) current.started = true;
+      return loopRecordingEnds({ started: current.started, playing, seconds });
+    };
+
     /** One animation frame: the value is read, and the recording ends by its cap or once it has been still for a while. */
     const frame = () => {
       const current = recording.current;
@@ -172,27 +195,43 @@ export function ElementTrace({
         current.lastChange = seconds;
       }
       current.samples.push({ seconds, value });
-      const ended = recordingEnds({
-        seconds,
-        secondsSinceChange: seconds - current.lastChange,
-        idleSeconds: TRACE_IDLE_MS / 1000,
-        animations: current.element.getAnimations({
-          subtree: start === 'motion',
-        }).length,
-        capSeconds: current.cap,
-      });
+      const ended = looping
+        ? loopEnds(current, seconds)
+        : recordingEnds({
+            seconds,
+            secondsSinceChange: seconds - current.lastChange,
+            idleSeconds: TRACE_IDLE_MS / 1000,
+            animations: current.element.getAnimations({
+              subtree: start === 'motion',
+            }).length,
+            capSeconds: current.cap,
+          });
+      // A loop shows its curve once it has played: until then, the curve of the last recording stays on the figure.
+      const shows = !looping || current.started;
       if (ended) {
         current.frame = undefined;
         recording.current = undefined;
+        if (shows)
+          setView({
+            samples: current.samples,
+            marks: current.marks,
+            ended: true,
+          });
+        return;
+      }
+      if (looping)
+        current.samples = keepWindow(
+          current.samples,
+          seconds,
+          TRACE_WINDOW_SECONDS,
+        );
+      current.frame = requestAnimationFrame(frame);
+      if (shows)
         setView({
           samples: current.samples,
           marks: current.marks,
-          ended: true,
+          ended: false,
         });
-        return;
-      }
-      current.frame = requestAnimationFrame(frame);
-      setView({ samples: current.samples, marks: current.marks, ended: false });
     };
 
     const begin = () => {
@@ -214,11 +253,12 @@ export function ElementTrace({
         ),
         last: first,
         lastChange: 0,
+        started: false,
         frame: undefined,
         samples: [{ seconds: 0, value: first }],
         marks: [],
       };
-      setView({ samples: [], marks: [], ended: false });
+      if (!looping) setView({ samples: [], marks: [], ended: false });
       recording.current.frame = requestAnimationFrame(frame);
     };
 
@@ -254,6 +294,8 @@ export function ElementTrace({
       ['pointerenter', begin],
       ['focusin', begin],
       ['pointerdown', begin],
+      // A key that toggles the control, once its focus has begun a recording that has ended: the switch of a loop, pressed late.
+      ['click', begin],
     ];
     /** What gives a held state back: the pointer leaving the target, its focus leaving it, or its release. */
     const marks: [string, EventListener][] = [
@@ -271,6 +313,7 @@ export function ElementTrace({
             : begins;
 
     const unbind = () => {
+      stop(false);
       if (listened !== null)
         for (const [type, listener] of listeners)
           listened.removeEventListener(type, listener);
@@ -322,7 +365,17 @@ export function ElementTrace({
       stop(false);
       unbind();
     };
-  }, [target, control, holds, pieceSelector, property, to, start, maxMs]);
+  }, [
+    target,
+    control,
+    holds,
+    pieceSelector,
+    property,
+    to,
+    start,
+    maxMs,
+    looping,
+  ]);
 
   const curveFrom = curveStart(view.samples, from, fromFirstFrame);
   const last = view.samples[view.samples.length - 1];
@@ -330,7 +383,7 @@ export function ElementTrace({
     span === undefined ? windowOf(last?.seconds ?? 0) : { start: 0, end: span };
   const caption = reduced
     ? ''
-    : view.ended && view.samples.length > 1
+    : view.ended && !looping && view.samples.length > 1
       ? elementSentence(property, view.samples, view.marks, curveFrom, to)
       : invitation;
 

@@ -197,7 +197,7 @@ export function PointerReact() {
   );
 }
 
-/** Loop: the switch pauses the breathing; turning the pause off starts the trace of one breath, from the switch. */
+/** Loop: the switch pauses the breathing; the trace follows the breathing while it runs, from the switch, and stops with the pause. */
 export function LoopReact() {
   const [paused, setPaused] = useState(true);
   const name = targetName('loop', 'react');

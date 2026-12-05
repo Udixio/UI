@@ -1,4 +1,5 @@
-// The timing of a trace recording, without the DOM: when a recording of ElementTrace ends, and how long a `motion` recording
+// The timing of a trace recording, without the DOM: when a recording of ElementTrace ends (a finite one at its cap or once it is still,
+// a loop once it is paused), and how long a `motion` recording
 // may last. Pure, so that node tests it (`tests/trace-recording.test.mjs`).
 
 /** The tail a recording keeps after the longest animation of its target, in ms: the default cap of the `motion` mode. */
@@ -12,7 +13,7 @@ export interface TimingSpan {
 
 /**
  * The default cap of a recording, in ms: the longest end of the animations of its target, plus the tail. An infinite animation has
- * no end, so it counts one iteration: a loop ends after one period.
+ * no end, so it counts one iteration: a motion that loops is cut after one period, unless its figure follows the loop (`looping`).
  * @param spans - The timing of each animation of the target.
  * @returns The cap, in ms.
  */
@@ -81,4 +82,45 @@ export function curveStart(
 ): number {
   const first = frames[0];
   return fromFirstFrame && first !== undefined ? first.value : from;
+}
+
+/** How long a loop recording waits for its loop to play, in seconds: a press that does not resume the loop ends the wait there. */
+export const LOOP_START_WAIT_SECONDS = 1;
+
+/** What a loop recording knows at one frame. */
+export interface LoopRecordingState {
+  /** Whether the loop has played since the recording began. */
+  readonly started: boolean;
+  /** Whether one of the animations of the loop runs at this frame: a paused loop runs none. */
+  readonly playing: boolean;
+  /** Seconds since the recording began. */
+  readonly seconds: number;
+}
+
+/**
+ * Whether a loop recording ends at this frame. A loop recording follows its loop, so it has no cap: it ends once the loop has played and
+ * is paused, or, when the loop has not played within `LOOP_START_WAIT_SECONDS`, at that wait.
+ * @param state - What the recording knows at this frame.
+ * @returns True when the recording ends.
+ */
+export function loopRecordingEnds(state: LoopRecordingState): boolean {
+  if (state.started) return !state.playing;
+  return state.seconds >= LOOP_START_WAIT_SECONDS;
+}
+
+/**
+ * The samples a rolling window keeps at a frame: those within its span before the frame. A loop that runs for ever thus holds a
+ * bounded number of samples.
+ * @param samples - The samples of the recording, oldest first.
+ * @param seconds - The seconds of the frame, the newest sample.
+ * @param span - The seconds the window spans.
+ * @returns The samples that remain.
+ */
+export function keepWindow<T extends { readonly seconds: number }>(
+  samples: readonly T[],
+  seconds: number,
+  span: number,
+): T[] {
+  const oldest = seconds - span;
+  return samples.filter((sample) => sample.seconds >= oldest);
 }

@@ -2,10 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  LOOP_START_WAIT_SECONDS,
   TRACE_CAP_TAIL_MS,
   capSecondsOf,
   curveStart,
   defaultCapMs,
+  keepWindow,
+  loopRecordingEnds,
   recordingEnds,
 } from '../src/components/motion/traceRecording.ts';
 
@@ -82,4 +85,45 @@ test('a curve starts from its first frame when it is a flight, else from its con
   assert.equal(curveStart(frames, 88, true), -88);
   assert.equal(curveStart(frames, 88, false), 88);
   assert.equal(curveStart([], 88, true), 88);
+});
+
+test('a loop recording waits for its loop to play, then ends once the loop is paused', () => {
+  const wait = LOOP_START_WAIT_SECONDS;
+  assert.equal(
+    loopRecordingEnds({ started: false, playing: false, seconds: wait / 2 }),
+    false,
+  );
+  assert.equal(
+    loopRecordingEnds({ started: false, playing: false, seconds: wait }),
+    true,
+  );
+  assert.equal(
+    loopRecordingEnds({ started: false, playing: true, seconds: 0.1 }),
+    false,
+  );
+  assert.equal(
+    loopRecordingEnds({ started: true, playing: true, seconds: 60 }),
+    false,
+  );
+  assert.equal(
+    loopRecordingEnds({ started: true, playing: false, seconds: 3 }),
+    true,
+  );
+});
+
+test('a rolling window keeps the samples within its span before the frame, and no others', () => {
+  const samples = [
+    { seconds: 0, value: 1 },
+    { seconds: 1, value: 2 },
+    { seconds: 2, value: 3 },
+    { seconds: 3, value: 4 },
+  ];
+  assert.deepEqual(
+    keepWindow(samples, 3, 1.5).map((sample) => sample.seconds),
+    [2, 3],
+  );
+  assert.deepEqual(
+    keepWindow(samples, 3, 10).map((sample) => sample.seconds),
+    [0, 1, 2, 3],
+  );
 });
