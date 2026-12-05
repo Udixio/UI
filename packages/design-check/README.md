@@ -42,7 +42,7 @@ Other options:
 - `doctor`: `--project`, `--url`, `--write` (records `.udixio/design.json`, with the home page `/` and the `--url` given, when there is no such file yet), `--json` (the report as JSON).
 - `probe`: `--width <px>`, `--dark`, `--section <n|selector>`, `--motion`, `--filmstrip`, `--json` (the report as JSON).
 - `look`: `--interact`, `--sections`, `--tabs`.
-- `shot`: `--width 1440`, `--dark`, `--section <n|selector>`, `--tabs`, `--out <file|dir>`, `--scale 1|2|3`.
+- `shot`: `--width 1440`, `--dark`, `--section <n|selector>`, `--tabs`, `--out <file|dir>`, `--scale 1|2|3`. A relative `--out` is in the project (`--project`), not in the working directory, as every file the tool writes.
 - `lint`: `--project <dir>` and `[paths...]`, folders or files relative to the project. Without paths, it reads the source folders: those of the `include` of `tsconfig.json`, else `src`.
 - `theme`: `--project <dir>`.
 - `docs <path>`: `--project <dir>`.
