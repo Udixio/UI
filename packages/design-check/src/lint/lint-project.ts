@@ -221,7 +221,7 @@ export async function lintProject(
   const files: ReadFile[] = [];
   const findings: Finding[] = [];
   const unsupported = new Map<Framework, string[]>();
-  let read = 0;
+  let filesRead = 0;
   for (const { path, extractor } of await sourceFiles(
     root,
     paths,
@@ -236,7 +236,7 @@ export async function lintProject(
       ]);
       continue;
     }
-    read += 1;
+    filesRead += 1;
     if (extraction.status === 'error') {
       findings.push(
         createFinding(
@@ -273,5 +273,5 @@ export async function lintProject(
       findings.push(...checkFile(read, usable, context));
   }
   findings.push(...unsupportedFindings(unsupported));
-  return { findings, files: read };
+  return { findings, files: filesRead };
 }
