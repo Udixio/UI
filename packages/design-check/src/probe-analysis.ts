@@ -15,6 +15,7 @@ import type {
 } from './probe-page';
 import type { SkippedState } from './probe-states';
 import { analyzeTabHeights, type TabHeightRecord } from './tab-heights';
+import { ACCEPTED_KIND } from './accept';
 
 // The smallest target of a control, in CSS pixels, and on a phone.
 export const MIN_TARGET = 24;
@@ -350,7 +351,8 @@ export function analyzeStates(
 export const widthLabel = (width: number): string => '[' + width + 'px]';
 
 /**
- * The finding lines: FAIL, then WARN (INFO is not listed). The findings of a kind are together, at most
+ * The finding lines: FAIL, then WARN, then the accepted findings (INFO accepted, see accept.ts); the other INFO findings
+ * are not listed. The findings of a kind are together, at most
  * MAX_LINES_PER_KIND per kind, level and width, the rest counted. With base, the "see" line of a kind's docs page follows
  * the lines of the kind.
  */
@@ -360,7 +362,7 @@ export function findingLines(
 ): string[] {
   const lines: string[] = [];
   for (const block of findingBlocks(findings)) {
-    if (block.level === 'INFO') continue;
+    if (block.level === 'INFO' && block.kind !== ACCEPTED_KIND) continue;
     const byWidth = new Map<number | undefined, ProbeFinding[]>();
     for (const finding of block.findings) {
       const group = byWidth.get(finding.width) ?? [];

@@ -1,6 +1,7 @@
 // The judgement of the probe on measures, without a browser. Ported from the lab's probe.test.mjs.
 import { describe, expect, it } from 'vitest';
-import { formatFinding } from './finding';
+import { applyAccepted } from './accept';
+import { createFinding, formatFinding } from './finding';
 import {
   analyzePage,
   analyzeStates,
@@ -474,6 +475,31 @@ describe('findingLines', () => {
         { level: 'WARN', kind: 'tab-height-jump', message: 'b: y' },
       ]),
     ).toEqual(['WARN tab-height-jump b: y']);
+  });
+
+  it('lists an accepted finding last, as an INFO accepted line, and no other INFO finding', () => {
+    const judged = applyAccepted(
+      [
+        createFinding(
+          'WARN',
+          'long-heading',
+          '"Title" (section 1)',
+          'h1 wraps over 5 lines (at most 4)',
+        ),
+        createFinding(
+          'WARN',
+          'wrapped-label',
+          '"Ouvrir" (section 2)',
+          'wraps over 2 lines',
+        ),
+        createFinding('INFO', 'theme-palette', 'brand', 'harmonised'),
+      ],
+      [{ kind: 'long-heading', reason: 'titles run long' }],
+    );
+    expect(findingLines(judged)).toEqual([
+      'WARN wrapped-label "Ouvrir" (section 2): wraps over 2 lines',
+      'INFO accepted long-heading "Title" (section 1): titles run long',
+    ]);
   });
 
   it('leaves out the INFO findings', () => {

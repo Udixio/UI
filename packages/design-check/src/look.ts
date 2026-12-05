@@ -51,6 +51,7 @@ import {
   TARGET_USAGE,
   type TargetArgs,
 } from './target';
+import { applyAccepted } from './accept';
 
 export const USAGE =
   'usage: udixio-design look ' +
@@ -282,12 +283,15 @@ export async function look(options: LookOptions): Promise<LookResult> {
   );
   return {
     paths: report.shots.map((shot) => join(outDir, shot)),
-    findings: [
-      ...report.findings,
-      ...mergeFindings(failures),
-      ...mergeFindings(warnings),
-      ...infos,
-    ],
+    findings: applyAccepted(
+      [
+        ...report.findings,
+        ...mergeFindings(failures),
+        ...mergeFindings(warnings),
+        ...infos,
+      ],
+      target.config.accept ?? [],
+    ),
   };
 }
 

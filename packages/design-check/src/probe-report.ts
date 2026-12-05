@@ -10,6 +10,8 @@ import { FOCUS_STOPS, MOTION_WINDOW_MS, type Measures } from './probe-measure';
 import { animationLine } from './probe-motion';
 import type { FirstScreen } from './first-screen-checks';
 import type { SectionSpec } from './page-session';
+import { applyAccepted } from './accept';
+import type { AcceptEntry } from './design-config';
 
 /** The probe of a project at one width. */
 export interface WidthProbe {
@@ -231,4 +233,36 @@ export function formatReport(
   if (found.length === 0) lines.push('  none');
   for (const line of found) lines.push(line);
   return lines.join('\n');
+}
+
+/**
+ * The probe with its findings judged by the accept list of the project (see applyAccepted): a WARN that an entry accepts
+ * becomes an INFO accepted finding, at each width and in the findings of the whole probe. The measures are left as they are.
+ */
+export function acceptedProbe(
+  probe: ProbeRuns,
+  accept: readonly AcceptEntry[],
+): ProbeRuns;
+export function acceptedProbe(
+  probe: WidthProbe,
+  accept: readonly AcceptEntry[],
+): WidthProbe;
+export function acceptedProbe(
+  probe: ProbeResult,
+  accept: readonly AcceptEntry[],
+): ProbeResult;
+export function acceptedProbe(
+  probe: ProbeResult,
+  accept: readonly AcceptEntry[],
+): ProbeResult {
+  if ('runs' in probe)
+    return {
+      ...probe,
+      runs: probe.runs.map((run) => ({
+        ...run,
+        findings: applyAccepted(run.findings, accept),
+      })),
+      findings: applyAccepted(probe.findings, accept),
+    };
+  return { ...probe, findings: applyAccepted(probe.findings, accept) };
 }

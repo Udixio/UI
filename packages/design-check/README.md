@@ -77,6 +77,31 @@ The layout kinds of `probe` that a design answers with a change of layout:
 FAIL no-tailwind-classes src/App.tsx:3: `blue-500` is not one of this theme's colours. Use a theme token instead.
 ```
 
+## Accepted findings
+
+A WARN that the project keeps as it is, for a reason, goes in `.udixio/design.json`:
+
+```json
+{
+  "accept": [
+    {
+      "kind": "overlapping-control",
+      "where": "Pause",
+      "reason": "the pause sits on the signature field by design"
+    },
+    { "kind": "long-heading", "reason": "the titles of the catalogue run long" }
+  ]
+}
+```
+
+- `kind` is the kind of the finding. `where`, when given, must be part of the finding's place: the text before the colon of its line, such as `button "Pause" (section 1)`. Without it, the entry accepts every place of the kind.
+- `reason` is required. An entry without a reason, with an empty `where` or with a field it does not know (a misspelt `where`, say) is a config error: the command that reads the list stops with it, and doctor reports it as a FAIL, so that nothing is accepted by mistake.
+- A WARN that an entry accepts prints as `INFO accepted <kind> <place>: <reason>`, is not counted as a warning and changes no exit code. The first entry that matches gives the reason.
+- A FAIL is never accepted.
+- `lint`, `probe`, `look`, `theme`, `copy` and `doctor` apply the list, and `check` applies it through its stages. `copy` has two kinds of its own: the WARN `weak-heading` (a heading that is neither a statement nor an answer) and `meta-copy` (a heading or a list item that describes the mock-up).
+
+To silence a lint rule on one line of source, comment that line instead (see Lint). An accepted finding is for a finding of the page or of the theme, which has no line to comment.
+
 ## Browser
 
 The page checks need a Chromium-based browser. It is looked for in this order:
@@ -96,6 +121,7 @@ When none is found, the command exits 3 and names the ways out. `npx @udixio/des
 - `port`: the port of the server: the one given to `command`, or the one a running server answers on.
 - `paths`: the pages `check` reads, each starting with `/`. The default is `["/"]`.
 - `docsUrl`: the base of the documentation `docs` reads. `UDIXIO_DOCS_URL` takes precedence over it.
+- `accept`: the WARN findings the project accepts, each with its reason (see Accepted findings).
 
 The server comes from the first of these that applies: `--url`; `url`; `command`, on `port` or on a free port; `port`, a server already running there; the project's Vite dev server, when the project uses Vite. Otherwise the command exits 3 and says so.
 

@@ -176,6 +176,46 @@ describe('diagnose', () => {
   });
 });
 
+describe('runDoctor: accepted findings', () => {
+  it('prints a WARN the project accepts as an INFO accepted line with its reason, and a FAIL is printed as it is', async () => {
+    project = await makeProject({
+      '.udixio/design.json': JSON.stringify({
+        docsUrl: 'http://127.0.0.1:1',
+        accept: [
+          {
+            kind: 'doctor-project',
+            where: 'project',
+            reason: 'the manifest comes with the next step',
+          },
+          { kind: 'doctor-config', reason: 'a failure is never accepted' },
+        ],
+      }),
+    });
+    const io = recordIo();
+    expect(await runDoctor(['--project', project.dir], io)).toBe(0);
+    const text = io.out.join('\n');
+    expect(text).toContain(
+      'INFO accepted doctor-project project: the manifest comes with the next step',
+    );
+    expect(text).not.toMatch(/WARN doctor-project project: no package\.json/);
+  });
+
+  it('reports an accept entry without a reason as a FAIL doctor-config, and accepts nothing', async () => {
+    project = await makeProject({
+      'package.json': '{}',
+      '.udixio/design.json': JSON.stringify({
+        docsUrl: 'http://127.0.0.1:1',
+        accept: [{ kind: 'doctor-serve' }],
+      }),
+    });
+    const io = recordIo();
+    expect(await runDoctor(['--project', project.dir], io)).toBe(1);
+    expect(io.out.join('\n')).toMatch(
+      /FAIL doctor-config config: .*accept\[0\] needs a "reason"/,
+    );
+  });
+});
+
 describe('runDoctor: what it cannot read', () => {
   afterEach(() => {
     vi.unstubAllEnvs();

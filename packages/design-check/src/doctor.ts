@@ -6,10 +6,12 @@
 import { access, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { BOOLEAN, parseFlags, STRING, UsageError, type FlagSet } from './args';
+import { applyAccepted } from './accept';
 import { BROWSER_ENV, INSTALL_COMMAND, findBrowser } from './browser';
 import {
   DESIGN_CONFIG_PATH,
   readDesignConfig,
+  type AcceptEntry,
   type DesignConfig,
 } from './design-config';
 import { readManifest } from './manifest';
@@ -211,6 +213,12 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
+/** The accept list of the project's design.json: none when the file cannot be read, which doctor reports as a FAIL. */
+async function acceptOf(projectDir: string): Promise<readonly AcceptEntry[]> {
+  const reading = await readConfigReading(projectDir);
+  return 'config' in reading ? (reading.config.accept ?? []) : [];
+}
+
 /**
  * Records .udixio/design.json with the pages to check and the --url given, when the project has no such file. A file
  * that is there is left as it is: it is the user's.
@@ -347,9 +355,10 @@ export async function runDoctor(
     throw new UsageError(
       '--url needs an origin such as http://localhost:5173\n' + USAGE,
     );
-  const findings = await diagnose(projectDir, url);
+  const diagnosed = await diagnose(projectDir, url);
   if (args.has('--write'))
-    findings.push(await writeDesignConfig(projectDir, url));
+    diagnosed.push(await writeDesignConfig(projectDir, url));
+  const findings = applyAccepted(diagnosed, await acceptOf(projectDir));
   if (args.has('--json'))
     io.stdout(JSON.stringify({ projectDir, findings }, null, 2));
   else {
