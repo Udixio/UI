@@ -107,7 +107,7 @@ it('a heading whose colour is lost in the gradient fails with the pixel it is wo
     '<div style="background:linear-gradient(180deg,#000,#fff);padding:60px 0">' +
       '<h2 id="lost" style="color:#808080;margin:0;font-size:32px;text-align:center">Lost in the grey</h2></div>',
   );
-  assert.deepEqual(kinds(failures), ['pixel contrast']);
+  assert.deepEqual(kinds(failures), ['pixel-contrast']);
   assert.match(
     failures[0].message,
     /^page: 1\.\d+:1 \(needs 3\) #808080 against the worst 10% of the pixels behind it \(#[0-9a-f]{6}\), "Lost in the grey" in h2#lost/,
@@ -121,7 +121,7 @@ it('a paragraph of 16px over a gradient needs 4.5:1, a small one is not measured
       gradient +
       '"><p style="margin:0;color:#bbb;font-size:16px">Pale on pale</p></div>',
   );
-  assert.deepEqual(kinds(medium.failures), ['pixel contrast']);
+  assert.deepEqual(kinds(medium.failures), ['pixel-contrast']);
   assert.match(medium.failures[0].message, /\(needs 4\.5\)/);
   const small = await checksOf(
     '<div style="' +
@@ -136,7 +136,7 @@ it('a background that is not a flat colour is measured whatever draws it, an SVG
     '<div style="position:relative;height:80px"><svg width="400" height="80" style="position:absolute;inset:0"><rect width="400" height="80" fill="#cccccc"/></svg>' +
       '<h2 style="position:relative;margin:0;color:#d0d0d0;font-size:32px">Over a shape</h2></div>',
   );
-  assert.deepEqual(kinds(svg.failures), ['pixel contrast']);
+  assert.deepEqual(kinds(svg.failures), ['pixel-contrast']);
 });
 
 it('a heading that is over a gradient on only the end of its line is measured too', async () => {
@@ -146,7 +146,7 @@ it('a heading that is over a gradient on only the end of its line is measured to
       '<h2 style="position:relative;margin:0;color:#3a30a0;font-size:28px;white-space:nowrap">Heading across the gradient</h2></div>',
     500,
   );
-  assert.deepEqual(kinds(failures), ['pixel contrast']);
+  assert.deepEqual(kinds(failures), ['pixel-contrast']);
   assert.match(failures[0].message, /"Heading across the gradient"/);
 });
 
@@ -184,7 +184,7 @@ it('with a scope only the texts inside it are measured', async () => {
     (await checksOf(html, 800, { scope: '#panel' })).failures,
     [],
   );
-  assert.deepEqual(kinds((await checksOf(html)).failures), ['pixel contrast']);
+  assert.deepEqual(kinds((await checksOf(html)).failures), ['pixel-contrast']);
 });
 
 it('an opaque layer above the gradient hides it from the text', async () => {
@@ -219,7 +219,7 @@ it('a header whose links wrap their text is a failure', async () => {
   const { failures } = await checksOf(
     '<header style="display:flex;gap:8px;padding:16px"><a href="#" style="width:60px">Places de marche</a><a href="#" style="width:60px">Se connecter</a></header>',
   );
-  assert.deepEqual(kinds(failures), ['header wraps']);
+  assert.deepEqual(kinds(failures), ['header-wraps']);
   assert.match(
     failures[0].message,
     /text wraps in "Places de marche", "Se connecter"/,
@@ -240,7 +240,7 @@ it('a header whose items wrap onto two rows is a failure', async () => {
   const { failures } = await checksOf(
     '<header style="display:flex;flex-wrap:wrap;gap:8px;padding:16px"><a href="#" style="width:300px">One</a><a href="#" style="width:300px">Two</a><a href="#" style="width:300px">Three</a></header>',
   );
-  assert.deepEqual(kinds(failures), ['header wraps']);
+  assert.deepEqual(kinds(failures), ['header-wraps']);
   assert.match(failures[0].message, /on 2 rows/);
 });
 
@@ -264,7 +264,7 @@ it('in the dark scheme a pure black card on a lighter surface is a warning namin
     { dark: true },
   );
   assert.deepEqual(failures, []);
-  assert.deepEqual(kinds(warnings), ['pure black card']);
+  assert.deepEqual(kinds(warnings), ['pure-black-card']);
   assert.match(warnings[0].message, /\(#000000\) on #30343a/);
   assert.match(warnings[0].message, /\+1 like it/);
   assert.match(warnings[0].message, /surface-container/);

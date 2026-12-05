@@ -1,0 +1,420 @@
+// probe: the command line, then the command against a real server and browser on small static pages (served as the
+// user's dev server is: the commands are pointed at them with --url). Ported from the lab's probe.test.mjs.
+import { afterEach, describe, expect, it } from 'vitest';
+import { UsageError } from './args';
+import { COMMANDS, dispatch } from './dispatch';
+import {
+  EXIT_FINDINGS,
+  EXIT_INFRASTRUCTURE,
+  EXIT_OK,
+  EXIT_USAGE,
+} from './exit-codes';
+import { parseProbeArgs, runProbe } from './probe';
+import { startTestServer, type TestServer } from './test-support/page-server';
+import { recordIo, type RecordedIo } from './test-support/command-io';
+import { makeProject, type TestProject } from './test-support/project';
+
+const TIMEOUT_MS = 180000;
+
+let server: TestServer | null = null;
+let project: TestProject | null = null;
+afterEach(async () => {
+  await server?.close();
+  await project?.remove();
+  server = null;
+  project = null;
+});
+
+// Serves html at "/" and runs the probe on it with flags, on a project with files; resolves the exit code and the output.
+async function probe(
+  html: string,
+  flags: readonly string[] = [],
+  files: Readonly<Record<string, string>> = {},
+): Promise<{ code: number; io: RecordedIo; stdout: string }> {
+  server = await startTestServer({ '/': html });
+  project = await makeProject(files);
+  const io = recordIo();
+  const code = await runProbe(
+    [...flags, '--url', server.origin, '--project', project.dir],
+    io,
+  );
+  return { code, io, stdout: io.out.join('\n') };
+}
+
+describe('parseProbeArgs', () => {
+  it('reads the project, the page and the options', () => {
+    const options = parseProbeArgs([
+      '--project',
+      'proj',
+      '--url',
+      'http://localhost:3000',
+      '--path',
+      '/pricing',
+      '--width',
+      '390',
+      '--dark',
+      '--section',
+      '3',
+      '--motion',
+      '--filmstrip',
+      '--json',
+    ]);
+    expect(options).toMatchObject({
+      widths: [390],
+      breakpoints: false,
+      dark: true,
+      section: 3,
+      motion: true,
+      filmstrip: true,
+      json: true,
+    });
+    expect(options.target.url).toBe('http://localhost:3000');
+    expect(options.target.path).toBe('/pricing');
+    expect(options.target.projectDir).toMatch(/proj$/);
+  });
+
+  it('takes a selector for --section that is not a number', () => {
+    expect(parseProbeArgs(['--section', 'main > .hero']).section).toBe(
+      'main > .hero',
+    );
+  });
+
+  it('probes a phone, a tablet and a desktop, and the breakpoints of the source, without --width', () => {
+    const options = parseProbeArgs([]);
+    expect(options).toMatchObject({
+      widths: [390, 1024, 1440],
+      dark: false,
+      section: null,
+      motion: false,
+      breakpoints: true,
+    });
+    expect(options.target.path).toBe('/');
+    expect(options.target.projectDir).toBe(process.cwd());
+    expect(parseProbeArgs(['--width', '768']).breakpoints).toBe(false);
+  });
+
+  it('refuses an unknown option, a bad width, a bad url and a bad path', () => {
+    expect(() => parseProbeArgs(['--nope'])).toThrow(/unknown option --nope/);
+    expect(() => parseProbeArgs(['--width', 'wide'])).toThrow(
+      /--width needs a whole number/,
+    );
+    expect(() => parseProbeArgs(['--width'])).toThrow(/--width needs a value/);
+    expect(() => parseProbeArgs(['--url', 'localhost'])).toThrow(
+      /--url needs an origin/,
+    );
+    expect(() => parseProbeArgs(['--path', 'pricing'])).toThrow(
+      /--path needs a path/,
+    );
+    expect(() => parseProbeArgs(['somewhere'])).toThrow(UsageError);
+  });
+});
+
+// A page with a covered button, a small control, a heading and a linear bounce that ignores reduced motion.
+const PROBLEM_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  button { padding: 0; border: 0; background: #ddd }
+  @keyframes probe-bounce { from { transform: translateX(0) } to { transform: translateX(300px) } }
+</style></head><body>
+<header style="height:60px"><a href="#top">Home</a></header>
+<section id="hero" style="padding:24px;overflow:hidden">
+  <h1 style="font-size:48px;font-weight:700">Probe title</h1>
+  <button style="width:120px;height:40px">Covered</button>
+  <div style="width:40px;height:40px;background:#333;animation:probe-bounce 1000ms linear infinite alternate"></div>
+</section>
+<section style="padding:24px"><h2>Second</h2><button aria-label="Close" style="width:12px;height:12px"></button></section>
+<div style="position:absolute;top:60px;left:0;width:400px;height:200px;background:rgba(0,0,0,.1)"></div>
+</body></html>`;
+
+describe('probe on a page', () => {
+  it(
+    'prints the sections, the covered and small controls and the focus order, and exits 1 on a FAIL',
+    async () => {
+      const { code, stdout, io } = await probe(PROBLEM_PAGE, [
+        '--width',
+        '1440',
+      ]);
+      expect(code, io.err.join('\n')).toBe(EXIT_FINDINGS);
+      expect(stdout).toMatch(/^probe .* \(width 1440, light\)/);
+      expect(stdout).toMatch(/sections \(3\):/);
+      expect(stdout).toMatch(/2 section#hero {2}y=60 /);
+      expect(stdout).toMatch(/h1 "Probe title" 48px\/700/);
+      expect(stdout).toMatch(
+        /FAIL covered-control button "Covered" \(section 2\): covered by div/,
+      );
+      expect(stdout).toMatch(
+        /FAIL small-control button "Close" \(section 3\): 12x12 \(needs 24x24\)/,
+      );
+      expect(stdout).toMatch(
+        /focus order \(first 15 Tab stops\):\n {2}1 a "Home" \(section 1\)/,
+      );
+      // No --motion: no animation section.
+      expect(stdout).not.toMatch(/animations seen/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reads 390, 1024 and 1440 without --width and labels each finding with its width',
+    async () => {
+      const { code, stdout } = await probe(PROBLEM_PAGE);
+      expect(code).toBe(EXIT_FINDINGS);
+      for (const width of [390, 1024, 1440])
+        expect(stdout).toMatch(new RegExp('\\(width ' + width + ', light\\)'));
+      expect(stdout).toMatch(
+        /FAIL small-control button "Close" \(section 3\) \[390px\]: 12x12 \(needs 48x48\)/,
+      );
+      expect(stdout).toMatch(
+        /FAIL small-control button "Close" \(section 3\) \[1440px\]: 12x12 \(needs 24x24\)/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'limits the report to one section with --section --json and skips the page-wide checks',
+    async () => {
+      const { code, stdout } = await probe(PROBLEM_PAGE, [
+        '--width',
+        '1440',
+        '--section',
+        '3',
+        '--json',
+      ]);
+      expect(code).toBe(EXIT_FINDINGS);
+      const report = JSON.parse(stdout);
+      expect(
+        report.measures.sections.map(
+          (section: { index: number }) => section.index,
+        ),
+      ).toEqual([3]);
+      expect(report.measures.focus).toBeUndefined();
+      const kinds = report.findings.map(
+        (finding: { kind: string }) => finding.kind,
+      );
+      expect(kinds).not.toContain('covered-control');
+      expect(kinds).toContain('small-control');
+      expect(
+        report.lines.some((line: string) =>
+          line.startsWith('FAIL small-control'),
+        ),
+      ).toBe(true);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'finds the linear bounce and the motion that ignores reduced motion with --motion, at a phone width in dark',
+    async () => {
+      const { code, stdout } = await probe(PROBLEM_PAGE, [
+        '--motion',
+        '--width',
+        '390',
+        '--dark',
+      ]);
+      expect(code).toBe(EXIT_FINDINGS);
+      expect(stdout).toMatch(/\(width 390, dark, motion\)/);
+      expect(stdout).toMatch(/animations seen in the first 6 s \(1\):/);
+      expect(stdout).toMatch(
+        /CSSAnimation probe-bounce \| 1000ms \| linear \| xinfinite \| alternate/,
+      );
+      expect(stdout).toMatch(
+        /keyframes: transform translateX\(0px\) -> translateX\(300px\)/,
+      );
+      expect(stdout).toMatch(/FAIL abrupt-reversal div/);
+      expect(stdout).toMatch(/FAIL reduced-motion div/);
+      expect(stdout).toMatch(
+        /under prefers-reduced-motion: reduce, 1 animation still running/,
+      );
+      // On a phone the minimum target is 48 pixels.
+      expect(stdout).toMatch(
+        /FAIL small-control button "Covered" \(section 2\): 120x40 \(needs 48x48\)/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// A page whose second tab holds a horizontal scroll area and a heading lost in a gradient, with a collapsed disclosure
+// that shows a chip whose text wraps. The first load shows none of them.
+const STATES_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+</style></head><body><main style="padding:24px">
+<h1 style="font-size:40px">States</h1>
+<div role="tablist" style="display:flex;gap:8px">
+  <button role="tab" id="tab-0" aria-selected="true" aria-controls="panel-0" style="width:120px;height:48px">One</button>
+  <button role="tab" id="tab-1" aria-selected="false" aria-controls="panel-1" style="width:120px;height:48px">Two</button>
+</div>
+<div id="host"></div>
+<button id="more-button" aria-expanded="false" aria-controls="more" style="width:160px;height:48px">More</button>
+<div id="more"></div>
+</main><script>
+const panels = [
+  '<p>First panel, fine.</p>',
+  '<div style="width:300px;overflow-x:auto"><div style="width:900px">A wide table</div></div>' +
+  '<div style="background:linear-gradient(180deg,#000,#fff);padding:60px 0"><h2 style="color:#808080;font-size:32px;margin:0">Lost in the grey</h2></div>',
+];
+const tabs = [...document.querySelectorAll('[role=tab]')];
+const host = document.getElementById('host');
+function select(index) {
+  tabs.forEach((tab, i) => tab.setAttribute('aria-selected', String(i === index)));
+  host.innerHTML = '<div role="tabpanel" id="panel-' + index + '" aria-labelledby="tab-' + index + '">' + panels[index] + '</div>';
+}
+tabs.forEach((tab, index) => tab.addEventListener('click', () => select(index)));
+select(0);
+const button = document.getElementById('more-button');
+button.addEventListener('click', () => {
+  const open = button.getAttribute('aria-expanded') === 'true';
+  button.setAttribute('aria-expanded', String(!open));
+  document.getElementById('more').innerHTML = open ? '' :
+    '<span style="display:inline-block;width:60px;border-radius:12px;background:#ddd;padding:4px 8px">Place de marche</span>';
+});
+</script></body></html>`;
+
+describe('probe on a page with tabs and disclosures', () => {
+  it(
+    'activates each tab and disclosure and labels what their regions show',
+    async () => {
+      const { code, stdout } = await probe(STATES_PAGE, ['--width', '1440']);
+      expect(code).toBe(EXIT_FINDINGS);
+      expect(stdout).toMatch(
+        /states: 2 explored \(tab Two, expanded More\), 0 skipped/,
+      );
+      expect(stdout).toMatch(
+        /FAIL inner-scroll div \(section \d+\) \(tab Two\): content hidden in a horizontal scroll area \(900px of content in 300px\)/,
+      );
+      expect(stdout).toMatch(
+        /FAIL pixel-contrast page \(tab Two\): .*"Lost in the grey" in h2/,
+      );
+      expect(stdout).toMatch(
+        /FAIL wrapped-chip "Place de marche".* \(expanded More\)/,
+      );
+      // Nothing of the first load's panel is reported.
+      expect(stdout).not.toMatch(/First panel/);
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// A page with tabs whose panels differ in height, a hero whose text column is short beside a tall figure, and a narrow
+// view whose labels wrap; its source has a breakpoint (md:).
+const COMPOSITION_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+</style></head><body>
+<section style="display:flex;align-items:flex-start">
+  <div style="width:40%"><h1 style="font-size:40px">Title</h1><button style="width:160px;height:56px">Start</button></div>
+  <svg width="600" height="800" role="img" aria-label="Figure"><rect width="600" height="800" fill="#99f"/></svg>
+</section>
+<section>
+  <div role="tablist">
+    <button role="tab" id="tab-0" aria-selected="true" aria-controls="panel-0" style="width:120px;height:56px">Short</button>
+    <button role="tab" id="tab-1" aria-selected="false" aria-controls="panel-1" style="width:120px;height:56px">Tall</button>
+  </div>
+  <div id="host"></div>
+</section>
+<section>
+  <div style="width:90px;padding:8px;border:1px solid #888;border-radius:16px">
+    <div>Net revenue today</div><div>Gross sales total</div><div>Unique visitors</div><div>Refunds</div><div>Chargebacks</div>
+  </div>
+</section>
+<script>
+const heights = [100, 400];
+const tabs = [...document.querySelectorAll('[role=tab]')];
+const host = document.getElementById('host');
+function select(index) {
+  tabs.forEach((tab, i) => tab.setAttribute('aria-selected', String(i === index)));
+  host.innerHTML = '<div role="tabpanel" id="panel-' + index + '" aria-labelledby="tab-' + index + '" style="height:' + heights[index] + 'px">Panel</div>';
+}
+tabs.forEach((tab, index) => tab.addEventListener('click', () => select(index)));
+select(0);
+</script></body></html>`;
+
+describe('probe on a page with a composition', () => {
+  it(
+    'reads the breakpoints of the source, and reports the tab height jump, the empty zone and the compressed view',
+    async () => {
+      const files = { 'src/App.tsx': '<section className="md:flex" />' };
+      const { stdout, io } = await probe(COMPOSITION_PAGE, [], files);
+      // md: is 768: the widths are the default ones and 767 and 768.
+      for (const width of [390, 767, 768, 1024, 1440])
+        expect(stdout, io.err.join('\n')).toMatch(
+          new RegExp('\\(width ' + width + ', light\\)'),
+        );
+      expect(stdout).not.toMatch(/\(width 1023, light\)/);
+      expect(stdout).toMatch(
+        /WARN tab-height-jump section 2 \[1440px\]: section 2 height changes by 300px between tabs \(Short \d+px, Tall \d+px\): the page jumps/,
+      );
+      expect(stdout).toMatch(
+        /WARN empty-zone section 1 \[1440px\]: empty zone \d+x\d+ at \d+,\d+ beside /,
+      );
+      // The empty zone is looked for at a desktop width only.
+      expect(stdout).not.toMatch(/empty-zone section \d+ \[(390|767|768)px\]/);
+      expect(stdout).toMatch(
+        /WARN compressed-view div \(section 3\) \[390px\]: view div is too narrow: 3 of 5 labels wrap/,
+      );
+      // With --width the breakpoints are not read.
+      const single = await probe(COMPOSITION_PAGE, ['--width', '1440'], files);
+      expect(single.stdout).toMatch(/\(width 1440, light\)/);
+      expect(single.stdout).not.toMatch(/\(width 768, light\)/);
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// A page whose title touches the cut edge of a clipped field, and whose one action ends at 840px: below the first screen
+// of a 1024x768 desktop, inside the 900px one of a 1440x900 desktop.
+const FIRST_SCREEN_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+</style></head><body>
+<header style="height:60px"><a href="#top" style="display:inline-block;padding:8px 12px;background:#222;color:#fff">Home</a></header>
+<section style="position:relative;height:1000px">
+  <div class="field" style="position:absolute;left:0;top:0;width:100%;height:300px;background:#99f;clip-path:polygon(0 0, 100% 0, 100% 100%, 0 60%)"></div>
+  <h1 style="position:absolute;left:40px;top:150px;margin:0;font-size:40px">Probe title</h1>
+  <button style="position:absolute;left:40px;top:740px;height:40px;padding:0 16px;background:#333;color:#fff">Go</button>
+</section></body></html>`;
+
+describe('probe on a page with a first screen', () => {
+  it(
+    'reads the first screen at the widths with a usual height, and a title that touches a clip-path edge',
+    async () => {
+      const narrow = await probe(FIRST_SCREEN_PAGE, ['--width', '1024']);
+      expect(narrow.code, narrow.io.err.join('\n')).toBe(EXIT_OK);
+      expect(narrow.stdout).toMatch(/page: height \d+px, viewport 1024x768/);
+      expect(narrow.stdout).toMatch(
+        /first screen 768px: 1 primary action ending at y 840/,
+      );
+      expect(narrow.stdout).toMatch(
+        /WARN first-screen-action "Go" \(section 2\): ends at y 840, below the first screen \(768px high\)/,
+      );
+      expect(narrow.stdout).toMatch(
+        /WARN text-touching-clip "Probe title" \(section 2\): gap \d+px to the cut edge of div\.field \(clip-path\)/,
+      );
+      const desktop = await probe(FIRST_SCREEN_PAGE, ['--width', '1440']);
+      expect(desktop.stdout).toMatch(/page: height \d+px, viewport 1440x900/);
+      expect(desktop.stdout).toMatch(
+        /first screen 900px: 1 primary action ending at y 840/,
+      );
+      expect(desktop.stdout).not.toMatch(/first-screen-action/);
+    },
+    TIMEOUT_MS,
+  );
+});
+
+describe('probe as a command', () => {
+  it('exits 2 on a usage mistake', async () => {
+    const io = recordIo();
+    const code = await dispatch(['probe', '--nope'], { ...io });
+    expect(code).toBe(EXIT_USAGE);
+    expect(io.err.join('\n')).toMatch(/unknown option/);
+  });
+
+  it('exits 3, naming what to pass, when there is no server to read the page from', async () => {
+    project = await makeProject({ 'package.json': '{}' });
+    const io = recordIo();
+    const code = await dispatch(['probe', '--project', project.dir], {
+      ...io,
+      commands: COMMANDS,
+    });
+    expect(code).toBe(EXIT_INFRASTRUCTURE);
+    expect(io.err.join('\n')).toMatch(/probe could not run: .*pass --url/);
+  });
+});

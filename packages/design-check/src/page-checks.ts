@@ -667,7 +667,7 @@ export async function runPageChecks(
     failures.push(
       createFinding(
         'FAIL',
-        'header wraps',
+        'header-wraps',
         PAGE_WHERE,
         'the header is ' +
           Math.round(header.height) +
@@ -734,7 +734,7 @@ export async function runPageChecks(
     failures.push(
       createFinding(
         'FAIL',
-        'pixel contrast',
+        'pixel-contrast',
         PAGE_WHERE,
         failure.ratio +
           ':1 (needs ' +
@@ -754,7 +754,7 @@ export async function runPageChecks(
     failures.push(
       createFinding(
         'FAIL',
-        'pixel contrast',
+        'pixel-contrast',
         PAGE_WHERE,
         pixels.length - MAX_LISTED + ' more texts over a background',
       ),
@@ -770,7 +770,7 @@ export async function runPageChecks(
       warnings.push(
         createFinding(
           'WARN',
-          'pure black card',
+          'pure-black-card',
           PAGE_WHERE,
           card.selector +
             ' has a pure black background (#000000) on ' +

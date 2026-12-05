@@ -5,6 +5,7 @@
 
 import type { Page } from 'playwright-core';
 import { createFinding, type Finding } from './finding';
+import type { SectionSpec } from './page-session';
 import type { ProbeWindow } from './probe-page';
 import { MAX_STATES, TRIGGER_ATTRIBUTE, visitStates } from './probe-states';
 
@@ -50,7 +51,10 @@ export function readSectionHeights(attribute: string): SectionHeight[] {
 // exploration opened does not add to the height; a page without a tab is not reloaded. within is a --section value.
 export async function measureTabHeights(
   page: Page,
-  { within = null, reload }: { within?: string | null; reload: () => unknown },
+  {
+    within = null,
+    reload,
+  }: { within?: SectionSpec | null; reload: () => unknown },
 ): Promise<TabHeightRecord[]> {
   if (!(await page.evaluate(() => !!document.querySelector('[role="tab"]'))))
     return [];
