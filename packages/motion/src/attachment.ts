@@ -195,16 +195,45 @@ export function registerBuiltInBinder(
 const builtInBoundListeners = new Set<
   (element: MotionElement, owner: Attachment) => void
 >();
+const builtInReleasedListeners = new Set<
+  (element: MotionElement, owner: Attachment) => void
+>();
 
 /**
- * Calls `listener` each time a built-in trigger binds on an attachment, so that the legacy kind it takes is taken when it binds, as well as
- * when its attachment is made: a binder that lands after the attachment was made takes it then (spec §5.1).
+ * Calls `listener` each time a built-in trigger binds on an attachment: the kind it takes is taken then, so that a trigger that does not
+ * bind takes none, and a binder that lands after the attachment was made takes its kind when it binds (spec §5.1).
  * @param listener - Told the element and the attachment.
  */
 export function onBuiltInBound(
   listener: (element: MotionElement, owner: Attachment) => void,
 ): void {
   builtInBoundListeners.add(listener);
+}
+
+/**
+ * Calls `listener` each time a built-in trigger of an attachment stops holding its name on the element, once its name is freed: it was
+ * detached, released or failed after it bound. The kind it took is given back then (spec §5.1).
+ * @param listener - Told the element and the attachment.
+ */
+export function onBuiltInReleased(
+  listener: (element: MotionElement, owner: Attachment) => void,
+): void {
+  builtInReleasedListeners.add(listener);
+}
+
+/**
+ * The trigger names an attachment holds on an element: those whose triggers are bound now. A trigger that failed or was released holds
+ * none of them.
+ * @param element - The element.
+ * @param owner - The attachment.
+ * @returns The names the attachment holds, in the order they were held.
+ */
+export function heldNamesOf(element: Element, owner: object): string[] {
+  const held = holders.get(element);
+  if (held === undefined) return [];
+  return [...held]
+    .filter(([, holder]) => holder === owner)
+    .map(([name]) => name);
 }
 
 /**
@@ -554,6 +583,12 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     arrival?.('cancelled');
   }
 
+  /** Tells the released listeners that a built-in trigger of the attachment no longer holds its name: the kind it took is given back. */
+  function releasedBuiltIn(slot: Slot): void {
+    if (builtInFactsOf(slot.name) === undefined) return;
+    for (const listener of builtInReleasedListeners) listener(element, owner);
+  }
+
   /** Stops a slot's trigger at once: its claims end, and its name is freed. */
   function detachSlot(slot: Slot): void {
     settleArrival(slot);
@@ -563,6 +598,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     slot.bound = undefined;
     runContained(slot, () => bound.trigger.detach());
     freeName(slot.name);
+    releasedBuiltIn(slot);
   }
 
   /** Releases a slot's trigger: its claims go back with their return, which `detach` cancels if it is still running. */
@@ -573,6 +609,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (bound === undefined) return;
     slot.bound = undefined;
     freeName(slot.name);
+    releasedBuiltIn(slot);
     runContained(slot, () => bound.trigger.release());
     const handle = bound.trigger.binding.handle;
     if (handle === null) return;
@@ -608,10 +645,12 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         try {
           attempt(slot);
         } catch (error) {
-          // A waiting slot whose definition lands and whose attempt fails for a reason that is not a trigger's (its motion cannot be read)
-          // is contained here, so that the other waiting slots are still retried: the failure is reported as its trigger's (spec §4.1).
+          // A slot whose attempt fails when its definition lands, for a reason that is not a trigger's (its motion cannot be read), is
+          // contained here, so that the other waiting slots are still retried: the failure is reported as its trigger's. A trigger bound
+          // before it is released, since a failed trigger holds no name, no listener and no kind (spec §4.1).
           slot.failed = true;
           reportTriggerFailure(element, name, error, development);
+          detachSlot(slot);
         }
         syncHold();
       },

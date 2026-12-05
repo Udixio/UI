@@ -14,7 +14,9 @@ import {
   triggerNamesOf,
   type Attachment,
 } from './attach.js';
+import { getMotion, motion } from './bind.js';
 import { onBuiltInBound } from './attachment.js';
+import { parallax } from './presets.js';
 import { claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
 import { defineTrigger, type StateTrigger } from './trigger.js';
@@ -616,6 +618,58 @@ describe('attach: defined triggers', () => {
     expect(getBinding(drawn, 'attach-ping')).toBeDefined();
   });
 
+  it('a bound presence whose late motion cannot be read is released and failed, reported once, and not tried again until its value changes (spec §4.1)', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('the motion cannot be read');
+    let broken = false;
+    let reads = 0;
+    // An enter whose keyframes are read without a failure until `broken` is set: the read that fails is the one the late exit makes.
+    const enter = {
+      get keyframes() {
+        reads += 1;
+        if (broken) throw failure;
+        return [{ opacity: 0 }, { opacity: 1 }];
+      },
+    };
+    defineMotion('attach-revision-exit', { keyframes: { opacity: 0.5 } });
+    const el = element();
+    const attachment = attached(
+      attach(
+        el,
+        { presence: { enter, exit: 'attach-revision-exit' } },
+        { development: true },
+      ),
+    );
+    expect(getBinding(el, 'presence')).toBeDefined();
+    // The exit is not defined yet: the bound presence keeps its entry, and waits for the exit.
+    attachment.update({
+      presence: { enter, exit: 'attach-revision-late-exit' },
+    });
+    expect(getBinding(el, 'presence')).toBeDefined();
+    // The late exit lands and the enter cannot be read: the presence is released and failed, and reported once.
+    broken = true;
+    defineMotion('attach-revision-late-exit', { keyframes: { opacity: 0.25 } });
+    expect(getBinding(el, 'presence')).toBeUndefined();
+    const reports = error.mock.calls.filter(([report]) =>
+      String(report).includes('"presence"'),
+    );
+    expect(reports).toHaveLength(1);
+    expect((reports[0]?.[0] as Error).cause).toBe(failure);
+    // A motion that lands later does not retry it, and the same value is not tried again.
+    const readsBefore = reads;
+    defineMotion('attach-revision-unrelated', { keyframes: { opacity: 0.75 } });
+    expect(reads).toBe(readsBefore);
+    broken = false;
+    attachment.update({
+      presence: { enter, exit: 'attach-revision-late-exit' },
+    });
+    expect(getBinding(el, 'presence')).toBeUndefined();
+    // A changed value is attached again.
+    attachment.update({ presence: { enter, exit: 'attach-revision-exit' } });
+    expect(getBinding(el, 'presence')).toBeDefined();
+    expect(reports).toHaveLength(1);
+  });
+
   it('a defined event dispatches motion-start and motion-end under its trigger name', async () => {
     const el = element();
     const events: Array<[string, unknown]> = [];
@@ -797,7 +851,6 @@ describe('attach: update, names and the reserved words', () => {
     expect(getBinding(el, 'attach-fragile')?.contract).toBe('event');
     expect(error).toHaveBeenCalledTimes(1);
   });
-
   it('a definition that lands with a failing trigger stops neither the other attachments nor defineMotion', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const broken = element();
@@ -898,6 +951,7 @@ describe('attach: update, names and the reserved words', () => {
       attach(
         el,
         {
+          inView: 'attach-pulse',
           triggers: {
             'attach-rollback-first': 'attach-pulse',
             'attach-rollback-second': { motion: unreadable },
@@ -912,8 +966,11 @@ describe('attach: update, names and the reserved words', () => {
     expect(attachmentsOf(el)).toHaveLength(0);
     expect(getBinding(el, 'attach-rollback-first')).toBeUndefined();
     expect(stops).toBe(1);
+    // The in-view bound before the failure: the rollback gives its kind back, so a legacy scrub binds on the element.
+    const scrub = motion(el, parallax);
+    expect(getMotion(el, 'view')).toBe(scrub);
+    scrub.destroy();
   });
-
   it('a reserved word that no trigger can take is reported in development, and not waited for', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();
@@ -1553,7 +1610,9 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
 const listenerFailure = new Error('the built-in listener failed');
 /** The element whose next built-in binding the engine's listener fails on: a test arms it, and the listener disarms it as it throws. */
 let failingBinding: Element | undefined;
-// The listener is registered once for this file: it throws only where a test has armed it.
+// The listener is registered once for this file: it throws only where a test has armed it. No public path makes the built-in listener
+// throw (it writes a claim and destroys a legacy binding of a valid value), so the seam is the one way to reach the containment of a listener
+// that fails.
 onBuiltInBound((bound) => {
   if (bound !== failingBinding) return;
   failingBinding = undefined;
@@ -1648,6 +1707,19 @@ describe('a built-in listener that fails: the trigger it was told of is released
     const reports = reportsOf(error, 'in-view');
     expect(reports).toHaveLength(1);
     expect((reports[0]?.[0] as Error).cause).toBe(listenerFailure);
+  });
+
+  it('a trigger that a listener fails on takes no kind: a legacy parallax binds beside it, and no report names the parallax', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    failingBinding = el;
+    attached(attach(el, { inView: 'attach-pulse' }, { development: true }));
+    failingBinding = undefined;
+    expect(getBinding(el, 'in-view')).toBeUndefined();
+    const scrub = motion(el, parallax);
+    expect(getMotion(el, 'view')).toBe(scrub);
+    expect(reportsOf(error, 'parallax')).toEqual([]);
+    scrub.destroy();
   });
 
   it('a listener that throws when the motion of an in-view lands: the view stops watching, the other trigger stays bound, and the failure is reported once', () => {

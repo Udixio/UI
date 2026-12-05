@@ -631,3 +631,18 @@ describe('legacy claims made in their call (spec §5.1)', () => {
     expect(legacyClaimsOf(destroyedEl)).toEqual([]);
   });
 });
+
+describe('a trigger that fails as it binds takes no kind (spec §4.1, §5.1)', () => {
+  it('a legacy parallax binds beside an in-view whose observer throws as it binds, and no report names the parallax', () => {
+    const el = element();
+    // A margin that is no length: the observer of the in-view throws as it binds, so the trigger is contained and not bound.
+    attached(attach(el, { inView: { motion: 'co-fade', margin: 'banana' } }));
+    expect(reports.some((report) => report.includes('"in-view"'))).toBe(true);
+    expect(getBinding(el, 'in-view')).toBeUndefined();
+    const scrub = legacy(motion(el, parallax));
+    expect(getMotion(el, 'view')).toBe(scrub);
+    expect(reports.filter((report) => report.includes('"parallax"'))).toEqual(
+      [],
+    );
+  });
+});

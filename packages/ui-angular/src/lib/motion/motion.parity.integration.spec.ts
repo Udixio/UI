@@ -859,7 +859,6 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
       ).toHaveLength(1);
     });
   });
-
   it('A2: an input that changes updates in place: a held hover survives it', async () => {
     const fixture = TestBed.createComponent(TriggersHost);
     const host = fixture.componentInstance;
