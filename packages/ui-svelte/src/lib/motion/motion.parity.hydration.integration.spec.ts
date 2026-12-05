@@ -45,8 +45,8 @@ afterEach(() => {
   stops.splice(0).forEach((stop) => stop());
 });
 
-describe('A5: hydrated content, and the entry the author gives it', () => {
-  it('A5: hydrated content plays no entry; an element inserted later plays it', async () => {
+describe('A5: hydrated content plays no entry; an element inserted later plays it', () => {
+  it('keeps the server nodes without a motion-start, and plays the entry of an element inserted later', async () => {
     const starts = startsOf();
     const box = hydrated.querySelector('[data-testid="box"]');
     const panel = hydrated.querySelector('[data-testid="panel"]');
@@ -85,8 +85,10 @@ describe('A5: hydrated content, and the entry the author gives it', () => {
       ).toBe(true),
     );
   });
+});
 
-  it('presence.enterOnAttach given by the author wins: true plays the entry of hydrated content', async () => {
+describe('presence.enterOnAttach given by the author', () => {
+  it('wins: true plays the entry of hydrated content', async () => {
     const starts = startsOf();
     const panel = authored.querySelector('[data-testid="panel"]');
     apps.push(

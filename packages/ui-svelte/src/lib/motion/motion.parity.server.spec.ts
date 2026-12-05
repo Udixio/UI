@@ -8,7 +8,7 @@ const panelTagOf = (body: string): string =>
   body.match(/<ul\b[^>]*data-testid="panel"[^>]*>/)?.[0] ?? '';
 
 // The server render has no attachments: what the page holds is the markup, so the panel's `hidden` is what a visitor sees before any script runs (A4).
-describe('A4: the server render of a present element', () => {
+describe('A4: present with hidden: hidden on the server, shown with its entry', () => {
   it('a panel absent from its first render is hidden in the server HTML, and its links are in it', () => {
     const { body } = render(Fixture, {
       props: { triggers: {}, panelOpen: false },

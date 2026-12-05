@@ -29,7 +29,11 @@ import Fixture from './motion.parity.fixture.svelte';
 type Written = Triggers & Target;
 
 /** The detail of a `motion-start` or `motion-end` event that the tests read. */
-type StartDetail = { trigger: string; phase: 'enter' | 'exit' };
+type StartDetail = {
+  trigger: string;
+  phase: 'enter' | 'exit';
+  outcome?: 'finished' | 'cancelled';
+};
 
 // A trigger whose watch throws when it starts: a binding that fails, as a trigger of the app can.
 defineTrigger('svelte-broken', {
@@ -156,19 +160,26 @@ const reportsOf = (spy: { mock: { calls: unknown[][] } }): unknown[][] =>
 /** The stops of the listeners that `eventsOf` added: each test ends them. */
 const stops: (() => void)[] = [];
 
+/** An event that the document received: the element that dispatched it, its detail, and whether that element was still in the page. */
+type Seen = {
+  target: EventTarget | null;
+  detail: StartDetail;
+  connected: boolean;
+};
+
 /**
  * The events of a name, as the document receives them in the capture phase: a non-bubbling event of an element reaches it too.
  * @param name - The name of the event.
- * @returns The entries, each with the element that dispatched the event and its detail; they grow as the events arrive.
+ * @returns The events, which grow as they arrive.
  */
-function eventsOf(name: string): {
-  seen: { target: EventTarget | null; detail: StartDetail }[];
-} {
-  const seen: { target: EventTarget | null; detail: StartDetail }[] = [];
+function eventsOf(name: string): { seen: Seen[] } {
+  const seen: Seen[] = [];
   const listener = (event: Event): void => {
+    const target = event.target;
     seen.push({
-      target: event.target,
+      target,
       detail: (event as CustomEvent<StartDetail>).detail,
+      connected: target instanceof Element ? target.isConnected : false,
     });
   };
   document.addEventListener(name, listener, true);
@@ -620,6 +631,9 @@ describe('motion(what, live) with the real core', () => {
     expect(attachmentsOf(box)).toHaveLength(0);
   });
 
+  // jsdom has neither layout nor Web Animations: this describe stubs both, a timed animation per call and a timing per effect. It proves
+  // the wiring: an exit is awaited, the element leaves after it, and hidden is set once it has ended. What a visitor sees (the real timing
+  // of an exit, display: none after it, the stagger of a duration) is a browser result: Task 15's three-engine fixture proves it.
   describe('transition:presence, present and the controls, as the attachment gives them', () => {
     beforeEach(() => {
       Object.defineProperty(window, 'KeyframeEffect', {
@@ -643,44 +657,223 @@ describe('motion(what, live) with the real core', () => {
       Reflect.deleteProperty(window, 'KeyframeEffect');
     });
 
-    it('A6: the first element shown by a click plays its entry', async () => {
-      const { seen } = eventsOf('motion-start');
-      render(Fixture, { props: { triggers: {} } });
-      flushSync();
-      expect(screen.queryByTestId('transient')).toBeNull();
+    describe('A3: an element removed plays its exit before it leaves; coming back cancels it', () => {
+      it('stays in the page until the motion-end of its exit, and leaves after it', async () => {
+        const starts = eventsOf('motion-start');
+        const ends = eventsOf('motion-end');
+        render(Fixture, { props: { triggers: {} } });
+        flushSync();
+        toggleTransient();
+        const transient = screen.getByTestId('transient');
+        await vi.waitFor(() =>
+          expect(getBinding(transient, 'presence')?.handle).toBeTruthy(),
+        );
 
-      toggleTransient();
-      const transient = screen.getByTestId('transient');
-      await vi.waitFor(() =>
+        // Removed: the exit starts, and the element stays in the page while it plays.
+        toggleTransient();
+        await vi.waitFor(() =>
+          expect(
+            starts.seen.some(
+              ({ target, detail }) =>
+                target === transient && detail.phase === 'exit',
+            ),
+          ).toBe(true),
+        );
+        expect(transient.isConnected).toBe(true);
+
+        // The motion-end of an exit that played to its end (not cancelled) arrives while the element is still in the page: only
+        // after it does the element leave.
+        const isFinishedExit = ({ target, detail }: Seen): boolean =>
+          target === transient &&
+          detail.phase === 'exit' &&
+          detail.outcome === 'finished';
+        await vi.waitFor(
+          () => expect(ends.seen.some(isFinishedExit)).toBe(true),
+          {
+            timeout: 3000,
+          },
+        );
+        expect(ends.seen.find(isFinishedExit)?.connected).toBe(true);
+        await vi.waitFor(() => expect(transient.isConnected).toBe(false), {
+          timeout: 3000,
+        });
+      });
+
+      it('brought back during its exit, leaves one element at the end, not inert and at rest', async () => {
+        render(Fixture, { props: { triggers: {} } });
+        flushSync();
+        toggleTransient();
+        const transient = screen.getByTestId('transient');
+        await vi.waitFor(() =>
+          expect(getBinding(transient, 'presence')?.handle).toBeTruthy(),
+        );
+
+        // The exit starts, and the same element is shown again before it ends: the exit is cancelled.
+        toggleTransient();
+        expect(transient.isConnected).toBe(true);
+        toggleTransient();
+        expect(screen.getByTestId('transient')).toBe(transient);
+        expect(getBinding(transient, 'presence')?.active).toBe(true);
+
+        // Wait for the entry that the return plays, through its own handle: the cancelled exit's motion-end comes before it.
+        const entry = getBinding(transient, 'presence')?.handle;
+        expect(entry).toBeTruthy();
+        await expect(entry?.finished).resolves.toBe('finished');
+
+        // One element is left at the end, not inert, at rest.
         expect(
-          seen.some(
+          document.querySelectorAll('[data-testid="transient"]'),
+        ).toHaveLength(1);
+        expect(transient).not.toHaveAttribute('inert');
+        expect(transient).toHaveAttribute('data-motion-phase', 'rest');
+      });
+    });
+
+    describe('A4: present with hidden: hidden on the server, shown with its entry', () => {
+      it('is hidden at its first render while absent, shown with its entry, and hidden once its exit has ended', async () => {
+        const starts = eventsOf('motion-start');
+        const ends = eventsOf('motion-end');
+        const { rerender } = render(Fixture, {
+          props: { triggers: {}, panelOpen: false },
+        });
+        flushSync();
+        const panel = screen.getByTestId('panel');
+        expect(panel).toHaveAttribute('hidden');
+        await vi.waitFor(() => expect(attachmentsOf(panel)).toHaveLength(1));
+        expect(getBinding(panel, 'presence')?.handle).toBeNull();
+
+        await rerender({ triggers: {}, panelOpen: true });
+        flushSync();
+        expect(panel).not.toHaveAttribute('hidden');
+        await vi.waitFor(() =>
+          expect(
+            starts.seen.some(
+              ({ target, detail }) =>
+                target === panel && detail.phase === 'enter',
+            ),
+          ).toBe(true),
+        );
+
+        await rerender({ triggers: {}, panelOpen: false });
+        flushSync();
+        await vi.waitFor(
+          () =>
+            expect(
+              ends.seen.some(
+                ({ target, detail }) =>
+                  target === panel &&
+                  detail.phase === 'exit' &&
+                  detail.outcome === 'finished',
+              ),
+            ).toBe(true),
+          { timeout: 3000 },
+        );
+        expect(panel).toHaveAttribute('hidden');
+      });
+    });
+
+    describe('A6: the first element shown by a click plays its entry', () => {
+      it('has its presence binding and its motion-start in the task of the click', () => {
+        const starts = eventsOf('motion-start');
+        render(Fixture, { props: { triggers: {} } });
+        flushSync();
+        expect(screen.queryByTestId('transient')).toBeNull();
+
+        // The click's own task: the element, its binding and its entry are there when the click returns, with no wait.
+        toggleTransient();
+        const transient = screen.getByTestId('transient');
+        expect(getBinding(transient, 'presence')).toBeDefined();
+        expect(getBinding(transient, 'presence')?.handle).toBeTruthy();
+        expect(
+          starts.seen.some(
             ({ target, detail }) =>
               target === transient && detail.phase === 'enter',
           ),
-        ).toBe(true),
-      );
-      expect(getBinding(transient, 'presence')?.active).toBe(true);
+        ).toBe(true);
+      });
     });
 
-    it('A3: an element removed plays its exit before it leaves; coming back cancels it', async () => {
-      render(Fixture, { props: { triggers: {} } });
-      flushSync();
-      toggleTransient();
-      const transient = screen.getByTestId('transient');
-      await vi.waitFor(() =>
-        expect(getBinding(transient, 'presence')?.handle).toBeTruthy(),
-      );
+    describe('A9: the controls: play({ trigger }) and binding(trigger)', () => {
+      it('replays the change through play, which returns its handle, and binds it as getBinding does', async () => {
+        const starts = eventsOf('motion-start');
+        render(Fixture, { props: { triggers: CHANGE, watch: 0 } });
+        flushSync();
+        const box = boxOf();
+        await vi.waitFor(() => expect(getBinding(box, 'change')).toBeDefined());
+        const [attachment] = attachmentsOf(box);
 
-      // Removed: the exit plays, and the element stays in the page until it has ended.
-      toggleTransient();
-      expect(getBinding(transient, 'presence')?.active).toBe(false);
-      expect(transient.isConnected).toBe(true);
+        // The attachment's binding is the core's: the object that getBinding returns for the element.
+        expect(attachment.binding('change')).toBe(getBinding(box, 'change'));
 
-      // Shown again before the exit ends: the exit is cancelled, and the same element is present again.
-      toggleTransient();
-      expect(screen.getByTestId('transient')).toBe(transient);
-      expect(getBinding(transient, 'presence')?.active).toBe(true);
-      expect(transient.isConnected).toBe(true);
+        // play replays the change and returns its handle, which the binding then holds.
+        const handle = attachment.play({ trigger: 'change' });
+        expect(handle.finished).toBeInstanceOf(Promise);
+        expect(getBinding(box, 'change')?.handle).toBe(handle);
+        await vi.waitFor(() =>
+          expect(
+            starts.seen.some(
+              ({ target, detail }) =>
+                target === box && detail.trigger === 'change',
+            ),
+          ).toBe(true),
+        );
+      });
+    });
+
+    describe('A10: on a Udixio component: the host carries the state, the root the pixels', () => {
+      it('gives the Card its hidden, its phase, its inert and its claims, on the Card, which is the host', async () => {
+        const { rerender } = render(Fixture, {
+          props: { triggers: {}, withCard: true, cardOpen: true },
+        });
+        flushSync();
+        // In Svelte the root of a Card is the host: the attachment, the state and the claims are all on that root.
+        const card = screen.getByTestId('card');
+        await vi.waitFor(() => expect(attachmentsOf(card)).toHaveLength(1));
+        await vi.waitFor(
+          () => expect(card).toHaveAttribute('data-motion-phase', 'rest'),
+          { timeout: 3000 },
+        );
+        expect(card).not.toHaveAttribute('hidden');
+        expect(card).not.toHaveAttribute('inert');
+
+        // Closed: its exit is in progress, so the Card is hidden, in the exit phase and inert, and its presence claim is on the root.
+        await rerender({ triggers: {}, withCard: true, cardOpen: false });
+        flushSync();
+        expect(card).toHaveAttribute('hidden');
+        expect(card).toHaveAttribute('data-motion-phase', 'exit');
+        expect(card).toHaveAttribute('inert');
+        expect(
+          claimsOf(card)
+            .claims()
+            .map((view) => view.source),
+        ).toContain('presence');
+
+        // Once the exit has ended, the claim is released; the Card stays hidden, in the exit phase and inert, as an absent element is.
+        await vi.waitFor(
+          () => expect(claimsOf(card).claims()).toHaveLength(0),
+          {
+            timeout: 3000,
+          },
+        );
+        expect(card).toHaveAttribute('hidden');
+        expect(card).toHaveAttribute('data-motion-phase', 'exit');
+        expect(card).toHaveAttribute('inert');
+
+        // Open again: the entry claims the root, and the Card ends at rest, shown and not inert.
+        await rerender({ triggers: {}, withCard: true, cardOpen: true });
+        flushSync();
+        expect(card).not.toHaveAttribute('hidden');
+        expect(card).not.toHaveAttribute('inert');
+        expect(
+          claimsOf(card)
+            .claims()
+            .map((view) => view.source),
+        ).toContain('presence');
+        await vi.waitFor(
+          () => expect(card).toHaveAttribute('data-motion-phase', 'rest'),
+          { timeout: 3000 },
+        );
+      });
     });
 
     it('after its exit the element leaves the page, and has no attachment', async () => {
@@ -699,19 +892,21 @@ describe('motion(what, live) with the real core', () => {
       await vi.waitFor(() => expect(attachmentsOf(transient)).toHaveLength(0));
     });
 
-    it('an exit only (`presence: { exit }`) appears at once and leaves with its exit', async () => {
-      const { seen } = eventsOf('motion-start');
+    it(`an exit only (\`presence: { exit }\`) appears at once and leaves with its exit`, async () => {
       render(Fixture, {
         props: { triggers: {}, transient: { presence: { exit: 'fade' } } },
       });
       flushSync();
       toggleTransient();
       const transient = screen.getByTestId('transient');
+      await vi.waitFor(() =>
+        expect(getBinding(transient, 'presence')).toBeDefined(),
+      );
 
-      // Nothing enters: the element is shown at once, and no entry plays.
+      // Nothing enters: the element is shown at once, and no entry has played.
       expect(transient).not.toHaveAttribute('hidden');
       expect(getBinding(transient, 'presence')?.active).toBe(true);
-      expect(seen.some(({ target }) => target === transient)).toBe(false);
+      expect(getBinding(transient, 'presence')?.handle).toBeNull();
 
       toggleTransient();
       expect(transient.isConnected).toBe(true);
@@ -762,90 +957,8 @@ describe('motion(what, live) with the real core', () => {
       });
     });
 
-    it('A4: a panel absent from its first render is hidden, and shown with its entry', async () => {
-      const { seen } = eventsOf('motion-start');
-      const { rerender } = render(Fixture, {
-        props: { triggers: {}, panelOpen: false },
-      });
-      flushSync();
-      const panel = screen.getByTestId('panel');
-      expect(panel).toHaveAttribute('hidden');
-      await vi.waitFor(() => expect(attachmentsOf(panel)).toHaveLength(1));
-      expect(seen.some(({ target }) => target === panel)).toBe(false);
-
-      await rerender({ triggers: {}, panelOpen: true });
-      flushSync();
-      expect(panel).not.toHaveAttribute('hidden');
-      await vi.waitFor(() =>
-        expect(
-          seen.some(
-            ({ target, detail }) =>
-              target === panel && detail.phase === 'enter',
-          ),
-        ).toBe(true),
-      );
-
-      // Hidden again: the exit plays while the panel is still displayed, and then it is hidden.
-      await rerender({ triggers: {}, panelOpen: false });
-      flushSync();
-      expect(getComputedStyle(panel).display).not.toBe('none');
-      await vi.waitFor(
-        () => expect(getComputedStyle(panel).display).toBe('none'),
-        { timeout: 3000 },
-      );
-    });
-
-    it('A10: a Card carries the attachment on its root, which is hidden once its exit has played and shown with its entry', async () => {
-      const { seen } = eventsOf('motion-start');
-      const { rerender } = render(Fixture, {
-        props: { triggers: {}, withCard: true, cardOpen: true },
-      });
-      flushSync();
-      const card = screen.getByTestId('card');
-      await vi.waitFor(() => expect(attachmentsOf(card)).toHaveLength(1));
-      expect(card).not.toHaveAttribute('hidden');
-
-      await rerender({ triggers: {}, withCard: true, cardOpen: false });
-      flushSync();
-      expect(getComputedStyle(card).display).not.toBe('none');
-      await vi.waitFor(
-        () => expect(getComputedStyle(card).display).toBe('none'),
-        { timeout: 3000 },
-      );
-
-      await rerender({ triggers: {}, withCard: true, cardOpen: true });
-      flushSync();
-      expect(card).not.toHaveAttribute('hidden');
-      await vi.waitFor(() =>
-        expect(
-          seen.some(
-            ({ target, detail }) => target === card && detail.phase === 'enter',
-          ),
-        ).toBe(true),
-      );
-    });
-
-    it('A9: getBinding finds the binding of a trigger, and play({ trigger }) plays it again', async () => {
-      const { seen } = eventsOf('motion-start');
-      render(Fixture, { props: { triggers: CHANGE, watch: 0 } });
-      flushSync();
-      const box = boxOf();
-      await vi.waitFor(() => expect(getBinding(box, 'change')).toBeDefined());
-      expect(getBinding(box, 'presence')).toBeUndefined();
-
-      const [attachment] = attachmentsOf(box);
-      attachment.play({ trigger: 'change' });
-      await vi.waitFor(() =>
-        expect(
-          seen.some(
-            ({ target, detail }) =>
-              target === box && detail.trigger === 'change',
-          ),
-        ).toBe(true),
-      );
-    });
-
     it('a first argument that changes with present follows the presence, on the attachment it keeps', async () => {
+      const ends = eventsOf('motion-end');
       const { rerender } = render(Fixture, {
         props: { triggers: PRESENCE, present: true },
       });
@@ -863,23 +976,29 @@ describe('motion(what, live) with the real core', () => {
       flushSync();
       expect(attachmentsOf(box)[0]).toBe(attachment);
       expect(getBinding(box, 'presence')?.active).toBe(false);
-      expect(getComputedStyle(box).display).not.toBe('none');
       await vi.waitFor(
-        () => expect(getComputedStyle(box).display).toBe('none'),
-        {
-          timeout: 3000,
-        },
+        () =>
+          expect(
+            ends.seen.some(
+              ({ target, detail }) =>
+                target === box &&
+                detail.phase === 'exit' &&
+                detail.outcome === 'finished',
+            ),
+          ).toBe(true),
+        { timeout: 3000 },
       );
+      expect(box).toHaveAttribute('hidden');
     });
 
     it('a panel the script inserts plays its entry, unless the author says otherwise', async () => {
-      const { seen } = eventsOf('motion-start');
+      const starts = eventsOf('motion-start');
       render(Fixture, { props: { triggers: {} } });
       flushSync();
       const panel = screen.getByTestId('panel');
       await vi.waitFor(() =>
         expect(
-          seen.some(
+          starts.seen.some(
             ({ target, detail }) =>
               target === panel && detail.phase === 'enter',
           ),
@@ -888,14 +1007,15 @@ describe('motion(what, live) with the real core', () => {
     });
 
     it('presence.enterOnAttach given by the author wins: false plays no entry on a panel the script inserts', async () => {
-      const { seen } = eventsOf('motion-start');
+      const starts = eventsOf('motion-start');
       render(Fixture, { props: { triggers: {}, authorEnter: false } });
       flushSync();
       const panel = screen.getByTestId('panel');
       await vi.waitFor(() =>
         expect(getBinding(panel, 'presence')).toBeDefined(),
       );
-      expect(seen.some(({ target }) => target === panel)).toBe(false);
+      expect(getBinding(panel, 'presence')?.handle).toBeNull();
+      expect(starts.seen.some(({ target }) => target === panel)).toBe(false);
     });
   });
 
