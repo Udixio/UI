@@ -398,8 +398,12 @@ function attachedPresence(
  */
 export function presence(
   node: Element,
-): (options: { direction: 'in' | 'out' | 'both' }) => TransitionConfig {
-  return ({ direction }) => {
+): (options?: { direction: 'in' | 'out' }) => TransitionConfig {
+  // Svelte calls the returned function with the phase it animates (`in` or `out`), so the
+  // argument is always there at runtime. It is optional only because svelte-check types a
+  // deferred transition as `() => TransitionConfig`; a missing phase runs as an intro.
+  return (options) => {
+    const direction = options?.direction ?? 'in';
     // The attachment that holds a presence trigger drives the transition; a legacy motion is the fallback.
     const attached = attachmentsOf(node).find(
       (each) => each.binding('presence') !== undefined,
