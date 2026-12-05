@@ -15,7 +15,7 @@ export function runTheme(
   argv: readonly string[],
   io: CommandIo = consoleIo,
 ): Promise<ExitCode> {
-  return runThemeCheck([projectDirOf(parseFlags(argv, FLAGS, USAGE))], io);
+  return runThemeCheck(projectDirOf(parseFlags(argv, FLAGS, USAGE)), io);
 }
 
 export const themeCommand: Command = {

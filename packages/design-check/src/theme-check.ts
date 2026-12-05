@@ -12,7 +12,7 @@
 //                            palette is harmonised so that the token is not the given colour; it names both hexes and the
 //                            fix: give the palette as () => ({ hue: c.hue, chroma: c.chroma }).
 // Exit codes: 0 done (warnings do not fail it), 2 usage, 3 the theme could not be loaded.
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
   EXIT_INFRASTRUCTURE,
@@ -49,7 +49,6 @@ const STANDARD_PALETTES = new Set([
 const DEGREES_PER_TURN = 360;
 const PERCENT = 100;
 const EXACT = /exact/i;
-export const USAGE = 'usage: udixio-design theme <projectDir>';
 
 // A token of `colors` that takes a palette at a fixed tone.
 interface PaletteToken {
@@ -258,35 +257,51 @@ function tokensOfPalette(
   return tokens;
 }
 
-// Loads the project's theme and resolves its warnings.
+// Reads the project's theme and resolves its warnings. A project without @udixio/theme has no theme to check: that is a
+// note, not a failure.
 export async function checkTheme(projectDir: string): Promise<Finding[]> {
   const root = resolve(projectDir);
   const loaded = await loadThemeSnapshot(root);
   if (loaded.status === 'unavailable')
-    throw new Error('@udixio/theme is not installed in ' + root);
+    return [
+      createFinding(
+        'INFO',
+        'theme-unavailable',
+        '@udixio/theme',
+        'not installed in the project, so there is no theme to check',
+      ),
+    ];
   const source = await readFile(join(root, 'theme.config.ts'), 'utf8');
   return analyzeTheme({ snapshot: loaded.snapshot, source });
 }
 
+async function isFolder(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 // The command: prints the findings of a project's theme through io and resolves the exit code.
 export async function runThemeCheck(
-  argv: readonly string[],
+  projectDir: string,
   io: ThemeCheckIo,
 ): Promise<ExitCode> {
-  const [projectDir, ...extra] = argv;
-  if (!projectDir || extra.length > 0) {
-    io.stderr(USAGE);
+  const root = resolve(projectDir);
+  if (!(await isFolder(root))) {
+    io.stderr('no such project folder: ' + root);
     return EXIT_USAGE;
   }
   let findings: Finding[];
   try {
-    findings = await checkTheme(projectDir);
+    findings = await checkTheme(root);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     io.stderr('theme-check error: ' + reason);
     return EXIT_INFRASTRUCTURE;
   }
-  io.stdout('theme-check ' + resolve(projectDir));
+  io.stdout('theme-check ' + root);
   for (const finding of findings) io.stdout(formatFinding(finding));
   const warnings = findings.filter((finding) => finding.level === 'WARN');
   io.stdout(

@@ -231,7 +231,7 @@ it('the dark scheme of a role is the one the generator emits: the main role in d
 
 it('reads the config in a child process: a config that ends the process is a theme that could not be read', async () => {
   const dir = await project('(process.exit(7), {})');
-  const done = await run([dir]);
+  const done = await run(dir);
   assert.equal(done.code, 3);
   assert.match(
     done.stderr,
@@ -325,16 +325,16 @@ it('without a loader, a config that Node cannot strip (an enum) is a theme that 
       "enum Role { Tertiary = 'tertiary' }\n" +
       "export default defineConfig({ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { [Role.Tertiary]: Color.fromHex('#00D4FF') } });\n",
   );
-  const done = await run([dir]);
+  const done = await run(dir);
   assert.equal(done.code, 3);
   assert.match(done.stderr, /enum is not supported/);
 });
 
 // Runs the command in-process and returns what it printed, each line followed by a newline as the terminal shows it.
-async function run(args: string[]) {
+async function run(projectDir: string) {
   const stdout: string[] = [];
   const stderr: string[] = [];
-  const code = await runThemeCheck(args, {
+  const code = await runThemeCheck(projectDir, {
     stdout: (line) => stdout.push(line),
     stderr: (line) => stderr.push(line),
   });
@@ -342,16 +342,27 @@ async function run(args: string[]) {
   return { code, stdout: text(stdout), stderr: text(stderr) };
 }
 
-it('the command prints the findings and exits 0, 2 on a usage mistake, 3 when the theme cannot be loaded', async () => {
+it('the command prints the findings and exits 0; a folder that does not exist is a usage error', async () => {
   const dir = await project(
     "{ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { tertiary: Color.fromHex('#00D4FF') } }",
   );
-  const done = await run([dir]);
+  const done = await run(dir);
   assert.equal(done.code, 0, done.stderr);
   assert.match(done.stdout, /INFO theme-palette tertiary: harmonised/);
   assert.match(done.stdout, /theme: 0 warnings\n$/);
-  assert.equal((await run([])).code, 2);
-  const missing = await run([join(dir, 'nowhere')]);
-  assert.equal(missing.code, 3);
-  assert.match(missing.stderr, /theme-check error:/);
+  const missing = await run(join(dir, 'nowhere'));
+  assert.equal(missing.code, 2);
+  assert.match(missing.stderr, /no such project folder/);
+});
+
+it('a project without @udixio/theme has no theme to check: INFO theme-unavailable, not a failure', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'theme-check-'));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  await writeFile(join(dir, 'package.json'), '{"type":"module"}');
+  assert.deepEqual(
+    (await checkTheme(dir)).map((finding) => formatFinding(finding)),
+    [
+      'INFO theme-unavailable @udixio/theme: not installed in the project, so there is no theme to check',
+    ],
+  );
 });
