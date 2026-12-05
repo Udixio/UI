@@ -43,18 +43,53 @@ function scriptKindOf(path: string): ts.ScriptKind {
   return ts.ScriptKind.JS;
 }
 
-/** The syntax errors of a text: the parser recovers from them, but a file that does not parse is not linted. */
-function syntaxError(
+/**
+ * The one file of a TypeScript program, read from the text given. The program holds this file alone (no library, no
+ * module resolution), so its syntax errors and its checker are the file's own.
+ */
+function programOf(
   path: string,
   text: string,
+): { program: ts.Program; sourceFile: ts.SourceFile } {
+  const sourceFile = ts.createSourceFile(
+    path,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKindOf(path),
+  );
+  const host: ts.CompilerHost = {
+    getSourceFile: (name) => (name === path ? sourceFile : undefined),
+    getDefaultLibFileName: () => 'lib.d.ts',
+    writeFile: () => undefined,
+    getCurrentDirectory: () => '/',
+    getCanonicalFileName: (name) => name,
+    useCaseSensitiveFileNames: () => true,
+    getNewLine: () => '\n',
+    fileExists: (name) => name === path,
+    readFile: () => undefined,
+  };
+  const program = ts.createProgram({
+    rootNames: [path],
+    options: {
+      allowJs: true,
+      jsx: ts.JsxEmit.Preserve,
+      noEmit: true,
+      noLib: true,
+      noResolve: true,
+    },
+    host,
+  });
+  return { program, sourceFile };
+}
+
+/** The first syntax error of the file: the parser recovers from it, but a file that does not parse is not linted. */
+function syntaxError(
+  program: ts.Program,
+  sourceFile: ts.SourceFile,
   index: LineIndex,
 ): { line: number; message: string } | null {
-  const { diagnostics } = ts.transpileModule(text, {
-    fileName: path,
-    reportDiagnostics: true,
-    compilerOptions: { jsx: ts.JsxEmit.Preserve, allowJs: true },
-  });
-  for (const diagnostic of diagnostics ?? []) {
+  for (const diagnostic of program.getSyntacticDiagnostics(sourceFile)) {
     if (diagnostic.start === undefined) continue;
     return {
       line: index.positionAt(diagnostic.start).line,
@@ -101,25 +136,14 @@ function calleeName(call: ts.CallExpression): string | null {
   return null;
 }
 
-/** The initialisers bound to a name anywhere in the file, by name. */
-function collectBindings(
-  sourceFile: ts.SourceFile,
-): Map<string, ts.Expression[]> {
-  const bindings = new Map<string, ts.Expression[]>();
-  const visit = (node: ts.Node): void => {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.initializer !== undefined
-    ) {
-      const list = bindings.get(node.name.text) ?? [];
-      list.push(node.initializer);
-      bindings.set(node.name.text, list);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
-  return bindings;
+/** The initialisers of the variables a symbol is: the values its name holds, as the scope of the reference gives them. */
+function initializersOf(symbol: ts.Symbol | undefined): ts.Expression[] {
+  return (symbol?.declarations ?? []).flatMap((declaration) =>
+    ts.isVariableDeclaration(declaration) &&
+    declaration.initializer !== undefined
+      ? [declaration.initializer]
+      : [],
+  );
 }
 
 /** The range of the text of a string literal or of a piece of template, without its delimiters. */
@@ -141,15 +165,19 @@ function innerRange(node: ts.Node, sourceFile: ts.SourceFile): TextRange {
  * are not class strings.
  */
 class ClassStrings {
-  private readonly bindings: Map<string, ts.Expression[]>;
-
-  constructor(private readonly sourceFile: ts.SourceFile) {
-    this.bindings = collectBindings(sourceFile);
-  }
+  constructor(
+    private readonly sourceFile: ts.SourceFile,
+    private readonly checker: ts.TypeChecker,
+  ) {}
 
   /** The ranges of the class strings of an expression, by start offset. */
   collect(expression: ts.Node, ranges: Map<number, TextRange>): void {
-    const seen = new Set<string>();
+    const seen = new Set<ts.Symbol>();
+    const walkSymbol = (symbol: ts.Symbol | undefined): void => {
+      if (symbol === undefined || seen.has(symbol)) return;
+      seen.add(symbol);
+      for (const initializer of initializersOf(symbol)) walk(initializer);
+    };
     const walk = (node: ts.Node): void => {
       if (
         ts.isStringLiteral(node) ||
@@ -169,14 +197,12 @@ class ClassStrings {
         return;
       }
       if (ts.isIdentifier(node)) {
-        if (seen.has(node.text)) return;
-        seen.add(node.text);
-        for (const initializer of this.bindings.get(node.text) ?? [])
-          walk(initializer);
+        walkSymbol(this.checker.getSymbolAtLocation(node));
         return;
       }
       if (ts.isShorthandPropertyAssignment(node)) {
-        walk(node.name);
+        // The name of a shorthand is a key: its value is the variable of the same name, in the scope of the reference.
+        walkSymbol(this.checker.getShorthandAssignmentValueSymbol(node));
         return;
       }
       if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
@@ -213,6 +239,12 @@ class ClassStrings {
       if (ts.isElementAccessExpression(node)) {
         walk(node.expression);
         walk(node.argumentExpression);
+        return;
+      }
+      if (ts.isCallExpression(node)) {
+        // Only the arguments of a class helper are class strings: nothing is read in the arguments or the result of any other call.
+        if (CLASS_HELPERS.has(calleeName(node) ?? ''))
+          for (const argument of node.arguments) walk(argument);
         return;
       }
       ts.forEachChild(node, walk);
@@ -357,19 +389,13 @@ export const reactExtractor: Extractor = {
   extensions: SOURCE_EXTENSIONS,
   extract(path, text): Extraction {
     const index = new LineIndex(text);
-    const failure = syntaxError(path, text, index);
+    const { program, sourceFile } = programOf(path, text);
+    const failure = syntaxError(program, sourceFile, index);
     if (failure !== null) return { status: 'error', ...failure };
-    const sourceFile = ts.createSourceFile(
-      path,
-      text,
-      ts.ScriptTarget.Latest,
-      true,
-      scriptKindOf(path),
-    );
     if (hasAngularInlineTemplate(sourceFile))
       return { status: 'unsupported', framework: 'angular' };
 
-    const classStrings = new ClassStrings(sourceFile);
+    const classStrings = new ClassStrings(sourceFile, program.getTypeChecker());
     const elements: LintElement[] = [];
     const visit = (node: ts.Node): void => {
       if (isJsxElementLike(node)) {
@@ -385,7 +411,6 @@ export const reactExtractor: Extractor = {
           classTokens: tokensOf(ranges.values(), text, index),
           style: styleOf(node),
           text: textOf(node),
-          precedingText: text.slice(0, node.getStart(sourceFile)),
         });
       }
       ts.forEachChild(node, visit);

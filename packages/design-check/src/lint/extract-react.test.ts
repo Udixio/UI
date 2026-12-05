@@ -44,6 +44,19 @@ describe('reactExtractor: the class strings of a file', () => {
     ).toEqual(['a']);
   });
 
+  it('resolves a name in the scope of its reference, not to another binding of the same name', () => {
+    expect(
+      tokens(
+        "const Chip = () => { const tone = 'bg-blue-500'; return <p>{tone}</p>; }; const Card = ({ tone }: { tone: string }) => <div className={tone} />;",
+      ),
+    ).toEqual([]);
+    expect(
+      tokens(
+        "const tone = 'a'; const Card = () => { const tone = 'b c'; return <div className={tone} />; };",
+      ),
+    ).toEqual(['b', 'c']);
+  });
+
   it('does not loop on an identifier bound to itself', () => {
     expect(tokens('let a = a; const b = <p className={a} />;')).toEqual([]);
   });
@@ -53,6 +66,15 @@ describe('reactExtractor: the class strings of a file', () => {
       ['p-2', 'm-2'],
     );
     expect(tokens("const v = utils.cn('p-2');")).toEqual(['p-2']);
+  });
+
+  it('reads the arguments of a class helper only: the arguments of any other call are not class strings', () => {
+    expect(
+      tokens("const a = <p className={format('bg-blue-500')} />;"),
+    ).toEqual([]);
+    expect(
+      tokens("const a = <p className={cn(format('bg-blue-500'), 'p-2')} />;"),
+    ).toEqual(['p-2']);
   });
 
   it('keeps out the strings that only decide a branch', () => {
@@ -135,13 +157,6 @@ describe('reactExtractor: the elements of a file', () => {
     ).elements;
     expect(outer.classTokens.map((token) => token.text)).toEqual(['a']);
     expect(inner.classTokens.map((token) => token.text)).toEqual(['b']);
-  });
-
-  it('holds the text before the element, for the comments that excuse it', () => {
-    const [, button] = reactFile(
-      'const a = <div>{/* note */}<button /></div>;',
-    ).elements;
-    expect(button.precedingText).toBe('const a = <div>{/* note */}');
   });
 });
 

@@ -1,5 +1,5 @@
-// theme-check on small projects in a temporary directory: a theme.config.ts and the @udixio/theme and @udixio/tailwind
-// of this repository, linked into the project's node_modules.
+// theme-check on small projects in a temporary directory: a theme.config.ts and the @udixio/theme of this repository,
+// linked into the project's node_modules. The theme is read in a child process, from the project, as the command does.
 import assert from 'node:assert/strict';
 import {
   cp,
@@ -10,27 +10,38 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, it, onTestFinished } from 'vitest';
 import type { Finding } from './finding';
 import { formatFinding } from './finding';
-import { loadTheme } from './theme-color-keys';
 import { checkTheme, runThemeCheck } from './theme-check';
+import { loadThemeSnapshot } from './theme-snapshot';
 
-// The packages folder of this repository: the packages the fixtures link to are in it.
+// The packages folder of this repository: the theme the fixtures link to is in it.
 const PACKAGES = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-// The shared install the projects link, built once for this file (like a shared node_modules). It holds the built
-// @udixio/theme and the theme's own dependencies, and @udixio/tailwind linked to this repository. The built theme is a
-// copy of its dist, and its stub package.json points at that dist only: the bare import of a package resolves to its
-// source under vitest (the "development" condition), which holds other Color classes than the built loader, so a
-// config would not be accepted. A copy under node_modules is loaded as an installed package, so the config and the
-// loader share one Color class.
-let installDir = '';
+// The packages a project can use to read its config (the loaders the command knows).
+const LOADER_PACKAGES = new Set(['jiti', 'tsx']);
 
-async function createInstall(): Promise<string> {
+// Installs of the theme for the projects: one with jiti only, one with tsx only, one with neither. A config is then read
+// with the loader the project has, and only with that one. Each install holds the built @udixio/theme, copied with a stub
+// package.json that points at its dist only (the bare import of a package resolves to its source under vitest, which is
+// another realm), and the dependencies of the theme.
+let jitiInstallDir = '';
+let tsxInstallDir = '';
+let bareInstallDir = '';
+
+// tsx is a dependency of packages/mcp, not of this package: the tsx-only install links the workspace's tsx from there.
+const TSX_DIR = dirname(
+  createRequire(join(PACKAGES, 'mcp', 'package.json')).resolve(
+    'tsx/package.json',
+  ),
+);
+
+async function createInstall(loaders: readonly string[]): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'theme-check-install-'));
   const modules = join(dir, 'node_modules');
   const scope = join(modules, '@udixio');
@@ -49,40 +60,60 @@ async function createInstall(): Promise<string> {
       },
     }),
   );
-  await symlink(join(PACKAGES, 'tailwind'), join(scope, 'tailwind'), 'dir');
   const themeModules = join(PACKAGES, 'theme', 'node_modules');
   for (const entry of await readdir(themeModules))
-    if (!entry.startsWith('.'))
+    if (
+      !entry.startsWith('.') &&
+      entry !== '@udixio' &&
+      (!LOADER_PACKAGES.has(entry) || loaders.includes(entry))
+    )
       await symlink(join(themeModules, entry), join(modules, entry), 'dir');
+  if (loaders.includes('tsx'))
+    await symlink(TSX_DIR, join(modules, 'tsx'), 'dir');
   return dir;
 }
 
 beforeAll(async () => {
-  installDir = await createInstall();
+  jitiInstallDir = await createInstall(['jiti']);
+  tsxInstallDir = await createInstall(['tsx']);
+  bareInstallDir = await createInstall([]);
 });
 
-afterAll(() => rm(installDir, { recursive: true, force: true }));
+afterAll(async () => {
+  for (const dir of [jitiInstallDir, tsxInstallDir, bareInstallDir])
+    await rm(dir, { recursive: true, force: true });
+});
 
-// A project whose theme.config.ts has the given body (the object given to defineConfig).
-async function project(body: string): Promise<string> {
+// A project in a temporary directory with these files, linked to an install of the theme.
+async function projectWith(
+  files: Readonly<Record<string, string>>,
+  install = jitiInstallDir,
+): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'theme-check-'));
   onTestFinished(() => rm(dir, { recursive: true, force: true }));
   await symlink(
-    join(installDir, 'node_modules'),
+    join(install, 'node_modules'),
     join(dir, 'node_modules'),
     'dir',
   );
   await writeFile(join(dir, 'package.json'), '{"type":"module"}');
-  await writeFile(
-    join(dir, 'theme.config.ts'),
-    "import { defineConfig } from '@udixio/tailwind';\n" +
-      "import { Color, Variants } from '@udixio/theme';\n" +
-      'export default defineConfig(' +
-      body +
-      ');\n',
-  );
+  for (const [path, text] of Object.entries(files))
+    await writeFile(join(dir, path), text);
   return dir;
 }
+
+// A project whose theme.config.ts exports the object given to defineConfig, with the imports the fixtures use.
+const project = (body: string, install = jitiInstallDir): Promise<string> =>
+  projectWith(
+    {
+      'theme.config.ts':
+        "import { Color, Variants, defineConfig } from '@udixio/theme';\n" +
+        'export default defineConfig(' +
+        body +
+        ');\n',
+    },
+    install,
+  );
 
 // The role of a finding is the place it is about: the part of its message before the detail.
 const roleOf = (finding: Finding): string =>
@@ -187,18 +218,123 @@ it('the dark scheme of a role is the one the generator emits: the main role in d
   const dir = await project(
     "{ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { coral: Color.from({ hue: 27, chroma: 75, tone: 60 }) } }",
   );
-  const { theme } = await loadTheme(dir);
-  theme.context.darkMode = true;
-  const darkCoral = theme.colors.get('coral').hex;
+  const loaded = await loadThemeSnapshot(dir);
+  if (loaded.status !== 'ok') assert.fail('the theme is installed');
+  const coral = loaded.snapshot.roles.find((role) => role.name === 'coral');
+  assert.ok(coral);
   const [finding] = await checkTheme(dir);
-  assert.match(detailOf(finding), new RegExp('dark ' + darkCoral + ' \\(hue'));
+  assert.match(
+    detailOf(finding),
+    new RegExp('dark ' + coral.dark.hex + ' \\(hue'),
+  );
+});
+
+it('reads the config in a child process: a config that ends the process is a theme that could not be read', async () => {
+  const dir = await project('(process.exit(7), {})');
+  const done = await run(dir);
+  assert.equal(done.code, 3);
+  assert.match(
+    done.stderr,
+    /could not be read: the child process ended with exit code 7/,
+  );
+});
+
+// A config that imports a module without its extension: only a loader that resolves such imports reads it.
+const extensionlessImport = (install: string): Promise<string> =>
+  projectWith(
+    {
+      'palettes.ts':
+        "import { Color } from '@udixio/theme';\nexport const moss = Color.fromHex('#4F7942');\n",
+      'theme.config.ts':
+        "import { Color, Variants, defineConfig } from '@udixio/theme';\n" +
+        "import { moss } from './palettes';\n" +
+        "export default defineConfig({ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { moss } });\n",
+    },
+    install,
+  );
+
+const MOSS_READING = [
+  'INFO theme-palette moss: harmonised (given as a Color: hue kept, chroma from the source)',
+];
+
+it('reads the config with jiti when the project has jiti: an import without its extension', async () => {
+  const dir = await extensionlessImport(jitiInstallDir);
+  assert.deepEqual(
+    (await checkTheme(dir)).map((finding) => formatFinding(finding)),
+    MOSS_READING,
+  );
+});
+
+it('reads the config with tsx when the project has tsx and no jiti: an import without its extension', async () => {
+  const dir = await extensionlessImport(tsxInstallDir);
+  assert.deepEqual(
+    (await checkTheme(dir)).map((finding) => formatFinding(finding)),
+    MOSS_READING,
+  );
+});
+
+it('without a loader, an import without its extension is a theme that could not be read', async () => {
+  const dir = await extensionlessImport(bareInstallDir);
+  await assert.rejects(checkTheme(dir), /could not be read/);
+});
+
+it('a config that logs while it loads does not break the reading: the log is not the theme', async () => {
+  const dir = await projectWith({
+    'theme.config.ts':
+      "import { Color, Variants, defineConfig } from '@udixio/theme';\n" +
+      "console.log('loading the theme');\n" +
+      "export default defineConfig({ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { tertiary: Color.fromHex('#00D4FF') } });\n",
+  });
+  assert.deepEqual(
+    (await checkTheme(dir)).map((finding) => formatFinding(finding)),
+    [
+      'INFO theme-palette tertiary: harmonised (given as a Color: hue kept, chroma from the source)',
+    ],
+  );
+});
+
+// The test runner sets NODE_PATH to its own dependencies, where tsx may be found: this case guards that the child
+// resolves its loader from the project only.
+it("reads the config with Node's type stripping when the project has no loader", async () => {
+  const dir = await project(
+    "{ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { tertiary: Color.fromHex('#00D4FF') } }",
+    bareInstallDir,
+  );
+  await writeFile(
+    join(dir, 'theme.config.ts'),
+    "import { Color, Variants, defineConfig } from '@udixio/theme';\n" +
+      "type Role = 'tertiary';\nconst role: Role = 'tertiary';\n" +
+      "export default defineConfig({ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { [role]: Color.fromHex('#00D4FF') } });\n",
+  );
+  assert.deepEqual(
+    (await checkTheme(dir)).map((finding) => formatFinding(finding)),
+    [
+      'INFO theme-palette tertiary: harmonised (given as a Color: hue kept, chroma from the source)',
+    ],
+  );
+});
+
+it('without a loader, a config that Node cannot strip (an enum) is a theme that could not be read', async () => {
+  const dir = await project(
+    "{ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { tertiary: Color.fromHex('#00D4FF') } }",
+    bareInstallDir,
+  );
+  await writeFile(
+    join(dir, 'theme.config.ts'),
+    "import { Color, Variants, defineConfig } from '@udixio/theme';\n" +
+      "enum Role { Tertiary = 'tertiary' }\n" +
+      "export default defineConfig({ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { [Role.Tertiary]: Color.fromHex('#00D4FF') } });\n",
+  );
+  const done = await run(dir);
+  assert.equal(done.code, 3);
+  assert.match(done.stderr, /enum is not supported/);
 });
 
 // Runs the command in-process and returns what it printed, each line followed by a newline as the terminal shows it.
-async function run(args: string[]) {
+async function run(projectDir: string) {
   const stdout: string[] = [];
   const stderr: string[] = [];
-  const code = await runThemeCheck(args, {
+  const code = await runThemeCheck(projectDir, {
     stdout: (line) => stdout.push(line),
     stderr: (line) => stderr.push(line),
   });
@@ -206,16 +342,27 @@ async function run(args: string[]) {
   return { code, stdout: text(stdout), stderr: text(stderr) };
 }
 
-it('the command prints the findings and exits 0, 2 on a usage mistake, 3 when the theme cannot be loaded', async () => {
+it('the command prints the findings and exits 0; a folder that does not exist is a usage error', async () => {
   const dir = await project(
     "{ sourceColor: Color.fromHex('#635BFF'), variant: Variants.Udixio, palettes: { tertiary: Color.fromHex('#00D4FF') } }",
   );
-  const done = await run([dir]);
+  const done = await run(dir);
   assert.equal(done.code, 0, done.stderr);
   assert.match(done.stdout, /INFO theme-palette tertiary: harmonised/);
   assert.match(done.stdout, /theme: 0 warnings\n$/);
-  assert.equal((await run([])).code, 2);
-  const missing = await run([join(dir, 'nowhere')]);
-  assert.equal(missing.code, 3);
-  assert.match(missing.stderr, /theme-check error:/);
+  const missing = await run(join(dir, 'nowhere'));
+  assert.equal(missing.code, 2);
+  assert.match(missing.stderr, /no such project folder/);
+});
+
+it('a project without @udixio/theme has no theme to check: INFO theme-unavailable, not a failure', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'theme-check-'));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  await writeFile(join(dir, 'package.json'), '{"type":"module"}');
+  assert.deepEqual(
+    (await checkTheme(dir)).map((finding) => formatFinding(finding)),
+    [
+      'INFO theme-unavailable @udixio/theme: not installed in the project, so there is no theme to check',
+    ],
+  );
 });

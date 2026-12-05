@@ -1,4 +1,3 @@
-import { exceptionReason } from '../exception-comment';
 import { elementRule } from '../rule';
 import { utilityOf } from '../tailwind-class';
 
@@ -36,8 +35,8 @@ function sideBorderWidth(utility: string): number | null {
 
 /**
  * The "side-stripe card": a thick border on one side, usually with rounded corners, to colour-code a block. It flags a
- * one-side border of ${MIN_STRIPE_WIDTH}px or more on an element that also has a corner radius, and one of
- * ${MIN_FILLED_STRIPE_WIDTH}px or more on any element that has a background colour class. A comment
+ * one-side border at least MIN_STRIPE_WIDTH px wide on an element that also has a corner radius, and one at least
+ * MIN_FILLED_STRIPE_WIDTH px wide on any element that has a background colour class. A comment
  * `udixio/no-side-stripe -- reason` right before the element turns the rule off for it.
  */
 export const noSideStripe = elementRule('no-side-stripe', 'FAIL', (element) => {
@@ -53,7 +52,5 @@ export const noSideStripe = elementRule('no-side-stripe', 'FAIL', (element) => {
     (rounded && widest >= MIN_STRIPE_WIDTH) ||
     (filled && widest >= MIN_FILLED_STRIPE_WIDTH);
   if (!isStripe) return null;
-  if (exceptionReason(element.precedingText, 'no-side-stripe') !== null)
-    return null;
   return 'One-side thick border on a card reads as AI-generated: show the category with a fill, an icon or a label instead.';
 });

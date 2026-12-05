@@ -19,7 +19,7 @@ export interface UiAdapter {
 
 /** What a rule knows of the project besides the file. */
 export interface RuleContext {
-  /** The colour names of the project's theme, in kebab-case. */
+  /** The colour names of the project's theme, in kebab-case: empty when the project has no theme (see LintRule.needsTheme). */
   readonly themeColorKeys: ReadonlySet<string>;
   /** The Udixio UI adapter the project has installed, or null: the components are optional. */
   readonly uiAdapter: UiAdapter | null;
@@ -37,6 +37,8 @@ export interface LintRule {
   readonly name: string;
   /** FAIL breaks the gate; WARN is advice. */
   readonly level: Exclude<FindingLevel, 'INFO'>;
+  /** Reads the colour names of the theme: the rule is skipped, with one INFO, when the project has no theme. */
+  readonly needsTheme?: boolean;
   check(file: LintFile, context: RuleContext): readonly Violation[];
 }
 
@@ -45,10 +47,12 @@ export function classRule(
   name: string,
   level: LintRule['level'],
   judge: (token: ClassToken, context: RuleContext) => string | null,
+  options: Pick<LintRule, 'needsTheme'> = {},
 ): LintRule {
   return {
     name,
     level,
+    ...options,
     check(file, context) {
       const violations: Violation[] = [];
       for (const token of file.classTokens) {

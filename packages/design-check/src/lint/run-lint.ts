@@ -1,9 +1,4 @@
-import {
-  EXIT_FINDINGS,
-  EXIT_OK,
-  EXIT_USAGE,
-  type ExitCode,
-} from '../exit-codes';
+import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from '../exit-codes';
 import { formatFinding } from '../finding';
 import { lintProject, type LintOptions } from './lint-project';
 
@@ -12,23 +7,22 @@ export interface LintIo {
   readonly stderr: (line: string) => void;
 }
 
-export const LINT_USAGE = 'usage: udixio-design lint [projectDir]';
-
 /**
- * The command: prints the findings of a project's source through io, then how many files were read and how many
- * findings each rule made, and resolves the exit code (1 when a rule of level FAIL objects, 0 otherwise).
+ * The command: prints the findings of the folders and files of a project through io (its source folders when paths is
+ * empty), then how many files were read and how many findings each rule made, and resolves the exit code (1 when a
+ * rule of level FAIL objects, 0 otherwise). A path that is missing or outside the project throws (see checkedPaths):
+ * the command line is checked by the caller.
  */
 export async function runLint(
-  argv: readonly string[],
+  projectDir: string,
+  paths: readonly string[],
   io: LintIo,
   options: LintOptions = {},
 ): Promise<ExitCode> {
-  const [projectDir = '.', ...extra] = argv;
-  if (extra.length > 0) {
-    io.stderr(LINT_USAGE);
-    return EXIT_USAGE;
-  }
-  const { findings, files } = await lintProject(projectDir, options);
+  const { findings, files } = await lintProject(projectDir, {
+    ...options,
+    paths,
+  });
   for (const finding of findings) io.stdout(formatFinding(finding));
 
   const failures = findings.filter((finding) => finding.level === 'FAIL');

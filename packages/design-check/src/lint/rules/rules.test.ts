@@ -220,9 +220,6 @@ describe('no-native-buttons', () => {
   it.each([
     'const a = <Button label="Save" />;',
     'const a = <IconButton icon="close" />;',
-    'const a = <div>{/* udixio/no-native-buttons -- a slider thumb */}<button role="slider" /></div>;',
-    'const a = <div>\n  {/* udixio/no-native-buttons -- a slider thumb */}\n  <button role="slider" />\n</div>;',
-    'const a = (\n  // udixio/no-native-buttons -- the browser file picker trigger\n  <button type="button" />\n);',
   ])('accepts %s', (source) => {
     expect(violationsOf(noNativeButtons, source)).toEqual([]);
   });
@@ -231,6 +228,9 @@ describe('no-native-buttons', () => {
     'const a = <button>Save</button>;',
     'const a = <button type="submit" className="p-2" />;',
     'const a = <div>{/* udixio/no-native-buttons */}<button /></div>;',
+    'const a = <div>{/* udixio/no-native-buttons -- a slider thumb */}<button role="slider" /></div>;',
+    'const a = <div>\n  {/* udixio/no-native-buttons -- a slider thumb */}\n  <button role="slider" />\n</div>;',
+    'const a = (\n  // udixio/no-native-buttons -- the browser file picker trigger\n  <button type="button" />\n);',
     'const a = <div>{/* udixio/no-native-buttons -- reason */}<p>x</p><button /></div>;',
   ])('objects to %s', (source) => {
     expect(violationsOf(noNativeButtons, source)).toHaveLength(1);
@@ -368,8 +368,6 @@ describe('no-side-stripe', () => {
     jsx('border-l-2 bg-surface'),
     jsx('border-l-[1px] rounded-md'),
     jsx('border-l-4 bg-none'),
-    'const a = <div>{/* udixio/no-side-stripe -- a tab indicator */}<div className="border-b-2 rounded-t-lg" /></div>;',
-    'const a = (\n  // udixio/no-side-stripe -- the active tab marker\n  <div className="border-b-4 bg-surface" />\n);',
   ])('accepts %s', (source) => {
     expect(violationsOf(noSideStripe, source)).toEqual([]);
   });
@@ -389,6 +387,8 @@ describe('no-side-stripe', () => {
     jsx('border-b-3 bg-primary'),
     'const a = <div className={cn("p-2 border-l-4", ok && "rounded-lg")} />;',
     'const a = <div>{/* udixio/no-side-stripe */}<div className="border-l-4 rounded-lg" /></div>;',
+    'const a = <div>{/* udixio/no-side-stripe -- a tab indicator */}<div className="border-b-2 rounded-t-lg" /></div>;',
+    'const a = (\n  // udixio/no-side-stripe -- the active tab marker\n  <div className="border-b-4 bg-surface" />\n);',
   ])('objects to %s', (source) => {
     expect(violationsOf(noSideStripe, source)).toHaveLength(1);
   });

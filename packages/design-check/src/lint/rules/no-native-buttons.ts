@@ -1,4 +1,3 @@
-import { exceptionReason } from '../exception-comment';
 import { code, type LintRule, type Violation } from '../rule';
 
 function controlsText(controls: readonly string[]): string {
@@ -17,8 +16,6 @@ export const noNativeButtons: LintRule = {
     const violations: Violation[] = [];
     for (const element of file.elements) {
       if (element.name !== 'button') continue;
-      if (exceptionReason(element.precedingText, 'no-native-buttons') !== null)
-        continue;
       violations.push({
         position: element.position,
         message: `Consider using ${controlsText(uiAdapter.actionControls)} from ${code(uiAdapter.packageName)} instead of a native ${code('<button>')}.`,

@@ -1,6 +1,9 @@
 /** A mistake in the command line: printed with its usage by the dispatcher, which exits 2. */
 export class UsageError extends Error {}
 
+/** Asked for the usage with --help or -h: not a mistake. The dispatcher prints the usage and exits 0. */
+export class HelpRequest extends Error {}
+
 /** What a flag takes: nothing, a string, or a whole number in a range. */
 export type FlagSpec =
   | { readonly kind: 'boolean' }
@@ -42,7 +45,8 @@ const describeInteger = (flag: string, spec: FlagSpec & { kind: 'integer' }) =>
 
 /**
  * Reads argv against the flags a command knows. Throws a UsageError carrying usage on a flag it does not know, a flag
- * without its value, a value out of range, or more arguments than maxPositionals.
+ * without its value, a value out of range, or more arguments than maxPositionals; a HelpRequest carrying usage on
+ * --help or -h.
  */
 export function parseFlags(
   argv: readonly string[],
@@ -61,6 +65,7 @@ export function parseFlags(
   };
   while (rest.length > 0) {
     const arg = rest.shift() as string;
+    if (arg === '--help' || arg === '-h') throw new HelpRequest(usage);
     if (!arg.startsWith('--')) {
       positionals.push(arg);
       if (positionals.length > maxPositionals)

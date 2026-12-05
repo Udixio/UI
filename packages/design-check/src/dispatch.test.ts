@@ -138,3 +138,21 @@ describe('COMMANDS', () => {
       expect(summary).not.toBe('');
   });
 });
+
+describe('--help of each command', () => {
+  it('prints the usage of the command on stdout and exits 0', async () => {
+    for (const name of Object.keys(COMMANDS)) {
+      const out: string[] = [];
+      const err: string[] = [];
+      const code = await dispatch([name, '--help'], {
+        stdout: (line) => out.push(line),
+        stderr: (line) => err.push(line),
+      });
+      expect(code, name).toBe(EXIT_OK);
+      expect(out.join('\n'), name).toMatch(
+        new RegExp('^usage: udixio-design ' + name + '\\b', 'm'),
+      );
+      expect(err, name).toEqual([]);
+    }
+  });
+});

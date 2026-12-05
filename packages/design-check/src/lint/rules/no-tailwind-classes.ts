@@ -45,6 +45,7 @@ export const noTailwindClasses = classRule(
     if (!colorKey || (!rawPalette && themeColorKeys.has(colorKey))) return null;
     return invalidColor(colorKey);
   },
+  { needsTheme: true },
 );
 
 function invalidColor(color: string): string {

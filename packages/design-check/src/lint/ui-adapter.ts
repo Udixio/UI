@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { UiAdapter } from './rule';
+import { readManifest } from '../manifest';
 
 /** The Udixio UI adapters, and the controls each offers in place of the native ones. */
 const UI_ADAPTERS: readonly UiAdapter[] = [
@@ -18,16 +17,8 @@ const DEPENDENCY_FIELDS = [
 export async function detectUiAdapter(
   projectDir: string,
 ): Promise<UiAdapter | null> {
-  let manifest: Partial<
-    Record<(typeof DEPENDENCY_FIELDS)[number], Record<string, string>>
-  >;
-  try {
-    manifest = JSON.parse(
-      await readFile(join(projectDir, 'package.json'), 'utf8'),
-    );
-  } catch {
-    return null;
-  }
+  const manifest = await readManifest(projectDir);
+  if (manifest === null) return null;
   const installed = new Set(
     DEPENDENCY_FIELDS.flatMap((field) => Object.keys(manifest[field] ?? {})),
   );
