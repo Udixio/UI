@@ -16,12 +16,20 @@ import { MotionHoverPressReact } from '@/examples/react/motion-hover-press.tsx';
 import { MotionFocusReact } from '@/examples/react/motion-focus.tsx';
 import { MotionHoldFalseReact } from '@/examples/react/motion-hold-false.tsx';
 import { MotionTwoAxesReact } from '@/examples/react/motion-two-axes.tsx';
+import { MotionHoverPressAngular } from '@/examples/angular/motion-hover-press.ts';
+import MotionHoverPressSvelte from '@/examples/svelte/motion-hover-press.svelte';
+import { MotionFocusAngular } from '@/examples/angular/motion-focus.ts';
+import MotionFocusSvelte from '@/examples/svelte/motion-focus.svelte';
+import { MotionHoldFalseAngular } from '@/examples/angular/motion-hold-false.ts';
+import MotionHoldFalseSvelte from '@/examples/svelte/motion-hold-false.svelte';
+import { MotionTwoAxesAngular } from '@/examples/angular/motion-two-axes.ts';
+import MotionTwoAxesSvelte from '@/examples/svelte/motion-two-axes.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
 ---
 <MotionPage
   slug="hover-press"
   title="Motion: hover, focus and press"
-  description="Give an element a motion while the pointer is over it, while it has the keyboard focus, and while it is pressed, in HTML and React."
+  description="Give an element a motion while the pointer is over it, while it has the keyboard focus, and while it is pressed, in HTML, React, Angular and Svelte."
 >
   <Fragment slot="summary">
     A card lifts while the pointer is over it, or a control inside it has the keyboard focus, and dips while it is pressed.
@@ -57,32 +65,32 @@ import { glossaryHref } from '@/lib/motion-glossary';
     <p slot="react">
       Pass <code>hover</code>, <code>focus</code> and <code>press</code> to a <code>&lt;Motion&gt;</code>, each with the name of a motion.
     </p>
+    <p slot="angular">
+      Put <code>udxHover</code>, <code>udxFocus</code> and <code>udxPress</code> on the element, each with the name of a motion.
+    </p>
+    <p slot="svelte">
+      Pass <code>hover</code>, <code>focus</code> and <code>press</code> to <code>motion()</code>, each with the name of a motion.
+    </p>
   </ForFramework>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <div data-trace-scope class="flex flex-col gap-4">
-      <MotionUsage name="motion-hover-press" layout="split" previewHeight={176}>
-        <HtmlExample slot="html" name="motion-hover-press" />
-        <MotionHoverPressReact slot="react" client:visible />
-      </MotionUsage>
-      <ElementTrace
-        client:visible
-        target="article"
-        property="scale"
-        from={1}
-        to={1.04}
-        fromLabel="Rest"
-        toLabel="Hover"
-        label="The card's scale, frame by frame"
-        invitation="Hover the card, then leave before it settles: the curve turns without a corner."
-      />
-    </div>
-  </ForFramework>
+  <div data-trace-scope class="flex flex-col gap-4">
+    <MotionUsage name="motion-hover-press" layout="split" previewHeight={176}>
+      <HtmlExample slot="html" name="motion-hover-press" />
+      <MotionHoverPressReact slot="react" client:visible />
+      <MotionHoverPressAngular slot="angular" client:visible />
+      <MotionHoverPressSvelte slot="svelte" client:visible />
+    </MotionUsage>
+    <ElementTrace
+      client:visible
+      target="article"
+      property="scale"
+      from={1}
+      to={1.04}
+      fromLabel="Rest"
+      toLabel="Hover"
+      label="The card's scale, frame by frame"
+      invitation="Hover the card, then leave before it settles: the curve turns without a corner."
+    />
+  </div>
 
   <h2 id="focus">Focus</h2>
   <p>
@@ -90,18 +98,12 @@ import { glossaryHref } from '@/lib/motion-glossary';
     and a key that reaches the element does. With <code>within</code>, the motion holds while a control inside the element has the
     focus, so a row of buttons lifts as one.
   </p>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <MotionUsage name="motion-focus" layout="split" previewHeight={176}>
-      <HtmlExample slot="html" name="motion-focus" />
-      <MotionFocusReact slot="react" client:visible />
-    </MotionUsage>
-  </ForFramework>
+  <MotionUsage name="motion-focus" layout="split" previewHeight={176}>
+    <HtmlExample slot="html" name="motion-focus" />
+    <MotionFocusReact slot="react" client:visible />
+    <MotionFocusAngular slot="angular" client:visible />
+    <MotionFocusSvelte slot="svelte" client:visible />
+  </MotionUsage>
 
   <h2 id="hold-false">Hold false: one play per start</h2>
   <p>
@@ -109,18 +111,12 @@ import { glossaryHref } from '@/lib/motion-glossary';
     gives back at its end, while the state is still true. Use it for a motion that ends where it starts, such as a wiggle. A motion
     that ends away from rest, with no hold, is reported in development.
   </p>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <MotionUsage name="motion-hold-false" layout="split" previewHeight={176}>
-      <HtmlExample slot="html" name="motion-hold-false" />
-      <MotionHoldFalseReact slot="react" client:visible />
-    </MotionUsage>
-  </ForFramework>
+  <MotionUsage name="motion-hold-false" layout="split" previewHeight={176}>
+    <HtmlExample slot="html" name="motion-hold-false" />
+    <MotionHoldFalseReact slot="react" client:visible />
+    <MotionHoldFalseAngular slot="angular" client:visible />
+    <MotionHoldFalseSvelte slot="svelte" client:visible />
+  </MotionUsage>
 
   <h2 id="order">The order of the three</h2>
   <p>
@@ -141,21 +137,15 @@ import { glossaryHref } from '@/lib/motion-glossary';
     <code>translate</code>, but each axis is animated on its own: the hover does not wait for the entry, and the entry does not
     stop the hover. Each figure traces one axis.
   </p>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <div data-trace-scope class="flex flex-col gap-4">
-      <MotionUsage name="motion-two-axes" layout="split" previewHeight={200}>
-        <HtmlExample slot="html" name="motion-two-axes" />
-        <MotionTwoAxesReact slot="react" client:visible />
-      </MotionUsage>
-      <AxesTraces client:visible />
-    </div>
-  </ForFramework>
+  <div data-trace-scope class="flex flex-col gap-4">
+    <MotionUsage name="motion-two-axes" layout="split" previewHeight={200}>
+      <HtmlExample slot="html" name="motion-two-axes" />
+      <MotionTwoAxesReact slot="react" client:visible />
+      <MotionTwoAxesAngular slot="angular" client:visible />
+      <MotionTwoAxesSvelte slot="svelte" client:visible />
+    </MotionUsage>
+    <AxesTraces client:visible />
+  </div>
 
   <h2 id="reduced-motion">Reduced motion</h2>
   <p>

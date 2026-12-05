@@ -657,14 +657,14 @@ for (const name of browsers) {
     return panel;
   }
 
-  test(`${name}: the preview of motion-focus plays on Tab, in React and in HTML`, async () => {
+  test(`${name}: the preview of motion-focus plays on Tab, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('hover-press', framework), {
           waitUntil: 'load',
         });
@@ -686,14 +686,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-hold-false plays on hover, and gives back while the pointer stays`, async () => {
+  test(`${name}: the preview of motion-hold-false plays on hover, and gives back while the pointer stays, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('hover-press', framework), {
           waitUntil: 'load',
         });
@@ -731,14 +731,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-app-states turns its card on its switch`, async () => {
+  test(`${name}: the preview of motion-app-states turns its card on its switch, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('app-states', framework), {
           waitUntil: 'load',
         });
@@ -757,6 +757,99 @@ for (const name of browsers) {
         await open.click();
         await page.waitForFunction(
           (element) => getComputedStyle(element).rotate === 'none',
+          handle,
+          { timeout: 15000 },
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-hover-press lifts the card on hover, dips it on press and gives back, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('hover-press', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-hover-press', framework);
+        const card = page.locator(`${panel} article`);
+        const handle = await card.elementHandle();
+        await card.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        await card.hover();
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).scale !== 'none',
+          handle,
+          { timeout: 15000 },
+        );
+        // The press plays its dip over the hover: sampled every frame, so that a short play is still seen.
+        await handle.evaluate((element) => {
+          window.__pressed = false;
+          window.__stopSampling = false;
+          const sample = () => {
+            if (element.getAnimations().length > 0) window.__pressed = true;
+            if (!window.__stopSampling) requestAnimationFrame(sample);
+          };
+          sample();
+        });
+        await page.mouse.down();
+        await page.waitForFunction(() => window.__pressed === true, null, {
+          timeout: 5000,
+        });
+        await page.mouse.up();
+        await handle.evaluate((element) => {
+          window.__stopSampling = true;
+        });
+        // The pointer leaves the card: the hover ends and the card gives back its scale.
+        await page.mouse.move(0, 0);
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).scale === 'none',
+          handle,
+          { timeout: 15000 },
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-two-axes enters the card on x and lifts it on y on hover, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('hover-press', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-two-axes', framework);
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Show the card', exact: true })
+          .click();
+        const card = page.locator(`${panel} article`);
+        await card.waitFor({ state: 'visible' });
+        const handle = await card.elementHandle();
+        // The entry ends on x: the card is at rest on x, and the hover lifts it on y.
+        await card.hover();
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).translate.includes('-6px'),
+          handle,
+          { timeout: 15000 },
+        );
+        await page.mouse.move(0, 0);
+        await page.waitForFunction(
+          (element) => !getComputedStyle(element).translate.includes('-6px'),
           handle,
           { timeout: 15000 },
         );
