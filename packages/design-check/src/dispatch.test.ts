@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EXIT_INFRASTRUCTURE, EXIT_OK, EXIT_USAGE } from './exit-codes';
-import { dispatch, type Command, type CommandRegistry } from './dispatch';
+import { UsageError } from './args';
+import {
+  COMMANDS,
+  dispatch,
+  type Command,
+  type CommandRegistry,
+} from './dispatch';
 
 function recorder() {
   const out: string[] = [];
@@ -99,5 +105,35 @@ describe('dispatch', () => {
       '  check  the progressive gate',
       '  lint   the source rules',
     ]);
+  });
+
+  it('exits 2 and prints the message when a command throws a UsageError', async () => {
+    const io = recorder();
+    const commands: CommandRegistry = {
+      shot: command('a shot', async () => {
+        throw new UsageError('unknown option --wat\nusage: shot');
+      }),
+    };
+    const code = await dispatch(['shot', '--wat'], { ...io.options, commands });
+    expect(code).toBe(EXIT_USAGE);
+    expect(io.err).toEqual(['unknown option --wat\nusage: shot']);
+  });
+});
+
+describe('COMMANDS', () => {
+  it('registers every command of the package, each with a summary', () => {
+    expect(Object.keys(COMMANDS).sort()).toEqual([
+      'check',
+      'copy',
+      'docs',
+      'doctor',
+      'install-browser',
+      'look',
+      'probe',
+      'shot',
+      'theme',
+    ]);
+    for (const { summary } of Object.values(COMMANDS))
+      expect(summary).not.toBe('');
   });
 });

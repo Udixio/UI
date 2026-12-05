@@ -1,3 +1,13 @@
+import { UsageError } from './args';
+import { checkCommand } from './check';
+import { copyCommand } from './copy';
+import { docsCommand } from './docs';
+import { doctorCommand } from './doctor';
+import { installBrowserCommand } from './install-browser';
+import { lookCommand } from './look';
+import { probeCommand } from './probe';
+import { shotCommand } from './shot';
+import { themeCommand } from './theme-command';
 import {
   EXIT_INFRASTRUCTURE,
   EXIT_OK,
@@ -14,8 +24,18 @@ export interface Command {
 /** The commands by name. */
 export type CommandRegistry = Readonly<Record<string, Command>>;
 
-/** The commands of the CLI. Each command is registered here by the batch that builds it. */
-export const COMMANDS: CommandRegistry = {};
+/** The commands of the CLI, one line each. */
+export const COMMANDS: CommandRegistry = {
+  check: checkCommand,
+  copy: copyCommand,
+  docs: docsCommand,
+  doctor: doctorCommand,
+  'install-browser': installBrowserCommand,
+  look: lookCommand,
+  probe: probeCommand,
+  shot: shotCommand,
+  theme: themeCommand,
+};
 
 export interface DispatchOptions {
   readonly commands?: CommandRegistry;
@@ -39,8 +59,9 @@ export function usageLines(commands: CommandRegistry): string[] {
 }
 
 /**
- * Runs the command named by the first argument with the others. Help exits 0; no command or an unknown one is a usage
- * error (2). A command that throws could not run (3): the error is printed, and no page is blamed for it.
+ * Runs the command named by the first argument with the others. Help exits 0; no command, an unknown one or a command
+ * that throws a UsageError is a usage error (2). A command that throws anything else could not run (3): the error is
+ * printed, and no page is blamed for it.
  */
 export async function dispatch(
   argv: readonly string[],
@@ -68,6 +89,10 @@ export async function dispatch(
   try {
     return await command.run(args);
   } catch (error) {
+    if (error instanceof UsageError) {
+      stderr(error.message);
+      return EXIT_USAGE;
+    }
     const reason = error instanceof Error ? error.message : String(error);
     stderr(`udixio-design ${name} could not run: ${reason}`);
     return EXIT_INFRASTRUCTURE;
