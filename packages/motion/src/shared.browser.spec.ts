@@ -27,7 +27,10 @@ const rectOf = (element: Element): Rect => {
 
 function expectNear(actual: Rect, expected: Rect, tolerance: number): void {
   for (const key of ['left', 'top', 'width', 'height'] as const) {
-    expect(Math.abs(actual[key] - expected[key]), `${key} measured ${actual[key]}, expected ${expected[key]}`).toBeLessThanOrEqual(tolerance);
+    expect(
+      Math.abs(actual[key] - expected[key]),
+      `${key} measured ${actual[key]}, expected ${expected[key]}`,
+    ).toBeLessThanOrEqual(tolerance);
   }
 }
 
@@ -50,7 +53,8 @@ function page(): void {
   style.textContent = css;
   document.head.append(style);
   host = document.createElement('div');
-  host.innerHTML = '<div class="list" id="list"><div class="thumb" id="a"></div></div><div class="detail" id="detail"></div>';
+  host.innerHTML =
+    '<div class="list" id="list"><div class="thumb" id="a"></div></div><div class="detail" id="detail"></div>';
   document.body.append(host);
 }
 
@@ -65,7 +69,11 @@ function card(id: string, extra = ''): HTMLElement {
 }
 
 /** Bind a layout motion, sharing the identity `card` unless told otherwise, and remember it so that cleanup destroys it. */
-function bindTo(element: HTMLElement, options: Options = { shared: 'card' }, source: MotionSource = reflow): MotionBinding {
+function bindTo(
+  element: HTMLElement,
+  options: Options = { shared: 'card' },
+  source: MotionSource = reflow,
+): MotionBinding {
   const binding = motion(element, source, options);
   bindings.push(binding);
   return binding;
@@ -101,7 +109,7 @@ afterEach(async () => {
   window.scrollTo(0, 0);
   vi.restoreAllMocks();
   // The page memory outlives its holders for a window (600 ms): wait it out, so that no test meets the memory of the one before.
-  await new Promise(resolve => setTimeout(resolve, 700));
+  await new Promise((resolve) => setTimeout(resolve, 700));
 });
 
 it('[Review Focus 1a] a replacement bound after the old element is destroyed starts from its rect and travels to its own', async () => {
@@ -181,7 +189,9 @@ it('[Review Focus 3] a second live element with the key does not morph, and the 
   const bBinding = bindTo(b);
   expect(bBinding.handle).toBeNull();
   expect(error).toHaveBeenCalledTimes(1);
-  expect(String(error.mock.calls[0][0])).toContain('Two live elements share "card"');
+  expect(String(error.mock.calls[0][0])).toContain(
+    'Two live elements share "card"',
+  );
 
   const cBinding = bindTo(c);
   expect(cBinding.handle).toBeNull();
@@ -222,7 +232,10 @@ it('[Review Focus 4] a holder gone 700 ms ago does not hand its place over', asy
 
 it('[Review Focus 5] a definition carries the key, and a per-element option overrides it', async () => {
   page();
-  const hero = defineMotion('shared-hero-move', { verb: 'layout', shared: 'hero' });
+  const hero = defineMotion('shared-hero-move', {
+    verb: 'layout',
+    shared: 'hero',
+  });
   const a = byId('a');
   const first = bindTo(a, {}, hero);
   const from = rectOf(a);
@@ -260,7 +273,10 @@ it('[Review Focus 6] the morph does not project content: a child has no size of 
   const sx = rectOf(b).width / 300;
   const child = byId('child');
   const childWidth = rectOf(child).width;
-  expect(Math.abs(childWidth - 80 * sx), `child ${childWidth} px, card scale ${sx}`).toBeLessThan(0.5);
+  expect(
+    Math.abs(childWidth - 80 * sx),
+    `child ${childWidth} px, card scale ${sx}`,
+  ).toBeLessThan(0.5);
   expect(childWidth).toBeLessThan(70);
   expect(child.getAnimations()).toHaveLength(0);
 });
@@ -278,9 +294,17 @@ it('[Review Focus 6] a rounded card keeps its corners round at each instant of t
     handle.pause();
     handle.seek(handle.duration * share);
     const rect = rectOf(b);
-    const [h, v = h] = getComputedStyle(b).borderTopLeftRadius.split(' ').map(value => parseFloat(value));
-    expect(Math.abs(h * (rect.width / 300) - 16), `horizontal radius at ${share * 100} %`).toBeLessThanOrEqual(0.5);
-    expect(Math.abs(v * (rect.height / 200) - 16), `vertical radius at ${share * 100} %`).toBeLessThanOrEqual(0.5);
+    const [h, v = h] = getComputedStyle(b)
+      .borderTopLeftRadius.split(' ')
+      .map((value) => parseFloat(value));
+    expect(
+      Math.abs(h * (rect.width / 300) - 16),
+      `horizontal radius at ${share * 100} %`,
+    ).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(v * (rect.height / 200) - 16),
+      `vertical radius at ${share * 100} %`,
+    ).toBeLessThanOrEqual(0.5);
   }
 });
 
@@ -324,7 +348,12 @@ it('[Review Focus 5] the memory lives on the page runtime, and recall never retu
   expect(box).toBeDefined();
   expectNear(
     { left: box!.left, top: box!.top, width: box!.width, height: box!.height },
-    { left: rect.left + window.scrollX, top: rect.top + window.scrollY, width: 60, height: 40 },
+    {
+      left: rect.left + window.scrollX,
+      top: rect.top + window.scrollY,
+      width: 60,
+      height: 40,
+    },
     0.5,
   );
   expect(sharedOf(runtime).recall('card', a, 600)).toBeUndefined();
@@ -341,9 +370,113 @@ it('[Review Focus 4] the memory of a holder is deleted a window after it went aw
   // Real timers: the memory is there at once, and gone once the window has passed (about 650 ms). A large maxAge
   // tells a deleted memory apart from one that is merely older than the window.
   expect(shared.recall('card', card('b'), 60_000)).toBeDefined();
-  await new Promise(resolve => setTimeout(resolve, 700));
+  await new Promise((resolve) => setTimeout(resolve, 700));
   expect(shared.recall('card', card('b'), 60_000)).toBeUndefined();
   expect(shared.recall('card', card('b'), 600)).toBeUndefined();
+});
+
+// ─── A holder released but still displayed (ruling of 2026-12-05) ───
+
+// Each test here uses its own key: the registry reports a key once per page, so a shared key would hide a report.
+
+it('[Released holder 1] a holder released but still on the page hands its place over, with no report', async () => {
+  page();
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const a = byId('a');
+  const old = bindTo(a, { shared: 'released-1' });
+  const from = rectOf(a);
+  old.destroy();
+  const b = card('b');
+  detail().append(b);
+  const binding = bindTo(b, { shared: 'released-1' });
+  expect(binding.handle).not.toBeNull();
+  expectNear(rectOf(b), from, 1);
+  await moving(binding).finished;
+  expectNear(rectOf(b), natural(), 0.5);
+  expectNothingInline(b);
+  expect(error).not.toHaveBeenCalled();
+});
+
+it('[Released holder 2] the same, when the released holder comes before the replacement in the flow and leaves in a microtask', async () => {
+  page();
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const a = byId('a');
+  // The holder is first in the flow of the detail, and the replacement sits below it: its own place moves up when the holder goes.
+  detail().append(a);
+  const old = bindTo(a, { shared: 'released-2' });
+  const from = rectOf(a);
+  old.destroy();
+  const b = card('b');
+  detail().append(b);
+  const binding = bindTo(b, { shared: 'released-2' });
+  expect(binding.handle).not.toBeNull();
+  expectNear(rectOf(b), from, 1);
+  await Promise.resolve();
+  a.remove();
+  // The removal is seen at the next microtask: the flush re-plans the flight of the replacement from where it is.
+  await Promise.resolve();
+  const handle = moving(binding);
+  handle.pause();
+  handle.seek(0);
+  expectNear(rectOf(b), from, 1);
+  handle.play();
+  await handle.finished;
+  expectNear(rectOf(b), natural(), 0.5);
+  expectNothingInline(b);
+  expect(error).not.toHaveBeenCalled();
+});
+
+it('[Released holder 3] a holder released 700 ms ago and still displayed hands nothing over, and nothing is logged', async () => {
+  page();
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+  const a = byId('a');
+  const old = bindTo(a, { shared: 'released-window' });
+  old.destroy();
+  clock.mockReturnValue(1700);
+  const b = card('b');
+  detail().append(b);
+  const binding = bindTo(b, { shared: 'released-window' });
+  expect(binding.handle).toBeNull();
+  expectNear(rectOf(b), natural(), 0.5);
+  expect(error).not.toHaveBeenCalled();
+});
+
+it('[Released holder 4] a holder with no width hands its last box over, and holds the key again once it has its size back', async () => {
+  page();
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  style.textContent += '\n.list.collapsed .thumb { width: 0px; }';
+  const a = byId('a');
+  const aBinding = bindTo(a, { shared: 'released-zero' });
+  const from = rectOf(a);
+  // Collapsed and flushed: its box is empty, so it released the key, yet it stays connected and displayed.
+  list().classList.add('collapsed');
+  await Promise.resolve();
+  expect(rectOf(a).width).toBe(0);
+  expect(a.getClientRects().length).toBeGreaterThan(0);
+  const b = card('b');
+  detail().append(b);
+  const binding = bindTo(b, { shared: 'released-zero' });
+  expect(binding.handle).not.toBeNull();
+  expectNear(rectOf(b), from, 1);
+  await moving(binding).finished;
+  expectNear(rectOf(b), natural(), 0.5);
+  expect(error).not.toHaveBeenCalled();
+
+  // The replacement leaves, and the holder gets its size back and is flushed: it holds the key again, so a new element is reported.
+  binding.destroy();
+  b.remove();
+  list().classList.remove('collapsed');
+  await Promise.resolve();
+  const c = card('c');
+  detail().append(c);
+  const cBinding = bindTo(c, { shared: 'released-zero' });
+  expect(cBinding.handle).toBeNull();
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(String(error.mock.calls[0][0])).toContain(
+    'Two live elements share "released-zero"',
+  );
+  aBinding.destroy();
 });
 
 // ─── A page that scrolls between the departure and the arrival (step 8a-1) ───
@@ -366,7 +499,9 @@ function scrollingPage(sticky: boolean, inScroller: boolean): void {
   document.head.append(style);
   const doc = `<div class="doc"><div class="main"></div><aside class="aside${sticky ? ' sticky' : ''}"><div class="link" id="l1" style="top: 100px"></div><div class="link" id="l2" style="top: 200px"></div></aside></div>`;
   host = document.createElement('div');
-  host.innerHTML = inScroller ? `<div class="scroller" id="scroller">${doc}</div>` : doc;
+  host.innerHTML = inScroller
+    ? `<div class="scroller" id="scroller">${doc}</div>`
+    : doc;
   document.body.append(host);
 }
 
@@ -404,8 +539,12 @@ async function moveHighlight(key: string, between: () => void): Promise<void> {
   handle.seek(handle.duration / 2);
   const middle = rectOf(second).top;
   const span = `links at ${from.top} and ${to.top}`;
-  expect(middle, `middle ${middle}, ${span}`).toBeGreaterThanOrEqual(Math.min(from.top, to.top) - 1);
-  expect(middle, `middle ${middle}, ${span}`).toBeLessThanOrEqual(Math.max(from.top, to.top) + 1);
+  expect(middle, `middle ${middle}, ${span}`).toBeGreaterThanOrEqual(
+    Math.min(from.top, to.top) - 1,
+  );
+  expect(middle, `middle ${middle}, ${span}`).toBeLessThanOrEqual(
+    Math.max(from.top, to.top) + 1,
+  );
   handle.play();
   await handle.finished;
   expectNear(rectOf(second), to, 0.5);
@@ -458,7 +597,10 @@ it('[Step 8a-1] a holder that leaves in mid-flight hands its place over where it
   flight.pause();
   flight.seek(flight.duration * 0.2);
   const onScreen = rectOf(a);
-  expect(onScreen.left, `the holder is at ${onScreen.left}, between its rest (0) and its move (100)`).toBeGreaterThan(2);
+  expect(
+    onScreen.left,
+    `the holder is at ${onScreen.left}, between its rest (0) and its move (100)`,
+  ).toBeGreaterThan(2);
   expect(onScreen.left).toBeLessThan(98);
   old.destroy();
   a.remove();
@@ -491,7 +633,10 @@ it('a holder hidden in mid-flight, in the change that shows the one in its place
   flight.pause();
   flight.seek(flight.duration * 0.2);
   const onScreen = rectOf(a);
-  expect(onScreen.left, `the holder is at ${onScreen.left}, between its rest (0) and its move (100)`).toBeGreaterThan(2);
+  expect(
+    onScreen.left,
+    `the holder is at ${onScreen.left}, between its rest (0) and its move (100)`,
+  ).toBeGreaterThan(2);
   expect(onScreen.left).toBeLessThan(98);
   // It is hidden, not removed, and the card is shown in the same task: the card starts from where the thumbnail is.
   a.hidden = true;
@@ -531,7 +676,10 @@ it('[Step 8a-4] a holder removed before its binding is destroyed hands over the 
   list().classList.add('moved');
   await Promise.resolve();
   const onScreen = leaveMidFlight(a, old);
-  expect(onScreen.left, `the holder is at ${onScreen.left}, between its rest (0) and its move (100)`).toBeGreaterThan(2);
+  expect(
+    onScreen.left,
+    `the holder is at ${onScreen.left}, between its rest (0) and its move (100)`,
+  ).toBeGreaterThan(2);
   expect(onScreen.left).toBeLessThan(98);
   const b = card('b');
   detail().append(b);
@@ -548,7 +696,8 @@ it('[Step 8a-4] a holder removed before its binding is destroyed hands over the 
 
 it('[Step 8a-4] a rounded holder that resizes in flight, removed before its destruction, hands over the box it has on the screen', async () => {
   page();
-  style.textContent += '\n.round { border-radius: 16px; }\n.list.grown { padding-left: 100px; }\n.list.grown .round { width: 120px; height: 80px; }';
+  style.textContent +=
+    '\n.round { border-radius: 16px; }\n.list.grown { padding-left: 100px; }\n.list.grown .round { width: 120px; height: 80px; }';
   const a = byId('a');
   a.classList.add('round');
   const old = bindTo(a);
@@ -556,7 +705,10 @@ it('[Step 8a-4] a rounded holder that resizes in flight, removed before its dest
   await Promise.resolve();
   const onScreen = leaveMidFlight(a, old);
   // The corners stay round through a resize, so the move is sampled: the box is between the thumbnail and its grown size.
-  expect(onScreen.width, `the holder is ${onScreen.width} px wide, between 60 and 120`).toBeGreaterThan(60.5);
+  expect(
+    onScreen.width,
+    `the holder is ${onScreen.width} px wide, between 60 and 120`,
+  ).toBeGreaterThan(60.5);
   expect(onScreen.width).toBeLessThan(119.5);
   const b = card('b');
   detail().append(b);
@@ -578,14 +730,24 @@ it('[Step 8a-4] the progress the layout reads from an easing is the progress the
   const spring = resolveWaapiTiming(probe, timing, 'expressive');
   if (!spring) throw new Error('the default layout spring has no WAAPI timing');
   // The spring's linear() curve, a cubic-bezier() and a linear() written by hand: the three kinds a flight can carry.
-  for (const easing of [spring.easing, 'cubic-bezier(0.8, 0, 0.2, 1)', 'linear(0, 0.9, 0.9, 1)']) {
+  for (const easing of [
+    spring.easing,
+    'cubic-bezier(0.8, 0, 0.2, 1)',
+    'linear(0, 0.9, 0.9, 1)',
+  ]) {
     const ease = easingFnOf(easing);
     expect(ease, `${easing} is read by the layout`).not.toBeNull();
-    const animation = probe.animate([{ translate: '0px 0px' }, { translate: '100px 0px' }], { duration: spring.duration, easing, fill: 'both' });
+    const animation = probe.animate(
+      [{ translate: '0px 0px' }, { translate: '100px 0px' }],
+      { duration: spring.duration, easing, fill: 'both' },
+    );
     animation.pause();
     for (const share of [0.1, 0.3, 0.5, 0.7, 0.9]) {
       animation.currentTime = spring.duration * share;
-      expect(animation.effect?.getComputedTiming().progress, `${easing} at ${share}`).toBeCloseTo(ease?.(share) ?? Number.NaN, 4);
+      expect(
+        animation.effect?.getComputedTiming().progress,
+        `${easing} at ${share}`,
+      ).toBeCloseTo(ease?.(share) ?? Number.NaN, 4);
     }
     animation.cancel();
   }
