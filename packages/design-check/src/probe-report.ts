@@ -4,12 +4,14 @@ import {
   controlPlace,
   findingLines,
   minTarget,
+  type FocusStop,
   type ProbeFinding,
 } from './probe-analysis';
 import { FOCUS_STOPS, MOTION_WINDOW_MS, type Measures } from './probe-measure';
 import { animationLine } from './probe-motion';
 import type { FirstScreen } from './first-screen-checks';
 import type { SectionSpec } from './page-session';
+import type { SectionInfo } from './probe-page';
 import { applyAccepted } from './accept';
 import type { AcceptEntry } from './design-config';
 
@@ -52,13 +54,14 @@ function firstScreenLine(firstScreen: FirstScreen, width: number): string {
   );
 }
 
-/** The lines of what a probe at one width measured. */
-export function formatMeasures({
-  options,
-  projectDir,
-  measures,
-  filmstrip,
-}: WidthProbe): string[] {
+/**
+ * The lines of what a probe at one width measured. With once, the sections and the focus order are left out: several
+ * widths print them once (see formatReport).
+ */
+export function formatMeasures(
+  { options, projectDir, measures, filmstrip }: WidthProbe,
+  once = false,
+): string[] {
   const lines: string[] = [];
   const mode = [
     'width ' + options.width,
@@ -92,36 +95,9 @@ export function formatMeasures({
   );
   if (measures.firstScreen)
     lines.push(firstScreenLine(measures.firstScreen, options.width));
-  lines.push('sections (' + measures.sections.length + '):');
-  for (const section of measures.sections) {
-    const { box, background } = section;
-    lines.push(
-      '  ' +
-        section.index +
-        ' ' +
-        section.selector +
-        '  y=' +
-        box.y +
-        ' ' +
-        box.width +
-        'x' +
-        box.height +
-        '  bg ' +
-        background.colour +
-        (background.image ? ' (+image or gradient)' : ''),
-    );
-    if (section.headings.length === 0) lines.push('      (no heading)');
-    for (const heading of section.headings)
-      lines.push(
-        '      ' +
-          heading.tag +
-          ' "' +
-          heading.text +
-          '" ' +
-          heading.fontSize +
-          '/' +
-          heading.fontWeight,
-      );
+  if (!once) {
+    lines.push('sections (' + measures.sections.length + '):');
+    lines.push(...sectionLines(measures.sections));
   }
   const { controls } = measures;
   const minimum = minTarget(options.width);
@@ -162,17 +138,9 @@ export function formatMeasures({
       measures.stateSkips.length +
       ' skipped',
   );
-  if (measures.focus) {
+  if (!once && measures.focus) {
     lines.push('focus order (first ' + FOCUS_STOPS + ' Tab stops):');
-    for (const stop of measures.focus)
-      lines.push(
-        '  ' +
-          stop.order +
-          ' ' +
-          controlPlace(stop) +
-          (stop.indicator ? '' : '  [no visible focus change]'),
-      );
-    if (measures.focus.length === 0) lines.push('  (nothing takes focus)');
+    lines.push(...focusBody(measures.focus));
   }
   if (measures.motion) {
     lines.push(
@@ -214,13 +182,130 @@ export function formatMeasures({
   return lines;
 }
 
-/** The text of the report: what was measured at each width, then the findings, with base the "see" lines of their kinds. */
+// The sections of one probe: each with its box and background, then its headings with their size and weight.
+function sectionLines(sections: readonly SectionInfo[]): string[] {
+  const lines: string[] = [];
+  for (const section of sections) {
+    const { box, background } = section;
+    lines.push(
+      '  ' +
+        section.index +
+        ' ' +
+        section.selector +
+        '  y=' +
+        box.y +
+        ' ' +
+        box.width +
+        'x' +
+        box.height +
+        '  bg ' +
+        background.colour +
+        (background.image ? ' (+image or gradient)' : ''),
+    );
+    if (section.headings.length === 0) lines.push('      (no heading)');
+    for (const heading of section.headings)
+      lines.push(
+        '      ' +
+          heading.tag +
+          ' "' +
+          heading.text +
+          '" ' +
+          heading.fontSize +
+          '/' +
+          heading.fontWeight,
+      );
+  }
+  return lines;
+}
+
+// The structure of the sections at several widths: what a width does not move (index, selector, background and headings).
+// The boxes and the heading sizes change with the width: --width prints them, and --json has them all.
+function structureLines(sections: readonly SectionInfo[]): string[] {
+  const lines: string[] = [];
+  for (const section of sections) {
+    lines.push(
+      '  ' +
+        section.index +
+        ' ' +
+        section.selector +
+        '  bg ' +
+        section.background.colour +
+        (section.background.image ? ' (+image or gradient)' : ''),
+    );
+    if (section.headings.length === 0) lines.push('      (no heading)');
+    for (const heading of section.headings)
+      lines.push('      ' + heading.tag + ' "' + heading.text + '"');
+  }
+  return lines;
+}
+
+// The Tab stops of a probe, one line each; a page that nothing takes focus on has one line that says so.
+function focusBody(focus: readonly FocusStop[]): string[] {
+  if (focus.length === 0) return ['  (nothing takes focus)'];
+  return focus.map(
+    (stop) =>
+      '  ' +
+      stop.order +
+      ' ' +
+      controlPlace(stop) +
+      (stop.indicator ? '' : '  [no visible focus change]'),
+  );
+}
+
+// The blocks that several widths print once: the lines of each block, grouped by the widths that hold the same lines, in
+// the order the widths were probed. A block that differs at some widths is printed once for each version, under the
+// widths that hold it.
+function groupByWidths(
+  runs: readonly WidthProbe[],
+  block: (run: WidthProbe) => {
+    readonly head: string;
+    readonly body: readonly string[];
+  },
+): string[] {
+  const groups = new Map<
+    string,
+    { head: string; body: readonly string[]; widths: number[] }
+  >();
+  for (const run of runs) {
+    const { head, body } = block(run);
+    const key = body.join('\n');
+    const group = groups.get(key) ?? { head, body, widths: [] };
+    group.widths.push(run.options.width);
+    groups.set(key, group);
+  }
+  return [...groups.values()].flatMap((group) => [
+    group.head + ' at widths ' + group.widths.join(', ') + ':',
+    ...group.body,
+  ]);
+}
+
+/**
+ * The text of the report: what was measured at each width. With several widths, their sections and focus order are
+ * printed once, under the widths that hold them, after the measures of the widths and before the findings. base is the
+ * "see" lines of the findings' kinds.
+ */
 export function formatReport(
   probe: ProbeResult,
   base: string | null = null,
 ): string {
-  const runs = 'runs' in probe ? probe.runs : [probe];
-  const lines = runs.flatMap((run) => formatMeasures(run));
+  const lines: string[] = [];
+  if ('runs' in probe) {
+    for (const run of probe.runs) lines.push(...formatMeasures(run, true));
+    lines.push(
+      ...groupByWidths(probe.runs, (run) => ({
+        head: 'sections (' + run.measures.sections.length + ')',
+        body: structureLines(run.measures.sections),
+      })),
+    );
+    const withFocus = probe.runs.filter((run) => run.measures.focus);
+    if (withFocus.length > 0)
+      lines.push(
+        ...groupByWidths(withFocus, (run) => ({
+          head: 'focus order (first ' + FOCUS_STOPS + ' Tab stops)',
+          body: focusBody(run.measures.focus ?? []),
+        })),
+      );
+  } else lines.push(...formatMeasures(probe));
   const { findings } = probe;
   lines.push(
     'findings (' +

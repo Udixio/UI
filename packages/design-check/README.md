@@ -21,6 +21,8 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 
 `check` runs `lint`, `copy`, `theme` (warnings only), `probe` in light at every width a probe reads by default (390, 1024, 1280 and 1440 pixels, the widths of the first screens, and the breakpoints of the project's source), desktop dark at 1440 with motion and its reduced-motion pass, then `look` (the widths of its captures). Its last line names the widths the stages read. The project's server is started once for all of them.
 
+`probe` without `--width` reads the same widths. At several widths its sections and its focus order print once, each under the widths where it is the same: the boxes and the heading sizes of the sections change with the width, so they are printed at one width (`--width`) and in the `--json` report.
+
 `udixio-design <command> --help` prints the usage of a command on stdout and exits 0.
 
 ## Calling it

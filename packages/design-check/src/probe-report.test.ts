@@ -144,3 +144,64 @@ describe('acceptedProbe', () => {
     ]);
   });
 });
+
+const linesStarting = (text: string, start: string): string[] =>
+  text.split('\n').filter((line) => line.startsWith(start));
+
+describe('formatReport: the sections and the focus order over several widths', () => {
+  it('prints the sections and the focus order once, under the widths they hold', () => {
+    const text = formatReport(runsOf(run(390), run(1024), run(1440)));
+    expect(linesStarting(text, 'sections (')).toEqual([
+      'sections (1) at widths 390, 1024, 1440:',
+    ]);
+    expect(linesStarting(text, 'focus order')).toEqual([
+      'focus order (first 15 Tab stops) at widths 390, 1024, 1440:',
+    ]);
+    expect(linesStarting(text, 'probe /project (width ')).toHaveLength(3);
+  });
+
+  it('prints a list that differs at some widths once for each version, under the widths that hold it', () => {
+    const text = formatReport(
+      runsOf(
+        run(390),
+        run(1024, [section(1), section(2)]),
+        run(1440, [section(1), section(2)]),
+      ),
+    );
+    expect(linesStarting(text, 'sections (')).toEqual([
+      'sections (1) at widths 390:',
+      'sections (2) at widths 1024, 1440:',
+    ]);
+    expect(linesStarting(text, 'focus order')).toEqual([
+      'focus order (first 15 Tab stops) at widths 390, 1024, 1440:',
+    ]);
+  });
+
+  it('does not split the list for the boxes of the sections, which move with the width', () => {
+    const moved = (y: number, width: number): SectionInfo => ({
+      ...section(1),
+      box: { x: 0, y, width, height: 500 },
+    });
+    const text = formatReport(
+      runsOf(run(390, [moved(0, 390)]), run(1440, [moved(120, 1440)])),
+    );
+    expect(linesStarting(text, 'sections (')).toEqual([
+      'sections (1) at widths 390, 1440:',
+    ]);
+    expect(text).not.toMatch(/ y=\d+ /);
+  });
+
+  it('keeps the sections and the focus order under their probe when only one width is read, with their boxes', () => {
+    const text = formatReport(run(1440));
+    expect(linesStarting(text, 'sections (1):')).toEqual(['sections (1):']);
+    expect(linesStarting(text, 'focus order (first 15 Tab stops):')).toEqual([
+      'focus order (first 15 Tab stops):',
+    ]);
+    expect(text).toContain('  1 section.part1  y=0 390x500  bg #ffffff');
+  });
+
+  it('still prints the measures of each width under its own header', () => {
+    const text = formatReport(runsOf(run(390), run(1440)));
+    expect(linesStarting(text, 'controls: ')).toHaveLength(2);
+  });
+});
