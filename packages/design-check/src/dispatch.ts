@@ -4,6 +4,7 @@ import { copyCommand } from './copy';
 import { docsCommand } from './docs';
 import { doctorCommand } from './doctor';
 import { installBrowserCommand } from './install-browser';
+import { lintCommand } from './lint/lint-command';
 import { lookCommand } from './look';
 import { probeCommand } from './probe';
 import { shotCommand } from './shot';
@@ -31,6 +32,7 @@ export const COMMANDS: CommandRegistry = {
   docs: docsCommand,
   doctor: doctorCommand,
   'install-browser': installBrowserCommand,
+  lint: lintCommand,
   look: lookCommand,
   probe: probeCommand,
   shot: shotCommand,

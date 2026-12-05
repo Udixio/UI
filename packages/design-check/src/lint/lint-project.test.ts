@@ -1,0 +1,269 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { dispatch } from '../dispatch';
+import { EXIT_FINDINGS, EXIT_OK, EXIT_USAGE } from '../exit-codes';
+import { formatFinding } from '../finding';
+import { THEME_COLOR_KEYS } from '../test-support/lint-rule';
+import { lintProject, SOURCE_FOLDER } from './lint-project';
+import { runLint } from './run-lint';
+
+const created: string[] = [];
+
+/** A project in a temporary folder with these files (path to text), and the Udixio React adapter in its package.json. */
+async function project(
+  files: Record<string, string>,
+  manifest: object = { dependencies: { '@udixio/ui-react': '1.0.0' } },
+): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'lint-project-'));
+  created.push(dir);
+  await writeFile(join(dir, 'package.json'), JSON.stringify(manifest));
+  for (const [path, text] of Object.entries(files)) {
+    await mkdir(dirname(join(dir, path)), { recursive: true });
+    await writeFile(join(dir, path), text);
+  }
+  return dir;
+}
+
+afterEach(async () => {
+  await Promise.all(
+    created.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
+  );
+});
+
+const options = { themeColorKeys: THEME_COLOR_KEYS };
+const lines = async (dir: string): Promise<string[]> =>
+  (await lintProject(dir, options)).findings.map(formatFinding);
+
+describe('lintProject: React', () => {
+  it('prints a finding as LEVEL kind file:line: detail', async () => {
+    const dir = await project({
+      'src/App.tsx':
+        'export const App = () => (\n  <main>\n    <p className="bg-blue-500 text-sm" />\n  </main>\n);\n',
+    });
+    expect(await lines(dir)).toEqual([
+      "FAIL no-tailwind-classes src/App.tsx:3: `blue-500` is not one of this theme's colours. Use a theme token instead.",
+      expect.stringMatching(
+        /^FAIL no-text-style-classes src\/App\.tsx:3: `text-sm` sets the size/,
+      ),
+    ]);
+  });
+
+  it('gives a warning rule the level WARN', async () => {
+    const dir = await project({
+      'src/App.tsx': 'export const A = () => <div className="grid gap-4" />;',
+    });
+    expect(await lines(dir)).toEqual([
+      expect.stringMatching(/^WARN prefer-flex src\/App\.tsx:1: /),
+    ]);
+  });
+
+  it('lints the files of the sub-folders, in the order of their paths', async () => {
+    const bad = 'export const A = () => <p className="!p-2" />;';
+    const dir = await project({
+      'src/z.tsx': bad,
+      'src/sections/a.jsx': bad,
+      'src/a.ts': 'export const x = 1;',
+    });
+    const found = await lines(dir);
+    expect(found.map((line) => line.split(' ')[2])).toEqual([
+      'src/a.ts:1:'.replace('src/a.ts', 'src/sections/a.jsx'),
+      'src/z.tsx:1:',
+    ]);
+    expect((await lintProject(dir, options)).files).toBe(3);
+  });
+
+  it('leaves out node_modules, generated files and what is not source', async () => {
+    const bad = 'export const A = () => <p className="bg-blue-500" />;';
+    const dir = await project({
+      'src/node_modules/x/a.tsx': bad,
+      'src/ui.generated.tsx': bad,
+      'src/styles.css': '.a { color: red }',
+      'src/ok.tsx': 'export const A = () => <p className="p-2" />;',
+    });
+    expect(await lintProject(dir, options)).toEqual({ findings: [], files: 1 });
+  });
+
+  it('puts a file that does not parse among the FAIL findings, and lints the others', async () => {
+    const dir = await project({
+      'src/broken.tsx': 'export const A = () => <div;',
+      'src/ok.tsx': 'export const A = () => <p className="!p-2" />;',
+    });
+    const found = await lines(dir);
+    expect(found).toHaveLength(2);
+    expect(found[0]).toMatch(/^FAIL parse-error src\/broken\.tsx:1: /);
+    expect(found[1]).toMatch(
+      /^WARN no-important-tailwind-classes src\/ok\.tsx:1: /,
+    );
+  });
+
+  it('keeps what a comment silences in the report, as an INFO with its reason', async () => {
+    const dir = await project({
+      'src/a.tsx': [
+        'export const A = () => (',
+        '  <div>',
+        '    {/* eslint-disable-next-line udixio/no-text-style-classes -- code reads in monospace */}',
+        '    <pre className="font-mono bg-blue-500" />',
+        '  </div>',
+        ');',
+      ].join('\n'),
+    });
+    const found = await lines(dir);
+    expect(found).toHaveLength(2);
+    expect(found[0]).toMatch(
+      /^INFO lint-silenced src\/a\.tsx:4: no-text-style-classes silenced in source \(code reads in monospace\): /,
+    );
+    expect(found[1]).toMatch(/^FAIL no-tailwind-classes src\/a\.tsx:4: /);
+  });
+
+  it('skips no-native-buttons when the project has no Udixio UI adapter', async () => {
+    const files = {
+      'src/a.tsx': 'export const A = () => <button>Go</button>;',
+    };
+    const without = await project(files, { dependencies: { react: '19' } });
+    const withAdapter = await project(files);
+    expect(await lines(without)).toEqual([]);
+    expect(await lines(withAdapter)).toEqual([
+      expect.stringMatching(/^WARN no-native-buttons src\/a\.tsx:1: /),
+    ]);
+  });
+
+  it('does not read the theme when no file needs it', async () => {
+    const dir = await project({ 'src/a.component.html': '<p class="x"></p>' });
+    // No themeColorKeys given and no theme.config.ts in the project: reading the theme would throw.
+    await expect(lintProject(dir)).resolves.toMatchObject({ files: 0 });
+  });
+
+  it('throws when the project has no source folder', async () => {
+    const dir = await project({});
+    await expect(lintProject(dir, options)).rejects.toThrow(SOURCE_FOLDER);
+  });
+});
+
+describe('lintProject: Angular and Svelte', () => {
+  it('prints an INFO lint-unsupported for the Angular templates, never a silent pass', async () => {
+    const dir = await project(
+      {
+        'src/app/app.component.html': '<p class="bg-blue-500"></p>',
+        'src/app/card.component.html': '<p class="bg-red-500"></p>',
+        'src/index.html': '<app-root></app-root>',
+        'src/app/app.component.ts':
+          "@Component({ selector: 'app-root', template: '<p></p>' }) export class A {}",
+      },
+      { dependencies: { '@angular/core': '21' } },
+    );
+    expect(await lines(dir)).toEqual([
+      'INFO lint-unsupported angular: 3 Angular files not linted (src/app/app.component.html, src/app/app.component.ts, src/app/card.component.html): the lint reads React JSX only for now, so these files were not checked against the design rules',
+    ]);
+  });
+
+  it('prints one INFO lint-unsupported for the Svelte files', async () => {
+    const dir = await project(
+      { 'src/routes/+page.svelte': '<p class="bg-blue-500"></p>' },
+      { dependencies: { svelte: '5' } },
+    );
+    expect(await lines(dir)).toEqual([
+      'INFO lint-unsupported svelte: 1 Svelte file not linted (src/routes/+page.svelte): the lint reads React JSX only for now, so these files were not checked against the design rules',
+    ]);
+  });
+
+  it('names a few files and elides the rest', async () => {
+    const dir = await project(
+      Object.fromEntries(
+        ['a', 'b', 'c', 'd'].map((name) => [`src/${name}.svelte`, '<p></p>']),
+      ),
+    );
+    const [line] = await lines(dir);
+    expect(line).toContain(
+      '4 Svelte files not linted (src/a.svelte, src/b.svelte, src/c.svelte, ...)',
+    );
+  });
+
+  it('says it for each framework and still lints the React files of the project', async () => {
+    const dir = await project({
+      'src/a.svelte': '<p></p>',
+      'src/b.component.html': '<p></p>',
+      'src/c.tsx': 'export const C = () => <p className="!p-2" />;',
+    });
+    const found = await lines(dir);
+    expect(found.map((line) => line.split(' ').slice(0, 3).join(' '))).toEqual([
+      'WARN no-important-tailwind-classes src/c.tsx:1:',
+      'INFO lint-unsupported svelte:',
+      'INFO lint-unsupported angular:',
+    ]);
+  });
+});
+
+describe('runLint', () => {
+  const run = async (argv: string[]) => {
+    const out: string[] = [];
+    const err: string[] = [];
+    const code = await runLint(
+      argv,
+      { stdout: (line) => out.push(line), stderr: (line) => err.push(line) },
+      options,
+    );
+    return { code, out, err };
+  };
+
+  it('exits 1 on a FAIL and prints the findings, the counts and the count per rule', async () => {
+    const dir = await project({
+      'src/a.tsx':
+        'export const A = () => <p className="bg-blue-500 !p-2 grid" />;',
+    });
+    const { code, out } = await run([dir]);
+    expect(code).toBe(EXIT_FINDINGS);
+    expect(out.slice(-4)).toEqual([
+      'lint: 1 files, 1 errors, 2 warnings',
+      '  no-important-tailwind-classes: 1',
+      '  no-tailwind-classes: 1',
+      '  prefer-flex: 1',
+    ]);
+    expect(out).toContainEqual(
+      expect.stringMatching(/^FAIL no-tailwind-classes src\/a\.tsx:1: /),
+    );
+  });
+
+  it('exits 0 when there are warnings only', async () => {
+    const dir = await project({
+      'src/a.tsx': 'export const A = () => <p className="!p-2" />;',
+    });
+    expect((await run([dir])).code).toBe(EXIT_OK);
+  });
+
+  it('exits 0 on an Angular project, with its INFO', async () => {
+    const dir = await project({ 'src/a.component.html': '<p></p>' });
+    const { code, out } = await run([dir]);
+    expect(code).toBe(EXIT_OK);
+    expect(out[0]).toMatch(/^INFO lint-unsupported angular: /);
+    expect(out.at(-1)).toBe('lint: 0 files, 0 errors, 0 warnings');
+  });
+
+  it('exits 2 with the usage for more than one argument', async () => {
+    const { code, err } = await run(['a', 'b']);
+    expect(code).toBe(EXIT_USAGE);
+    expect(err).toEqual(['usage: udixio-design lint [projectDir]']);
+  });
+});
+
+describe('the lint command', () => {
+  it('is registered in the dispatcher and runs on the project it is given', async () => {
+    const dir = await project({ 'src/a.component.html': '<p></p>' });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      expect(await dispatch(['lint', dir])).toBe(EXIT_OK);
+      expect(log).toHaveBeenCalledWith(
+        expect.stringMatching(/^INFO lint-unsupported angular: /),
+      );
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('is listed in the usage', async () => {
+    const out: string[] = [];
+    await dispatch(['--help'], { stdout: (line) => out.push(line) });
+    expect(out.join('\n')).toMatch(/lint {2}checks the project's source/);
+  });
+});

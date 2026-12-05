@@ -128,6 +128,7 @@ describe('COMMANDS', () => {
       'docs',
       'doctor',
       'install-browser',
+      'lint',
       'look',
       'probe',
       'shot',
