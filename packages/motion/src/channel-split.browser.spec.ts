@@ -1410,6 +1410,53 @@ describe('the bridge is made again when it must be, and left alone otherwise (sp
     press.release();
     hover.release();
   });
+  it('a transition of an axis that reaches its hold with no change of value makes the bridge again: the axis shows in its task', async () => {
+    const el = element();
+    const claims = claimsOf(el);
+    const hover = claims.hold(
+      HOVER,
+      [{ y: 10 }],
+      planFor([{ y: 10 }], 'state'),
+    );
+    expect(await until(() => allEnded(el), 300)).toBe(true);
+    const press = claims.hold(
+      { level: CLAIM_LEVELS.press, name: 'press' },
+      [{ x: 8 }],
+      planFor([{ x: 8 }], 'state'),
+    );
+    // The transition of x, under way: it reaches its end in this task, as a frame that ends it does.
+    const transition = el
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation.playState === 'running' &&
+          animation.effect instanceof KeyframeEffect &&
+          animation.effect
+            .getKeyframes()
+            .some((frame) => AXIS_PROPERTIES.x.name in frame),
+      );
+    expect(transition).toBeDefined();
+    if (transition === undefined) return;
+    await frames(2);
+    transition.currentTime = Number(
+      transition.effect?.getComputedTiming().endTime,
+    );
+    // An operation in the same task makes the bridge on the axes as they show now, x at its end: the ticker of a frame does the same.
+    const other = claims.hold(
+      OTHER,
+      [{ opacity: 0.5 }],
+      planFor([{ opacity: 0.5 }], 'state'),
+    );
+    // The transition's end swaps it for the hold of x, in a microtask, with no change of value: no frame passes before the read.
+    for (let turn = 0; turn < 50 && transition.playState !== 'idle'; turn++)
+      await Promise.resolve();
+    expect(transition.playState).toBe('idle');
+    expect(translatePx(el)[0]).toBeCloseTo(8, 3);
+    expect(translatePx(el)[1]).toBeCloseTo(10, 3);
+    other.release();
+    press.release();
+    hover.release();
+  });
 });
 
 describe('an author transition of translate under a split (spec §4.6; A11)', () => {
