@@ -3,7 +3,7 @@
 // preference, with the in-page probe (probe-page.ts) installed before the page's scripts run. The server and the browser
 // are stopped when the callback is done.
 import type { Page } from 'playwright-core';
-import { launchBrowser } from './browser';
+import { openBrowser, requireBrowser } from './browser';
 import { DARK_CLASS, addDarkClass, watchPageErrors } from './capture';
 import type { DesignConfig } from './design-config';
 import { createFinding, type Finding } from './finding';
@@ -67,12 +67,13 @@ export async function withProjectPage<T>(
   }: ProjectPageOptions,
   callback: (context: ProjectPageContext) => Promise<T>,
 ): Promise<{ value: T; failures: Finding[] }> {
+  const choice = await requireBrowser();
   return withServedProject(
     { projectDir, url, path, config },
     async (served) => {
       const viewport = viewportFor(width);
       const failures: Finding[] = [];
-      const browser = await launchBrowser();
+      const browser = await openBrowser(choice);
       try {
         const context = await browser.newContext({
           viewport,

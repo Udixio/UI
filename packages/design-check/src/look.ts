@@ -13,6 +13,7 @@ import { rm } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import type { Page } from 'playwright-core';
 import { BOOLEAN, parseFlags, type FlagSet } from './args';
+import { requireBrowser } from './browser';
 import {
   captureRun,
   scrollThroughPage,
@@ -235,6 +236,8 @@ export async function look(options: LookOptions): Promise<LookResult> {
       names.push(...(await captureExtraViewports({ ...context, checks })));
     return names;
   };
+  // The browser is found before the server starts: a missing one is named at once.
+  const browser = await requireBrowser();
   const report = await withServedProject(target, (served) =>
     captureRun({
       url: served.origin + target.path,
@@ -242,6 +245,7 @@ export async function look(options: LookOptions): Promise<LookResult> {
       captures: LOOK_CAPTURES,
       scrollThrough: true,
       afterCapture,
+      browser,
     }),
   );
   return {

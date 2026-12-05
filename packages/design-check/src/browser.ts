@@ -162,13 +162,23 @@ export async function openBrowser(choice: BrowserChoice): Promise<Browser> {
   return browser;
 }
 
-/** Launches the browser findBrowser chooses; throws a BrowserNotFoundError when there is none. */
+/**
+ * The browser findBrowser chooses; throws a BrowserNotFoundError when there is none. A command asks for it before it
+ * starts a server, so that a missing browser is named before anything runs.
+ */
+export async function requireBrowser(
+  search: BrowserSearch = {},
+): Promise<BrowserChoice> {
+  const choice = await findBrowser(search);
+  if (choice === null) throw new BrowserNotFoundError();
+  return choice;
+}
+
+/** Launches the browser requireBrowser chooses. */
 export async function launchBrowser(
   search: BrowserSearch = {},
 ): Promise<Browser> {
-  const choice = await findBrowser(search);
-  if (choice === null) throw new BrowserNotFoundError();
-  return openBrowser(choice);
+  return openBrowser(await requireBrowser(search));
 }
 
 /** The arguments of the Node process that installs Playwright's Chromium: its CLI, and what to install. */

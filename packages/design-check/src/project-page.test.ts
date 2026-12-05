@@ -1,7 +1,11 @@
 // The page session against a real server and browser: the viewport of a width, the touch of a phone, the dark scheme asked
 // both ways, the reduced-motion preference, the scale, the path and the failures of the page itself.
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { BROWSER_ENV } from './browser';
 import { withProjectPage, type ProjectPageOptions } from './project-page';
+import { withNoBrowser } from './test-support/browser';
 import { startTestServer, type TestServer } from './test-support/page-server';
 import { makeProject, type TestProject } from './test-support/project';
 
@@ -149,6 +153,33 @@ describe('withProjectPage', () => {
     },
     TIMEOUT_MS,
   );
+
+  it("finds the browser before it starts the project's server, and names it when there is none", async () => {
+    const fixture = await makeProject({
+      'server.js': [
+        "const fs = require('node:fs');",
+        "fs.appendFileSync('starts.log', 'started\\n');",
+        "const http = require('node:http');",
+        'const port = Number(process.argv[process.argv.length - 1]);',
+        "http.createServer((_, response) => response.end('served')).listen(port);",
+      ].join('\n'),
+    });
+    project = fixture;
+    await expect(
+      withNoBrowser(BROWSER_ENV, () =>
+        withProjectPage(
+          {
+            projectDir: fixture.dir,
+            config: { command: 'node server.js {port}' },
+          },
+          async () => undefined,
+        ),
+      ),
+    ).rejects.toThrow(BROWSER_ENV);
+    await expect(
+      readFile(join(fixture.dir, 'starts.log'), 'utf8'),
+    ).rejects.toThrow(/ENOENT/);
+  });
 
   it('serves nothing and says so when there is neither --url nor a server to start', async () => {
     project = await makeProject({ 'package.json': '{}' });

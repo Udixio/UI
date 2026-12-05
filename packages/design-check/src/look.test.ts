@@ -2,11 +2,13 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { BROWSER_ENV } from './browser';
 import { COMMANDS, dispatch } from './dispatch';
 import { EXIT_FINDINGS, EXIT_INFRASTRUCTURE, EXIT_OK } from './exit-codes';
-import { parseLookArgs, runLook } from './look';
+import { look as lookWith, parseLookArgs, runLook } from './look';
 import { recordIo } from './test-support/command-io';
 import { startTestServer, type TestServer } from './test-support/page-server';
+import { withNoBrowser } from './test-support/browser';
 import { makeProject, type TestProject } from './test-support/project';
 
 const TIMEOUT_MS = 240000;
@@ -312,5 +314,35 @@ describe('look as a command', () => {
     expect(code).toBe(EXIT_INFRASTRUCTURE);
     expect(io.out).toEqual([]);
     expect(io.err.join('\n')).toMatch(/look could not run: .*pass --url/);
+  });
+});
+
+describe('look finds the browser before it starts the server', () => {
+  it('names the browser the variable should name, and starts nothing', async () => {
+    project = await makeProject({
+      'server.js': [
+        "const fs = require('node:fs');",
+        "fs.appendFileSync('starts.log', 'started\\n');",
+        "const http = require('node:http');",
+        'const port = Number(process.argv[process.argv.length - 1]);',
+        "http.createServer((_, response) => response.end('served')).listen(port);",
+      ].join('\n'),
+      '.udixio/design.json': JSON.stringify({
+        command: 'node server.js {port}',
+      }),
+    });
+    await expect(
+      withNoBrowser(BROWSER_ENV, () =>
+        lookWith({
+          target: { projectDir: project!.dir, url: null, path: '/' },
+          interact: false,
+          sections: false,
+          tabs: false,
+        }),
+      ),
+    ).rejects.toThrow(BROWSER_ENV);
+    await expect(
+      readFile(join(project!.dir, 'starts.log'), 'utf8'),
+    ).rejects.toThrow(/ENOENT/);
   });
 });

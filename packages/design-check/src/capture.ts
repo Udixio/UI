@@ -3,7 +3,7 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
-import { launchBrowser } from './browser';
+import { openBrowser, requireBrowser, type BrowserChoice } from './browser';
 import { createFinding, type Finding } from './finding';
 
 // The dark mode is requested both ways: this class on the root element (the theme's darkMode 'class'), set before the
@@ -267,6 +267,8 @@ export interface CaptureRunOptions {
   readonly afterCapture?: AfterCapture | null;
   /** The device pixels per CSS pixel of the screenshots: a 2 gives PNGs twice as wide and high. */
   readonly deviceScaleFactor?: number;
+  /** The browser to take them in, as requireBrowser chose it; found now when omitted. */
+  readonly browser?: BrowserChoice;
 }
 
 /** The report of a run: the PNGs written, the failures (as findings), and what was read in the first captures. */
@@ -292,6 +294,7 @@ export async function captureRun({
   scrollThrough = false,
   afterCapture = null,
   deviceScaleFactor = 1,
+  browser: choice,
 }: CaptureRunOptions): Promise<CaptureReport> {
   const known = CAPTURES.map((capture) => capture.name);
   const unknown = captures.filter((name) => !known.includes(name));
@@ -304,7 +307,7 @@ export async function captureRun({
   const consoleErrors: PageError[] = [];
   const measured: Record<string, Measured> = {};
   const extraShots: Record<string, string[]> = {};
-  const browser = await launchBrowser();
+  const browser = await openBrowser(choice ?? (await requireBrowser()));
   try {
     for (const capture of selected) {
       const result = await captureOne(browser, url, outDir, capture, {
