@@ -54,7 +54,8 @@ export interface DriverTrigger<O = unknown> {
     options: O,
   ): readonly [start: string, end: string] | undefined;
   /**
-   * Call `set` with the progress, from 0 to 1, as it changes.
+   * Call `set` with the progress, from 0 to 1, as it changes. A driver with no timeline shows nothing until its first call: the element
+   * keeps its own style until then (spec §3.7), so a driver that must show a frame from its attach calls `set` in its watch.
    * @returns The function that stops watching.
    */
   watch(

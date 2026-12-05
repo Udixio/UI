@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from '../attach.js';
+import { claimsOf } from '../claims.js';
 import { defineMotion } from '../define-motion.js';
 import { driversModule } from '../feature-loader.js';
 
@@ -12,6 +13,7 @@ import { driversModule } from '../feature-loader.js';
 defineMotion('pointer-slide-x', { keyframes: [{ x: 0 }, { x: 100 }] });
 defineMotion('pointer-slide-y', { keyframes: [{ y: 0 }, { y: 100 }] });
 defineMotion('pointer-hover-lift', { keyframes: { x: -10 } });
+defineMotion('pointer-tilt', { keyframes: [{ rotate: -8 }, { rotate: 8 }] });
 
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -33,6 +35,12 @@ function translateOf(el: Element, axis: 'x' | 'y'): number {
   if (text === 'none') return 0;
   const [x = '0', y = '0'] = text.split(/\s+/);
   return Number.parseFloat(axis === 'x' ? x : y);
+}
+
+/** The rotation of an element in degrees: `none` is 0. */
+function rotationOf(el: Element): number {
+  const text = getComputedStyle(el).rotate;
+  return text === 'none' ? 0 : Number.parseFloat(text);
 }
 
 /**
@@ -331,6 +339,66 @@ describe('a hover on the same channel covers the pointer driver, and its release
         Math.abs(translateOf(el, 'x') - translateOf(twin, 'x')),
       ).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('before the first move (spec §3.7, P3)', () => {
+  it('P3: before the first move the element has its own style and no animation', async () => {
+    const el = block(stage(), 0, 0, 200, 100);
+    el.style.rotate = '3deg';
+    attachments.push(attach(el, { pointer: { motion: 'pointer-tilt' } }));
+    expect(await until(() => driversModule() !== undefined)).toBe(true);
+    await frames(3);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(rotationOf(el)).toBeCloseTo(3, 1);
+    expect(
+      claimsOf(el)
+        .claims()
+        .filter((view) => view.source === 'pointer'),
+    ).toEqual([]);
+  });
+
+  it('P3: the first move drives the motion from the place of the pointer', async () => {
+    const el = block(stage(), 0, 0, 200, 100);
+    el.style.rotate = '3deg';
+    attachments.push(attach(el, { pointer: { motion: 'pointer-tilt' } }));
+    expect(await until(() => driversModule() !== undefined)).toBe(true);
+    await frames(3);
+    expect(el.getAnimations()).toHaveLength(0);
+    // The middle of the box is the middle of the keyframes, 0 degrees: the element's own style is 3.
+    await userEvent.hover(page, { position: viewPointAt(el, 100, 50) });
+    await frames(2);
+    expect(el.getAnimations().length).toBeGreaterThan(0);
+    expect(Math.abs(rotationOf(el))).toBeLessThanOrEqual(0.5);
+  });
+
+  it('P3: after a move and a leave the progress stays', async () => {
+    const el = block(stage(), 0, 0, 200, 100);
+    attachments.push(attach(el, { pointer: { motion: 'pointer-tilt' } }));
+    expect(await until(() => driversModule() !== undefined)).toBe(true);
+    // Three quarters of the box: 4 degrees.
+    await userEvent.hover(page, { position: viewPointAt(el, 150, 50) });
+    await frames(2);
+    expect(Math.abs(rotationOf(el) - 4)).toBeLessThanOrEqual(0.5);
+    // The pointer leaves the box to the right, over the stage: no move reaches the element.
+    await userEvent.hover(page, { position: viewPointAt(el, 260, 50) });
+    await frames(3);
+    expect(Math.abs(rotationOf(el) - 4)).toBeLessThanOrEqual(0.5);
+  });
+
+  it('P3: a reduced policy that ends before any move drives nothing, and the first move then drives', async () => {
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    const el = block(stage(), 0, 0, 200, 100);
+    el.style.rotate = '3deg';
+    attachments.push(attach(el, { pointer: { motion: 'pointer-tilt' } }));
+    expect(await until(() => driversModule() !== undefined)).toBe(true);
+    delete document.documentElement.dataset.motionPolicy;
+    await frames(3);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(rotationOf(el)).toBeCloseTo(3, 1);
+    await userEvent.hover(page, { position: viewPointAt(el, 150, 50) });
+    await frames(2);
+    expect(Math.abs(rotationOf(el) - 4)).toBeLessThanOrEqual(0.5);
   });
 });
 

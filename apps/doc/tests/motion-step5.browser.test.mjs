@@ -464,6 +464,44 @@ for (const name of browsers) {
       }
     });
 
+    it('pointer: before the first move the tile has no animation and sits where its style puts it, in both readings', async () => {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      try {
+        await page.goto(base + PAGE);
+        for (const reading of READINGS) {
+          const column = columnOf(page, 'pointer', reading);
+          await hydrated(page, column);
+          const tile = column
+            .locator(
+              "[data-step5-target='" + targetOf('pointer', reading) + "']",
+            )
+            .first();
+          const label = 'pointer in ' + reading;
+          const rest = await tile.evaluate((element) => ({
+            animations: element.getAnimations().length,
+            translate: getComputedStyle(element).translate,
+          }));
+          assert.equal(
+            rest.animations,
+            0,
+            label + ': the tile has an animation before the first move',
+          );
+          assert.match(
+            rest.translate,
+            /^(none|0px( 0px)?)$/,
+            label +
+              ': the tile is moved before the first move (translate ' +
+              rest.translate +
+              ')',
+          );
+        }
+      } finally {
+        await page.close();
+      }
+    });
+
     for (const reading of READINGS) {
       it(
         'loop in ' +
