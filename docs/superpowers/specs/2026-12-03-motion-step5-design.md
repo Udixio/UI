@@ -344,6 +344,11 @@ If the answer is no, the engine stays lazy until 5c, each new trigger is written
   the first report of the observer, a few frames later [Doc: `in-view.browser.spec.ts`, "The first report of the
   observer comes a few frames after the attach"], plays from it or leaves it held: an element inserted in view is
   never painted at rest before its play. With `once` that play is the one play.
+  - **A report that leaves the element out of view is decided by its box at rest** (ruled 2026-12-05): the hold is
+    taken away and the box read in the same task, so that nothing is painted between; a box at rest in view by the
+    observer's rule plays from the first keyframe, any other is held again, and where the held box alone is in view
+    the hold is lifted and the element rests without a play, since the observer would otherwise report the hold as an
+    entry and a `once: false` motion would replay without end [Design].
   - **`playWhenVisible: false` means "only on a scroll into view"** (`data-motion-in-view-play-when-visible="false"`,
     read as `data-motion-in-view-once` is): in view at attach, the element plays nothing and holds nothing, and with
     `once` it never plays, as before the amendment. The name is kept, and only its default changes: no word is
