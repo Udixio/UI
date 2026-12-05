@@ -181,8 +181,13 @@ export async function launchBrowser(
   return openBrowser(await requireBrowser(search));
 }
 
-/** The arguments of the Node process that installs Playwright's Chromium: its CLI, and what to install. */
-export function installBrowserArguments(): string[] {
+/**
+ * The arguments of the Node process that installs Playwright's Chromium: its CLI, and what to install. With force, the
+ * installer reinstalls a Chromium that is already there.
+ */
+export function installBrowserArguments({
+  force = false,
+}: { readonly force?: boolean } = {}): string[] {
   const manifestPath = createRequire(import.meta.url).resolve(
     'playwright-core/package.json',
   );
@@ -193,5 +198,6 @@ export function installBrowserArguments(): string[] {
     join(dirname(manifestPath), bin['playwright-core']),
     'install',
     'chromium',
+    ...(force ? ['--force'] : []),
   ];
 }

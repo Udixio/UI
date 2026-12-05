@@ -9,19 +9,36 @@ export function launchBrowser(): Promise<Browser> {
 }
 
 /**
- * Runs callback with the browser variable naming a path that is no browser: the tools must refuse it before they start
- * anything. The variable is restored afterwards.
+ * Runs callback with each variable of vars set to its value, or unset when the value is undefined. The variables are
+ * restored afterwards.
  */
-export async function withNoBrowser<T>(
-  name: string,
+export async function withEnvironment<T>(
+  vars: Readonly<Record<string, string | undefined>>,
   callback: () => Promise<T>,
 ): Promise<T> {
-  const before = process.env[name];
-  process.env[name] = '/no/such/browser';
+  const before = Object.fromEntries(
+    Object.keys(vars).map((name) => [name, process.env[name]]),
+  );
+  const assign = (values: Readonly<Record<string, string | undefined>>) => {
+    for (const [name, value] of Object.entries(values))
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+  };
+  assign(vars);
   try {
     return await callback();
   } finally {
-    if (before === undefined) delete process.env[name];
-    else process.env[name] = before;
+    assign(before);
   }
+}
+
+/**
+ * Runs callback with the browser variable naming a path that is no browser: the tools must refuse it before they start
+ * anything. The variable is restored afterwards.
+ */
+export function withNoBrowser<T>(
+  name: string,
+  callback: () => Promise<T>,
+): Promise<T> {
+  return withEnvironment({ [name]: '/no/such/browser' }, callback);
 }
