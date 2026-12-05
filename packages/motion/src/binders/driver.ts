@@ -1,4 +1,6 @@
 import { CLAIM_LEVELS, type DrivenClaim, type HeldClaim } from '../claims.js';
+import type { MotionReading } from '../define-motion.js';
+import { playedMotion } from '../played-motion.js';
 import { sourceOf } from '../manual-play.js';
 import { type DriverTrigger } from '../trigger.js';
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
@@ -40,8 +42,8 @@ export function bindDriver(
   options: object,
   owner: object,
 ): TriggerBinding {
-  const reading = first.motion;
-  if (reading === undefined) return inertDriver(name);
+  const bound = first.motion;
+  if (bound === undefined) return inertDriver(name);
   const timeline = trigger.timeline?.(first.element, options) ?? null;
   const range =
     timeline === null ? undefined : trigger.range?.(first.element, options);
@@ -50,6 +52,14 @@ export function bindDriver(
   let reduced: HeldClaim | undefined;
   let stop: () => void = () => undefined;
   let released = false;
+  /**
+   * The motion the driver plays now, read when its drive or its reduced form is made: its variable names it, and `none` drives nothing
+   * (spec §4.6).
+   */
+  const playedNow = (): MotionReading | undefined => {
+    const reading = playedMotion(first.element, name, bound, first.development);
+    return reading === 'none' ? undefined : reading;
+  };
   /**
    * Shows the motion as the cause now says: driven at the progress it has, or its reduced form, held at once. A driver with no timeline
    * is driven once it has a progress, so until then it has no claim and its element keeps its own style.
@@ -63,23 +73,27 @@ export function bindDriver(
         driven === undefined &&
         (timeline !== null || progress !== undefined)
       ) {
-        driven = first.claims.drive(
-          sourceOf(name, CLAIM_LEVELS.driver, owner, reading),
-          reading.frames,
-          timeline,
-          range,
-        );
-        if (progress !== undefined) driven.seek(progress);
+        const reading = playedNow();
+        if (reading !== undefined) {
+          driven = first.claims.drive(
+            sourceOf(name, CLAIM_LEVELS.driver, owner, reading),
+            reading.frames,
+            timeline,
+            range,
+          );
+          if (progress !== undefined) driven.seek(progress);
+        }
       }
       return;
     }
     driven?.stop();
     driven = undefined;
+    const reading = reduced === undefined ? playedNow() : undefined;
     const shown =
-      reduced === undefined
-        ? showOf(first.element, reading, cause, 'driver')
-        : undefined;
-    if (shown !== undefined)
+      reading === undefined
+        ? undefined
+        : showOf(first.element, reading, cause, 'driver');
+    if (reading !== undefined && shown !== undefined)
       reduced = first.claims.hold(
         sourceOf(name, CLAIM_LEVELS.driver, owner, reading),
         shown.frames,

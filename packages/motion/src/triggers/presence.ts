@@ -1,6 +1,7 @@
 // The presence trigger of the engine (spec §3.5 to §3.8): the entry of an element that is present, the exit of one that is not, the phase
 // each leaves on the element, and the inert hold of an exit. attach.ts registers it under the built-in name `presence`; its plays
 // are claims of level 9 on the registry of the element.
+import { playedMotion } from '../played-motion.js';
 import type {
   Binding,
   PresenceRuntime,
@@ -85,13 +86,21 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     if (handle !== null && current.reducedCause() !== null) seekToEnd(handle);
   });
 
-  /** The reading an exit plays: the one it names, else the entry played backwards; undefined when the element leaves at once. */
+  /**
+   * The reading an exit plays: the one it names, else the entry played backwards, which `--udx-motion-exit` replaces (spec §4.6). Undefined
+   * when the element leaves at once: an exit given `none` names no motion, an element with no entry has nothing to play backwards, and the
+   * variable may say `none`.
+   */
   function exitOf(): MotionReading | undefined {
-    if (current.exit === 'none') return undefined;
-    if (current.exit !== undefined) return current.exit;
-    return current.motion === undefined
-      ? undefined
-      : backwardsReadingOf(current.motion);
+    let bound: MotionReading | undefined;
+    if (current.exit === undefined)
+      bound =
+        current.motion === undefined
+          ? undefined
+          : backwardsReadingOf(current.motion);
+    else if (current.exit !== 'none') bound = current.exit;
+    const exit = playedMotion(element, 'exit', bound, current.development);
+    return exit === 'none' ? undefined : exit;
   }
 
   /**
@@ -167,16 +176,24 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     );
   }
 
-  /** Shows the element: its exit's hold ends, and its entry plays from the values shown. Without an entry, the element is at rest. */
+  /**
+   * Shows the element: its exit's hold ends, and its entry plays from the values shown, as `--udx-motion-enter` names it (spec §4.6). Without an
+   * entry, or with `none`, the element is at rest.
+   */
   function enter(): Promise<Outcome> {
     hold?.release();
     hold = undefined;
     held = null;
     abandonLeaving();
     const previous = handle;
-    const entry = current.motion;
+    const entry = playedMotion(
+      element,
+      'enter',
+      current.motion,
+      current.development,
+    );
     handle = null;
-    if (entry === undefined) {
+    if (entry === undefined || entry === 'none') {
       writePhase(element, 'rest');
       previous?.cancel();
       return Promise.resolve('finished');

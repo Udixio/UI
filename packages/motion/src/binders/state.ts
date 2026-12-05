@@ -1,4 +1,5 @@
 import { CLAIM_LEVELS, type ClaimSource, type HeldClaim } from '../claims.js';
+import { playedMotion } from '../played-motion.js';
 import { builtInFactsOf } from '../built-in-triggers.js';
 import type { MotionHandle } from '../contract.js';
 import { type MotionReading } from '../define-motion.js';
@@ -93,13 +94,26 @@ export function bindState(
     phase?.disconnect();
     phase = undefined;
   };
+  /**
+   * The motion a state plays as it becomes active: its variable names it, read now (spec §4.6). Undefined when the state holds nothing:
+   * a variable that says `none`, or no motion.
+   */
+  const activeMotion = (): MotionReading | undefined => {
+    const reading = playedMotion(
+      first.element,
+      name,
+      current.motion,
+      current.development,
+    );
+    return reading === 'none' ? undefined : reading;
+  };
   /** Remembers a state set while the element leaves: the mark is watched, and the state claims once it no longer says `exit`, whoever wrote it. */
   const watchPhase = (): void => {
     if (phase !== undefined) return;
     phase = new MutationObserver(() => {
       if (leaving()) return;
       unwatchPhase();
-      const reading = current.motion;
+      const reading = activeMotion();
       if (reading !== undefined) start(reading);
     });
     phase.observe(first.element, {
@@ -186,7 +200,7 @@ export function bindState(
       watchPhase();
       return;
     }
-    const reading = current.motion;
+    const reading = activeMotion();
     if (reading !== undefined) start(reading);
   };
   /**

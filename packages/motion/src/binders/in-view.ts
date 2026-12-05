@@ -2,6 +2,7 @@
 // own at level 8. Entering the view plays the motion from that keyframe, and the play replaces the hold. An element in view when it is
 // attached is held the same way, and plays on the first report of the view, unless `playWhenVisible` is false. Under a reduced policy,
 // and where no view can be read, nothing waits and nothing plays. Nothing is written in the `style` attribute.
+import { playedMotion } from '../played-motion.js';
 import { cancelledHandle } from '../compose.js';
 import type { HeldClaim } from '../claims.js';
 import type { MotionHandle } from '../contract.js';
@@ -85,12 +86,28 @@ export const bindInView: BuiltInBinder = (first) => {
   let stopPolicy: () => void = () => undefined;
 
   /**
-   * Holds the first keyframe of the motion at once, by a claim of the trigger at level 8. Nothing is held twice.
-   * @param reading - The motion whose first keyframe is held.
+   * The motion the trigger plays now: its variable names it, read as it is asked for, and `none` plays nothing (spec §4.6).
+   * @returns The motion, `'none'`, or undefined when the trigger has no motion.
    */
-  function hold(reading: MotionReading): void {
+  function playedNow(): MotionReading | 'none' | undefined {
+    return playedMotion(
+      current.element,
+      first.name,
+      current.motion,
+      current.development,
+    );
+  }
+
+  /**
+   * Holds the first keyframe of the motion its variable names now, at once, by a claim of the trigger at level 8: `none` holds nothing.
+   * Nothing is held twice, so the variable is read only when a hold is made (N5).
+   */
+  function hold(): void {
+    if (held !== undefined) return;
+    const reading = playedNow();
+    if (reading === undefined || reading === 'none') return;
     const [frame] = reading.frames;
-    if (held !== undefined || frame === undefined) return;
+    if (frame === undefined) return;
     held = current.claims.hold(
       sourceOf(
         first.name,
@@ -130,11 +147,14 @@ export const bindInView: BuiltInBinder = (first) => {
   }
 
   /**
-   * Plays the motion from its first keyframe: the play replaces the hold of the element. The play is the element's: a cascade of its
-   * target delays it, and a split sends it to the pieces of its text (`playOnTarget`).
+   * Plays the motion from its first keyframe, as its variable names it when the play starts (N5): the play replaces the hold of the
+   * element, and `none` lifts the hold and plays nothing. The play is the element's: a cascade of its target delays it, and a split sends
+   * it to the pieces of its text (`playOnTarget`).
    */
-  function play(reading: MotionReading): MotionHandle {
+  function play(): MotionHandle {
     unhold();
+    const reading = playedNow();
+    if (reading === undefined || reading === 'none') return cancelledHandle();
     const counted = runningCounter((active) => {
       running = active;
     });
@@ -160,11 +180,10 @@ export const bindInView: BuiltInBinder = (first) => {
    * With `once` the watch ends here, as the first entry ends it. Reduced, or with no motion, it gives a cancelled handle.
    */
   function replay(): MotionHandle {
-    const reading = current.motion;
-    if (reading === undefined || current.reducedCause() !== null)
+    if (current.motion === undefined || current.reducedCause() !== null)
       return cancelledHandle();
     if (playsOnce) stopWatching();
-    return play(reading);
+    return play();
   }
 
   /**
@@ -173,29 +192,27 @@ export const bindInView: BuiltInBinder = (first) => {
    * between the two: a box at rest in view plays from the first keyframe, as entering the view does. A box at rest out of view is held
    * again, unless the held box is in view by the rule of the observer: the observer would then report an entry at once, and the motion
    * would replay over and over, so the hold is lifted and the element rests where it is, without a replay.
-   * @param reading - The motion whose first keyframe is held.
    */
-  function settleHeld(reading: MotionReading): void {
+  function settleHeld(): void {
     unhold();
     if (isInView(visibleBox(current.element, root))) {
       if (playsOnce) stopWatching();
       coveredEntry = true;
-      play(reading);
+      play();
       return;
     }
-    hold(reading);
+    hold();
     if (isInView(visibleBox(current.element, root))) unhold();
   }
 
   /** The reduced policy changes: under it the element is at rest; once it is not, an element still out of view waits again. */
   function sync(): void {
-    const reading = current.motion;
-    if (reading === undefined) return;
+    if (current.motion === undefined) return;
     if (current.reducedCause() !== null) {
       unhold();
       cancelPlay();
     } else if (visible === false) {
-      settleHeld(reading);
+      settleHeld();
     }
   }
 
@@ -209,18 +226,17 @@ export const bindInView: BuiltInBinder = (first) => {
     const atAttach = initial;
     initial = false;
     visible = inView;
-    const reading = current.motion;
     if (!inView) {
       coveredEntry = false;
-      if (reading !== undefined && current.reducedCause() === null) {
+      if (current.motion !== undefined && current.reducedCause() === null) {
         cancelPlay();
-        settleHeld(reading);
+        settleHeld();
       }
       return;
     }
     // With `once` the first entry ends the watch, so that the element is never held again.
     if (playsOnce) stopWatching();
-    if (reading === undefined || current.reducedCause() !== null) return;
+    if (current.motion === undefined || current.reducedCause() !== null) return;
     if (!canReadView() || (atAttach && !playWhenVisible)) {
       unhold();
       return;
@@ -229,7 +245,7 @@ export const bindInView: BuiltInBinder = (first) => {
       coveredEntry = false;
       return;
     }
-    play(reading);
+    play();
   }
 
   /** Stops the trigger: its watch and its policy lease end, and its claims are given back. */
@@ -250,7 +266,7 @@ export const bindInView: BuiltInBinder = (first) => {
     current.motion !== undefined &&
     current.reducedCause() === null
   )
-    hold(current.motion);
+    hold();
   stopWatching = once(
     watchView(viewedBox(first.element), axis, onView, viewOptions),
   );
