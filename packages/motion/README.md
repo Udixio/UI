@@ -1353,6 +1353,7 @@ The package is under construction, so:
 - The box of an element (`motionBox`) is found from its signals when the motion is bound: a display that changes
   afterwards (a class such as `md:contents` that applies at another width) is not followed, and the motion stays where it
   was bound until it is bound again.
+- In Safari (WebKit), when an element flies because a neighbour was removed, its flight starts a few milliseconds ahead of the place it had, up to one frame of the move when the removal is made in an event handler. There is nothing to set: the move ends at the same place and time.
 
 ## Development
 

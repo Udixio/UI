@@ -212,6 +212,7 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
         <li>If you put text directly in a moving element, with no element around it, the text is stretched during the move: wrap it in a <code>span</code>.</li>
         <li>If a change happens outside the scope, the element is not animated: put the change and the element in one scope, with <code>data-motion-scope</code> on their common ancestor.</li>
         <li>If the element is an SVG element, binding a layout motion throws: wrap the SVG in an HTML element, since a layout motion needs a box.</li>
+        <li>If a neighbour is removed and an element flies to fill its place, in Safari (WebKit) its flight starts a few milliseconds ahead of the place it had, up to one frame of the move when the removal is made in an event handler: there is nothing to set, and the move ends at the same place and time.</li>
         <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
       </ul>
     </Fact>
