@@ -560,6 +560,21 @@ If the answer is no, the engine stays lazy until 5c, each new trigger is written
   model, §7.7).
 - **The same content, the same key**: `update` receives a new object at each change, and the core compares by content
   [Doc: `attach.ts`, `update`], so an adapter memoises nothing.
+- **A trigger that fails is the core's to contain** (ruling 16; ruled on 2026-12-05, at the final review of 5b). No call
+  on an attachment throws for what a trigger does: neither `attach`, `update`, `setPresent`, `play` nor `detach`.
+  - A trigger whose binder or `watch` throws while it starts **is not bound**: its binding is `undefined`, and it keeps
+    no name, no listener and no claim. The other triggers of the description bind and play as if it were not written,
+    and the attachment stays, so the element keeps its own style where the failed trigger would have written. It is the
+    rule that a trigger bound when its definition lands has already [Doc: `attachment.ts`, `slotOf`, `attempt`].
+  - It is not tried again at each `update`: only when its value changes (a new key), or when it is given again after
+    having been taken away.
+  - A `set` that a trigger makes later, from its own listener, and a stop that throws at a release or a detach are
+    contained the same way: the rest of the release or of the detach runs.
+  - Development reports it once per element and trigger, through one function of the core, with the error thrown as
+    its cause; production is silent. The late path takes the same report.
+  - What still throws is what is not a motion on a page: `defineTrigger` and `defineMotion` given a wrong definition.
+  - An adapter wraps nothing and reports nothing: a `try` around `attach` or `update` in an adapter is a second
+    implementation. Svelte's own containment, written before this ruling, goes (K1 and A11, §7.2).
 - **Content painted before it was attached plays no entry**: each adapter gives `enterOnAttach: false` for it, and
   leaves it unset otherwise (§4.5).
 
@@ -951,6 +966,7 @@ is Chromium, Firefox and WebKit. A test replaces with a double only what is outs
 | N2  | The snackbar: open, close, reopen at 40 % of the close, reduced, destroyed                                                                                                                              | Its browser spec passes with its expectations unchanged; `getAnimations()` is empty after `destroy`.            | `core`: `snackbar.browser.spec.ts` (5c)   |
 | N3  | The circular progress and the menu on the shorthands                                                                                                                                                    | Their browser specs pass with the same computed transforms, read as a matrix; the spinner starts at 12 o'clock. | `core`: their browser specs (5c)          |
 | X1  | The old names, after 5c                                                                                                                                                                                 | No export of the main entry or of an adapter has a name of §5.2's table (a script test over the built `.d.ts`). | `scripts/*.test.mjs` (5c)                 |
+| K1  | A trigger whose `watch` throws at its start, beside a `hover`: at `attach`, at an `update`, with a stop that throws at `detach`; then twenty updates of equal content (added 2026-12-05)                | No call throws; the `hover` holds; one report in development, none in production; `watch` ran once.             | `attach.browser.spec.ts` (5b)             |
 | X2  | `reverse()` on the handle of each of `presence`, `change`, `inView` and a sequence's step                                                                                                               | Each ends on its first keyframe.                                                                                | each trigger's file (5c)                  |
 
 **The parity table** (gate 2/3). One scenario per row, written once in words, and one test per adapter that carries
@@ -968,11 +984,17 @@ its id in its name; a script test fails when a cell has no test.
 | A8  | The start and end events reach the adapter's own listener, once            | ✓     | ✓ ¹     | ✓      | ✓    |
 | A9  | The controls: `play({ trigger })` and `binding(trigger)`                   | ✓     | ✓       | ✓      | ✓    |
 | A10 | On a Udixio component: the host carries the state, the root the pixels     | ✓     | ✓       | ✓      | —    |
+| A11 | A trigger that fails to start throws nothing; the others play (§4.1)       | ✓     | ✓       | ✓      | ✓    |
 
 ¹ Angular: `(udxMotionStart)` and `(udxMotionEnd)` are called for every transition of an element that stays, and not for
 the exit of an element that an `@if` removes: Angular destroys the directive before that exit plays, and an output
 cannot emit after it. The element's own `motion-start` and `motion-end`, read with `addEventListener`, carry that exit
 (A3 reads them there). This is a recorded mismatch between the syntaxes (§4.2).
+
+A10 has no difference between the syntaxes (ruled on 2026-12-05): in the three adapters the host of a component that
+leaves through `present` has `hidden` from the start of its exit, stays displayed and `inert` while the exit plays on
+its root, and is `display: none` once it has ended. In Svelte the root is the host, and the same three facts are read
+on it.
 
 The unit tests of an adapter run in its own runner (Vitest for React and Svelte, Jest for Angular [Doc: the step 4/8
 report, "The adapters"]); the scenarios that need a real engine are its `*.integration.spec` files, which exist in the
