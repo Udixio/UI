@@ -14,10 +14,10 @@ Seven steps, in order. Read [user-gates.md](references/user-gates.md) before ste
 ## Ground rules
 
 - **Language.** Talk to the user in their language, in plain words, without design or technical jargon. Page copy is in their language. Everything in files is in English, copy quoted as it is.
-- **The tools decide.** `npx @udixio/design-check <command>` is the authority on what it checks: run it and fix each finding at its cause. Before fixing a finding, read its `see` line when it has one: it names the docs page that explains it, and you follow that page. A finding you judge wrong is silenced in source with a comment naming the kind and the reason, and reported. Exit 3 means the tool could not run, never that the page is wrong: fix the tool's problem, or say the page was not seen. Never report as done or fixed what no capture showed.
-- **Waiting costs.** While designing, `probe --width <w>` (seconds) for the width under work. The all-width probe runs once per section, at its stage 6. `check` runs once when a section ends and once on the whole page, and again only after something rendered has changed since its last run.
+- **The tools decide.** `design-check` (Start) is the authority on what it checks: run it and fix each finding at its cause. Before fixing a finding, read its `see` line when it has one: it names the docs page that explains it, and you follow that page. A lint finding you judge wrong is silenced in source with a comment naming its rule and the reason. Any other finding you cannot fix or judge wrong is accepted in the `accept` list of `.udixio/design.json`, with its kind, its place and its reason, and stays reported. Exit 3 means the tool could not run, never that the page is wrong: fix the tool's problem, or say the page was not seen. Never report as done or fixed what no capture showed.
+- **Waiting costs.** While designing, one `probe --width <w>` (seconds) per try, at the width the try changed; a second width only after a responsive change. Commands run one at a time, never in parallel. The all-width probe runs once per section, at its stage 6. `check` runs once when a section ends and once on the whole page, and again only after something rendered has changed since its last run.
 - **Widths.** Name the widths a check read, as its output prints them. Never write "all widths" unless the output says so.
-- **Docs first.** Before first using a component, a theme option or a motion primitive, read its page: `npx @udixio/design-check docs llms.txt` lists them, then `docs <path>` (`docs theme/colors`, `docs components/tabs.<framework>`, `docs <framework>/motion/loop`). What you had to guess or read elsewhere goes in the report's `Docs gaps:` line.
+- **Docs first.** Before first using a component, a theme option or a motion primitive, read its page: `design-check docs llms.txt` lists them, then `docs <path>` (`docs theme/colors`, `docs components/tabs.<framework>`, `docs <framework>/motion/loop`). What you had to guess or read elsewhere goes in the report's `Docs gaps:` line.
 - **Stack.** The project's own framework: React, Angular or Svelte. `@udixio/theme` and `@udixio/motion` are required. A `@udixio/ui-*` adapter is optional: installed, its controls are used from the start; absent, a control is built on the theme and motion tokens. Add no other UI or animation library. Material 3 is a guide, not a verdict.
 - **Honest facts.** Facts about the company (prices, certifications, legal status, performance, guarantees, dates) are never invented, rounded up or compared with a competitor. No real company is named or imitated.
 - **Motion.** `@udixio/motion` only. Before adding, restoring or replacing an animation, tell the user the mechanism you intend. Content is visible without motion.
@@ -26,7 +26,7 @@ Seven steps, in order. Read [user-gates.md](references/user-gates.md) before ste
 
 ## Start
 
-1. Run `npx @udixio/design-check doctor` first, alone, before any other command.
+1. Run `npx @udixio/design-check doctor` first, alone, before any other command. Its `run as:` line is the `design-check` command of this file; until doctor prints one, `design-check` is `npx @udixio/design-check`.
 2. A refusal applies to one command, not to the shell. Run each command again alone, from the project folder or with `--project <dir>`, with paths inside the project: no `..`, no pipe, no heredoc, no inline interpreter (`python -`, `node -e`). Edit files with the file tools, not with the shell. Read and list only the project folder.
 3. If no command can run at all, stop before writing any page code and tell the user that the page cannot be seen.
 4. When the theme or motion is missing, stop and say so, with the get-started page of the framework (`docs get-started/<framework>`). When no browser is found, ask the user before running `install-browser`; if they decline, `lint`, `theme` and `docs` still work, and every message says that the page was not seen.
@@ -59,15 +59,15 @@ What to notice in your own plan: the hero states the claim as a result for the p
 
 Use the `brand` skill: it writes `theme.config.ts`, `DESIGN.md` and `design/components.md` from the user's answers. When the project already has them, read them and skip this step.
 
-**Exit.** `npx @udixio/design-check theme` is clean or each warning is answered, and captures show the user's colours and typefaces in light and dark.
+**Exit.** `design-check theme` is clean or each warning is answered, and captures show the user's colours and typefaces in light and dark.
 
 ## 4. Signature
 
 **Goal.** The signature is right, and agreed, before the page depends on it.
 
-**The gate.** Open only when `plan.md` has a `Signature still: <path> (accepted <date>)` line for the desktop still and that file exists; words such as "accepted" do not open it. While closed, build the signature alone (the `brand` skill's "Signature" part), take `shot` stills at desktop and phone width into `.udixio/signature/`, show them with two lines (what it is in the plan's words, how it moves; what differs from the plan, as a question), and **end your turn**. No section is built before the yes, even when asked for the whole page or to work alone; a correction that changes the form means new stills and a new wait.
+**The gate.** Open only when `plan.md` has a `Signature still: <path> (accepted <date>)` line for the 1440 still and that file exists; words such as "accepted" do not open it. While closed, build the signature alone (the `brand` skill's "Signature" part) in its first screen: the header, a placeholder title of the planned length, the lead, both actions and the field. Take `shot --width 1440`, `1280`, `1024` and `390` into `.udixio/signature/<width>.png`, one at a time. `shot` cannot crop a first screen: each still is the full page at the height `shot` gives its width (1440×900, 1280×800, 1024×768, 390×844), so its top part is the first screen. Size the field so that the header, title, lead and both actions end inside that first screen at each width (`probe --width` gives their y); 1024×768 binds. Show the stills with the fold's height in px and two lines (what it is in the plan's words, how it moves; what differs from the plan, as a question), and **end your turn**. No section is built before the yes, even when asked for the whole page or to work alone.
 
-**Exit.** On the yes, write one `Signature still:` line per still into `plan.md`. The page's signature then matches the accepted still.
+**Exit.** On a yes to the stills shown, write one `Signature still:` line per still into `plan.md`. A yes with a correction is not one: apply it, show the corrected stills, and write the lines only on the yes that follows. The page's signature then matches the accepted still.
 
 ## 5. Sections
 
@@ -83,9 +83,9 @@ Sample content, where the user chose it: realistic and clearly fictional, marked
 
 ## 6. Close and check
 
-**Closing a section.** A section is closed only when every FAIL from `check` or `probe` is fixed, every composition WARN (empty-zone, compressed-view, tab-height-jump, first-screen-action) is fixed or logged as accepted with its reason, and its log has a Result. Run `check` at the section's end: the next section starts only then, and a zero exit code does not close one.
+**Closing a section.** A section is closed only when every FAIL from `check` or `probe` is fixed, every composition WARN (empty-zone, compressed-view, tab-height-jump, first-screen-action) is fixed or accepted in `.udixio/design.json` with its reason, and its log has a Result. Run `check` at the section's end: the next section starts only then, and a zero exit code does not close one.
 
-**Page pass.** Run `npx @udixio/design-check check` once on the whole page and fix what it reports; run it again only after a rendered change. Then read the full-page captures of `look` as a pair, desktop and phone: the rhythm between sections, and the hero against the accepted still. As the deciding visitor, then as a designer who has seen a thousand templates, ask of each section whether it could be pasted into another company's page, and whether it repeats what another already proves. Recompose the worst one through the section method; do not polish a section whose exit checks hold.
+**Page pass.** Run `design-check check` once on the whole page and fix what it reports; run it again only after a rendered change. Then read the full-page captures of `look` as a pair, desktop and phone: the rhythm between sections, and the hero against the accepted still. As the deciding visitor, then as a designer who has seen a thousand templates, ask of each section whether it could be pasted into another company's page, and whether it repeats what another already proves. Recompose the worst one through the section method; do not polish a section whose exit checks hold.
 
 **Exit.** Every section is closed and `check` exits 0. A section that still reads as a template block is named as a weakness in the report.
 

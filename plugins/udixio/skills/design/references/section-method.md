@@ -10,9 +10,9 @@ You judge a single capture poorly and compare two captures well: never ask "is t
 
 ## Tools, cheapest first
 
-Commands of `npx @udixio/design-check`, each run alone from the project folder or with `--project <dir>` (SKILL.md, Start). `<n>` is the section's number among the page's top-level sections, as `probe` reports it.
+Commands of `design-check` (SKILL.md, Start), each run alone from the project folder or with `--project <dir>`. `<n>` is the section's number among the page's top-level sections, as `probe` reports it.
 
-- `probe [--section <n>] [--width <px>] [--dark] [--motion] [--filmstrip]`: text about the rendered section (what is where, at what size and colour, what is covered or cut, how it moves). It answers every factual question: **read it before any image**, and after every try. Use `--width` (one width, seconds) while working; without it the probe reads every width (minutes with tabs), so run it once per section, at stage 6.
+- `probe [--section <n>] [--width <px>] [--dark] [--motion] [--filmstrip]`: text about the rendered section (what is where, at what size and colour, what is covered or cut, how it moves). It answers every factual question: **read it before any image**, and after every try. Use `--width` while working, one width per try (seconds), never two at once; without it the probe reads every width (minutes with tabs), so run it once per section, at stage 6.
 - `shot --section <n> --width <px> [--dark] [--tabs] [--scale 2] --out <file>`: one capture, for the pairs. Name the two files of a pair alike (`<stage>-<try>-before.png`, `-after.png`), same width and scheme. `--tabs` gives one capture per tab panel.
 - `lint`, right after the first build of the section, then `copy` and `theme` when the copy or the theme changed.
 - `check`: the whole gate, once at the end of the section and once on the whole page (SKILL.md, Ground rules). Fix what it reports at its cause; run it again only after a rendered change. Its composition warnings (empty-zone, compressed-view, tab-height-jump, first-screen-action) block the closing of a section until fixed or logged (Finish).
@@ -96,9 +96,9 @@ A check, not a redesign: the widths were designed in stage 3. Run the all-width 
 
 ## Finish
 
-Write the log's **Result**: what the section is now in two lines, each deviation from `plan.md` with its reason, each sample added, what is still weak, the last `check` output with the widths it read, the docs gaps. Report only what a probe or a capture showed. Delete `keep/`; leave the log and the shots.
+Write the log's **Result**: what the section is now in two lines, each deviation from `plan.md` with its reason, each sample added, what is still weak, the last `check` output with the widths it read, the docs gaps. Report only what a probe or a capture showed. Leave `keep/` under `.udixio/sections/<n>/`: it is the section's undo copy, outside the source folders, and the Result names it. Leave the log and the shots beside it.
 
-**Closing.** A section is closed only when every FAIL from `check` or `probe` is fixed, every composition WARN (empty-zone, compressed-view, tab-height-jump, first-screen-action) is fixed or logged as accepted with its reason, and its log has a Result. The next section starts only then.
+**Closing.** A section is closed only when every FAIL from `check` or `probe` is fixed, every composition WARN (empty-zone, compressed-view, tab-height-jump, first-screen-action) is fixed or accepted in `.udixio/design.json` with its reason, and its log has a Result. The next section starts only then.
 
 ## Until the docs say it
 

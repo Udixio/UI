@@ -9,7 +9,7 @@ The kit is the user's identity computed by the theme engine, not rebuilt by hand
 
 ## Start
 
-Run `npx @udixio/design-check doctor` first, alone. A refusal applies to one command, not to the shell: run each command again alone, from the project folder or with `--project <dir>`, with paths inside the project (no `..`, pipe, heredoc or inline interpreter), and edit files with the file tools. If no command can run at all, stop and tell the user before writing the kit: nothing in it could be checked. When `@udixio/theme` is missing, stop and point to `docs get-started/<framework>`. Read the docs before writing: `npx @udixio/design-check docs theme/introduction`, then `theme/configuration`, `theme/variants`, `theme/typography`, `theme/dark-mode`, and `theme/advanced/palettes` for its part "Harmonised or exact". When a kit exists, read it and change only what was asked.
+Run `npx @udixio/design-check doctor` first, alone, and use the `run as:` line it prints for every command below (`npx @udixio/design-check` until it prints one). A refusal applies to one command, not to the shell: run each command again alone, from the project folder or with `--project <dir>`, with paths inside the project (no `..`, pipe, heredoc or inline interpreter), and edit files with the file tools. If no command can run at all, stop and tell the user before writing the kit: nothing in it could be checked. When `@udixio/theme` is missing, stop and point to `docs get-started/<framework>`. Read the docs before writing: `docs theme/introduction`, then `theme/configuration`, `theme/variants`, `theme/typography`, `theme/dark-mode`, and `theme/advanced/palettes` for its part "Harmonised or exact". When a kit exists, read it and change only what was asked.
 
 ## Ask
 
@@ -31,7 +31,7 @@ In the engine's order, building the project and looking after each: (1) `sourceC
 - **Type.** Two families at most, faces this audience would call professional, loaded as the docs say for the framework. The type scale is a stance of the brand (size, weight and tracking of the display and headline roles). Every text style the pages need is defined in the theme.
 - Dark mode is the theme's own: no switch, no script.
 
-Run `npx @udixio/design-check theme` and answer each warning: fix it (following its `see` line to the docs page, when it has one), or keep it with its reason in a comment. Then `look`, and read the captures in light and dark: the user's colours and typefaces are there.
+Run `theme` and answer each warning: fix it (following its `see` line to the docs page, when it has one), or accept it in `.udixio/design.json` with its reason. Then `look`, and read the captures in light and dark: the user's colours and typefaces are there.
 
 ## DESIGN.md and design/components.md
 
@@ -39,7 +39,7 @@ Run `npx @udixio/design-check theme` and answer each warning: fix it (following 
 
 ## Signature
 
-The one visual idea that belongs to this brand, built alone before any page depends on it: at its real place and scale at every width, in the shape the user agreed to, with the theme's brand palettes at the strength the identity calls for, and with its motion (`@udixio/motion`; tell the user the mechanism first). It has defined forms and finished edges: blurred spots, glows and orbs are a template background, not a brand's graphic. It leaves a stable zone for text. Judge it on `shot` captures and `probe --motion`, against the user's reference when there is one, until you would defend it as a studio's work; then show the user the desktop and phone stills and wait for their yes (`design` skill, step 4).
+The one visual idea that belongs to this brand, built alone before any page depends on it: at its real place and scale at every width, in the shape the user agreed to, with the theme's brand palettes at the strength the identity calls for, and with its motion (`@udixio/motion`; tell the user the mechanism first). It has defined forms and finished edges: blurred spots, glows and orbs are a template background, not a brand's graphic. It leaves a stable zone for text. Judge it on `shot` captures and `probe --motion`, against the user's reference when there is one, until you would defend it as a studio's work; then show the user the first-screen stills (1440, 1280, 1024 and 390 wide) and wait for their yes (`design` skill, step 4).
 
 ## Report
 

@@ -31,6 +31,6 @@ Recommend one option per group and say why. With no answer: option 2 for illustr
 ## The two gates
 
 - **The plan** (step 2): the user's yes to the section plan, the signature's description and the missing-facts choices.
-- **The signature** (step 4): the user's yes to the stills they have opened, recorded in `plan.md` as `Signature still: <path> (accepted <date>)` for an existing file. Words such as "accepted" do not count. Until that file exists, no section is built on the signature, even when the request says to work alone.
+- **The signature** (step 4): the user's yes to the first-screen stills they have been shown (1440, 1280, 1024 and 390 wide), recorded in `plan.md` as `Signature still: <path> (accepted <date>)`, one line per still, for files that exist. Words such as "accepted" do not count. Until the 1440 file exists, no section is built on the signature, even when the request says to work alone.
 
-A yes with corrections is a yes to the corrected version. Told to work alone, write what you assumed at the plan gate in `plan.md`, and name it in the report. The signature gate is never assumed.
+At the plan gate, a yes with corrections is a yes to the corrected plan. At the signature gate it is not: apply the corrections, show the corrected stills, and record the lines only on a yes to them. Told to work alone, write what you assumed at the plan gate in `plan.md`, and name it in the report. The signature gate is never assumed.
