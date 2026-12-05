@@ -303,15 +303,26 @@ describe('a hover on the same channel covers the pointer driver, and its release
     ).toBe(true);
     expect(Math.abs(translateOf(twin, 'x') - 200 / 3)).toBeLessThanOrEqual(1);
 
-    // Over el, which the driver has moved by its own progress, the hover holds x at -10 px. The pointer is 50 px into el, so its place
-    // over the area is (translate of el + 50 px) of 300, and the twin follows it.
+    // Over el, which the driver has moved by its own progress, the hover holds x at -10 px: el moves (translate + 10) px to the left under
+    // the pointer, which must still be over it once held, or the hover is released (WebKit hit-tests a still pointer again as el moves,
+    // and any engine does at the next move). The pointer goes to the middle of what el covers both now and once held, so its place over
+    // the area is (translate of el + that offset) of 300, and the twin follows it.
     const moved = translateOf(el, 'x');
-    await userEvent.hover(page, { position: { ...viewPointAt(el, 50, 50) } });
+    const into = (100 - (moved + 10)) / 2;
+    const point = viewPointAt(el, into, 50);
+    await userEvent.hover(page, { position: { ...point } });
     expect(await until(() => Math.abs(translateOf(el, 'x') + 10) <= 1)).toBe(
       true,
     );
-    await frames(3);
-    const along = moved + 50;
+    // Once the transition of the hover has settled, the pointer is still over el, which the hover still holds.
+    expect(
+      await until(() =>
+        el.getAnimations().every((anim) => anim.playState !== 'running'),
+      ),
+    ).toBe(true);
+    expect(document.elementFromPoint(point.x, point.y)).toBe(el);
+    expect(Math.abs(translateOf(el, 'x') + 10)).toBeLessThanOrEqual(1);
+    const along = moved + into;
     expect(
       Math.abs(translateOf(twin, 'x') - (along / 300) * 100),
     ).toBeLessThanOrEqual(1);
