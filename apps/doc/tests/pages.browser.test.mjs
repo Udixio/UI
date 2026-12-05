@@ -631,6 +631,10 @@ for (const name of browsers) {
           .locator(panel)
           .getByRole('button', { name: 'Save to library', exact: true })
           .waitFor();
+        // The page has done loading before the next reading replaces it. On the dev server the theme's worker loads its
+        // modules one by one, and WebKit reports a worker module load cut short by the navigation as "Importing a module
+        // script failed.": an error of the page being left, not of the page read.
+        await page.waitForLoadState('networkidle');
       }
       assert.deepEqual(await errors(), []);
     } finally {
@@ -959,6 +963,13 @@ for (const name of browsers) {
           handle,
           { timeout: 5000 },
         );
+        // The pointer leaves the card before the next reading. Left in place, it would be over the next page's card at the
+        // same spot: Firefox marks that card :hover, which the hover trigger reads when it binds, but sends it neither a
+        // pointerenter nor a pointerleave, so the next hover would find the state already on.
+        await page.mouse.move(0, 0);
+        await handle.evaluate(() => {
+          window.__stopSampling = true;
+        });
       }
       assert.deepEqual(await errors(), []);
     } finally {
