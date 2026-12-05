@@ -22,6 +22,10 @@ export const USUAL_HEIGHTS: Readonly<Partial<Record<number, number>>> = {
   [LAPTOP_WIDTH]: LAPTOP_HEIGHT,
   [DEFAULT_WIDTH]: DESKTOP_HEIGHT,
 };
+// The widths that have a usual height, in order: the widths of the first screens that probe reads by default.
+export const USUAL_WIDTHS: readonly number[] = Object.keys(USUAL_HEIGHTS)
+  .map(Number)
+  .sort((a, b) => a - b);
 // A tablet in portrait, which look captures besides the usual widths.
 export const TABLET_WIDTH = 768;
 export const TABLET_HEIGHT = 1024;

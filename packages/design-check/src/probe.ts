@@ -11,27 +11,24 @@
 // under prefers-reduced-motion: reduce. With --filmstrip, eight frames of the first viewport over four seconds in one
 // PNG. Findings are lines "FAIL <kind> <where>: <detail>" or "WARN ...". Exit codes: 0 no FAIL, 1 a FAIL, 2 usage, 3
 // the probe itself could not run (no server, no browser).
-// Without --width the page is probed at 390, 1024 and 1440 pixels, and at each viewport breakpoint the project's source
-// uses and one pixel under it, and each finding is labelled with its width, "[390px]"; with --width, at that width
-// only, unlabelled. --section limits the sections, the controls and the motion to one section and skips the checks of
-// the whole page.
+// Without --width the page is probed at the usual widths (390, 1024, 1280 and 1440 pixels), and at each viewport
+// breakpoint the project's source uses and one pixel under it, and each finding is labelled with its width, "[390px]";
+// with --width, at that width only, unlabelled. --section limits the sections, the controls and the motion to one
+// section and skips the checks of the whole page.
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Browser } from 'playwright-core';
 import { BOOLEAN, integer, parseFlags, STRING, type FlagSet } from './args';
-import { probeWidths } from './breakpoints';
 import type { Command } from './dispatch';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
 import { labelPlace } from './finding-label';
-import { printFindingDocs } from './finding-docs';
+import { findingDocsBase } from './finding-docs';
 import { requireBrowser, withBrowser } from './browser';
 import { consoleIo, type CommandIo } from './io';
-import { MIN_PROBE_WIDTH } from './breakpoints';
+import { MIN_PROBE_WIDTH, probeWidths } from './breakpoints';
 import {
-  DEFAULT_WIDTH,
-  MOBILE_WIDTH,
   parseSectionSpec,
-  SMALL_LAPTOP_WIDTH,
+  USUAL_WIDTHS,
   type SectionSpec,
 } from './page-session';
 import { LOOK_DIR } from './paths';
@@ -61,12 +58,13 @@ import {
   type TargetArgs,
 } from './target';
 
-// The widths probed when no --width is given: a phone, a small laptop and a desktop.
-export const PROBE_WIDTHS: readonly number[] = [
-  MOBILE_WIDTH,
-  SMALL_LAPTOP_WIDTH,
-  DEFAULT_WIDTH,
-];
+// The widths probed when no --width is given: the usual widths of the first screens (USUAL_WIDTHS), a phone to a desktop.
+export const PROBE_WIDTHS: readonly number[] = USUAL_WIDTHS;
+
+/** The widths a probe reads a project at when it is given no --width: PROBE_WIDTHS and the breakpoints of its source. */
+export function defaultProbeWidths(projectDir: string): Promise<number[]> {
+  return probeWidths(projectDir, PROBE_WIDTHS);
+}
 
 export const USAGE =
   'usage: udixio-design probe ' +
@@ -172,7 +170,7 @@ export async function probeProject(
 ): Promise<ProbeResult> {
   const target = await loadTarget(options.target);
   const widths = options.breakpoints
-    ? await probeWidths(target.projectDir, options.widths)
+    ? await defaultProbeWidths(target.projectDir)
     : [...options.widths];
   const choice = await requireBrowser();
   return withServedProject(target, (served) =>
@@ -224,8 +222,8 @@ export async function runProbe(
       ),
     );
   else {
-    io.stdout(formatReport(probe));
-    await printFindingDocs(io, probe.findings, probe.projectDir);
+    const base = await findingDocsBase(probe.projectDir, probe.findings);
+    io.stdout(formatReport(probe, base));
   }
   return probe.findings.some((finding) => finding.level === 'FAIL')
     ? EXIT_FINDINGS

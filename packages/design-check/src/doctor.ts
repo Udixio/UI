@@ -17,8 +17,8 @@ import type { Command } from './dispatch';
 import { docsBase, DOCS_URL_ENV } from './docs';
 import { MIN_NODE } from './engines';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
-import { createFinding, formatFinding, type Finding } from './finding';
-import { printFindingDocs } from './finding-docs';
+import { createFinding, type Finding } from './finding';
+import { printFindings } from './finding-docs';
 import { consoleIo, type CommandIo } from './io';
 import { detectProject, type ProjectKind } from './project-kind';
 import { planServing, type ServingPlan } from './serve';
@@ -324,8 +324,7 @@ export async function runDoctor(
     io.stdout(JSON.stringify({ projectDir, findings }, null, 2));
   else {
     io.stdout('doctor ' + projectDir);
-    for (const finding of findings) io.stdout(formatFinding(finding));
-    await printFindingDocs(io, findings, projectDir);
+    await printFindings(io, findings, projectDir);
   }
   return findings.some((finding) => finding.level === 'FAIL')
     ? EXIT_FINDINGS

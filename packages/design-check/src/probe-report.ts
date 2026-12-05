@@ -129,6 +129,8 @@ export function formatMeasures({
       ' checked, ' +
       controls.covered.length +
       ' covered, ' +
+      controls.partlyCovered.length +
+      ' partly covered, ' +
       controls.sizes.filter(
         (entry) => entry.width < minimum || entry.height < minimum,
       ).length +
@@ -210,8 +212,11 @@ export function formatMeasures({
   return lines;
 }
 
-/** The text of the report: what was measured at each width, then the findings. */
-export function formatReport(probe: ProbeResult): string {
+/** The text of the report: what was measured at each width, then the findings, with base the "see" lines of their kinds. */
+export function formatReport(
+  probe: ProbeResult,
+  base: string | null = null,
+): string {
   const runs = 'runs' in probe ? probe.runs : [probe];
   const lines = runs.flatMap((run) => formatMeasures(run));
   const { findings } = probe;
@@ -222,7 +227,7 @@ export function formatReport(probe: ProbeResult): string {
       findings.filter((finding) => finding.level === 'WARN').length +
       ' WARN):',
   );
-  const found = findingLines(findings);
+  const found = findingLines(findings, base);
   if (found.length === 0) lines.push('  none');
   for (const line of found) lines.push(line);
   return lines.join('\n');

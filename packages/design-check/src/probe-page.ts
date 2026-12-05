@@ -59,6 +59,8 @@ export interface CoveredControl extends ControlEntry {
 export interface ControlsReport {
   checked: number;
   covered: CoveredControl[];
+  /** Controls whose centre is free but that something covers across them. */
+  partlyCovered: CoveredControl[];
   sizes: ControlSize[];
   skipped: number;
 }
@@ -391,12 +393,59 @@ export function installProbe({
 
   // Each visible control (inside the scope, all the page without one) scrolled to the middle of the viewport:
   // what is at its centre, and its size. Leaves the page and its scrolling areas as they were.
+  // The fractions of a control's box the points across it are read at: the middle first (the centre), then the grid.
+  const COVER_FRACTIONS = [0.5, 0.25, 0.75];
+  const coverPoints = (box: DOMRect): { x: number; y: number }[] =>
+    COVER_FRACTIONS.flatMap((fy) =>
+      COVER_FRACTIONS.map((fx) => ({
+        x: box.left + box.width * fx,
+        y: box.top + box.height * fy,
+      })),
+    );
+  const inView = (point: { x: number; y: number }): boolean =>
+    point.x >= 0 &&
+    point.y >= 0 &&
+    point.x < innerWidth &&
+    point.y < innerHeight;
+  // What is on top at a point of a control, unless it is the control, one of its parts or its label (a custom checkbox
+  // is reached), or an ancestor: an ancestor is what answers where a clip of the control hides it, and is no cover.
+  const coveringAt = (
+    control: LabelledElement,
+    point: { x: number; y: number },
+  ): Element | null => {
+    const hit = document.elementFromPoint(point.x, point.y);
+    if (
+      !hit ||
+      hit === control ||
+      control.contains(hit) ||
+      hit.contains(control)
+    )
+      return null;
+    if (
+      control.labels &&
+      [...control.labels].some((label) => label.contains(hit))
+    )
+      return null;
+    return hit;
+  };
+  const mostFrequent = (counts: Map<Element, number>): Element | null => {
+    let best: Element | null = null;
+    let bestCount = 0;
+    for (const [element, count] of counts)
+      if (count > bestCount) {
+        best = element;
+        bestCount = count;
+      }
+    return best;
+  };
+
   probe.controls = (scopeSpec) => {
     const scope: ParentNode = probe.scopeRoot(scopeSpec) ?? document;
     const sections = topLevel();
     const found: ControlsReport = {
       checked: 0,
       covered: [],
+      partlyCovered: [],
       sizes: [],
       skipped: 0,
     };
@@ -438,15 +487,26 @@ export function installProbe({
             width: Math.round(box.width),
             height: Math.round(box.height),
           });
-        const x = box.left + box.width / 2;
-        const y = box.top + box.height / 2;
-        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
-        const hit = document.elementFromPoint(x, y);
-        if (!hit || hit === control || control.contains(hit)) continue;
-        // A control whose label element is what is hit (a custom checkbox) is reached.
-        if (control.labels && [...control.labels].some((l) => l.contains(hit)))
+        // The centre is read first: what is on top there covers the control. Points across the box that something
+        // covers make it partly covered, by the element over most of them.
+        const centre = {
+          x: box.left + box.width / 2,
+          y: box.top + box.height / 2,
+        };
+        if (!inView(centre)) continue;
+        const covering = coveringAt(control, centre);
+        if (covering) {
+          found.covered.push({ ...entry, by: describe(covering) });
           continue;
-        found.covered.push({ ...entry, by: describe(hit) });
+        }
+        const over = new Map<Element, number>();
+        for (const point of coverPoints(box).slice(1)) {
+          if (!inView(point)) continue;
+          const element = coveringAt(control, point);
+          if (element) over.set(element, (over.get(element) ?? 0) + 1);
+        }
+        const most = mostFrequent(over);
+        if (most) found.partlyCovered.push({ ...entry, by: describe(most) });
       } finally {
         restoreScrollPositions(scrolled);
       }

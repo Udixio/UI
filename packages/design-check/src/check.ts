@@ -1,9 +1,10 @@
 // The progressive gate of a project: udixio-design check [--url <origin>] [--project <dir>] [--path /]
 // The stages run in order and the gate stops at the first that fails, naming it, so that the cheap checks come first:
-// lint (the source, no browser), copy, theme (warnings only), probe in light at the desktop, phone, small laptop and
-// laptop widths (the first screens), probe desktop dark with motion (and the reduced-motion pass), look (every width).
-// The project's server is started once for all the stages. With several
-// paths in .udixio/design.json, the stages run on each path, the checks of the project itself (theme) on the first only.
+// lint (the source, no browser), copy, theme (warnings only), probe in light at every width a probe reads by default
+// (the usual widths of the first screens and the breakpoints of the source), probe desktop dark with motion (and its
+// reduced-motion pass), look (every width of its captures). The last line names the widths the stages read.
+// The project's server is started once for all the stages. With several paths in .udixio/design.json, the stages run
+// on each path, the checks of the project itself (theme) on the first only.
 // Exit 0 only when all pass; 1 when a stage found a FAIL, with that stage's own output above; 3 when a stage could not
 // run; 2 on usage.
 import { parseFlags, type FlagSet } from './args';
@@ -17,14 +18,9 @@ import {
 import { consoleIo, type CommandIo } from './io';
 import { runCopy } from './copy';
 import { runLintCommand } from './lint/lint-command';
-import { runLook } from './look';
-import {
-  DEFAULT_WIDTH,
-  LAPTOP_WIDTH,
-  MOBILE_WIDTH,
-  SMALL_LAPTOP_WIDTH,
-} from './page-session';
-import { runProbe } from './probe';
+import { lookWidths, runLook } from './look';
+import { DEFAULT_WIDTH } from './page-session';
+import { defaultProbeWidths, runProbe } from './probe';
 import { withServedProject } from './serve';
 import {
   loadTarget,
@@ -49,6 +45,15 @@ export interface StageContext {
 }
 
 /**
+ * The widths a stage reads, for the last line of the gate: a label (light, dark, look) that names the stage's reading
+ * and the widths of the project it reads.
+ */
+export interface StageWidths {
+  readonly label: string;
+  readonly of: (projectDir: string) => Promise<readonly number[]>;
+}
+
+/**
  * A stage of the gate: a name, the command it runs and the arguments after the options that name its target. A stage
  * of the project (its theme, its source) runs once; a stage of the page runs on each path.
  */
@@ -57,6 +62,8 @@ export interface Stage {
   readonly command: string;
   readonly args: readonly string[];
   readonly scope: 'project' | 'page';
+  /** The widths the stage reads, when it reads a page at widths. */
+  readonly widths?: StageWidths;
 }
 
 /** Runs a command with its arguments, printing through io, and resolves its exit code. */
@@ -71,39 +78,28 @@ export const STAGES: readonly Stage[] = [
   { name: 'lint', command: 'lint', args: [], scope: 'project' },
   { name: 'copy', command: 'copy', args: [], scope: 'page' },
   { name: 'theme', command: 'theme', args: [], scope: 'project' },
+  // Light, at every width the probe reads by default: the same list probe reads when it is given no --width.
   {
-    name: 'probe desktop light',
+    name: 'probe every width light',
     command: 'probe',
-    args: ['--width', String(DEFAULT_WIDTH)],
+    args: [],
     scope: 'page',
-  },
-  {
-    name: 'probe mobile light',
-    command: 'probe',
-    args: ['--width', String(MOBILE_WIDTH)],
-    scope: 'page',
-  },
-  // The first screens of the usual heights (USUAL_HEIGHTS in page-session.ts): a primary action that ends below them
-  // is a finding of probe at these widths only.
-  {
-    name: 'probe small laptop light',
-    command: 'probe',
-    args: ['--width', String(SMALL_LAPTOP_WIDTH)],
-    scope: 'page',
-  },
-  {
-    name: 'probe laptop light',
-    command: 'probe',
-    args: ['--width', String(LAPTOP_WIDTH)],
-    scope: 'page',
+    widths: { label: 'light', of: defaultProbeWidths },
   },
   {
     name: 'probe desktop dark with reduced motion',
     command: 'probe',
     args: ['--width', String(DEFAULT_WIDTH), '--dark', '--motion'],
     scope: 'page',
+    widths: { label: 'dark', of: async () => [DEFAULT_WIDTH] },
   },
-  { name: 'look (all widths)', command: 'look', args: [], scope: 'page' },
+  {
+    name: 'look (all widths)',
+    command: 'look',
+    args: [],
+    scope: 'page',
+    widths: { label: 'look', of: async () => lookWidths() },
+  },
 ];
 
 /** The command of each stage, by name. */
@@ -150,15 +146,37 @@ export interface GateOptions {
   readonly io?: CommandIo;
 }
 
+// Adds the widths a stage read to the widths of its label: a stage that could not run read none.
+async function recordWidths(
+  read: Map<string, Set<number>>,
+  stage: Stage,
+  projectDir: string,
+): Promise<void> {
+  if (stage.widths === undefined) return;
+  const widths = read.get(stage.widths.label) ?? new Set<number>();
+  for (const width of await stage.widths.of(projectDir)) widths.add(width);
+  read.set(stage.widths.label, widths);
+}
+
+// The end of the gate's last line: the widths read, by label, in the order the labels first appear.
+function widthsTail(read: ReadonlyMap<string, ReadonlySet<number>>): string {
+  const parts = [...read].map(
+    ([label, widths]) =>
+      label + ' ' + [...widths].sort((a, b) => a - b).join(', '),
+  );
+  return parts.length === 0 ? '' : '; widths read: ' + parts.join('; ');
+}
+
 /**
  * Runs the stages on each path. A stage that exits with anything but 0 stops the gate: 1 is a finding, 3 a tool that
- * could not run, and the gate says which.
+ * could not run, and the gate says which. The last line names the widths the stages that ran read.
  */
 export async function runGate(
   context: Omit<StageContext, 'path'> & { readonly paths: readonly string[] },
   { stages = STAGES, run = runCommand, io = consoleIo }: GateOptions = {},
 ): Promise<GateResult> {
   const passed: string[] = [];
+  const read = new Map<string, Set<number>>();
   const several = context.paths.length > 1;
   for (const [pathIndex, path] of context.paths.entries()) {
     const selected = stages.filter(
@@ -174,6 +192,8 @@ export async function runGate(
         stageArguments(stage, { ...context, path }),
         io,
       );
+      if (code !== EXIT_INFRASTRUCTURE)
+        await recordWidths(read, stage, context.projectDir);
       if (code !== EXIT_OK) {
         io.stdout(
           '== check failed at stage ' +
@@ -182,7 +202,9 @@ export async function runGate(
             name +
             ' (exit ' +
             code +
-            ') ==',
+            ')' +
+            widthsTail(read) +
+            ' ==',
         );
         return {
           passed,
@@ -194,7 +216,9 @@ export async function runGate(
       passed.push(name);
     }
   }
-  io.stdout('== check passed: ' + passed.length + ' stages ==');
+  io.stdout(
+    '== check passed: ' + passed.length + ' stages' + widthsTail(read) + ' ==',
+  );
   return { passed, failed: null, code: EXIT_OK };
 }
 
@@ -233,6 +257,6 @@ export async function runCheck(
 
 export const checkCommand: Command = {
   summary:
-    'the progressive gate: copy, theme, probe at three widths, look; stops at the first failure',
+    'the progressive gate: copy, theme, probe at every width, probe dark with motion, look; stops at the first failure',
   run: (args) => runCheck(args),
 };

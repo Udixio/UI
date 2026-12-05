@@ -6,20 +6,20 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 
 ## Commands
 
-| Command           | What it does                                                                                       |
-| ----------------- | -------------------------------------------------------------------------------------------------- |
-| `check`           | The progressive gate: lint, copy, theme, probe, then look. It stops at the first stage that fails. |
-| `lint`            | The project's source against the design system's rules. No browser.                                |
-| `theme`           | What the theme does to the colours it was given.                                                   |
-| `probe`           | The page's layout, controls, contrast, focus and motion, at each width.                            |
-| `look`            | Screenshots at every width, in light and dark, with the page checks of each.                       |
-| `shot`            | A PNG of the page, of one section, or of each tab panel.                                           |
-| `copy`            | The repetition and the meta copy of the rendered page.                                             |
-| `docs`            | A documentation page, printed as markdown.                                                         |
-| `doctor`          | What is wired and what is missing: node, browser, project, server, docs.                           |
-| `install-browser` | Downloads a Chromium for the checks, only when no browser is installed.                            |
+| Command           | What it does                                                                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `check`           | The progressive gate: lint, copy, theme, probe at every width, probe dark with motion, then look. It stops at the first stage that fails. |
+| `lint`            | The project's source against the design system's rules. No browser.                                                                       |
+| `theme`           | What the theme does to the colours it was given.                                                                                          |
+| `probe`           | The page's layout, controls, contrast, focus and motion, at each width.                                                                   |
+| `look`            | Screenshots at every width, in light and dark, with the page checks of each.                                                              |
+| `shot`            | A PNG of the page, of one section, or of each tab panel.                                                                                  |
+| `copy`            | The repetition and the meta copy of the rendered page.                                                                                    |
+| `docs`            | A documentation page, printed as markdown.                                                                                                |
+| `doctor`          | What is wired and what is missing: node, browser, project, server, docs.                                                                  |
+| `install-browser` | Downloads a Chromium for the checks, only when no browser is installed.                                                                   |
 
-`check` runs `lint`, `copy`, `theme` (warnings only), `probe` (light at 1440, 390, 1024 and 1280 pixels, the widths of the first screens; desktop dark with motion and its reduced-motion pass), then `look`. The project's server is started once for all of them.
+`check` runs `lint`, `copy`, `theme` (warnings only), `probe` in light at every width a probe reads by default (390, 1024, 1280 and 1440 pixels, the widths of the first screens, and the breakpoints of the project's source), desktop dark at 1440 with motion and its reduced-motion pass, then `look` (the widths of its captures). Its last line names the widths the stages read. The project's server is started once for all of them.
 
 `udixio-design <command> --help` prints the usage of a command on stdout and exits 0.
 
@@ -61,7 +61,7 @@ Each finding is one line: `LEVEL kind where: detail`.
 - `kind` is the check's stable id: the name a suppression comment gives for a lint rule.
 - `where` is the place: `file:line` in the source, a page path, or a name such as `@udixio/theme`.
 
-After its findings, a command that prints them names the documentation page that explains each kind that has one, once per page: `see <base>/<path>.md`. The pages are in the table of `src/finding-docs-table.ts`. The base is `UDIXIO_DOCS_URL`, else the `docsUrl` of `.udixio/design.json`, else the public site.
+The findings print kind by kind (FAIL, then WARN, then INFO), and after the findings of a kind that has a documentation page, a command that prints them names that page: `see <base>/<path>.md`. An INFO finding never has one. The pages are in the table of `src/finding-docs-table.ts`. The base is `UDIXIO_DOCS_URL`, else the `docsUrl` of `.udixio/design.json`, else the public site.
 
 ```text
 FAIL no-tailwind-classes src/App.tsx:3: `blue-500` is not one of this theme's colours. Use a theme token instead.

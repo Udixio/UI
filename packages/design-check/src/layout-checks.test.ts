@@ -117,6 +117,36 @@ it('texts of different boxes on a line with no gap touch, texts of one sentence 
   );
 });
 
+it('a text that touches the edge of a painted or bordered box it is not in is a touch with that box, by the gap TOUCH_GAP bounds', async () => {
+  const layout = await layoutOf(
+    '<div class="row"><div class="card" style="width:100px;height:40px;background:#ccc"></div><span>Caption</span></div>' +
+      '<div class="row"><div class="card" style="width:100px;height:40px;background:#ccc"></div><span style="margin-left:3px">Three</span></div>' +
+      '<div class="row"><div class="card" style="width:100px;height:40px;background:#ccc"></div><span style="margin-left:8px">Eight</span></div>' +
+      '<div class="row"><div class="card" style="width:100px;height:40px;border:1px solid #333"></div><span>Bordered</span></div>' +
+      '<div class="row"><div class="card" style="width:100px;height:40px"></div><span>Unpainted</span></div>' +
+      '<div class="card" style="background:#ccc;padding:0 4px;display:inline-block">Inside</div>',
+  );
+  assert.deepEqual(
+    layout.touchingBox.map((entry) => [entry.text, entry.box, entry.gap]),
+    [
+      ['Caption', 'div.card', 0],
+      ['Three', 'div.card', 3],
+      ['Bordered', 'div.card', 0],
+    ],
+  );
+});
+
+it('a text right under a painted box touches it: its gap, read on the glyphs, is under TOUCH_GAP', async () => {
+  const layout = await layoutOf(
+    '<div class="card" style="height:30px;width:200px;background:#ccc"></div><p style="margin:0">Under the box</p>',
+  );
+  assert.deepEqual(
+    layout.touchingBox.map((entry) => [entry.text, entry.box]),
+    [['Under the box', 'div.card']],
+  );
+  assert.ok(layout.touchingBox[0].gap < LAYOUT_OPTIONS.touchGap);
+});
+
 it('texts hidden by an overflow clip or aria-hidden are not compared', async () => {
   const layout = await layoutOf(
     '<div class="row" style="width:100px;overflow:hidden"><span style="width:120px;flex:none">visible</span><span>clipped</span></div>' +

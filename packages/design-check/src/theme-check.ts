@@ -20,8 +20,8 @@ import {
   EXIT_USAGE,
   type ExitCode,
 } from './exit-codes';
-import { createFinding, formatFinding, type Finding } from './finding';
-import { printFindingDocs } from './finding-docs';
+import { createFinding, type Finding } from './finding';
+import { printFindings } from './finding-docs';
 import {
   loadThemeSnapshot,
   type ThemeColour,
@@ -303,8 +303,7 @@ export async function runThemeCheck(
     return EXIT_INFRASTRUCTURE;
   }
   io.stdout('theme-check ' + root);
-  for (const finding of findings) io.stdout(formatFinding(finding));
-  await printFindingDocs(io, findings, root);
+  await printFindings(io, findings, root);
   const warnings = findings.filter((finding) => finding.level === 'WARN');
   io.stdout(
     'theme: ' +
