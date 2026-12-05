@@ -426,3 +426,91 @@ test('The four pages name their new examples, each in its own block, with the An
     );
   }
 });
+
+test('Presence, How it works, Tokens, SVG: each example of the new model is in the four readings', () => {
+  const examples = {
+    'motion-presence-exit': {
+      page: '_presence.astro',
+      trigger: {
+        html: /data-motion-presence-exit="fade-out"/,
+        react: /presence=\{\{ exit: 'fade-out' \}\}/,
+        angular: /\[udxPresence\]="\{ exit: 'fade-out' \}"/,
+        svelte: /motion\(\{ presence: \{ exit: 'fade-out' \} \}\)/,
+      },
+    },
+    'motion-complete-timing': {
+      page: '_how-it-works.astro',
+      trigger: {
+        html: /data-motion-presence="card-enter"/,
+        react: /presence="card-enter"/,
+        angular: /udxPresence="card-enter"/,
+        svelte: /presence: 'card-enter'/,
+      },
+    },
+    'motion-complete-repeat': {
+      page: '_how-it-works.astro',
+      trigger: {
+        html: /animateStyle\(card, 'pulse'/,
+        react: /animateStyle\(card\.current, 'pulse'/,
+        angular: /animateStyle\(this\.card\.nativeElement, 'pulse'/,
+        svelte: /animateStyle\(card, 'pulse'/,
+      },
+    },
+    'motion-complete-keyframes': {
+      page: '_how-it-works.astro',
+      trigger: {
+        html: /data-motion-presence="settle"/,
+        react: /presence="settle"/,
+        angular: /udxPresence="settle"/,
+        svelte: /presence: 'settle'/,
+      },
+    },
+    'motion-spring-own': {
+      page: '_tokens.astro',
+      trigger: {
+        html: /data-motion-presence="spring-in"/,
+        react: /presence="spring-in"/,
+        angular: /udxPresence="spring-in"/,
+        svelte: /presence: 'spring-in'/,
+      },
+    },
+    'motion-svg-trace': {
+      page: '_svg.astro',
+      trigger: {
+        html: /data-motion-presence="trace"/,
+        react: /presence="trace"/,
+        angular: /udxPresence="trace"/,
+        svelte: /presence: 'trace'/,
+      },
+    },
+  };
+  for (const [name, { page, trigger }] of Object.entries(examples)) {
+    for (const framework of ['html', 'react', 'angular', 'svelte']) {
+      const path = FILES[framework](name);
+      assert.ok(existsSync(new URL(path, root)), `${path} is missing`);
+      assert.match(
+        read(path),
+        trigger[framework],
+        `${path} does not name its trigger in its own syntax`,
+      );
+    }
+    assert.match(
+      read(`pages/motion/${page}`),
+      new RegExp(`MotionUsage name="${name}"`),
+      `pages/motion/${page} shows ${name}`,
+    );
+  }
+  for (const page of ['_presence', '_how-it-works', '_tokens', '_svg']) {
+    const source = read(`pages/motion/${page}.astro`);
+    assert.doesNotMatch(
+      source,
+      /Arrives with step 5\/8\./,
+      `${page} still says the sentence`,
+    );
+    assert.doesNotMatch(
+      source,
+      /HTML and React for now/,
+      `${page} still says "HTML and React for now"`,
+    );
+  }
+});

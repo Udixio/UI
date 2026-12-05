@@ -638,6 +638,232 @@ for (const name of browsers) {
     }
   });
 
+  /** A button that shows an element and one that hides it: the element's entry and its exit play, in the four readings. */
+  async function entersAndLeaves(page, panel, { show, hide, element }) {
+    await page
+      .locator(panel)
+      .getByRole('button', { name: show, exact: true })
+      .click();
+    await element.waitFor({ state: 'visible', timeout: 5000 });
+    const handle = await element.elementHandle();
+    await page.waitForFunction(
+      (node) =>
+        node
+          .getAnimations()
+          .some((animation) => animation.playState === 'running'),
+      handle,
+      { timeout: 5000 },
+    );
+    await page.waitForFunction(
+      (node) =>
+        node
+          .getAnimations()
+          .every((animation) => animation.playState !== 'running'),
+      handle,
+      { timeout: 10000 },
+    );
+    await page
+      .locator(panel)
+      .getByRole('button', { name: hide, exact: true })
+      .click();
+    await element.waitFor({ state: 'hidden', timeout: 10000 });
+  }
+
+  test(`${name}: the preview of motion-presence-exit fades its note out when it is hidden, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('presence', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-presence-exit', framework);
+        const note = page.locator(panel).getByText('Note', { exact: true });
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Show the note', exact: true })
+          .click();
+        await note.waitFor({ state: 'visible', timeout: 5000 });
+        const handle = await note.elementHandle();
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Hide the note', exact: true })
+          .click();
+        // The exit plays on the note while it is still shown, then the note is hidden or gone.
+        await page.waitForFunction(
+          (node) =>
+            node
+              .getAnimations()
+              .some((animation) => animation.playState === 'running'),
+          handle,
+          { timeout: 5000 },
+        );
+        await note.waitFor({ state: 'hidden', timeout: 10000 });
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-complete-timing plays its card's entry and its exit, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('how-it-works', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(
+          page,
+          'motion-complete-timing',
+          framework,
+        );
+        await entersAndLeaves(page, panel, {
+          show: 'Show the card',
+          hide: 'Hide the card',
+          element: page.locator(panel).getByText('Card', { exact: true }),
+        });
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-complete-keyframes plays its card's entry and its exit, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('how-it-works', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(
+          page,
+          'motion-complete-keyframes',
+          framework,
+        );
+        await entersAndLeaves(page, panel, {
+          show: 'Show the card',
+          hide: 'Hide the card',
+          element: page.locator(panel).getByText('Card', { exact: true }),
+        });
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-complete-repeat pulses its card three times and gives it back its scale, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('how-it-works', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(
+          page,
+          'motion-complete-repeat',
+          framework,
+        );
+        const card = page.locator(panel).getByText('Card', { exact: true });
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Pulse', exact: true })
+          .click();
+        const handle = await card.elementHandle();
+        await page.waitForFunction(
+          (node) =>
+            node
+              .getAnimations()
+              .some((animation) => animation.playState === 'running'),
+          handle,
+          { timeout: 5000 },
+        );
+        await page.waitForFunction(
+          (node) =>
+            node
+              .getAnimations()
+              .every((animation) => animation.playState !== 'running'),
+          handle,
+          { timeout: 10000 },
+        );
+        // atEnd 'release': the card's scale is its stylesheet's again, not the last keyframe's.
+        assert.equal(
+          await handle.evaluate((node) => getComputedStyle(node).scale),
+          'none',
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-spring-own plays its card's entry and its exit, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('tokens', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-spring-own', framework);
+        await entersAndLeaves(page, panel, {
+          show: 'Show the card',
+          hide: 'Hide the card',
+          element: page.locator(panel).getByText('Card', { exact: true }),
+        });
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-svg-trace draws its route in and takes it out, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('svg', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-svg-trace', framework);
+        const route = page.locator(panel).locator('svg path');
+        await entersAndLeaves(page, panel, {
+          show: 'Draw the route',
+          hide: 'Hide the route',
+          element: route,
+        });
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
   /** The preview of one example in one reading: its island, when the reading has one, is hydrated once it is in view. */
   async function previewOf(page, example, framework) {
     const panel = `.motion-usage[data-example="${example}"] [data-example-panel][data-framework="${framework}"][data-view="preview"]`;

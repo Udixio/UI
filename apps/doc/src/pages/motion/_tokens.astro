@@ -14,6 +14,8 @@ import { SpringsControls } from '@/components/motion/scenes/SpringsControls';
 import { SpringTrace } from '@/components/motion/SpringTrace';
 import { FreeSpringTrace } from '@/components/motion/FreeSpringTrace';
 import { MotionSpringOwnReact } from '@/examples/react/motion-spring-own.tsx';
+import { MotionSpringOwnAngular } from '@/examples/angular/motion-spring-own.ts';
+import MotionSpringOwnSvelte from '@/examples/svelte/motion-spring-own.svelte';
 import { overshoot } from '@/components/motion/traceGeometry';
 import manifest from '@udixio/motion/motion-manifest.json';
 import { glossaryHref } from '@/lib/motion-glossary';
@@ -199,13 +201,11 @@ const TABLES = [
     itself, and it is one curve in CSS like the tokens' springs.
   </p>
   <FreeSpringTrace client:visible />
-  <ForFramework>
-    <Fragment slot="angular"><p>Arrives with step 5/8.</p></Fragment>
-    <Fragment slot="svelte"><p>Arrives with step 5/8.</p></Fragment>
-  </ForFramework>
   <MotionUsage name="motion-spring-own" layout="split" previewHeight={176}>
     <HtmlExample slot="html" name="motion-spring-own" />
     <MotionSpringOwnReact slot="react" client:visible />
+    <MotionSpringOwnAngular slot="angular" client:visible />
+    <MotionSpringOwnSvelte slot="svelte" client:visible />
   </MotionUsage>
 
   <h2 id="name-a-token-in-a-motion">Name a token in a motion</h2>
