@@ -22,6 +22,7 @@ import { probeWidths } from './breakpoints';
 import type { Command } from './dispatch';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
 import { labelPlace } from './finding-label';
+import { printFindingDocs } from './finding-docs';
 import { consoleIo, type CommandIo } from './io';
 import { MIN_PROBE_WIDTH } from './breakpoints';
 import {
@@ -196,7 +197,10 @@ export async function runProbe(
         2,
       ),
     );
-  else io.stdout(formatReport(probe));
+  else {
+    io.stdout(formatReport(probe));
+    await printFindingDocs(io, probe.findings, probe.projectDir);
+  }
   return probe.findings.some((finding) => finding.level === 'FAIL')
     ? EXIT_FINDINGS
     : EXIT_OK;

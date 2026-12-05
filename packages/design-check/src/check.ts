@@ -1,7 +1,8 @@
 // The progressive gate of a project: udixio-design check [--url <origin>] [--project <dir>] [--path /]
 // The stages run in order and the gate stops at the first that fails, naming it, so that the cheap checks come first:
-// lint (the source, no browser), copy, theme (warnings only), probe desktop light, probe mobile light, probe desktop
-// dark with motion (and the reduced-motion pass), look (every width). The project's server is started once for all the stages. With several
+// lint (the source, no browser), copy, theme (warnings only), probe in light at the desktop, phone, small laptop and
+// laptop widths (the first screens), probe desktop dark with motion (and the reduced-motion pass), look (every width).
+// The project's server is started once for all the stages. With several
 // paths in .udixio/design.json, the stages run on each path, the checks of the project itself (theme) on the first only.
 // Exit 0 only when all pass; 1 when a stage found a FAIL, with that stage's own output above; 3 when a stage could not
 // run; 2 on usage.
@@ -17,7 +18,12 @@ import { consoleIo, type CommandIo } from './io';
 import { runCopy } from './copy';
 import { runLintCommand } from './lint/lint-command';
 import { runLook } from './look';
-import { DEFAULT_WIDTH, MOBILE_WIDTH } from './page-session';
+import {
+  DEFAULT_WIDTH,
+  LAPTOP_WIDTH,
+  MOBILE_WIDTH,
+  SMALL_LAPTOP_WIDTH,
+} from './page-session';
 import { runProbe } from './probe';
 import { withServedProject } from './serve';
 import {
@@ -75,6 +81,20 @@ export const STAGES: readonly Stage[] = [
     name: 'probe mobile light',
     command: 'probe',
     args: ['--width', String(MOBILE_WIDTH)],
+    scope: 'page',
+  },
+  // The first screens of the usual heights (USUAL_HEIGHTS in page-session.ts): a primary action that ends below them
+  // is a finding of probe at these widths only.
+  {
+    name: 'probe small laptop light',
+    command: 'probe',
+    args: ['--width', String(SMALL_LAPTOP_WIDTH)],
+    scope: 'page',
+  },
+  {
+    name: 'probe laptop light',
+    command: 'probe',
+    args: ['--width', String(LAPTOP_WIDTH)],
     scope: 'page',
   },
   {

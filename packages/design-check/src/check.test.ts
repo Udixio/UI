@@ -16,6 +16,7 @@ import {
   EXIT_OK,
   type ExitCode,
 } from './exit-codes';
+import { USUAL_HEIGHTS } from './page-session';
 import { recordIo } from './test-support/command-io';
 
 const CONTEXT = {
@@ -35,16 +36,30 @@ function recorder(codes: Readonly<Record<number, ExitCode>> = {}) {
 }
 
 describe('the stages', () => {
-  it('are, in order: lint, copy, theme, probe desktop light, probe mobile light, probe dark with motion, look', () => {
+  it('are, in order: lint, copy, theme, probe desktop light, probe mobile light, probe small laptop light, probe laptop light, probe dark with motion, look', () => {
     expect(STAGES.map((stage) => stage.name)).toEqual([
       'lint',
       'copy',
       'theme',
       'probe desktop light',
       'probe mobile light',
+      'probe small laptop light',
+      'probe laptop light',
       'probe desktop dark with reduced motion',
       'look (all widths)',
     ]);
+  });
+
+  it('probe in light every width that has a usual height, so that a first-screen finding shows in check as in probe', () => {
+    const probedInLight = STAGES.filter(
+      (stage) => stage.command === 'probe' && !stage.args.includes('--dark'),
+    ).map((stage) => Number(stage.args[stage.args.indexOf('--width') + 1]));
+    expect(probedInLight).toEqual(
+      expect.arrayContaining([1024, 1280, 1440, 390]),
+    );
+    expect(probedInLight).toEqual(
+      expect.arrayContaining(Object.keys(USUAL_HEIGHTS).map(Number)),
+    );
   });
 
   it('point their command at the project, and the page stages at the served origin and path', () => {
@@ -53,7 +68,7 @@ describe('the stages', () => {
       origin: 'http://localhost:1',
       path: '/a',
     };
-    const [lint, copy, theme, , , dark] = STAGES;
+    const [lint, copy, theme, , , , , dark] = STAGES;
     expect(stageArguments(lint, context)).toEqual(['--project', '/proj']);
     expect(stageArguments(copy, context)).toEqual([
       '--project',
@@ -95,6 +110,8 @@ describe('runGate', () => {
       'probe',
       'probe',
       'probe',
+      'probe',
+      'probe',
       'look',
     ]);
     expect(calls[3]).toEqual([
@@ -108,7 +125,7 @@ describe('runGate', () => {
       '--width',
       '1440',
     ]);
-    expect(calls[5].slice(-4)).toEqual([
+    expect(calls[7].slice(-4)).toEqual([
       '--width',
       '1440',
       '--dark',
@@ -119,7 +136,7 @@ describe('runGate', () => {
       failed: null,
       code: EXIT_OK,
     });
-    expect(io.out.at(-1)).toBe('== check passed: 7 stages ==');
+    expect(io.out.at(-1)).toBe('== check passed: 9 stages ==');
   });
 
   it('stops at the first failing stage, names it and exits 1', async () => {
@@ -133,7 +150,7 @@ describe('runGate', () => {
       code: EXIT_FINDINGS,
     });
     expect(io.out.at(-1)).toBe(
-      '== check failed at stage 4/7: probe desktop light (exit 1) ==',
+      '== check failed at stage 4/9: probe desktop light (exit 1) ==',
     );
   });
 
@@ -169,8 +186,8 @@ describe('runGate', () => {
       .filter(([command]) => command === 'look')
       .map((argv) => argv[argv.indexOf('--path') + 1]);
     expect(paths).toEqual(['/', '/pricing']);
-    expect(io.out).toContain('== stage 2/7: copy / ==');
-    expect(io.out).toContain('== stage 1/5: copy /pricing ==');
+    expect(io.out).toContain('== stage 2/9: copy / ==');
+    expect(io.out).toContain('== stage 1/7: copy /pricing ==');
   });
 
   it('refuses a stage whose command does not exist', async () => {

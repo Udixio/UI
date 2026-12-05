@@ -1,5 +1,6 @@
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from '../exit-codes';
 import { formatFinding } from '../finding';
+import { printFindingDocs } from '../finding-docs';
 import { lintProject, type LintOptions } from './lint-project';
 
 export interface LintIo {
@@ -24,6 +25,7 @@ export async function runLint(
     paths,
   });
   for (const finding of findings) io.stdout(formatFinding(finding));
+  await printFindingDocs(io, findings, projectDir);
 
   const failures = findings.filter((finding) => finding.level === 'FAIL');
   const warnings = findings.filter((finding) => finding.level === 'WARN');
