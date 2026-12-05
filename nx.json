@@ -120,6 +120,9 @@
     },
     {
       "plugin": "@nx/vite/plugin",
+      "exclude": [
+        "packages/design-check/**/*"
+      ],
       "options": {
         "buildTargetName": "build",
         "testTargetName": "test",
@@ -134,6 +137,9 @@
     },
     {
       "plugin": "@nx/vitest",
+      "exclude": [
+        "packages/design-check/**/*"
+      ],
       "options": {
         "testTargetName": "vitest:test",
         "ciTargetName": "test-ci",
