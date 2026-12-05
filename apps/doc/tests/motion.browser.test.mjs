@@ -1023,7 +1023,7 @@ test(`${name}: a track reorders with the keyboard, and the live region announces
 test(`${name}: a sentence is revealed word by word, and read once`, async () => {
   const browser = await browserType.launch();
   try {
-        // A sentence in view when it is bound keeps its natural state, as the library does not play content already in view: the
+        // A sentence in view when it is bound plays too, as the in-view trigger does: the
     // window is short, so that the sentence is below the fold at load, in its first frame.
     const context = await browser.newContext({ javaScriptEnabled: true, reducedMotion: 'no-preference', viewport: { width: 1280, height: 500 } });
     const page = await context.newPage();
@@ -1047,7 +1047,7 @@ test(`${name}: a sentence is revealed word by word, and read once`, async () => 
 test(`${name}: a sentence reached by a client navigation holds its first frame before it is in view`, async () => {
   const browser = await browserType.launch();
   try {
-        // A sentence in view when it is bound keeps its natural state, as the library does not play content already in view: the
+        // A sentence in view when it is bound plays too, as the in-view trigger does: the
     // window is short, so that the sentence is below the fold at load, in its first frame.
     const context = await browser.newContext({ javaScriptEnabled: true, reducedMotion: 'no-preference', viewport: { width: 1280, height: 500 } });
     const page = await context.newPage();

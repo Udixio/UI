@@ -33,7 +33,8 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     first is already in place, so it plays no entry:
   </p>
   <ForFramework>
-    <p slot="html">An element that is on the page when <code>connectMotion()</code> runs is already in place, and a reveal that is in view when it is bound stays as it is.</p>
+    <p slot="html">An element that is on the page when <code>connectMotion()</code> runs is already in place, so no entry plays for it. A reveal that is in view when it is bound stays as it is; an in-view motion plays
+    once it is attached in view, unless <code>data-motion-in-view-play-when-visible</code> is <code>false</code>.</p>
     <p slot="react">React treats hydrated server content as already in place.</p>
     <p slot="angular">Angular marks the elements it renders on the server <code>data-motion-presence="present"</code>, which binds them without an entry.</p>
     <p slot="svelte">Svelte settles the server content it hydrates, so no entry plays: see the hydration symptom below for markup that a script injects.</p>

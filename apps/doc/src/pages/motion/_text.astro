@@ -103,8 +103,8 @@ import { glossaryHref } from '@/lib/motion-glossary';
   <h3 id="what-starts-it">What starts it</h3>
   <p>
     The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the sentence entering the view, or a new state: then the words play in
-    turn. A sentence that is already in view when the page loads keeps its natural state, as any reveal does, so nothing plays until
-    its state changes. See <DocLink href="/motion/troubleshooting#nothing-animates">Troubleshooting</DocLink>.
+    turn. A sentence that is already in view when the page loads plays too; with <code>playWhenVisible</code> set to
+    <code>false</code> it keeps its natural state, and nothing plays. See <DocLink href="/motion/troubleshooting#nothing-animates">Troubleshooting</DocLink>.
   </p>
 
   <h3 id="the-words-in-turn">The words, in turn</h3>

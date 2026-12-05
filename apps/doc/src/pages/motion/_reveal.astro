@@ -84,9 +84,10 @@ defineMotion('rise-again', {
   </ForFramework>
   <p>
     An element out of the view waits in its first frame, and nothing is written inline: its style stays empty until it plays. An
-    element that is in view when it is attached plays nothing and holds nothing, unless <code>playWhenVisible</code> is set, so
-    content above the fold is simply there. With <code>once</code> at <code>false</code>, an element that leaves the view waits in
-    its first frame again, and plays on each entry.
+    element that is in view when it is attached plays too: it is held in its first frame at once, and plays when the view is first
+    read. Content that the server painted is seen at rest, then plays. Content above the fold that must stay still sets
+    <code>playWhenVisible</code> to <code>false</code>: it rests where it is. With <code>once</code> at <code>false</code>, an element
+    that leaves the view waits in its first frame again, and plays on each entry.
   </p>
   <p>
     The other options are <code>root</code>, the element the view is read in; <code>margin</code>, the margin around that root;
@@ -118,7 +119,9 @@ defineMotion('rise-again', {
   <h3 id="what-starts-it">What starts it</h3>
   <p>
     The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the view: an element that scrolls into view plays once. An element
-    that is already in view when it mounts stays in its natural state: nothing plays. If nothing plays, see
+    that is already in view when it is attached plays too, unless <code>playWhenVisible</code> is <code>false</code>. The reveal
+    <code>rise</code> above still leaves an element that is in view when it is bound in its natural state: nothing plays. If nothing
+    plays, see
     <DocLink href="/motion/troubleshooting#nothing-animates">Nothing animates</DocLink>.
   </p>
 

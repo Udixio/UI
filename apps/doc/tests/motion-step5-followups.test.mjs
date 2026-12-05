@@ -88,3 +88,25 @@ test('the Limits page, the limits of the layout page and the README state the We
     );
   }
 });
+
+test('the In view page says that an element in view when it is attached plays, and names playWhenVisible false for content above the fold', () => {
+  const flat = read('../src/pages/motion/_reveal.astro').replace(/\s+/g, ' ');
+  assert.match(
+    flat,
+    /element that is in view when it is attached plays too/,
+    'the In view page does not say that an element in view when it is attached plays',
+  );
+  assert.match(
+    flat,
+    /<code>playWhenVisible<\/code> to <code>false<\/code>: it rests where it is/,
+    'the In view page does not name playWhenVisible false for content above the fold',
+  );
+});
+
+test('the fixture step5-triggers no longer says that an element in view at attach does not play', () => {
+  assert.doesNotMatch(
+    read('../src/pages/motion/fixtures/step5-triggers.astro'),
+    /in view at attach does not play/,
+    'the fixture still says that an element in view at attach does not play',
+  );
+});
