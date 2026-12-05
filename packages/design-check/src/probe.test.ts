@@ -1,5 +1,7 @@
 // probe: the command line, then the command against a real server and browser on small static pages (served as the
 // user's dev server is: the commands are pointed at them with --url). Ported from the lab's probe.test.mjs.
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UsageError } from './args';
 import { COMMANDS, dispatch } from './dispatch';
@@ -15,6 +17,15 @@ import { recordIo, type RecordedIo } from './test-support/command-io';
 import { makeProject, type TestProject } from './test-support/project';
 
 const TIMEOUT_MS = 180000;
+
+// A page server that records each start in starts.log, in the project it runs in.
+const COUNTING_SERVER_SCRIPT = [
+  "const fs = require('node:fs');",
+  "const http = require('node:http');",
+  "fs.appendFileSync('starts.log', 'started\\n');",
+  'const port = Number(process.argv[process.argv.length - 1]);',
+  "http.createServer((_, response) => response.end('<!doctype html><body><main>Hello</main></body>')).listen(port);",
+].join('\n');
 
 let server: TestServer | null = null;
 let project: TestProject | null = null;
@@ -417,4 +428,28 @@ describe('probe as a command', () => {
     expect(code).toBe(EXIT_INFRASTRUCTURE);
     expect(io.err.join('\n')).toMatch(/probe could not run: .*pass --url/);
   });
+});
+
+describe('probe serving the project', () => {
+  it(
+    'starts the server of the project once, for all the widths it probes',
+    async () => {
+      project = await makeProject({
+        'server.js': COUNTING_SERVER_SCRIPT,
+        '.udixio/design.json': JSON.stringify({
+          command: 'node server.js {port}',
+        }),
+      });
+      const io = recordIo();
+      await runProbe(['--project', project.dir], io);
+      const starts = await readFile(join(project.dir, 'starts.log'), 'utf8');
+      expect(
+        starts.split('\n').filter((line) => line === 'started'),
+      ).toHaveLength(1);
+      const report = io.out.join('\n');
+      for (const width of [390, 1024, 1440])
+        expect(report).toContain('width ' + width);
+    },
+    TIMEOUT_MS,
+  );
 });

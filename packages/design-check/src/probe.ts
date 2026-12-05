@@ -41,6 +41,7 @@ import {
   type ProbeResult,
   type WidthProbe,
 } from './probe-report';
+import { withServedProject } from './serve';
 import {
   loadTarget,
   readTargetArgs,
@@ -137,7 +138,7 @@ export async function probeWidth(
 
 /**
  * The whole probe of a project. One width (--width): the probe at that width. Several: the probes of each width and
- * their findings, each labelled with its width.
+ * their findings, each labelled with its width. The project is served once for all of them.
  */
 export async function probeProject(
   options: ProbeOptions,
@@ -146,20 +147,28 @@ export async function probeProject(
   const widths = options.breakpoints
     ? await probeWidths(target.projectDir, options.widths)
     : [...options.widths];
-  if (widths.length === 1)
-    return probeWidth(options, target, widths[0], 'filmstrip.png');
-  const runs: WidthProbe[] = [];
-  for (const width of widths)
-    runs.push(
-      await probeWidth(options, target, width, 'filmstrip-' + width + '.png'),
+  return withServedProject(target, async (served): Promise<ProbeResult> => {
+    const servedTarget = { ...target, url: served.origin };
+    if (widths.length === 1)
+      return probeWidth(options, servedTarget, widths[0], 'filmstrip.png');
+    const runs: WidthProbe[] = [];
+    for (const width of widths)
+      runs.push(
+        await probeWidth(
+          options,
+          servedTarget,
+          width,
+          'filmstrip-' + width + '.png',
+        ),
+      );
+    const findings: ProbeFinding[] = runs.flatMap((run) =>
+      run.findings.map((finding) => ({
+        ...labelPlace(finding, widthLabel(run.options.width)),
+        width: run.options.width,
+      })),
     );
-  const findings: ProbeFinding[] = runs.flatMap((run) =>
-    run.findings.map((finding) => ({
-      ...labelPlace(finding, widthLabel(run.options.width)),
-      width: run.options.width,
-    })),
-  );
-  return { projectDir: target.projectDir, runs, findings };
+    return { projectDir: target.projectDir, runs, findings };
+  });
 }
 
 /** Runs the probe the command line asks for, prints its report through io and resolves the exit code. A mistake in argv throws a UsageError. */
