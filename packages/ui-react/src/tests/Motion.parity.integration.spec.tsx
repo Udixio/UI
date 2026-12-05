@@ -1,0 +1,583 @@
+import { createRef, useState } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  attachmentsOf,
+  claimsOf,
+  defineMotion,
+  getBinding,
+  triggerNamesOf,
+  type MotionEndEvent,
+  type MotionStartEvent,
+} from '@udixio/motion';
+import {
+  Button,
+  Card,
+  Motion,
+  Presence,
+  type MotionControls,
+  type MotionProps,
+} from '../lib/index.js';
+
+// The motions and the triggers are the core's: this file checks the wiring of React to them, in jsdom, where the engine binds without
+// playing (no Web Animations API). What a user sees of a motion is proved in a browser by the core's specs.
+defineMotion('parity-lift', { keyframes: { scale: 1.04 } });
+defineMotion('parity-dip', { keyframes: { scale: 0.96 } });
+defineMotion('parity-rise', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
+defineMotion('parity-pulse', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
+
+// jsdom has no Web Animations API, so the core cannot check the outcome of a play here: it reports that in development. Those two reports
+// are the environment's, and the only ones these cells allow; the reports of anything else still reach the console.
+const JSDOM_REPORTS = [/ends away from rest/, /support-unknown/];
+
+beforeEach(() => {
+  for (const method of ['warn', 'error'] as const) {
+    const original = console[method].bind(console);
+    vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+      if (!JSDOM_REPORTS.some((allowed) => allowed.test(String(args[0]))))
+        original(...args);
+    });
+  }
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/** The props of a `Motion` on a `div` that a cell gives: the triggers, and the state they read. */
+type Written = Partial<MotionProps<'div'>>;
+
+/** Each of the eleven triggers, with the name the core gives its binding: `in-view` for `inView`, `state-<name>` for a state. */
+const ELEVEN: [name: string, written: Written, trigger: string][] = [
+  ['presence', { presence: 'parity-rise' }, 'presence'],
+  ['change', { change: { motion: 'parity-pulse', watch: 1 } }, 'change'],
+  ['inView', { inView: 'parity-lift' }, 'in-view'],
+  ['hover', { hover: 'parity-lift' }, 'hover'],
+  ['focus', { focus: 'parity-lift' }, 'focus'],
+  ['press', { press: 'parity-lift' }, 'press'],
+  ['scroll', { scroll: 'parity-lift' }, 'scroll'],
+  ['pointer', { pointer: 'parity-lift' }, 'pointer'],
+  ['loop', { looping: { motion: 'parity-lift', paused: false } }, 'loop'],
+  ['layout', { layout: true }, 'layout'],
+  ['states', { states: { open: 'parity-lift' }, state: 'open' }, 'state-open'],
+];
+
+/** The element a test finds by its test id, in a container: it throws when there is none. */
+function byTestId(container: ParentNode, id: string): HTMLElement {
+  const found = container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  if (!found) throw new Error(`no element ${id}`);
+  return found;
+}
+
+/** The parent of an element, which a test reads as the wrapper of a component: it throws when there is none. */
+function parentOf(element: HTMLElement): HTMLElement {
+  if (!element.parentElement) throw new Error('no parent element');
+  return element.parentElement;
+}
+
+/** A `motion-start` or `motion-end` event of an element, with whether the element was connected when it fired. */
+interface Recorded {
+  readonly type: string;
+  readonly phase: unknown;
+  readonly trigger: unknown;
+  readonly connected: boolean;
+}
+
+/** Records the `motion-start` and `motion-end` events an element dispatches, in the order they fire. */
+function recordMotionEvents(element: HTMLElement): Recorded[] {
+  const events: Recorded[] = [];
+  const record = (event: Event) => {
+    const { phase, trigger } = (
+      event as CustomEvent<{ phase: unknown; trigger: unknown }>
+    ).detail;
+    events.push({ type: event.type, phase, trigger, connected: element.isConnected });
+  };
+  element.addEventListener('motion-start', record);
+  element.addEventListener('motion-end', record);
+  return events;
+}
+
+/** A `Presence` with one `Motion` that is kept while `shown`: its removal plays the exit first. */
+function panel(shown: boolean) {
+  return (
+    <Presence>
+      {shown && (
+        <Motion key="el" as="div" data-testid="el" presence="parity-rise" />
+      )}
+    </Presence>
+  );
+}
+
+describe('A1: each of the eleven triggers attaches, and detaches with the element', () => {
+  it.each(ELEVEN)('%s', async (_name, written, trigger) => {
+    const { container, unmount } = render(
+      <Motion as="div" data-testid="el" {...written} />,
+    );
+    const element = byTestId(container, 'el');
+    await waitFor(() => expect(attachmentsOf(element)).toHaveLength(1));
+    expect(triggerNamesOf(attachmentsOf(element)[0])).toEqual([trigger]);
+
+    unmount();
+    await waitFor(() => expect(element.isConnected).toBe(false));
+    expect(attachmentsOf(element)).toHaveLength(0);
+  });
+});
+
+describe('A2: an input that changes updates in place: a held hover survives it', () => {
+  it('keeps the attachment and the held hover when another trigger value changes', async () => {
+    const view = (watch: number) => (
+      <Motion
+        as="div"
+        data-testid="el"
+        hover="parity-dip"
+        change={{ motion: 'parity-pulse', watch }}
+      />
+    );
+    const { container, rerender } = render(view(0));
+    const element = byTestId(container, 'el');
+    await waitFor(() => expect(getBinding(element, 'hover')).toBeDefined());
+    fireEvent.pointerEnter(element);
+    await waitFor(() =>
+      expect(getBinding(element, 'hover')?.active).toBe(true),
+    );
+    const [attachment] = attachmentsOf(element);
+    const hover = getBinding(element, 'hover');
+
+    // Another trigger's value changes: the first argument is a new object, and the held hover is kept through it.
+    rerender(view(1));
+
+    expect(attachmentsOf(element)).toHaveLength(1);
+    expect(attachmentsOf(element)[0]).toBe(attachment);
+    expect(getBinding(element, 'hover')).toBe(hover);
+    expect(getBinding(element, 'hover')?.active).toBe(true);
+  });
+});
+
+describe('A3: an element removed plays its exit before it leaves; coming back cancels it', () => {
+  it('removed, the element stays until its exit has played, then leaves', async () => {
+    const { container, rerender } = render(panel(true));
+    const element = byTestId(container, 'el');
+    await waitFor(() =>
+      expect(element.getAttribute('data-motion-phase')).toBe('rest'),
+    );
+    const events = recordMotionEvents(element);
+
+    rerender(panel(false));
+    expect(element.isConnected).toBe(true);
+    await waitFor(() => expect(element.isConnected).toBe(false));
+    // The exit started, and ended, on the element before it left: the element was still connected when each event fired.
+    expect(
+      events.map(({ type, phase, trigger, connected }) => [
+        type,
+        phase,
+        trigger,
+        connected,
+      ]),
+    ).toEqual([
+      ['motion-start', 'exit', 'presence', true],
+      ['motion-end', 'exit', 'presence', true],
+    ]);
+  });
+
+  it('brought back during the exit, one element is left at the end, not inert, at rest', async () => {
+    const { container, rerender } = render(panel(true));
+    const element = byTestId(container, 'el');
+    await waitFor(() =>
+      expect(element.getAttribute('data-motion-phase')).toBe('rest'),
+    );
+
+    rerender(panel(false));
+    expect(element.isConnected).toBe(true);
+    rerender(panel(true));
+
+    const shown = container.querySelectorAll<HTMLElement>('[data-testid="el"]');
+    expect(shown).toHaveLength(1);
+    await waitFor(() =>
+      expect(shown[0].getAttribute('data-motion-phase')).toBe('rest'),
+    );
+    expect(shown[0].hasAttribute('inert')).toBe(false);
+    expect(attachmentsOf(shown[0])).toHaveLength(1);
+  });
+});
+
+describe('A4: present with hidden: hidden on the server, shown with its entry', () => {
+  it('on the server a present element is shown, an absent one is hidden, and nothing is attached', () => {
+    const html = renderToString(
+      <div>
+        <Motion as="div" data-testid="present" presence="parity-rise" present />
+        <Motion
+          as="div"
+          data-testid="absent"
+          presence="parity-rise"
+          present={false}
+        />
+      </div>,
+    );
+    const root = document.createElement('div');
+    root.innerHTML = html;
+    const present = byTestId(root, 'present');
+    const absent = byTestId(root, 'absent');
+
+    expect(present.hasAttribute('hidden')).toBe(false);
+    expect(absent.hasAttribute('hidden')).toBe(true);
+    expect(attachmentsOf(present)).toHaveLength(0);
+    expect(attachmentsOf(absent)).toHaveLength(0);
+  });
+
+  it('absent at its first render it is hidden; shown, it loses hidden and enters; absent again, it is hidden once its exit has ended', async () => {
+    const starts: MotionStartEvent[] = [];
+    const ends: MotionEndEvent[] = [];
+    const view = (present: boolean) => (
+      <Motion
+        as="div"
+        data-testid="el"
+        presence="parity-rise"
+        present={present}
+        onMotionStart={(event: MotionStartEvent) => starts.push(event)}
+        onMotionEnd={(event: MotionEndEvent) => ends.push(event)}
+      />
+    );
+    const { rerender } = render(view(false));
+    const element = screen.getByTestId('el');
+    expect(element.hasAttribute('hidden')).toBe(true);
+
+    rerender(view(true));
+    expect(element.hasAttribute('hidden')).toBe(false);
+    expect(starts.at(-1)?.detail).toMatchObject({
+      trigger: 'presence',
+      phase: 'enter',
+    });
+    await waitFor(() =>
+      expect(element.getAttribute('data-motion-phase')).toBe('rest'),
+    );
+
+    rerender(view(false));
+    expect(element.hasAttribute('hidden')).toBe(true);
+    expect(starts.at(-1)?.detail).toMatchObject({
+      trigger: 'presence',
+      phase: 'exit',
+    });
+    await waitFor(() =>
+      expect(ends.some((event) => event.detail.phase === 'exit')).toBe(true),
+    );
+    expect(element.isConnected).toBe(true);
+    expect(element.hasAttribute('hidden')).toBe(true);
+  });
+});
+
+describe('A5: hydrated content plays no entry; an element inserted later plays it', () => {
+  it('the painted element dispatches no motion-start, and an element inserted after hydration dispatches enter', async () => {
+    const paintedStarts: MotionStartEvent[] = [];
+    const lateStarts: MotionStartEvent[] = [];
+    const tree = (open: boolean) => (
+      <div>
+        <Motion
+          as="div"
+          data-testid="painted"
+          presence="parity-rise"
+          onMotionStart={(event: MotionStartEvent) => paintedStarts.push(event)}
+        >
+          painted
+        </Motion>
+        {open && (
+          <Motion
+            as="div"
+            data-testid="late"
+            presence="parity-rise"
+            onMotionStart={(event: MotionStartEvent) => lateStarts.push(event)}
+          >
+            late
+          </Motion>
+        )}
+      </div>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(tree(false));
+    document.body.append(container);
+    let root: Root | undefined;
+    act(() => {
+      root = hydrateRoot(container, tree(false));
+    });
+    const painted = byTestId(container, 'painted');
+    await waitFor(() => expect(getBinding(painted, 'presence')).toBeDefined());
+    await act(async () => {});
+    expect(paintedStarts).toEqual([]);
+
+    act(() => root?.render(tree(true)));
+    const late = byTestId(container, 'late');
+    expect(attachmentsOf(late)).toHaveLength(1);
+    expect(lateStarts.at(-1)?.detail).toMatchObject({
+      trigger: 'presence',
+      phase: 'enter',
+    });
+    act(() => root?.unmount());
+    container.remove();
+  });
+});
+
+describe('A6: the first element shown by a click plays its entry', () => {
+  it('the element a real click shows has its presence binding and its motion-start in the task of the click', () => {
+    const starts: MotionStartEvent[] = [];
+    function ClickHost() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Button label="Open" onClick={() => setOpen(true)} />
+          {open && (
+            <Motion
+              as="div"
+              data-testid="el"
+              presence="parity-rise"
+              onMotionStart={(event: MotionStartEvent) => starts.push(event)}
+            />
+          )}
+        </>
+      );
+    }
+    render(<ClickHost />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+
+    const element = screen.getByTestId('el');
+    expect(getBinding(element, 'presence')).toBeDefined();
+    expect(starts.at(-1)?.detail).toMatchObject({
+      trigger: 'presence',
+      phase: 'enter',
+    });
+  });
+});
+
+describe('A7: watch, paused and state change alone, with no new attachment', () => {
+  it('each change moves one value and keeps the attachment and the held hover', async () => {
+    const starts: string[] = [];
+    type Values = {
+      change: number;
+      layoutWatch: number;
+      paused: boolean;
+      state: string | null;
+    };
+    const view = (values: Values) => (
+      <Motion
+        as="div"
+        data-testid="el"
+        hover="parity-dip"
+        change={{ motion: 'parity-pulse', watch: values.change }}
+        layout={{ watch: values.layoutWatch }}
+        looping={{ motion: 'parity-lift', paused: values.paused }}
+        states={{ open: 'parity-lift' }}
+        state={values.state}
+        onMotionStart={(event: MotionStartEvent) => starts.push(event.detail.trigger)}
+      />
+    );
+    let values: Values = {
+      change: 0,
+      layoutWatch: 0,
+      paused: false,
+      state: null,
+    };
+    const { rerender } = render(view(values));
+    const element = screen.getByTestId('el');
+    await waitFor(() => {
+      expect(getBinding(element, 'hover')).toBeDefined();
+      expect(getBinding(element, 'layout')).toBeDefined();
+      expect(getBinding(element, 'loop')).toBeDefined();
+    });
+    const [attachment] = attachmentsOf(element);
+    const hover = getBinding(element, 'hover');
+    const layout = getBinding(element, 'layout');
+    const loop = getBinding(element, 'loop');
+    // The loop's claim is listed by its trigger's name, once for each channel it writes.
+    const loopClaims = () =>
+      claimsOf(element)
+        .claims()
+        .filter((view) => view.source === 'loop');
+    expect(loopClaims()).not.toHaveLength(0);
+    // The pointer holds the hover: it is not held before, and it is held from here on, through every change below.
+    expect(getBinding(element, 'hover')?.active).toBe(false);
+    fireEvent.pointerEnter(element);
+    await waitFor(() =>
+      expect(getBinding(element, 'hover')?.active).toBe(true),
+    );
+
+    // Each step moves one value and keeps the others: after it, the attachment and the bindings are the same objects.
+    const change = (next: Partial<Values>) => {
+      values = { ...values, ...next };
+      rerender(view(values));
+    };
+    const sameAttachment = () => {
+      expect(attachmentsOf(element)).toHaveLength(1);
+      expect(attachmentsOf(element)[0]).toBe(attachment);
+      expect(getBinding(element, 'hover')).toBe(hover);
+      expect(getBinding(element, 'hover')?.active).toBe(true);
+    };
+
+    // change.watch alone: the watch replays the change, as a motion that starts on the element.
+    change({ change: 1 });
+    await waitFor(() => expect(starts).toContain('change'));
+    sameAttachment();
+
+    // layout.watch alone: the layout binding is kept. A flight needs a box that moved, which jsdom never does: the flight is proven
+    // in a browser by the layout specs.
+    change({ layoutWatch: 1 });
+    expect(getBinding(element, 'layout')).toBe(layout);
+    sameAttachment();
+
+    // loop.paused alone: the loop's binding and its claim stay through the pause and the resume. The binding does not expose its pause,
+    // and jsdom does not run the animation.
+    change({ paused: true });
+    expect(getBinding(element, 'loop')).toBe(loop);
+    expect(getBinding(element, 'loop')?.active).toBe(true);
+    expect(loopClaims()).not.toHaveLength(0);
+    sameAttachment();
+
+    change({ paused: false });
+    expect(getBinding(element, 'loop')).toBe(loop);
+    expect(getBinding(element, 'loop')?.active).toBe(true);
+    expect(loopClaims()).not.toHaveLength(0);
+    sameAttachment();
+
+    // state alone: the app state moves.
+    change({ state: 'open' });
+    await waitFor(() =>
+      expect(getBinding(element, 'state-open')?.active).toBe(true),
+    );
+    sameAttachment();
+  });
+});
+
+describe("A8: the start and end events reach the adapter's own listener, once", () => {
+  const view = (
+    watch: number,
+    childWatch: number,
+    onStart: (event: MotionStartEvent) => void,
+    onEnd: (event: MotionEndEvent) => void,
+  ) => (
+    <Motion
+      as="div"
+      data-testid="box"
+      change={{ motion: 'parity-pulse', watch }}
+      onMotionStart={onStart}
+      onMotionEnd={onEnd}
+    >
+      <Motion
+        as="span"
+        data-testid="child"
+        change={{ motion: 'parity-pulse', watch: childWatch }}
+      />
+    </Motion>
+  );
+
+  it('calls onMotionStart and onMotionEnd once for each transition of the element', async () => {
+    const onStart = vi.fn();
+    const onEnd = vi.fn();
+    const { rerender } = render(view(0, 0, onStart, onEnd));
+    const box = screen.getByTestId('box');
+    await waitFor(() => expect(getBinding(box, 'change')).toBeDefined());
+
+    rerender(view(1, 0, onStart, onEnd));
+    await waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    });
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onStart.mock.calls[0][0]).toHaveProperty('type', 'motion-start');
+
+    // The listener is read when an event arrives: the replaced function is the one called.
+    const replacedOnEnd = vi.fn();
+    rerender(view(2, 0, onStart, replacedOnEnd));
+    await waitFor(() => expect(replacedOnEnd).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    });
+    expect(onStart).toHaveBeenCalledTimes(2);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("never calls onMotionStart or onMotionEnd for a child's motion", async () => {
+    const onStart = vi.fn();
+    const onEnd = vi.fn();
+    const { rerender } = render(view(0, 0, onStart, onEnd));
+    const child = screen.getByTestId('child');
+    const childStart = vi.fn();
+    const childEnd = vi.fn();
+    child.addEventListener('motion-start', childStart);
+    child.addEventListener('motion-end', childEnd);
+
+    // Only the child's watch changes: its own change plays, and its events do not bubble up to the box's listeners.
+    rerender(view(0, 1, onStart, onEnd));
+    await waitFor(() => expect(childEnd).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    });
+    expect(childStart).toHaveBeenCalledTimes(1);
+    expect(onStart).not.toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
+  });
+});
+
+describe('A9: the controls: play({ trigger }) and binding(trigger)', () => {
+  it("play({ trigger: 'change' }) returns a handle and replays; binding('change') is the core's getBinding", async () => {
+    const controls = createRef<MotionControls>();
+    const starts: string[] = [];
+    render(
+      <Motion
+        as="div"
+        data-testid="el"
+        change={{ motion: 'parity-pulse', watch: 0 }}
+        motionRef={controls}
+        onMotionStart={(event: MotionStartEvent) => starts.push(event.detail.trigger)}
+      />,
+    );
+    const element = screen.getByTestId('el');
+    await waitFor(() => expect(getBinding(element, 'change')).toBeDefined());
+
+    expect(controls.current?.binding('change')).toBeDefined();
+    expect(controls.current?.binding('change')).toBe(
+      getBinding(element, 'change'),
+    );
+    const before = starts.length;
+    expect(controls.current?.play({ trigger: 'change' })).toBeDefined();
+    expect(starts).toHaveLength(before + 1);
+    expect(starts.at(-1)).toBe('change');
+  });
+});
+
+describe('A10: on a Udixio component: the host carries the state, the root the pixels', () => {
+  it('absent, the host is hidden and inert while its exit plays, and the claims are on the root', async () => {
+    const ends: MotionEndEvent[] = [];
+    const view = (shown: boolean) => (
+      <Motion
+        as={Card}
+        data-testid="card"
+        presence="parity-rise"
+        present={shown}
+        onMotionEnd={(event: MotionEndEvent) => ends.push(event)}
+      >
+        Body
+      </Motion>
+    );
+    const { rerender } = render(view(true));
+    const card = screen.getByTestId('card');
+    const host = parentOf(card);
+    await waitFor(() =>
+      expect(host.getAttribute('data-motion-phase')).toBe('rest'),
+    );
+    expect(host.hasAttribute('hidden')).toBe(false);
+    expect(host.hasAttribute('inert')).toBe(false);
+    expect(card.hasAttribute('hidden')).toBe(false);
+
+    rerender(view(false));
+    expect(host.hasAttribute('hidden')).toBe(true);
+    expect(host.hasAttribute('inert')).toBe(true);
+    expect(host.getAttribute('data-motion-phase')).toBe('exit');
+    expect(card.hasAttribute('hidden')).toBe(false);
+    expect(card.hasAttribute('inert')).toBe(false);
+    expect(claimsOf(host).claims()).toEqual([]);
+    expect(claimsOf(card).claims().length).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(ends.some((event) => event.detail.phase === 'exit')).toBe(true),
+    );
+  });
+});
+
