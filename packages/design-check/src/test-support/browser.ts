@@ -1,11 +1,13 @@
-import { chromium, type Browser } from 'playwright-core';
+import type { Browser } from 'playwright-core';
+import { openBrowser } from '../browser';
 
 /**
- * A Chromium for the browser tests: the one Playwright has in its cache. Every browser test file launches its own and
- * closes it.
+ * A Chromium for the browser tests: Playwright's own, opened by the product's launch (browser.ts). It is chosen here, not
+ * by the product's search, so that the tests see the same browser whatever the machine has. Every browser test file
+ * launches its own and closes it.
  */
 export function launchBrowser(): Promise<Browser> {
-  return chromium.launch();
+  return openBrowser({ source: 'playwright', executablePath: null });
 }
 
 /**
