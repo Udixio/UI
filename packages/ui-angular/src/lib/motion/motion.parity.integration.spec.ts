@@ -905,64 +905,68 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     fixture.destroy();
   });
 
-  it("A8: a hover drives one start and one end per transition, with the core's detail", async () => {
-    const fixture = TestBed.createComponent(EventsHost);
-    renderNow(fixture);
-    const host = fixture.componentInstance;
-    const element = elementOf(fixture);
+  describe("A8: the start and end events reach the adapter's own listener, once", () => {
+    it("a hover drives one start and one end per transition, with the core's detail", async () => {
+      const fixture = TestBed.createComponent(EventsHost);
+      renderNow(fixture);
+      const host = fixture.componentInstance;
+      const element = elementOf(fixture);
 
-    await holdHover(element);
-    await waitFor(() => host.ends.length === 1);
-    expect(host.starts).toHaveLength(1);
-    expect(host.starts[0].detail).toMatchObject({
-      trigger: 'hover',
-      phase: 'enter',
+      await holdHover(element);
+      await waitFor(() => host.ends.length === 1);
+      expect(host.starts).toHaveLength(1);
+      expect(host.starts[0].detail).toMatchObject({
+        trigger: 'hover',
+        phase: 'enter',
+      });
+      expect(host.ends).toHaveLength(1);
+      expect(host.ends[0].detail).toMatchObject({
+        trigger: 'hover',
+        phase: 'enter',
+        outcome: 'finished',
+      });
+
+      // The pointer leaves: the return is a transition of its own, with one start and one end.
+      element.dispatchEvent(new Event('pointerleave'));
+      await waitFor(() => host.ends.length === 2);
+      await settle();
+      expect(host.starts.map((event) => event.detail.phase)).toEqual([
+        'enter',
+        'exit',
+      ]);
+      expect(host.ends.map((event) => event.detail.phase)).toEqual([
+        'enter',
+        'exit',
+      ]);
+      fixture.destroy();
     });
-    expect(host.ends).toHaveLength(1);
-    expect(host.ends[0].detail).toMatchObject({
-      trigger: 'hover',
-      phase: 'enter',
-      outcome: 'finished',
+
+    it("a child's events are the child's: the element relays none of them", async () => {
+      const fixture = TestBed.createComponent(EventsHost);
+      renderNow(fixture);
+      const host = fixture.componentInstance;
+      const child = fixture.nativeElement.querySelector(
+        '[data-testid="child"]',
+      ) as HTMLElement;
+      // Listened to on the child itself, where the core dispatches them: they do not bubble.
+      const childStarts: Event[] = [];
+      const childEnds: Event[] = [];
+      child.addEventListener('motion-start', (event) =>
+        childStarts.push(event),
+      );
+      child.addEventListener('motion-end', (event) => childEnds.push(event));
+
+      await holdHover(child);
+      await waitFor(() => childEnds.length === 1);
+      await settle();
+
+      // The child's transition happened and the element's outputs stayed silent. A capture-phase listener on the element still receives
+      // the child's events, so this fails if the directive relayed them that way.
+      expect(childStarts).toHaveLength(1);
+      expect(host.starts).toHaveLength(0);
+      expect(host.ends).toHaveLength(0);
+      fixture.destroy();
     });
-
-    // The pointer leaves: the return is a transition of its own, with one start and one end.
-    element.dispatchEvent(new Event('pointerleave'));
-    await waitFor(() => host.ends.length === 2);
-    await settle();
-    expect(host.starts.map((event) => event.detail.phase)).toEqual([
-      'enter',
-      'exit',
-    ]);
-    expect(host.ends.map((event) => event.detail.phase)).toEqual([
-      'enter',
-      'exit',
-    ]);
-    fixture.destroy();
-  });
-
-  it("A8: a child's events are the child's: the element relays none of them", async () => {
-    const fixture = TestBed.createComponent(EventsHost);
-    renderNow(fixture);
-    const host = fixture.componentInstance;
-    const child = fixture.nativeElement.querySelector(
-      '[data-testid="child"]',
-    ) as HTMLElement;
-    // Listened to on the child itself, where the core dispatches them: they do not bubble.
-    const childStarts: Event[] = [];
-    const childEnds: Event[] = [];
-    child.addEventListener('motion-start', (event) => childStarts.push(event));
-    child.addEventListener('motion-end', (event) => childEnds.push(event));
-
-    await holdHover(child);
-    await waitFor(() => childEnds.length === 1);
-    await settle();
-
-    // The child's transition happened and the element's outputs stayed silent. A capture-phase listener on the element still receives
-    // the child's events, so this fails if the directive relayed them that way.
-    expect(childStarts).toHaveLength(1);
-    expect(host.starts).toHaveLength(0);
-    expect(host.ends).toHaveLength(0);
-    fixture.destroy();
   });
 
   it('a value rebuilt with equal content keeps the attachment and a held hover', async () => {

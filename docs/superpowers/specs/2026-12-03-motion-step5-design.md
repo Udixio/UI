@@ -586,7 +586,10 @@ If the answer is no, the engine stays lazy until 5c, each new trigger is written
 - **Inputs**, by the model's naming rule: a trigger bears its name (`udxHover`); an option of one trigger that changes
   alone is prefixed by it (`udxChangeWatch`, `udxLayoutWatch`); what is the element's is `udxMotion…`
   (`udxMotionStates`, `udxMotionState`, `udxMotionPresent`, `udxMotionStagger`, `udxMotionSplit`, `udxMotionShared`).
-  Outputs `udxMotionStart` and `udxMotionEnd`, from the element's own `motion-start` and `motion-end` events.
+  Outputs `udxMotionStart` and `udxMotionEnd`, from the element's own `motion-start` and `motion-end` events. They do
+  not relay the exit of an element that an `@if` removes: Angular destroys the directive first, and an output cannot
+  emit after that. The element's DOM events carry that exit, read with `addEventListener` (a recorded mismatch, §7.2,
+  A8).
   `udxLayout` and the flags take `booleanAttribute`, so the bare attribute is true.
 - **Wiring.** One `afterRenderEffect` reads every input and calls `attach` the first time and `update` after: it runs
   in the browser only and after the render, so a layout measures the new style [Doc: `motion.ts`, the three effects of
@@ -962,9 +965,14 @@ its id in its name; a script test fails when a cell has no test.
 | A5  | Hydrated content plays no entry; an element inserted later plays it        | ✓     | ✓       | ✓      | ✓    |
 | A6  | The first element shown by a click plays its entry                         | ✓     | ✓       | ✓      | ✓    |
 | A7  | `watch`, `paused` and `state` change alone, with no new attachment         | ✓     | ✓       | ✓      | ✓    |
-| A8  | The start and end events reach the adapter's own listener, once            | ✓     | ✓       | ✓      | ✓    |
+| A8  | The start and end events reach the adapter's own listener, once            | ✓     | ✓ ¹     | ✓      | ✓    |
 | A9  | The controls: `play({ trigger })` and `binding(trigger)`                   | ✓     | ✓       | ✓      | ✓    |
 | A10 | On a Udixio component: the host carries the state, the root the pixels     | ✓     | ✓       | ✓      | —    |
+
+¹ Angular: `(udxMotionStart)` and `(udxMotionEnd)` are called for every transition of an element that stays, and not for
+the exit of an element that an `@if` removes: Angular destroys the directive before that exit plays, and an output
+cannot emit after it. The element's own `motion-start` and `motion-end`, read with `addEventListener`, carry that exit
+(A3 reads them there). This is a recorded mismatch between the syntaxes (§4.2).
 
 The unit tests of an adapter run in its own runner (Vitest for React and Svelte, Jest for Angular [Doc: the step 4/8
 report, "The adapters"]); the scenarios that need a real engine are its `*.integration.spec` files, which exist in the
