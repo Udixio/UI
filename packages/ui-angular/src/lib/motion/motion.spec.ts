@@ -95,10 +95,10 @@ type LeavingMotion = { leave(event: AnimationCallbackEvent): void };
  * Calls the directive's leave handler the way Angular does, and returns the
  * spy standing for `animationComplete`.
  *
- * The leave tests call `leave` directly, because jsdom has no Web Animations
- * API (`getAnimations`): Angular 21 skips every `animate.leave` listener under
- * Jest and never calls it. The removal Angular performs is covered by the
- * documentation demo's browser test.
+ * The leave tests call `leave` directly: TestBed turns animations off by
+ * default, so Angular runs no `animate.leave` listener here, and jsdom has no
+ * Web Animations API (`getAnimations`). The parity suite turns animations on
+ * and drives a real removal.
  */
 function leave(motion: Motion, target: HTMLElement) {
   const animationComplete = jest.fn();
@@ -570,7 +570,7 @@ describe('Motion (Angular directive)', () => {
       const fixture = TestBed.createComponent(ListStateHost);
       fixture.detectChanges();
 
-      expect(motionOf(fixture).binding).toBe(reflow.binding);
+      expect(motionOf(fixture).bindingOf()).toBe(reflow.binding);
       expect(motionOf(fixture).bindingOf('presence')).toBe(fade.binding);
       fixture.destroy();
     });

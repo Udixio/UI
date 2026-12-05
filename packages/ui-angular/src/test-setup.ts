@@ -1,3 +1,13 @@
+// jsdom has no Element.getAnimations. Angular 21 reads that method once, as @angular/core loads, and runs an animate.leave listener only
+// when it exists. The stub comes before the imports below, which load @angular/core, so that a removed element leaves through the real
+// Angular leave. It reports no running animation: the exit is the core's, which settles at once in jsdom.
+if (
+  typeof Element !== 'undefined' &&
+  typeof Element.prototype.getAnimations !== 'function'
+) {
+  Element.prototype.getAnimations = () => [];
+}
+
 import { setupZoneTestEnv } from 'jest-preset-angular/setup-env/zone';
 
 setupZoneTestEnv({

@@ -107,7 +107,7 @@ describe('udxMotion on a Udixio component, with no wrapper (trial)', () => {
     const button = host.querySelector('button') as HTMLButtonElement;
     const binding = getMotion(button, 'emphasis');
     expect(binding?.verb).toBe('emphasize');
-    expect(fixture.componentInstance.motion.binding).toBe(binding);
+    expect(fixture.componentInstance.motion.bindingOf()).toBe(binding);
     const play = jest.spyOn(binding!, 'play');
     fixture.componentInstance.motion.play();
     fixture.componentInstance.count = 1;
@@ -128,7 +128,9 @@ describe('udxMotion on a Udixio component, with no wrapper (trial)', () => {
     expect(link).not.toBeNull();
     expect(getMotion(link, 'emphasis')).toBeDefined();
     expect(getMotion(link, 'emphasis')).not.toBe(before);
-    expect(fixture.componentInstance.motion.binding).toBe(getMotion(link, 'emphasis'));
+    expect(fixture.componentInstance.motion.bindingOf()).toBe(
+      getMotion(link, 'emphasis'),
+    );
     fixture.destroy();
   });
 

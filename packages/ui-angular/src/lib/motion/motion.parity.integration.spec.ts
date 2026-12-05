@@ -1,7 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { Component, PLATFORM_ID, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import {
   attachmentsOf,
+  claimsOf,
   defineMotion,
   getBinding,
   getMotion,
@@ -10,6 +12,8 @@ import {
   type MotionEndEvent,
   type MotionStartEvent,
 } from '@udixio/motion';
+import { Button } from '../button/button';
+import { Card } from '../card/card';
 import { Motion } from './motion';
 
 // The motions run through the real core binding, and nothing is mocked. jsdom has no Web Animations API, so what this file proves is the
@@ -28,6 +32,12 @@ defineMotion('shake', {
 defineMotion('parity-pulse', {
   verb: 'emphasize',
   keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
+
+// The legacy writing's presence: `udxMotion` with the `appear` verb is a presence motion.
+defineMotion('parity-fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
 });
 
 // The core reports what it cannot check in development, on the console. jsdom has no Web Animations API, so no play reaches its
@@ -69,6 +79,12 @@ afterEach(async () => {
     (report) => !JSDOM_REPORTS.some((allowed) => allowed.test(report)),
   );
   expect(unexpected).toEqual([]);
+});
+
+// Angular runs a leave (`animate.leave`) only with animations on, as in a browser. TestBed turns them off by default, and then removes the
+// element at once: so the exit of a removed element plays here, through the directive's own listener.
+beforeEach(() => {
+  TestBed.configureTestingModule({ animationsEnabled: true });
 });
 
 // Every trigger input of the directive on one element, each driven by a signal: an input left undefined gives no trigger.
@@ -205,6 +221,220 @@ class EventsHost {
   readonly ends: MotionEndEvent[] = [];
 }
 
+/** The Motion directive of a host's element. */
+function motionOf<T>(fixture: ComponentFixture<T>): Motion {
+  return fixture.debugElement.query(By.directive(Motion)).injector.get(Motion);
+}
+
+// A server render: a present element, an absent one, and a legacy motion, which the server marks as present.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <div data-testid="present" udxPresence="parity-rise"></div>
+    <div
+      data-testid="absent"
+      udxPresence="parity-rise"
+      [udxMotionPresent]="false"
+    ></div>
+    <div data-testid="legacy" udxMotion="parity-fade"></div>
+  `,
+})
+class ServerHost {}
+
+// A node the template keeps in the DOM: `[udxMotionPresent]` hides it, and its exit plays first.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <div
+      data-testid="el"
+      udxPresence="parity-rise"
+      [udxMotionPresent]="shown()"
+      (udxMotionStart)="starts.push($event)"
+      (udxMotionEnd)="ends.push($event)"
+    ></div>
+  `,
+})
+class PresentFlagHost {
+  readonly shown = signal(false);
+  readonly starts: MotionStartEvent[] = [];
+  readonly ends: MotionEndEvent[] = [];
+}
+
+// Content painted before it was attached, marked at rest as the server marks it, and an element an `@if` opens later.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <div
+      data-testid="painted"
+      data-motion-phase="rest"
+      udxPresence="parity-rise"
+      (udxMotionStart)="paintedStarts.push($event)"
+    ></div>
+    @if (open()) {
+      <div
+        data-testid="late"
+        udxPresence="parity-rise"
+        (udxMotionStart)="lateStarts.push($event)"
+      ></div>
+    }
+  `,
+})
+class PaintedHost {
+  readonly open = signal(false);
+  readonly paintedStarts: MotionStartEvent[] = [];
+  readonly lateStarts: MotionStartEvent[] = [];
+}
+
+// A real click on a `udx-button` shows the element.
+@Component({
+  standalone: true,
+  imports: [Button, Motion],
+  template: `
+    <udx-button (click)="open.set(true)">Open</udx-button>
+    @if (open()) {
+      <div
+        data-testid="el"
+        udxPresence="parity-rise"
+        (udxMotionStart)="starts.push($event)"
+      ></div>
+    }
+  `,
+})
+class ClickHost {
+  readonly open = signal(false);
+  readonly starts: MotionStartEvent[] = [];
+}
+
+// A change trigger: each change of the watched value replays its motion.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <div
+      data-testid="el"
+      udxChange="shake"
+      [udxChangeWatch]="value()"
+      (udxMotionStart)="starts.push($event)"
+    ></div>
+  `,
+})
+class ChangeHost {
+  readonly value = signal(0);
+  readonly starts: MotionStartEvent[] = [];
+}
+
+// A presence on a Udixio card: the host carries the state, and the root the claims.
+@Component({
+  standalone: true,
+  imports: [Card, Motion],
+  template: `
+    <udx-card
+      udxPresence="parity-rise"
+      [udxMotionPresent]="shown()"
+      (udxMotionStart)="starts.push($event)"
+      (udxMotionEnd)="ends.push($event)"
+      >Body</udx-card
+    >
+  `,
+})
+class CardPresenceHost {
+  readonly shown = signal(true);
+  readonly starts: MotionStartEvent[] = [];
+  readonly ends: MotionEndEvent[] = [];
+}
+
+// Focus inside the element when its exit starts goes to the presence's restoreFocus: the origin button.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <button #origin data-testid="origin" type="button">Origin</button>
+    <div
+      data-testid="el"
+      udxPresence="parity-rise"
+      [udxMotionPresent]="shown()"
+      [udxMotionRestoreFocus]="origin"
+    >
+      <input data-testid="field" />
+    </div>
+  `,
+})
+class RestoreFocusHost {
+  readonly shown = signal(true);
+}
+
+// The legacy writing (a presence motion under `udxMotion`) and the new one (`udxPresence`) on one element.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    @if (shown()) {
+      <div
+        data-testid="el"
+        udxMotion="parity-fade"
+        udxPresence="parity-rise"
+        (udxMotionStart)="starts.push($event)"
+        (udxMotionEnd)="ends.push($event)"
+      ></div>
+    }
+  `,
+})
+class BothWritingsHost {
+  readonly shown = signal(true);
+  readonly starts: MotionStartEvent[] = [];
+  readonly ends: MotionEndEvent[] = [];
+}
+
+// A presence in an `@if`: removed, it leaves after its exit.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    @if (shown()) {
+      <div data-testid="el" udxPresence="parity-rise"></div>
+    }
+  `,
+})
+class PresenceLeaveHost {
+  readonly shown = signal(true);
+}
+
+// An element with no presence, in an `@if`: removed, it leaves at once.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    @if (shown()) {
+      <div data-testid="el" udxPress="parity-dip"></div>
+    }
+  `,
+})
+class PressLeaveHost {
+  readonly shown = signal(true);
+}
+
+/**
+ * The motion events the core dispatches on an element, each with whether the element is still in the DOM when it fires: they outlive
+ * the directive that bound them, and the exit of a removed element is read on the element itself.
+ */
+function recordMotionEvents(
+  element: HTMLElement,
+): { event: CustomEvent; connected: boolean }[] {
+  const events: { event: CustomEvent; connected: boolean }[] = [];
+  for (const type of ['motion-start', 'motion-end']) {
+    element.addEventListener(type, (event) =>
+      events.push({
+        event: event as CustomEvent,
+        connected: element.isConnected,
+      }),
+    );
+  }
+  return events;
+}
+
 const waitFor = async (condition: () => boolean, timeout = 3000) => {
   const started = Date.now();
   while (!condition()) {
@@ -285,6 +515,317 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
       await settle();
       expect(element.isConnected).toBe(false);
       expect(attachmentsOf(element)).toHaveLength(0);
+    });
+  });
+
+  describe('A3: an element removed plays its exit before it leaves; coming back cancels it', () => {
+    it('removed, the element stays until its exit has played, then leaves', async () => {
+      const fixture = TestBed.createComponent(TriggersHost);
+      const host = fixture.componentInstance;
+      host.presence.set('parity-rise');
+      renderNow(fixture);
+      const element = elementOf(fixture);
+      await waitFor(() => element.getAttribute('data-motion-phase') === 'rest');
+      const events = recordMotionEvents(element);
+
+      host.shown.set(false);
+      renderNow(fixture);
+      expect(element.isConnected).toBe(true);
+      await waitFor(() => !element.isConnected);
+      // The exit started, and ended, on the element before it left: the element was still connected when each event fired.
+      expect(
+        events.map(({ event, connected }) => [
+          event.type,
+          event.detail.phase,
+          event.detail.trigger,
+          connected,
+        ]),
+      ).toEqual([
+        ['motion-start', 'exit', 'presence', true],
+        ['motion-end', 'exit', 'presence', true],
+      ]);
+      fixture.destroy();
+    });
+
+    it('brought back during the exit, one element is left at the end, not inert, at rest', async () => {
+      const fixture = TestBed.createComponent(TriggersHost);
+      const host = fixture.componentInstance;
+      host.presence.set('parity-rise');
+      renderNow(fixture);
+      const element = elementOf(fixture);
+      await waitFor(() => element.getAttribute('data-motion-phase') === 'rest');
+
+      host.shown.set(false);
+      renderNow(fixture);
+      expect(element.isConnected).toBe(true);
+      host.shown.set(true);
+      renderNow(fixture);
+
+      const shown = fixture.nativeElement.querySelectorAll(
+        '[data-testid="el"]',
+      ) as NodeListOf<HTMLElement>;
+      expect(shown).toHaveLength(1);
+      expect(shown[0]).not.toBe(element);
+      await waitFor(
+        () => shown[0].getAttribute('data-motion-phase') === 'rest',
+      );
+      expect(shown[0].hasAttribute('inert')).toBe(false);
+      expect(element.isConnected).toBe(false);
+      // The attachment of the cut exit is released once its leave settles; the element that came back has its own, and only one.
+      await waitFor(() => attachmentsOf(element).length === 0);
+      expect(attachmentsOf(shown[0])).toHaveLength(1);
+      fixture.destroy();
+    });
+  });
+
+  describe('A4: present with hidden: hidden on the server, shown with its entry', () => {
+    it('on the server a present element is marked at rest, an absent one is hidden, and nothing is attached', () => {
+      TestBed.configureTestingModule({
+        providers: [{ provide: PLATFORM_ID, useValue: 'server' }],
+      });
+      const fixture = TestBed.createComponent(ServerHost);
+      renderNow(fixture);
+      const root = fixture.nativeElement as HTMLElement;
+      const present = root.querySelector(
+        '[data-testid="present"]',
+      ) as HTMLElement;
+      const absent = root.querySelector(
+        '[data-testid="absent"]',
+      ) as HTMLElement;
+      const legacy = root.querySelector(
+        '[data-testid="legacy"]',
+      ) as HTMLElement;
+      expect(present.getAttribute('data-motion-phase')).toBe('rest');
+      expect(present.hasAttribute('hidden')).toBe(false);
+      expect(absent.hasAttribute('hidden')).toBe(true);
+      expect(absent.hasAttribute('data-motion-phase')).toBe(false);
+      expect(legacy.getAttribute('data-motion-presence')).toBe('present');
+      expect(
+        [present, absent, legacy].map((element) => attachmentsOf(element)),
+      ).toEqual([[], [], []]);
+      fixture.destroy();
+    });
+
+    it('absent at its first render it is hidden; shown, it loses hidden and enters; absent again, it is hidden once its exit has ended', async () => {
+      const fixture = TestBed.createComponent(PresentFlagHost);
+      renderNow(fixture);
+      const host = fixture.componentInstance;
+      const element = elementOf(fixture);
+      expect(element.hasAttribute('hidden')).toBe(true);
+
+      host.shown.set(true);
+      renderNow(fixture);
+      expect(element.hasAttribute('hidden')).toBe(false);
+      expect(host.starts.at(-1)?.detail).toMatchObject({
+        trigger: 'presence',
+        phase: 'enter',
+      });
+      await waitFor(() => element.getAttribute('data-motion-phase') === 'rest');
+
+      host.shown.set(false);
+      renderNow(fixture);
+      expect(element.hasAttribute('hidden')).toBe(true);
+      expect(host.starts.at(-1)?.detail).toMatchObject({
+        trigger: 'presence',
+        phase: 'exit',
+      });
+      await waitFor(() =>
+        host.ends.some((event) => event.detail.phase === 'exit'),
+      );
+      expect(element.isConnected).toBe(true);
+      expect(element.hasAttribute('hidden')).toBe(true);
+      fixture.destroy();
+    });
+  });
+
+  describe('A5: hydrated content plays no entry; an element inserted later plays it', () => {
+    it('the painted element dispatches no motion-start, and an @if opened later dispatches enter', async () => {
+      const fixture = TestBed.createComponent(PaintedHost);
+      renderNow(fixture);
+      const painted = fixture.nativeElement.querySelector(
+        '[data-testid="painted"]',
+      ) as HTMLElement;
+      expect(attachmentsOf(painted)).toHaveLength(1);
+      await settle();
+      expect(fixture.componentInstance.paintedStarts).toEqual([]);
+
+      fixture.componentInstance.open.set(true);
+      renderNow(fixture);
+      const late = fixture.nativeElement.querySelector(
+        '[data-testid="late"]',
+      ) as HTMLElement;
+      expect(attachmentsOf(late)).toHaveLength(1);
+      expect(fixture.componentInstance.lateStarts.at(-1)?.detail).toMatchObject(
+        { trigger: 'presence', phase: 'enter' },
+      );
+      fixture.destroy();
+    });
+  });
+
+  describe('A6: the first element shown by a click plays its entry', () => {
+    it('the element a real click on udx-button shows has its presence binding and its motion-start before the click returns', () => {
+      const fixture = TestBed.createComponent(ClickHost);
+      renderNow(fixture);
+      const button = fixture.nativeElement.querySelector(
+        'udx-button button',
+      ) as HTMLButtonElement;
+      button.click();
+      renderNow(fixture);
+      const element = elementOf(fixture);
+      expect(getBinding(element, 'presence')).toBeDefined();
+      expect(fixture.componentInstance.starts.at(-1)?.detail).toMatchObject({
+        trigger: 'presence',
+        phase: 'enter',
+      });
+      fixture.destroy();
+    });
+  });
+
+  describe('A9: the controls: play({ trigger }) and binding(trigger)', () => {
+    it("play({ trigger: 'change' }) returns a handle and replays; binding('change') is the core's getBinding", () => {
+      const fixture = TestBed.createComponent(ChangeHost);
+      renderNow(fixture);
+      const element = elementOf(fixture);
+      const directive = motionOf(fixture);
+      expect(directive.binding('change')).toBeDefined();
+      expect(directive.binding('change')).toBe(getBinding(element, 'change'));
+      const starts = fixture.componentInstance.starts;
+      const before = starts.length;
+      expect(directive.play({ trigger: 'change' })).toBeDefined();
+      expect(starts).toHaveLength(before + 1);
+      expect(starts.at(-1)?.detail).toMatchObject({ trigger: 'change' });
+      fixture.destroy();
+    });
+  });
+
+  describe('A10: on a Udixio component: the host carries the state, the root the pixels', () => {
+    it('absent, the host is hidden and inert while its exit plays, and the claims are on the root', async () => {
+      const fixture = TestBed.createComponent(CardPresenceHost);
+      renderNow(fixture);
+      const host = fixture.nativeElement.querySelector(
+        'udx-card',
+      ) as HTMLElement;
+      const root = host.firstElementChild as HTMLElement;
+      await waitFor(() => host.getAttribute('data-motion-phase') === 'rest');
+      expect(host.hasAttribute('hidden')).toBe(false);
+      expect(host.hasAttribute('inert')).toBe(false);
+      expect(root.hasAttribute('hidden')).toBe(false);
+
+      fixture.componentInstance.shown.set(false);
+      renderNow(fixture);
+      expect(host.hasAttribute('hidden')).toBe(true);
+      expect(host.hasAttribute('inert')).toBe(true);
+      expect(host.getAttribute('data-motion-phase')).toBe('exit');
+      expect(root.hasAttribute('hidden')).toBe(false);
+      expect(root.hasAttribute('inert')).toBe(false);
+      expect(claimsOf(host).claims()).toEqual([]);
+      expect(claimsOf(root).claims().length).toBeGreaterThan(0);
+      await waitFor(() =>
+        fixture.componentInstance.ends.some(
+          (event) => event.detail.phase === 'exit',
+        ),
+      );
+      fixture.destroy();
+    });
+  });
+
+  describe('the old and the new writing, the leave, the focus and the controls', () => {
+    it('the old and the new writing on one element: the leave waits for both, and a presence given both ways is the new one', async () => {
+      const fixture = TestBed.createComponent(BothWritingsHost);
+      renderNow(fixture);
+      // The legacy presence gives way to the new one, which the core reports in development: the test expects that report, and only it.
+      const gaveWay = reports.filter((report) =>
+        report.includes('"parity-fade" ignored'),
+      );
+      expect(gaveWay).toHaveLength(1);
+      reports.splice(
+        0,
+        reports.length,
+        ...reports.filter((report) => !gaveWay.includes(report)),
+      );
+      const element = elementOf(fixture);
+      await waitFor(() => element.getAttribute('data-motion-phase') === 'rest');
+      const events = recordMotionEvents(element);
+      fixture.componentInstance.shown.set(false);
+      renderNow(fixture);
+      expect(element.isConnected).toBe(true);
+      await waitFor(() => !element.isConnected);
+      // Only the new writing's presence exits: its exit has ended while the element was still connected, before it left.
+      expect(
+        events.map(({ event, connected }) => [
+          event.type,
+          event.detail.phase,
+          event.detail.trigger,
+          connected,
+        ]),
+      ).toEqual([
+        ['motion-start', 'exit', 'presence', true],
+        ['motion-end', 'exit', 'presence', true],
+      ]);
+      fixture.destroy();
+    });
+
+    it('after the exit the element has no attachment, whether the directive is destroyed before or after the leave', async () => {
+      const removed = TestBed.createComponent(PresenceLeaveHost);
+      renderNow(removed);
+      const leaving = elementOf(removed);
+      await waitFor(() => leaving.getAttribute('data-motion-phase') === 'rest');
+      removed.componentInstance.shown.set(false);
+      renderNow(removed);
+      await waitFor(() => !leaving.isConnected);
+      await settle();
+      expect(attachmentsOf(leaving)).toHaveLength(0);
+
+      const destroyed = TestBed.createComponent(PresenceLeaveHost);
+      renderNow(destroyed);
+      const cut = elementOf(destroyed);
+      await waitFor(() => cut.getAttribute('data-motion-phase') === 'rest');
+      destroyed.componentInstance.shown.set(false);
+      destroyed.destroy();
+      await settle();
+      expect(attachmentsOf(cut)).toHaveLength(0);
+    });
+
+    it('a leave with no presence completes at once', async () => {
+      const fixture = TestBed.createComponent(PressLeaveHost);
+      renderNow(fixture);
+      const element = elementOf(fixture);
+      fixture.componentInstance.shown.set(false);
+      renderNow(fixture);
+      await settle();
+      expect(element.isConnected).toBe(false);
+      fixture.destroy();
+    });
+
+    it("udxMotionRestoreFocus is the presence's restoreFocus", async () => {
+      const fixture = TestBed.createComponent(RestoreFocusHost);
+      renderNow(fixture);
+      const origin = fixture.nativeElement.querySelector(
+        '[data-testid="origin"]',
+      ) as HTMLElement;
+      const field = fixture.nativeElement.querySelector(
+        '[data-testid="field"]',
+      ) as HTMLElement;
+      field.focus();
+      expect(document.activeElement).toBe(field);
+      fixture.componentInstance.shown.set(false);
+      renderNow(fixture);
+      expect(document.activeElement).toBe(origin);
+      await settle();
+      fixture.destroy();
+    });
+
+    it("play() and play('layout') still play the legacy binding; a play of a motion attaches an element with no trigger", () => {
+      const fixture = TestBed.createComponent(LegacyOnlyHost);
+      renderNow(fixture);
+      const element = elementOf(fixture);
+      const directive = motionOf(fixture);
+      expect(directive.play()).toBeDefined();
+      expect(directive.play('layout')).toBeUndefined();
+      expect(attachmentsOf(element)).toHaveLength(0);
+      expect(directive.play('parity-lift')).toBeDefined();
+      expect(attachmentsOf(element)).toHaveLength(1);
+      fixture.destroy();
     });
   });
 
