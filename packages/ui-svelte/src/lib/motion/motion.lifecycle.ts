@@ -26,14 +26,16 @@ export function takeKept(element: MotionElement): CoreAttachment | undefined {
  */
 export function keepFor(element: MotionElement, core: CoreAttachment): void {
   kept.set(element, [...(kept.get(element) ?? []), core]);
-  queueMicrotask(() => {
-    const list = kept.get(element);
-    const index = list?.indexOf(core) ?? -1;
-    if (list === undefined || index < 0) return;
-    list.splice(index, 1);
-    if (list.length === 0) kept.delete(element);
-    core.detach();
-  });
+  queueMicrotask(() =>
+    contained(() => {
+      const list = kept.get(element);
+      const index = list?.indexOf(core) ?? -1;
+      if (list === undefined || index < 0) return;
+      list.splice(index, 1);
+      if (list.length === 0) kept.delete(element);
+      core.detach();
+    }),
+  );
 }
 
 /**
@@ -54,13 +56,26 @@ export function wasTornDown(element: MotionElement): boolean {
 }
 
 /**
- * Reports a binding that failed, once, in development: the element plays nothing, and the error is the cause.
+ * Runs an action that an attachment makes outside its binding (a teardown, or a release in a microtask): a throw is reported, and never
+ * let out (ruling 16).
+ * @param action - What the attachment does.
+ */
+export function contained(action: () => void): void {
+  try {
+    action();
+  } catch (error) {
+    reportFailure(error);
+  }
+}
+
+/**
+ * Reports a failure of a motion on an element, once, in development: the element plays nothing, and the error is the cause.
  * @param error - What the core threw.
  */
 export function reportFailure(error: unknown): void {
   if (isMotionDevelopment())
     console.error(
-      'Udixio UI: a motion could not be bound to this element, so it plays nothing.',
+      'Udixio UI: a motion of this element failed, so it plays nothing.',
       error,
     );
 }

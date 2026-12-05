@@ -28,6 +28,7 @@ import {
   isTriggersOptions,
 } from './motion.description';
 import {
+  contained,
   keepFor,
   markTornDown,
   reportFailure,
@@ -105,8 +106,9 @@ function bindTriggers(
     let failed = false;
     const sync = (description: Attached): void => {
       if (!hasTriggers(description)) {
-        core?.detach();
+        const held = core;
         core = undefined;
+        held?.detach();
       } else if (core === undefined) core = attach(element, description);
       else core.update(description);
     };
@@ -120,11 +122,7 @@ function bindTriggers(
       const held = core;
       core = undefined;
       reportFailure(error);
-      try {
-        held?.detach();
-      } catch (detachError) {
-        reportFailure(detachError);
-      }
+      contained(() => held?.detach());
     };
     const apply = (next: MotionLive | undefined): void => {
       try {
@@ -144,11 +142,12 @@ function bindTriggers(
       untrack(() => apply(next));
     });
 
-    return () => {
-      unlisten();
-      markTornDown(element);
-      if (core !== undefined) keepFor(element, core);
-    };
+    return () =>
+      contained(() => {
+        unlisten();
+        markTornDown(element);
+        if (core !== undefined) keepFor(element, core);
+      });
   };
 }
 

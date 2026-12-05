@@ -479,6 +479,37 @@ describe('motion(what, live) with the real core', () => {
     expect(reportsOf(error)).toHaveLength(2);
   });
 
+  it('reports a stop that throws when a teardown lets the attachment go, and throws nothing', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(Fixture, {
+      props: { triggers: { triggers: { 'svelte-stop-throws': 'fade' } } },
+    });
+    flushSync();
+    const box = boxOf();
+    expect(attachmentsOf(box)).toHaveLength(1);
+
+    // The teardown keeps the attachment for a microtask, and the detach that microtask makes runs the stop that throws.
+    cleanup();
+    await vi.waitFor(() => expect(reportsOf(error)).toHaveLength(1));
+    expect(attachmentsOf(box)).toHaveLength(0);
+  });
+
+  it('reports a stop that throws when the last trigger goes, once', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender } = render(Fixture, {
+      props: { triggers: { triggers: { 'svelte-stop-throws': 'fade' } } },
+    });
+    flushSync();
+    const box = boxOf();
+
+    // The description has no trigger left: the attachment is detached, the stop throws, and the failure is reported once.
+    await rerender({ triggers: {} });
+    flushSync();
+
+    expect(reportsOf(error)).toHaveLength(1);
+    expect(attachmentsOf(box)).toHaveLength(0);
+  });
+
   it("keeps motion('fade') on the old writing: the core marks it present, and it attaches nothing", async () => {
     render(LegacyFixture, { props: { source: 'fade' } });
     flushSync();
