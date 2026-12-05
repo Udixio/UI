@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   ServeError,
@@ -32,6 +34,20 @@ const STUBBORN_SERVER_SCRIPT = [
   "process.on('SIGTERM', () => undefined);",
   'const port = Number(process.argv[process.argv.length - 1]);',
   "http.createServer((_, response) => response.end('served')).listen(port);",
+].join('\n');
+
+// A server that starts (its starts are written to starts.log) and then never listens on its port.
+const HANGING_SERVER_SCRIPT = [
+  "const fs = require('node:fs');",
+  "fs.appendFileSync('starts.log', 'started\\n');",
+  'setInterval(() => undefined, 1000);',
+].join('\n');
+// A server that ends at once, after writing its start to starts.log: as a port taken by another run makes one.
+const EARLY_EXIT_SCRIPT = [
+  "const fs = require('node:fs');",
+  "fs.appendFileSync('starts.log', 'started\\n');",
+  "console.error('port taken');",
+  'process.exit(2);',
 ].join('\n');
 
 const FAKE_VITE = {
@@ -98,35 +114,85 @@ describe('waitForPage', () => {
 
 describe('serveProject', () => {
   it('uses --url as it is and starts nothing', async () => {
+    server = await startTestServer({ '/': 'ok' });
     served = await serveProject({
       projectDir: '/nowhere',
-      url: 'http://localhost:9/',
+      url: server.origin,
       path: '/',
       config: { command: 'would-start-something' },
     });
-    expect(served.origin).toBe('http://localhost:9');
+    expect(served.origin).toBe(server.origin);
     expect(served.source).toBe('--url');
   });
 
+  it("says nothing answers at an origin that no server listens on, whether it is --url or the config's", async () => {
+    const port = await freePort();
+    const origin = 'http://127.0.0.1:' + port;
+    await expect(
+      serveProject({
+        projectDir: '/nowhere',
+        url: origin,
+        path: '/',
+        config: {},
+      }),
+    ).rejects.toThrow(new RegExp('nothing answers at ' + origin));
+    await expect(
+      serveProject({
+        projectDir: '/nowhere',
+        url: null,
+        path: '/',
+        config: { url: origin },
+      }),
+    ).rejects.toThrow(/nothing answers at/);
+  });
+
+  it('announces the command it starts before it waits for the page', async () => {
+    project = await makeProject({ 'server.js': SERVER_SCRIPT });
+    const announced: string[] = [];
+    served = await serveProject({
+      projectDir: project.dir,
+      url: null,
+      path: '/',
+      config: { command: 'node server.js {port}' },
+      announce: (line) => announced.push(line),
+    });
+    expect(announced).toHaveLength(1);
+    expect(announced[0]).toContain(
+      'node server.js ' + served.origin.split(':')[2],
+    );
+  });
+
   it("uses the config's url before starting anything", async () => {
+    server = await startTestServer({ '/': 'ok' });
     served = await serveProject({
       projectDir: '/nowhere',
       url: null,
       path: '/',
-      config: { url: 'http://localhost:8080', command: 'x' },
+      config: { url: server.origin, command: 'x' },
     });
-    expect(served.origin).toBe('http://localhost:8080');
+    expect(served.origin).toBe(server.origin);
     expect(served.source).toBe('.udixio/design.json url');
   });
 
   it("uses the config's port as a server that already runs there", async () => {
-    served = await serveProject({
-      projectDir: '/nowhere',
+    project = await makeProject({ 'server.js': SERVER_SCRIPT });
+    const running = await serveProject({
+      projectDir: project.dir,
       url: null,
       path: '/',
-      config: { port: 4500 },
+      config: { command: 'node server.js {port}' },
     });
-    expect(served.origin).toBe('http://localhost:4500');
+    try {
+      served = await serveProject({
+        projectDir: '/nowhere',
+        url: null,
+        path: '/',
+        config: { port: Number(new URL(running.origin).port) },
+      });
+      expect(served.origin).toBe(running.origin);
+    } finally {
+      await running.stop();
+    }
   });
 
   it("starts the config's command on a free port, waits for the page and stops it", async () => {
@@ -195,6 +261,39 @@ describe('serveProject', () => {
       ),
     ).rejects.toThrow('the page broke');
     expect(await answers(origin)).toBe(false);
+  });
+
+  it('does not start a server again when it is alive and does not answer in time', async () => {
+    project = await makeProject({ 'hang.js': HANGING_SERVER_SCRIPT });
+    await expect(
+      serveProject({
+        projectDir: project.dir,
+        url: null,
+        path: '/',
+        config: { command: 'node hang.js {port}' },
+        startTimeoutMs: 1000,
+      }),
+    ).rejects.toThrow(/did not answer in 1 s/);
+    const starts = await readFile(join(project.dir, 'starts.log'), 'utf8');
+    expect(
+      starts.split('\n').filter((line) => line === 'started'),
+    ).toHaveLength(1);
+  });
+
+  it('starts again on another port when the server ends at once, and says what it printed', async () => {
+    project = await makeProject({ 'early.js': EARLY_EXIT_SCRIPT });
+    await expect(
+      serveProject({
+        projectDir: project.dir,
+        url: null,
+        path: '/',
+        config: { command: 'node early.js {port}' },
+      }),
+    ).rejects.toThrow(/the server ended[\s\S]*port taken/);
+    const starts = await readFile(join(project.dir, 'starts.log'), 'utf8');
+    expect(
+      starts.split('\n').filter((line) => line === 'started'),
+    ).toHaveLength(3);
   });
 
   it('says what to pass when nothing can be served', async () => {

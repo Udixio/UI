@@ -1,6 +1,10 @@
 import { resolve } from 'node:path';
 import { STRING, UsageError, type FlagSet, type ParsedArgs } from './args';
-import { readDesignConfig, type DesignConfig } from './design-config';
+import {
+  isHttpUrl,
+  readDesignConfig,
+  type DesignConfig,
+} from './design-config';
 
 /** The options every command that reads a page takes. */
 export const TARGET_FLAGS: FlagSet = {
@@ -35,7 +39,7 @@ export function projectDirOf(args: ParsedArgs): string {
 /** Reads TARGET_FLAGS from a parsed command line. */
 export function readTargetArgs(args: ParsedArgs): TargetArgs {
   const url = args.string('--url');
-  if (url !== null && !/^https?:\/\//.test(url))
+  if (url !== null && !isHttpUrl(url))
     throw new UsageError('--url needs an origin such as http://localhost:5173');
   const path = args.string('--path') ?? '/';
   if (!path.startsWith('/'))

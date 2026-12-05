@@ -43,6 +43,10 @@ export interface ServeRequest {
   /** The page that must answer before the server is taken for started. */
   readonly path: string;
   readonly config: DesignConfig;
+  /** How long a started server has to answer; START_TIMEOUT_MS by default. */
+  readonly startTimeoutMs?: number;
+  /** Where what is started is announced, before it runs: stderr by default. */
+  readonly announce?: (line: string) => void;
 }
 
 /** A server that cannot be had: nothing was given to serve with, or what was started never answered. */
@@ -85,6 +89,19 @@ async function answers(
     return { ok: response.ok, status: response.status };
   } catch {
     return { ok: false, status: null };
+  }
+}
+
+/** Whether anything answers at an origin: an HTTP response of any status, a redirect included. */
+async function respondsAt(origin: string): Promise<boolean> {
+  try {
+    await fetch(origin, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -210,10 +227,12 @@ async function startOnPort(
     fixedPort,
     path,
     source,
+    timeoutMs,
   }: {
     fixedPort: number | null;
     path: string;
     source: (port: number) => string;
+    timeoutMs: number;
   },
 ): Promise<ServedProject> {
   let failure: unknown;
@@ -231,11 +250,11 @@ async function startOnPort(
       release();
     };
     const origin = 'http://localhost:' + port;
+    const ended = () => child.exitCode !== null || spawnError !== null;
     try {
-      await waitForPage(origin + path, {
-        ended: () => child.exitCode !== null || spawnError !== null,
-      });
+      await waitForPage(origin + path, { timeoutMs, ended });
     } catch (error) {
+      const endedEarly = ended();
       await stop();
       const reason = error instanceof Error ? error.message : String(error);
       const quoted = output().trim();
@@ -246,7 +265,9 @@ async function startOnPort(
           reason +
           (quoted ? '\n' + quoted : ''),
       );
-      if (fixedPort !== null) break;
+      // A server that ended at once may have lost its port to another run: the next port is tried. One that is alive and
+      // did not answer in time is not started again, the wait for it being the long one.
+      if (fixedPort !== null || !endedEarly) break;
       continue;
     }
     return { origin, source: source(port), stop };
@@ -364,36 +385,52 @@ export async function serveProject(
   request: ServeRequest,
 ): Promise<ServedProject> {
   const { projectDir, path } = request;
+  const timeoutMs = request.startTimeoutMs ?? START_TIMEOUT_MS;
+  const announce = request.announce ?? ((line: string) => console.error(line));
   const plan = await planServing(request);
   switch (plan.kind) {
     case 'running':
+      if (!(await respondsAt(plan.origin)))
+        throw new ServeError(
+          'nothing answers at ' +
+            plan.origin +
+            ' (' +
+            plan.source +
+            '): start the server, or check that origin',
+        );
       return noopServed(plan.origin, plan.source);
     case 'command':
       return startOnPort(
-        (port) =>
-          startProcess(
-            plan.command.split(PORT_PLACEHOLDER).join(String(port)),
-            [],
-            {
-              cwd: projectDir,
-              shell: true,
-            },
-          ),
+        (port) => {
+          const command = plan.command
+            .split(PORT_PLACEHOLDER)
+            .join(String(port));
+          announce('starting "' + command + '", from ' + DESIGN_CONFIG_PATH);
+          return startProcess(command, [], { cwd: projectDir, shell: true });
+        },
         {
           fixedPort: plan.port,
           path,
           source: (port) => DESIGN_CONFIG_PATH + ' command on port ' + port,
+          timeoutMs,
         },
       );
     case 'vite':
       return startOnPort(
-        (port) =>
-          startProcess(
+        (port) => {
+          announce("starting the project's vite on port " + port);
+          return startProcess(
             process.execPath,
             [plan.script, '--port', String(port), '--strictPort'],
             { cwd: projectDir, shell: false },
-          ),
-        { fixedPort: null, path, source: (port) => 'vite on port ' + port },
+          );
+        },
+        {
+          fixedPort: null,
+          path,
+          source: (port) => 'vite on port ' + port,
+          timeoutMs,
+        },
       );
     case 'none':
       throw new ServeError(plan.reason);

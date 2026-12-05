@@ -24,6 +24,16 @@ export interface DesignConfig {
 }
 
 const STRING_FIELDS = ['url', 'command', 'docsUrl'] as const;
+// The fields that are URLs: each must be an http or https one.
+const URL_FIELDS: readonly (typeof STRING_FIELDS)[number][] = [
+  'url',
+  'docsUrl',
+];
+
+/** Whether a value is an http or https URL: the form of every URL the tools read, from the command line or a file. */
+export function isHttpUrl(value: string): boolean {
+  return /^https?:\/\//.test(value);
+}
 
 /** Reads a field the file must hold as a string, or nothing. */
 function stringField(
@@ -35,6 +45,13 @@ function stringField(
   if (typeof value !== 'string' || value === '')
     throw new Error(
       DESIGN_CONFIG_PATH + ': "' + name + '" must be a non-empty string',
+    );
+  if (
+    URL_FIELDS.includes(name as (typeof URL_FIELDS)[number]) &&
+    !isHttpUrl(value)
+  )
+    throw new Error(
+      DESIGN_CONFIG_PATH + ': "' + name + '" must be an http or https URL',
     );
   return value;
 }
@@ -57,6 +74,17 @@ export function parseDesignConfig(data: unknown): DesignConfig {
       throw new Error(DESIGN_CONFIG_PATH + ': "port" must be a whole number');
     config.port = record.port as number;
   }
+  if (
+    config.command !== undefined &&
+    config.port === undefined &&
+    !config.command.includes(PORT_PLACEHOLDER)
+  )
+    throw new Error(
+      DESIGN_CONFIG_PATH +
+        ': "command" must contain ' +
+        PORT_PLACEHOLDER +
+        ' unless "port" is set',
+    );
   if (record.paths !== undefined) {
     const paths = record.paths;
     if (

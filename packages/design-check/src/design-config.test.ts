@@ -32,9 +32,28 @@ describe('parseDesignConfig', () => {
     expect(parseDesignConfig({ serve: 'run {port}' })).toEqual({
       command: 'run {port}',
     });
-    expect(parseDesignConfig({ serve: 'a', command: 'b' })).toEqual({
-      command: 'b',
+    expect(
+      parseDesignConfig({ serve: 'run {port}', command: 'run {port} --host' }),
+    ).toEqual({ command: 'run {port} --host' });
+  });
+
+  it('refuses a command that does not say where the port goes, unless the port is given', () => {
+    expect(() => parseDesignConfig({ command: 'npm run dev' })).toThrow(
+      /"command" must contain \{port\} unless "port" is set/,
+    );
+    expect(parseDesignConfig({ command: 'npm run dev', port: 5173 })).toEqual({
+      command: 'npm run dev',
+      port: 5173,
     });
+  });
+
+  it('refuses a url or a docsUrl that is not an http or https URL', () => {
+    expect(() => parseDesignConfig({ url: 'file:///etc' })).toThrow(
+      /"url" must be an http or https URL/,
+    );
+    expect(() => parseDesignConfig({ docsUrl: 'ftp://docs.example' })).toThrow(
+      /"docsUrl" must be an http or https URL/,
+    );
   });
 
   it('refuses what is not an object, and fields of the wrong kind', () => {
