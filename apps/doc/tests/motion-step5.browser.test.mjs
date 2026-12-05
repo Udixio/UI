@@ -231,13 +231,14 @@ async function assertEasesBack(page, reading) {
 }
 
 /**
- * Wheel-scrolls the page down a few pixels at a time, as a reader does, until the figure is in the upper part of the view. The figure
- * plays as it comes into view, so a fresh page reaches it by scrolling, not by a jump.
+ * Wheel-scrolls the page down a few pixels at a time, as a reader does, until the readings of the figure are in the upper part of the
+ * view: the readings, not the figure's heading, since the steps of the gate stand between the two. The figure plays as it comes into
+ * view, so a fresh page reaches it by scrolling, not by a jump.
  */
 async function wheelTo(page, figure) {
   await page.mouse.move(640, 450);
   for (let turn = 0; turn < 400; turn++) {
-    const top = await figureOf(page, figure).evaluate(
+    const top = await columnOf(page, figure, 'react').evaluate(
       (element) => element.getBoundingClientRect().top,
     );
     if (top < 260) return;
@@ -495,6 +496,12 @@ for (const name of browsers) {
             const column = columnOf(page, figure, reading);
             const label = figure + ' in ' + reading;
             await hydrated(page, column);
+            // The trace reads the reduced choice once it has mounted: under load the sentence may come a few frames after hydration.
+            await column
+              .getByText(REDUCED, { exact: false })
+              .first()
+              .waitFor({ timeout: 10000 })
+              .catch(() => undefined);
             assert.equal(
               await column.locator('polyline').count(),
               0,
