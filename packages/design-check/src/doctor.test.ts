@@ -25,9 +25,10 @@ afterEach(async () => {
 
 describe('nodeIsSupported', () => {
   it('compares major and minor with the minimum', () => {
-    expect(nodeIsSupported('22.13.0')).toBe(true);
+    expect(nodeIsSupported('22.18.0')).toBe(true);
     expect(nodeIsSupported('24.1.0')).toBe(true);
-    expect(nodeIsSupported('22.12.9')).toBe(false);
+    expect(nodeIsSupported('22.17.9')).toBe(false);
+    expect(nodeIsSupported('22.13.0')).toBe(false);
     expect(nodeIsSupported('20.19.0')).toBe(false);
     expect(nodeIsSupported('18.0.0', [18, 0])).toBe(true);
   });

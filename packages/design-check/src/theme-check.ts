@@ -1,6 +1,6 @@
 // Reports what a project's theme does to the colours it was given: udixio-design theme <projectDir>
-// The theme is loaded as the theme-color-keys module loads it (the @udixio/theme the project has installed, its own
-// theme.config.ts). Printed as "<WARN|INFO> <kind> <palette>: <detail>":
+// The theme is read in a child process from the project (theme-snapshot.ts): the @udixio/theme the project has installed,
+// and its own theme.config.ts. Printed as "<WARN|INFO> <kind> <palette>: <detail>":
 //   WARN theme-error-like    the main role of the tertiary palette or of a custom palette, in light or in dark, has a hue
 //                            within 25 degrees of the error role and a chroma within 40% of it: it reads as an error.
 //   INFO theme-palette       for each palette given in theme.config.ts: "harmonised" when it is given as a Color (the
@@ -22,11 +22,10 @@ import {
 } from './exit-codes';
 import { createFinding, formatFinding, type Finding } from './finding';
 import {
-  loadTheme,
-  type ThemeApi,
+  loadThemeSnapshot,
   type ThemeColour,
-  type ThemeConfig,
-} from './theme-color-keys';
+  type ThemeSnapshot,
+} from './theme-snapshot';
 
 // A role is read as an error when its hue is at most this many degrees from the error role's...
 export const ERROR_HUE_RANGE = 25;
@@ -52,29 +51,16 @@ const PERCENT = 100;
 const EXACT = /exact/i;
 export const USAGE = 'usage: udixio-design theme <projectDir>';
 
-// What a palette of the config is given as: exact when it is a callback, harmonised when it is a Color (with the
-// colour the user gave: its hex and its tone).
-export type PaletteReading =
-  | { readonly exact: true; readonly hue: unknown; readonly chroma: unknown }
-  | {
-      readonly exact: false;
-      readonly hex: string;
-      readonly hue: unknown;
-      readonly chroma: unknown;
-      readonly tone: number;
-    };
-
 // A token of `colors` that takes a palette at a fixed tone.
-export interface PaletteToken {
+interface PaletteToken {
   readonly key: string;
   readonly tone: number;
   readonly hex: string;
 }
 
-// What analyzeTheme reads: the loaded theme, its config and the text of theme.config.ts.
+// What analyzeTheme reads: the snapshot of the theme and the text of theme.config.ts.
 export interface ThemeAnalysisInput {
-  readonly theme: ThemeApi;
-  readonly config: ThemeConfig;
+  readonly snapshot: ThemeSnapshot;
   readonly source: string;
 }
 
@@ -90,112 +76,23 @@ const hueDistance = (a: number, b: number): number => {
 };
 const round = (value: number): number => Math.round(value);
 
-// A property of a value read from the config, which the user wrote: undefined for anything that has no such property.
-const propertyOf = (value: unknown, name: string): unknown =>
-  value === null || value === undefined
-    ? undefined
-    : Reflect.get(Object(value), name);
-
-// A role as the theme resolves it in light or in dark: { hex, hue, chroma, tone }. The dark scheme is read through
-// context.darkMode, as the generator does: context.temp is not re-entrant (a nested temp in the variant, which reads
-// a colour in light, ends the outer one), so a role read inside it can come out in the wrong scheme.
-function readRole(theme: ThemeApi, key: string, isDark: boolean): ThemeColour {
-  const previous = theme.context.isDark;
-  theme.context.darkMode = isDark;
-  try {
-    const colour = theme.colors.get(key);
-    return {
-      hex: colour.hex,
-      hue: colour.hue,
-      chroma: colour.chroma,
-      tone: colour.tone,
-    };
-  } finally {
-    theme.context.darkMode = previous;
-  }
-}
-
-// What a palette of the config is given as: { exact, hue, chroma, hex, tone }. A callback is exact; a Color is
-// harmonised and carries the colour the user gave (hex, tone).
-function readPalette(theme: ThemeApi, value: unknown): PaletteReading | null {
-  if (typeof value === 'function') {
-    let hue: unknown;
-    let chroma: unknown;
-    try {
-      ({ hue, chroma } = value(theme.context));
-    } catch {
-      // A callback that needs more than the context: it is still exact.
-    }
-    return { exact: true, hue, chroma };
-  }
-  try {
-    const hex = propertyOf(value, 'hex');
-    const tone = propertyOf(value, 'tone');
-    if (typeof hex === 'string' && typeof tone === 'number')
-      return {
-        exact: false,
-        hex: hex.toLowerCase(),
-        hue: propertyOf(value, 'hue'),
-        chroma: propertyOf(value, 'chroma'),
-        tone,
-      };
-  } catch {
-    // A colour derived from a palette cannot be read outside the theme.
-  }
-  return null;
-}
-
-// The comment lines right above the line of a key of the config, and the ones above the block that opens it when it is
-// the first key of it (the comment of `colors: {`), as one text; the end-of-line comment of the key is included.
-function commentsOf(lines: readonly string[], key: string): string {
-  const index = lines.findIndex((line) =>
-    new RegExp('^\\s*' + key + '\\s*[:,]').test(line),
-  );
-  if (index < 0) return '';
-  const found = [lines[index].split('//').slice(1).join('//')];
-  let cursor = index - 1;
-  for (let opened = false; cursor >= 0; cursor--) {
-    const line = lines[cursor];
-    if (/^\s*\/\//.test(line)) found.push(line);
-    else if (!opened && /^\s*\w+\s*:\s*\{\s*$/.test(line)) opened = true;
-    else break;
-  }
-  return found.join('\n');
-}
-
-// The tokens of `colors` that take a palette at a fixed tone (the same in light and in dark): [{ key, tone }].
-function tokensOfPalette(
-  theme: ThemeApi,
-  config: ThemeConfig,
-  palette: string,
-): PaletteToken[] {
-  const tokens: PaletteToken[] = [];
-  for (const [key, value] of Object.entries(config.colors ?? {})) {
-    const source = propertyOf(value, 'source');
-    if (
-      propertyOf(source, 'kind') !== 'palette' ||
-      propertyOf(propertyOf(source, 'options'), 'palette') !== palette
-    )
-      continue;
-    const light = readRole(theme, key, false);
-    const dark = readRole(theme, key, true);
-    if (light.tone !== dark.tone) continue;
-    tokens.push({ key, tone: light.tone, hex: light.hex });
-  }
-  return tokens;
-}
-
-// The findings of a loaded theme, each one a WARN or an INFO. source is the text of theme.config.ts.
+// The findings of a theme, each one a WARN or an INFO. source is the text of theme.config.ts.
 export function analyzeTheme({
-  theme,
-  config,
+  snapshot,
   source,
 }: ThemeAnalysisInput): Finding[] {
   const findings: Finding[] = [];
-  const roles = new Set(theme.colors.getAll().keys());
-  const customPalettes = Object.keys(config.palettes ?? {}).filter(
-    (key) => !STANDARD_PALETTES.has(key),
+  const roles = new Map(
+    snapshot.roles.map((role) => [role.name, role] as const),
   );
+  // The colour a role takes in light or in dark, or undefined when the theme has no such role.
+  const colourOf = (name: string, isDark: boolean): ThemeColour | undefined => {
+    const role = roles.get(name);
+    return role === undefined ? undefined : isDark ? role.dark : role.light;
+  };
+  const customPalettes = snapshot.palettes
+    .map((palette) => palette.name)
+    .filter((key) => !STANDARD_PALETTES.has(key));
   if (roles.has(ERROR_ROLE)) {
     for (const key of [TERTIARY_ROLE, ...customPalettes]) {
       if (!roles.has(key)) continue;
@@ -204,8 +101,9 @@ export function analyzeTheme({
         ['light', false],
         ['dark', true],
       ] as const) {
-        const role = readRole(theme, key, isDark);
-        const error = readRole(theme, ERROR_ROLE, isDark);
+        const role = colourOf(key, isDark);
+        const error = colourOf(ERROR_ROLE, isDark);
+        if (role === undefined || error === undefined) continue;
         if (
           hueDistance(role.hue, error.hue) <= ERROR_HUE_RANGE &&
           Math.abs(role.chroma - error.chroma) <=
@@ -246,23 +144,22 @@ export function analyzeTheme({
     }
   }
   const lines = source.split('\n');
-  for (const [key, value] of Object.entries(config.palettes ?? {})) {
-    const palette = readPalette(theme, value);
-    if (!palette) continue;
+  for (const { name: key, reading } of snapshot.palettes) {
+    if (reading === null) continue;
     findings.push(
       createFinding(
         'INFO',
         'theme-palette',
         key,
-        palette.exact
+        reading.exact
           ? 'exact (given as hue/chroma)'
           : 'harmonised (given as a Color: hue kept, chroma from the source)',
       ),
     );
-    for (const token of tokensOfPalette(theme, config, key)) {
+    for (const token of tokensOfPalette(snapshot, key)) {
       const label =
         token.key + ' (' + key + ' at tone ' + round(token.tone) + ')';
-      if (palette.exact) {
+      if (reading.exact) {
         findings.push(
           createFinding(
             'INFO',
@@ -273,9 +170,9 @@ export function analyzeTheme({
         );
         continue;
       }
-      const isGiven = token.hex === palette.hex;
+      const isGiven = token.hex === reading.hex;
       const atGivenTone =
-        Math.abs(token.tone - palette.tone) <= INTENT_TONE_TOLERANCE;
+        Math.abs(token.tone - reading.tone) <= INTENT_TONE_TOLERANCE;
       const saysExact =
         EXACT.test(token.key) || EXACT.test(commentsOf(lines, token.key));
       if (isGiven) {
@@ -284,7 +181,7 @@ export function analyzeTheme({
             'INFO',
             'theme-palette-token',
             key,
-            label + ' resolves to the given colour ' + palette.hex,
+            label + ' resolves to the given colour ' + reading.hex,
           ),
         );
       } else if (atGivenTone || saysExact) {
@@ -297,7 +194,7 @@ export function analyzeTheme({
               ' is meant to be the exact colour but resolves to ' +
               token.hex +
               ', not the given ' +
-              palette.hex +
+              reading.hex +
               ' (the palette is harmonised); fix: give the palette as () => ({ hue: c.hue, chroma: c.chroma }) with c the given colour',
           ),
         );
@@ -311,7 +208,7 @@ export function analyzeTheme({
               ' resolves to ' +
               token.hex +
               ' (the given colour is ' +
-              palette.hex +
+              reading.hex +
               ')',
           ),
         );
@@ -321,12 +218,54 @@ export function analyzeTheme({
   return findings;
 }
 
+// The comment lines right above the line of a key of the config, and the ones above the block that opens it when it is
+// the first key of it (the comment of `colors: {`), as one text; the end-of-line comment of the key is included.
+function commentsOf(lines: readonly string[], key: string): string {
+  const index = lines.findIndex((line) =>
+    new RegExp('^\\s*' + key + '\\s*[:,]').test(line),
+  );
+  if (index < 0) return '';
+  const found = [lines[index].split('//').slice(1).join('//')];
+  let cursor = index - 1;
+  for (let opened = false; cursor >= 0; cursor--) {
+    const line = lines[cursor];
+    if (/^\s*\/\//.test(line)) found.push(line);
+    else if (!opened && /^\s*\w+\s*:\s*\{\s*$/.test(line)) opened = true;
+    else break;
+  }
+  return found.join('\n');
+}
+
+// The tokens of `colors` that take a palette at a fixed tone (the same in light and in dark): [{ key, tone, hex }].
+function tokensOfPalette(
+  snapshot: ThemeSnapshot,
+  palette: string,
+): PaletteToken[] {
+  const roles = new Map(
+    snapshot.roles.map((role) => [role.name, role] as const),
+  );
+  const tokens: PaletteToken[] = [];
+  for (const token of snapshot.tokens) {
+    if (token.palette !== palette) continue;
+    const role = roles.get(token.name);
+    if (role === undefined || role.light.tone !== role.dark.tone) continue;
+    tokens.push({
+      key: token.name,
+      tone: role.light.tone,
+      hex: role.light.hex,
+    });
+  }
+  return tokens;
+}
+
 // Loads the project's theme and resolves its warnings.
 export async function checkTheme(projectDir: string): Promise<Finding[]> {
   const root = resolve(projectDir);
-  const loaded = await loadTheme(root);
+  const loaded = await loadThemeSnapshot(root);
+  if (loaded.status === 'unavailable')
+    throw new Error('@udixio/theme is not installed in ' + root);
   const source = await readFile(join(root, 'theme.config.ts'), 'utf8');
-  return analyzeTheme({ ...loaded, source });
+  return analyzeTheme({ snapshot: loaded.snapshot, source });
 }
 
 // The command: prints the findings of a project's theme through io and resolves the exit code.

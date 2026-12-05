@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { createFinding, type Finding } from '../finding';
-import { loadThemeColorKeys } from '../theme-color-keys';
+import { loadThemeColorKeys } from '../theme-snapshot';
 import { reactExtractor } from './extract-react';
 import { templateExtractor } from './extract-unsupported';
 import type { Extractor, Framework, LintFile } from './model';

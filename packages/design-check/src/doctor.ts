@@ -14,6 +14,7 @@ import {
 } from './design-config';
 import type { Command } from './dispatch';
 import { docsBase, DOCS_URL_ENV } from './docs';
+import { MIN_NODE } from './engines';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
 import { createFinding, formatFinding, type Finding } from './finding';
 import { consoleIo, type CommandIo } from './io';
@@ -27,8 +28,6 @@ import { projectDirOf } from './target';
 
 export const USAGE =
   'usage: udixio-design doctor [--project <dir>] [--url <origin>] [--write] [--json]';
-/** The oldest Node this package supports, as [major, minor]: the engines of its package.json. */
-export const MIN_NODE: readonly [number, number] = [22, 13];
 // The page of the docs site that answers when the site is up.
 const DOCS_PROBE_PATH = '/llms.txt';
 const DOCS_TIMEOUT_MS = 5000;

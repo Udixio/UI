@@ -36,7 +36,7 @@
     "url": "https://github.com/Udixio/UI.git"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.18"
   },
   "scripts": {
     "build": "vite build",

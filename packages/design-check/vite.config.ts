@@ -32,6 +32,8 @@ export default defineConfig({
       entry: {
         index: 'src/index.ts',
         cli: 'src/cli.ts',
+        // The child process that reads a project's theme: its own file, so that it runs as a plain Node script.
+        'theme-snapshot-worker': 'src/theme-snapshot-worker.ts',
       },
       name: '@udixio/design-check',
       formats: ['es'],
