@@ -538,10 +538,11 @@ function useMotionTriggers<T extends MotionElement>(
       enterOnAttach.current = settledNow ? false : undefined;
       bindLegacy(element, settledNow);
       live.current = element;
+      // Listening first: the attach plays an entry at once, and its motion-start and motion-end must reach the callbacks.
+      const stopListening = listenTo(element, () => latest.current.options);
       attached.current = hasTriggers(current.options)
         ? attachTo(element, enterOnAttach.current)
         : undefined;
-      const stopListening = listenTo(element, () => latest.current.options);
       return () => {
         unbindLegacy();
         attached.current?.detach();
