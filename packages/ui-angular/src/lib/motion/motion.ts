@@ -232,7 +232,7 @@ const hasTriggers = (triggers: Attached): boolean =>
  *   focusable until focus leaves it.
  * @limitations
  * - Opened again while its exit plays, an `@if` element is a new element: Angular removes the leaving one, so that exit is cut, not reversed.
- * - Angular destroys the directive when an `@if` removes its element, before the exit starts: the `(udxMotionStart)` and `(udxMotionEnd)` outputs do not relay that exit. Listen for `motion-end` on the element.
+ * - Angular destroys the directive when an `@if` removes its element, before the exit starts: the `(udxMotionStart)` and `(udxMotionEnd)` outputs do not relay that exit, and a `(motion-end)` binding in the template goes with the view. Read that exit on the element with `addEventListener`.
  * - Content rendered by the server is marked present, so it does not replay its
  *   entry on hydration; `udxMotionSettled` still skips the entry of other content.
  * - A leave inside a child component's template follows Angular's own rule:
@@ -582,11 +582,9 @@ export class Motion implements OnInit, OnDestroy {
     return this.renderedOnce || painted || this.settled() ? false : undefined;
   }
 
-  /** The takers of the presence of the element: its legacy bindings, then its attachment. */
+  /** The takers of the presence of the element: its legacy bindings, then its attachment when its triggers hold a presence. */
   private presenceTakers(): PresenceTaker[] {
-    return this.attachment === undefined
-      ? [...this.deferred]
-      : [...this.deferred, this.attachment];
+    return [...this.deferred, ...this.presenceAttachment()];
   }
 
   /** Relays the start of a motion of the element: the `motion-start` the core dispatches on it. */
@@ -631,14 +629,19 @@ export class Motion implements OnInit, OnDestroy {
     );
   }
 
-  /** The bindings a leave waits for: the legacy presence binding, and the attachment when its triggers hold a presence. */
+  /** The bindings a leave waits for: the legacy presence binding, then the attachment when its triggers hold a presence. */
   private leaveTakers(): PresenceTaker[] {
-    const takers: PresenceTaker[] = [];
     const legacy = this.bindingOf('presence');
-    if (legacy !== undefined) takers.push(legacy);
-    if (this.attachment !== undefined && this.presence() !== undefined)
-      takers.push(this.attachment);
-    return takers;
+    return legacy === undefined
+      ? this.presenceAttachment()
+      : [legacy, ...this.presenceAttachment()];
+  }
+
+  /** The attachment as a presence taker, when its triggers hold a presence: an attachment without one has no exit to wait for. */
+  private presenceAttachment(): PresenceTaker[] {
+    return this.attachment !== undefined && this.presence() !== undefined
+      ? [this.attachment]
+      : [];
   }
 
   private release(): void {

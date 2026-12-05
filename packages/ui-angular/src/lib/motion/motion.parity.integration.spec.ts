@@ -416,12 +416,20 @@ class PressLeaveHost {
   readonly shown = signal(true);
 }
 
-/** The motion events the core dispatches on an element, recorded on the element itself: they outlive the directive that bound it. */
-function recordMotionEvents(element: HTMLElement): CustomEvent[] {
-  const events: CustomEvent[] = [];
+/**
+ * The motion events the core dispatches on an element, each with whether the element is still in the DOM when it fires: they outlive
+ * the directive that bound them, and the exit of a removed element is read on the element itself.
+ */
+function recordMotionEvents(
+  element: HTMLElement,
+): { event: CustomEvent; connected: boolean }[] {
+  const events: { event: CustomEvent; connected: boolean }[] = [];
   for (const type of ['motion-start', 'motion-end']) {
     element.addEventListener(type, (event) =>
-      events.push(event as CustomEvent),
+      events.push({
+        event: event as CustomEvent,
+        connected: element.isConnected,
+      }),
     );
   }
   return events;
@@ -524,16 +532,17 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
       renderNow(fixture);
       expect(element.isConnected).toBe(true);
       await waitFor(() => !element.isConnected);
-      // The exit started, and ended, on the element before it left.
+      // The exit started, and ended, on the element before it left: the element was still connected when each event fired.
       expect(
-        events.map((event) => [
+        events.map(({ event, connected }) => [
           event.type,
           event.detail.phase,
           event.detail.trigger,
+          connected,
         ]),
       ).toEqual([
-        ['motion-start', 'exit', 'presence'],
-        ['motion-end', 'exit', 'presence'],
+        ['motion-start', 'exit', 'presence', true],
+        ['motion-end', 'exit', 'presence', true],
       ]);
       fixture.destroy();
     });
@@ -562,11 +571,14 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
       );
       expect(shown[0].hasAttribute('inert')).toBe(false);
       expect(element.isConnected).toBe(false);
+      // The attachment of the cut exit is released once its leave settles; the element that came back has its own, and only one.
+      await waitFor(() => attachmentsOf(element).length === 0);
+      expect(attachmentsOf(shown[0])).toHaveLength(1);
       fixture.destroy();
     });
   });
 
-  describe('A4: a present element is hidden on the server, and an absent one is shown with its entry', () => {
+  describe('A4: present with hidden: hidden on the server, shown with its entry', () => {
     it('on the server a present element is marked at rest, an absent one is hidden, and nothing is attached', () => {
       TestBed.configureTestingModule({
         providers: [{ provide: PLATFORM_ID, useValue: 'server' }],
@@ -626,7 +638,7 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     });
   });
 
-  describe('A5: content painted before its attachment plays no entry; an element inserted later plays one', () => {
+  describe('A5: hydrated content plays no entry; an element inserted later plays it', () => {
     it('the painted element dispatches no motion-start, and an @if opened later dispatches enter', async () => {
       const fixture = TestBed.createComponent(PaintedHost);
       renderNow(fixture);
@@ -650,7 +662,7 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     });
   });
 
-  describe('A6: a click that shows an element plays its entry in the task of the click', () => {
+  describe('A6: the first element shown by a click plays its entry', () => {
     it('the element a real click on udx-button shows has its presence binding and its motion-start before the click returns', () => {
       const fixture = TestBed.createComponent(ClickHost);
       renderNow(fixture);
@@ -669,7 +681,7 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     });
   });
 
-  describe('A9: the controls: play({ trigger }) replays a trigger, and binding(trigger) is its core binding', () => {
+  describe('A9: the controls: play({ trigger }) and binding(trigger)', () => {
     it("play({ trigger: 'change' }) returns a handle and replays; binding('change') is the core's getBinding", () => {
       const fixture = TestBed.createComponent(ChangeHost);
       renderNow(fixture);
@@ -686,7 +698,7 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     });
   });
 
-  describe('A10: on a Udixio card the host carries the state, and the root the claims', () => {
+  describe('A10: on a Udixio component: the host carries the state, the root the pixels', () => {
     it('absent, the host is hidden and inert while its exit plays, and the claims are on the root', async () => {
       const fixture = TestBed.createComponent(CardPresenceHost);
       renderNow(fixture);
@@ -738,16 +750,17 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
       renderNow(fixture);
       expect(element.isConnected).toBe(true);
       await waitFor(() => !element.isConnected);
-      // Only the new writing's presence exits: its exit has ended before the element left.
+      // Only the new writing's presence exits: its exit has ended while the element was still connected, before it left.
       expect(
-        events.map((event) => [
+        events.map(({ event, connected }) => [
           event.type,
           event.detail.phase,
           event.detail.trigger,
+          connected,
         ]),
       ).toEqual([
-        ['motion-start', 'exit', 'presence'],
-        ['motion-end', 'exit', 'presence'],
+        ['motion-start', 'exit', 'presence', true],
+        ['motion-end', 'exit', 'presence', true],
       ]);
       fixture.destroy();
     });
