@@ -38,9 +38,10 @@ interface Memory {
 
 /**
  * The page-wide registry of shared identities, one instance per document: the live elements registered under a key,
- * and the last box of the element that held each key, with the time it went away. A holder hidden through an inline
- * style is never forgotten (the engine does not observe style changes): its box then serves until the next holder
- * arrives, and the window counts from the moment the engine learns that the holder is gone.
+ * and the last box of the element that held each key, with the time it went away. A displayed holder that was not
+ * released still holds its key. A holder that was released, or that left without being released (removed or hidden
+ * before any flush saw it), has departed: its box serves for a window, counted from its release or, failing that,
+ * from the first recall that finds it gone.
  */
 export function createSharedRegistry(document: Document, development: boolean) {
   const entries = new Map<string, Array<{ element: Element | undefined }>>();
@@ -48,11 +49,17 @@ export function createSharedRegistry(document: Document, development: boolean) {
   const announced = new Set<string>();
 
   function isLive(element: Element): boolean {
-    return element.ownerDocument === document && element.isConnected &&
-      presencePhaseOf(element) !== 'exit';
+    return (
+      element.ownerDocument === document &&
+      element.isConnected &&
+      presencePhaseOf(element) !== 'exit'
+    );
   }
 
-  /** Whether a remembered holder still holds its key: it is live and displayed (an element with `display: none` is not). */
+  /**
+   * Whether a remembered holder is a displayed holder that was not released: it is live and displayed (an element with
+   * `display: none` is not). Only the expiry reads it, to keep the memory of a holder that is still on the page.
+   */
   function isHolder(element: Element): boolean {
     return isLive(element) && element.getClientRects().length > 0;
   }
@@ -67,7 +74,14 @@ export function createSharedRegistry(document: Document, development: boolean) {
         throw new Error('Shared element belongs to a different document');
       }
       const current = entries.get(key);
-      if (development && isLive(element) && current?.some(entry => entry.element && entry.element !== element && isLive(entry.element))) {
+      if (
+        development &&
+        isLive(element) &&
+        current?.some(
+          (entry) =>
+            entry.element && entry.element !== element && isLive(entry.element),
+        )
+      ) {
         duplicate(key);
       }
       const entry: { element: Element | undefined } = { element };
@@ -99,10 +113,21 @@ export function createSharedRegistry(document: Document, development: boolean) {
      * `element` now holds `key`, seen at `box`, and `follow` tells where it is once it has gone: it replaces the memory of
      * the previous holder, whose pending deletion is cancelled.
      */
-    remember(key: string, element: Element, box: PageBox, follow?: Follow): void {
+    remember(
+      key: string,
+      element: Element,
+      box: PageBox,
+      follow?: Follow,
+    ): void {
       const previous = memories.get(key);
       if (previous?.timer !== undefined) clearTimeout(previous.timer);
-      memories.set(key, { element, box, follow, goneAt: undefined, timer: undefined });
+      memories.set(key, {
+        element,
+        box,
+        follow,
+        goneAt: undefined,
+        timer: undefined,
+      });
     },
     /** The holder of `key` is gone (destroyed, hidden): its box stays valid for a window, then its memory is deleted. */
     forget(key: string, element: Element): void {
@@ -110,31 +135,40 @@ export function createSharedRegistry(document: Document, development: boolean) {
       if (memory?.element !== element || memory.goneAt !== undefined) return;
       memory.goneAt = performance.now();
       const timer = setTimeout(() => {
-        if (memories.get(key) === memory && !isHolder(element)) memories.delete(key);
+        if (memories.get(key) === memory && !isHolder(element))
+          memories.delete(key);
       }, EXPIRY);
       // A pending deletion never keeps a Node process alive (unit tests); browsers return a number, which has no unref.
       (timer as { unref?: () => void }).unref?.();
       memory.timer = timer;
     },
     /**
-     * Where `key` was last seen on another element that is no longer a holder, if that was at most `maxAge` ms ago: where
-     * it is now when it can be followed, else where it was. A live holder other than `element` is reported in development,
-     * once per key, and blocks the recall.
+     * Where `key` was last seen on another element that has departed, if that was at most `maxAge` ms ago: where it is now
+     * when it can be followed, else where it was. A displayed holder that was not released still holds the key: it blocks
+     * the recall, and in development it is reported, once per key.
      */
-    recall(key: string, element: Element, maxAge = SHARED_WINDOW): PageBox | undefined {
+    recall(
+      key: string,
+      element: Element,
+      maxAge = SHARED_WINDOW,
+    ): PageBox | undefined {
       const memory = memories.get(key);
       if (!memory || memory.element === element) return undefined;
-      if (isHolder(memory.element)) {
+      if (memory.goneAt === undefined && isHolder(memory.element)) {
         if (development && !announced.has(key)) {
           announced.add(key);
-          console.error(`[@udixio/motion] Two live elements share "${key}": the second one does not morph.`);
+          console.error(
+            `[@udixio/motion] Two live elements share "${key}": the second one does not morph.`,
+          );
         }
         return undefined;
       }
       const now = performance.now();
       // A holder that left without being forgotten is taken to have left just now.
       const goneAt = memory.goneAt ?? now;
-      return now - goneAt <= maxAge ? (memory.follow?.() ?? memory.box) : undefined;
+      return now - goneAt <= maxAge
+        ? (memory.follow?.() ?? memory.box)
+        : undefined;
     },
     /** Empties the registrations only: the memories expire on their own, a window after their holder went away. */
     clear(): void {
@@ -154,5 +188,8 @@ export type SharedRegistry = ReturnType<typeof createSharedRegistry>;
  * element never holds one. It is kept on the runtime, which every copy of the package shares.
  */
 export function sharedOf(runtime: MotionRuntime): SharedRegistry {
-  return (runtime.shared ??= createSharedRegistry(document, runtime.development));
+  return (runtime.shared ??= createSharedRegistry(
+    document,
+    runtime.development,
+  ));
 }
