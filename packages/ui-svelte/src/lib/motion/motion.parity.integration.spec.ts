@@ -261,6 +261,36 @@ describe('motion(what, live) with the real core', () => {
     await vi.waitFor(() => expect(getBinding(box, 'focus')).toBeDefined());
   });
 
+  it('Review Focus 1: a value rebuilt with equal content keeps the attachment and a held hover', async () => {
+    const triggers = (): Written => ({
+      hover: 'dip',
+      change: 'shake',
+      loop: { motion: 'spin', paused: false },
+    });
+    const { rerender } = render(Fixture, { props: { triggers: triggers() } });
+    flushSync();
+    const box = boxOf();
+    await vi.waitFor(() => {
+      expect(getBinding(box, 'hover')).toBeDefined();
+      expect(getBinding(box, 'loop')).toBeDefined();
+    });
+    box.dispatchEvent(new Event('pointerenter'));
+    await vi.waitFor(() => expect(getBinding(box, 'hover')?.active).toBe(true));
+    const [attachment] = attachmentsOf(box);
+    const hover = getBinding(box, 'hover');
+    const loop = getBinding(box, 'loop');
+
+    // A new first argument with the content it had: the core compares by content, so nothing is attached or read again.
+    await rerender({ triggers: triggers() });
+    flushSync();
+
+    expect(attachmentsOf(box)).toHaveLength(1);
+    expect(attachmentsOf(box)[0]).toBe(attachment);
+    expect(getBinding(box, 'hover')).toBe(hover);
+    expect(getBinding(box, 'hover')?.active).toBe(true);
+    expect(getBinding(box, 'loop')).toBe(loop);
+  });
+
   it('attaches nothing when the first argument gives a target alone', () => {
     render(Fixture, {
       props: {
