@@ -57,8 +57,9 @@ export function createSharedRegistry(document: Document, development: boolean) {
   }
 
   /**
-   * Whether a remembered holder is a displayed holder that was not released: it is live and displayed (an element with
-   * `display: none` is not). Only the expiry reads it, to keep the memory of a holder that is still on the page.
+   * Whether a remembered element is live and displayed (an element with `display: none` is not): the DOM half of "a
+   * displayed holder that was not released". The released half is `goneAt`, which `recall` checks. The expiry reads this
+   * one alone, to keep the memory of a holder that is still on the page.
    */
   function isHolder(element: Element): boolean {
     return isLive(element) && element.getClientRects().length > 0;
@@ -133,7 +134,10 @@ export function createSharedRegistry(document: Document, development: boolean) {
     holderOf(key: string): Element | undefined {
       return memories.get(key)?.element;
     },
-    /** The holder of `key` is gone (destroyed, hidden): its box stays valid for a window, then its memory is deleted. */
+    /**
+     * The holder of `key` is gone (destroyed, hidden, or measured with an empty box): its box stays valid for a window,
+     * then its memory is deleted.
+     */
     forget(key: string, element: Element): void {
       const memory = memories.get(key);
       if (memory?.element !== element || memory.goneAt !== undefined) return;

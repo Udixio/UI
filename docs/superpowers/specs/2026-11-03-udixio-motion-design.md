@@ -1181,7 +1181,8 @@ Règles fixées pendant l'étape 2d (choix de Claude, sur délégation) :
     hands the key over as the others do, with no adapter code. A displayed
     holder that was not released still blocks and is still reported. An
     element whose box became empty and that shows again is the holder again
-    at its next measure.
+    at its next measure. The last remember of a key wins: a binding destroyed
+    after another element took its key does not take it back (commit 92dfc4f2).
 - **Pas de projection du contenu pendant une transformation** : les deux
   porteurs n'ont pas le même contenu, il suit la boîte ; les coins arrondis
   restent corrigés (rayon de l'élément qui arrive).
