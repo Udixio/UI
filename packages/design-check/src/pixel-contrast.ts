@@ -3,6 +3,7 @@
 // colour is computed against the worst of the pixels behind it. scanContrast (page-checks.ts) lists the texts to
 // measure in window.__pixelTargets; the functions named in* run in the page (page.evaluate), each self-contained.
 import type { Page } from 'playwright-core';
+import { timed } from './timing';
 
 // The share of the pixels, from the worst contrast up, that decides the ratio: the contrast of the pixel that
 // 10% of the pixels are worse than.
@@ -282,17 +283,23 @@ export async function measurePixelContrast(
   };
   try {
     for (let index = 0; index < count; index++) {
-      const target = await page.evaluate(preparePixelTarget, { index, ...ids });
+      const target = await timed('pixel prepare', () =>
+        page.evaluate(preparePixelTarget, { index, ...ids }),
+      );
       if (!target) continue;
-      const png = await page.screenshot({ clip: target.clip, type: 'png' });
+      const png = await timed('pixel screenshot', () =>
+        page.screenshot({ clip: target.clip, type: 'png' }),
+      );
       await page.evaluate(finishPixelTargets, ids);
-      const result = await page.evaluate(analysePixels, {
-        dataUrl: 'data:image/png;base64,' + png.toString('base64'),
-        clip: target.clip,
-        rects: target.rects,
-        colour: target.colour,
-        share: WORST_SHARE,
-      });
+      const result = await timed('pixel analyse', () =>
+        page.evaluate(analysePixels, {
+          dataUrl: 'data:image/png;base64,' + png.toString('base64'),
+          clip: target.clip,
+          rects: target.rects,
+          colour: target.colour,
+          share: WORST_SHARE,
+        }),
+      );
       if (!result) continue;
       const isLarge =
         target.fontSize >= 24 || (target.fontSize >= 18.66 && target.bold);

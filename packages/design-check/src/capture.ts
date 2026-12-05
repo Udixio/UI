@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { openBrowser, requireBrowser, type BrowserChoice } from './browser';
 import { createFinding, type Finding } from './finding';
+import { finishRunningAnimations, SETTLE_ROUNDS } from './settle';
 import {
   DEFAULT_WIDTH,
   LAPTOP_WIDTH,
@@ -22,9 +23,6 @@ export const DARK_CLASS = 'dark';
 export const ANIMATION_WAIT_MS = 3000;
 const SURFACE_VARIABLE = '--color-surface';
 const FAVICON_PATH = '/favicon.ico';
-// Pauses of the scroll-through, in milliseconds: after each step, and once more at the bottom.
-const SCROLL_STEP_PAUSE_MS = 150;
-const SCROLL_BOTTOM_PAUSE_MS = 500;
 
 // The viewports of the captures, by name: the widths of the page session's table, at their usual heights.
 export const VIEWPORTS = {
@@ -101,9 +99,10 @@ export function settleAnimations(limitMs: number): Promise<unknown> {
 }
 
 /**
- * Scrolls the page from top to bottom in steps of the viewport's height, pausing after each, so that content revealed on
- * scroll (an IntersectionObserver, a reveal animation) is revealed, then waits at the bottom and scrolls back to the
- * top. The height is read again at each step: the page can grow.
+ * Scrolls the page from top to bottom in steps of the viewport's height, waiting two frames after each step for the
+ * content it brings into view to react (an IntersectionObserver, a reveal): then the animations that run are finished
+ * (finishRunningAnimations), and the page is scrolled back to the top. The height is read again at each step: the page
+ * can grow.
  */
 export async function scrollThroughPage(
   page: Page,
@@ -114,10 +113,16 @@ export async function scrollThroughPage(
       () => document.documentElement.scrollHeight,
     );
     if (top >= height) break;
-    await page.evaluate((y) => window.scrollTo(0, y), top);
-    await page.waitForTimeout(SCROLL_STEP_PAUSE_MS);
+    await page.evaluate(
+      (y) =>
+        new Promise<void>((resolve) => {
+          window.scrollTo(0, y);
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+      top,
+    );
   }
-  await page.waitForTimeout(SCROLL_BOTTOM_PAUSE_MS);
+  await page.evaluate(finishRunningAnimations, SETTLE_ROUNDS);
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 

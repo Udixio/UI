@@ -2,8 +2,8 @@
 // copy): the project is served (serve.ts), a Playwright page is opened at the requested width, colour scheme and motion
 // preference, with the in-page probe (probe-page.ts) installed before the page's scripts run. The server and the browser
 // are stopped when the callback is done.
-import type { Page } from 'playwright-core';
-import { openBrowser, requireBrowser } from './browser';
+import type { Browser, Page } from 'playwright-core';
+import { requireBrowser, withBrowser } from './browser';
 import { DARK_CLASS, addDarkClass, watchPageErrors } from './capture';
 import type { DesignConfig } from './design-config';
 import { createFinding, type Finding } from './finding';
@@ -18,7 +18,8 @@ import {
   type Viewport,
 } from './page-session';
 import { installProbe } from './probe-page';
-import { withServedProject } from './serve';
+import { withServedProject, type ServedProject } from './serve';
+import { timed } from './timing';
 
 // The in-page sampler of animations ticks this often, for at most this long.
 export const SAMPLE_INTERVAL_MS = 50;
@@ -42,6 +43,8 @@ export interface ProjectPageOptions {
   readonly reduced?: boolean;
   /** The device pixels per CSS pixel of the screenshots. */
   readonly scale?: number;
+  /** A browser the caller opened and closes, for several pages; one is launched and closed here when absent. */
+  readonly browser?: Browser;
 }
 
 /** What the callback is given: the page, its viewport, and a reload that waits for the network and the fonts. */
@@ -54,7 +57,7 @@ export interface ProjectPageContext {
 /**
  * Serves the project and calls callback on its page, loaded with the probe installed. Resolves what the callback
  * resolved and the findings of the page itself: a console error, an exception, a page with no visible text, and an INFO
- * when its network never went idle.
+ * when its network never went idle. The page is read in the browser given, else in one launched for it.
  */
 export async function withProjectPage<T>(
   {
@@ -66,56 +69,79 @@ export async function withProjectPage<T>(
     dark = false,
     reduced = false,
     scale = MIN_SCALE,
+    browser,
   }: ProjectPageOptions,
   callback: (context: ProjectPageContext) => Promise<T>,
 ): Promise<{ value: T; findings: Finding[] }> {
+  const read = (served: ServedProject, opened: Browser) =>
+    readPage(opened, served, { path, width, dark, reduced, scale }, callback);
+  const serving = { projectDir, url, path, config };
+  if (browser !== undefined)
+    return withServedProject(serving, (served) => read(served, browser));
   const choice = await requireBrowser();
-  return withServedProject(
-    { projectDir, url, path, config },
-    async (served) => {
-      const findings: Finding[] = [];
-      const browser = await openBrowser(choice);
-      try {
-        const { page, viewport } = await openPage(browser, {
-          width,
-          dark,
-          reduced,
-          scale,
-        });
-        watchPageErrors(page, (message) =>
-          findings.push(
-            createFinding('FAIL', 'console-error', PAGE_WHERE, message),
-          ),
-        );
-        if (dark) await page.addInitScript(addDarkClass, DARK_CLASS);
-        await page.addInitScript(installProbe, {
-          intervalMs: SAMPLE_INTERVAL_MS,
-          maxSampleMs: SAMPLE_MAX_MS,
-          trackLimit: TRACK_LIMIT,
-          sectionSelector: TOP_LEVEL_SELECTOR,
-        });
-        if (!(await gotoPage(page, served.origin + path)))
-          findings.push(networkBusyFinding(PAGE_WHERE));
-        if (await page.evaluate(() => document.body.innerText.trim() === ''))
-          findings.push(
-            createFinding(
-              'FAIL',
-              'blank-page',
-              PAGE_WHERE,
-              'the page has no visible text',
-            ),
-          );
-        const value = await callback({
-          page,
-          viewport,
-          reload: async () => {
-            await reloadPage(page);
-          },
-        });
-        return { value, findings };
-      } finally {
-        await browser.close();
-      }
-    },
+  return withServedProject(serving, (served) =>
+    withBrowser(choice, (opened) => read(served, opened)),
   );
+}
+
+/** The page options withProjectPage reads a page with, besides the project. */
+interface PageReading {
+  readonly path: string;
+  readonly width: number;
+  readonly dark: boolean;
+  readonly reduced: boolean;
+  readonly scale: number;
+}
+
+// Opens the served page in a context of the browser, with the probe installed, and calls callback on it.
+async function readPage<T>(
+  browser: Browser,
+  served: ServedProject,
+  { path, width, dark, reduced, scale }: PageReading,
+  callback: (context: ProjectPageContext) => Promise<T>,
+): Promise<{ value: T; findings: Finding[] }> {
+  const findings: Finding[] = [];
+  const { page, viewport } = await timed('page', () =>
+    openPage(browser, {
+      width,
+      dark,
+      reduced,
+      scale,
+    }),
+  );
+  try {
+    watchPageErrors(page, (message) =>
+      findings.push(
+        createFinding('FAIL', 'console-error', PAGE_WHERE, message),
+      ),
+    );
+    if (dark) await page.addInitScript(addDarkClass, DARK_CLASS);
+    await page.addInitScript(installProbe, {
+      intervalMs: SAMPLE_INTERVAL_MS,
+      maxSampleMs: SAMPLE_MAX_MS,
+      trackLimit: TRACK_LIMIT,
+      sectionSelector: TOP_LEVEL_SELECTOR,
+    });
+    if (!(await timed('navigate', () => gotoPage(page, served.origin + path))))
+      findings.push(networkBusyFinding(PAGE_WHERE));
+    if (await page.evaluate(() => document.body.innerText.trim() === ''))
+      findings.push(
+        createFinding(
+          'FAIL',
+          'blank-page',
+          PAGE_WHERE,
+          'the page has no visible text',
+        ),
+      );
+    const value = await callback({
+      page,
+      viewport,
+      reload: async () => {
+        await timed('reload', () => reloadPage(page));
+      },
+    });
+    return { value, findings };
+  } finally {
+    await page.context().close();
+  }
 }

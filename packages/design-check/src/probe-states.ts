@@ -10,16 +10,13 @@ import { join } from 'node:path';
 import type { Page } from 'playwright-core';
 import type { SectionSpec } from './page-session';
 import type { ProbeWindow } from './probe-page';
+import { finishRunningAnimations, SETTLE_ROUNDS } from './settle';
+import { timed } from './timing';
 
 // The states visited at most.
 export const MAX_STATES = 24;
-// How long a click may wait for its control, and how long the motion may take to settle, in milliseconds.
+// How long a click may wait for its control, in milliseconds.
 export const CLICK_TIMEOUT_MS = 3000;
-export const SETTLE_TIMEOUT_MS = 3000;
-// How often the settle check asks the page, in milliseconds.
-export const SETTLE_POLL_MS = 50;
-// A last pause after the motion has settled, for the page to paint.
-export const SETTLE_PAUSE_MS = 100;
 export const TRIGGER_ATTRIBUTE = 'data-probe-trigger';
 export const SCOPE_ATTRIBUTE = 'data-probe-scope';
 export const SCOPE_SELECTOR = '[' + SCOPE_ATTRIBUTE + ']';
@@ -257,24 +254,10 @@ export function clearStateMarks({
   }
 }
 
-// Waits until no finite animation or transition is running, for at most SETTLE_TIMEOUT_MS, then a short pause.
-export async function waitForSettle(page: Page): Promise<void> {
-  await page
-    .waitForFunction(
-      () =>
-        document
-          .getAnimations()
-          .every(
-            (animation) =>
-              animation.playState !== 'running' ||
-              animation.effect?.getComputedTiming().endTime === Infinity,
-          ),
-      null,
-      { timeout: SETTLE_TIMEOUT_MS, polling: SETTLE_POLL_MS },
-    )
-    // A motion that does not settle in time is not an error: the page is looked at as it is.
-    .catch(() => undefined);
-  await page.waitForTimeout(SETTLE_PAUSE_MS);
+// Settles the motion after a click: the finite animations and transitions that run are finished at their end (see
+// finishRunningAnimations), so that the page is read as waiting for them would leave it. Resolves the number finished.
+export async function waitForSettle(page: Page): Promise<number> {
+  return page.evaluate(finishRunningAnimations, SETTLE_ROUNDS);
 }
 
 // The label of a state in a report: "tab Pricing", "expanded Billing".
@@ -327,7 +310,9 @@ export async function visitStates(
           'true';
       if (!selectedNow) {
         try {
-          await locator.click({ timeout: CLICK_TIMEOUT_MS });
+          await timed('click ' + stateLabel(trigger), () =>
+            locator.click({ timeout: CLICK_TIMEOUT_MS }),
+          );
         } catch (error) {
           skipped.push({
             ...trigger,
@@ -336,7 +321,7 @@ export async function visitStates(
           });
           continue;
         }
-        await waitForSettle(page);
+        await timed('settle', () => waitForSettle(page));
         if (
           trigger.kind === 'expanded' &&
           (await locator.getAttribute('aria-expanded').catch(() => null)) !==

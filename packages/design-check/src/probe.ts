@@ -17,12 +17,14 @@
 // the whole page.
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Browser } from 'playwright-core';
 import { BOOLEAN, integer, parseFlags, STRING, type FlagSet } from './args';
 import { probeWidths } from './breakpoints';
 import type { Command } from './dispatch';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
 import { labelPlace } from './finding-label';
 import { printFindingDocs } from './finding-docs';
+import { requireBrowser, withBrowser } from './browser';
 import { consoleIo, type CommandIo } from './io';
 import { MIN_PROBE_WIDTH } from './breakpoints';
 import {
@@ -49,6 +51,7 @@ import {
   type WidthProbe,
 } from './probe-report';
 import { withServedProject } from './serve';
+import { timed } from './timing';
 import {
   loadTarget,
   readTargetArgs,
@@ -111,10 +114,23 @@ export function parseProbeArgs(argv: readonly string[]): ProbeOptions {
   };
 }
 
-/** The probe of a project at one width. */
-export async function probeWidth(
+/** The probe of a project at one width, as a timed step of the timing log. */
+export function probeWidth(
   options: ProbeOptions,
   target: Target,
+  browser: Browser,
+  width: number,
+  filmstripName: string,
+): Promise<WidthProbe> {
+  return timed('width ' + width, () =>
+    readWidth(options, target, browser, width, filmstripName),
+  );
+}
+
+async function readWidth(
+  options: ProbeOptions,
+  target: Target,
+  browser: Browser,
   width: number,
   filmstripName: string,
 ): Promise<WidthProbe> {
@@ -122,7 +138,7 @@ export async function probeWidth(
   await mkdir(lookDir, { recursive: true });
   const filmstrip = options.filmstrip ? join(lookDir, filmstripName) : null;
   const { value, findings: pageFindings } = await withProjectPage(
-    { ...target, width, dark: options.dark },
+    { ...target, width, dark: options.dark, browser },
     (context) => measure(context, options, filmstrip),
   );
   const measures: Measures = value;
@@ -149,7 +165,7 @@ export async function probeWidth(
 
 /**
  * The whole probe of a project. One width (--width): the probe at that width. Several: the probes of each width and
- * their findings, each labelled with its width. The project is served once for all of them.
+ * their findings, each labelled with its width. The project is served once for all of them, and read in one browser.
  */
 export async function probeProject(
   options: ProbeOptions,
@@ -158,28 +174,38 @@ export async function probeProject(
   const widths = options.breakpoints
     ? await probeWidths(target.projectDir, options.widths)
     : [...options.widths];
-  return withServedProject(target, async (served): Promise<ProbeResult> => {
-    const servedTarget = { ...target, url: served.origin };
-    if (widths.length === 1)
-      return probeWidth(options, servedTarget, widths[0], 'filmstrip.png');
-    const runs: WidthProbe[] = [];
-    for (const width of widths)
-      runs.push(
-        await probeWidth(
+  const choice = await requireBrowser();
+  return withServedProject(target, (served) =>
+    withBrowser(choice, async (browser): Promise<ProbeResult> => {
+      const servedTarget = { ...target, url: served.origin };
+      if (widths.length === 1)
+        return probeWidth(
           options,
           servedTarget,
-          width,
-          'filmstrip-' + width + '.png',
-        ),
+          browser,
+          widths[0],
+          'filmstrip.png',
+        );
+      const runs: WidthProbe[] = [];
+      for (const width of widths)
+        runs.push(
+          await probeWidth(
+            options,
+            servedTarget,
+            browser,
+            width,
+            'filmstrip-' + width + '.png',
+          ),
+        );
+      const findings: ProbeFinding[] = runs.flatMap((run) =>
+        run.findings.map((finding) => ({
+          ...labelPlace(finding, widthLabel(run.options.width)),
+          width: run.options.width,
+        })),
       );
-    const findings: ProbeFinding[] = runs.flatMap((run) =>
-      run.findings.map((finding) => ({
-        ...labelPlace(finding, widthLabel(run.options.width)),
-        width: run.options.width,
-      })),
-    );
-    return { projectDir: target.projectDir, runs, findings };
-  });
+      return { projectDir: target.projectDir, runs, findings };
+    }),
+  );
 }
 
 /** Runs the probe the command line asks for, prints its report through io and resolves the exit code. A mistake in argv throws a UsageError. */
