@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BOOLEAN, STRING, UsageError, integer, parseFlags } from './args';
+import {
+  BOOLEAN,
+  HelpRequest,
+  STRING,
+  UsageError,
+  integer,
+  parseFlags,
+} from './args';
 
 const USAGE = 'usage: x';
 const FLAGS = {
@@ -66,5 +73,20 @@ describe('parseFlags', () => {
     expect(() => parseFlags(['a', 'b'], FLAGS, USAGE, 1)).toThrow(
       /unexpected argument b/,
     );
+  });
+});
+
+describe('parseFlags: --help', () => {
+  it('asks for the usage with --help or -h, wherever it is: a HelpRequest, not a mistake', () => {
+    for (const argv of [['--help'], ['-h'], ['--width', '300', '--help']]) {
+      let caught: unknown = null;
+      try {
+        parseFlags(argv, FLAGS, USAGE);
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(HelpRequest);
+      expect((caught as Error).message).toBe(USAGE);
+    }
   });
 });

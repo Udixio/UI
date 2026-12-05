@@ -1,4 +1,4 @@
-import { UsageError } from './args';
+import { HelpRequest, UsageError } from './args';
 import { checkCommand } from './check';
 import { copyCommand } from './copy';
 import { docsCommand } from './docs';
@@ -61,8 +61,8 @@ export function usageLines(commands: CommandRegistry): string[] {
 }
 
 /**
- * Runs the command named by the first argument with the others. Help exits 0; no command, an unknown one or a command
- * that throws a UsageError is a usage error (2). A command that throws anything else could not run (3): the error is
+ * Runs the command named by the first argument with the others. Help exits 0, for the CLI and for a command's --help;
+ * no command, an unknown one or a command that throws a UsageError is a usage error (2). A command that throws anything else could not run (3): the error is
  * printed, and no page is blamed for it.
  */
 export async function dispatch(
@@ -91,6 +91,10 @@ export async function dispatch(
   try {
     return await command.run(args);
   } catch (error) {
+    if (error instanceof HelpRequest) {
+      stdout(error.message);
+      return EXIT_OK;
+    }
     if (error instanceof UsageError) {
       stderr(error.message);
       return EXIT_USAGE;
