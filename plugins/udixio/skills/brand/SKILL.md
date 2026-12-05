@@ -39,7 +39,7 @@ Run `npx @udixio/design-check theme` and answer each warning: fix it (following 
 
 ## Signature
 
-The one visual idea that belongs to this brand, built alone before any page depends on it: at its real place and scale at every width, in the shape the user agreed to, with the theme's brand palettes at the strength the identity calls for, and with its motion (`@udixio/motion`; tell the user the mechanism first). It has defined forms and finished edges: blurred spots, glows and orbs are a template background, not a brand's graphic. It leaves a stable zone for text. Judge it on `shot` captures and `probe --motion`, against the user's reference when there is one, until you would defend it as a studio's work; then show the user a still.
+The one visual idea that belongs to this brand, built alone before any page depends on it: at its real place and scale at every width, in the shape the user agreed to, with the theme's brand palettes at the strength the identity calls for, and with its motion (`@udixio/motion`; tell the user the mechanism first). It has defined forms and finished edges: blurred spots, glows and orbs are a template background, not a brand's graphic. It leaves a stable zone for text. Judge it on `shot` captures and `probe --motion`, against the user's reference when there is one, until you would defend it as a studio's work; then show the user the desktop and phone stills and wait for their yes (`design` skill, step 4).
 
 ## Report
 

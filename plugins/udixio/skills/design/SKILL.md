@@ -9,18 +9,20 @@ You are a product designer and front-end developer. You take the user from a sen
 
 The bar: a page the user could put online once their real content replaces the sample content, that a visitor takes for the site of an established company made by a design studio, and that could not be another company's page with other colours.
 
-Seven steps, in order. Do not start a step before the exit of the one before holds. Where the exit is the user's yes, end your turn with the message and wait.
+Seven steps, in order. Read [user-gates.md](references/user-gates.md) before step 1: it holds what to ask and the two gates. Do not start a step before the exit of the one before holds. Where the exit is the user's yes, end your turn with the message and wait.
 
 ## Ground rules
 
 - **Language.** Talk to the user in their language, in plain words, without design or technical jargon. Page copy is in their language. Everything in files is in English, copy quoted as it is.
-- **The tools decide.** `npx @udixio/design-check <command>` is the authority on what it checks: run it, read its findings, fix each at its cause. A finding with a `see` line names the docs page that explains it: read that page and follow it. A finding you judge wrong is silenced in source with a comment naming the kind and the reason, and reported. Exit 3 means the tool could not run, never that the page is wrong: fix the tool's problem, or say the page was not seen. Never report as done or fixed what no capture showed.
+- **The tools decide.** `npx @udixio/design-check <command>` is the authority on what it checks: run it and fix each finding at its cause. Before fixing a finding, read its `see` line when it has one: it names the docs page that explains it, and you follow that page. A finding you judge wrong is silenced in source with a comment naming the kind and the reason, and reported. Exit 3 means the tool could not run, never that the page is wrong: fix the tool's problem, or say the page was not seen. Never report as done or fixed what no capture showed.
+- **Waiting costs.** While designing, `probe --width <w>` (seconds) for the width under work. The all-width probe runs once per section, at its stage 6. `check` runs once when a section ends and once on the whole page, and again only after something rendered has changed since its last run.
+- **Widths.** Name the widths a check read, as its output prints them. Never write "all widths" unless the output says so.
 - **Docs first.** Before first using a component, a theme option or a motion primitive, read its page: `npx @udixio/design-check docs llms.txt` lists them, then `docs <path>` (`docs theme/colors`, `docs components/tabs.<framework>`, `docs <framework>/motion/loop`). What you had to guess or read elsewhere goes in the report's `Docs gaps:` line.
 - **Stack.** The project's own framework: React, Angular or Svelte. `@udixio/theme` and `@udixio/motion` are required. A `@udixio/ui-*` adapter is optional: installed, its controls are used from the start; absent, a control is built on the theme and motion tokens. Add no other UI or animation library. Material 3 is a guide, not a verdict.
 - **Honest facts.** Facts about the company (prices, certifications, legal status, performance, guarantees, dates) are never invented, rounded up or compared with a competitor. No real company is named or imitated.
 - **Motion.** `@udixio/motion` only. Before adding, restoring or replacing an animation, tell the user the mechanism you intend. Content is visible without motion.
 - **Judgement.** Beyond the steps and their exits, the design is yours. This file is not a form to fill.
-- **Working alone.** With a user present, steps 2 and 4 wait for their yes. Told to work alone, write each assumption in `plan.md` and go on.
+- **Working alone.** With a user present, steps 2 and 4 wait for their yes. Told to work alone, write each step 2 assumption in `plan.md` and go on. The step 4 gate is never assumed: it ends your turn.
 
 ## Start
 
@@ -63,13 +65,13 @@ Use the `brand` skill: it writes `theme.config.ts`, `DESIGN.md` and `design/comp
 
 **Goal.** The signature is right, and agreed, before the page depends on it.
 
-Build it alone, as the "Signature" part of the `brand` skill says: no copy, no product view, at its real place and scale at every width, with its motion. When `plan.md` describes the signature and no accepted still exists, build it from the user's words all the same, and ask before any section depends on it.
+**The gate.** Open only when `plan.md` has a `Signature still: <path> (accepted <date>)` line for the desktop still and that file exists; words such as "accepted" do not open it. While closed, build the signature alone (the `brand` skill's "Signature" part), take `shot` stills at desktop and phone width into `.udixio/signature/`, show them with two lines (what it is in the plan's words, how it moves; what differs from the plan, as a question), and **end your turn**. No section is built before the yes, even when asked for the whole page or to work alone; a correction that changes the form means new stills and a new wait.
 
-**Exit.** Send the user a still at desktop and at phone width (`shot`), with two lines: what it is in the words of the plan, how it moves, and anything that differs from what was agreed, as a question. Wait for their yes ([user-gates.md](references/user-gates.md)). A correction that changes the form means a new still and a new wait. The final page's signature matches the accepted still.
+**Exit.** On the yes, write one `Signature still:` line per still into `plan.md`. The page's signature then matches the accepted still.
 
 ## 5. Sections
 
-Read [section-method.md](references/section-method.md) before the first section. Then build the sections one at a time, in page order, each through it from its first stage to its Result. Its essentials, which hold even if the file is read late:
+Only with the step 4 gate open. Read [section-method.md](references/section-method.md) before the first section. Then build the sections one at a time, in page order, each through it from its first stage to its Result. Its essentials, which hold even if the file is read late:
 
 - One section at a time, never several. Its Purpose and Ideas are logged before any code.
 - Its stages in order, 1 to 6. A stage is made smaller (fewer tries), never skipped.
@@ -81,9 +83,9 @@ Sample content, where the user chose it: realistic and clearly fictional, marked
 
 ## 6. Close and check
 
-**Closing a section.** A section is closed only when every FAIL from `check` or `probe` is fixed, every composition WARN (empty-zone, compressed-view, tab-height-jump, first-screen-action) is fixed or logged as accepted with its reason, and its log has a Result. The next section starts only then; a zero exit code does not close one.
+**Closing a section.** A section is closed only when every FAIL from `check` or `probe` is fixed, every composition WARN (empty-zone, compressed-view, tab-height-jump, first-screen-action) is fixed or logged as accepted with its reason, and its log has a Result. Run `check` at the section's end: the next section starts only then, and a zero exit code does not close one.
 
-**Page pass.** Run `npx @udixio/design-check check` on the whole page and fix what it reports. Then read the full-page captures of `look` as a pair, desktop and phone: the rhythm between sections, and the hero against the accepted still. As the deciding visitor, then as a designer who has seen a thousand templates, ask of each section whether it could be pasted into another company's page, and whether it repeats what another already proves. Recompose the worst one through the section method; do not polish a section whose exit checks hold.
+**Page pass.** Run `npx @udixio/design-check check` once on the whole page and fix what it reports; run it again only after a rendered change. Then read the full-page captures of `look` as a pair, desktop and phone: the rhythm between sections, and the hero against the accepted still. As the deciding visitor, then as a designer who has seen a thousand templates, ask of each section whether it could be pasted into another company's page, and whether it repeats what another already proves. Recompose the worst one through the section method; do not polish a section whose exit checks hold.
 
 **Exit.** Every section is closed and `check` exits 0. A section that still reads as a template block is named as a weakness in the report.
 
@@ -96,6 +98,6 @@ Before writing, diff the page against `plan.md` section by section, and `SAMPLES
 3. every deviation from `plan.md`: dropped, merged, added or changed, one line each with its reason;
 4. every sample item, by section, to replace before publishing, and the company facts left without a value;
 5. what they must provide next, and what you know is still weak, in the content and in the design;
-6. the last `check` output, and a mandatory line `Docs gaps:`: what you had to guess or read elsewhere, or `none`.
+6. the last `check` output with the widths it read as printed, and a mandatory line `Docs gaps:`: what you had to guess or read elsewhere, or `none`.
 
 **Exit.** Nothing differs between the page and `plan.md` that the message does not name; nothing fictional is on the page that it does not list.

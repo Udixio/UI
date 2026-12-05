@@ -12,10 +12,10 @@ You judge a single capture poorly and compare two captures well: never ask "is t
 
 Commands of `npx @udixio/design-check`, each run alone from the project folder or with `--project <dir>` (SKILL.md, Start). `<n>` is the section's number among the page's top-level sections, as `probe` reports it.
 
-- `probe [--section <n>] [--width <px>] [--dark] [--motion] [--filmstrip]`: text about the rendered section (what is where, at what size and colour, what is covered or cut, how it moves). It answers every factual question: **read it before any image**, and after every try. Without `--width` it reads every width.
+- `probe [--section <n>] [--width <px>] [--dark] [--motion] [--filmstrip]`: text about the rendered section (what is where, at what size and colour, what is covered or cut, how it moves). It answers every factual question: **read it before any image**, and after every try. Use `--width` (one width, seconds) while working; without it the probe reads every width (minutes with tabs), so run it once per section, at stage 6.
 - `shot --section <n> --width <px> [--dark] [--tabs] [--scale 2] --out <file>`: one capture, for the pairs. Name the two files of a pair alike (`<stage>-<try>-before.png`, `-after.png`), same width and scheme. `--tabs` gives one capture per tab panel.
 - `lint`, right after the first build of the section, then `copy` and `theme` when the copy or the theme changed.
-- `check`: the whole gate, at the end of stages 3, 5 and 6. Fix what it reports at its cause and run it again. Its composition warnings (empty-zone, compressed-view, tab-height-jump, first-screen-action) block the closing of a section until fixed or logged (Finish).
+- `check`: the whole gate, once at the end of the section and once on the whole page (SKILL.md, Ground rules). Fix what it reports at its cause; run it again only after a rendered change. Its composition warnings (empty-zone, compressed-view, tab-height-jump, first-screen-action) block the closing of a section until fixed or logged (Finish).
 
 Images are for aesthetic judgement only, and only as pairs. Never open an image to learn a fact the probe gives.
 
@@ -37,14 +37,14 @@ Keep `.udixio/sections/<n>/log.md`, in English, written as you go; shots go in `
 1. **Pick** the one weakness that costs most now: broken or untrue, then hierarchy, then rhythm and scale, then brand character, then detail. Log it with the idea and **the point on which you will compare**, written before you build.
 2. **Before**: copy the section's source files to `.udixio/sections/<n>/keep/` and take the "before" capture.
 3. **Try** the one idea: structure, or colour, or one detail; never two of these. Decoration is not a try: when the composition is the weakness, the try recomposes.
-4. **Read** the probe. A defect the try introduced is fixed or reverted without opening an image.
+4. **Read** the probe at the width you changed. A defect the try introduced is fixed or reverted without opening an image.
 5. **Compare** before and after **together**, on the point you wrote; then ask what the after lost.
 6. **Keep or revert.** Keep only if clearly better on that point and no worse elsewhere. A tie, or a difference you cannot name, is a revert from `keep/`. Log the outcome in one line.
 7. **Stop** after 3 to 5 tries in a stage, or after two reverts in a row; run the stage's exit and move on. Do not polish a stage whose exit holds.
 
 ## 1. Purpose
 
-Write Purpose and Ideas in the log before any code. Read the section's entry in `plan.md`, its items in `SAMPLES.md`, and `DESIGN.md`; probe the page without `--section` to see its neighbours. Log:
+Write Purpose and Ideas in the log before any code. Read the section's entry in `plan.md`, its items in `SAMPLES.md`, and `DESIGN.md`; probe `--width 1440` without `--section` to see its neighbours. Log:
 
 - the visitor's question and **the one part of the claim it proves**, in a sentence a deciding, non-technical visitor would say;
 - its real content, counted (heading, texts, figures, product views, sample items); nothing invented;
@@ -62,9 +62,9 @@ Write three **genuinely different** compositions in words, 3 or 4 lines each: wh
 
 Decide the layout at 390, 768, 1024 and 1440 in the log (columns, order, what shrinks), then build them together, phone and desktop at once, with the **real text** and real amounts of content. Product views and images are plain boxes at their real size and ratio, labelled. Neutral surfaces of the theme only: no brand colour, gradient, image, shadow, signature or motion. Text styles are the theme's type roles. Keep everything `plan.md` asks for: what collides is placed elsewhere, never removed.
 
-Run the full probe once and fix what it reports in one pass. Then the loop, judging only **hierarchy** (one thing dominates; heading, proof, action are read in that order), **rhythm** (spacing and scale group what belongs together; not a stack of equal blocks) and **balance with the neighbours** (captured with the sections above and below in frame). Two reverts in a row on hierarchy: the idea is wrong, go back to the runner-up once.
+Probe `--width 1440` and `--width 390`, and fix what they report in one pass. Then the loop, judging only **hierarchy** (one thing dominates; heading, proof, action are read in that order), **rhythm** (spacing and scale group what belongs together; not a stack of equal blocks) and **balance with the neighbours** (captured with the sections above and below in frame). Two reverts in a row on hierarchy: the idea is wrong, go back to the runner-up once.
 
-**Exit.** `check` passes, and the wireframe reads in that order at 1440 and at 390.
+**Exit.** The probe at 1440 and at 390 reports no FAIL, and the wireframe reads in that order at 1440 and at 390.
 
 ## 4. Brand
 
@@ -86,17 +86,17 @@ The loop, in this order:
 2. **States**: hover, focus and pressed for every control, each named in the page's language. Read the probe for controls that are covered, cut or out of a pointer's reach. With tabs or panels, capture each with `shot --tabs`.
 3. **Motion**, last, and only if it explains something or carries the signature. Read the docs page of the motion feature first. Judge it with `probe --motion` and `--filmstrip`, never from a description or a still.
 
-**Exit.** `check` passes. No box or placeholder remains, every control answers a pointer, and the section still reads in stage 3's order.
+**Exit.** The probe at each width you changed reports no FAIL. No box or placeholder remains, every control answers a pointer, and the section still reads in stage 3's order.
 
 ## 6. Responsive
 
-A check, not a redesign: the widths were designed in stage 3. Run the full probe, in light and in dark; compare a pair only at a width you change. On a phone every fact stays: a table becomes stacked rows, it never drops a column. Look at the 390 capture, and at one per tab, before closing.
+A check, not a redesign: the widths were designed in stage 3. Run the all-width probe once, in light, and in dark at each width you changed; compare a pair only at a width you change. On a phone every fact stays: a table becomes stacked rows, it never drops a column. Look at the 390 capture, and at one per tab, before closing.
 
-**Exit.** `check` passes fully, and the probe is clean at every width in both schemes.
+**Exit.** The all-width probe is clean in light, the widths you changed are clean in dark, and `check` at the section's end passes.
 
 ## Finish
 
-Write the log's **Result**: what the section is now in two lines, each deviation from `plan.md` with its reason, each sample added, what is still weak, the last `check` output, the docs gaps. Report only what a probe or a capture showed. Delete `keep/`; leave the log and the shots.
+Write the log's **Result**: what the section is now in two lines, each deviation from `plan.md` with its reason, each sample added, what is still weak, the last `check` output with the widths it read, the docs gaps. Report only what a probe or a capture showed. Delete `keep/`; leave the log and the shots.
 
 **Closing.** A section is closed only when every FAIL from `check` or `probe` is fixed, every composition WARN (empty-zone, compressed-view, tab-height-jump, first-screen-action) is fixed or logged as accepted with its reason, and its log has a Result. The next section starts only then.
 
