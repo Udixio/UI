@@ -10,12 +10,12 @@ You judge a single capture poorly and compare two captures well: never ask "is t
 
 ## Tools, cheapest first
 
-Commands of `design-check` (SKILL.md, Start), each run alone from the project folder or with `--project <dir>`. `<n>` is the section's number among the page's top-level sections, as `probe` reports it.
+Commands of `design-check` (SKILL.md, Start), each run alone from the project folder or with `--project <dir>`. `<n>` is the section's number among the page's top-level sections, as `probe` reports it. Every file they write is in the project: `shot --out` is relative to it.
 
-- `probe [--section <n>] [--width <px>] [--dark] [--motion] [--filmstrip]`: text about the rendered section (what is where, at what size and colour, what is covered or cut, how it moves). It answers every factual question: **read it before any image**, and after every try. Use `--width` while working, one width per try (seconds), never two at once; without it the probe reads every width (minutes with tabs), so run it once per section, at stage 6.
+- `probe [--section <n>] [--width <px>] [--dark] [--motion] [--filmstrip]`: text about the rendered section (what is where, at what size and colour, what is covered or cut, how it moves). It answers every factual question: **read it before any image**, and after every try. Use `--width` while working, one width per try (seconds), never two at once. Without it the probe reads every width: the section's exit, `probe --section <n>`, is run once, at stage 6.
 - `shot --section <n> --width <px> [--dark] [--tabs] [--scale 2] --out <file>`: one capture, for the pairs. Name the two files of a pair alike (`<stage>-<try>-before.png`, `-after.png`), same width and scheme. `--tabs` gives one capture per tab panel.
 - `lint`, right after the first build of the section, then `copy` and `theme` when the copy or the theme changed.
-- `check`: the whole gate, once at the end of the section and once on the whole page (SKILL.md, Ground rules). Fix what it reports at its cause; run it again only after a rendered change. Its composition warnings (empty-zone, compressed-view, tab-height-jump, first-screen-action) block the closing of a section until fixed or logged (Finish).
+- `check`: the whole gate, once on the whole page, in the page pass (SKILL.md, step 6). Fix what it reports at its cause; run it again only after a rendered change.
 
 Images are for aesthetic judgement only, and only as pairs. Never open an image to learn a fact the probe gives.
 
@@ -82,7 +82,7 @@ Then compare the section with the brand's description in `DESIGN.md`: would some
 
 The loop, in this order:
 
-1. **Product views**: each looks like a real product, is large enough to read and shows the one benefit the heading claims, with concrete, varied data that agrees with the samples elsewhere on the page. Each tab shows its own case. The copy beside a view says what the buyer gains, never what the mock-up shows. New samples go in `SAMPLES.md`.
+1. **Product views**: each looks like a real product, is large enough to read and shows the one benefit the heading claims, with concrete, varied data that agrees with the samples elsewhere on the page. Each tab shows its own case. The copy beside a view says what the buyer gains, never what the mock-up shows. New samples go in `SAMPLES.md`. Repeated sample marks (customers, logos, avatars) each carry their own lettering or mark: identical glyphs in one type read as one placeholder, not as a set of customers.
 2. **States**: hover, focus and pressed for every control, each named in the page's language. Read the probe for controls that are covered, cut or out of a pointer's reach. With tabs or panels, capture each with `shot --tabs`.
 3. **Motion**, last, and only if it explains something or carries the signature. Read the docs page of the motion feature first. Judge it with `probe --motion` and `--filmstrip`, never from a description or a still.
 
@@ -90,15 +90,15 @@ The loop, in this order:
 
 ## 6. Responsive
 
-A check, not a redesign: the widths were designed in stage 3. Run the all-width probe once, in light, and in dark at each width you changed; compare a pair only at a width you change. On a phone every fact stays: a table becomes stacked rows, it never drops a column. Look at the 390 capture, and at one per tab, before closing.
+A check, not a redesign: the widths were designed in stage 3. Run `probe --section <n>` once, in light, at every width; in dark, `probe --section <n> --dark --width <px>` at each width you changed. Compare a pair only at a width you change. On a phone every fact stays: a table becomes stacked rows, it never drops a column. Look at the 390 capture, and at one per tab, before closing.
 
-**Exit.** The all-width probe is clean in light, the widths you changed are clean in dark, and `check` at the section's end passes.
+**Exit.** `probe --section <n>` has no FAIL in light at every width, `probe --section <n> --dark --width <px>` has none at each width you changed, and every composition WARN the probes report is fixed or accepted in `.udixio/design.json`.
 
 ## Finish
 
-Write the log's **Result**: what the section is now in two lines, each deviation from `plan.md` with its reason, each sample added, what is still weak, the last `check` output with the widths it read, the docs gaps. Report only what a probe or a capture showed. Leave `keep/` under `.udixio/sections/<n>/`: it is the section's undo copy, outside the source folders, and the Result names it. Leave the log and the shots beside it.
+Write the log's **Result**: what the section is now in two lines, each deviation from `plan.md` with its reason, each sample added, what is still weak, the last `probe --section <n>` output with the widths it read, the docs gaps. Report only what a probe or a capture showed. Leave `keep/` under `.udixio/sections/<n>/`: it is the section's undo copy, outside the source folders, and the Result names it. Leave the log and the shots beside it.
 
-**Closing.** A section is closed only when every FAIL from `check` or `probe` is fixed, every composition WARN (empty-zone, compressed-view, tab-height-jump, first-screen-action) is fixed or accepted in `.udixio/design.json` with its reason, and its log has a Result. The next section starts only then.
+**Closing.** A section is closed only when its `probe --section <n>` has no FAIL, every composition WARN it reports (empty-zone, compressed-view, tab-height-jump) is fixed or accepted in `.udixio/design.json` with its reason, and its log has a Result. The next section starts only then.
 
 ## Until the docs say it
 
