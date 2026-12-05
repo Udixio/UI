@@ -146,21 +146,57 @@ const hasTriggers = (triggers: Attached): boolean =>
  * - `udxChangeWatch` and `udxLayoutWatch` are the options that change alone: a change of the value they watch replays the change, or
  *   re-plans the flight. Each joins the trigger it belongs to, so it binds nothing without that trigger.
  * - `udxMotionStates` names the app states of the element, each with its motion, and `udxMotionState` the names that are active: a change
- *   moves the states and replays nothing. Without `udxMotionStates`, a change of `udxMotionState` plays the first listed motion that is not
- *   a presence, as `udxMotion` always did.
+ *   moves the states and replays nothing.
  * - `udxMotionStagger` and `udxMotionSplit` are the target of the element: they are read with a trigger, and attach nothing on their own.
  * - `(udxMotionStart)` and `(udxMotionEnd)` relay the `motion-start` and `motion-end` events the core dispatches on the element.
- * - The directive holds no animation of its own: each motion is defined and timed by `@udixio/motion`. `udxMotion` keeps its meaning until
- *   the old model goes.
+ * - Until the old model goes (5c), `udxMotion` and the bindings below keep their meaning.
+ * - Put it on what enters and leaves: `@if (open()) { <div udxMotion="slide">…</div> }`.
+ *   Angular keeps the element until the exit has played, then removes it.
+ * - For a node the template keeps in the DOM, bind `[udxMotionPresent]`: the
+ *   exit plays when it turns `false`, then `hidden` hides the node, and the
+ *   entry plays when it turns `true`, as for an HTML element with `hidden` and
+ *   `data-motion`. Navigation and content (menus, tab panels, accordions) take
+ *   it, so that their links and text are in the server HTML; transient UI
+ *   (toasts, dialogs, list items) goes in an `@if`.
+ * - Without `udxMotionStates`, bind `[udxMotionState]` to the value that changes: each change calls
+ *   `play()` without a kind, so the first listed motion that is not a presence
+ *   plays. `<button udxMotion="press" [udxMotionState]="count()">` replays the
+ *   press; `<div udxMotion="reflow" [udxMotionState]="wide()" [style.width.px]="wide() ? 480 : 240">`
+ *   moves once the new width is rendered.
+ * - For a replay from a control, export the directive:
+ *   `<div udxMotion="press" #m="udxMotion">` and `(click)="m.play()"`;
+ *   `m.play('layout')` plays the binding of a kind.
+ * - Several motions can share one element, as names separated by spaces or as a
+ *   list: `<li udxMotion="fade reflow">` enters and leaves with its presence, and
+ *   follows its neighbours with its layout. One motion of each kind: of two names
+ *   of one kind, such as `"fade slide"`, the first listed is bound and the other is
+ *   ignored, reported in development.
+ * - A layout can share an identity with `[udxMotionShared]`: a thumbnail and its
+ *   detail that share `'pic-' + id` morph into each other, as in
+ *   `<img udxMotion="reflow" [udxMotionShared]="'pic-' + id">`.
+ * - A loop pauses by itself out of view. `[udxMotionPaused]` holds it for the
+ *   author too, as in `<span udxMotion="rotate" [udxMotionPaused]="!loading()">`;
+ *   a `pause: 'control'` loop needs a visible control that sets it.
+ * - On a Udixio component (`<udx-card udxMotion="fade" [udxMotionPresent]="open()">`),
+ *   the host carries the state and the component's root the pixels: `hidden`,
+ *   the presence mark and `inert` go on the host, the motion moves its root. The
+ *   host is declared with no box (`data-motion-box="child"`) and is
+ *   `display: contents` by a class that yields to `[hidden]`, so an absent host
+ *   is hidden in the server HTML too. A host of your own takes the same two.
+ * - The directive holds no animation of its own: the motion is defined and
+ *   timed by `@udixio/motion`.
  * @a11y
- * - An exit keeps the element in the accessibility tree until it has played, and the core makes it `inert` meanwhile.
- * - With focus inside, an exit moves it to `[udxMotionRestoreFocus]` first, so the focus is not lost (WCAG 2.4.3); without that target the
- *   element stays focusable until focus leaves it.
+ * - An exit keeps the element in the accessibility tree until it has played,
+ *   and the core makes it `inert` meanwhile.
+ * - With focus inside, an exit moves it to `[udxMotionRestoreFocus]` first, so
+ *   the focus is not lost (WCAG 2.4.3); without that target the element stays
+ *   focusable until focus leaves it.
  * @limitations
  * - A `udxPresence` leaves at once for now: its exit is not wired yet, so the element is removed as its `@if` removes it.
- * - Content rendered by the server is marked present, so it does not replay its entry on hydration; `udxMotionSettled` still skips the
- *   entry of other content.
- * - A leave inside a child component's template follows Angular's own rule: apply the directive on the child host in the parent template.
+ * - Content rendered by the server is marked present, so it does not replay its
+ *   entry on hydration; `udxMotionSettled` still skips the entry of other content.
+ * - A leave inside a child component's template follows Angular's own rule:
+ *   apply the directive on the child host in the parent template.
  */
 @Directive({
   selector:
