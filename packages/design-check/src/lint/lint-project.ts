@@ -1,17 +1,17 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { extname, join, resolve, sep } from 'node:path';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { extname, join, resolve } from 'node:path';
 import { createFinding, type Finding } from '../finding';
 import { loadThemeColorKeys } from '../theme-snapshot';
 import { reactExtractor } from './extract-react';
 import { templateExtractor } from './extract-unsupported';
+import { checkedPaths, pathExists } from './lint-paths';
 import type { Extractor, Framework, LintFile } from './model';
 import type { LintRule, RuleContext, UiAdapter } from './rule';
 import { RULES } from './rules';
+import { sourceFolderCandidates } from './source-folders';
 import { Suppressions } from './suppression';
 import { detectUiAdapter } from './ui-adapter';
 
-/** The folder of a project the lint reads. */
-export const SOURCE_FOLDER = 'src';
 /** The extractors, one per way of writing a view; the first that knows the extension of a file reads it. */
 export const EXTRACTORS: readonly Extractor[] = [
   reactExtractor,
@@ -26,6 +26,8 @@ const MAX_LISTED_FILES = 3;
 export const UNSUPPORTED_KIND = 'lint-unsupported';
 export const PARSE_ERROR_KIND = 'parse-error';
 export const SILENCED_KIND = 'lint-silenced';
+export const NO_SOURCE_KIND = 'lint-no-source';
+export const THEME_UNAVAILABLE_KIND = 'theme-unavailable';
 
 const FRAMEWORK_LABELS: Readonly<Record<Framework, string>> = {
   react: 'React',
@@ -34,12 +36,14 @@ const FRAMEWORK_LABELS: Readonly<Record<Framework, string>> = {
 };
 
 export interface LintOptions {
-  /** The theme's colour names in kebab-case; the project's theme.config.ts gives them when not set. */
+  /** The theme's colour names in kebab-case. Not given: those of the project's theme, when it has one. */
   readonly themeColorKeys?: ReadonlySet<string>;
   /** The Udixio UI adapter the project has; its package.json says when not set. */
   readonly uiAdapter?: UiAdapter | null;
   readonly rules?: readonly LintRule[];
   readonly extractors?: readonly Extractor[];
+  /** The folders and files to read, relative to the project. Not given: the source folders of the project. */
+  readonly paths?: readonly string[];
 }
 
 export interface LintReport {
@@ -48,15 +52,53 @@ export interface LintReport {
   readonly files: number;
 }
 
-/** The files of the source folder a lint reads, as paths relative to the project, in order. */
+/** A file to read, with the extractor that reads it. */
+interface SourceFile {
+  readonly path: string;
+  readonly extractor: Extractor;
+}
+
+/** A file that was read: its model, and what its comments silence. */
+interface ReadFile {
+  readonly file: LintFile;
+  readonly suppressions: Suppressions;
+}
+
+const isFolder = (path: string): Promise<boolean> =>
+  stat(path).then(
+    (entry) => entry.isDirectory(),
+    () => false,
+  );
+
+/** The files under a folder of the project, as paths relative to the project. The ignored folders are not entered. */
+async function filesUnder(root: string, folder: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const entry of await readdir(join(root, folder), {
+    withFileTypes: true,
+  })) {
+    if (IGNORED_SEGMENTS.has(entry.name)) continue;
+    const path = folder === '.' ? entry.name : `${folder}/${entry.name}`;
+    if (entry.isDirectory()) found.push(...(await filesUnder(root, path)));
+    else if (entry.isFile()) found.push(path);
+  }
+  return found;
+}
+
+/** The files a lint reads in the folders and files given, each with the extractor that reads it, in the order of their paths. */
 async function sourceFiles(
   root: string,
+  paths: readonly string[],
   extractors: readonly Extractor[],
-): Promise<{ path: string; extractor: Extractor }[]> {
-  const entries = await readdir(join(root, SOURCE_FOLDER), { recursive: true });
-  const files: { path: string; extractor: Extractor }[] = [];
-  for (const entry of entries) {
-    const path = [SOURCE_FOLDER, ...entry.split(sep)].join('/');
+): Promise<SourceFile[]> {
+  const found = new Set<string>();
+  for (const path of paths) {
+    const under = (await isFolder(join(root, path)))
+      ? await filesUnder(root, path)
+      : [path];
+    for (const file of under) found.add(file);
+  }
+  const files: SourceFile[] = [];
+  for (const path of [...found].sort()) {
     const extractor = extractors.find((candidate) =>
       candidate.extensions.has(extname(path)),
     );
@@ -67,13 +109,18 @@ async function sourceFiles(
     )
       files.push({ path, extractor });
   }
-  return files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return files;
 }
 
-/** A file that was read: its model, and what its comments silence. */
-interface ReadFile {
-  readonly file: LintFile;
-  readonly suppressions: Suppressions;
+/** The source folders among the candidates that exist in the project, as they are named. */
+async function existingFolders(
+  root: string,
+  candidates: readonly string[],
+): Promise<string[]> {
+  const existing: string[] = [];
+  for (const candidate of candidates)
+    if (await pathExists(join(root, candidate))) existing.push(candidate);
+  return existing;
 }
 
 /**
@@ -122,10 +169,32 @@ function unsupportedFindings(
   });
 }
 
+/** Says that there is no source folder to lint: an INFO, so that a project without one passes. */
+function noSourceFinding(candidates: readonly string[]): Finding {
+  return createFinding(
+    'INFO',
+    NO_SOURCE_KIND,
+    'project',
+    `no source folder to lint (${candidates.join(', ')}): nothing was checked`,
+  );
+}
+
+/** Says that the rules which need the theme's colour names were skipped, as the project has no theme. */
+function themeUnavailableFinding(skipped: readonly LintRule[]): Finding {
+  return createFinding(
+    'INFO',
+    THEME_UNAVAILABLE_KIND,
+    '@udixio/theme',
+    `not installed in the project, so the colour names are unknown: ${skipped
+      .map((rule) => rule.name)
+      .join(', ')} skipped`,
+  );
+}
+
 /**
- * Lints the source folder of a project with the rules of the design system. Resolves the findings: one per place a
- * rule objects to (FAIL or WARN as the rule says), a FAIL for a file that does not parse, and an INFO for each
- * framework whose files cannot be read yet.
+ * Lints the folders and files a project names, or its source folders, with the rules of the design system. Resolves
+ * the findings: one per place a rule objects to (FAIL or WARN as the rule says), a FAIL for a file that does not
+ * parse, an INFO for each framework whose files cannot be read yet, and an INFO when there is nothing to read.
  */
 export async function lintProject(
   projectDir: string,
@@ -134,12 +203,23 @@ export async function lintProject(
   const root = resolve(projectDir);
   const extractors = options.extractors ?? EXTRACTORS;
   const rules = options.rules ?? RULES;
+  const named = options.paths !== undefined && options.paths.length > 0;
+  const candidates = named ? [] : await sourceFolderCandidates(root);
+  const paths = named
+    ? await checkedPaths(root, options.paths ?? [])
+    : await existingFolders(root, candidates);
+  if (paths.length === 0)
+    return { findings: [noSourceFinding(candidates)], files: 0 };
 
   const files: ReadFile[] = [];
   const findings: Finding[] = [];
   const unsupported = new Map<Framework, string[]>();
   let read = 0;
-  for (const { path, extractor } of await sourceFiles(root, extractors)) {
+  for (const { path, extractor } of await sourceFiles(
+    root,
+    paths,
+    extractors,
+  )) {
     const text = await readFile(join(root, path), 'utf8');
     const extraction = extractor.extract(path, text);
     if (extraction.status === 'unsupported') {
@@ -167,15 +247,23 @@ export async function lintProject(
   }
 
   if (files.length > 0) {
+    const themeColorKeys =
+      options.themeColorKeys ?? (await loadThemeColorKeys(root));
+    const usable =
+      themeColorKeys === null
+        ? rules.filter((rule) => !rule.needsTheme)
+        : rules;
+    const skipped = rules.filter((rule) => !usable.includes(rule));
+    if (skipped.length > 0) findings.push(themeUnavailableFinding(skipped));
     const context: RuleContext = {
-      themeColorKeys:
-        options.themeColorKeys ?? (await loadThemeColorKeys(root)),
+      themeColorKeys: themeColorKeys ?? new Set<string>(),
       uiAdapter:
         options.uiAdapter !== undefined
           ? options.uiAdapter
           : await detectUiAdapter(root),
     };
-    for (const read of files) findings.push(...checkFile(read, rules, context));
+    for (const read of files)
+      findings.push(...checkFile(read, usable, context));
   }
   findings.push(...unsupportedFindings(unsupported));
   return { findings, files: read };

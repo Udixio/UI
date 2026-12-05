@@ -125,14 +125,14 @@ export function kebabCase(value: string): string {
 }
 
 /**
- * The colour names the project's theme exposes, in kebab-case. Throws when @udixio/theme is not installed in the
- * project: the theme rules cannot run without it.
+ * The colour names the project's theme exposes, in kebab-case, or null when @udixio/theme is not installed in the
+ * project (the rules that need the names are then skipped).
  */
 export async function loadThemeColorKeys(
   projectDir: string,
-): Promise<ReadonlySet<string>> {
+): Promise<ReadonlySet<string> | null> {
   const loaded = await loadThemeSnapshot(projectDir);
-  if (loaded.status === 'unavailable')
-    throw new Error('@udixio/theme is not installed in ' + resolve(projectDir));
-  return new Set(loaded.snapshot.roles.map((role) => kebabCase(role.name)));
+  return loaded.status === 'ok'
+    ? new Set(loaded.snapshot.roles.map((role) => kebabCase(role.name)))
+    : null;
 }

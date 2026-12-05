@@ -6,7 +6,8 @@ import { dispatch } from '../dispatch';
 import { EXIT_FINDINGS, EXIT_OK, EXIT_USAGE } from '../exit-codes';
 import { formatFinding } from '../finding';
 import { THEME_COLOR_KEYS } from '../test-support/lint-rule';
-import { lintProject, SOURCE_FOLDER } from './lint-project';
+import { lintProject } from './lint-project';
+import { LintPathError } from './lint-paths';
 import { runLint } from './run-lint';
 
 const created: string[] = [];
@@ -180,9 +181,62 @@ describe('lintProject: React', () => {
     await expect(lintProject(dir)).resolves.toMatchObject({ files: 0 });
   });
 
-  it('throws when the project has no source folder', async () => {
+  it('says there is no source folder to lint, as an INFO and not a crash', async () => {
     const dir = await project({});
-    await expect(lintProject(dir, options)).rejects.toThrow(SOURCE_FOLDER);
+    expect(await lines(dir)).toEqual([
+      'INFO lint-no-source project: no source folder to lint (src): nothing was checked',
+    ]);
+  });
+
+  it('reads the folders that the tsconfig.json include names, and not src', async () => {
+    const dir = await project({
+      'tsconfig.json': JSON.stringify({ include: ['app/**/*'] }),
+      'app/a.tsx': 'export const A = () => <p className="!p-2" />;',
+      'src/b.tsx': 'export const B = () => <p className="!p-2" />;',
+    });
+    expect(await lines(dir)).toEqual([
+      expect.stringMatching(
+        /^WARN no-important-tailwind-classes app\/a\.tsx:1: /,
+      ),
+    ]);
+  });
+
+  it('reads the folders it is given, and only those', async () => {
+    const dir = await project({
+      'src/a.tsx': 'export const A = () => <p className="!p-2" />;',
+      'lib/b.tsx': 'export const B = () => <p className="!p-2" />;',
+    });
+    const { findings } = await lintProject(dir, { ...options, paths: ['lib'] });
+    expect(findings.map(formatFinding)).toEqual([
+      expect.stringMatching(
+        /^WARN no-important-tailwind-classes lib\/b\.tsx:1: /,
+      ),
+    ]);
+  });
+
+  it('refuses a folder or file that does not exist, or that lies outside the project', async () => {
+    const dir = await project({ 'src/a.tsx': 'export const A = () => <p />;' });
+    await expect(
+      lintProject(dir, { ...options, paths: ['nowhere'] }),
+    ).rejects.toBeInstanceOf(LintPathError);
+    await expect(
+      lintProject(dir, { ...options, paths: ['../elsewhere'] }),
+    ).rejects.toThrow('outside the project: ../elsewhere');
+  });
+
+  it('without a theme in the project, the theme rules are skipped and one INFO says so', async () => {
+    const dir = await project({
+      'src/a.tsx': 'export const A = () => <p className="bg-primary !p-2" />;',
+    });
+    const { findings } = await lintProject(dir);
+    expect(findings.map(formatFinding)).toEqual([
+      expect.stringMatching(
+        /^INFO theme-unavailable @udixio\/theme: not installed in the project/,
+      ),
+      expect.stringMatching(
+        /^WARN no-important-tailwind-classes src\/a\.tsx:1: /,
+      ),
+    ]);
   });
 });
 
@@ -241,11 +295,12 @@ describe('lintProject: Angular and Svelte', () => {
 });
 
 describe('runLint', () => {
-  const run = async (argv: string[]) => {
+  const run = async (projectDir: string, paths: string[] = []) => {
     const out: string[] = [];
     const err: string[] = [];
     const code = await runLint(
-      argv,
+      projectDir,
+      paths,
       { stdout: (line) => out.push(line), stderr: (line) => err.push(line) },
       options,
     );
@@ -257,7 +312,7 @@ describe('runLint', () => {
       'src/a.tsx':
         'export const A = () => <p className="bg-blue-500 !p-2 grid" />;',
     });
-    const { code, out } = await run([dir]);
+    const { code, out } = await run(dir);
     expect(code).toBe(EXIT_FINDINGS);
     expect(out.slice(-4)).toEqual([
       'lint: 1 files, 1 errors, 2 warnings',
@@ -274,21 +329,15 @@ describe('runLint', () => {
     const dir = await project({
       'src/a.tsx': 'export const A = () => <p className="!p-2" />;',
     });
-    expect((await run([dir])).code).toBe(EXIT_OK);
+    expect((await run(dir)).code).toBe(EXIT_OK);
   });
 
   it('exits 0 on an Angular project, with its INFO', async () => {
     const dir = await project({ 'src/a.component.html': '<p></p>' });
-    const { code, out } = await run([dir]);
+    const { code, out } = await run(dir);
     expect(code).toBe(EXIT_OK);
     expect(out[0]).toMatch(/^INFO lint-unsupported angular: /);
     expect(out.at(-1)).toBe('lint: 0 files, 0 errors, 0 warnings');
-  });
-
-  it('exits 2 with the usage for more than one argument', async () => {
-    const { code, err } = await run(['a', 'b']);
-    expect(code).toBe(EXIT_USAGE);
-    expect(err).toEqual(['usage: udixio-design lint [projectDir]']);
   });
 });
 
@@ -306,14 +355,26 @@ describe('the lint command', () => {
     }
   });
 
-  it('takes the project as --project, as the other commands do: a bare folder is a usage error', async () => {
-    const err: string[] = [];
-    const code = await dispatch(['lint', '/some/dir'], {
-      stdout: () => undefined,
-      stderr: (line) => err.push(line),
-    });
-    expect(code).toBe(EXIT_USAGE);
-    expect(err[0]).toMatch(/^unexpected argument \/some\/dir/);
+  it('names the folders to lint after the flags: a path outside the project or missing is a usage error', async () => {
+    const dir = await project({ 'src/a.tsx': 'export const A = () => <p />;' });
+    const missing: string[] = [];
+    expect(
+      await dispatch(['lint', '--project', dir, 'nowhere'], {
+        stdout: () => undefined,
+        stderr: (line) => missing.push(line),
+      }),
+    ).toBe(EXIT_USAGE);
+    expect(missing.join('\n')).toBe(
+      'no such file or folder: nowhere\nusage: udixio-design lint [--project <dir>] [paths...]',
+    );
+    const outside: string[] = [];
+    expect(
+      await dispatch(['lint', '/some/dir'], {
+        stdout: () => undefined,
+        stderr: (line) => outside.push(line),
+      }),
+    ).toBe(EXIT_USAGE);
+    expect(outside[0]).toMatch(/^outside the project: \/some\/dir\n/);
   });
 
   it('is listed in the usage', async () => {
