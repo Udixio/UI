@@ -385,7 +385,6 @@ export const reactExtractor: Extractor = {
           classTokens: tokensOf(ranges.values(), text, index),
           style: styleOf(node),
           text: textOf(node),
-          precedingText: text.slice(0, node.getStart(sourceFile)),
         });
       }
       ts.forEachChild(node, visit);

@@ -136,13 +136,6 @@ describe('reactExtractor: the elements of a file', () => {
     expect(outer.classTokens.map((token) => token.text)).toEqual(['a']);
     expect(inner.classTokens.map((token) => token.text)).toEqual(['b']);
   });
-
-  it('holds the text before the element, for the comments that excuse it', () => {
-    const [, button] = reactFile(
-      'const a = <div>{/* note */}<button /></div>;',
-    ).elements;
-    expect(button.precedingText).toBe('const a = <div>{/* note */}');
-  });
 });
 
 describe('reactExtractor: what it cannot read', () => {

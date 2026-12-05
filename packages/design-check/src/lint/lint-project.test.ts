@@ -117,6 +117,51 @@ describe('lintProject: React', () => {
     expect(found[1]).toMatch(/^FAIL no-tailwind-classes src\/a\.tsx:4: /);
   });
 
+  it('reports the finding a comment silences as INFO lint-silenced, with its reason', async () => {
+    const dir = await project({
+      'src/a.tsx': [
+        'export const A = () => (',
+        '  <div>',
+        '    {/* udixio/no-native-buttons -- a slider thumb */}',
+        '    <button role="slider" />',
+        '  </div>',
+        ');',
+      ].join('\n'),
+    });
+    expect(await lines(dir)).toEqual([
+      expect.stringMatching(
+        /^INFO lint-silenced src\/a\.tsx:4: no-native-buttons silenced in source \(a slider thumb\): Consider using/,
+      ),
+    ]);
+  });
+
+  it('does not silence a finding that another element comes between and the comment', async () => {
+    const dir = await project({
+      'src/a.tsx':
+        'export const A = () => <div>{/* udixio/no-native-buttons -- r */}<p>x</p><button /></div>;',
+    });
+    expect(await lines(dir)).toEqual([
+      expect.stringMatching(/^WARN no-native-buttons src\/a\.tsx:1: /),
+    ]);
+  });
+
+  it('a disable comment that names no rule silences nothing', async () => {
+    const dir = await project({
+      'src/a.tsx': [
+        'export const A = () => (',
+        '  <div>',
+        '    {/* eslint-disable-next-line */}',
+        '    <pre className="font-mono bg-blue-500" />',
+        '  </div>',
+        ');',
+      ].join('\n'),
+    });
+    expect(await lines(dir)).toEqual([
+      expect.stringMatching(/^FAIL no-text-style-classes src\/a\.tsx:4: /),
+      expect.stringMatching(/^FAIL no-tailwind-classes src\/a\.tsx:4: /),
+    ]);
+  });
+
   it('skips no-native-buttons when the project has no Udixio UI adapter', async () => {
     const files = {
       'src/a.tsx': 'export const A = () => <button>Go</button>;',

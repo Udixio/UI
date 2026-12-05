@@ -1,4 +1,3 @@
-import { exceptionReason } from '../exception-comment';
 import { elementRule } from '../rule';
 import { utilityOf } from '../tailwind-class';
 
@@ -53,7 +52,5 @@ export const noSideStripe = elementRule('no-side-stripe', 'FAIL', (element) => {
     (rounded && widest >= MIN_STRIPE_WIDTH) ||
     (filled && widest >= MIN_FILLED_STRIPE_WIDTH);
   if (!isStripe) return null;
-  if (exceptionReason(element.precedingText, 'no-side-stripe') !== null)
-    return null;
   return 'One-side thick border on a card reads as AI-generated: show the category with a fill, an icon or a label instead.';
 });

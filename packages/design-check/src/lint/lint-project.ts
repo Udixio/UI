@@ -94,7 +94,7 @@ function checkFile(
   );
   return found.map(({ rule, violation }) => {
     const where = file.path + ':' + violation.position.line;
-    const silencer = suppressions.silencing(rule.name, violation.position.line);
+    const silencer = suppressions.silencing(rule.name, violation.position);
     if (silencer === null)
       return createFinding(rule.level, rule.name, where, violation.message);
     return createFinding(

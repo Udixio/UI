@@ -36,8 +36,6 @@ export interface LintElement {
   readonly style: ElementStyle | null;
   /** The static text written directly inside the element, trimmed. */
   readonly text: string;
-  /** Everything of the file before the element: the rules read the comment that excuses it there. */
-  readonly precedingText: string;
 }
 
 /** A source file, as the rules read it. */
