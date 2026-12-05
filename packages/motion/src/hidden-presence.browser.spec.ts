@@ -105,3 +105,34 @@ it('gives back a held display when asked: the element is then displayed as hidde
   expect(getComputedStyle(el).display).toBe('none');
   motions.forEach(each => each.destroy());
 });
+
+it('plays the exit on its own display when the author sets hidden just before, as a template that writes hidden does', async () => {
+  const el = make();
+  const motions = [motionWhenDefined(el, 'hidden-fade', { settled: true })];
+
+  el.hidden = true;
+  const done = setPresentByHidden(el, false, motions);
+  expect(getComputedStyle(el).display).toBe('block');
+  expect(el.getClientRects().length).toBeGreaterThan(0);
+  expect(el.getAnimations().length).toBeGreaterThan(0);
+  expect(el.dataset.motionPresence).toBe('exiting');
+
+  expect(await done).toBe('finished');
+  expect(el.style.display).toBe('');
+  expect(getComputedStyle(el).display).toBe('none');
+  motions.forEach(each => each.destroy());
+});
+
+it('starts the entry from its hidden state when the author removes hidden just before, so nothing flashes', async () => {
+  const el = make();
+  el.hidden = true;
+  const motions = [motionWhenDefined(el, 'hidden-fade', { present: false })];
+
+  el.hidden = false;
+  const done = setPresentByHidden(el, true, motions);
+  expect(el.dataset.motionPresence).toBe('entering');
+  expect(Number(getComputedStyle(el).opacity)).toBeLessThan(0.05);
+  expect(await done).toBe('finished');
+  expect(getComputedStyle(el).opacity).toBe('1');
+  motions.forEach(each => each.destroy());
+});
