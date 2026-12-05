@@ -23,9 +23,11 @@ import {
   setPresentByHidden,
   type Attached,
   type Attachment,
+  type Binding,
   type BindOptions,
   type DeferredMotion,
   type Live,
+  type ManualPlayOptions,
   type MotionBinding,
   type MotionElement,
   type MotionEndEvent,
@@ -33,7 +35,9 @@ import {
   type MotionKind,
   type MotionSource,
   type MotionStartEvent,
+  type PresenceTaker,
   type Target,
+  type TriggerReplay,
   type Triggers,
 } from '@udixio/motion';
 
@@ -99,17 +103,52 @@ const isPresenceForm = (
     'name' in presence
   );
 
-/** The presence with the element's `enterOnAttach`, where the presence sets none. */
-const withEnterOnAttach = (
+/** The `restoreFocus` of a presence: an element, or a function read when the exit starts. */
+type RestoreFocus = PresenceForm['restoreFocus'];
+
+/**
+ * The presence in its options form, with the element's `restoreFocus` and `enterOnAttach` where the presence sets none. The same
+ * content at each render, so that an update compares it as unchanged.
+ */
+const presenceOf = (
   presence: Triggers['presence'],
+  restoreFocus: RestoreFocus,
   enterOnAttach: boolean | undefined,
 ): Triggers['presence'] => {
   if (presence === undefined) return undefined;
   const form: PresenceForm = isPresenceForm(presence)
     ? presence
     : { enter: presence };
-  return { ...form, enterOnAttach: form.enterOnAttach ?? enterOnAttach };
+  return {
+    ...form,
+    restoreFocus: form.restoreFocus ?? restoreFocus,
+    enterOnAttach: form.enterOnAttach ?? enterOnAttach,
+  };
 };
+
+/** The kind words of `play()`: each plays the legacy binding of that kind. */
+const KIND_WORDS: readonly MotionKind[] = [
+  'presence',
+  'emphasis',
+  'layout',
+  'view',
+  'loop',
+];
+
+/** Whether a value of `play()` is a kind word, rather than a motion or a replay of a trigger. */
+const isKind = (
+  what: MotionKind | MotionSource | TriggerReplay,
+): what is MotionKind =>
+  typeof what === 'string' && (KIND_WORDS as readonly string[]).includes(what);
+
+/** Whether a value of `play()` is a replay of a trigger, rather than a motion or a kind. */
+const isTriggerReplay = (
+  what: MotionKind | MotionSource | TriggerReplay,
+): what is TriggerReplay =>
+  typeof what === 'object' && what !== null && 'trigger' in what;
+
+/** The triggers as the inputs give them, with the `restoreFocus` of the presence read apart: it joins the presence when attached. */
+type TriggersNow = Attached & { readonly restoreFocus: RestoreFocus };
 
 /** The value of `udxMotionState` as the app states read it: a name, a list of names, or null. Any other value names none. */
 const appStatesOf = (state: unknown): Live['state'] =>
@@ -192,7 +231,8 @@ const hasTriggers = (triggers: Attached): boolean =>
  *   the focus is not lost (WCAG 2.4.3); without that target the element stays
  *   focusable until focus leaves it.
  * @limitations
- * - A `udxPresence` leaves at once for now: its exit is not wired yet, so the element is removed as its `@if` removes it.
+ * - Opened again while its exit plays, an `@if` element is a new element: Angular removes the leaving one, so that exit is cut, not reversed.
+ * - Angular destroys the directive when an `@if` removes its element, before the exit starts: the `(udxMotionStart)` and `(udxMotionEnd)` outputs do not relay that exit. Listen for `motion-end` on the element.
  * - Content rendered by the server is marked present, so it does not replay its
  *   entry on hydration; `udxMotionSettled` still skips the entry of other content.
  * - A leave inside a child component's template follows Angular's own rule:
@@ -318,19 +358,26 @@ export class Motion implements OnInit, OnDestroy {
   private previousState: unknown;
 
   /**
-   * The core binding (handle: pause, reverse, seek), once bound: the one `play()` without a kind plays, the first listed motion
-   * that is not a presence, else the presence.
+   * The core binding of a kind, once bound. Without a kind, the binding `play()` without a kind plays: the first listed motion that is
+   * not a presence, else the presence.
+   * @param kind - The kind of the binding, or none.
+   * @returns The binding, or undefined while none is bound.
    */
-  get binding(): MotionBinding | undefined {
-    return listedTarget(this.deferred.map((each) => each.binding));
+  bindingOf(kind?: MotionKind): MotionBinding | undefined {
+    const bindings = this.deferred.map((each) => each.binding);
+    return kind === undefined
+      ? listedTarget(bindings)
+      : listedTarget(bindings, kind);
   }
 
-  /** The core binding of a kind, once bound. */
-  bindingOf(kind: MotionKind): MotionBinding | undefined {
-    return listedTarget(
-      this.deferred.map((each) => each.binding),
-      kind,
-    );
+  /**
+   * The core binding of a trigger of the element, once it is attached: undefined while the element holds no such trigger, and while the
+   * trigger waits for its motion or its entry.
+   * @param trigger - The name of the trigger, such as `change`.
+   * @returns The binding of the trigger.
+   */
+  binding(trigger: string): Binding | undefined {
+    return this.attachment?.binding(trigger);
   }
 
   constructor() {
@@ -370,27 +417,20 @@ export class Motion implements OnInit, OnDestroy {
     // The triggers of the element, as its inputs give them: attached the first time one is given, updated at each change after. It runs
     // after the legacy binding above, so that a legacy motion of the same kind gives way to a trigger, as the core decides.
     afterRenderEffect(() => {
+      // No attach on the server: the server renders the marks, and the browser attaches the triggers.
+      if (isPlatformServer(this.platformId)) return;
       const triggers = this.triggersNow();
       untracked(() => {
         // Released: the element is leaving, and nothing is attached to it again.
         if (this.released) return;
         if (this.attachment !== undefined) {
-          this.attachment.update({
-            ...triggers,
-            presence: withEnterOnAttach(
-              triggers.presence,
-              this.attachedEnterOnAttach,
-            ),
-          });
+          this.attachment.update(
+            this.triggersFor(triggers, this.attachedEnterOnAttach),
+          );
         } else if (hasTriggers(triggers)) {
-          // A trigger given after the first render finds the element painted already: it attaches with no entry.
-          this.attachedEnterOnAttach = this.renderedOnce ? false : undefined;
+          this.attachedEnterOnAttach = this.enterOnAttachNow();
           this.attachment = attach(this.host.nativeElement, {
-            ...triggers,
-            presence: withEnterOnAttach(
-              triggers.presence,
-              this.attachedEnterOnAttach,
-            ),
+            ...this.triggersFor(triggers, this.attachedEnterOnAttach),
             present: this.present(),
           });
         }
@@ -429,7 +469,7 @@ export class Motion implements OnInit, OnDestroy {
           void setPresentByHidden(
             this.host.nativeElement,
             present,
-            this.deferred,
+            this.presenceTakers(),
           );
         else for (const each of this.deferred) void each.setPresent(present);
       });
@@ -453,29 +493,55 @@ export class Motion implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // Rendered on the server, a present element is marked, so that the browser binds it settled.
-    if (isPlatformServer(this.platformId) && this.present())
-      this.host.nativeElement.setAttribute('data-motion-presence', 'present');
+    const element = this.host.nativeElement;
+    // Rendered on the server, a present element is marked, so that the browser binds it settled: a presence marks its phase at rest, and
+    // a legacy motion (`udxMotion`) its presence.
+    if (isPlatformServer(this.platformId) && this.present()) {
+      if (this.presence() !== undefined)
+        element.setAttribute('data-motion-phase', 'rest');
+      if (this.source() !== undefined)
+        element.setAttribute('data-motion-presence', 'present');
+    }
     // An absent element is hidden from its first render, the server's included: it stays in the DOM, and plays no exit.
-    if (!this.present() && !this.host.nativeElement.hasAttribute('hidden'))
-      this.host.nativeElement.setAttribute('hidden', '');
+    if (!this.present() && !element.hasAttribute('hidden'))
+      element.setAttribute('hidden', '');
   }
 
   /**
-   * Plays a motion of the host and returns its handle: with a kind, the binding of that kind; without one, the first listed
-   * motion that is not a presence. An emphasis replays, a reveal replays from its first frame, a layout compares and moves
-   * now, a loop resumes. A scrub follows the scroll and a presence is shown or hidden with `[udxMotionPresent]`: their
-   * `play()` plays nothing and returns undefined, reported in development. When nothing bound matches while a listed name is
+   * Plays a motion of the element now and returns its handle. Nothing, or a kind word, plays the legacy binding of that kind (with
+   * nothing given, the first listed motion that is not a presence): an emphasis replays, a reveal replays from its first frame, a layout
+   * compares and moves now, a loop resumes. A presence is shown or hidden with `[udxMotionPresent]`, so it plays nothing here. `{ trigger }`
+   * replays a trigger of the element (such as `change`) through its attachment. A motion (a name, a definition or a spec) is a manual
+   * play: an element with no attachment is attached first, with no entry, and plays it. When nothing bound matches while a listed name is
    * not defined yet, it returns undefined and plays once that motion is defined.
+   * @param what - A kind word, a motion, or `{ trigger }`; none plays the first listed motion that is not a presence.
+   * @param options - The options of a manual play: what happens to its claims when it ends.
+   * @returns The handle of the play, or undefined when nothing plays.
    */
-  play(kind?: MotionKind): MotionHandle | undefined {
-    return playListed(this.deferred, kind);
+  play(
+    what?: MotionKind | MotionSource | TriggerReplay,
+    options?: ManualPlayOptions,
+  ): MotionHandle | undefined {
+    if (what === undefined || isKind(what))
+      return playListed(this.deferred, what);
+    // A replay of a trigger is the attachment's own: an element with no attachment has nothing to replay.
+    if (isTriggerReplay(what)) return this.attachment?.play(what);
+    // The first manual play of an element with no attachment attaches it with no entry: the handle is the attachment's.
+    if (this.attachment === undefined && !this.released) {
+      this.attachedEnterOnAttach = false;
+      this.attachment = attach(this.host.nativeElement, {
+        ...this.triggersFor(this.triggersNow(), false),
+        present: this.present(),
+      });
+    }
+    return this.attachment?.play(what, options);
   }
 
-  /** The triggers, the target and the app states of the element as its inputs give them now: every key, at each call. */
-  private triggersNow(): Attached {
+  /** The triggers of the element as its inputs give them now: every key, at each call, and the `restoreFocus` of the presence apart. */
+  private triggersNow(): TriggersNow {
     return {
       presence: this.presence(),
+      restoreFocus: this.restoreFocus() || undefined,
       change: changeWith(this.change(), this.udxChangeWatch()),
       inView: this.inView(),
       hover: this.hover(),
@@ -492,6 +558,35 @@ export class Motion implements OnInit, OnDestroy {
       split: this.split(),
       shared: this.shared(),
     };
+  }
+
+  /** The triggers as the attachment takes them: the presence in its options form, with the given `enterOnAttach`. */
+  private triggersFor(
+    triggers: TriggersNow,
+    enterOnAttach: boolean | undefined,
+  ): Attached {
+    const { restoreFocus, ...rest } = triggers;
+    return {
+      ...rest,
+      presence: presenceOf(rest.presence, restoreFocus, enterOnAttach),
+    };
+  }
+
+  /**
+   * Whether an element attached now enters: false for content painted before it was attached (a server-rendered element marked at rest),
+   * for a trigger given after the first render, and for `udxMotionSettled`; undefined otherwise, which is the default: it enters.
+   */
+  private enterOnAttachNow(): boolean | undefined {
+    const painted =
+      this.host.nativeElement.getAttribute('data-motion-phase') === 'rest';
+    return this.renderedOnce || painted || this.settled() ? false : undefined;
+  }
+
+  /** The takers of the presence of the element: its legacy bindings, then its attachment. */
+  private presenceTakers(): PresenceTaker[] {
+    return this.attachment === undefined
+      ? [...this.deferred]
+      : [...this.deferred, this.attachment];
   }
 
   /** Relays the start of a motion of the element: the `motion-start` the core dispatches on it. */
@@ -514,20 +609,36 @@ export class Motion implements OnInit, OnDestroy {
     });
   }
 
-  /** Angular calls this before it removes the element; the removal waits for `animationComplete()`. */
+  /**
+   * Angular calls this before it removes the element, and the removal waits for `animationComplete()`. The exit of the presence plays
+   * first: the takers are the legacy presence binding and the attachment, when its triggers hold a presence. Each exit is awaited, and
+   * no exit rejects. An element with no presence is removed at once.
+   */
   protected leave(event: AnimationCallbackEvent): void {
-    const binding = this.released ? undefined : this.bindingOf('presence');
+    const takers = this.released ? [] : this.leaveTakers();
     // The bindings are released before the element is allowed to leave: a shared element keeps its box in flight, which is read from the page.
-    if (!binding) {
+    if (takers.length === 0) {
       this.release();
       event.animationComplete();
       return;
     }
     this.leaving = true;
-    void binding.setPresent(false).then(() => {
-      this.release();
-      event.animationComplete();
-    });
+    void Promise.allSettled(takers.map((each) => each.setPresent(false))).then(
+      () => {
+        this.release();
+        event.animationComplete();
+      },
+    );
+  }
+
+  /** The bindings a leave waits for: the legacy presence binding, and the attachment when its triggers hold a presence. */
+  private leaveTakers(): PresenceTaker[] {
+    const takers: PresenceTaker[] = [];
+    const legacy = this.bindingOf('presence');
+    if (legacy !== undefined) takers.push(legacy);
+    if (this.attachment !== undefined && this.presence() !== undefined)
+      takers.push(this.attachment);
+    return takers;
   }
 
   private release(): void {
