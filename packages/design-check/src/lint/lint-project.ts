@@ -17,8 +17,10 @@ import { Suppressions } from './suppression';
 import { detectUiAdapter } from './ui-adapter';
 
 const IGNORED_SEGMENTS = new Set(['node_modules']);
-// Generated files are not written by hand; an index.html is the page shell of a project, not one of its templates.
-const IGNORED_FILE = /(?:^|\/)index\.html$|\.generated\./;
+// Generated files are not written by hand, and an index.html is the page shell of a project, not one of its templates.
+// Test and story files show or assert classes on purpose: none of these files is read.
+const IGNORED_FILE =
+  /(?:^|\/)index\.html$|\.generated\.|\.(?:test|stories)\.[^/]+$/;
 const MAX_LISTED_FILES = 3;
 
 export const UNSUPPORTED_KIND = 'lint-unsupported';

@@ -86,6 +86,20 @@ describe('lintProject: React', () => {
     expect(await lintProject(dir, options)).toEqual({ findings: [], files: 1 });
   });
 
+  it('leaves out the test and story files: they show or assert classes on purpose', async () => {
+    const dir = await project({
+      'src/Button.stories.tsx':
+        'export const A = () => <p className="!p-2" />;',
+      'src/Button.test.tsx': 'export const B = () => <p className="!p-2" />;',
+      'src/Button.tsx': 'export const C = () => <p className="!p-2" />;',
+    });
+    expect(await lines(dir)).toEqual([
+      expect.stringMatching(
+        /^WARN no-important-tailwind-classes src\/Button\.tsx:1: /,
+      ),
+    ]);
+  });
+
   it('puts a file that does not parse among the FAIL findings, and lints the others', async () => {
     const dir = await project({
       'src/broken.tsx': 'export const A = () => <div;',
