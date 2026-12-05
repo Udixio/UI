@@ -35,8 +35,8 @@ import {
 const CONTROL =
   'justify-self-start rounded-full bg-primary px-4 py-2 text-label-large text-on-primary';
 // The figures that play as they come into view hydrate with the page (client:load), React and HTML alike: an island that hydrates once its
-// card is already in view leaves the card at rest, since an element in view at attach does not play. The traces of the HTML readings
-// hydrate with the page too: a trace that hydrates on view can miss the play that starts as its target enters the view.
+// card is already in view plays it, as any element in view at attach does. The traces of the HTML readings hydrate with the page too: a
+// trace that hydrates on view can miss the play that starts as its target enters the view.
 const LAST_ITEM = STAGGER_ITEMS[STAGGER_ITEMS.length - 1];
 const STAGGER_FIRST = targetName('stagger', 'html', 'first');
 const STAGGER_LAST = targetName('stagger', 'html', 'last');

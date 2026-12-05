@@ -688,6 +688,28 @@ describe('the markup of every built-in trigger, and of the target (spec §3.10, 
     await until(() => near(translateYOf(el), 0));
   });
 
+  it('an element with data-motion-in-view in view at connect plays, and with data-motion-in-view-play-when-visible="false" it rests', async () => {
+    window.scrollTo(0, 0);
+    const played = markup('<p data-motion-in-view="trig-rise">Played</p>');
+    const rested = markup(
+      '<p data-motion-in-view="trig-rise" data-motion-in-view-play-when-visible="false">Rested</p>',
+    );
+    root.append(played, rested);
+    expect(played.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      window.innerHeight,
+    );
+    connect();
+    await until(
+      () =>
+        attachmentsOf(played).length === 1 &&
+        attachmentsOf(rested).length === 1,
+    );
+    await until(() => played.getAnimations().length > 0);
+    await until(() => getComputedStyle(played).opacity === '1');
+    expect(rested.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(rested).opacity).toBe('1');
+  });
+
   it('data-motion-split="words" cuts the text into its words, as the trigger plays', async () => {
     connect();
     const el = markup(

@@ -441,6 +441,26 @@ describe('the built-in triggers the markup reads', () => {
     expect((read?.inView as { root?: unknown }).root).toBe(frame);
   });
 
+  it('data-motion-in-view-play-when-visible="false" reads playWhenVisible false, and the attribute absent leaves it undefined', () => {
+    const read = readTriggerAttributes(
+      markup({
+        'data-motion-in-view': 'trig-rise',
+        'data-motion-in-view-play-when-visible': 'false',
+      }),
+      nothing,
+    );
+    expect(read).toEqual({
+      inView: { motion: 'trig-rise', playWhenVisible: false },
+    });
+    const absent = readTriggerAttributes(
+      markup({ 'data-motion-in-view': 'trig-rise' }),
+      nothing,
+    );
+    expect(
+      (absent?.inView as { playWhenVisible?: unknown }).playWhenVisible,
+    ).toBeUndefined();
+  });
+
   it('reads pointer by its area, the word window or a selector, and by its axis', () => {
     expect(
       readTriggerAttributes(

@@ -34,6 +34,8 @@ const READINGS = ['react', 'html'];
 const MIN_AMPLITUDE = 12;
 /** The time a trigger's motion, and its trace, take to end, in ms. */
 const SETTLE_MS = 2500;
+/** A viewport tall enough for the in-view card, which the page places at about 5 100 px, to be in view when the page loads: no scroll. */
+const IN_VIEW_AT_LOAD_HEIGHT = 6000;
 /** The period of the breathing of the loop figure, in ms: one breath of step5-motions.ts (`duration.extraLong4`). */
 const LOOP_PERIOD_MS = 1000;
 /** The least a pointer sweep moves the tile of the pointer figure: half of its glide (GLIDE_PX in step5-figures.ts), in px. */
@@ -448,6 +450,65 @@ for (const name of browsers) {
         },
       );
     }
+
+    it('in view: a card in view when the page loads plays its entry, in both readings', async () => {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: IN_VIEW_AT_LOAD_HEIGHT },
+      });
+      try {
+        // Records each motion-start with the card it is sent on, from the first script of the page.
+        await page.addInitScript(() => {
+          window.__motionStarts = [];
+          document.addEventListener(
+            'motion-start',
+            (event) => {
+              window.__motionStarts.push({
+                target: event.target.dataset?.step5Target ?? null,
+                trigger: event.detail.trigger,
+              });
+            },
+            true,
+          );
+        });
+        await page.goto(base + PAGE);
+        for (const reading of READINGS) {
+          await page.waitForFunction(
+            (target) =>
+              window.__motionStarts.some((start) => start.target === target),
+            targetOf('in-view', reading),
+            { timeout: SETTLE_MS * 4 },
+          );
+        }
+        const starts = await page.evaluate(() => window.__motionStarts);
+        for (const reading of READINGS) {
+          const label = 'the in-view card in ' + reading;
+          assert.deepEqual(
+            starts
+              .filter((start) => start.target === targetOf('in-view', reading))
+              .map((start) => start.trigger),
+            ['in-view'],
+            label + ' sends one motion-start, of the in-view trigger',
+          );
+        }
+        await page.waitForFunction(
+          (targets) =>
+            targets.every((target) => {
+              const card = document.querySelector(
+                '[data-step5-target="' + target + '"]',
+              );
+              return (
+                card !== null &&
+                getComputedStyle(card).opacity === '1' &&
+                card.getAnimations().length === 0
+              );
+            }),
+          READINGS.map((reading) => targetOf('in-view', reading)),
+          { timeout: SETTLE_MS * 4 },
+        );
+      } finally {
+        await page.close();
+      }
+    });
 
     it('pointer: the tile stays inside its column at rest, at both ends of a sweep and after it, in both readings (320 and 1280 px)', async () => {
       for (const width of [1280, 320]) {

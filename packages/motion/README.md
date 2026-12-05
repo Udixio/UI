@@ -1138,7 +1138,7 @@ The markup gives each trigger an attribute: `data-motion-<trigger>` holds the mo
 | `data-motion-in-view-margin`                           | the margin around the root, as `IntersectionObserver` takes it, for example `-20%`                                  |
 | `data-motion-in-view-amount`                           | a number from 0 to 1: the part of the element that must be in view; out of range, it is clamped to the nearer end   |
 | `data-motion-in-view-axis`                             | `block` or `inline`: the axis the view is read along                                                                |
-| `data-motion-in-view-play-when-visible`                | bare or `true`: an element already in view when it is attached plays too                                            |
+| `data-motion-in-view-play-when-visible`                | bare or `true`: in view when attached, it plays too; `false`: it rests; with `once` false it plays on each entry    |
 | `data-motion-in-view-at-end`                           | `release` or `keep`, as for `data-motion-change-at-end`                                                             |
 | `data-motion-pointer`                                  | the motion driven by the place of the pointer over the area                                                         |
 | `data-motion-pointer-area`                             | a selector, or the word `window`: the area the pointer moves over, the element by default                           |

@@ -73,6 +73,21 @@ async function until(done: () => boolean, cap = 300): Promise<boolean> {
   return done();
 }
 
+/**
+ * Records whether the element has sent `motion-start`: its play sends it when the play starts, and the hold made at attach sends nothing.
+ */
+function recordStart(element: HTMLElement): { sent: boolean } {
+  const record = { sent: false };
+  element.addEventListener(
+    'motion-start',
+    () => {
+      record.sent = true;
+    },
+    { once: true },
+  );
+  return record;
+}
+
 /** The delay of the first animation of an element, in milliseconds. */
 function delayOf(element: Element): number | undefined {
   return element.getAnimations()[0]?.effect?.getTiming().delay;
@@ -132,6 +147,7 @@ it('gives a hover on a staggered element no delay', async () => {
 
 it('cascades the elements that enter the view in one task', async () => {
   const items = column(4);
+  const records = items.map(recordStart);
   for (const item of items)
     attached(
       attach(item, {
@@ -139,19 +155,16 @@ it('cascades the elements that enter the view in one task', async () => {
         stagger: 'tight',
       }),
     );
-  expect(
-    await until(() => items.every((item) => item.getAnimations().length > 0)),
-  ).toBe(true);
+  expect(await until(() => records.every((record) => record.sent))).toBe(true);
   expect(items.map(delayOf)).toEqual([0, 20, 40, 60]);
 });
 
 it('reads no stagger of the motion for inView: without one on the element, the play has no delay', async () => {
   const items = column(3);
+  const records = items.map(recordStart);
   for (const item of items)
     attached(attach(item, { inView: { motion: rise, playWhenVisible: true } }));
-  expect(
-    await until(() => items.every((item) => item.getAnimations().length > 0)),
-  ).toBe(true);
+  expect(await until(() => records.every((record) => record.sent))).toBe(true);
   expect(items.map(delayOf)).toEqual([0, 0, 0]);
 });
 
