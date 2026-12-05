@@ -19,7 +19,7 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 | `doctor`          | What is wired and what is missing: node, browser, project, server, docs.                           |
 | `install-browser` | Downloads a Chromium for the checks, only when no browser is installed.                            |
 
-`check` runs `lint`, `copy`, `theme` (warnings only), `probe` (desktop light, mobile light, desktop dark with motion and its reduced-motion pass), then `look`. The project's server is started once for all of them.
+`check` runs `lint`, `copy`, `theme` (warnings only), `probe` (light at 1440, 390, 1024 and 1280 pixels, the widths of the first screens; desktop dark with motion and its reduced-motion pass), then `look`. The project's server is started once for all of them.
 
 `udixio-design <command> --help` prints the usage of a command on stdout and exits 0.
 
@@ -60,6 +60,8 @@ Each finding is one line: `LEVEL kind where: detail`.
 - `FAIL` breaks the gate. `WARN` and `INFO` are reported and do not.
 - `kind` is the check's stable id: the name a suppression comment gives for a lint rule.
 - `where` is the place: `file:line` in the source, a page path, or a name such as `@udixio/theme`.
+
+After its findings, a command that prints them names the documentation page that explains each kind that has one, once per page: `see <base>/<path>.md`. The pages are in the table of `src/finding-docs-table.ts`. The base is `UDIXIO_DOCS_URL`, else the `docsUrl` of `.udixio/design.json`, else the public site.
 
 ```text
 FAIL no-tailwind-classes src/App.tsx:3: `blue-500` is not one of this theme's colours. Use a theme token instead.

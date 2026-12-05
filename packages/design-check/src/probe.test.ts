@@ -296,6 +296,8 @@ describe('probe on a page with tabs and disclosures', () => {
       expect(stdout).toMatch(
         /FAIL pixel-contrast page \(tab Two\): .*"Lost in the grey" in h2/,
       );
+      // The docs page of the kinds found is named once, after the findings.
+      expect(stdout.match(/^see \S+\/theme\/colors\.md$/gm)).toHaveLength(1);
       expect(stdout).toMatch(
         /FAIL wrapped-chip "Place de marche".* \(expanded More\)/,
       );

@@ -22,6 +22,7 @@ import {
 import type { Command } from './dispatch';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
 import { formatFinding, type Finding } from './finding';
+import { printFindingDocs } from './finding-docs';
 import { consoleIo, type CommandIo } from './io';
 import {
   mergeFindings,
@@ -280,9 +281,11 @@ export async function runLook(
   argv: readonly string[],
   io: CommandIo = consoleIo,
 ): Promise<ExitCode> {
-  const { paths, findings } = await look(parseLookArgs(argv));
+  const options = parseLookArgs(argv);
+  const { paths, findings } = await look(options);
   for (const path of paths) io.stdout(path);
   for (const finding of findings) io.stdout(formatFinding(finding));
+  await printFindingDocs(io, findings, options.target.projectDir);
   return findings.some((finding) => finding.level === 'FAIL')
     ? EXIT_FINDINGS
     : EXIT_OK;

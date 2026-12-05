@@ -21,6 +21,7 @@ import {
   type ExitCode,
 } from './exit-codes';
 import { createFinding, formatFinding, type Finding } from './finding';
+import { printFindingDocs } from './finding-docs';
 import {
   loadThemeSnapshot,
   type ThemeColour,
@@ -303,6 +304,7 @@ export async function runThemeCheck(
   }
   io.stdout('theme-check ' + root);
   for (const finding of findings) io.stdout(formatFinding(finding));
+  await printFindingDocs(io, findings, root);
   const warnings = findings.filter((finding) => finding.level === 'WARN');
   io.stdout(
     'theme: ' +
