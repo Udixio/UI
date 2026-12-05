@@ -14,8 +14,8 @@ Seven steps, in order. Do not start a step before the exit of the one before hol
 ## Ground rules
 
 - **Language.** Talk to the user in their language, in plain words, without design or technical jargon. Page copy is in their language. Everything in files is in English, copy quoted as it is.
-- **The tools decide.** `npx @udixio/design-check <command>` is the authority on what it checks: run it, read its findings, fix each at its cause; each kind names the docs page that explains it. A finding you judge wrong is silenced in source with a comment naming the kind and the reason, and reported. Exit 3 means the tool could not run, never that the page is wrong: fix the tool's problem, or say the page was not seen. Never report as done or fixed what no capture showed.
-- **Docs first.** `npx @udixio/design-check docs llms.txt` lists the documentation. Read the page of a theme feature, a component or a motion feature before using it, with `docs <path>` (`docs theme/colors`, `docs components/tabs.<framework>`, `docs <framework>/motion/loop`). What you had to guess or read elsewhere is a docs gap for the report.
+- **The tools decide.** `npx @udixio/design-check <command>` is the authority on what it checks: run it, read its findings, fix each at its cause. A finding with a `see` line names the docs page that explains it: read that page and follow it. A finding you judge wrong is silenced in source with a comment naming the kind and the reason, and reported. Exit 3 means the tool could not run, never that the page is wrong: fix the tool's problem, or say the page was not seen. Never report as done or fixed what no capture showed.
+- **Docs first.** Before first using a component, a theme option or a motion primitive, read its page: `npx @udixio/design-check docs llms.txt` lists them, then `docs <path>` (`docs theme/colors`, `docs components/tabs.<framework>`, `docs <framework>/motion/loop`). What you had to guess or read elsewhere goes in the report's `Docs gaps:` line.
 - **Stack.** The project's own framework: React, Angular or Svelte. `@udixio/theme` and `@udixio/motion` are required. A `@udixio/ui-*` adapter is optional: installed, its controls are used from the start; absent, a control is built on the theme and motion tokens. Add no other UI or animation library. Material 3 is a guide, not a verdict.
 - **Honest facts.** Facts about the company (prices, certifications, legal status, performance, guarantees, dates) are never invented, rounded up or compared with a competitor. No real company is named or imitated.
 - **Motion.** `@udixio/motion` only. Before adding, restoring or replacing an animation, tell the user the mechanism you intend. Content is visible without motion.
@@ -24,7 +24,10 @@ Seven steps, in order. Do not start a step before the exit of the one before hol
 
 ## Start
 
-Run `npx @udixio/design-check doctor`. When the theme or motion is missing, stop and say so plainly, with the get-started page of the framework (`docs get-started/<framework>`). When no browser is found, ask the user before running `install-browser`; if they decline, `lint`, `theme` and `docs` still work, and every message says that the page was not seen.
+1. Run `npx @udixio/design-check doctor` first, alone, before any other command.
+2. A refusal applies to one command, not to the shell. Run each command again alone, from the project folder or with `--project <dir>`, with paths inside the project: no `..`, no pipe, no heredoc, no inline interpreter (`python -`, `node -e`). Edit files with the file tools, not with the shell. Read and list only the project folder.
+3. If no command can run at all, stop before writing any page code and tell the user that the page cannot be seen.
+4. When the theme or motion is missing, stop and say so, with the get-started page of the framework (`docs get-started/<framework>`). When no browser is found, ask the user before running `install-browser`; if they decline, `lint`, `theme` and `docs` still work, and every message says that the page was not seen.
 
 ## 1. Understand
 
@@ -60,23 +63,29 @@ Use the `brand` skill: it writes `theme.config.ts`, `DESIGN.md` and `design/comp
 
 **Goal.** The signature is right, and agreed, before the page depends on it.
 
-Build it alone, as the "Signature" part of the `brand` skill says: no copy, no product view, at its real place and scale at every width, with its motion.
+Build it alone, as the "Signature" part of the `brand` skill says: no copy, no product view, at its real place and scale at every width, with its motion. When `plan.md` describes the signature and no accepted still exists, build it from the user's words all the same, and ask before any section depends on it.
 
-**Exit.** Send the user a still at desktop and at phone width (`shot`), with two lines: what it is in the words of the plan, how it moves, and anything that differs from what was agreed, as a question. Wait for their yes. A correction that changes the form means a new still and a new wait. The final page's signature matches the accepted still.
+**Exit.** Send the user a still at desktop and at phone width (`shot`), with two lines: what it is in the words of the plan, how it moves, and anything that differs from what was agreed, as a question. Wait for their yes ([user-gates.md](references/user-gates.md)). A correction that changes the form means a new still and a new wait. The final page's signature matches the accepted still.
 
 ## 5. Sections
 
-One section at a time, in page order, each through [section-method.md](references/section-method.md), from its first stage to its Result. Never build several sections at once.
+Read [section-method.md](references/section-method.md) before the first section. Then build the sections one at a time, in page order, each through it from its first stage to its Result. Its essentials, which hold even if the file is read late:
+
+- One section at a time, never several. Its Purpose and Ideas are logged before any code.
+- Its stages in order, 1 to 6. A stage is made smaller (fewer tries), never skipped.
+- Read `probe`'s text before any image, after every try. Judge only by before/after pairs, at the same width and scheme.
 
 Sample content, where the user chose it: realistic and clearly fictional, marked once per section with a discreet note, recorded in `SAMPLES.md` (section, item, what real content replaces it). Never an empty slot, a skeleton or lorem where sample content can stand. An image is a free-licence file, read before use, with no recognisable person or trademark, credited on the page.
 
-**Exit.** Every section of `plan.md` has its log with a Result, or is written down as a deviation with its reason.
+**Exit.** Every section of `plan.md` is closed under step 6, or is written down as a deviation with its reason.
 
-## 6. Page pass
+## 6. Close and check
 
-Run `npx @udixio/design-check check` on the whole page and fix what it reports. Then read the full-page captures of `look` as a pair, desktop and phone: the rhythm between sections, and the hero against the accepted still. As the deciding visitor, then as a designer who has seen a thousand templates, ask of each section whether it could be pasted into another company's page, and whether it repeats what another already proves. Recompose the worst one through the section method; do not polish a section whose exit checks hold.
+**Closing a section.** A section is closed only when every FAIL from `check` or `probe` is fixed, every composition WARN (empty-zone, compressed-view, tab-height-jump, first-screen-action) is fixed or logged as accepted with its reason, and its log has a Result. The next section starts only then; a zero exit code does not close one.
 
-**Exit.** `check` exits 0. A section that still reads as a template block is named as a weakness in the report.
+**Page pass.** Run `npx @udixio/design-check check` on the whole page and fix what it reports. Then read the full-page captures of `look` as a pair, desktop and phone: the rhythm between sections, and the hero against the accepted still. As the deciding visitor, then as a designer who has seen a thousand templates, ask of each section whether it could be pasted into another company's page, and whether it repeats what another already proves. Recompose the worst one through the section method; do not polish a section whose exit checks hold.
+
+**Exit.** Every section is closed and `check` exits 0. A section that still reads as a template block is named as a weakness in the report.
 
 ## 7. Report
 
@@ -87,6 +96,6 @@ Before writing, diff the page against `plan.md` section by section, and `SAMPLES
 3. every deviation from `plan.md`: dropped, merged, added or changed, one line each with its reason;
 4. every sample item, by section, to replace before publishing, and the company facts left without a value;
 5. what they must provide next, and what you know is still weak, in the content and in the design;
-6. the last `check` output, and the docs gaps you met.
+6. the last `check` output, and a mandatory line `Docs gaps:`: what you had to guess or read elsewhere, or `none`.
 
 **Exit.** Nothing differs between the page and `plan.md` that the message does not name; nothing fictional is on the page that it does not list.

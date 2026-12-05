@@ -31,6 +31,6 @@ Recommend one option per group and say why. With no answer: option 2 for illustr
 ## The two gates
 
 - **The plan** (step 2): the user's yes to the section plan, the signature's description and the missing-facts choices.
-- **The signature** (step 4): the user's yes to a still they have opened.
+- **The signature** (step 4): the user's yes to a still they have opened. It applies too when `plan.md` describes the signature and no accepted still exists: then the signature is built from the user's words, a still at desktop and phone width is shown, and no section is built on it before the yes.
 
 A yes with corrections is a yes to the corrected version. Told to work alone, write what you assumed at each gate in `plan.md`, and name those assumptions in the report.

@@ -10,12 +10,12 @@ You judge a single capture poorly and compare two captures well: never ask "is t
 
 ## Tools, cheapest first
 
-Commands of `npx @udixio/design-check`, run in the project. `<n>` is the section's number among the page's top-level sections, as `probe` reports it.
+Commands of `npx @udixio/design-check`, each run alone from the project folder or with `--project <dir>` (SKILL.md, Start). `<n>` is the section's number among the page's top-level sections, as `probe` reports it.
 
 - `probe [--section <n>] [--width <px>] [--dark] [--motion] [--filmstrip]`: text about the rendered section (what is where, at what size and colour, what is covered or cut, how it moves). It answers every factual question: **read it before any image**, and after every try. Without `--width` it reads every width.
 - `shot --section <n> --width <px> [--dark] [--tabs] [--scale 2] --out <file>`: one capture, for the pairs. Name the two files of a pair alike (`<stage>-<try>-before.png`, `-after.png`), same width and scheme. `--tabs` gives one capture per tab panel.
 - `lint`, right after the first build of the section, then `copy` and `theme` when the copy or the theme changed.
-- `check`: the whole gate, at the end of stages 3, 5 and 6. Fix what it reports at its cause and run it again. Its composition warnings (an empty zone, a squeezed view) block the closing of a section.
+- `check`: the whole gate, at the end of stages 3, 5 and 6. Fix what it reports at its cause and run it again. Its composition warnings (empty-zone, compressed-view, tab-height-jump, first-screen-action) block the closing of a section until fixed or logged (Finish).
 
 Images are for aesthetic judgement only, and only as pairs. Never open an image to learn a fact the probe gives.
 
@@ -97,6 +97,8 @@ A check, not a redesign: the widths were designed in stage 3. Run the full probe
 ## Finish
 
 Write the log's **Result**: what the section is now in two lines, each deviation from `plan.md` with its reason, each sample added, what is still weak, the last `check` output, the docs gaps. Report only what a probe or a capture showed. Delete `keep/`; leave the log and the shots.
+
+**Closing.** A section is closed only when every FAIL from `check` or `probe` is fixed, every composition WARN (empty-zone, compressed-view, tab-height-jump, first-screen-action) is fixed or logged as accepted with its reason, and its log has a Result. The next section starts only then.
 
 ## Until the docs say it
 
