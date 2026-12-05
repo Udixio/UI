@@ -41,7 +41,9 @@ const isList = (
 ): source is readonly MotionSource[] => Array.isArray(source);
 
 /** The motions of a source or a list: a string is split on whitespace, and so is each string of a list. */
-const motionsOf = (source: MotionSource | readonly MotionSource[]): MotionSource[] => {
+const motionsOf = (
+  source: MotionSource | readonly MotionSource[],
+): MotionSource[] => {
   const list: readonly MotionSource[] = isList(source) ? source : [source];
   return list.flatMap((each): MotionSource[] =>
     typeof each === 'string' ? each.split(/\s+/).filter(Boolean) : [each],
@@ -108,7 +110,9 @@ const motionsOf = (source: MotionSource | readonly MotionSource[]): MotionSource
 })
 export class Motion implements OnInit, OnDestroy {
   /** The motion: the name of a defined motion, a definition, or a raw spec. A list of them, or names separated by spaces, binds one of each kind, the first listed. */
-  readonly source = input.required<MotionSource | readonly MotionSource[]>({ alias: 'udxMotion' });
+  readonly source = input.required<MotionSource | readonly MotionSource[]>({
+    alias: 'udxMotion',
+  });
   /**
    * Whether the element is present. The element stays in the DOM: `false` plays its exit, the element staying displayed
    * until the exit has finished, then `hidden` hides it; `true` removes `hidden` and plays its entry. An element absent
@@ -127,14 +131,19 @@ export class Motion implements OnInit, OnDestroy {
     transform: booleanAttribute,
   });
   /** The shared identity: a layout motion morphs from the place of another element that held the same key. A change binds the element again. */
-  readonly shared = input<string | undefined>(undefined, { alias: 'udxMotionShared' });
+  readonly shared = input<string | undefined>(undefined, {
+    alias: 'udxMotionShared',
+  });
   /** Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the author too (WCAG 2.2.2). Ignored without a loop. */
   readonly paused = input(false, {
     alias: 'udxMotionPaused',
     transform: booleanAttribute,
   });
   /** Where focus goes when an exit starts with focus inside the element: an element, or a function that gives one then. Read when the element binds. `false`, for a swipe of `udxMotionGesture` that reads the same input, gives an exit no target. */
-  readonly restoreFocus = input<BindOptions['restoreFocus'] | false>(undefined, { alias: 'udxMotionRestoreFocus' });
+  readonly restoreFocus = input<BindOptions['restoreFocus'] | false>(
+    undefined,
+    { alias: 'udxMotionRestoreFocus' },
+  );
 
   private readonly host = inject(ElementRef<MotionElement>);
   private readonly platformId = inject(PLATFORM_ID);
@@ -155,7 +164,10 @@ export class Motion implements OnInit, OnDestroy {
 
   /** The core binding of a kind, once bound. */
   bindingOf(kind: MotionKind): MotionBinding | undefined {
-    return listedTarget(this.deferred.map((each) => each.binding), kind);
+    return listedTarget(
+      this.deferred.map((each) => each.binding),
+      kind,
+    );
   }
 
   constructor() {
@@ -215,10 +227,16 @@ export class Motion implements OnInit, OnDestroy {
     let appliedPresent: boolean | undefined;
     afterRenderEffect(() => {
       const present = this.present();
-      const changed = appliedPresent !== undefined && appliedPresent !== present;
+      const changed =
+        appliedPresent !== undefined && appliedPresent !== present;
       appliedPresent = present;
       untracked(() => {
-        if (changed) void setPresentByHidden(this.host.nativeElement, present, this.deferred);
+        if (changed)
+          void setPresentByHidden(
+            this.host.nativeElement,
+            present,
+            this.deferred,
+          );
         else for (const each of this.deferred) void each.setPresent(present);
       });
     });
@@ -239,9 +257,11 @@ export class Motion implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // Rendered on the server, a present element is marked, so that the browser binds it settled.
-    if (isPlatformServer(this.platformId) && this.present()) this.host.nativeElement.setAttribute('data-motion-presence', 'present');
+    if (isPlatformServer(this.platformId) && this.present())
+      this.host.nativeElement.setAttribute('data-motion-presence', 'present');
     // An absent element is hidden from its first render, the server's included: it stays in the DOM, and plays no exit.
-    if (!this.present() && !this.host.nativeElement.hasAttribute('hidden')) this.host.nativeElement.setAttribute('hidden', '');
+    if (!this.present() && !this.host.nativeElement.hasAttribute('hidden'))
+      this.host.nativeElement.setAttribute('hidden', '');
   }
 
   /**
