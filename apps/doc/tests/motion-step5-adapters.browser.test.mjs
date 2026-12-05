@@ -431,35 +431,81 @@ const SCENARIOS = {
     );
   },
 
-  async A10({ column, reading, reduced }) {
-    const card = cardOf(column, name('A10', reading));
-    // The host is the element that carries the state: the Card's wrapper in React, the Card's own element in Angular, and the root in Svelte.
+  async A10({ page, column, reading, reduced }) {
+    const cardName = name('A10', reading);
+    const card = cardOf(column, cardName);
+    // The host is the element that carries the state. In React it is the Card's wrapper, which is display: contents while it is shown and
+    // while its exit plays (Motion.tsx), so the box of the Card is its root's alone; in Angular and Svelte it is the Card's own element.
     const host = reading === 'react' ? card.locator('xpath=..') : card;
     const isHidden = () => host.first().evaluate((node) => node.hidden);
+    const displayOf = () =>
+      host.first().evaluate((node) => getComputedStyle(node).display);
     assert.equal(await isHidden(), false, 'shown at first');
+    await armExitSampler(page, cardName, reading === 'react');
     await column.getByRole('switch', { name: 'Shown' }).click();
     await until(async () => await isHidden(), {
       message: 'the host is hidden at the exit',
     });
     // Under reduced motion the exit has no animation, so the end state (hidden) is all there is to read.
     if (reduced) return;
-    const phase = await host.first().getAttribute('data-motion-phase');
-    if (reading === 'svelte') {
-      // Svelte's Card hides at the start of the exit: the root is the host, and its phase stays exit (a recorded difference).
-      assert.equal(phase, 'exit');
-    } else {
-      assert.equal(phase, 'exit');
-      assert.equal(
-        await host.first().evaluate((node) => node.hasAttribute('inert')),
-        true,
-      );
-      const pixels = await card
-        .first()
-        .evaluate((node) => node.getAnimations({ subtree: true }).length);
-      assert.ok(pixels > 0, 'the root plays the exit');
-    }
+    // The state is read in the page, in the first frame of the exit: the exit lasts a quarter of a second, and a read made after a round
+    // trip to the page can come once it has ended.
+    const sample = await until(() => exitSampleOf(page, cardName), {
+      message: 'the exit starts',
+    });
+    assert.equal(sample.phase, 'exit');
+    assert.equal(sample.inert, true, 'the host is inert during the exit');
+    // The root is the box that stays displayed and plays the exit, in every reading.
+    assert.ok(sample.rects > 0, 'the root stays displayed through its exit');
+    assert.ok(sample.animations > 0, 'the root plays the exit');
+    // Once the exit has ended the host is display: none.
+    await until(async () => (await displayOf()) === 'none', {
+      message: 'the host is display: none once the exit ends',
+    });
   },
 };
+
+/**
+ * Arms a sampler of the exit of one card, in the page: on the motion-start of that card with phase exit, it reads the card's state in the
+ * next animation frame and keeps it in `window.__step5ExitSamples`. `hostIsParent` says that the host is the card's wrapper (React).
+ */
+function armExitSampler(page, cardName, hostIsParent) {
+  return page.evaluate(
+    ({ cardName, hostIsParent }) => {
+      const scope = window;
+      scope.__step5ExitSamples = scope.__step5ExitSamples ?? {};
+      document.addEventListener(
+        'motion-start',
+        (event) => {
+          const root = event.target;
+          if (root?.dataset?.step5Card !== cardName) return;
+          if (event.detail?.phase !== 'exit') return;
+          if (cardName in scope.__step5ExitSamples) return;
+          scope.__step5ExitSamples[cardName] = null;
+          requestAnimationFrame(() => {
+            const host = hostIsParent ? root.parentElement : root;
+            scope.__step5ExitSamples[cardName] = {
+              phase: host.getAttribute('data-motion-phase'),
+              inert: host.hasAttribute('inert'),
+              hidden: host.hidden,
+              rects: root.getClientRects().length,
+              animations: root.getAnimations({ subtree: true }).length,
+            };
+          });
+        },
+        true,
+      );
+    },
+    { cardName, hostIsParent },
+  );
+}
+
+/** The sample of a card's exit that `armExitSampler` took, or null until it has been taken. */
+const exitSampleOf = (page, cardName) =>
+  page.evaluate(
+    (cardName) => window.__step5ExitSamples?.[cardName] ?? null,
+    cardName,
+  );
 
 /** Opens the page in a fresh context, and hands its page to the body of a test. */
 async function withPage(browser, body, options = {}) {
