@@ -25,7 +25,8 @@ D6, §7.5), §8, §9 (group G, group H, how a gate runs), §10 (answers 1, 5 and
 `docs/superpowers/reports/2026-12-03-motion-step5.md` ("the report"); the 5a plan is
 `docs/superpowers/plans/2026-12-03-motion-step5a.md`. Executors read the spec section a task names; this plan fixes the files,
 names, signatures, tests and order. **Scope: sub-step 5b and gate 2/3 only**, from the `feat/anime` that gate 1/3 accepted
-(`2143d5fe`).
+(`2143d5fe`), **and the four follow-ups of gate 1/3** that the maintainer accepted on 2026-12-05 (group F, Tasks 0a to 0d; spec
+§3.6, §3.7, §3.9 and §1.3, deviation 10).
 
 ## Questions for the maintainer
 
@@ -35,6 +36,11 @@ conventions settle it); they are decided in the table "Mismatches and decisions"
 - Gate 2/3 is accepted on its tests, without his look (his answer 5 of 2026-12-03); the fixture page
   `/motion/fixtures/step5-adapters` is ready if he wants it.
 - Angular's exported `binding` changes from a property to the method `binding(trigger)` (N1): a rupture of an unpublished API.
+- The four follow-ups of gate 1/3 that he accepted on 2026-12-05 are group F. Two facts that their design found: the layout
+  engine is already asked for when a layout trigger is attached (5a), so what is left of the "100 ms" is its download, which
+  only `loadLayoutEngine()` called by the page, or the engine in the main entry, would close (Task 0b pins and documents; the
+  main entry is not changed); and an `inView` element painted by the server and in view is now seen at rest, then plays from
+  its first keyframe, which is the play he asked for, with `playWhenVisible: false` for content above the fold (Task 0d).
 - One point may come back to him during the work, and only then: if Angular cannot bring back an element whose `@if` exit is
   running (N10), parity row A3 has no honest Angular cell for "coming back cancels it", and the wording of the row is his.
 
@@ -176,31 +182,36 @@ The files: React `packages/ui-react/src/tests/Motion.parity.integration.spec.tsx
 Each is resolved here. Those marked **designer** are put to the designer by the orchestrator before the task that needs them; the
 default written here applies if the ruling does not change it.
 
-| #   | The spec says                                                                                                     | The code or the plan finds                                                                                                                                                                            | Plan                                                                                                                                                                                                                                                       |
-| --- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| N1  | §4.2: the export has `play(what)` and `binding(trigger)`; "the old `play(kind?)` and `bindingOf(kind)` stay".     | `Motion` has a getter named `binding` (the legacy binding that `play()` plays). A getter and a method cannot share a name.                                                                            | `binding(trigger)` is the method; `bindingOf(kind?)` takes an optional kind and gives what the getter gave. The four reads of the getter in `motion.integration.spec.ts` (2) and `motion.component.integration.spec.ts` (2) become `bindingOf()` (Task 4). |
-| N2  | §9: no test of an earlier step changes its expectation in 5b.                                                     | The doc's node tests written in 5a assert the sentence and the absence of the Angular and Svelte files (`motion-examples.test.mjs`, eight assertions).                                                | Each is rewritten by the page task that owns its page (Tasks 9 to 12), to assert the four files and their writing. With N1, these are the only expectations that change.                                                                                   |
-| N3  | §4.4: six pages hold the sentence.                                                                                | Fourteen pages hold it (50 lines); three titles and `loading-and-weight.astro` say "(HTML and React for now)"; `packages/motion/README.md` says it once. 22 examples have no Angular nor Svelte file. | All are in Tasks 9 to 14; D3 (Task 14) greps `apps/doc/src`, the READMEs and the MCP's bundled copy.                                                                                                                                                       |
-| N4  | §4.6: `playedMotion(element, trigger, bound)`.                                                                    | The presence has two variables (`enter`, `exit`), an app state's is `state-<name>`, and a report needs the build.                                                                                     | `playedMotion(element, word, bound, development)`: the word is the trigger's name, or the phase for the presence (Task 1).                                                                                                                                 |
-| N5  | §4.6: "a state reads it when it becomes active, a driver when it starts".                                         | `inView` holds its first keyframe before it plays; the rule does not say which motion's.                                                                                                              | **Designer.** Default: the hold reads the variable when it is made, and the play reads it again; if they differ the hold is made again from the played motion's first keyframe before the play.                                                            |
-| N6  | §4.6: the utilities are "generated from the one list of their names".                                             | `@udixio/tailwind` does not depend on `@udixio/motion`, and no dependency is added.                                                                                                                   | Each package holds the list (`MOTION_VARIABLE_WORDS`); a script test of `packages/motion` reads both sources and fails when they differ (Task 2).                                                                                                          |
-| N7  | §4.3: "the attachment calls `attach` once".                                                                       | A first argument that reads state (`motion({ hover: big ? 'a' : 'b' })`) makes Svelte run the attachment again on the same element: a detach and an attach, where React updates in place.             | **Designer.** Default: a teardown detaches in a microtask, unless a new `motion` attachment took the same element meanwhile; that one calls `update` on the kept core attachment. An element attached again never plays an entry.                          |
-| N8  | §7.2: "one test per adapter that carries its id in its name".                                                     | React and HTML have the behaviours since 5a, in tests without ids.                                                                                                                                    | Existing tests are not renamed: each adapter gets one parity file (Task 7 writes React's and HTML's). A cell that fails there is a finding of 5a, reported and not patched in the test.                                                                    |
-| N9  | §7.4, D2: `motion-step5.browser.test.mjs`.                                                                        | That file is 548 lines and drives `step5-triggers`.                                                                                                                                                   | The fixture of 5b has its own file, `motion-step5-adapters.browser.test.mjs` (Task 15).                                                                                                                                                                    |
-| N10 | §4.4 [Test], §4.2 [Hyp]: an Angular element that comes back during its exit: "`setPresent(true)` on re-creation". | Not tested: Angular may create a second element while the first one leaves.                                                                                                                           | Task 4 writes A3 first. If two elements coexist, the leaving one finishes its exit and the new one enters: the task stops and reports, and the row's wording goes to the designer, then to the maintainer.                                                 |
-| N11 | §4.2: the inputs of an option "that changes alone": `udxChangeWatch`, `udxLayoutWatch`.                           | `loop.paused` changes alone too; the model writes it whole (`[udxLoop]="{ motion: 'spin', paused: paused() }"`).                                                                                      | No `udxLoopPaused`: the object is bound, and the core updates `paused` in place (A7). `udxMotionPaused` stays the legacy loop's.                                                                                                                           |
-| N12 | §8: `step5-adapters`, "one scenario of the parity table, the same card in the four readings".                     | One figure, or one per row.                                                                                                                                                                           | One figure per row, A1 to A10, each with the same card in its readings side by side (A10 has three).                                                                                                                                                       |
-| N13 | §4.3 [Test]: the duration of a staggered exit read a frame late.                                                  | jsdom has no real timing.                                                                                                                                                                             | Proved in three engines by the fixture's test (Task 15, figure A3 in Svelte with `stagger`).                                                                                                                                                               |
+| #   | The spec says                                                                                                     | The code or the plan finds                                                                                                                                                                            | Plan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| N1  | §4.2: the export has `play(what)` and `binding(trigger)`; "the old `play(kind?)` and `bindingOf(kind)` stay".     | `Motion` has a getter named `binding` (the legacy binding that `play()` plays). A getter and a method cannot share a name.                                                                            | `binding(trigger)` is the method; `bindingOf(kind?)` takes an optional kind and gives what the getter gave. The four reads of the getter in `motion.integration.spec.ts` (2) and `motion.component.integration.spec.ts` (2) become `bindingOf()` (Task 4).                                                                                                                                                                                                                                                                                                                                                                     |
+| N2  | §9: no test of an earlier step changes its expectation in 5b.                                                     | The doc's node tests written in 5a assert the sentence and the absence of the Angular and Svelte files (`motion-examples.test.mjs`, eight assertions).                                                | Each is rewritten by the page task that owns its page (Tasks 9 to 12), to assert the four files and their writing. With N1, these are the only expectations that change.                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| N3  | §4.4: six pages hold the sentence.                                                                                | Fourteen pages hold it (50 lines); three titles and `loading-and-weight.astro` say "(HTML and React for now)"; `packages/motion/README.md` says it once. 22 examples have no Angular nor Svelte file. | All are in Tasks 9 to 14; D3 (Task 14) greps `apps/doc/src`, the READMEs and the MCP's bundled copy.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| N4  | §4.6: `playedMotion(element, trigger, bound)`.                                                                    | The presence has two variables (`enter`, `exit`), an app state's is `state-<name>`, and a report needs the build.                                                                                     | `playedMotion(element, word, bound, development)`: the word is the trigger's name, or the phase for the presence (Task 1).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| N5  | §4.6: "a state reads it when it becomes active, a driver when it starts".                                         | `inView` holds its first keyframe before it plays; the rule does not say which motion's.                                                                                                              | **Ruled 2026-12-05 (designer): the default, made simpler.** The hold reads the variable when it is made (at attach, at each leave with `once: false`, when a reduced policy ends); the play reads it again when it starts and plays that motion from its own first keyframe, which replaces the hold in the same task: no second hold is made. `none` when the hold is made holds nothing; `none` when the play starts lifts the hold and plays nothing, and the entry still counts for `once`. A breakpoint crossed while the element waits keeps the hold it has until the play. Tasks 0d and 1.                             |
+| N6  | §4.6: the utilities are "generated from the one list of their names".                                             | `@udixio/tailwind` does not depend on `@udixio/motion`, and no dependency is added.                                                                                                                   | Each package holds the list (`MOTION_VARIABLE_WORDS`); a script test of `packages/motion` reads both sources and fails when they differ (Task 2).                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| N7  | §4.3: "the attachment calls `attach` once".                                                                       | A first argument that reads state (`motion({ hover: big ? 'a' : 'b' })`) makes Svelte run the attachment again on the same element: a detach and an attach, where React updates in place.             | **Ruled 2026-12-05 (designer): the default is confirmed.** In the new writing only, a teardown detaches in a microtask, unless a `motion` attachment of the new writing took the same element meanwhile; that one keeps the core attachment and calls `update` with its whole description, so a held hover survives (A2). Attachments kept for one element are taken first in, first out (two `{@attach}` on one element). `update` plays no entry (the model, §7.6); an element attached again after the microtask is content painted before it was attached, and plays none either. The legacy writing is untouched. Task 5. |
+| N8  | §7.2: "one test per adapter that carries its id in its name".                                                     | React and HTML have the behaviours since 5a, in tests without ids.                                                                                                                                    | Existing tests are not renamed: each adapter gets one parity file (Task 7 writes React's and HTML's). A cell that fails there is a finding of 5a, reported and not patched in the test.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| N9  | §7.4, D2: `motion-step5.browser.test.mjs`.                                                                        | That file is 548 lines and drives `step5-triggers`.                                                                                                                                                   | The fixture of 5b has its own file, `motion-step5-adapters.browser.test.mjs` (Task 15).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| N10 | §4.4 [Test], §4.2 [Hyp]: an Angular element that comes back during its exit: "`setPresent(true)` on re-creation". | Not tested: Angular may create a second element while the first one leaves.                                                                                                                           | Task 4 writes A3 first. If two elements coexist, the leaving one finishes its exit and the new one enters: the task stops and reports, and the row's wording goes to the designer, then to the maintainer.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| N11 | §4.2: the inputs of an option "that changes alone": `udxChangeWatch`, `udxLayoutWatch`.                           | `loop.paused` changes alone too; the model writes it whole (`[udxLoop]="{ motion: 'spin', paused: paused() }"`).                                                                                      | No `udxLoopPaused`: the object is bound, and the core updates `paused` in place (A7). `udxMotionPaused` stays the legacy loop's.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| N12 | §8: `step5-adapters`, "one scenario of the parity table, the same card in the four readings".                     | One figure, or one per row.                                                                                                                                                                           | One figure per row, A1 to A10, each with the same card in its readings side by side (A10 has three).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| N13 | §4.3 [Test]: the duration of a staggered exit read a frame late.                                                  | jsdom has no real timing.                                                                                                                                                                             | Proved in three engines by the fixture's test (Task 15, figure A3 in Svelte with `stagger`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| N14 | §3.7 (amended 2026-12-05): before the first move the element keeps its own style.                                 | `bindDriver` seeks progress 0 when it binds, for every driver with no timeline.                                                                                                                       | The drive is made at the first progress the trigger sets; the measured scroll sets one in its `watch` and is unchanged (Task 0a).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| N15 | §3.9 (recorded 2026-12-05): the layout entry is asked for in the call of `attach`.                                | `bindLayout` already asks for it when it binds (`follow`); the window that is left is the download.                                                                                                   | The engine is not changed: Task 0b pins the rule by cold tests in each way to attach and rewrites the sentences. If a cold test fails, the fix is in `binders/layout.ts`, and the task says so.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| N16 | §3.9 (recorded 2026-12-05): the WebKit handover offset is a documented limit.                                     | No page states it.                                                                                                                                                                                    | Task 0c writes it on the Limits page, in the limits of the layout page and in the README. `layout.ts` and `src/layout/` are not edited.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| N17 | §3.6 (amended 2026-12-05; §1.3, deviation 10): in view at attach plays; `playWhenVisible` defaults to true.       | `bindInView` rests in view at attach; the first report of the observer comes a few frames after the attach; the legacy reveal (`data-motion="rise"`, `name="rise"`) has the old rule.                 | Task 0d: the first keyframe is held in the call of `attach`, and the first report plays from it. The legacy reveal keeps its rule and its sentences until 5c.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Groups, gate and order
 
-| Group | Tasks                                                          | Runs               | Why not more parallel                                                                                    |
-| ----- | -------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------- |
-| G     | [1/16 → 2/16] ∥ [3/16 → 4/16] ∥ [5/16 → 6/16] ∥ 7/16           | four lanes         | One lane per package. 3 and 4 both write `motion.ts`; 5 and 6 both write the attachment.                 |
-| H     | 8/16; [9/16 ∥ 10/16 ∥ 11/16 ∥ 12/16]; 13/16; 15/16; then 14/16 | four lanes at most | The page tasks own disjoint pages and examples and share two test files. 14 greps what the others wrote. |
-| —     | **Gate 2/3**: Task 16/16, accepted on its tests                | orchestrator       |                                                                                                          |
+| Group | Tasks                                                          | Runs               | Why not more parallel                                                                                                                     |
+| ----- | -------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| F     | 0a → 0b → 0c → 0d                                              | one lane           | The follow-ups of gate 1/3. They share the README, `_layout.astro` and one doc test, and they come before 1/16, which edits every binder. |
+| G     | [F → 1/16 → 2/16] ∥ [3/16 → 4/16] ∥ [5/16 → 6/16] ∥ 7/16       | four lanes         | One lane per package. 3 and 4 both write `motion.ts`; 5 and 6 both write the attachment.                                                  |
+| H     | 8/16; [9/16 ∥ 10/16 ∥ 11/16 ∥ 12/16]; 13/16; 15/16; then 14/16 | four lanes at most | The page tasks own disjoint pages and examples and share two test files. 14 greps what the others wrote.                                  |
+| —     | **Gate 2/3**: Task 16/16, accepted on its tests                | orchestrator       |                                                                                                                                           |
 
-- Task reviews (Sonnet, effort `high`): 1 to 6, and 8. The others are covered by the final review (Task 16/16).
+- Task reviews (Sonnet, effort `high`): 0a, 0d, 1 to 6, and 8. The others are covered by the final review (Task 16/16).
 - **After group G the orchestrator** merges, then runs serially: the builds (`npx nx build @udixio/motion --skip-sync`, then
   `@udixio/core`, `@udixio/theme`, `@udixio/tailwind`, `@udixio/ui-react`, `@udixio/ui-svelte`,
   `npx nx build ui-angular --skip-sync --exclude-task-dependencies`, `@udixio/mcp`; `--parallel=1`); the unit suites of
@@ -209,6 +220,195 @@ default written here applies if the ruling does not change it.
   `cd apps/doc && npm run docgen && npm run docgen:check` (the packages are built there) and commits the generated API data;
   then `node scripts/size-report.mjs` and `npx size-limit --json`. Each figure is written in the report as its part ends.
 - **Group H starts from that `feat/anime`**: the doc examples import the adapters' sources.
+
+---
+
+## Group F: the follow-ups of gate 1/3 (accepted by the maintainer on 2026-12-05)
+
+Four tasks, in series in the motion lane, **before Task 1/16** (which edits every binder): 0a → 0b → 0c → 0d. They share
+`packages/motion/README.md`, `_layout.astro` and `apps/doc/tests/motion-step5-followups.test.mjs`, which is why they are not
+side by side. The Angular lane, the Svelte lane and Task 7/16 may run beside them. The decisions are in the spec: §3.7 (0a), §3.9
+(0b, 0c), §3.6 and §1.3, deviation 10 (0d). Each implementer gets the brief block and its spec section.
+
+**Engine and mechanism** (`CLAUDE.md` asks): nothing new. 0a makes a claim later; 0d plays the in-view motion that exists, the
+same plain tween on WAAPI through the registry, at one more moment, which the maintainer accepted; 0b and 0c touch no animation.
+
+### Task 0a: a driver with no timeline drives nothing before its first progress (spec §3.7; P3, N14) — group F
+
+Implementer: Haiku, effort `max`. Review: Sonnet (the binder serves the pointer, the measured scroll and every defined driver).
+
+**Files:**
+
+- Modify: `packages/motion/src/binders/driver.ts`; `packages/motion/src/trigger.ts` (the TSDoc of `DriverTrigger.watch`: a driver
+  that must show a frame from its attach sets a progress in its `watch`); `packages/motion/src/triggers/pointer.ts` (its header
+  comment); `packages/motion/src/triggers/pointer.browser.spec.ts` (new cases; no existing expectation changes)
+- Create: `packages/motion/src/binders/driver.browser.spec.ts`, `apps/doc/tests/motion-step5-followups.test.mjs`
+- Modify (docs): `apps/doc/src/pages/motion/_scrub.astro` (the paragraph "When the pointer leaves the area…" of "The pointer
+  trigger"), `packages/motion/README.md` (the pointer of "The new model"), `apps/doc/tests/motion-step5.browser.test.mjs` (one
+  new case)
+- Untouched: `claims/drive.ts`, `triggers/scroll.ts`, `triggers/loop.ts`, the examples `motion-pointer.*`
+
+**Interfaces:**
+
+- `bindDriver`: with a timeline, the drive is made when it binds, as today. With none, the progress is unknown until the
+  trigger's `watch` sets one: no claim is made and the element has no animation; the first `set` makes the drive and seeks it
+  (a `set` made inside `watch`, as the measured scroll does, makes it at the bind). A reduced policy that ends before any
+  progress makes nothing. The reduced form, `Binding.active` and `detach` are unchanged. No trigger is named in a branch.
+
+- [ ] **Step 1: Write the failing tests.** In `pointer.browser.spec.ts`, a group "before the first move (spec §3.7, P3)":
+      "P3: before the first move the element has its own style and no animation" (`getAnimations()` is empty, the computed
+      `rotate` is the one of its class, `claimsOf` has no claim of the pointer); "P3: the first move drives the motion from the
+      place of the pointer" (a real move to 50 %: the computed value is the middle of the keyframes); "P3: after a move and a
+      leave the progress stays"; "P3: a reduced policy that ends before any move drives nothing, and the first move then
+      drives". In `driver.browser.spec.ts` (triggers defined by the test with `defineTrigger`): "a defined driver that sets no
+      progress in its watch drives nothing until it sets one"; "a defined driver that sets a progress in its watch is driven from
+      its attach"; "getAnimations() is empty after detach, before and after the first progress". In
+      `motion-step5-followups.test.mjs` (`node --test`, reads the sources): "the scroll and pointer page and the README say that
+      the element keeps its own style before the first move". In `motion-step5.browser.test.mjs`: "pointer: before the first
+      move the tile has no animation and sits where its style puts it, in both readings".
+- [ ] **Step 2: Run** `cd packages/motion && MOTION_BROWSERS=chromium npx vitest run --project browser src/triggers/pointer.browser.spec.ts`,
+      then `src/binders/driver.browser.spec.ts`: FAIL (an animation exists before the first move).
+      `cd apps/doc && node --test tests/motion-step5-followups.test.mjs`: FAIL.
+- [ ] **Step 3: Implement**, then write the sentences.
+- [ ] **Step 4: Run** the files of Step 2, then `src/triggers/scroll.browser.spec.ts` in Chromium (unedited) and
+      `npx tsc --noEmit -p tsconfig.spec.json`: PASS. Against `astro dev`, the pointer cases of
+      `tests/motion-step5.browser.test.mjs` in Chromium (`--test-name-pattern=pointer`): PASS; an existing case that fails because
+      it read the tile at progress 0 is reported with its line, not edited. Look at `/motion/scrub` in a browser: the card of
+      `sway` is straight before the pointer comes.
+- [ ] **Step 5: Commit** `fix(motion): a driver with no timeline drives nothing before its first progress`.
+- [ ] **After the merge (orchestrator):** `scroll.browser.spec.ts`, `pointer.browser.spec.ts` and `driver.browser.spec.ts` in
+      Firefox and WebKit, one at a time: the measured scroll is theirs.
+
+### Task 0b: the layout entry is asked for in the call of attach (spec §3.9; Y4, N15) — group F, after 0a
+
+Implementer: Haiku, effort `high`. Review: none (covered by the final review).
+
+**Files:**
+
+- Create: `packages/motion/src/layout-preload.cold.browser.spec.ts`, `layout-preload-connect.cold.browser.spec.ts`,
+  `layout-preload-inserted.cold.browser.spec.ts` (one case each: a cold file is one page that has never loaded the entry)
+- Modify (docs): `apps/doc/src/pages/motion/_layout.astro` (the rule "The layout engine loads when the first layout motion
+  binds…"), `packages/motion/README.md` (the paragraph of "Layout" on the engine, and the same sentence of "Shared element"),
+  `apps/doc/tests/motion-step5-followups.test.mjs` **[shared]**
+- Modify only if a test of Step 2 fails: `packages/motion/src/binders/layout.ts`. `layout.ts`, `src/layout/` and
+  `layout-loader.ts` are not edited.
+
+**Interfaces:**
+
+- The rule: the first `attach` of an element with a `layout` trigger asks for the layout entry in its call. No export is added:
+  `loadLayoutEngine()` stays the way for a page to ask earlier.
+- The sentence, on the page and in the README: the engine is asked for as soon as the first element with a layout trigger is
+  attached; a change made while it downloads is shown with no flight; a page that cannot accept that calls
+  `loadLayoutEngine()` when it loads.
+
+- [ ] **Step 1: Write the tests** (modelled on `layout-loader.cold.browser.spec.ts`; no double: `layoutEngine()` is the
+      observation). "Y4: attach with layout asks for the layout entry in its call: it loads with no change of a box and no other
+      call, and a change made once it has flies" (`layoutEngine()` is undefined before the attach, defined after frames with
+      nothing else called; then a sibling is removed and `getBinding(element, 'layout').active` is true);
+      "Y4: an element with data-motion-layout present at connectMotion asks for it"; "Y4: an element with data-motion-layout
+      inserted after connectMotion asks for it". In `motion-step5-followups.test.mjs`: "the layout page and the README say when
+      the layout engine is asked for, and name loadLayoutEngine for a page that asks earlier".
+- [ ] **Step 2: Run** each cold file in Chromium
+      (`cd packages/motion && MOTION_BROWSERS=chromium npx vitest run --project browser src/layout-preload.cold.browser.spec.ts`, then
+      the two others): **expected PASS**, since 5a's binder asks when it binds; the three pin the rule. A FAIL is the finding:
+      fix it in `binders/layout.ts` only, and say so in the report. The node test: FAIL.
+- [ ] **Step 3: Write** the sentences. **Step 4: Run** the node test, and `src/layout-loader.cold.browser.spec.ts` in Chromium
+      (unedited): PASS.
+- [ ] **Step 5: Commit** `test(motion): the layout entry is asked for at the first attach of a layout trigger`.
+
+### Task 0c: the WebKit handover offset of a layout flight, a documented limit (spec §3.9; N16) — group F, after 0b
+
+Implementer: Haiku, effort `high`. Review: none.
+
+**Files:**
+
+- Modify: `apps/doc/src/pages/motion/limits.astro` (the list "Layout and shared elements"), `_layout.astro` (the `Fact`
+  "Limits"), `packages/motion/README.md` ("Current limits"), `apps/doc/tests/motion-step5-followups.test.mjs` **[shared]**
+- Untouched: every file of `packages/motion/src`. The MCP's bundled copy is regenerated by Task 14/16.
+
+**Interfaces:**
+
+- One limit, in the style of the list ("If …, …: …"), the same fact in the three places: in Safari (WebKit), when an element
+  flies because a neighbour was removed, its flight starts a few milliseconds ahead of the place it had, up to one frame of
+  the move when the removal is made in an event handler; there is nothing to set, and the move ends at the same place and
+  time. No figure beyond those of spec §3.9.
+
+- [ ] **Step 1: Write the failing test** in `motion-step5-followups.test.mjs`: "the Limits page, the limits of the layout page
+      and the README state the WebKit handover offset of a layout flight" (each of the three sources names WebKit or Safari in
+      its layout limits, with "a few milliseconds").
+- [ ] **Step 2: Run** `cd apps/doc && node --test tests/motion-step5-followups.test.mjs`: FAIL. **Step 3: Write.**
+- [ ] **Step 4: Run**: PASS, and `node --test tests/motion-markdown.test.mjs tests/motion-nav.test.mjs`: PASS.
+- [ ] **Step 5: Commit** `docs(motion): the WebKit handover offset of a layout flight, a known limit`.
+
+### Task 0d: an inView element in view at attach plays; playWhenVisible false opts out (spec §3.6, §1.3 deviation 10; V2, V4, N17) — group F, after 0c
+
+Implementer: Haiku, effort `max`. Review: Sonnet (a public default, and a hold made before the view is known).
+
+**Files:**
+
+- Modify: `packages/motion/src/binders/in-view.ts`; `packages/motion/src/viewport.ts` (one exported predicate that says whether
+  the view can be read, for the case with no `IntersectionObserver`: the binder never reads it from a null box);
+  `packages/motion/src/attach.ts` (the TSDoc of `playWhenVisible`: true by default, false means "only on a scroll into view");
+  `packages/motion/src/html-attributes.ts` if `data-motion-in-view-play-when-visible="false"` is not read as false (as
+  `data-motion-in-view-once` is); `packages/motion/motion-manifest.json` by its script, if it records the default
+- Modify (tests): `packages/motion/src/triggers/in-view.browser.spec.ts` (the two cases of V2 are rewritten, cases are added),
+  `html-attributes.spec.ts`, `connect-triggers.browser.spec.ts` (cases added), `apps/doc/tests/motion-step5.browser.test.mjs` (one
+  case added), `apps/doc/tests/motion-step5-followups.test.mjs` **[shared]**
+- Modify (docs): `apps/doc/src/pages/motion/_reveal.astro` (the paragraph of the `inView` options, line 87, and "What starts
+  it"), `_text.astro` (line 106) and `_troubleshooting.astro` (line 36) where the sentence is about an example in the new
+  writing, `packages/motion/README.md` (the row `data-motion-in-view-play-when-visible`),
+  `apps/doc/src/pages/motion/fixtures/step5-triggers.astro` (the comment of lines 37 to 39)
+- Untouched: `bind.ts` (`createRevealBinding`) and `reveal.browser.spec.ts`: the legacy reveal keeps "in view when it is bound,
+  it rests" until 5c, and so do the sentences about `data-motion="rise"`, `name="rise"`, `udxMotion="rise"` and
+  `motion('rise')` (README "Reveal", line 281). `apps/doc/src/data/motion-api.json` is regenerated by the orchestrator.
+
+**Interfaces:**
+
+- `InViewOptions.playWhenVisible?: boolean`, default **true**. HTML: `data-motion-in-view-play-when-visible="false"`.
+- At attach, when the view can be read, the policy is not reduced and `playWhenVisible` is not false: the first keyframe is
+  held in the call of `attach` (by the hold of today, at level 8, nothing inline). The first report plays from it when the
+  element is in view (with `once`, the watch ends there), or leaves it held when it is not, after the check of today against
+  the root's box. `playWhenVisible: false`: nothing is held before the first report, and the code of today runs (in view: at
+  rest, and with `once` the watch ends; out of view: held).
+- Unchanged: a reduced policy and a view that cannot be read hold nothing and play nothing, whatever the option says;
+  `once: false`; `play({ trigger: 'in-view' })`; the cascade of the target. The hold reads its motion by N5 once Task 1/16 lands.
+- The fixture keeps its hydration (`client:load`), for its traces; its comment says that, and no longer that an element in view
+  at attach does not play.
+
+- [ ] **Step 1: Write the failing tests.** `in-view.browser.spec.ts`: "V2: in view at attach it holds its first keyframe in the
+      call of attach, then plays once" (the computed opacity is `'0'` right after `attach` returns, `'1'` once played;
+      `getAnimations()` is then empty and the `style` attribute never set; scrolled out and in again, nothing plays), in place
+      of "in view at attach it is at rest, and nothing is held"; "V2: with playWhenVisible false it is at rest in view at
+      attach, nothing is held, and with once it never plays", in place of "with playWhenVisible it plays once when it is in view
+      at attach"; "V2: with playWhenVisible false and once false it plays at the next entry"; "V2: in view at attach with once
+      false it plays, holds again when it leaves, and plays at the next entry"; "V2: in view at attach it sends one
+      motion-start, of the trigger in-view"; "V2: out of view at attach the hold made at attach is kept, unseen, and
+      element.style is empty"; "V4: under reduced motion in view at attach nothing is held and nothing plays"; "V4: without an
+      IntersectionObserver playWhenVisible true plays nothing either". `html-attributes.spec.ts`: "data-motion-in-view-play-when-visible
+      false reads playWhenVisible false, and the attribute absent leaves it undefined". `connect-triggers.browser.spec.ts`: "an
+      element with data-motion-in-view in view at connect plays, and with play-when-visible false it rests".
+      `motion-step5-followups.test.mjs`: "the In view page says that an element in view when it is attached plays, and names
+      playWhenVisible false for content above the fold"; "the fixture step5-triggers no longer says that an element in view at
+      attach does not play". `motion-step5.browser.test.mjs` (a viewport tall enough for the figure to be in view at load, and
+      a `motion-start` listener added by `addInitScript`): "in view: a card in view when the page loads plays its entry, in both
+      readings".
+- [ ] **Step 2: Run** `cd packages/motion && MOTION_BROWSERS=chromium npx vitest run --project browser src/triggers/in-view.browser.spec.ts`
+      and `npx vitest run --project unit src/html-attributes.spec.ts`: FAIL on the new cases. The node test: FAIL.
+- [ ] **Step 3: Implement**, then write the sentences. On `_reveal.astro`, beside the option: content painted by the server is
+      seen at rest and then plays; `playWhenVisible: false` keeps content above the fold still.
+- [ ] **Step 4: Run** the files of Step 2, then in Chromium, one at a time and unedited, `src/target.browser.spec.ts`,
+      `src/connect-triggers.browser.spec.ts`, `src/reveal.browser.spec.ts`, `src/active.browser.spec.ts`; `npx tsc --noEmit -p tsconfig.spec.json`;
+      `node --test scripts/*.test.mjs` (the line cap of `src/binders/`, 400): PASS. A case of another file that fails because it
+      asserted rest in view at attach takes `playWhenVisible: false` when it is about something else, or the new expectation
+      when it is about this; each is listed in the report with its title. Against `astro dev`, `tests/motion-step5.browser.test.mjs`
+      in Chromium with `--test-name-pattern="in view|stagger"`, and the cases of `tests/motion.browser.test.mjs` whose comment
+      says "does not play content already in view" (lines 1026 and 1050): read which writing their example uses, and report
+      rather than edit if one fails.
+- [ ] **Step 5: Look** at `/motion/reveal` and `/motion/fixtures/step5-triggers` in a browser, in light, in dark and with
+      reduced motion: a card in view when its island hydrates rises; under reduced motion it is at rest.
+- [ ] **Step 6: Commit** `feat(motion)!: an inView element in view when it is attached plays; playWhenVisible false opts out`.
+- [ ] **After the merge (orchestrator):** `in-view.browser.spec.ts`, `target.browser.spec.ts` and `connect-triggers.browser.spec.ts`
+      in Firefox and WebKit, one at a time; `packages/ui-react`'s unit suite; `node scripts/motion-api.mjs` in `apps/doc`.
 
 ---
 
@@ -262,7 +462,7 @@ export function playedMotion(
   named motion. A name that is not defined: `bound`, reported once per element and value in development (`reportIgnored`, new
   reason `'variable-names-no-motion'`). `bound` undefined (an exit only has no entry): undefined, whatever the variable says.
 - When it is read (spec §4.6): an event binder at each play; a state when it becomes active (its return is that same motion's); a
-  driver when its drive is made; the hold of `inView` by N5. `'none'`: an event plays nothing and the element is at rest (an
+  driver when its drive is made; the hold of `inView` by N5, as ruled. `'none'`: an event plays nothing and the element is at rest (an
   exit ends at once), a state holds nothing, a driver drives nothing. `--udx-motion: none` stays the switch of the element.
 
 - [ ] **Step 1: Write the failing tests.** `played-motion.spec.ts` (node): "motionVariableOf gives --udx-motion-<word>";
@@ -443,7 +643,7 @@ export function motion(
   one `$effect` reads the getter and calls `update` with the merge (`live.change.watch` into `change` in its object form,
   `live.layout.watch` into `layout`, `live.loop.paused` into `loop`, `present` and `state` at the top). `onStart` and `onEnd`
   are two listeners added once, which read the getter when an event arrives. No trigger in `what`: nothing is attached.
-- A run again on the same element: N7's default.
+- A run again on the same element: N7, as ruled (the kept attachment, first in first out, the new writing only).
 - Task 6 adds: `present` with `hidden`, `enterOnAttach`, and `transition:presence`.
 
 - [ ] **Step 1: Write the failing tests** (modelled on `motion.integration.spec.ts`; `expect` and `vi` imported from `vitest`;
@@ -710,7 +910,7 @@ first; the gate ends with a look. **This gate is accepted on its tests** (spec �
 - [ ] **Step 4: Browser, motion**, one file at a time, engines in series
       (`MOTION_BROWSERS=<engine> npx vitest run --project browser <file>`): first `played-motion` (B1) and
       `connect-parity` (the HTML column), then every other browser file of `packages/motion`, since Task 1 edits every
-      binder: they pass unedited. `compositor.browser.spec.ts` in Chromium.
+      binder: they pass unedited, but the files that group F names (P3, Y4, V2, V4). `compositor.browser.spec.ts` in Chromium.
 - [ ] **Step 5: Browser, core and React**, one file at a time (`CORE_BROWSERS=<engine> npx vitest run --project browser <file>`;
       `packages/ui-react`'s `browser` project in Chromium): unedited, they pass.
 - [ ] **Step 6: The doc.** Build once
@@ -719,7 +919,7 @@ first; the gate ends with a look. **This gate is accepted on its tests** (spec �
       `MOTION_DOC_URL=http://localhost:4322 node --test --test-concurrency=1 tests/<file>`: `motion-step5-adapters`,
       `motion-step5`, `motion-step4`, `motion-trace`, `motion-step3-demo`, `motion-step3-react`, `motion`, `motion-page-claims`,
       `animation`, `pages`, `framework-urls`, `framework-tabs`, `components-box`, `recipes`, `sequences-hydration`; the node tests
-      `motion-step5-sentences` (D3), `motion-examples`, `motion-no-disappear`, `motion-nav`, `motion-home`, `motion-markdown`,
+      `motion-step5-sentences` (D3), `motion-step5-followups`, `motion-examples`, `motion-no-disappear`, `motion-nav`, `motion-home`, `motion-markdown`,
       `motion-markdown-routes`, `built-site`. Stop the server.
 - [ ] **Step 7: Sweeps.** The throwaway-tsconfig sweep of `apps/doc/AGENTS.md`, with `src/examples/angular/**` excluded as it
       says: no new error in a file 5b touched. `grep -rn "Arrives with step 5/8\|React and HTML for now" apps/doc/src packages/*/README.md packages/mcp/src`:
@@ -738,10 +938,11 @@ first; the gate ends with a look. **This gate is accepted on its tests** (spec �
 - [ ] **Step 11: The report.** Add the section "Sub-step 5b: gate 2/3" to
       `docs/superpowers/reports/2026-12-03-motion-step5.md`: the SHA; the parts of Steps 2 to 8 with their figures and commands;
       the table "Re-runs"; the tests of rule 5; **the parity table, cell by cell, green or not**; B1, D1 to D3, D5 and D6, met or
-      not; N1 to N13 and how each ended, with the designer's rulings; the measures; what is left for 5c. Commit
+      not; N1 to N17 and how each ended, with the designer's rulings; the measures; what is left for 5c. Commit
       `docs(superpowers): gate 2/3 of motion step 5/8`.
 - [ ] **Step 12: The model.** What 5b decided beyond the model (N1, the export's `binding`; N4 and N5, the reading of a variable;
-      N7, a Svelte attachment that runs again; N10 if it changed row A3) is carried into
+      N7, a Svelte attachment that runs again; N10 if it changed row A3; deviation 10 of the spec's §1.3, `playWhenVisible` true by
+      default, which changes the model's §3.3 and §7.6, point 3; the driver's first progress, §3.7) is carried into
       `docs/superpowers/specs/2026-11-28-motion-model-design.md` §9.3, through the designer.
 - [ ] **Step 13: Gate 2/3.** The gate is green when the parity table is green (`parity-table.test.mjs` and every file it names,
       in its runner; the HTML column in three engines), D3 passes, and Steps 2 to 10 hold. The maintainer is told in French, with
