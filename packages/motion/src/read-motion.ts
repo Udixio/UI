@@ -189,6 +189,20 @@ function isMotionRef(source: unknown): source is MotionRef {
 }
 
 /**
+ * Read a defined motion by its name, as it was defined: a definition was validated when it was defined, so this reading validates
+ * nothing and links no validator. The binders read the motion a variable names at each play through it (`playedMotion`); a page that
+ * never reads an inline spec keeps the validator out of its bundle.
+ * @param name - The name the motion is defined with.
+ * @returns The reading, the unread motion, or undefined for a name that is not defined yet.
+ */
+export function readNamedMotion(
+  name: string,
+): MotionReading | UnreadMotion | undefined {
+  const ref = resolveMotion(name);
+  return ref && readSpec(ref.spec, ref.name);
+}
+
+/**
  * Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a
  * spec of either shape. A spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid
  * one is unread, with its issues, and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only,
@@ -203,6 +217,7 @@ export function readMotion(
   overlay: TimingOverlay = {},
 ): MotionReading | UnreadMotion | undefined {
   if (typeof source === 'string') {
+    if (!changesSpec(overlay)) return readNamedMotion(source);
     const ref = resolveMotion(source);
     return ref && readDefined(ref.spec, ref.name, overlay);
   }
