@@ -1,0 +1,251 @@
+---
+// Test fixture, not linked from the navigation (motion-nav.ts), kept out of the search index and the sitemap (the /motion/fixtures/
+// filter of astro.config.ts, and noindex): the ten scenarios of the parity table (spec §7.2) that the step 5b adapters carry, each with
+// the same card in its readings side by side (spec §8, D2). The browser test is tests/motion-step5-adapters.browser.test.mjs.
+import MotionPage from '@/components/MotionPage.astro';
+import Step5AdapterFigure from '@/components/motion/Step5AdapterFigure.astro';
+import {
+  BREATHE,
+  CARD_CLASS,
+  GLIDE,
+  LIFT,
+  PULSE,
+  READOUT_CLASS,
+  RISE,
+} from '@/components/motion/step5-adapters';
+import { MotionFixtureStep5AdaptersReact } from '@/examples/react/motion-fixture-step5-adapters.tsx';
+import { MotionFixtureStep5AdaptersAngular } from '@/examples/angular/motion-fixture-step5-adapters.ts';
+import MotionFixtureStep5AdaptersSvelte from '@/examples/svelte/motion-fixture-step5-adapters.svelte';
+
+/** The native controls of the HTML readings: the switch is a checkbox with the role of a switch, the button a button. */
+const SWITCH = 'h-6 w-10 accent-primary';
+const CONTROL = 'justify-self-start rounded-full bg-primary px-4 py-2 text-label-large text-on-primary';
+---
+
+<MotionPage
+  title="Fixture: the adapters, step 5b/8"
+  description="Test fixture, not linked from the navigation: the ten scenarios of the parity table, each in the React, Angular, Svelte and HTML readings, at step 5b/8."
+  docSidebar={false}
+  noindex
+>
+  <div class="not-prose mx-auto max-w-7xl! pb-24" data-pagefind-ignore="all" data-markdown-ignore>
+    <header class="max-w-[60ch] pt-12 pb-8 md:pt-16">
+      <h1 class="text-headline-small text-on-surface">The adapters, step 5b/8</h1>
+      <p class="mt-3 text-body-large text-on-surface-variant">
+        Ten scenarios of the parity table, each with the same card in its readings. Each reading has its control and a line that says what
+        the test reads. Under reduced motion each scenario still reaches its end state.
+      </p>
+    </header>
+    <div class="flex flex-col gap-8">
+      <Step5AdapterFigure figure="A1">
+        <MotionFixtureStep5AdaptersReact slot="react" figure="A1" client:visible />
+        <MotionFixtureStep5AdaptersAngular slot="angular" figure="A1" client:visible />
+        <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A1" client:visible />
+        <div slot="html" class="flex flex-col items-start gap-4">
+          <input type="checkbox" role="switch" checked aria-label="Shown" class={SWITCH} data-step5-control="A1-html" />
+          <div data-step5-card="A1-html" class={CARD_CLASS} data-motion-presence={RISE} data-motion-change={PULSE} data-motion-change-watch="0" data-motion-in-view={LIFT} data-motion-hover={LIFT} data-motion-focus={LIFT} data-motion-press={LIFT} data-motion-scroll={LIFT} data-motion-pointer={GLIDE} data-motion-pointer-axis="x" data-motion-loop={BREATHE} data-motion-loop-paused="false" data-motion-layout data-motion-state="open" data-motion-state-open={LIFT}>Card</div>
+          <p data-readout data-step5-readout="A1-html" class={READOUT_CLASS}></p>
+        </div>
+      </Step5AdapterFigure>
+
+      <Step5AdapterFigure figure="A2">
+        <MotionFixtureStep5AdaptersReact slot="react" figure="A2" client:visible />
+        <MotionFixtureStep5AdaptersAngular slot="angular" figure="A2" client:visible />
+        <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A2" client:visible />
+        <div slot="html" class="flex flex-col items-start gap-4">
+          <button type="button" class={CONTROL} data-step5-control="A2-html">Change</button>
+          <div data-step5-card="A2-html" class={CARD_CLASS} data-motion-hover={LIFT} data-motion-change={PULSE} data-motion-change-watch="0">Card</div>
+          <p data-readout data-step5-readout="A2-html" class={READOUT_CLASS}></p>
+        </div>
+      </Step5AdapterFigure>
+
+      <Step5AdapterFigure figure="A3">
+        <MotionFixtureStep5AdaptersReact slot="react" figure="A3" client:visible />
+        <MotionFixtureStep5AdaptersAngular slot="angular" figure="A3" client:visible />
+        <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A3" client:visible />
+        <div slot="html" class="flex flex-col items-start gap-4">
+          <input type="checkbox" role="switch" checked aria-label="Shown" class={SWITCH} data-step5-control="A3-html" />
+          <div data-step5-card="A3-html-0" class={CARD_CLASS} data-motion-presence={RISE} data-motion-stagger="normal">Card 1</div>
+          <div data-step5-card="A3-html-1" class={CARD_CLASS} data-motion-presence={RISE} data-motion-stagger="normal">Card 2</div>
+          <div data-step5-card="A3-html-2" class={CARD_CLASS} data-motion-presence={RISE} data-motion-stagger="normal">Card 3</div>
+        </div>
+      </Step5AdapterFigure>
+
+      <Step5AdapterFigure figure="A4">
+        <MotionFixtureStep5AdaptersReact slot="react" figure="A4" client:visible />
+        <MotionFixtureStep5AdaptersAngular slot="angular" figure="A4" client:visible />
+        <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A4" client:visible />
+        <div slot="html" class="flex flex-col items-start gap-4">
+          <input type="checkbox" role="switch" aria-label="Shown" class={SWITCH} data-step5-control="A4-html" />
+          <div data-step5-card="A4-html" class={CARD_CLASS} data-motion-presence={RISE} hidden>Card</div>
+        </div>
+      </Step5AdapterFigure>
+
+      <Step5AdapterFigure figure="A5">
+        <MotionFixtureStep5AdaptersReact slot="react" figure="A5" client:visible />
+        <MotionFixtureStep5AdaptersAngular slot="angular" figure="A5" client:visible />
+        <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A5" client:visible />
+        <div slot="html" class="flex flex-col items-start gap-4">
+          <div data-step5-card="A5-html-painted" class={CARD_CLASS} data-motion-presence={RISE}>Painted</div>
+          <input type="checkbox" role="switch" aria-label="Shown" class={SWITCH} data-step5-control="A5-html" />
+          <div data-step5-slot="A5-html" class="flex flex-col items-start"></div>
+          <template data-step5-template="A5-html"><div data-step5-card="A5-html-late" class={CARD_CLASS} data-motion-presence={RISE}>Inserted</div></template>
+        </div>
+      </Step5AdapterFigure>
+
+      <Step5AdapterFigure figure="A6">
+        <MotionFixtureStep5AdaptersReact slot="react" figure="A6" client:visible />
+        <MotionFixtureStep5AdaptersAngular slot="angular" figure="A6" client:visible />
+        <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A6" client:visible />
+        <div slot="html" class="flex flex-col items-start gap-4">
+          <input type="checkbox" role="switch" aria-label="Shown" class={SWITCH} data-step5-control="A6-html" />
+          <div data-step5-slot="A6-html" class="flex flex-col items-start"></div>
+          <template data-step5-template="A6-html"><div data-step5-card="A6-html-late" class={CARD_CLASS} data-motion-presence={RISE}>Inserted</div></template>
+        </div>
+      </Step5AdapterFigure>
+
+      <Step5AdapterFigure figure="A7">
+        <MotionFixtureStep5AdaptersReact slot="react" figure="A7" client:visible />
+        <MotionFixtureStep5AdaptersAngular slot="angular" figure="A7" client:visible />
+        <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A7" client:visible />
+        <div slot="html" class="flex flex-col items-start gap-4">
+          <button type="button" class={CONTROL} data-step5-control="A7-html">Change</button>
+          <div data-step5-card="A7-html" class={CARD_CLASS} data-motion-hover={LIFT} data-motion-change={PULSE} data-motion-change-watch="0" data-motion-loop={BREATHE} data-motion-loop-paused="false">Card</div>
+          <p data-readout data-step5-readout="A7-html" class={READOUT_CLASS}></p>
+        </div>
+      </Step5AdapterFigure>
+
+      <Step5AdapterFigure figure="A8">
+        <MotionFixtureStep5AdaptersReact slot="react" figure="A8" client:visible />
+        <MotionFixtureStep5AdaptersAngular slot="angular" figure="A8" client:visible />
+        <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A8" client:visible />
+        <div slot="html" class="flex flex-col items-start gap-4">
+          <button type="button" class={CONTROL} data-step5-control="A8-html">Change</button>
+          <div data-step5-card="A8-html" class={CARD_CLASS} data-motion-change={PULSE} data-motion-change-watch="0">
+            <span data-step5-card="A8-html-child" data-motion-change={PULSE} data-motion-change-watch="0">Child</span>
+          </div>
+          <p data-readout data-step5-readout="A8-html" class={READOUT_CLASS}></p>
+        </div>
+      </Step5AdapterFigure>
+
+      <Step5AdapterFigure figure="A9">
+        <MotionFixtureStep5AdaptersReact slot="react" figure="A9" client:visible />
+        <MotionFixtureStep5AdaptersAngular slot="angular" figure="A9" client:visible />
+        <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A9" client:visible />
+        <div slot="html" class="flex flex-col items-start gap-4">
+          <button type="button" class={CONTROL} data-step5-control="A9-html">Replay</button>
+          <div data-step5-card="A9-html" class={CARD_CLASS} data-motion-change={PULSE} data-motion-change-watch="0">Card</div>
+          <p data-readout data-step5-readout="A9-html" class={READOUT_CLASS}></p>
+        </div>
+      </Step5AdapterFigure>
+
+      <Step5AdapterFigure figure="A10">
+        <MotionFixtureStep5AdaptersReact slot="react" figure="A10" client:visible />
+        <MotionFixtureStep5AdaptersAngular slot="angular" figure="A10" client:visible />
+        <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A10" client:visible />
+      </Step5AdapterFigure>
+    </div>
+  </div>
+</MotionPage>
+
+<script>
+  // The HTML readings: each native control writes the attribute, the card or the template that connectMotion reads, and each readout
+  // is written from the card's attachment (or from its own events, for A8). The motions are defined before connectMotion runs, by the
+  // module this script imports first.
+  import '@/components/motion/step5-adapters';
+  import { attachmentsOf } from '@udixio/motion';
+  import { bindingText, countsText, namesText, observeReadout, sameAttachmentText } from '@/components/motion/step5-adapters';
+
+  const card = (name: string) => document.querySelector<HTMLElement>('[data-step5-card="' + name + '"]');
+  const control = (name: string) => document.querySelector<HTMLElement>('[data-step5-control="' + name + '"]');
+  const readoutOf = (name: string) => document.querySelector<HTMLElement>('[data-step5-readout="' + name + '"]');
+  const checked = (name: string) => (control(name) as HTMLInputElement | null)?.checked ?? false;
+
+  // A1: the switch hides the card, through its presence.
+  control('A1-html')?.addEventListener('change', () => {
+    const element = card('A1-html');
+    if (element) element.hidden = !checked('A1-html');
+  });
+
+  // A3: the switch hides the three cards together, through their presence.
+  control('A3-html')?.addEventListener('change', () => {
+    document.querySelectorAll<HTMLElement>('[data-step5-card^="A3-html-"]').forEach((element) => {
+      element.hidden = !checked('A3-html');
+    });
+  });
+
+  // A4: the switch shows the card, which is hidden in the server HTML.
+  control('A4-html')?.addEventListener('change', () => {
+    const element = card('A4-html');
+    if (element) element.hidden = !checked('A4-html');
+  });
+
+  // A5 and A6: the switch inserts the template's card once, so that it plays its entry, and hides it afterwards through its presence.
+  for (const figure of ['A5-html', 'A6-html']) {
+    control(figure)?.addEventListener('change', () => {
+      const slot = document.querySelector<HTMLElement>('[data-step5-slot="' + figure + '"]');
+      const template = document.querySelector<HTMLTemplateElement>('[data-step5-template="' + figure + '"]');
+      const late = card(figure.replace('-html', '-html-late'));
+      if (late) {
+        late.hidden = !checked(figure);
+      } else if (checked(figure) && slot && template) {
+        const clone = template.content.firstElementChild?.cloneNode(true);
+        if (clone instanceof HTMLElement) slot.append(clone);
+      }
+    });
+  }
+
+  // A2 and A7: the Change button writes the watched value; A7 also pauses the loop on each odd press.
+  let changes = 0;
+  control('A2-html')?.addEventListener('click', () => {
+    changes += 1;
+    card('A2-html')?.setAttribute('data-motion-change-watch', String(changes));
+  });
+  control('A7-html')?.addEventListener('click', () => {
+    changes += 1;
+    const element = card('A7-html');
+    element?.setAttribute('data-motion-change-watch', String(changes));
+    element?.setAttribute('data-motion-loop-paused', String(changes % 2 === 1));
+  });
+
+  // A8: the Change button writes the watched value of the card and of its child; the counts are the card's own events.
+  let changesA8 = 0;
+  control('A8-html')?.addEventListener('click', () => {
+    changesA8 += 1;
+    card('A8-html')?.setAttribute('data-motion-change-watch', String(changesA8));
+    card('A8-html-child')?.setAttribute('data-motion-change-watch', String(changesA8));
+  });
+  let starts = 0;
+  let ends = 0;
+  const writeCounts = () => {
+    const readout = readoutOf('A8-html');
+    if (readout) readout.textContent = countsText(starts, ends);
+  };
+  card('A8-html')?.addEventListener('motion-start', () => {
+    starts += 1;
+    writeCounts();
+  });
+  card('A8-html')?.addEventListener('motion-end', () => {
+    ends += 1;
+    writeCounts();
+  });
+
+  // A9: the Replay button plays the change trigger of the card's attachment.
+  control('A9-html')?.addEventListener('click', () => {
+    const element = card('A9-html');
+    if (element) attachmentsOf(element)[0]?.play({ trigger: 'change' });
+  });
+
+  // The readouts that follow an attachment, written once the page has connected its markup.
+  window.addEventListener('load', () => {
+    const observe = (name: string, describe: (element: Element) => string) => {
+      const element = card(name);
+      const readout = readoutOf(name);
+      if (element && readout) observeReadout(element, describe, (text) => (readout.textContent = text));
+    };
+    observe('A1-html', namesText);
+    observe('A2-html', sameAttachmentText);
+    observe('A7-html', sameAttachmentText);
+    observe('A9-html', bindingText);
+  });
+</script>
