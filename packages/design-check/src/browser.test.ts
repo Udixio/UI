@@ -1,4 +1,4 @@
-import { chmod, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -86,6 +86,25 @@ describe('findBrowser', () => {
       source: 'env',
       executablePath: path,
     });
+  });
+
+  it('refuses a directory as the browser: it has the execute bit too, and is not a program', async () => {
+    project = await makeProject();
+    await expect(
+      findBrowser({ ...NOTHING, env: { [BROWSER_ENV]: project.dir } }),
+    ).rejects.toThrow(/not an executable file/);
+  });
+
+  it('skips a directory named like a browser on the PATH', async () => {
+    project = await makeProject();
+    const directory = join(project.dir, 'chromium');
+    await mkdir(directory);
+    const found = await findBrowser({
+      platform: 'linux',
+      env: { PATH: project.dir },
+      playwrightPath: () => '/no/such/chromium',
+    });
+    expect(found?.executablePath).not.toBe(directory);
   });
 
   it('refuses a variable that names something that cannot be run, rather than looking elsewhere', async () => {

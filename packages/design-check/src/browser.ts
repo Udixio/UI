@@ -1,5 +1,5 @@
 import { constants, readFileSync } from 'node:fs';
-import { access } from 'node:fs/promises';
+import { access, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { delimiter, dirname, join, posix, win32 } from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
@@ -95,8 +95,10 @@ export function systemBrowserCandidates({
   ];
 }
 
+// A browser is a program: a regular file that can be run. A directory has the execute bit too.
 async function isExecutable(path: string): Promise<boolean> {
   try {
+    if (!(await stat(path)).isFile()) return false;
     await access(path, constants.X_OK);
     return true;
   } catch {
