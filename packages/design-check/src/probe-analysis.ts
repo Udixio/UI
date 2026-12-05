@@ -4,7 +4,7 @@ import { createFinding, formatFinding, type Finding } from './finding';
 import { labelPlace } from './finding-label';
 import { firstScreenFindings, type FirstScreen } from './first-screen-checks';
 import { compositionFindings, type Composition } from './composition-checks';
-import { findingBlocks, seeLine } from './finding-docs';
+import { findingBlocks, trailerLines } from './finding-docs';
 import { MAX_HEADING_LINES, type LayoutFindings } from './layout-checks';
 import type { PageChecksResult } from './page-checks';
 import { MOBILE_MAX_WIDTH } from './page-session';
@@ -352,9 +352,9 @@ export const widthLabel = (width: number): string => '[' + width + 'px]';
 
 /**
  * The finding lines: FAIL, then WARN, then the accepted findings (INFO accepted, see accept.ts); the other INFO findings
- * are not listed. The findings of a kind are together, at most
- * MAX_LINES_PER_KIND per kind, level and width, the rest counted. With base, the "see" line of a kind's docs page follows
- * the lines of the kind.
+ * are not listed. The findings of a kind are together, at most MAX_LINES_PER_KIND per kind, level and width, the rest
+ * counted. The lines of a kind are followed by its trailer lines (trailerLines): the "see" line of its docs page, with
+ * base, and the accept entry of a WARN kind.
  */
 export function findingLines(
   findings: readonly ProbeFinding[],
@@ -370,8 +370,7 @@ export function findingLines(
       byWidth.set(finding.width, group);
     }
     for (const group of byWidth.values()) lines.push(...capped(group));
-    const see = base === null ? null : seeLine(block, base);
-    if (see !== null) lines.push(see);
+    lines.push(...trailerLines(block, base));
   }
   return lines;
 }

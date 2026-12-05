@@ -1,12 +1,43 @@
 // The accepted findings of a project: a WARN that .udixio/design.json accepts is printed as an INFO "accepted" line with
 // the reason the project gave, by every command that prints findings. A FAIL is never accepted: a lint rule is silenced
 // at its source line instead (the Lint section of the README).
-import type { AcceptEntry } from './design-config';
+import {
+  DESIGN_CONFIG_PATH,
+  REASON_PLACEHOLDER,
+  type AcceptEntry,
+} from './design-config';
 import type { Finding } from './finding';
 import { placeEnd } from './finding-label';
 
 /** The kind of an accepted finding: it prints as "INFO accepted <kind> <where>: <reason>". */
 export const ACCEPTED_KIND = 'accepted';
+
+/**
+ * The accept entry of a kind, as the JSON text to add to the accept list of .udixio/design.json. Its reason is the
+ * placeholder: the project writes its own, and the config reader refuses the placeholder as a reason.
+ */
+export function acceptEntryText(kind: string): string {
+  return (
+    '{ "kind": ' +
+    JSON.stringify(kind) +
+    ', "reason": "' +
+    REASON_PLACEHOLDER +
+    '" }'
+  );
+}
+
+/**
+ * The line a command prints once after the WARN findings of a kind (see trailerLines in finding-docs.ts): the entry to
+ * add to the accept list. A reason written anywhere else, in a plan or a report, does not accept the finding.
+ */
+export function acceptHintLine(kind: string): string {
+  return (
+    'accept: add ' +
+    acceptEntryText(kind) +
+    ' to the "accept" list of ' +
+    DESIGN_CONFIG_PATH
+  );
+}
 
 /** The place of a finding: its message up to the colon that ends it (see placeEnd). */
 export function placeOf({ message }: Pick<Finding, 'message'>): string {

@@ -155,6 +155,33 @@ describe('copy on a page', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'prints the accept entry of each kind of remark it prints, once, after the remarks of that kind',
+    async () => {
+      const { stdout } = await copy(
+        main(
+          '<section id="hero"><h1>Vos virements arrivent le jour même</h1><h2>Exemple de tableau de bord</h2></section>' +
+            '<section id="plans"><h2>Nos services</h2><p>Un compte, ouvert en dix minutes.</p></section>',
+        ),
+      );
+      const hint = (kind: string): string =>
+        'accept: add { "kind": "' +
+        kind +
+        '", "reason": "<reason>" } to the "accept" list of .udixio/design.json';
+      const lines = stdout.split('\n');
+      expect(
+        lines.filter((line) => line === hint('weak-heading')),
+      ).toHaveLength(1);
+      expect(lines.filter((line) => line === hint('meta-copy'))).toHaveLength(
+        1,
+      );
+      expect(lines.indexOf(hint('weak-heading'))).toBeGreaterThan(
+        lines.findIndex((line) => line.includes('Nos services')),
+      );
+    },
+    TIMEOUT_MS,
+  );
 });
 
 describe('copy as a command', () => {

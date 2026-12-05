@@ -67,6 +67,7 @@ describe('printFindings', () => {
       'WARN contrast place: detail',
       'WARN contrast place: detail',
       'see http://docs.example/theme/colors.md',
+      'accept: add { "kind": "contrast", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
     ]);
   });
 
@@ -79,7 +80,10 @@ describe('printFindings', () => {
   it('prints no see line for a kind with no page', async () => {
     const io = recordIo();
     await printFindings(io, [finding('doctor-node')], '/nowhere', DOCS);
-    expect(io.out).toEqual(['WARN doctor-node place: detail']);
+    expect(io.out).toEqual([
+      'WARN doctor-node place: detail',
+      'accept: add { "kind": "doctor-node", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+    ]);
   });
 
   it('takes the base from the docsUrl of design.json when the variable is not set', async () => {
@@ -91,6 +95,31 @@ describe('printFindings', () => {
     expect(io.out).toEqual([
       'WARN tab-height-jump place: detail',
       'see http://docs.example/components/tabs.md',
+      'accept: add { "kind": "tab-height-jump", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+    ]);
+  });
+
+  it('prints the accept entry of each WARN kind once, after its see line, and none after a FAIL or an INFO', async () => {
+    const io = recordIo();
+    await printFindings(
+      io,
+      [
+        finding('contrast'),
+        finding('contrast'),
+        finding('tab-height-jump', 'FAIL'),
+        finding('network-busy', 'INFO'),
+      ],
+      '/nowhere',
+      DOCS,
+    );
+    expect(io.out).toEqual([
+      'FAIL tab-height-jump place: detail',
+      'see http://docs.example/components/tabs.md',
+      'WARN contrast place: detail',
+      'WARN contrast place: detail',
+      'see http://docs.example/theme/colors.md',
+      'accept: add { "kind": "contrast", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+      'INFO network-busy place: detail',
     ]);
   });
 
@@ -101,6 +130,7 @@ describe('printFindings', () => {
     expect(io.out).toEqual([
       'WARN no-native-buttons place: detail',
       `see ${PUBLIC_DOCS_URL}/components/button.md`,
+      'accept: add { "kind": "no-native-buttons", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
     ]);
   });
 });

@@ -1,6 +1,7 @@
 // The "see" lines a command prints after its findings: the docs page that explains each kind of finding, with the base of
 // the documentation resolved as the docs command resolves it (docs.ts). The findings print kind by kind, and the see line
 // of a kind follows its findings; an INFO finding has none.
+import { acceptHintLine } from './accept';
 import { docsBase, docsPageUrl } from './docs';
 import { formatFinding, type Finding, type FindingLevel } from './finding';
 import { FINDING_DOCS } from './finding-docs-table';
@@ -84,8 +85,21 @@ export async function findingDocsBase(
 }
 
 /**
- * Prints the findings through io, block by block (findingBlocks): the lines of a kind's findings, then the "see" line
- * of the kind's docs page, when it has one and the block is not INFO.
+ * The lines a block prints after its findings: the "see" line of its docs page, when it has one and the base is known,
+ * then, for a WARN, the entry that accepts its kind (acceptHintLine). Printed once per block, so once per kind.
+ */
+export function trailerLines(
+  block: Pick<FindingBlock, 'level' | 'kind'>,
+  base: string | null,
+): string[] {
+  const see = base === null ? null : seeLine(block, base);
+  const accept = block.level === 'WARN' ? [acceptHintLine(block.kind)] : [];
+  return see === null ? accept : [see, ...accept];
+}
+
+/**
+ * Prints the findings through io, block by block (findingBlocks): the lines of a kind's findings, then its trailer
+ * lines (trailerLines).
  */
 export async function printFindings(
   io: Pick<CommandIo, 'stdout'>,
@@ -96,7 +110,6 @@ export async function printFindings(
   const base = await findingDocsBase(projectDir, findings, env);
   for (const block of findingBlocks(findings)) {
     for (const finding of block.findings) io.stdout(formatFinding(finding));
-    const see = base === null ? null : seeLine(block, base);
-    if (see !== null) io.stdout(see);
+    for (const line of trailerLines(block, base)) io.stdout(line);
   }
 }

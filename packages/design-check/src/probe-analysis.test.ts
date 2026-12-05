@@ -428,9 +428,12 @@ describe('findingLines', () => {
       })),
     ];
     const found = findingLines(findings);
-    expect(found).toHaveLength(10);
+    expect(found).toHaveLength(11);
     expect(found[8]).toBe('FAIL small-control 2 more');
     expect(found[9]).toBe('WARN fast-motion a: x');
+    expect(found[10]).toBe(
+      'accept: add { "kind": "fast-motion", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+    );
   });
 
   it('caps the lines of a kind separately for each width', () => {
@@ -466,6 +469,27 @@ describe('findingLines', () => {
       'see http://docs.example/theme/colors.md',
       'WARN tab-height-jump b: y',
       'see http://docs.example/components/tabs.md',
+      'accept: add { "kind": "tab-height-jump", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+    ]);
+  });
+
+  it('prints the accept entry of a WARN kind once, for all its widths', () => {
+    const lines = findingLines([
+      {
+        level: 'WARN',
+        kind: 'tab-height-jump',
+        message: 'a [390px]: x',
+        width: 390,
+      },
+      {
+        level: 'WARN',
+        kind: 'tab-height-jump',
+        message: 'a [1440px]: y',
+        width: 1440,
+      },
+    ]);
+    expect(lines.filter((line) => line.startsWith('accept: '))).toEqual([
+      'accept: add { "kind": "tab-height-jump", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
     ]);
   });
 
@@ -474,7 +498,10 @@ describe('findingLines', () => {
       findingLines([
         { level: 'WARN', kind: 'tab-height-jump', message: 'b: y' },
       ]),
-    ).toEqual(['WARN tab-height-jump b: y']);
+    ).toEqual([
+      'WARN tab-height-jump b: y',
+      'accept: add { "kind": "tab-height-jump", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+    ]);
   });
 
   it('lists an accepted finding last, as an INFO accepted line, and no other INFO finding', () => {
@@ -498,6 +525,7 @@ describe('findingLines', () => {
     );
     expect(findingLines(judged)).toEqual([
       'WARN wrapped-label "Ouvrir" (section 2): wraps over 2 lines',
+      'accept: add { "kind": "wrapped-label", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
       'INFO accepted long-heading "Title" (section 1): titles run long',
     ]);
   });

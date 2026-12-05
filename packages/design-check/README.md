@@ -97,8 +97,9 @@ A WARN that the project keeps as it is, for a reason, goes in `.udixio/design.js
 ```
 
 - `kind` is the kind of the finding. `where`, when given, must be part of the finding's place: the text before the colon of its line, such as `button "Pause" (section 1)`. Without it, the entry accepts every place of the kind.
-- `reason` is required. An entry without a reason, with an empty `where` or with a field it does not know (a misspelt `where`, say) is a config error: the command that reads the list stops with it, and doctor reports it as a FAIL, so that nothing is accepted by mistake.
+- `reason` is required. An entry without a reason, with an empty `where` or with a field it does not know (a misspelt `where`, say) is a config error: the command that reads the list stops with it, and doctor reports it as a FAIL, so that nothing is accepted by mistake. The placeholder `<reason>` of the entry a command prints is refused as a reason too.
 - A WARN that an entry accepts prints as `INFO accepted <kind> <place>: <reason>`, is not counted as a warning and changes no exit code. The first entry that matches gives the reason.
+- A WARN that is still printed is followed, once per kind, by the entry that accepts it: `accept: add { "kind": "<kind>", "reason": "<reason>" } to the "accept" list of .udixio/design.json`. The project writes the reason. Only this list accepts a finding: a reason written in another file, such as a plan or a report, does not.
 - A FAIL is never accepted.
 - `lint`, `probe`, `look`, `theme`, `copy` and `doctor` apply the list, and `check` applies it through its stages. `copy` has two kinds of its own: the WARN `weak-heading` (a heading that is neither a statement nor an answer) and `meta-copy` (a heading or a list item that describes the mock-up).
 

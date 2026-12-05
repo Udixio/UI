@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { applyAccepted, ACCEPTED_KIND } from './accept';
-import type { AcceptEntry } from './design-config';
+import {
+  acceptEntryText,
+  acceptHintLine,
+  applyAccepted,
+  ACCEPTED_KIND,
+} from './accept';
+import { parseDesignConfig, type AcceptEntry } from './design-config';
 import { formatFinding, createFinding, type Finding } from './finding';
 
 const lines = (findings: readonly Finding[]): string[] =>
@@ -134,6 +139,26 @@ describe('applyAccepted', () => {
     ]);
     expect(lines(applyAccepted([warn('wrapped-label', 'x')], accept))).toEqual([
       'WARN wrapped-label x: detail',
+    ]);
+  });
+});
+
+describe('acceptHintLine', () => {
+  it('prints the accept entry to add for a kind, with a placeholder for its reason', () => {
+    expect(acceptHintLine('wrapped-label')).toBe(
+      'accept: add { "kind": "wrapped-label", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+    );
+  });
+
+  it('prints an entry that the config reader takes once its reason is written', () => {
+    const entry = JSON.parse(
+      acceptEntryText('wrapped-label').replace(
+        '<reason>',
+        'two lines by design',
+      ),
+    );
+    expect(parseDesignConfig({ accept: [entry] }).accept).toEqual([
+      { kind: 'wrapped-label', reason: 'two lines by design' },
     ]);
   });
 });

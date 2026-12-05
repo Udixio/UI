@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   analyze,
+  formatReport,
   judgeRemarks,
   metaCopy,
   repeatedClaims,
@@ -204,5 +205,43 @@ describe('judgeRemarks', () => {
     ]);
     expect(judged.result.weakHeadings).toHaveLength(1);
     expect(judged.accepted).toEqual([]);
+  });
+});
+
+describe('formatReport: the accept entry of each kind of remark', () => {
+  const hint = (kind: string): string =>
+    'accept: add { "kind": "' +
+    kind +
+    '", "reason": "<reason>" } to the "accept" list of .udixio/design.json';
+  const weak = { section: 'plans', text: 'Nos services', reason: 'generic' };
+  const meta = {
+    section: 'hero',
+    kind: 'heading' as const,
+    text: 'Exemple de tableau de bord',
+    word: 'exemple',
+  };
+
+  it('follows the remarks of each kind it prints with its entry, once', () => {
+    const lines = formatReport([], {
+      ...analyze([]),
+      weakHeadings: [weak],
+      metaCopy: [meta],
+    });
+    const weakLine = lines.indexOf('  [plans] "Nos services": generic');
+    assert.notEqual(weakLine, -1);
+    assert.equal(lines[weakLine + 1], hint('weak-heading'));
+    assert.equal(lines.filter((line) => line === hint('meta-copy')).length, 1);
+    assert.equal(
+      lines.filter((line) => line === hint('weak-heading')).length,
+      1,
+    );
+  });
+
+  it('prints no entry for a kind that has no remark', () => {
+    const lines = formatReport([], analyze([]));
+    assert.equal(
+      lines.filter((line) => line.startsWith('accept: add')).length,
+      0,
+    );
   });
 });

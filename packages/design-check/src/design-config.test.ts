@@ -134,6 +134,14 @@ describe('parseDesignConfig: accept', () => {
     );
   });
 
+  it('refuses the placeholder of the accept entry the tool prints, as its reason', () => {
+    expect(() =>
+      parseDesignConfig({
+        accept: [{ kind: 'wrapped-label', reason: '<reason>' }],
+      }),
+    ).toThrow(/accept\[0\] needs a "reason"/);
+  });
+
   it('reads nothing when the file has no accept list', async () => {
     project = await makeProject({
       '.udixio/design.json': JSON.stringify({ port: 5174 }),

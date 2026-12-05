@@ -11,7 +11,7 @@
 // Exits 1 when a repeated claim is found, 0 otherwise (b, c and d are advice), 2 on usage and 3 when the page
 // could not be rendered.
 
-import { ACCEPTED_KIND, applyAccepted } from './accept';
+import { ACCEPTED_KIND, acceptHintLine, applyAccepted } from './accept';
 import type { AcceptEntry } from './design-config';
 import { createFinding, type Finding } from './finding';
 
@@ -359,6 +359,10 @@ export function readSections({
   });
 }
 
+// The kinds of the remarks the report prints: the accept list names them (see judgeRemarks).
+const WEAK_HEADING = 'weak-heading';
+const META_COPY = 'meta-copy';
+
 // The report, as lines of text.
 export function formatReport(
   sections: readonly PageSection[],
@@ -418,6 +422,7 @@ export function formatReport(
     lines.push(
       '  [' + heading.section + '] "' + heading.text + '": ' + heading.reason,
     );
+  if (result.weakHeadings.length > 0) lines.push(acceptHintLine(WEAK_HEADING));
   lines.push('');
   lines.push(
     "(d) WARN meta copy, which describes the mock-up instead of the buyer's gain: " +
@@ -435,6 +440,7 @@ export function formatReport(
         entry.word +
         '"',
     );
+  if (result.metaCopy.length > 0) lines.push(acceptHintLine(META_COPY));
   return lines;
 }
 
@@ -450,7 +456,7 @@ export function judgeRemarks(
   const weak = result.weakHeadings.map(({ section, text, reason }) =>
     createFinding(
       'WARN',
-      'weak-heading',
+      WEAK_HEADING,
       '[' + section + '] "' + text + '"',
       reason,
     ),
@@ -458,7 +464,7 @@ export function judgeRemarks(
   const meta = result.metaCopy.map(({ section, text, word }) =>
     createFinding(
       'WARN',
-      'meta-copy',
+      META_COPY,
       '[' + section + '] "' + text + '"',
       'says "' + word + '"',
     ),

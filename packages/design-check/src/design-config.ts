@@ -7,6 +7,9 @@ export const DESIGN_CONFIG_PATH = '.udixio/design.json';
 /** The placeholder of a serve command that stands for the port the server must listen on. */
 export const PORT_PLACEHOLDER = '{port}';
 
+/** The placeholder a printed accept entry carries as its reason: the project writes its own, and it is refused as it is. */
+export const REASON_PLACEHOLDER = '<reason>';
+
 /**
  * A finding the project accepts: a WARN of this kind, in a place that holds where (every place when there is none),
  * is printed as an INFO "accepted" line with the reason. A FAIL is never accepted.
@@ -95,6 +98,10 @@ function acceptEntries(value: unknown): AcceptEntry[] {
     if (typeof record.reason !== 'string' || record.reason.trim() === '')
       throw new Error(
         name + ' needs a "reason": say why the finding is accepted',
+      );
+    if (record.reason === REASON_PLACEHOLDER)
+      throw new Error(
+        name + ' needs a "reason": write it in place of ' + REASON_PLACEHOLDER,
       );
     if (
       record.where !== undefined &&
