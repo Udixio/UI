@@ -640,6 +640,15 @@ for (const name of browsers) {
 
   /** A button that shows an element and one that hides it: the element's entry and its exit play, in the four readings. */
   async function entersAndLeaves(page, panel, { show, hide, element }) {
+    // In the HTML reading the element is in the markup from the start, and the page connects the runtime once its
+    // examples have run: until the runtime has bound the element (data-motion-phase), a click would show it with no entry.
+    if ((await element.count()) > 0) {
+      await page.waitForFunction(
+        (node) => node.hasAttribute('data-motion-phase'),
+        await element.elementHandle(),
+        { timeout: 10000 },
+      );
+    }
     await page
       .locator(panel)
       .getByRole('button', { name: show, exact: true })
@@ -1135,7 +1144,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-layout-watch flies the card when its width changes, in React, in HTML, in Angular and in Svelte`, async () => {
+  test(`${name}: the preview of motion-layout-watch flies the card when its width changes, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1181,7 +1190,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-shared-element morphs the cover into its player, and back, even while it opens, in React, in HTML, in Angular and in Svelte`, async () => {
+  test(`${name}: the preview of motion-shared-element morphs the cover into its player, and back, even while it opens, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1309,7 +1318,7 @@ for (const name of browsers) {
     );
   }
 
-  test(`${name}: the preview of motion-stagger cascades its items in visual order, in and out, in React, in HTML, in Angular and in Svelte`, async () => {
+  test(`${name}: the preview of motion-stagger cascades its items in visual order, in and out, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1355,7 +1364,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-split plays the words in turn as the sentence enters the view, in React, in HTML, in Angular and in Svelte`, async () => {
+  test(`${name}: the preview of motion-split plays the words in turn as the sentence enters the view, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
