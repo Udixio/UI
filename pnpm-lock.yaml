@@ -614,6 +614,9 @@ importers:
       playwright-core:
         specifier: ^1.64.0
         version: 1.64.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
 
   packages/icons/icons-outlined-100:
     devDependencies:

@@ -1,3 +1,4 @@
+import { lintCommand } from './lint/lint-command';
 import {
   EXIT_INFRASTRUCTURE,
   EXIT_OK,
@@ -15,7 +16,7 @@ export interface Command {
 export type CommandRegistry = Readonly<Record<string, Command>>;
 
 /** The commands of the CLI. Each command is registered here by the batch that builds it. */
-export const COMMANDS: CommandRegistry = {};
+export const COMMANDS: CommandRegistry = { lint: lintCommand };
 
 export interface DispatchOptions {
   readonly commands?: CommandRegistry;
