@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
@@ -8,6 +8,7 @@ import {
   PORT_PLACEHOLDER,
   type DesignConfig,
 } from './design-config';
+import { own } from './shutdown';
 
 /** How long a server started here has to answer, and how often it is asked. */
 export const START_TIMEOUT_MS = 60000;
@@ -185,7 +186,24 @@ function startProcess(
   return { child, output: () => text };
 }
 
-/** Starts a server on a port and waits for the page; the port is chosen again, up to ATTEMPTS times, when it is not fixed. */
+/** Ends what a server started: its group, at once, from the exit of the process. */
+function killTree(child: ChildProcess): void {
+  if (child.pid === undefined) return;
+  if (process.platform === 'win32')
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+      stdio: 'ignore',
+    });
+  else
+    try {
+      process.kill(-child.pid, 'SIGKILL');
+    } catch {
+      // the group is already gone
+    }
+}
+
+/**
+ * Starts a server on a port and waits for the page; the port is chosen again, up to ATTEMPTS times, when it is not fixed.
+ */
 async function startOnPort(
   launch: (port: number) => Started,
   {
@@ -204,13 +222,21 @@ async function startOnPort(
     const { child, output } = launch(port);
     let spawnError: Error | null = null;
     child.on('error', (error) => (spawnError = error));
+    const release = own({
+      stop: () => stopProcess(child),
+      kill: () => killTree(child),
+    });
+    const stop = async (): Promise<void> => {
+      await stopProcess(child);
+      release();
+    };
     const origin = 'http://localhost:' + port;
     try {
       await waitForPage(origin + path, {
         ended: () => child.exitCode !== null || spawnError !== null,
       });
     } catch (error) {
-      await stopProcess(child);
+      await stop();
       const reason = error instanceof Error ? error.message : String(error);
       const quoted = output().trim();
       failure = new ServeError(
@@ -223,7 +249,7 @@ async function startOnPort(
       if (fixedPort !== null) break;
       continue;
     }
-    return { origin, source: source(port), stop: () => stopProcess(child) };
+    return { origin, source: source(port), stop };
   }
   throw failure;
 }

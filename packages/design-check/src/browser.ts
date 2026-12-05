@@ -3,6 +3,7 @@ import { access } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { delimiter, dirname, join, posix, win32 } from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
+import { own } from './shutdown';
 
 /** The environment variable that names the browser to use: the path of a Chromium-based executable. */
 export const BROWSER_ENV = 'UDIXIO_DESIGN_BROWSER';
@@ -139,17 +140,35 @@ export async function findBrowser(
   return null;
 }
 
+/**
+ * Launches the browser a choice names. Playwright's own interrupt handlers are off: an interrupted command closes the
+ * browser before it ends (shutdown.ts), so that nothing is left running.
+ */
+export async function openBrowser(choice: BrowserChoice): Promise<Browser> {
+  const browser = await chromium.launch({
+    ...(choice.executablePath === null
+      ? {}
+      : { executablePath: choice.executablePath }),
+    handleSIGINT: false,
+    handleSIGTERM: false,
+    handleSIGHUP: false,
+  });
+  const release = own({
+    stop: () => browser.close(),
+    // The browser's process ends with its pipe when this process exits.
+    kill: () => undefined,
+  });
+  browser.once('disconnected', release);
+  return browser;
+}
+
 /** Launches the browser findBrowser chooses; throws a BrowserNotFoundError when there is none. */
 export async function launchBrowser(
   search: BrowserSearch = {},
 ): Promise<Browser> {
   const choice = await findBrowser(search);
   if (choice === null) throw new BrowserNotFoundError();
-  return chromium.launch(
-    choice.executablePath === null
-      ? {}
-      : { executablePath: choice.executablePath },
-  );
+  return openBrowser(choice);
 }
 
 /** The arguments of the Node process that installs Playwright's Chromium: its CLI, and what to install. */
