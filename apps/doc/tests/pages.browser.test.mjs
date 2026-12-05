@@ -1398,4 +1398,65 @@ for (const name of browsers) {
       await browser.close();
     }
   });
+
+  /** The computed translate and opacity of an element at the middle of its play: the play is paused there and sought, then read. */
+  async function atHalfOfPlay(page, selector) {
+    await page.waitForFunction(
+      (selector) =>
+        document
+          .querySelector(selector)
+          ?.getAnimations()
+          .some((animation) => animation.playState === 'running') === true,
+      selector,
+      { timeout: 5000 },
+    );
+    return page.locator(selector).evaluate((element) => {
+      for (const animation of element.getAnimations()) {
+        animation.pause();
+        animation.currentTime =
+          animation.effect.getComputedTiming().duration / 2;
+      }
+      const style = getComputedStyle(element);
+      return { translate: style.translate, opacity: style.opacity };
+    });
+  }
+
+  test(`${name}: per breakpoint, the second card fades from md up and rises below it, and the third card plays nothing`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      await page.goto(base + motionUrl('per-breakpoint'), {
+        waitUntil: 'load',
+      });
+      const second = '[data-scopes-scene] > [data-motion-in-view]:nth-child(2)';
+      const third = '[data-scopes-scene] > [data-motion-in-view]:nth-child(3)';
+      // From md up the second card names fade-on-view: it fades, and does not translate.
+      await page.locator(second).scrollIntoViewIfNeeded();
+      const wide = await atHalfOfPlay(page, second);
+      assert.equal(wide.translate, 'none');
+      // The third card names none: it plays nothing and rests at its end state.
+      const thirdState = await page.locator(third).evaluate((element) => ({
+        animations: element.getAnimations().length,
+        opacity: getComputedStyle(element).opacity,
+      }));
+      assert.deepEqual(thirdState, { animations: 0, opacity: '1' });
+      // Below md the same card rises. Replay plays the three again, at the width the window has now.
+      await page.setViewportSize({ width: 500, height: 900 });
+      await page.getByRole('button', { name: 'Replay', exact: true }).click();
+      const narrow = await atHalfOfPlay(page, second);
+      assert.notEqual(narrow.translate, 'none');
+      assert.equal(
+        await page
+          .locator(third)
+          .evaluate((element) => element.getAnimations().length),
+        0,
+      );
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
 }

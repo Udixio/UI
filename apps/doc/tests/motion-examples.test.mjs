@@ -426,3 +426,25 @@ test('The four pages name their new examples, each in its own block, with the An
     );
   }
 });
+
+test('Per breakpoint: the four readings name inView and the two utilities, and no verb', () => {
+  const name = 'motion-scopes-breakpoints';
+  const inView = {
+    html: /data-motion-in-view="rise"/,
+    react: /inView="rise"/,
+    angular: /udxInView="rise"/,
+    svelte: /motion\(\{ inView: 'rise' \}\)/,
+  };
+  for (const [framework, file] of Object.entries(FILES)) {
+    const path = file(name);
+    const source = read(path);
+    assert.match(source, inView[framework], `${path} does not name inView`);
+    assert.match(source, /md:motion-in-view-\[fade-on-view\]/, path);
+    assert.match(source, /motion-in-view-none/, path);
+    assert.doesNotMatch(source, /verb/, `${path} gives a motion a verb`);
+    assert.match(source, /defineMotion\('fade-on-view'/, path);
+  }
+  const page = read('pages/motion/_per-breakpoint.astro');
+  assert.doesNotMatch(page, /same kind/);
+  assert.match(page, /still serves the old writing/);
+});
