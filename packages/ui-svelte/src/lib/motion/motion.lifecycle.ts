@@ -1,7 +1,6 @@
 // What a teardown leaves of a `motion(what, live)` attachment until the run that binds the element again takes it, or a microtask lets it
-// go (ruling N7), and the report of a failure: it is never thrown (ruling 16).
+// go (ruling N7).
 import {
-  isMotionDevelopment,
   type Attachment as CoreAttachment,
   type MotionElement,
 } from '@udixio/motion';
@@ -41,16 +40,14 @@ export function takeKept(element: MotionElement): KeptAttachment | undefined {
  */
 export function keepFor(element: MotionElement, entry: KeptAttachment): void {
   kept.set(element, [...(kept.get(element) ?? []), entry]);
-  queueMicrotask(() =>
-    contained(() => {
-      const list = kept.get(element);
-      const index = list?.indexOf(entry) ?? -1;
-      if (list === undefined || index < 0) return;
-      list.splice(index, 1);
-      if (list.length === 0) kept.delete(element);
-      entry.core.detach();
-    }),
-  );
+  queueMicrotask(() => {
+    const list = kept.get(element);
+    const index = list?.indexOf(entry) ?? -1;
+    if (list === undefined || index < 0) return;
+    list.splice(index, 1);
+    if (list.length === 0) kept.delete(element);
+    entry.core.detach();
+  });
 }
 
 /**
@@ -68,29 +65,4 @@ export function markTornDown(element: MotionElement): void {
  */
 export function wasTornDown(element: MotionElement): boolean {
   return tornDown.has(element);
-}
-
-/**
- * Runs an action that an attachment makes outside its binding (a teardown, or a release in a microtask): a throw is reported, and never
- * let out (ruling 16).
- * @param action - What the attachment does.
- */
-export function contained(action: () => void): void {
-  try {
-    action();
-  } catch (error) {
-    reportFailure(error);
-  }
-}
-
-/**
- * Reports a failure of a motion on an element, once, in development: the element plays nothing, and the error is the cause.
- * @param error - What the core threw.
- */
-export function reportFailure(error: unknown): void {
-  if (isMotionDevelopment())
-    console.error(
-      'Udixio UI: a motion of this element failed, so it plays nothing.',
-      error,
-    );
 }

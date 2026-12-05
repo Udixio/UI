@@ -364,7 +364,7 @@ onBuiltInBound(takeKindsOfBound);
  * Attach the triggers of an element: each trigger plays its motion as its contract says. The attachment binds in the call that makes it,
  * with the engine of the main entry. The states entry loads at the first hover or press, and the drivers entry at the first scroll: a
  * trigger that needs one binds once it is there. A trigger whose value is `undefined` or `null` binds nothing, and development does not
- * report it.
+ * report it. A trigger that fails is contained: `attach` throws nothing for what a trigger does, and the other triggers still bind (spec §4.1).
  * @param element - The element the triggers watch and animate.
  * @param what - The triggers, and whether the element is present.
  * @param options - Whether to report in development, and whether the element has no box.

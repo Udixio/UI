@@ -259,24 +259,23 @@ describe('a binding that does not start leaves nothing behind (spec §3.2)', () 
     driveWatch.mockClear();
   });
 
-  it('a state whose watch throws: attach throws, the element is untouched, and the reduced policy lease is given back', () => {
+  it('a state whose watch throws: attach throws nothing, the element is untouched, and the reduced policy lease is given back', () => {
     const el = element();
     const policy = observersOn(
       document.documentElement,
       (options) =>
         options?.attributeFilter?.includes('data-motion-policy') ?? false,
     );
-    expect(() => attach(el, { triggers: { 'ax-broken': 'ax-lift' } })).toThrow(
-      'boom',
-    );
+    const attachment = attach(el, { triggers: { 'ax-broken': 'ax-lift' } });
     expect(brokenWatch).toHaveBeenCalledTimes(1);
     expect(policy.made.size).toBeGreaterThan(0);
     expect(policy.open()).toHaveLength(0);
     expect(el.getAnimations()).toHaveLength(0);
     expect(el.style.scale).toBe('');
+    attachment.detach();
   });
 
-  it('a state that its watch sets while the element leaves, when the set throws: the watch is stopped and the error is thrown', () => {
+  it('a state that its watch sets while the element leaves, when the set throws: the watch is stopped, and nothing throws', () => {
     const el = element();
     el.setAttribute('data-motion-presence', 'exiting');
     const observe = MutationObserver.prototype.observe;
@@ -291,11 +290,10 @@ describe('a binding that does not start leaves nothing behind (spec §3.2)', () 
         return observe.call(this, node, options);
       },
     );
-    expect(() => attach(el, { triggers: { 'ax-sync': 'ax-lift' } })).toThrow(
-      'refused',
-    );
+    const attachment = attach(el, { triggers: { 'ax-sync': 'ax-lift' } });
     expect(syncStop).toHaveBeenCalledTimes(1);
     expect(el.getAnimations()).toHaveLength(0);
+    attachment.detach();
   });
 
   it('a driver with no motion makes no timeline and starts no watch', () => {

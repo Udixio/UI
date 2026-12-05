@@ -28,10 +28,8 @@ import {
   isTriggersOptions,
 } from './motion.description';
 import {
-  contained,
   keepFor,
   markTornDown,
-  reportFailure,
   takeKept,
   wasTornDown,
 } from './motion.lifecycle';
@@ -76,7 +74,7 @@ const lastKey = new WeakMap<MotionElement, string>();
 /**
  * The new writing of `motion`: the triggers of `what`, with the values that `live` gives read in place. A run binds one core attachment,
  * or takes over the one that the teardown before it let go, so that a change updates the element and does not attach it again. A motion
- * on a page never throws: a binding that fails is reported once in development, and the element is left unbound.
+ * on a page never throws: a trigger that fails is reported once in development, and the other triggers of the element still bind.
  * @param what - The triggers and the target.
  * @param live - The getter of the values that change apart from the triggers.
  * @returns The attachment of the element.
@@ -110,7 +108,6 @@ function bindTriggers(
           ? false
           : undefined;
     let appliedPresent: boolean | undefined = taken?.present;
-    let failed = false;
     // A new core attachment takes the presence that the getter gives it: an element absent when it attaches is hidden at once, and the core
     // binds it absent, so that no exit plays. An update leaves the presence to `setPresentByHidden`, which follows the change, so that the
     // core is not given it twice.
@@ -127,63 +124,37 @@ function bindTriggers(
         core = attach(element, { ...description, present });
       } else core.update(description);
     };
-    // Nothing is left bound: the listeners go, and the core attachment this run holds, taken or made, is let go. The run has ended on
-    // the element, as a teardown ends it, so the next run treats its content as painted already. Nothing here throws (ruling 16): a
-    // detach that fails is reported as the failure it is.
-    const fail = (error: unknown): void => {
-      failed = true;
-      markTornDown(element);
-      unlisten();
-      const held = core;
-      core = undefined;
-      reportFailure(error);
-      contained(() => held?.detach());
-    };
-    const apply = (next: MotionLive | undefined): void => {
-      try {
-        sync(next);
-      } catch (error) {
-        fail(error);
-      }
-    };
-
-    apply(untrack(() => live?.()));
-    if (failed) return;
+    sync(untrack(() => live?.()));
 
     // An effect runs once the DOM is updated, so a layout measures the element's new style. An equal description changes nothing.
     $effect(() => {
-      if (failed) return;
       const next = live?.();
-      untrack(() => apply(next));
+      untrack(() => sync(next));
     });
 
     // `present` follows `hidden`, as in HTML: a change shows or hides the element through setPresentByHidden, which plays the entry or the
     // exit of its presence. The first run only reads the value that the attachment was bound with.
     $effect(() => {
-      if (failed) return;
       const present = live?.()?.present ?? true;
       const changed =
         appliedPresent !== undefined && appliedPresent !== present;
       appliedPresent = present;
       if (!changed) return;
-      untrack(() =>
-        contained(() => {
-          void setPresentByHidden(
-            element,
-            present,
-            core === undefined ? [] : [core],
-          );
-        }),
-      );
+      untrack(() => {
+        void setPresentByHidden(
+          element,
+          present,
+          core === undefined ? [] : [core],
+        );
+      });
     });
 
-    return () =>
-      contained(() => {
-        unlisten();
-        markTornDown(element);
-        if (core !== undefined)
-          keepFor(element, { core, enterOnAttach, present: appliedPresent });
-      });
+    return () => {
+      unlisten();
+      markTornDown(element);
+      if (core !== undefined)
+        keepFor(element, { core, enterOnAttach, present: appliedPresent });
+    };
   };
 }
 
@@ -197,8 +168,8 @@ function bindTriggers(
  * `Live`), `change: { watch }`, `layout: { watch }`, `loop: { paused }`, and `onStart` and `onEnd`. So an element that has both a `change`
  * and a `layout` sets each `watch` apart. A change of the getter updates the element, which is not attached again. A change of the first
  * argument runs the attachment again: the element keeps its attachment and is updated with the new triggers, so a held hover survives it.
- * An element with no trigger attaches nothing. A trigger that fails to bind is reported once in development, and the element is left
- * unbound: a motion never throws on a page.
+ * An element with no trigger attaches nothing. A trigger that fails to bind is reported once in development, and the other triggers of
+ * the element still bind: a motion never throws on a page.
  *
  * ```svelte
  * <li {@attach motion({ presence: 'rise', layout: true, stagger: 'normal' })} transition:presence>…</li>

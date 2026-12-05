@@ -140,6 +140,23 @@ defineTrigger('attach-fragile', {
     return () => element.removeEventListener('ping', onPing);
   },
 });
+// K1 (ruling 16): a watch that throws at each start, counted, and a stop that throws when it is called: the core contains both.
+let brokenStarts = 0;
+defineTrigger('attach-broken-start', {
+  contract: 'event',
+  watch() {
+    brokenStarts += 1;
+    throw new Error('the watch failed at its start');
+  },
+});
+defineTrigger('attach-stop-throws', {
+  contract: 'event',
+  watch() {
+    return () => {
+      throw new Error('the stop failed');
+    };
+  },
+});
 /** Counts each watch: a trigger that is attached again is watched again. */
 let anchorWatches = 0;
 defineTrigger('attach-anchor', {
@@ -757,16 +774,17 @@ describe('attach: update, names and the reserved words', () => {
   });
 
   it('a binder that throws holds no name: the next attachment binds it', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const el = element();
     el.setAttribute('data-broken', '');
-    expect(() =>
+    attached(
       attach(
         el,
         { triggers: { 'attach-fragile': 'attach-pulse' } },
         { development: true },
       ),
-    ).toThrow('the watch failed');
+    );
+    expect(getBinding(el, 'attach-fragile')).toBeUndefined();
     el.removeAttribute('data-broken');
     attached(
       attach(
@@ -776,19 +794,26 @@ describe('attach: update, names and the reserved words', () => {
       ),
     );
     expect(getBinding(el, 'attach-fragile')?.contract).toBe('event');
-    expect(warn).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
   });
-
   it('a definition that lands with a failing trigger stops neither the other attachments nor defineMotion', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const broken = element();
     broken.setAttribute('data-broken', '');
     const working = element();
     attached(
-      attach(broken, { triggers: { 'attach-fragile': 'attach-late-motion' } }),
+      attach(
+        broken,
+        { triggers: { 'attach-fragile': 'attach-late-motion' } },
+        { development: true },
+      ),
     );
     attached(
-      attach(working, { triggers: { 'attach-fragile': 'attach-late-motion' } }),
+      attach(
+        working,
+        { triggers: { 'attach-fragile': 'attach-late-motion' } },
+        { development: true },
+      ),
     );
     expect(() =>
       defineMotion('attach-late-motion', { keyframes: { scale: 1.3 } }),
@@ -1276,5 +1301,159 @@ describe('attach: an element keeps the first attachment that binds a trigger', (
       ),
     );
     expect(held).toHaveLength(1);
+  });
+});
+
+describe('K1: a trigger that fails is contained by the core, beside a hover (ruling 16)', () => {
+  /** The reports of the core about one trigger, received by a spy of console.error: each names the trigger in quotes. */
+  const reportsOf = (spy: { mock: { calls: unknown[][] } }, trigger: string) =>
+    spy.mock.calls.filter(([message]) =>
+      String(message).includes('"' + trigger + '"'),
+    );
+
+  /** Waits for the hover of an element to bind (its states entry loads on the first hover), then holds it: the pointer enters. */
+  async function holdHover(el: HTMLElement): Promise<void> {
+    await until(() => getBinding(el, 'hover') !== undefined);
+    el.dispatchEvent(new Event('pointerenter'));
+    await until(() => getBinding(el, 'hover')?.active === true);
+  }
+
+  it('a watch that throws at attach: no call throws, the hover holds through twenty updates, one report, and the watch ran once', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const starts = brokenStarts;
+    const attachment = attached(
+      attach(
+        el,
+        {
+          hover: 'attach-lift',
+          triggers: { 'attach-broken-start': 'attach-pulse' },
+        },
+        { development: true },
+      ),
+    );
+    await holdHover(el);
+    for (let update = 0; update < 20; update++)
+      expect(() =>
+        attachment.update({
+          hover: 'attach-lift',
+          triggers: { 'attach-broken-start': 'attach-pulse' },
+        }),
+      ).not.toThrow();
+    expect(getBinding(el, 'hover')?.active).toBe(true);
+    expect(getBinding(el, 'attach-broken-start')).toBeUndefined();
+    expect(brokenStarts - starts).toBe(1);
+    expect(reportsOf(error, 'attach-broken-start')).toHaveLength(1);
+  });
+
+  it('a watch that throws at an update: the hover holds, one report, and twenty updates of equal content do not try it again', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(
+      attach(el, { hover: 'attach-lift' }, { development: true }),
+    );
+    await holdHover(el);
+    const starts = brokenStarts;
+    expect(() =>
+      attachment.update({
+        hover: 'attach-lift',
+        triggers: { 'attach-broken-start': 'attach-pulse' },
+      }),
+    ).not.toThrow();
+    for (let update = 0; update < 20; update++)
+      expect(() =>
+        attachment.update({
+          hover: 'attach-lift',
+          triggers: { 'attach-broken-start': 'attach-pulse' },
+        }),
+      ).not.toThrow();
+    expect(getBinding(el, 'hover')?.active).toBe(true);
+    expect(getBinding(el, 'attach-broken-start')).toBeUndefined();
+    expect(brokenStarts - starts).toBe(1);
+    expect(reportsOf(error, 'attach-broken-start')).toHaveLength(1);
+  });
+
+  it('a failed trigger is tried again when its value changes, and when it is given again after it was removed', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const starts = brokenStarts;
+    const attachment = attached(
+      attach(
+        el,
+        { triggers: { 'attach-broken-start': 'attach-pulse' } },
+        { development: true },
+      ),
+    );
+    expect(brokenStarts - starts).toBe(1);
+    attachment.update({ triggers: { 'attach-broken-start': 'attach-lift' } });
+    expect(brokenStarts - starts).toBe(2);
+    attachment.update({});
+    attachment.update({ triggers: { 'attach-broken-start': 'attach-pulse' } });
+    expect(brokenStarts - starts).toBe(3);
+    expect(reportsOf(error, 'attach-broken-start')).toHaveLength(1);
+  });
+
+  it('in production the same failure is silent: nothing throws, and nothing is reported', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(
+      attach(
+        el,
+        { triggers: { 'attach-broken-start': 'attach-pulse' } },
+        { development: false },
+      ),
+    );
+    expect(() =>
+      attachment.update({
+        triggers: { 'attach-broken-start': 'attach-pulse' },
+      }),
+    ).not.toThrow();
+    expect(getBinding(el, 'attach-broken-start')).toBeUndefined();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('a stop that throws at detach: detach throws nothing, the rest of the detach runs, and the failure is reported once', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(
+      attach(
+        el,
+        {
+          hover: 'attach-lift',
+          triggers: {
+            'attach-stop-throws': 'attach-pulse',
+            'attach-ping': 'attach-pulse',
+          },
+        },
+        { development: true },
+      ),
+    );
+    await holdHover(el);
+    expect(getBinding(el, 'attach-stop-throws')).toBeDefined();
+    expect(() => attachment.detach()).not.toThrow();
+    expect(getBinding(el, 'hover')).toBeUndefined();
+    expect(getBinding(el, 'attach-ping')).toBeUndefined();
+    expect(attachmentsOf(el)).toHaveLength(0);
+    expect(reportsOf(error, 'attach-stop-throws')).toHaveLength(1);
+  });
+
+  it('a stop that throws when its trigger is removed: the update throws nothing, the hover holds, and the failure is reported once', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(
+      attach(
+        el,
+        {
+          hover: 'attach-lift',
+          triggers: { 'attach-stop-throws': 'attach-pulse' },
+        },
+        { development: true },
+      ),
+    );
+    await holdHover(el);
+    expect(() => attachment.update({ hover: 'attach-lift' })).not.toThrow();
+    expect(getBinding(el, 'hover')?.active).toBe(true);
+    expect(getBinding(el, 'attach-stop-throws')).toBeUndefined();
+    expect(reportsOf(error, 'attach-stop-throws')).toHaveLength(1);
   });
 });

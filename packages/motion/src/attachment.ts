@@ -18,6 +18,7 @@ import { cancelledHandle, deferredHandle } from './compose.js';
 import { bindings } from './kind-bindings.js';
 import { holdAbsent, type InertHold } from './presence-state.js';
 import { reportNoBox, reportReserved } from './ignored-report.js';
+import { reportTriggerFailure } from './trigger-failure.js';
 import { channelsOf } from './keyframes.js';
 import {
   isReservedTriggerName,
@@ -132,6 +133,8 @@ interface Slot {
     { readonly trigger: TriggerBinding; readonly binding: Binding } | undefined;
   /** Whether the engine's binder binds the trigger: it then reads the presence runtime too (see `runtimeFor`). */
   binder: boolean;
+  /** Whether the trigger failed to start: it is not bound, it holds no name, and it is not tried again until its value changes or it is given again after its removal (spec §4.1). */
+  failed: boolean;
   /** Binds the trigger when it can, as a definition it waits for lands: a failure is reported, and the other slots still bind. */
   readonly attempt: () => void;
 }
@@ -291,7 +294,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
 
   /** Binds a slot if its trigger, its motions and its name are all here; otherwise it waits, or is reported and not bound. */
   function attempt(slot: Slot): void {
-    if (detached) return;
+    if (detached || slot.failed) return;
     if (slot.bound !== undefined) return reviseBound(slot);
     // The slot waits only while this attempt finds something to wait for: `waitFor` puts it back, and every other outcome leaves it out.
     waiting.delete(slot);
@@ -335,22 +338,30 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     slot.reading = read.reading;
     slot.exitReading = read.exit;
     let trigger: TriggerBinding;
-    if ('binder' in definition) {
-      // The trigger that holds an absent element (the presence) takes it over: the hold gives way here, and the trigger holds it as an exit does.
-      if (builtInFactsOf(slot.name)?.holdsAbsent) {
-        absent?.release();
-        absent = undefined;
-      }
-      slot.binder = true;
-      trigger = definition.binder(runtimeFor(slot));
-    } else
-      trigger = bindDefined(
-        slot.name,
-        'builtIn' in definition ? definition.builtIn : definition.defined,
-        runtimeOf(slot),
-        optionsOf(slot),
-        owner,
-      );
+    try {
+      if ('binder' in definition) {
+        // The trigger that holds an absent element (the presence) takes it over: the hold gives way here, and the trigger holds it as an exit does.
+        if (builtInFactsOf(slot.name)?.holdsAbsent) {
+          absent?.release();
+          absent = undefined;
+        }
+        slot.binder = true;
+        trigger = definition.binder(runtimeFor(slot));
+      } else
+        trigger = bindDefined(
+          slot.name,
+          'builtIn' in definition ? definition.builtIn : definition.defined,
+          runtimeOf(slot),
+          optionsOf(slot),
+          owner,
+        );
+    } catch (error) {
+      // A trigger whose binder or watch throws as it starts is not bound: it holds no name, and it is not tried again until its value
+      // changes or it is given again after its removal (spec §4.1).
+      slot.failed = true;
+      reportTriggerFailure(element, slot.name, error, development);
+      return;
+    }
     // A driver that binds nothing (inactive: an unattached loop) holds no name and takes no kind, so that another attachment can bind it.
     if (trigger.binding.contract !== 'driver' || trigger.binding.active) {
       // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
@@ -381,7 +392,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     const arrival = slot.arrival;
     slot.arrival = undefined;
     if (arrival !== undefined)
-      void trigger.setPresent?.(presentWanted)?.then(arrival);
+      void presentBound(slot, presentWanted)?.then(arrival);
   }
 
   /**
@@ -445,9 +456,40 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     refresh(slot);
   }
 
+  /**
+   * Runs an action of a bound slot's trigger. A failure is reported, once per element and trigger, and does not reach the caller: an
+   * attachment throws nothing for what a trigger does (spec §4.1).
+   */
+  function runContained(slot: Slot, action: () => void): void {
+    try {
+      action();
+    } catch (error) {
+      reportTriggerFailure(element, slot.name, error, development);
+    }
+  }
+
+  /**
+   * The `setPresent` call of a bound presence. A failure is reported, and the call resolves as cancelled: the transition did not end.
+   */
+  function presentBound(
+    slot: Slot,
+    present: boolean,
+  ): Promise<'finished' | 'cancelled'> | undefined {
+    const bound = slot.bound;
+    if (bound === undefined) return undefined;
+    try {
+      return bound.trigger.setPresent?.(present);
+    } catch (error) {
+      reportTriggerFailure(element, slot.name, error, development);
+      return Promise.resolve('cancelled');
+    }
+  }
+
   /** Gives the trigger of a bound slot its runtime again. */
   function refresh(slot: Slot): void {
-    slot.bound?.trigger.update(runtimeFor(slot));
+    const bound = slot.bound;
+    if (bound === undefined) return;
+    runContained(slot, () => bound.trigger.update(runtimeFor(slot)));
   }
 
   /** The runtime a trigger of a slot reads now. */
@@ -507,7 +549,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     const bound = slot.bound;
     if (bound === undefined) return;
     slot.bound = undefined;
-    bound.trigger.detach();
+    runContained(slot, () => bound.trigger.detach());
     freeName(slot.name);
   }
 
@@ -519,7 +561,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (bound === undefined) return;
     slot.bound = undefined;
     freeName(slot.name);
-    bound.trigger.release();
+    runContained(slot, () => bound.trigger.release());
     const handle = bound.trigger.binding.handle;
     if (handle === null) return;
     returning.add(handle);
@@ -549,15 +591,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       arrival: undefined,
       bound: undefined,
       binder: false,
+      failed: false,
       attempt: () => {
-        try {
-          attempt(slot);
-        } catch (error) {
-          console.error(
-            `[@udixio/motion] "${name}" could not be attached when its definition landed:`,
-            error,
-          );
-        }
+        attempt(slot);
         syncHold();
       },
     };
@@ -620,8 +656,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       attempt(created);
     }
     // A bound presence is told of a change of presence once its new description is in place; one that waits takes the value when it binds.
-    if (presentWanted !== presentBefore)
-      void slots.get('presence')?.bound?.trigger.setPresent?.(presentWanted);
+    if (presentWanted !== presentBefore) {
+      const presence = slots.get('presence');
+      if (presence !== undefined) void presentBound(presence, presentWanted);
+    }
     apps = syncAppStates(apps, what, {
       element,
       box,
@@ -644,10 +682,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     const presence = slots.get('presence');
     if (presence === undefined) return Promise.resolve('finished');
     if (presence.bound !== undefined)
-      return (
-        presence.bound.trigger.setPresent?.(present) ??
-        Promise.resolve('finished')
-      );
+      return presentBound(presence, present) ?? Promise.resolve('finished');
     // A presence whose motion has not landed takes the call when it binds; the call it supersedes is cancelled.
     if (!waiting.has(presence)) return Promise.resolve('finished');
     settleArrival(presence);
@@ -728,7 +763,14 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   function replayTrigger(name: string): MotionHandle {
     const slot = slots.get(name);
     const trigger = slot?.bound?.trigger;
-    if (trigger?.replay !== undefined) return trigger.replay();
+    if (trigger?.replay !== undefined) {
+      try {
+        return trigger.replay();
+      } catch (error) {
+        reportTriggerFailure(element, name, error, development);
+        return cancelledHandle();
+      }
+    }
     const awaitsMotion =
       slot !== undefined &&
       waiting.has(slot) &&
@@ -782,9 +824,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   };
   const view: AttachedView = {
     get triggers() {
-      return [...slots.keys()].sort(
-        (a, b) => (ranks.get(a) ?? 0) - (ranks.get(b) ?? 0),
-      );
+      return [...slots.values()]
+        .filter((slot) => !slot.failed)
+        .map((slot) => slot.name)
+        .sort((a, b) => (ranks.get(a) ?? 0) - (ranks.get(b) ?? 0));
     },
     attachment: record.owner,
     box,
