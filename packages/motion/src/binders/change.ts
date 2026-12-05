@@ -1,6 +1,7 @@
 // The `change` trigger of the engine (spec §3.5): each change of the value it watches plays its motion, from the first keyframe
 // (`interrupt: 'restart'`, the default) or from the values shown (`'carry'`). The first value plays nothing. `replay` plays it again
 // now, with the same interrupt, for `play({ trigger: 'change' })`.
+import { playedMotion } from '../played-motion.js';
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 import { cancelledHandle } from '../compose.js';
 import { BUILT_IN_FACTS } from '../built-in-triggers.js';
@@ -28,10 +29,18 @@ export function bindChange(first: TriggerRuntime): TriggerBinding {
   /** Cancels the play that runs: its claims end at once. */
   const cancel = (): void => handle?.cancel();
 
-  /** Plays the motion of the current runtime now: from its first keyframe, or from the values shown, as `interrupt` says. */
+  /**
+   * Plays the motion now, as its variable names it: from its first keyframe, or from the values shown, as `interrupt` says. `none` plays
+   * nothing (spec §4.6).
+   */
   function play(): MotionHandle {
-    const reading = current.motion;
-    if (reading === undefined) return cancelledHandle();
+    const reading = playedMotion(
+      current.element,
+      current.name,
+      current.motion,
+      current.development,
+    );
+    if (reading === undefined || reading === 'none') return cancelledHandle();
     const event: EventPlay = {
       from: current.option('interrupt') === 'carry' ? 'current' : 'first',
       atEnd: current.option<'release' | 'keep'>('atEnd') ?? 'release',

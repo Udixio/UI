@@ -1,6 +1,7 @@
 // The `loop` trigger of the engine (spec §3.8): a motion that repeats for ever, as a driver over its period, on the registry of claims.
 // The period is the motion's own timing, and the registry runs it for ever; the trigger holds it where the author, the view or a hidden
 // tab holds it. Its guards are those of the legacy loop of `continuous.ts`, read one by one.
+import { playedMotion } from '../played-motion.js';
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 import { inertDriver } from '../binders/driver.js';
 import { once, reportOnce, type BuiltInBinder } from '../binders/shared.js';
@@ -104,21 +105,18 @@ export const loopBinder: BuiltInBinder = (first) => {
     );
     return inertDriver(first.name, false);
   }
-  const reading = first.motion;
-  if (reading === undefined) return inertDriver(first.name);
-  return bindLoop(first, reading);
+  const bound = first.motion;
+  if (bound === undefined) return inertDriver(first.name);
+  return bindLoop(first, bound);
 };
 
 /**
  * Binds a loop of a motion that is attached: see `loopBinder`.
  * @param first - The runtime the trigger is bound with.
- * @param reading - The motion the loop plays.
+ * @param bound - The motion the loop is bound with: its variable may name another one, read when the loop starts.
  * @returns The trigger.
  */
-function bindLoop(
-  first: TriggerRuntime,
-  reading: MotionReading,
-): TriggerBinding {
+function bindLoop(first: TriggerRuntime, bound: MotionReading): TriggerBinding {
   const { element, development } = first;
   const doc = element.ownerDocument;
   let runtime = first;
@@ -134,9 +132,14 @@ function bindLoop(
     else driven.resume();
   }
 
-  /** Starts the loop over its period, unless the motion is reduced now. */
+  /**
+   * Starts the loop over its period, unless the motion is reduced now. The motion is the one its variable names when the loop starts (spec
+   * §4.6): `none` starts nothing.
+   */
   function start(): void {
     if (driven !== undefined || runtime.reducedCause() !== null) return;
+    const reading = playedMotion(element, runtime.name, bound, development);
+    if (reading === undefined || reading === 'none') return;
     const plan = periodOf(element, reading);
     reportFlashes(element, reading, plan, development);
     driven = runtime.claims.drive(

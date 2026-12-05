@@ -1,12 +1,14 @@
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
+import { playedMotion } from '../played-motion.js';
 import type { MotionHandle } from '../contract.js';
 import { DEFINED_TRIGGER_FACTS, type EventTrigger } from '../trigger.js';
 import { wholeOf } from '../target.js';
 import { playEventOnce } from './shared.js';
 
 /**
- * An event trigger: each occurrence plays the motion once, at level 8, and releases it at its end. Under a reduced cause it plays the
- * reduced form of the motion, which is `none` by default (the model, §3.3): nothing animates, and its events are sent in the call.
+ * An event trigger: each occurrence plays the motion once, at level 8, and releases it at its end. The motion is the one its variable
+ * names when the occurrence plays (spec §4.6), and `none` plays nothing. Under a reduced cause it plays the reduced form of the motion,
+ * which is `none` by default (the model, §3.3): nothing animates, and its events are sent in the call.
  */
 export function bindEvent(
   name: string,
@@ -20,8 +22,13 @@ export function bindEvent(
   const stop = trigger.watch(
     first.element,
     () => {
-      const reading = current.motion;
-      if (reading === undefined) return;
+      const reading = playedMotion(
+        current.element,
+        name,
+        current.motion,
+        current.development,
+      );
+      if (reading === undefined || reading === 'none') return;
       handle = playEventOnce(
         current,
         reading,

@@ -1290,6 +1290,36 @@ clips it (`overflow: hidden`) can watch that box instead: `viewedBox(element)` f
 
 ### Motion per breakpoint
 
+Each trigger of `attach()` and of the trigger attributes (`data-motion-presence`, `data-motion-hover`, `data-motion-in-view`
+and so on) has a variable of its own, `--udx-motion-<word>`. It is read from the computed style each time the trigger plays,
+and names the motion that trigger plays in place of the one it is bound with. The words are `enter` and `exit`, the two phases
+of a presence, then the name of each trigger: `change`, `in-view`, `hover`, `focus`, `press`, `scroll`, `pointer` and `loop`.
+An app state reads `--udx-motion-state-<name>`, and a defined trigger reads `--udx-motion-<name>`. The name of any defined
+motion fits, whatever its kind:
+
+```html
+<li class="card" data-motion-presence="slide"></li>
+```
+
+```css
+@media (min-width: 48rem) {
+  .card {
+    --udx-motion-enter: fade;
+  }
+}
+```
+
+Here the card slides in below `48rem`, and fades in from `48rem` up. Each trigger reads its variable when it plays: a presence
+at its entry or its exit, an event at each occurrence, a change at each change, a state when it becomes active, a driver when
+its drive is made, a loop when it starts, and an `in-view` element when it holds its first keyframe and again when it plays.
+`none` turns the trigger off, and an empty variable keeps the bound motion. A trigger bound with no motion plays nothing,
+whatever its variable says. A name that names no motion that plays is reported once per element and value in a development
+build, and the bound motion plays. An exit with no motion of its own plays the entry backwards, and `--udx-motion-exit`
+replaces that backwards motion alone, so the entry stays as it is. `--udx-motion: none` on an element or an ancestor still
+switches its animations off, whatever these variables name.
+
+`data-motion` and `motion()` are not triggers of `attach()`: they still take their motions from `--udx-motion`, as follows.
+
 `--udx-motion` may name a defined motion as well as `none`. At each trigger (an entry, an exit, a replay, a loop that starts
 or resumes), the element plays the named motion in place of its own, when the name is a defined motion of the same kind (a
 presence, an emphasis, a reveal or a loop; a reveal is replaced by a reveal, never by a scrub). Tailwind picks the motion by

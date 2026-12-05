@@ -11,35 +11,40 @@ import type { TakenKind } from './kind-bindings.js';
  * - `reserved-kind`: a kind a component reserves on the element for its own animations.
  * - `no-box`: an element with no box to give (`data-motion-box="none"`).
  * - `taken-legacy-kind`: a legacy motion whose kind a trigger takes on the element.
+ * - `variable-names-no-motion`: a `--udx-motion-<trigger>` variable that names no motion which plays; reported once per value.
  */
 export type IgnoredReason =
   | 'second-name-of-kind'
   | 'name-under-other-kind-key'
   | 'reserved-kind'
   | 'no-box'
-  | 'taken-legacy-kind';
+  | 'taken-legacy-kind'
+  | 'variable-names-no-motion';
 
-/** The reasons reported in development for each element: a reason is reported once on an element, whatever reports it later. */
-const reported = new WeakMap<Element, Set<IgnoredReason>>();
+/** The reports made on each element: a reason is reported once on an element, whatever reports it later, and a reason with a detail once per detail. */
+const reported = new WeakMap<Element, Set<string>>();
 
 /**
  * Reports in development, once per element and reason, a motion left out on an element.
  * @param target - The element the motion is left out on.
  * @param reason - Why it is left out. Several motions left out of the element for the same reason make one report, which names the first.
  * @param message - What is left out and why, after the package's prefix.
+ * @param detail - What the report is about, for a reason reported once per value: the report is then made once per element, reason and detail.
  */
 export function reportIgnored(
   target: Element,
   reason: IgnoredReason,
   message: string,
+  detail = '',
 ): void {
   let seen = reported.get(target);
   if (seen === undefined) {
     seen = new Set();
     reported.set(target, seen);
   }
-  if (seen.has(reason)) return;
-  seen.add(reason);
+  const key = detail === '' ? reason : `${reason} ${detail}`;
+  if (seen.has(key)) return;
+  seen.add(key);
   console.error(`[@udixio/motion] ${message}`);
 }
 
