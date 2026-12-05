@@ -16,22 +16,22 @@ import { glossaryHref } from '@/lib/motion-glossary';
 <MotionPage
   slug="per-breakpoint"
   title="Motion: per breakpoint"
-  description="Motion per breakpoint with --udx-motion and the Tailwind utilities motion-[name] and motion-none, so a phone and a desktop can play different motions. In HTML, React, Angular and Svelte."
+  description="Motion per breakpoint with one variable and one Tailwind utility per trigger, --udx-motion-<trigger> and motion-<trigger>-[name], so that a phone and a desktop can play different motions. In HTML, React, Angular and Svelte."
 >
   <Fragment slot="summary">
-    Give an element a Tailwind class per breakpoint, such as <code>md:motion-[fade-on-view]</code>, to play another motion
-    from that breakpoint up, or <code>motion-none</code> to play none.
+    Give an element a Tailwind class per breakpoint, such as <code>md:motion-in-view-[fade-on-view]</code>, to play another motion
+    from that breakpoint up, or <code>motion-in-view-none</code> to play none.
   </Fragment>
 
   <h2 id="when-to-use-it">When to use it</h2>
   <Choices size="compact">
-    <Choice lead title="motion-[name]" href="#set-a-motion-per-breakpoint" link="Set a motion per breakpoint">
+    <Choice lead title="motion-<trigger>-[name]" href="#set-a-motion-per-breakpoint" link="Set a motion per breakpoint">
       <Fragment slot="when">a motion should change with the screen size: a card that rises on a phone and fades on a desktop, or that plays none on a phone.</Fragment>
-      <Fragment slot="because">the element keeps its <DocLink href={glossaryHref('trigger')}>triggers</DocLink> and its kind, and plays the named motion in its place from the breakpoint you name.</Fragment>
+      <Fragment slot="because">the element keeps its <DocLink href={glossaryHref('trigger')}>triggers</DocLink>, and each one plays the named motion in its place, from the breakpoint you name.</Fragment>
     </Choice>
     <Choice when="Prefer it when" code={false} title="In view" href="/motion/reveal" link="In view">
       <Fragment slot="when">the motion is the same at every width, and plays as the element scrolls into view.</Fragment>
-      <Fragment slot="because">a plain reveal needs no breakpoint: its name in data-motion is the whole setting.</Fragment>
+      <Fragment slot="because">a plain reveal needs no breakpoint: its name in data-motion-in-view is the whole setting.</Fragment>
     </Choice>
     <Choice when="Prefer it when" code={false} title="Reduced motion" href="/motion/accessibility" link="Accessibility">
       <Fragment slot="when">the reader has asked for less motion: the policy covers every motion of the page, whatever the screen size.</Fragment>
@@ -41,8 +41,9 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
   <h2 id="resize-the-window">Resize the window</h2>
   <p>
-    The first card rises at every width. The second rises below <code>md</code> (768 px), and fades from <code>md</code> up. The third has
-    <code>motion-none</code>, so it does not move. Replay plays the three again.
+    Each card plays when it enters the view. The first rises at every width. The second rises below <code>md</code> (768 px), and fades
+    from <code>md</code> up. The third has <code>motion-in-view-none</code>, so it does not move. Replay plays the three again, at the width
+    the window has now.
   </p>
   <MotionStage scene="scopes" label="Live example: three cards, each with its motion per breakpoint" height={[240, 408]}>
     <Fragment slot="controls"><ScopesControls client:visible /></Fragment>
@@ -51,30 +52,36 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
   <h2 id="set-a-motion-per-breakpoint">Set a motion per breakpoint</h2>
   <p>
-    A Tailwind class sets <code>--udx-motion</code> on an element: <code>motion-[name]</code> names a defined motion, and
-    <code>motion-none</code> names none. Put a variant in front to limit it to a breakpoint: <code>md:motion-[fade-on-view]</code> applies
-    from <code>md</code> up.
+    Each trigger has its own variable, <code>--udx-motion-&lt;trigger&gt;</code>, which names the motion that trigger plays in place of its own.
+    The ten triggers are enter, exit, change, in-view, hover, focus, press, scroll, pointer and loop. A Tailwind class sets one of them:
+    <code>motion-in-view-[fade-on-view]</code> names a defined motion, and <code>motion-in-view-none</code> turns that trigger off. Put a
+    variant in front to limit it to a breakpoint: <code>md:motion-in-view-[fade-on-view]</code> applies from <code>md</code> up.
   </p>
   <p>
-    At each trigger (an entry, an exit, a replay, or a loop that starts or resumes), the element plays the named motion in place of its own.
-    The named motion must be of the same kind: a reveal replaces a reveal, and a presence replaces a presence. A name of another kind, or one
-    that is not defined, is ignored: the element plays its own motion, and a development build reports it once.
+    A trigger reads its variable each time it plays, so a window resized between two plays is seen at the next one. Any defined motion
+    fits: a reveal can play a fade, and a presence a rise. A name that is not defined is reported once in development, and the trigger
+    plays its own motion. An app state reads <code>--udx-motion-state-&lt;name&gt;</code> when it becomes active, and a defined trigger reads
+    its own variable at each play; both are set with the arbitrary property, such as <code>md:[--udx-motion-state-open:fade]</code>.
   </p>
   <p>
-    The <DocLink href={glossaryHref('binding')}>binding</DocLink> keeps its own triggers, and for a reveal, its own <code>axis</code> and
-    <code>repeat</code>. To read which motion plays on a page, see <DocLink href="/motion/inspect">Inspect and revert</DocLink>.
+    <code>motion-none</code> sets <code>--udx-motion: none</code>, the switch of the element, and <code>motion-layout-none</code> turns the
+    layout motion off. <code>motion-[name]</code> still serves the old writing, which sets <code>--udx-motion</code>, until that writing goes.
   </p>
   <p>
-    <code>fade-on-view</code> is a reveal that fades, defined with <code>defineMotion</code>: a presence such as <code>fade</code> would be
-    ignored on a card that rises. The example sets the three cards of the scene, in each framework.
+    The binding keeps its own triggers and options, such as the <code>once</code> of in-view: no class changes them. <code>fade-on-view</code>
+    is a motion that fades, defined with <code>defineMotion</code> and no verb. The example sets the three cards of the scene, in each framework.
   </p>
   <MotionUsage name="motion-scopes-breakpoints" live={false} />
 
   <h2 id="options">Options</h2>
   <MotionOptions
     rows={[
-      { name: '--udx-motion', values: 'none · a defined motion of the same kind', default: 'the motion of the element', description: 'The motion the element plays in place of its own, at each trigger. none turns it off.' },
-      { name: 'motion-[name]', values: 'a defined motion, in brackets, or motion-none', description: 'The Tailwind utility that sets --udx-motion. Put a variant in front: md:motion-[fade-on-view].' },
+      { name: '--udx-motion-<trigger>', values: 'none · a defined motion', default: 'the motion the trigger plays', description: 'The motion that trigger plays in place of its own, read at each play. none turns the trigger off. The ten triggers are enter, exit, change, in-view, hover, focus, press, scroll, pointer and loop.' },
+      { name: 'motion-<trigger>-[name]', values: 'a defined motion, in brackets', description: 'The Tailwind utility that sets the variable of one trigger. Put a variant in front: md:motion-in-view-[fade-on-view].' },
+      { name: 'motion-<trigger>-none', values: 'none', description: 'The Tailwind utility that turns one trigger off: motion-in-view-none.' },
+      { name: '--udx-motion-layout', values: 'none', description: 'Turns the layout motion off: the utility is motion-layout-none. It takes none only.' },
+      { name: '--udx-motion', values: 'none', description: 'The switch of the element: none turns its motion off. The utility is motion-none.' },
+      { name: 'motion-[name]', values: 'a defined motion, in brackets', description: 'The old writing: it sets --udx-motion, and goes with that writing.' },
     ]}
   />
 
@@ -82,7 +89,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
   <GoodToKnow>
     <Fact label="Reduced motion">
       <p>
-        Under reduced motion, a reveal shows its element at once, and so does each card of this page. With <code>--udx-motion: none</code> on the
+        Under reduced motion, an in-view card shows its element at once, and so does each card of this page. With <code>--udx-motion: none</code> on the
         element or an ancestor, the element shows its end state without animating. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
       </p>
     </Fact>
@@ -95,7 +102,9 @@ import { glossaryHref } from '@/lib/motion-glossary';
     </Fact>
     <Fact label="Limits">
       <ul>
-        <li>If a card must play a presence, such as <code>fade</code>, name it in <code>data-motion</code> in place of the reveal: <code>--udx-motion</code> cannot change the kind of a motion.</li>
+        <li>The options of a trigger, such as <code>once</code> for in-view, are not CSS: they are set on the element, not in a class.</li>
+        <li><code>--udx-motion-layout</code> takes <code>none</code> only: a layout cannot name another motion.</li>
+        <li>A card that waits out of view keeps the first frame it was given: a breakpoint crossed meanwhile applies at its next play.</li>
       </ul>
     </Fact>
   </GoodToKnow>
@@ -106,7 +115,6 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
   // The page defines the motion that the second card names from md up, so that it exists before any card can play.
   defineMotion('fade-on-view', {
-    verb: 'reveal',
     keyframes: [{ opacity: 0 }, { opacity: 1 }],
   });
 </script>

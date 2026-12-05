@@ -1,27 +1,26 @@
 import { defineMotion } from '@udixio/motion';
 import { Motion } from '@udixio/ui-react';
 
-// Only a reveal can replace a rise: not a presence.
+// Any defined motion can take the place of a trigger's own, whatever it does.
 defineMotion('fade-on-view', {
-  verb: 'reveal',
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
 });
 
 export function MotionScopesBreakpointsReact() {
   return (
     <section className="flex flex-col gap-3">
-      {/* Each card rises; from md up, the second fades instead. */}
-      <Motion as="article" name="rise">
+      {/* Each card plays when it enters the view; from md up, the second fades instead of rising. */}
+      <Motion as="article" inView="rise">
         Plain
       </Motion>
       <Motion
         as="article"
-        name="rise"
-        className="md:motion-[fade-on-view]"
+        inView="rise"
+        className="md:motion-in-view-[fade-on-view]"
       >
         Fades from md
       </Motion>
-      <Motion as="article" name="rise" className="motion-none">
+      <Motion as="article" inView="rise" className="motion-in-view-none">
         Off
       </Motion>
     </section>

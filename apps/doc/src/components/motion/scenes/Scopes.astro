@@ -1,8 +1,9 @@
 ---
 /**
- * The markup of the "Per breakpoint" scene (`scopes.ts`): three cards. The first rises at every width. The second names
- * `fade-on-view` from `md` up, so it rises below that breakpoint and fades from it. The third names `none`. Each card shows
- * its setting in a code chip. On the page, the cards sit side by side on a wide stage, and stacked on a narrow one.
+ * The markup of the "Per breakpoint" scene (`scopes.ts`): three cards, each playing its in-view motion when it enters the view.
+ * The first rises at every width. The second sets `md:motion-in-view-[fade-on-view]`, so it rises below `md` and fades from it. The
+ * third sets `motion-in-view-none`. Each card shows its setting in a code chip. On the page, the cards sit side by side on a wide
+ * stage, and stacked on a narrow one.
  */
 
 type Props = {
@@ -11,14 +12,14 @@ type Props = {
 
 const { size = 'tile' } = Astro.props;
 const cards = [
-  { title: 'Plain', setting: 'data-motion="rise"', style: '' },
-  { title: 'Fades from md', setting: 'md:motion-[fade-on-view]', style: 'md:motion-[fade-on-view]' },
-  { title: 'Off', setting: 'motion-none', style: 'motion-none' },
+  { title: 'Plain', setting: 'data-motion-in-view="rise"', style: '' },
+  { title: 'Fades from md', setting: 'md:motion-in-view-[fade-on-view]', style: 'md:motion-in-view-[fade-on-view]' },
+  { title: 'Off', setting: 'motion-in-view-none', style: 'motion-in-view-none' },
 ];
 ---
 <div class:list={['flex w-full gap-3', size === 'page' ? 'flex-col sm:flex-row' : 'flex-col']} data-scopes-scene>
   {cards.map(({ title, setting, style }) => (
-    <article class:list={['flex min-w-0 flex-1 flex-col gap-3 rounded-3xl bg-surface-container-high p-5', style]} data-motion="rise">
+    <article class:list={['flex min-w-0 flex-1 flex-col gap-3 rounded-3xl bg-surface-container-high p-5', style]} data-motion-in-view="rise">
       <p class="text-title-medium text-on-surface">{title}</p>
       <code class="block w-0 min-w-full break-words rounded-lg bg-surface-container-highest px-2 py-0.5 font-mono text-label-medium text-on-surface-variant">{setting}</code>
     </article>
