@@ -10,8 +10,11 @@ import type { ProbeWindow } from './probe-page';
 import { MAX_STATES, TRIGGER_ATTRIBUTE, visitStates } from './probe-states';
 import { timed } from './timing';
 
-// How much the height of a section may change from one tab to another, in CSS pixels.
-export const TAB_HEIGHT_JUMP = 48;
+// How much the height of a section may change from one tab to another, in CSS pixels: one line of body text, the
+// Material 3 body-large line (16 px type on a 24 px line). A change beyond a line moves what follows the section by
+// more than one line of text, which the reader sees as the page jumping. The former 48 px let a change of 33 px at
+// 768 px and of 38 px at 390 px pass without a finding.
+export const TAB_HEIGHT_JUMP = 24;
 
 /** The height of a top-level section, as read in the page for one mark: index is the mark's value. */
 export interface SectionHeight {

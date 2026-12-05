@@ -13,8 +13,8 @@ import {
   type TabHeightRecord,
 } from './tab-heights';
 
-it('a section whose height changes by more than 48px between its tabs is a WARN, with the height of each tab', () => {
-  assert.equal(TAB_HEIGHT_JUMP, 48);
+it('a section whose height changes by more than 24px between its tabs is a WARN, with the height of each tab', () => {
+  assert.equal(TAB_HEIGHT_JUMP, 24);
   const findings = analyzeTabHeights([
     { section: 4, height: 913, tab: 'Payments' },
     { section: 4, height: 1015, tab: 'Links' },
@@ -30,16 +30,33 @@ it('a section whose height changes by more than 48px between its tabs is a WARN,
   ]);
 });
 
-it('a change of 48px or less, a section with one tab and no tab at all are not findings', () => {
+it('a change of 24px or less, a section with one tab and no tab at all are not findings', () => {
   assert.deepEqual(
     analyzeTabHeights([
       { section: 2, height: 500, tab: 'One' },
-      { section: 2, height: 548, tab: 'Two' },
+      { section: 2, height: 524, tab: 'Two' },
       { section: 3, height: 100, tab: 'Only' },
     ]),
     [],
   );
   assert.deepEqual(analyzeTabHeights([]), []);
+});
+
+it('a change of 25px is a WARN, and so are the 33px and 38px that a 768px and a 390px page showed', () => {
+  const changes: readonly [number, number, number][] = [
+    [1, 500, 525],
+    [2, 500, 533],
+    [3, 500, 538],
+  ];
+  assert.deepEqual(
+    analyzeTabHeights(
+      changes.flatMap(([section, first, second]) => [
+        { section, height: first, tab: 'One' },
+        { section, height: second, tab: 'Two' },
+      ]),
+    ).map((finding) => finding.message.split(': ')[0]),
+    ['section 1', 'section 2', 'section 3'],
+  );
 });
 
 it('each section is judged on its own tabs', () => {
