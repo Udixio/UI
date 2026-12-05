@@ -5,7 +5,10 @@ import {
   defineMotion,
   getBinding,
   getMotion,
+  isMotionDevelopment,
   triggerNamesOf,
+  type MotionEndEvent,
+  type MotionStartEvent,
 } from '@udixio/motion';
 import { Motion } from './motion';
 
@@ -27,17 +30,45 @@ defineMotion('parity-pulse', {
   keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
 });
 
-// jsdom has no Web Animations API, so no play reaches its destination: the core's reports of a play's outcome (`support-unknown`,
-// `ends away from rest`) are the environment's, not the wiring's. This file checks the wiring, so the development checks are off here,
-// and back on once the file is done.
-const globals = globalThis as { __MOTION_CHECKS__?: boolean };
-let developmentChecks: boolean | undefined;
-beforeAll(() => {
-  developmentChecks = globals.__MOTION_CHECKS__;
-  globals.__MOTION_CHECKS__ = false;
+// The core reports what it cannot check in development, on the console. jsdom has no Web Animations API, so no play reaches its
+// destination: its two reports of an outcome (`support-unknown`, `ends away from rest`) are the environment's, and the only ones this
+// file allows. Any other report fails the test that made it. The checks stay on: a report of the core is a wiring bug to see.
+const JSDOM_REPORTS = [/support-unknown/, /ends away from rest/];
+
+/** The text of a console call: its strings as they are, and its objects as they print, with their JSON. */
+function textOf(args: unknown[]): string {
+  return args
+    .map((arg) => {
+      if (typeof arg === 'string') return arg;
+      try {
+        return `${String(arg)} ${JSON.stringify(arg) ?? ''}`.trim();
+      } catch {
+        return String(arg);
+      }
+    })
+    .join(' ');
+}
+
+/** The reports the core sent to the console during the test. */
+let reports: string[] = [];
+
+beforeEach(() => {
+  reports = [];
+  const record = (...args: unknown[]): void => {
+    reports.push(textOf(args));
+  };
+  jest.spyOn(console, 'warn').mockImplementation(record);
+  jest.spyOn(console, 'error').mockImplementation(record);
 });
-afterAll(() => {
-  globals.__MOTION_CHECKS__ = developmentChecks;
+
+afterEach(async () => {
+  // A play can settle after the test body: its report belongs to this test.
+  await settle();
+  jest.restoreAllMocks();
+  const unexpected = reports.filter(
+    (report) => !JSDOM_REPORTS.some((allowed) => allowed.test(report)),
+  );
+  expect(unexpected).toEqual([]);
 });
 
 // Every trigger input of the directive on one element, each driven by a signal: an input left undefined gives no trigger.
@@ -154,6 +185,26 @@ class StateReplayHost {
 })
 class LegacyOnlyHost {}
 
+// A hover on the element and a hover on a child of it: each has its own events, and the element relays only its own.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <div
+      data-testid="el"
+      udxHover="parity-lift"
+      (udxMotionStart)="starts.push($event)"
+      (udxMotionEnd)="ends.push($event)"
+    >
+      <span data-testid="child" udxHover="parity-dip"></span>
+    </div>
+  `,
+})
+class EventsHost {
+  readonly starts: MotionStartEvent[] = [];
+  readonly ends: MotionEndEvent[] = [];
+}
+
 const waitFor = async (condition: () => boolean, timeout = 3000) => {
   const started = Date.now();
   while (!condition()) {
@@ -187,6 +238,9 @@ async function holdHover(element: HTMLElement): Promise<void> {
 }
 
 describe('Motion (Angular directive): one input per trigger, on the real core', () => {
+  it('the core development checks are on in this file, so its reports reach it', () => {
+    expect(isMotionDevelopment()).toBe(true);
+  });
   describe('A1: each of the eleven triggers attaches, and detaches with the element', () => {
     const cases: [string, (host: TriggersHost) => void, string][] = [
       ['presence', (host) => host.presence.set('parity-rise'), 'presence'],
@@ -310,40 +364,63 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     fixture.destroy();
   });
 
-  it("A8: the start and end events reach the adapter's own listener, once", () => {
-    const fixture = TestBed.createComponent(TriggersHost);
-    const host = fixture.componentInstance;
-    host.hover.set('parity-lift');
+  it("A8: a hover drives one start and one end per transition, with the core's detail", async () => {
+    const fixture = TestBed.createComponent(EventsHost);
     renderNow(fixture);
+    const host = fixture.componentInstance;
     const element = elementOf(fixture);
-    const child = element.querySelector('[data-testid="child"]') as HTMLElement;
-    const detail = {
+
+    await holdHover(element);
+    await waitFor(() => host.ends.length === 1);
+    expect(host.starts).toHaveLength(1);
+    expect(host.starts[0].detail).toMatchObject({
       trigger: 'hover',
       phase: 'enter',
-      reduced: false,
-    } as const;
-
-    const startEvent = new CustomEvent('motion-start', { detail });
-    element.dispatchEvent(startEvent);
-    expect(host.starts).toHaveLength(1);
-    expect(host.starts[0]).toBe(startEvent);
-
-    // A motion of a child is dispatched on the child, and the events do not bubble: the element's listener never hears it.
-    child.dispatchEvent(new CustomEvent('motion-start', { detail }));
-    expect(host.starts).toHaveLength(1);
-
-    const endEvent = new CustomEvent('motion-end', {
-      detail: { ...detail, outcome: 'finished' },
     });
-    element.dispatchEvent(endEvent);
     expect(host.ends).toHaveLength(1);
-    expect(host.ends[0]).toBe(endEvent);
+    expect(host.ends[0].detail).toMatchObject({
+      trigger: 'hover',
+      phase: 'enter',
+      outcome: 'finished',
+    });
 
-    // An update in between adds no listener: a start is still relayed once.
-    host.hover.set('parity-dip');
+    // The pointer leaves: the return is a transition of its own, with one start and one end.
+    element.dispatchEvent(new Event('pointerleave'));
+    await waitFor(() => host.ends.length === 2);
+    await settle();
+    expect(host.starts.map((event) => event.detail.phase)).toEqual([
+      'enter',
+      'exit',
+    ]);
+    expect(host.ends.map((event) => event.detail.phase)).toEqual([
+      'enter',
+      'exit',
+    ]);
+    fixture.destroy();
+  });
+
+  it("A8: a child's events are the child's: the element relays none of them", async () => {
+    const fixture = TestBed.createComponent(EventsHost);
     renderNow(fixture);
-    element.dispatchEvent(new CustomEvent('motion-start', { detail }));
-    expect(host.starts).toHaveLength(2);
+    const host = fixture.componentInstance;
+    const child = fixture.nativeElement.querySelector(
+      '[data-testid="child"]',
+    ) as HTMLElement;
+    // Listened to on the child itself, where the core dispatches them: they do not bubble.
+    const childStarts: Event[] = [];
+    const childEnds: Event[] = [];
+    child.addEventListener('motion-start', (event) => childStarts.push(event));
+    child.addEventListener('motion-end', (event) => childEnds.push(event));
+
+    await holdHover(child);
+    await waitFor(() => childEnds.length === 1);
+    await settle();
+
+    // The child's transition happened and the element's outputs stayed silent. A capture-phase listener on the element still receives
+    // the child's events, so this fails if the directive relayed them that way.
+    expect(childStarts).toHaveLength(1);
+    expect(host.starts).toHaveLength(0);
+    expect(host.ends).toHaveLength(0);
     fixture.destroy();
   });
 
