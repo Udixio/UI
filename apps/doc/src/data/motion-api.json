@@ -714,6 +714,7 @@
         "MotionAttachmentOptions",
         "motionGesture",
         "MotionGestureAttachmentOptions",
+        "MotionLive",
         "motionSequence",
         "MotionSequenceAttachmentOptions",
         "motionValue",
@@ -1578,6 +1579,7 @@
             "svelte-motion",
             "svelte-presence",
             "svelte-MotionAttachmentOptions",
+            "svelte-MotionLive",
             "svelte-motionValue",
             "svelte-getMotionValue",
             "svelte-MotionValueAttachmentOptions",
@@ -1814,18 +1816,18 @@
       "source": "packages/ui-angular/src/lib/motion/motion.ts",
       "kind": "directive",
       "signatures": [
-        "@Directive({ selector: '[udxMotion]', exportAs: 'udxMotion' }) class Motion"
+        "@Directive({ selector: '[udxMotion], [udxPresence], [udxChange], [udxInView], [udxHover], [udxFocus], [udxPress], [udxScroll], [udxPointer], [udxLoop], [udxLayout], [udxMotionStates], [udxMotionTriggers]', exportAs: 'udxMotion' }) class Motion"
       ],
-      "selector": "[udxMotion]",
+      "selector": "[udxMotion], [udxPresence], [udxChange], [udxInView], [udxHover], [udxFocus], [udxPress], [udxScroll], [udxPointer], [udxLoop], [udxLayout], [udxMotionStates], [udxMotionTriggers]",
       "exportAs": "udxMotion",
       "inputs": [
         {
           "name": "udxMotion",
           "property": "source",
-          "type": "MotionSource | readonly MotionSource[]",
-          "required": true,
+          "type": "MotionSource | readonly MotionSource[] | undefined",
+          "required": false,
           "default": null,
-          "description": "The motion: the name of a defined motion, a definition, or a raw spec. A list of them, or names separated by spaces, binds one of each kind, the first listed."
+          "description": "The motion: the name of a defined motion, a definition, or a raw spec. A list of them, or names separated by spaces, binds one of each kind, the first listed. Optional: a trigger alone attaches the element."
         },
         {
           "name": "udxMotionPresent",
@@ -1874,32 +1876,177 @@
           "required": false,
           "default": null,
           "description": "Where focus goes when an exit starts with focus inside the element: an element, or a function that gives one then. Read when the element binds. `false`, for a swipe of `udxMotionGesture` that reads the same input, gives an exit no target."
-        }
-      ],
-      "outputs": [],
-      "methods": [
-        {
-          "name": "binding",
-          "signature": "get binding(): MotionBinding | undefined",
-          "description": "The core binding (handle: pause, reverse, seek), once bound: the one `play()` without a kind plays, the first listed motion\nthat is not a presence, else the presence."
         },
         {
+          "name": "udxPresence",
+          "property": "presence",
+          "type": "Triggers['presence']",
+          "required": false,
+          "default": null,
+          "description": "The presence of the element: a motion, or `{ enter, exit }` with its options, as the presence trigger takes it."
+        },
+        {
+          "name": "udxChange",
+          "property": "change",
+          "type": "Triggers['change']",
+          "required": false,
+          "default": null,
+          "description": "The `change` trigger: each change of its watch plays the motion. The watch alone is `udxChangeWatch`."
+        },
+        {
+          "name": "udxChangeWatch",
+          "property": "udxChangeWatch",
+          "type": "unknown",
+          "required": false,
+          "default": null,
+          "description": "The value `udxChange` watches: a live option, merged into the trigger, which attaches nothing again."
+        },
+        {
+          "name": "udxInView",
+          "property": "inView",
+          "type": "Triggers['inView']",
+          "required": false,
+          "default": null,
+          "description": "The `in-view` trigger: the element entering the view plays the motion."
+        },
+        {
+          "name": "udxHover",
+          "property": "hover",
+          "type": "Triggers['hover']",
+          "required": false,
+          "default": null,
+          "description": "The `hover` trigger: a state, held while the pointer is over the element."
+        },
+        {
+          "name": "udxFocus",
+          "property": "focus",
+          "type": "Triggers['focus']",
+          "required": false,
+          "default": null,
+          "description": "The `focus` trigger: a state, held while keyboard focus is on the element."
+        },
+        {
+          "name": "udxPress",
+          "property": "press",
+          "type": "Triggers['press']",
+          "required": false,
+          "default": null,
+          "description": "The `press` trigger: a state, held while the press on the element lasts."
+        },
+        {
+          "name": "udxScroll",
+          "property": "scroll",
+          "type": "Triggers['scroll']",
+          "required": false,
+          "default": null,
+          "description": "The `scroll` trigger: the progress of a scroll over the element, or over its container, drives the motion."
+        },
+        {
+          "name": "udxPointer",
+          "property": "pointer",
+          "type": "Triggers['pointer']",
+          "required": false,
+          "default": null,
+          "description": "The `pointer` trigger: the place of the pointer over an area drives the motion."
+        },
+        {
+          "name": "udxLoop",
+          "property": "loop",
+          "type": "Triggers['loop']",
+          "required": false,
+          "default": null,
+          "description": "The `loop` trigger: the motion repeats while the loop runs. Its `paused` changes with the object, so it has no input of its own."
+        },
+        {
+          "name": "udxLayout",
+          "property": "layout",
+          "type": "Triggers['layout'] | undefined",
+          "required": false,
+          "default": null,
+          "description": "The `layout` trigger: the flight of the element when its box moves. The bare attribute, or `true`, is the flight."
+        },
+        {
+          "name": "udxLayoutWatch",
+          "property": "udxLayoutWatch",
+          "type": "unknown",
+          "required": false,
+          "default": null,
+          "description": "The value `udxLayout` watches: a live option, merged into the flight, which re-plans it and attaches nothing again."
+        },
+        {
+          "name": "udxMotionStates",
+          "property": "states",
+          "type": "Triggers['states']",
+          "required": false,
+          "default": null,
+          "description": "The app states of the element: each name, with the motion it plays while `udxMotionState` lists it."
+        },
+        {
+          "name": "udxMotionTriggers",
+          "property": "triggers",
+          "type": "Triggers['triggers']",
+          "required": false,
+          "default": null,
+          "description": "The defined triggers of the element, by name."
+        },
+        {
+          "name": "udxMotionStagger",
+          "property": "stagger",
+          "type": "Target['stagger']",
+          "required": false,
+          "default": null,
+          "description": "The cascade of the element among the elements that start with it: a step, and where it starts."
+        },
+        {
+          "name": "udxMotionSplit",
+          "property": "split",
+          "type": "Target['split']",
+          "required": false,
+          "default": null,
+          "description": "The pieces the element's event plays go to: its characters, words or lines."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "udxMotionStart",
+          "property": "udxMotionStart",
+          "type": "MotionStartEvent",
+          "required": false,
+          "default": null,
+          "description": "The start of a motion of the element, once per transition: the `motion-start` the core dispatches on it."
+        },
+        {
+          "name": "udxMotionEnd",
+          "property": "udxMotionEnd",
+          "type": "MotionEndEvent",
+          "required": false,
+          "default": null,
+          "description": "The end of a motion of the element, once per transition: the `motion-end` the core dispatches on it."
+        }
+      ],
+      "methods": [
+        {
           "name": "bindingOf",
-          "signature": "bindingOf(kind: MotionKind): MotionBinding | undefined",
-          "description": "The core binding of a kind, once bound."
+          "signature": "bindingOf(kind?: MotionKind): MotionBinding | undefined",
+          "description": "The core binding of a kind, once bound. Without a kind, the binding `play()` without a kind plays: the first listed motion that is\nnot a presence, else the presence."
+        },
+        {
+          "name": "binding",
+          "signature": "binding(trigger: string): Binding | undefined",
+          "description": "The core binding of a trigger of the element, once it is attached: undefined while the element holds no such trigger, and while the\ntrigger waits for its motion or its entry."
         },
         {
           "name": "play",
-          "signature": "play(kind?: MotionKind): MotionHandle | undefined",
-          "description": "Plays a motion of the host and returns its handle: with a kind, the binding of that kind; without one, the first listed\nmotion that is not a presence. An emphasis replays, a reveal replays from its first frame, a layout compares and moves\nnow, a loop resumes. A scrub follows the scroll and a presence is shown or hidden with `[udxMotionPresent]`: their\n`play()` plays nothing and returns undefined, reported in development. When nothing bound matches while a listed name is\nnot defined yet, it returns undefined and plays once that motion is defined."
+          "signature": "play(what?: MotionKind | MotionSource | TriggerReplay, options?: ManualPlayOptions): MotionHandle | undefined",
+          "description": "Plays a motion of the element now and returns its handle. Nothing, or a kind word, plays the legacy binding of that kind (with\nnothing given, the first listed motion that is not a presence): an emphasis replays, a reveal replays from its first frame, a layout\ncompares and moves now, a loop resumes. A presence is shown or hidden with `[udxMotionPresent]`, so it plays nothing here. `{ trigger }`\nreplays a trigger of the element (such as `change`) through its attachment. A motion (a name, a definition or a spec) is a manual\nplay: an element with no attachment is attached first, with no entry, and plays it. When nothing bound matches while a listed name is\nnot defined yet, it returns undefined and plays once that motion is defined."
         }
       ],
-      "description": "Plays a named motion on the element it sits on, from `@udixio/motion`.",
+      "description": "Plays motions on the element it sits on, from `@udixio/motion`: a named motion with `udxMotion`, or the triggers of the element, each on\nits own input, which the core attaches and then updates in place.",
       "tags": {
         "status": "beta",
-        "devx": "- Put it on what enters and leaves: `@if (open()) { <div udxMotion=\"slide\">…</div> }`.\n  Angular keeps the element until the exit has played, then removes it.\n- For a node the template keeps in the DOM, bind `[udxMotionPresent]`: the\n  exit plays when it turns `false`, then `hidden` hides the node, and the\n  entry plays when it turns `true`, as for an HTML element with `hidden` and\n  `data-motion`. Navigation and content (menus, tab panels, accordions) take\n  it, so that their links and text are in the server HTML; transient UI\n  (toasts, dialogs, list items) goes in an `@if`.\n- Bind `[udxMotionState]` to the value that changes: each change calls\n  `play()` without a kind, so the first listed motion that is not a presence\n  plays. `<button udxMotion=\"press\" [udxMotionState]=\"count()\">` replays the\n  press; `<div udxMotion=\"reflow\" [udxMotionState]=\"wide()\" [style.width.px]=\"wide() ? 480 : 240\">`\n  moves once the new width is rendered.\n- For a replay from a control, export the directive:\n  `<div udxMotion=\"press\" #m=\"udxMotion\">` and `(click)=\"m.play()\"`;\n  `m.play('layout')` plays the binding of a kind.\n- Several motions can share one element, as names separated by spaces or as a\n  list: `<li udxMotion=\"fade reflow\">` enters and leaves with its presence, and\n  follows its neighbours with its layout. One motion of each kind: of two names\n  of one kind, such as `\"fade slide\"`, the first listed is bound and the other is\n  ignored, reported in development.\n- A layout can share an identity with `[udxMotionShared]`: a thumbnail and its\n  detail that share `'pic-' + id` morph into each other, as in\n  `<img udxMotion=\"reflow\" [udxMotionShared]=\"'pic-' + id\">`.\n- A loop pauses by itself out of view. `[udxMotionPaused]` holds it for the\n  author too, as in `<span udxMotion=\"rotate\" [udxMotionPaused]=\"!loading()\">`;\n  a `pause: 'control'` loop needs a visible control that sets it.\n- On a Udixio component (`<udx-card udxMotion=\"fade\" [udxMotionPresent]=\"open()\">`),\n  the host carries the state and the component's root the pixels: `hidden`,\n  the presence mark and `inert` go on the host, the motion moves its root. The\n  host is declared with no box (`data-motion-box=\"child\"`) and is\n  `display: contents` by a class that yields to `[hidden]`, so an absent host\n  is hidden in the server HTML too. A host of your own takes the same two.\n- The directive holds no animation of its own: the motion is defined and\n  timed by `@udixio/motion`.",
+        "devx": "- Give each trigger its input, named after it: `<li udxPresence=\"rise\" udxLayout udxMotionStagger=\"normal\">`, or\n  `<button udxPress=\"dip\" [udxHover]=\"{ keyframes: { y: -2 } }\">`. A value is a motion (a name, a definition or a spec), or the object\n  form with the options of its trigger. A change of an input updates the element in place: a hover held through it survives.\n- `udxChangeWatch` and `udxLayoutWatch` are the options that change alone: a change of the value they watch replays the change, or\n  re-plans the flight. Each joins the trigger it belongs to, so it binds nothing without that trigger.\n- `udxMotionStates` names the app states of the element, each with its motion, and `udxMotionState` the names that are active: a change\n  moves the states and replays nothing.\n- `udxMotionStagger` and `udxMotionSplit` are the target of the element: they are read with a trigger, and attach nothing on their own.\n- `(udxMotionStart)` and `(udxMotionEnd)` relay the `motion-start` and `motion-end` events the core dispatches on the element.\n- Until the old model goes (5c), `udxMotion` and the bindings below keep their meaning.\n- Put it on what enters and leaves: `@if (open()) { <div udxMotion=\"slide\">…</div> }`.\n  Angular keeps the element until the exit has played, then removes it.\n- For a node the template keeps in the DOM, bind `[udxMotionPresent]`: the\n  exit plays when it turns `false`, then `hidden` hides the node, and the\n  entry plays when it turns `true`, as for an HTML element with `hidden` and\n  `data-motion`. Navigation and content (menus, tab panels, accordions) take\n  it, so that their links and text are in the server HTML; transient UI\n  (toasts, dialogs, list items) goes in an `@if`.\n- Without `udxMotionStates`, bind `[udxMotionState]` to the value that changes: each change calls\n  `play()` without a kind, so the first listed motion that is not a presence\n  plays. `<button udxMotion=\"press\" [udxMotionState]=\"count()\">` replays the\n  press; `<div udxMotion=\"reflow\" [udxMotionState]=\"wide()\" [style.width.px]=\"wide() ? 480 : 240\">`\n  moves once the new width is rendered.\n- For a replay from a control, export the directive:\n  `<div udxMotion=\"press\" #m=\"udxMotion\">` and `(click)=\"m.play()\"`;\n  `m.play('layout')` plays the binding of a kind.\n- Several motions can share one element, as names separated by spaces or as a\n  list: `<li udxMotion=\"fade reflow\">` enters and leaves with its presence, and\n  follows its neighbours with its layout. One motion of each kind: of two names\n  of one kind, such as `\"fade slide\"`, the first listed is bound and the other is\n  ignored, reported in development.\n- A layout can share an identity with `[udxMotionShared]`: a thumbnail and its\n  detail that share `'pic-' + id` morph into each other, as in\n  `<img udxMotion=\"reflow\" [udxMotionShared]=\"'pic-' + id\">`.\n- A loop pauses by itself out of view. `[udxMotionPaused]` holds it for the\n  author too, as in `<span udxMotion=\"rotate\" [udxMotionPaused]=\"!loading()\">`;\n  a `pause: 'control'` loop needs a visible control that sets it.\n- On a Udixio component (`<udx-card udxMotion=\"fade\" [udxMotionPresent]=\"open()\">`),\n  the host carries the state and the component's root the pixels: `hidden`,\n  the presence mark and `inert` go on the host, the motion moves its root. The\n  host is declared with no box (`data-motion-box=\"child\"`) and is\n  `display: contents` by a class that yields to `[hidden]`, so an absent host\n  is hidden in the server HTML too. A host of your own takes the same two.\n- The directive holds no animation of its own: the motion is defined and\n  timed by `@udixio/motion`.",
         "a11y": "- An exit keeps the element in the accessibility tree until it has played,\n  and the core makes it `inert` meanwhile.\n- With focus inside, an exit moves it to `[udxMotionRestoreFocus]` first, so\n  the focus is not lost (WCAG 2.4.3); without that target the element stays\n  focusable until focus leaves it.",
-        "limitations": "- Content rendered by the server is marked present, so it does not replay its\n  entry on hydration; `udxMotionSettled` still skips the entry of other content.\n- A leave inside a child component's template follows Angular's own rule:\n  apply the directive on the child host in the parent template."
+        "limitations": "- Opened again while its exit plays, an `@if` element is a new element: Angular removes the leaving one, so that exit is cut, not reversed.\n- Angular destroys the directive when an `@if` removes its element, before the exit starts: the `(udxMotionStart)` and `(udxMotionEnd)` outputs do not relay that exit, and a `(motion-end)` binding in the template goes with the view. Read that exit on the element with `addEventListener`.\n- Content rendered by the server is marked present, so it does not replay its\n  entry on hydration; `udxMotionSettled` still skips the entry of other content.\n- A leave inside a child component's template follows Angular's own rule:\n  apply the directive on the child host in the parent template."
       },
       "examples": [],
       "group": "angular",
@@ -5752,7 +5899,7 @@
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Call `set` with the progress, from 0 to 1, as it changes."
+          "description": "Call `set` with the progress, from 0 to 1, as it changes. A driver with no timeline shows nothing until its first call: the element\nkeeps its own style until then (spec §3.7), so a driver that must show a frame from its attach calls `set` in its watch."
         }
       ],
       "description": "A trigger on the driver contract: the motion is held at the progress it gives, from 0 to 1.",
@@ -7089,10 +7236,10 @@
       "source": "packages/motion/src/ignored-report.ts",
       "kind": "type",
       "signatures": [
-        "type IgnoredReason = 'second-name-of-kind' | 'name-under-other-kind-key' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind'"
+        "type IgnoredReason = 'second-name-of-kind' | 'name-under-other-kind-key' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind' | 'variable-names-no-motion'"
       ],
-      "type": "'second-name-of-kind' | 'name-under-other-kind-key' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind'",
-      "description": "Why a motion is left out: a development report is made once per element and reason, whatever the message says.\n- `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.\n- `name-under-other-kind-key`: a name given under `--udx-motion` that is of another kind than the motion bound.\n- `reserved-kind`: a kind a component reserves on the element for its own animations.\n- `no-box`: an element with no box to give (`data-motion-box=\"none\"`).\n- `taken-legacy-kind`: a legacy motion whose kind a trigger takes on the element.",
+      "type": "'second-name-of-kind' | 'name-under-other-kind-key' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind' | 'variable-names-no-motion'",
+      "description": "Why a motion is left out: a development report is made once per element and reason, whatever the message says.\n- `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.\n- `name-under-other-kind-key`: a name given under `--udx-motion` that is of another kind than the motion bound.\n- `reserved-kind`: a kind a component reserves on the element for its own animations.\n- `no-box`: an element with no box to give (`data-motion-box=\"none\"`).\n- `taken-legacy-kind`: a legacy motion whose kind a trigger takes on the element.\n- `variable-names-no-motion`: a `--udx-motion-<trigger>` variable that names no motion which plays; reported once per value.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -7258,8 +7405,8 @@
           "type": "boolean",
           "optional": true,
           "readonly": false,
-          "default": "false",
-          "description": "Whether an element that is in view when it is attached plays its motion too (false by default)."
+          "default": "true",
+          "description": "Whether an element already in view when it is attached plays its motion too (true by default). False: it rests there."
         },
         {
           "name": "atEnd",
@@ -20534,6 +20681,7 @@
       "source": "packages/ui-svelte/src/lib/motion/motion.attachment.svelte.ts",
       "kind": "function",
       "signatures": [
+        "motion(what: Triggers & Target, live?: () => MotionLive): Attachment<MotionElement>",
         "motion(source: MotionSource | readonly MotionSource[], options?: () => MotionAttachmentOptions): Attachment<MotionElement>"
       ],
       "params": [
@@ -20548,7 +20696,7 @@
           "name": "options",
           "type": "() => MotionAttachmentOptions",
           "optional": true,
-          "default": "() => ({})",
+          "default": null,
           "description": ""
         }
       ],
@@ -20556,7 +20704,7 @@
         "type": "Attachment<MotionElement>",
         "description": ""
       },
-      "description": "Binds a `@udixio/motion` motion to the element it is placed on -- the Svelte\ncounterpart of the Angular directive. The binding is made once; afterwards\n`present` and `state` are followed in place, so a change plays the matching\nexit or entry, or calls `play()` without a kind (the first listed motion that is not a\npresence: an emphasis, a reveal, a layout or a loop), without re-binding the element. For a\nreplay from a control, take the element with `bind:this` and call\n`getMotion(element, kind)?.play()` from `@udixio/motion`; without a kind,\n`getMotion(element)` finds what a change of `state` plays. The\nanimation itself lives in `@udixio/motion`: this only forwards the options.\n\nA list of sources, or names separated by spaces, binds each of them to the element:\none element can hold a presence and a layout at once. One motion of each kind: of two\nnames of one kind, such as `['fade', 'slide']`, the first listed is bound and the other\nis ignored, reported in development.\n\nNavigation and content (menus, tab panels, accordions) stay in the DOM, so that their\nlinks and text are in the server HTML: give them `present`, and `hidden={!open}` for the\nserver render. The element is hidden once its exit has played, and shown again with its\nentry. Transient UI (toasts, dialogs, list items) goes in an `{#if}` with\n`transition:presence`. On a Udixio component the attachment reaches its root, which\ncarries both the state and the pixels: `<Card hidden={!open} {@attach motion('fade', () => ({ present: open }))}>`.\nOn an element declared with no box (`data-motion-box=\"child\"`, with\n`class=\"[&:not([hidden])]:contents\"` so that `hidden` hides it in the server HTML),\nthe element carries `hidden`, the presence mark and `inert`, and its box moves.\n\nA motion named before it is defined waits for its definition, and a change of\n`state` that finds nothing to play but a presence meanwhile plays it once it is\ndefined. Content the page had before the attachment, such as server-rendered content that\nSvelte hydrates, plays no entry. An element that a script inserts plays its entry, and so does\nmarkup a script injected before it hydrated, unless `settled: true` is passed. Server markup in a declarative shadow\nroot counts as inserted too, so its entry replays: pass `settled: true` there. An element already marked\n`data-motion-presence=\"present\"` is settled by the core binding.\n\n```svelte\n{#if open}<div {@attach motion('slide')} transition:presence>…</div>{/if}\n<button {@attach motion('press', () => ({ state: count }))}>…</button>\n{#if open}<li {@attach motion(['fade', 'reflow'])} transition:presence>…</li>{/if}\n<ul hidden={!open} {@attach motion('fade', () => ({ present: open }))}>…</ul>\n```",
+      "description": "Binds the triggers of an element: each trigger plays its motion as its contract says, and the target (`stagger`, `split`, `shared`)\nshapes them. The first argument is the core's `Triggers & Target`, written as it is: `presence`, `hover`, `press`, `focus`, `states`,\n`scroll`, `change`, `inView`, `pointer`, `loop` and `layout`, and the defined triggers under `triggers`. A loop is written in full, with\nits `motion` and its `paused`: `loop: 'spin'` alone is refused by the types, as the core refuses it.\n\nThe second argument is a getter for what changes apart from the triggers, read in place: `present` and `state` at the top (the core's\n`Live`), `change: { watch }`, `layout: { watch }`, `loop: { paused }`, and `onStart` and `onEnd`. So an element that has both a `change`\nand a `layout` sets each `watch` apart. A change of the getter updates the element, which is not attached again. A change of the first\nargument runs the attachment again: the element keeps its attachment and is updated with the new triggers, so a held hover survives it.\nAn element with no trigger attaches nothing. A trigger that fails to bind is reported once in development, and the element is left\nunbound: a motion never throws on a page.\n\n```svelte\n<li {@attach motion({ presence: 'rise', layout: true, stagger: 'normal' })} transition:presence>…</li>\n<button {@attach motion({ press: 'dip', hover: { keyframes: { y: -2 } } })}>…</button>\n<p {@attach motion({ change: 'shake' }, () => ({ change: { watch: errors } }))}>…</p>\n<span {@attach motion({ loop: { motion: 'spin', paused: false } }, () => ({ loop: { paused } }))}></span>\n<svg {@attach motion({ states: { open: openFrame } }, () => ({ state: open ? 'open' : null }))}></svg>\n```\nBinds a `@udixio/motion` motion to the element it is placed on -- the Svelte\ncounterpart of the Angular directive. The binding is made once; afterwards\n`present` and `state` are followed in place, so a change plays the matching\nexit or entry, or calls `play()` without a kind (the first listed motion that is not a\npresence: an emphasis, a reveal, a layout or a loop), without re-binding the element. For a\nreplay from a control, take the element with `bind:this` and call\n`getMotion(element, kind)?.play()` from `@udixio/motion`; without a kind,\n`getMotion(element)` finds what a change of `state` plays. The\nanimation itself lives in `@udixio/motion`: this only forwards the options.\n\nA list of sources, or names separated by spaces, binds each of them to the element:\none element can hold a presence and a layout at once. One motion of each kind: of two\nnames of one kind, such as `['fade', 'slide']`, the first listed is bound and the other\nis ignored, reported in development.\n\nNavigation and content (menus, tab panels, accordions) stay in the DOM, so that their\nlinks and text are in the server HTML: give them `present`, and `hidden={!open}` for the\nserver render. The element is hidden once its exit has played, and shown again with its\nentry. Transient UI (toasts, dialogs, list items) goes in an `{#if}` with\n`transition:presence`. On a Udixio component the attachment reaches its root, which\ncarries both the state and the pixels: `<Card hidden={!open} {@attach motion('fade', () => ({ present: open }))}>`.\nOn an element declared with no box (`data-motion-box=\"child\"`, with\n`class=\"[&:not([hidden])]:contents\"` so that `hidden` hides it in the server HTML),\nthe element carries `hidden`, the presence mark and `inert`, and its box moves.\n\nA motion named before it is defined waits for its definition, and a change of\n`state` that finds nothing to play but a presence meanwhile plays it once it is\ndefined. Content the page had before the attachment, such as server-rendered content that\nSvelte hydrates, plays no entry. An element that a script inserts plays its entry, and so does\nmarkup a script injected before it hydrated, unless `settled: true` is passed. Server markup in a declarative shadow\nroot counts as inserted too, so its entry replays: pass `settled: true` there. An element already marked\n`data-motion-presence=\"present\"` is settled by the core binding.\n\n```svelte\n{#if open}<div {@attach motion('slide')} transition:presence>…</div>{/if}\n<button {@attach motion('press', () => ({ state: count }))}>…</button>\n{#if open}<li {@attach motion(['fade', 'reflow'])} transition:presence>…</li>{/if}\n<ul hidden={!open} {@attach motion('fade', () => ({ present: open }))}>…</ul>\n```",
       "tags": {},
       "examples": [],
       "group": "svelte",
@@ -20727,6 +20875,68 @@
       "need": "/motion/gestures",
       "tier": "advanced"
     },
+    "svelte-MotionLive": {
+      "id": "svelte-MotionLive",
+      "package": "@udixio/ui-svelte",
+      "entries": [
+        "@udixio/ui-svelte"
+      ],
+      "framework": "svelte",
+      "name": "MotionLive",
+      "source": "packages/ui-svelte/src/lib/motion/motion.types.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface MotionLive extends Live"
+      ],
+      "members": [
+        {
+          "name": "change",
+          "type": "{ watch?: unknown }",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The value the `change` trigger watches: each change of it plays the motion, and the first value plays none. A live option: a new\nvalue attaches nothing again."
+        },
+        {
+          "name": "layout",
+          "type": "{ watch?: unknown }",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The value the `layout` trigger watches: a change of it flies the element to its new box. A live option."
+        },
+        {
+          "name": "loop",
+          "type": "{ paused?: boolean }",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Pauses a loop while true and plays it again when false (WCAG 2.2.2). A live option."
+        },
+        {
+          "name": "onStart",
+          "type": "(event: MotionStartEvent) => void",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Called when a transition of the element begins, with the `motion-start` event that the core dispatches on it."
+        },
+        {
+          "name": "onEnd",
+          "type": "(event: MotionEndEvent) => void",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Called when a transition of the element ends, with the `motion-end` event that the core dispatches on it."
+        }
+      ],
+      "description": "What changes on an element of the `motion` attachment, read through its getter: each key is under the name of the trigger it belongs to,\nand `present` and `state` are at the top, as the core's `Live` gives them.",
+      "tags": {},
+      "examples": [],
+      "group": "svelte",
+      "need": "/motion/presence",
+      "tier": "advanced"
+    },
     "svelte-motionSequence": {
       "id": "svelte-motionSequence",
       "package": "@udixio/ui-svelte",
@@ -20893,7 +21103,7 @@
         "type": "(options: { direction: 'in' | 'out' | 'both' }) => TransitionConfig",
         "description": ""
       },
-      "description": "Keeps a leaving element in the DOM for the time of its exit. Use it as\n`transition:presence` only on an element of an `{#if}` or `{#each}` block\nthat must play its exit before it is removed. The transition asks the\nelement's presence binding for the exit and waits for the exit's duration; an\nelement without a presence binding (none, or only an emphasis, a reveal or a\nlayout) runs without a duration.\n\nThe duration is a getter, read by Svelte when the exit starts animating, a\nframe later: a staggered exit answers its handle only once its batch is\nmeasured (a microtask of the core), so a duration read when the exit starts\nwould be 0 and the element would leave at once. Svelte also reads it once,\nwhen it schedules the exit, and a 0 there leaves at once too: until the\nhandle has a duration, the getter says 1 ms.\n\n```svelte\n{#if open}<div {@attach motion('slide')} transition:presence>…</div>{/if}\n{#if open}<li {@attach motion(['fade', 'reflow'])} transition:presence>…</li>{/if}\n```",
+      "description": "Keeps a leaving element in the DOM for the time of its exit. Use it as\n`transition:presence` only on an element of an `{#if}` or `{#each}` block\nthat must play its exit before it is removed. The transition asks the presence\nof the element's attachment (the one that holds a presence trigger) for the exit,\nor, for a legacy motion, its presence binding, and waits for the exit's duration;\nan element without a presence (none, or only an emphasis, a reveal or a layout)\nruns without a duration. Coming back before the exit has ended cancels it.\n\nThe duration is a getter, read by Svelte when the exit starts animating, a\nframe later: a staggered exit answers its handle only once its batch is\nmeasured (a microtask of the core), so a duration read when the exit starts\nwould be 0 and the element would leave at once. Svelte also reads it once,\nwhen it schedules the exit, and a 0 there leaves at once too: until the\nhandle has a duration, the getter says 1 ms.\n\n```svelte\n{#if open}<div {@attach motion('slide')} transition:presence>…</div>{/if}\n{#if open}<li {@attach motion(['fade', 'reflow'])} transition:presence>…</li>{/if}\n```",
       "tags": {},
       "examples": [],
       "group": "svelte",
