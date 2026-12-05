@@ -5,7 +5,7 @@ import { labelPlace } from './finding-label';
 import { firstScreenFindings, type FirstScreen } from './first-screen-checks';
 import { compositionFindings, type Composition } from './composition-checks';
 import { findingBlocks, seeLine } from './finding-docs';
-import type { LayoutFindings } from './layout-checks';
+import { MAX_HEADING_LINES, type LayoutFindings } from './layout-checks';
 import type { PageChecksResult } from './page-checks';
 import { MOBILE_MAX_WIDTH } from './page-session';
 import type {
@@ -174,6 +174,38 @@ export function analyzePage({
         'wrapped-chip',
         '"' + entry.text + '"' + inSection(entry.section),
         entry.selector + ' wraps its text over ' + entry.lines + ' lines',
+      ),
+    );
+  for (const entry of layout?.overlappingControls ?? [])
+    findings.push(
+      createFinding(
+        'WARN',
+        'overlapping-control',
+        controlPlace(entry),
+        'covers ' + entry.covers,
+      ),
+    );
+  for (const entry of layout?.wrappedLabels ?? [])
+    findings.push(
+      createFinding(
+        'WARN',
+        'wrapped-label',
+        '"' + entry.text + '"' + inSection(entry.section),
+        entry.selector + ' wraps its label over ' + entry.lines + ' lines',
+      ),
+    );
+  for (const entry of layout?.longHeadings ?? [])
+    findings.push(
+      createFinding(
+        'WARN',
+        'long-heading',
+        '"' + entry.text + '"' + inSection(entry.section),
+        entry.selector +
+          ' wraps over ' +
+          entry.lines +
+          ' lines (at most ' +
+          MAX_HEADING_LINES +
+          ')',
       ),
     );
   for (const entry of layout?.shortTokens ?? [])

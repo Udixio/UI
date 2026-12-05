@@ -119,6 +119,47 @@ describe('analyzePage', () => {
     ]);
   });
 
+  it('turns a control painted over content into a WARN overlapping-control that names the control and what it covers', () => {
+    const layout = {
+      overlappingControls: [
+        {
+          selector: 'button.icon-button',
+          label: 'Pause',
+          section: 1,
+          covers: 'text "Remboursé en partie"',
+        },
+      ],
+    };
+    expect(lines(analyzePage({ layout, width: 1024 }))).toEqual([
+      'WARN overlapping-control button.icon-button "Pause" (section 1): covers text "Remboursé en partie"',
+    ]);
+  });
+
+  it('turns a button label that wraps into a WARN wrapped-label, and a heading over the line limit into a WARN long-heading', () => {
+    const layout = {
+      wrappedLabels: [
+        {
+          selector: 'a.button',
+          text: 'Ouvrir un compte',
+          section: 2,
+          lines: 2,
+        },
+      ],
+      longHeadings: [
+        {
+          selector: 'h1',
+          text: 'Tous vos paiements en ligne',
+          section: 2,
+          lines: 5,
+        },
+      ],
+    };
+    expect(lines(analyzePage({ layout, width: 1024 }))).toEqual([
+      'WARN wrapped-label "Ouvrir un compte" (section 2): a.button wraps its label over 2 lines',
+      'WARN long-heading "Tous vos paiements en ligne" (section 2): h1 wraps over 5 lines (at most 4)',
+    ]);
+  });
+
   it('turns a text touching the edge of a box beside it into a WARN text-touching-box that names the box', () => {
     const layout = {
       touchingBox: [{ text: 'Title', box: 'div.bezel', section: 1, gap: 0 }],

@@ -26,6 +26,7 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 ## Calling it
 
 `npx @udixio/design-check <command>` starts the package manager on every call, about 8 seconds each time. `doctor` prints the faster way to call the same installed CLI, the node call of the file that runs: `INFO doctor-run run as: node '<path>'`. Calling `node '<path>' <command> <options>` starts in about half a second, so agents call the CLI that way, with the path `doctor` prints.
+
 ## Options
 
 The commands that read a page (`check`, `look`, `shot`, `probe`, `copy`) take:
@@ -65,6 +66,12 @@ Each finding is one line: `LEVEL kind where: detail`.
 - `where` is the place: `file:line` in the source, a page path, or a name such as `@udixio/theme`.
 
 The findings print kind by kind (FAIL, then WARN, then INFO), and after the findings of a kind that has a documentation page, a command that prints them names that page: `see <base>/<path>.md`. An INFO finding never has one. The pages are in the table of `src/finding-docs-table.ts`. The base is `UDIXIO_DOCS_URL`, else the `docsUrl` of `.udixio/design.json`, else the public site.
+
+The layout kinds of `probe` that a design answers with a change of layout:
+
+- `overlapping-control` (WARN): a control painted over a text, an image or another control it does not belong to, by more than `TOUCH_GAP` (4 px) in both directions. A graphic that holds the whole control is its backdrop (a menu on a signature field), and a control that paints nothing covers nothing. A fixed control floats by design and is not read.
+- `wrapped-label` (WARN): a button, or a link or role of button that paints a surface or a border, whose label wraps over more than one line (`MAX_LABEL_LINES`).
+- `long-heading` (WARN): a heading that wraps over more than four lines (`MAX_HEADING_LINES`).
 
 ```text
 FAIL no-tailwind-classes src/App.tsx:3: `blue-500` is not one of this theme's colours. Use a theme token instead.
