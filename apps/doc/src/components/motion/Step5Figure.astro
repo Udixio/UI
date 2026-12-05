@@ -40,5 +40,5 @@ const text = FIGURE_TEXT[figure];
       <slot name="html" />
     </div>
   </div>
-  <GateFeedback client:idle page="step5-triggers" figure={figure} label={'Verdict on ' + text.title} />
+  <GateFeedback client:visible page="step5-triggers" figure={figure} label={'Verdict on ' + text.title} />
 </section>

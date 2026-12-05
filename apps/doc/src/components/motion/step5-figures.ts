@@ -33,9 +33,6 @@ export const STAGGER_SPAN = 1.2;
  */
 export const GLIDE_PX = 64;
 
-/** The period of the loop figure, in ms: one breath of step5-motions.ts, which lasts `duration.extraLong4`. The trace records one period. */
-export const LOOP_PERIOD_MS = 1000;
-
 /** The distance between two boxes of the layout figure, in px: a box is 80 px wide (`w-20`), and the row has a gap of 8 px (`gap-2`). */
 export const LAYOUT_STEP = 88;
 
@@ -94,6 +91,7 @@ export type FigureTrace = Pick<
   | 'pieceSelector'
   | 'maxMs'
   | 'holds'
+  | 'looping'
 > & { readonly start: TraceStart };
 
 export const TRACES: Record<Step5Figure, FigureTrace> = {
@@ -183,12 +181,13 @@ export const TRACES: Record<Step5Figure, FigureTrace> = {
     fromLabel: 'Rest',
     toLabel: 'Peak',
     label: 'Scale of the tile, frame by frame',
-    invitation: 'Turn the pause off: the curve of one breath is drawn here.',
+    invitation:
+      'Turn the pause off: the curve of the breath is drawn here, and it follows the breath while the loop runs.',
     reducedSentence:
       'Reduced motion is on: the loop shows nothing, so there is no curve to draw.',
-    // The switch gives no state back when it is released: no mark is drawn.
+    // The switch gives no state back when it is released: no mark is drawn. The curve follows the loop while it plays.
     holds: false,
-    maxMs: LOOP_PERIOD_MS,
+    looping: true,
   },
   layout: {
     start: 'motion',
@@ -306,13 +305,13 @@ export const FIGURE_TEXT: Record<
   loop: {
     title: 'Loop',
     sentence:
-      'A loop repeats for as long as it runs. The switch pauses it, and turning the pause off plays one breath.',
+      'The tile breathes for as long as its loop runs. The switch pauses the loop, and the curve follows the breath until the pause holds it.',
     steps: [
       'Turn the pause off: the React switch, or untick Pause the loop (HTML).',
       'Turn the pause back on.',
     ],
     expect:
-      'The tile breathes, growing and shrinking over and over, and stops when it is paused.',
+      'The tile breathes, growing and shrinking over and over. Its curve scrolls with it, and stays where it is when the loop is paused.',
   },
   layout: {
     title: 'Layout',

@@ -1,7 +1,8 @@
 // The step 5a fixture (spec §8, D2): the trigger figures, each in a React reading and in an HTML reading. Every reading plays its trigger
 // with a real input and draws its curves, and a flat curve is refused: a curve spans at least an eighth of its box. Under reduced motion
 // each reading shows its sentence and no curve. The page is in neither the navigation nor the sitemap. The pointer and the loop are
-// traced from their interaction, and the layout from the events of its flight.
+// traced from their interaction, and the layout from the events of its flight. The trace of the loop follows it while it runs, and stops
+// when it is paused.
 // The states figure gives its state back too: in both readings, the release is a curve of its own that eases back.
 // On a fresh page, a figure that plays as it comes into view draws its first entry in both readings, and the tile of the pointer figure
 // stays inside its column at rest and at both ends of a sweep.
@@ -33,6 +34,8 @@ const READINGS = ['react', 'html'];
 const MIN_AMPLITUDE = 12;
 /** The time a trigger's motion, and its trace, take to end, in ms. */
 const SETTLE_MS = 2500;
+/** The period of the breathing of the loop figure, in ms: one breath of step5-motions.ts (`duration.extraLong4`). */
+const LOOP_PERIOD_MS = 1000;
 /** The least a pointer sweep moves the tile of the pointer figure: half of its glide (GLIDE_PX in step5-figures.ts), in px. */
 const MIN_GLIDE = 32;
 const REDUCED = 'Reduced motion is on:';
@@ -228,13 +231,14 @@ async function assertEasesBack(page, reading) {
 }
 
 /**
- * Wheel-scrolls the page down a few pixels at a time, as a reader does, until the figure is in the upper part of the view. The figure
- * plays as it comes into view, so a fresh page reaches it by scrolling, not by a jump.
+ * Wheel-scrolls the page down a few pixels at a time, as a reader does, until the readings of the figure are in the upper part of the
+ * view: the readings, not the figure's heading, since the steps of the gate stand between the two. The figure plays as it comes into
+ * view, so a fresh page reaches it by scrolling, not by a jump.
  */
 async function wheelTo(page, figure) {
   await page.mouse.move(640, 450);
   for (let turn = 0; turn < 400; turn++) {
-    const top = await figureOf(page, figure).evaluate(
+    const top = await columnOf(page, figure, 'react').evaluate(
       (element) => element.getBoundingClientRect().top,
     );
     if (top < 260) return;
@@ -268,6 +272,47 @@ async function assertFirstEntry(page, figure) {
         label + ' draws a curve, not a flat trace',
       );
   }
+}
+
+/**
+ * The trace of a loop follows it while it runs: once the pause is off, the curve redraws as the breathing goes on, and once the pause is
+ * on again the curve stops and stays where it was.
+ */
+async function assertFollowsLoop(page, reading) {
+  const column = columnOf(page, 'loop', reading);
+  const label = 'loop in ' + reading;
+  await hydrated(page, column);
+  await column.getByRole('switch').click();
+  await page.waitForTimeout(LOOP_PERIOD_MS * 2);
+  const twoPeriods = await curvesOf(column);
+  await page.waitForTimeout(LOOP_PERIOD_MS / 2);
+  const later = await curvesOf(column);
+  assert.equal(twoPeriods.length, 1, label + ' draws its trace while it runs');
+  assert.equal(
+    later.length,
+    1,
+    label + ' still draws its trace after two periods',
+  );
+  for (const points of later)
+    assert.ok(
+      amplitudeOf(points) >= MIN_AMPLITUDE,
+      label + ' draws a curve, not a flat trace',
+    );
+  assert.notDeepEqual(
+    later,
+    twoPeriods,
+    label + ' redraws its curve as the loop goes on',
+  );
+  await column.getByRole('switch').click();
+  await page.waitForTimeout(300);
+  const paused = await curvesOf(column);
+  await page.waitForTimeout(LOOP_PERIOD_MS * 2);
+  assert.equal(paused.length, 1, label + ' keeps its last curve when paused');
+  assert.deepEqual(
+    await curvesOf(column),
+    paused,
+    label + ' stops gaining points once paused',
+  );
 }
 
 /**
@@ -419,6 +464,25 @@ for (const name of browsers) {
       }
     });
 
+    for (const reading of READINGS) {
+      it(
+        'loop in ' +
+          reading +
+          ': the trace follows the loop while it runs, and stops when it is paused',
+        async () => {
+          const page = await browser.newPage({
+            viewport: { width: 1280, height: 900 },
+          });
+          try {
+            await page.goto(base + PAGE);
+            await assertFollowsLoop(page, reading);
+          } finally {
+            await page.close();
+          }
+        },
+      );
+    }
+
     it('under reduced motion each reading shows its sentence and no curve', async () => {
       const context = await browser.newContext({
         reducedMotion: 'reduce',
@@ -432,6 +496,12 @@ for (const name of browsers) {
             const column = columnOf(page, figure, reading);
             const label = figure + ' in ' + reading;
             await hydrated(page, column);
+            // The trace reads the reduced choice once it has mounted: under load the sentence may come a few frames after hydration.
+            await column
+              .getByText(REDUCED, { exact: false })
+              .first()
+              .waitFor({ timeout: 10000 })
+              .catch(() => undefined);
             assert.equal(
               await column.locator('polyline').count(),
               0,
