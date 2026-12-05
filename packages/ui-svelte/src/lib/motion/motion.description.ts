@@ -112,7 +112,8 @@ function loopOf(
 
 /**
  * The description `attach` and `update` take: the triggers of the first argument, with the values of the getter under the trigger each
- * belongs to, and `present` and `state` at the top.
+ * belongs to, and `state` at the top. `present` is not in it: a new attachment takes it when it attaches, and then `setPresentByHidden`
+ * follows it, so that an update never applies a presence the core would apply once more.
  */
 export function descriptionOf(
   what: Triggers & Target,
@@ -127,7 +128,6 @@ export function descriptionOf(
     change: changeOf(what.change, live?.change),
     layout: layoutOf(what.layout, live?.layout),
     loop: loopOf(what.loop, live?.loop),
-    present: live?.present,
     state: live?.state,
   };
 }

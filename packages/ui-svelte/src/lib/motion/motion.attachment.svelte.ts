@@ -1,12 +1,12 @@
 import {
   attach,
+  attachmentsOf,
   getMotion,
   isMotionDevelopment,
   isPresenceVerb,
   motionsWhenDefined,
   playListed,
   setPresentByHidden,
-  type Attached,
   type Attachment as CoreAttachment,
   type DeferredMotion,
   type MotionBinding,
@@ -98,19 +98,34 @@ function bindTriggers(
     element.addEventListener('motion-start', onStart);
     element.addEventListener('motion-end', onEnd);
 
-    // The core attachment that a teardown let go is taken first. A run that attaches the element again after its teardown finds content
-    // painted already, so its presence plays no entry; an update keeps the core, whose presence keeps its phase.
-    let core = takeKept(element);
+    // A core attachment that a teardown let go is taken first, with its entry and the presence last applied to it. Otherwise the entry is
+    // false when the element has content painted already: after a teardown before it, or when the page had it before the attachment, as the
+    // server content that Svelte hydrates is. Content that a script inserted enters as its presence says.
+    const taken = takeKept(element);
+    let core: CoreAttachment | undefined = taken?.core;
     const enterOnAttach =
-      core === undefined && wasTornDown(element) ? false : undefined;
+      taken !== undefined
+        ? taken.enterOnAttach
+        : wasTornDown(element) || !insertedByScript(element)
+          ? false
+          : undefined;
+    let appliedPresent: boolean | undefined = taken?.present;
     let failed = false;
-    const sync = (description: Attached): void => {
+    // A new core attachment takes the presence that the getter gives it: an element absent when it attaches is hidden at once, and the core
+    // binds it absent, so that no exit plays. An update leaves the presence to `setPresentByHidden`, which follows the change, so that the
+    // core is not given it twice.
+    const sync = (next: MotionLive | undefined): void => {
+      const description = descriptionOf(what, next, enterOnAttach);
       if (!hasTriggers(description)) {
         const held = core;
         core = undefined;
         held?.detach();
-      } else if (core === undefined) core = attach(element, description);
-      else core.update(description);
+      } else if (core === undefined) {
+        const present = next?.present;
+        if (present === false && !element.hasAttribute('hidden'))
+          element.setAttribute('hidden', '');
+        core = attach(element, { ...description, present });
+      } else core.update(description);
     };
     // Nothing is left bound: the listeners go, and the core attachment this run holds, taken or made, is let go. The run has ended on
     // the element, as a teardown ends it, so the next run treats its content as painted already. Nothing here throws (ruling 16): a
@@ -126,7 +141,7 @@ function bindTriggers(
     };
     const apply = (next: MotionLive | undefined): void => {
       try {
-        sync(descriptionOf(what, next, enterOnAttach));
+        sync(next);
       } catch (error) {
         fail(error);
       }
@@ -142,11 +157,32 @@ function bindTriggers(
       untrack(() => apply(next));
     });
 
+    // `present` follows `hidden`, as in HTML: a change shows or hides the element through setPresentByHidden, which plays the entry or the
+    // exit of its presence. The first run only reads the value that the attachment was bound with.
+    $effect(() => {
+      if (failed) return;
+      const present = live?.()?.present ?? true;
+      const changed =
+        appliedPresent !== undefined && appliedPresent !== present;
+      appliedPresent = present;
+      if (!changed) return;
+      untrack(() =>
+        contained(() => {
+          void setPresentByHidden(
+            element,
+            present,
+            core === undefined ? [] : [core],
+          );
+        }),
+      );
+    });
+
     return () =>
       contained(() => {
         unlisten();
         markTornDown(element);
-        if (core !== undefined) keepFor(element, core);
+        if (core !== undefined)
+          keepFor(element, { core, enterOnAttach, present: appliedPresent });
       });
   };
 }
@@ -315,12 +351,38 @@ function bindLegacy(
 }
 
 /**
+ * The transition of an attachment's presence: an exit hides it and waits for its duration, which a getter reads, so that a staggered exit
+ * answers its duration once its batch is measured; an entry shows it, with no duration.
+ * @param attachment - The attachment that holds the presence trigger.
+ * @param direction - The direction of the transition.
+ * @returns The transition, as Svelte runs it.
+ */
+function attachedPresence(
+  attachment: CoreAttachment,
+  direction: 'in' | 'out' | 'both',
+): TransitionConfig {
+  if (direction !== 'out') {
+    void attachment.setPresent(true);
+    return { duration: 0 };
+  }
+  void attachment.setPresent(false);
+  return {
+    get duration() {
+      return attachment.binding('presence')?.handle?.duration || 1;
+    },
+    // Svelte keeps the node for `duration`; the no-op tick makes it time the exit itself.
+    tick: () => {},
+  };
+}
+
+/**
  * Keeps a leaving element in the DOM for the time of its exit. Use it as
  * `transition:presence` only on an element of an `{#if}` or `{#each}` block
- * that must play its exit before it is removed. The transition asks the
- * element's presence binding for the exit and waits for the exit's duration; an
- * element without a presence binding (none, or only an emphasis, a reveal or a
- * layout) runs without a duration.
+ * that must play its exit before it is removed. The transition asks the presence
+ * of the element's attachment (the one that holds a presence trigger) for the exit,
+ * or, for a legacy motion, its presence binding, and waits for the exit's duration;
+ * an element without a presence (none, or only an emphasis, a reveal or a layout)
+ * runs without a duration. Coming back before the exit has ended cancels it.
  *
  * The duration is a getter, read by Svelte when the exit starts animating, a
  * frame later: a staggered exit answers its handle only once its batch is
@@ -338,6 +400,11 @@ export function presence(
   node: Element,
 ): (options: { direction: 'in' | 'out' | 'both' }) => TransitionConfig {
   return ({ direction }) => {
+    // The attachment that holds a presence trigger drives the transition; a legacy motion is the fallback.
+    const attached = attachmentsOf(node).find(
+      (each) => each.binding('presence') !== undefined,
+    );
+    if (attached !== undefined) return attachedPresence(attached, direction);
     const binding = getMotion(node, 'presence');
     // A kind a component reserves has no verb: its presence is the component's, and this transition leaves it alone.
     if (!binding?.verb || !isPresenceVerb(binding.verb)) return { duration: 0 };
