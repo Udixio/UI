@@ -18,6 +18,8 @@ import { MotionSharedElementsReact } from '@/examples/react/motion-shared-elemen
 import { MotionSharedElementsAngular } from '@/examples/angular/motion-shared-elements.ts';
 import MotionSharedElementsSvelte from '@/examples/svelte/motion-shared-elements.svelte';
 import { MotionSharedElementReact } from '@/examples/react/motion-shared-element.tsx';
+import { MotionSharedElementAngular } from '@/examples/angular/motion-shared-element.ts';
+import MotionSharedElementSvelte from '@/examples/svelte/motion-shared-element.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineCoverMorph = `import { defineMotion, defineShared } from '@udixio/motion';
@@ -81,19 +83,15 @@ defineMotion('cover-morph', { verb: 'layout', shared: defineShared('cover') });`
   <ForFramework>
     <p slot="html">Put <code>data-motion-layout</code> and the same <code>data-motion-shared</code> key on the cover and on the player.</p>
     <p slot="react">Pass <code>layout</code> and the same <code>shared</code> key to the cover and to the player.</p>
+    <p slot="angular">Put <code>udxLayout</code> and the same <code>udxMotionShared</code> key on the cover and on the player.</p>
+    <p slot="svelte">Pass <code>layout: true</code> and the same <code>shared</code> key to <code>motion()</code> on the cover and on the player.</p>
   </ForFramework>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <MotionUsage name="motion-shared-element" layout="split" previewHeight={[412, 384]}>
-      <HtmlExample slot="html" name="motion-shared-element" />
-      <MotionSharedElementReact slot="react" client:visible />
-    </MotionUsage>
-  </ForFramework>
+  <MotionUsage name="motion-shared-element" layout="split" previewHeight={[412, 384]}>
+    <HtmlExample slot="html" name="motion-shared-element" />
+    <MotionSharedElementReact slot="react" client:visible />
+    <MotionSharedElementAngular slot="angular" client:visible />
+    <MotionSharedElementSvelte slot="svelte" client:visible />
+  </MotionUsage>
 
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>

@@ -18,7 +18,11 @@ import { MotionLayoutReact } from '@/examples/react/motion-layout.tsx';
 import { MotionLayoutAngular } from '@/examples/angular/motion-layout.ts';
 import MotionLayoutSvelte from '@/examples/svelte/motion-layout.svelte';
 import { MotionLayoutTriggerReact } from '@/examples/react/motion-layout-trigger.tsx';
+import { MotionLayoutTriggerAngular } from '@/examples/angular/motion-layout-trigger.ts';
+import MotionLayoutTriggerSvelte from '@/examples/svelte/motion-layout-trigger.svelte';
 import { MotionLayoutWatchReact } from '@/examples/react/motion-layout-watch.tsx';
+import { MotionLayoutWatchAngular } from '@/examples/angular/motion-layout-watch.ts';
+import MotionLayoutWatchSvelte from '@/examples/svelte/motion-layout-watch.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineCardMove = `import { defineMotion } from '@udixio/motion';
@@ -82,19 +86,15 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
   <ForFramework>
     <p slot="html">Put <code>data-motion-layout</code> on each element that moves, inside a <code>data-motion-scope</code> container.</p>
     <p slot="react">Pass the <code>layout</code> prop to each <code>&lt;Motion&gt;</code> that moves, inside a <code>data-motion-scope</code> container.</p>
+    <p slot="angular">Put <code>udxLayout</code> on each element that moves, inside a <code>data-motion-scope</code> container.</p>
+    <p slot="svelte">Attach <code>{'motion({ layout: true })'}</code> to each element that moves, inside a <code>data-motion-scope</code> container.</p>
   </ForFramework>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <MotionUsage name="motion-layout-trigger" layout="split" previewHeight={300}>
-      <HtmlExample slot="html" name="motion-layout-trigger" />
-      <MotionLayoutTriggerReact slot="react" client:visible />
-    </MotionUsage>
-  </ForFramework>
+  <MotionUsage name="motion-layout-trigger" layout="split" previewHeight={300}>
+    <HtmlExample slot="html" name="motion-layout-trigger" />
+    <MotionLayoutTriggerReact slot="react" client:visible />
+    <MotionLayoutTriggerAngular slot="angular" client:visible />
+    <MotionLayoutTriggerSvelte slot="svelte" client:visible />
+  </MotionUsage>
   <p>
     The card below has no state of its own: it flies because the card above grows, since both are in one scope and both carry the trigger.
   </p>
@@ -107,19 +107,15 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
   <ForFramework>
     <p slot="html">Put <code>data-motion-layout-watch</code> on the element, with the value that changes: a change of the attribute compares the layout.</p>
     <p slot="react">Pass <code>{'layout={{ watch: wide }}'}</code>, with the value that changes with the style, to the <code>&lt;Motion&gt;</code>.</p>
+    <p slot="angular">Bind the value that changes with the style to <code>[udxLayoutWatch]</code>, on an element with <code>udxLayout</code>: a change of the value compares the layout.</p>
+    <p slot="svelte">Pass <code>layout: true</code> to <code>motion()</code>, and the value that changes with the style as <code>layout.watch</code> in its getter: a change of the value compares the layout.</p>
   </ForFramework>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <MotionUsage name="motion-layout-watch" layout="split" previewHeight={160}>
-      <HtmlExample slot="html" name="motion-layout-watch" />
-      <MotionLayoutWatchReact slot="react" client:visible />
-    </MotionUsage>
-  </ForFramework>
+  <MotionUsage name="motion-layout-watch" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-layout-watch" />
+    <MotionLayoutWatchReact slot="react" client:visible />
+    <MotionLayoutWatchAngular slot="angular" client:visible />
+    <MotionLayoutWatchSvelte slot="svelte" client:visible />
+  </MotionUsage>
   <p>
     Without <code>watch</code>, the card would jump to its new width, since the layout is not told of it. The option is live: a change of it
     does not attach the trigger again.
