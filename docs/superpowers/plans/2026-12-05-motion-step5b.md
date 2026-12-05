@@ -133,9 +133,14 @@ Each cell is one test (`it`) or one group (`describe`) whose title is **exactly*
 | A5  | hydrated content plays no entry; an element inserted later plays it        | ✓     | ✓       | ✓      | ✓    |
 | A6  | the first element shown by a click plays its entry                         | ✓     | ✓       | ✓      | ✓    |
 | A7  | watch, paused and state change alone, with no new attachment               | ✓     | ✓       | ✓      | ✓    |
-| A8  | the start and end events reach the adapter's own listener, once            | ✓     | ✓       | ✓      | ✓    |
+| A8  | the start and end events reach the adapter's own listener, once            | ✓     | ✓ ¹     | ✓      | ✓    |
 | A9  | the controls: play({ trigger }) and binding(trigger)                       | ✓     | ✓       | ✓      | ✓    |
 | A10 | on a Udixio component: the host carries the state, the root the pixels     | ✓     | ✓       | ✓      | —    |
+
+¹ Angular: `(udxMotionStart)` and `(udxMotionEnd)` are called for every transition of an element that stays, and not for
+the exit of an element that an `@if` removes: Angular destroys the directive before that exit plays, and an output
+cannot emit after it. The element's own `motion-start` and `motion-end`, read with `addEventListener`, carry that exit
+(A3 reads them there). This is a recorded mismatch between the syntaxes (spec §4.2, §7.2).
 
 The files: React `packages/ui-react/src/tests/Motion.parity.integration.spec.tsx`; Angular
 `packages/ui-angular/src/lib/motion/motion.parity.integration.spec.ts`; Svelte
@@ -156,7 +161,8 @@ The files: React `packages/ui-react/src/tests/Motion.parity.integration.spec.tsx
 - **A7**: `change.watch`, `loop.paused`, `layout.watch` and `state` each change alone: same attachment, same hover binding still
   active; `watch` replays the change, `paused` stops and resumes the loop's binding, `state` moves the app state.
 - **A8**: the adapter's own listener (`onMotionStart`/`onMotionEnd`, `(udxMotionStart)`/`(udxMotionEnd)`, `onStart`/`onEnd`,
-  `addEventListener`) is called once per transition with the core's event, and never for a child's motion.
+  `addEventListener`) is called once per transition with the core's event, and never for a child's motion. In Angular the
+  transitions are those of an element that stays (note ¹): the title is the row's, as a `describe` over the two cases.
 - **A9**: `play({ trigger: 'change' })` returns a handle and replays; `binding('change')` is the core's `getBinding(element, 'change')`.
 - **A10**: on a Udixio Card with a presence and `present`: `hidden`, `data-motion-phase` and `inert` are on the host (in Svelte,
   the root is the host: say so in the test), the claims (`claimsOf`) on the root.
