@@ -98,7 +98,7 @@ defineMotion('cover-morph', { verb: 'layout', shared: defineShared('cover') });`
   <p>
     The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the appearance: when an element with a key appears while the other
     one with the same key is gone, it starts from the other's last place and size, and travels to its own. It must appear at
-    most 600 ms after the other one was hidden or removed: later, it starts at its own place. Showing one while you hide the
+    most 600 ms after the other one was hidden, removed or released (its binding destroyed): later, it starts at its own place. Showing one while you hide the
     other, in the same change, keeps it well within that time.
   </p>
 
@@ -171,7 +171,7 @@ defineMotion('cover-morph', { verb: 'layout', shared: defineShared('cover') });`
     <Fact label="Limits">
       <ul>
         <li>If two elements with the same key are shown together, only one of them morphs: give the other one its own key. In development, the page reports it.</li>
-        <li>If the second element appears more than 600 ms after the first one was hidden or removed, it does not morph: it starts at its own place. Show one while you hide the other, in the same change.</li>
+        <li>If the second element appears more than 600 ms after the first one was hidden, removed or released (its binding destroyed), it does not morph: it starts at its own place. Show one while you hide the other, in the same change.</li>
         <li>If the element is an SVG element, binding a layout motion throws: put the key on an HTML element around it.</li>
         <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
       </ul>

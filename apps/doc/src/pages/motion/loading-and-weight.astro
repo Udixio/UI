@@ -24,7 +24,7 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
   <div class="not-prose mt-4 grid gap-3">
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
       The engine is part of the core: the registry, the player and the triggers are in the main entry, so <code class={CODE}>attach</code> binds
-      in the calling task, and no chunk is waited for. The new model (HTML and React for now) adds three entries that load on first use:
+      in the calling task, and no chunk is waited for. The new model adds three entries that load on first use:
       <code class={CODE}>states</code> holds <code class={CODE}>hover</code> and <code class={CODE}>press</code>, <code class={CODE}>drivers</code>
       holds <code class={CODE}>scroll</code>, and <code class={CODE}>attributes</code> reads the trigger attributes of the markup, which the scanner
       loads the first time it meets one. <code class={CODE}>@udixio/motion/engine</code> re-exports the engine's functions for a page that imports
