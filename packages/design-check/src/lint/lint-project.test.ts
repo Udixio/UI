@@ -279,19 +279,38 @@ describe('lintProject: Angular and Svelte', () => {
     );
   });
 
-  it('says it for each framework and still lints the React files of the project', async () => {
-    const dir = await project({
-      'src/a.svelte': '<p></p>',
-      'src/b.component.html': '<p></p>',
-      'src/c.tsx': 'export const C = () => <p className="!p-2" />;',
-    });
+  it('says a Svelte file it does not read, and reads no .html file of a React project', async () => {
+    const dir = await project(
+      {
+        'src/a.svelte': '<p></p>',
+        'src/b.component.html': '<p></p>',
+        'src/c.tsx': 'export const C = () => <p className="!p-2" />;',
+      },
+      { dependencies: { react: '19', '@udixio/ui-react': '1.0.0' } },
+    );
     const found = await lines(dir);
     expect(found.map((line) => line.split(' ').slice(0, 3).join(' '))).toEqual([
       'WARN no-important-tailwind-classes src/c.tsx:1:',
       'INFO lint-unsupported svelte:',
-      'INFO lint-unsupported angular:',
     ]);
   });
+
+  it.each([
+    ['a React', { dependencies: { react: '19', '@udixio/ui-react': '1.0.0' } }],
+    ['a Svelte', { dependencies: { svelte: '5' } }],
+  ])(
+    'reads no .html file in %s project: a page written in HTML is not a template',
+    async (_, manifest) => {
+      const dir = await project(
+        {
+          'public/landing.html': '<p class="bg-blue-500"></p>',
+          'src/app.html': '<div class="!p-2"></div>',
+        },
+        manifest,
+      );
+      expect(await lines(dir)).toEqual([]);
+    },
+  );
 });
 
 describe('runLint', () => {
@@ -333,7 +352,10 @@ describe('runLint', () => {
   });
 
   it('exits 0 on an Angular project, with its INFO', async () => {
-    const dir = await project({ 'src/a.component.html': '<p></p>' });
+    const dir = await project(
+      { 'src/a.component.html': '<p></p>' },
+      { dependencies: { '@angular/core': '21' } },
+    );
     const { code, out } = await run(dir);
     expect(code).toBe(EXIT_OK);
     expect(out[0]).toMatch(/^INFO lint-unsupported angular: /);
@@ -343,7 +365,10 @@ describe('runLint', () => {
 
 describe('the lint command', () => {
   it('is registered in the dispatcher and runs on the project it is given', async () => {
-    const dir = await project({ 'src/a.component.html': '<p></p>' });
+    const dir = await project(
+      { 'src/a.component.html': '<p></p>' },
+      { dependencies: { '@angular/core': '21' } },
+    );
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
       expect(await dispatch(['lint', '--project', dir])).toBe(EXIT_OK);

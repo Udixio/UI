@@ -1,16 +1,17 @@
-import { extname } from 'node:path';
-import type { Extraction, Extractor } from './model';
+import type { Extractor } from './model';
 
 /**
- * The extractor of the templates the lint does not read yet: Angular `.html` templates and Svelte `.svelte` files. It
- * reads nothing, but it does not let them pass unseen: each resolves as unsupported, and the lint says so.
+ * The Angular templates: the `.html` files of an Angular project. The lint does not read them yet, but it does not let
+ * them pass unseen: each resolves as unsupported, and the lint names it. Elsewhere an `.html` file is a page, not a
+ * template, so the lint does not take it up (see extractorsFor).
  */
-export const templateExtractor: Extractor = {
-  extensions: new Set(['.html', '.svelte']),
-  extract(path): Extraction {
-    return {
-      status: 'unsupported',
-      framework: extname(path) === '.svelte' ? 'svelte' : 'angular',
-    };
-  },
+export const angularTemplateExtractor: Extractor = {
+  extensions: new Set(['.html']),
+  extract: () => ({ status: 'unsupported', framework: 'angular' }),
+};
+
+/** The Svelte components, the `.svelte` files: not read yet, and reported as the Angular templates are. */
+export const svelteTemplateExtractor: Extractor = {
+  extensions: new Set(['.svelte']),
+  extract: () => ({ status: 'unsupported', framework: 'svelte' }),
 };

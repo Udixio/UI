@@ -1,9 +1,13 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { createFinding, type Finding } from '../finding';
+import { readManifest } from '../manifest';
+import {
+  detectProject,
+  type Framework as ProjectFramework,
+} from '../project-kind';
 import { loadThemeColorKeys } from '../theme-snapshot';
-import { reactExtractor } from './extract-react';
-import { templateExtractor } from './extract-unsupported';
+import { extractorsFor } from './extractors';
 import { checkedPaths, pathExists } from './lint-paths';
 import type { Extractor, Framework, LintFile } from './model';
 import type { LintRule, RuleContext, UiAdapter } from './rule';
@@ -11,12 +15,6 @@ import { RULES } from './rules';
 import { sourceFolderCandidates } from './source-folders';
 import { Suppressions } from './suppression';
 import { detectUiAdapter } from './ui-adapter';
-
-/** The extractors, one per way of writing a view; the first that knows the extension of a file reads it. */
-export const EXTRACTORS: readonly Extractor[] = [
-  reactExtractor,
-  templateExtractor,
-];
 
 const IGNORED_SEGMENTS = new Set(['node_modules']);
 // Generated files are not written by hand; an index.html is the page shell of a project, not one of its templates.
@@ -41,6 +39,7 @@ export interface LintOptions {
   /** The Udixio UI adapter the project has; its package.json says when not set. */
   readonly uiAdapter?: UiAdapter | null;
   readonly rules?: readonly LintRule[];
+  /** The extractors that read the files: not given, those of the project's framework (see extractorsFor). */
   readonly extractors?: readonly Extractor[];
   /** The folders and files to read, relative to the project. Not given: the source folders of the project. */
   readonly paths?: readonly string[];
@@ -191,6 +190,11 @@ function themeUnavailableFinding(skipped: readonly LintRule[]): Finding {
   );
 }
 
+/** The framework the project is written for, from its package.json: unknown when it has none. */
+async function frameworkOf(root: string): Promise<ProjectFramework> {
+  return detectProject((await readManifest(root)) ?? {}).framework;
+}
+
 /**
  * Lints the folders and files a project names, or its source folders, with the rules of the design system. Resolves
  * the findings: one per place a rule objects to (FAIL or WARN as the rule says), a FAIL for a file that does not
@@ -201,7 +205,8 @@ export async function lintProject(
   options: LintOptions = {},
 ): Promise<LintReport> {
   const root = resolve(projectDir);
-  const extractors = options.extractors ?? EXTRACTORS;
+  const extractors =
+    options.extractors ?? extractorsFor(await frameworkOf(root));
   const rules = options.rules ?? RULES;
   const named = options.paths !== undefined && options.paths.length > 0;
   const candidates = named ? [] : await sourceFolderCandidates(root);

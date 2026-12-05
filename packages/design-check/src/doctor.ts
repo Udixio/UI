@@ -3,7 +3,7 @@
 // the checks cannot go without, or a file that cannot be read. Exit 0 unless a FAIL: a missing browser or server is a WARN
 // here, since doctor is the command that says so (the commands that need them exit 3). --write records the page to
 // check, and the --url given, in .udixio/design.json when there is no such file yet.
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { BOOLEAN, parseFlags, STRING, UsageError, type FlagSet } from './args';
 import { BROWSER_ENV, INSTALL_COMMAND, findBrowser } from './browser';
@@ -12,17 +12,14 @@ import {
   readDesignConfig,
   type DesignConfig,
 } from './design-config';
+import { readManifest } from './manifest';
 import type { Command } from './dispatch';
 import { docsBase, DOCS_URL_ENV } from './docs';
 import { MIN_NODE } from './engines';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
 import { createFinding, formatFinding, type Finding } from './finding';
 import { consoleIo, type CommandIo } from './io';
-import {
-  detectProject,
-  type PackageManifest,
-  type ProjectKind,
-} from './project-kind';
+import { detectProject, type ProjectKind } from './project-kind';
 import { planServing, type ServingPlan } from './serve';
 import { projectDirOf } from './target';
 
@@ -132,18 +129,6 @@ async function docsReachable(base: string): Promise<string | null> {
     return response.ok ? null : 'answers with status ' + response.status;
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
-  }
-}
-
-async function readManifest(
-  projectDir: string,
-): Promise<PackageManifest | null> {
-  try {
-    return JSON.parse(
-      await readFile(join(projectDir, 'package.json'), 'utf8'),
-    ) as PackageManifest;
-  } catch {
-    return null;
   }
 }
 
