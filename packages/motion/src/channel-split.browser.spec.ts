@@ -1410,7 +1410,7 @@ describe('the bridge is made again when it must be, and left alone otherwise (sp
     press.release();
     hover.release();
   });
-  it('a transition of an axis that reaches its hold with no change of value makes the bridge again: the axis shows in its task', async () => {
+  it('a hold swapped in for a finished axis transition at the same value stays under the bridge, before any frame', async () => {
     const el = element();
     const claims = claimsOf(el);
     const hover = claims.hold(
@@ -1419,12 +1419,12 @@ describe('the bridge is made again when it must be, and left alone otherwise (sp
       planFor([{ y: 10 }], 'state'),
     );
     expect(await until(() => allEnded(el), 300)).toBe(true);
+    // From here on, everything runs in one task and its microtasks: no frame, so no ticker, takes part, whatever the phase of the frame.
     const press = claims.hold(
       { level: CLAIM_LEVELS.press, name: 'press' },
       [{ x: 8 }],
       planFor([{ x: 8 }], 'state'),
     );
-    // The transition of x, under way: it reaches its end in this task, as a frame that ends it does.
     const transition = el
       .getAnimations()
       .find(
@@ -1437,20 +1437,42 @@ describe('the bridge is made again when it must be, and left alone otherwise (sp
       );
     expect(transition).toBeDefined();
     if (transition === undefined) return;
-    await frames(2);
-    transition.currentTime = Number(
-      transition.effect?.getComputedTiming().endTime,
-    );
-    // An operation in the same task makes the bridge on the axes as they show now, x at its end: the ticker of a frame does the same.
+    // The transition of x is past its end, as at the first frame after it: its fill shows its last keyframe, 8px exactly, in every
+    // engine and with either tween (at its end time exactly, WebKit can compute a sampled spring a few thousandths of a pixel off).
+    transition.currentTime =
+      Number(transition.effect?.getComputedTiming().endTime) + 1;
+    // An operation makes the bridge on the axes as they show now, x at its end, as the ticker of that frame would.
     const other = claims.hold(
       OTHER,
       [{ opacity: 0.5 }],
       planFor([{ opacity: 0.5 }], 'state'),
     );
-    // The transition's end swaps it for the hold of x, in a microtask, with no change of value: no frame passes before the read.
+    // The end of the transition swaps it for the hold of x, in a microtask, with no change of value.
     for (let turn = 0; turn < 50 && transition.playState !== 'idle'; turn++)
       await Promise.resolve();
     expect(transition.playState).toBe('idle');
+    // The structural invariant (spec §4.2): the bridge is above every animation of an axis.
+    const animations = el.getAnimations();
+    const [bridge] = bridgeAnimationsOf(el);
+    expect(bridge).toBeDefined();
+    const axisAnimations = animations.filter(
+      (animation) =>
+        animation !== bridge &&
+        animation.effect instanceof KeyframeEffect &&
+        animation.effect
+          .getKeyframes()
+          .some((frame) =>
+            Object.values(AXIS_PROPERTIES).some((axis) => axis.name in frame),
+          ),
+    );
+    expect(axisAnimations.length).toBeGreaterThan(0);
+    expect(
+      axisAnimations.every(
+        (animation) =>
+          animations.indexOf(animation) < animations.indexOf(bridge),
+      ),
+    ).toBe(true);
+    // What it shows: WebKit computes the bridge from the axes under it only, so a hold above it would compute translate at x's rest.
     expect(translatePx(el)[0]).toBeCloseTo(8, 3);
     expect(translatePx(el)[1]).toBeCloseTo(10, 3);
     other.release();
