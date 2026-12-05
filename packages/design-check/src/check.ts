@@ -1,7 +1,7 @@
 // The progressive gate of a project: udixio-design check [--url <origin>] [--project <dir>] [--path /]
 // The stages run in order and the gate stops at the first that fails, naming it, so that the cheap checks come first:
-// copy, theme (warnings only), probe desktop light, probe mobile light, probe desktop dark with motion (and the
-// reduced-motion pass), look (every width). The project's server is started once for all the stages. With several
+// lint (the source, no browser), copy, theme (warnings only), probe desktop light, probe mobile light, probe desktop
+// dark with motion (and the reduced-motion pass), look (every width). The project's server is started once for all the stages. With several
 // paths in .udixio/design.json, the stages run on each path, the checks of the project itself (theme) on the first only.
 // Exit 0 only when all pass; 1 when a stage found a FAIL, with that stage's own output above; 3 when a stage could not
 // run; 2 on usage.
@@ -15,6 +15,7 @@ import {
 } from './exit-codes';
 import { consoleIo, type CommandIo } from './io';
 import { runCopy } from './copy';
+import { runLintCommand } from './lint/lint-command';
 import { runLook } from './look';
 import { runProbe } from './probe';
 import { withServedProject } from './serve';
@@ -63,6 +64,7 @@ export type StageRunner = (
 
 /** The stages, in order. A new check plugs in with one entry here and one in RUNNERS. */
 export const STAGES: readonly Stage[] = [
+  { name: 'lint', command: 'lint', args: [], scope: 'project' },
   { name: 'copy', command: 'copy', args: [], scope: 'page' },
   { name: 'theme', command: 'theme', args: [], scope: 'project' },
   {
@@ -91,6 +93,7 @@ export const RUNNERS: Readonly<
   Record<string, (argv: readonly string[], io: CommandIo) => Promise<ExitCode>>
 > = {
   copy: runCopy,
+  lint: runLintCommand,
   look: runLook,
   probe: runProbe,
   theme: runTheme,

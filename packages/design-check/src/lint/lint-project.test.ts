@@ -252,7 +252,7 @@ describe('the lint command', () => {
     const dir = await project({ 'src/a.component.html': '<p></p>' });
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
-      expect(await dispatch(['lint', dir])).toBe(EXIT_OK);
+      expect(await dispatch(['lint', '--project', dir])).toBe(EXIT_OK);
       expect(log).toHaveBeenCalledWith(
         expect.stringMatching(/^INFO lint-unsupported angular: /),
       );
@@ -261,9 +261,19 @@ describe('the lint command', () => {
     }
   });
 
+  it('takes the project as --project, as the other commands do: a bare folder is a usage error', async () => {
+    const err: string[] = [];
+    const code = await dispatch(['lint', '/some/dir'], {
+      stdout: () => undefined,
+      stderr: (line) => err.push(line),
+    });
+    expect(code).toBe(EXIT_USAGE);
+    expect(err[0]).toMatch(/^unexpected argument \/some\/dir/);
+  });
+
   it('is listed in the usage', async () => {
     const out: string[] = [];
     await dispatch(['--help'], { stdout: (line) => out.push(line) });
-    expect(out.join('\n')).toMatch(/lint {2}checks the project's source/);
+    expect(out.join('\n')).toMatch(/lint +checks the project's source/);
   });
 });

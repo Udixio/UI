@@ -2,6 +2,7 @@
 // Ported from the lab's check.test.mjs.
 import { describe, expect, it } from 'vitest';
 import {
+  RUNNERS,
   STAGES,
   pathsOf,
   runGate,
@@ -34,8 +35,9 @@ function recorder(codes: Readonly<Record<number, ExitCode>> = {}) {
 }
 
 describe('the stages', () => {
-  it('are, in order: copy, theme, probe desktop light, probe mobile light, probe dark with motion, look', () => {
+  it('are, in order: lint, copy, theme, probe desktop light, probe mobile light, probe dark with motion, look', () => {
     expect(STAGES.map((stage) => stage.name)).toEqual([
+      'lint',
       'copy',
       'theme',
       'probe desktop light',
@@ -51,7 +53,8 @@ describe('the stages', () => {
       origin: 'http://localhost:1',
       path: '/a',
     };
-    const [copy, theme, , , dark] = STAGES;
+    const [lint, copy, theme, , , dark] = STAGES;
+    expect(stageArguments(lint, context)).toEqual(['--project', '/proj']);
     expect(stageArguments(copy, context)).toEqual([
       '--project',
       '/proj',
@@ -68,6 +71,16 @@ describe('the stages', () => {
       '--motion',
     ]);
   });
+
+  it('lint runs first, on the project alone: it reads the source, not a page', () => {
+    expect(STAGES[0]).toMatchObject({ command: 'lint', scope: 'project' });
+  });
+
+  it('each has a command in RUNNERS', () => {
+    expect(
+      STAGES.filter((stage) => !Object.hasOwn(RUNNERS, stage.command)),
+    ).toEqual([]);
+  });
 });
 
 describe('runGate', () => {
@@ -76,6 +89,7 @@ describe('runGate', () => {
     const io = recordIo();
     const result = await runGate(CONTEXT, { run, io });
     expect(calls.map(([command]) => command)).toEqual([
+      'lint',
       'copy',
       'theme',
       'probe',
@@ -83,7 +97,7 @@ describe('runGate', () => {
       'probe',
       'look',
     ]);
-    expect(calls[2]).toEqual([
+    expect(calls[3]).toEqual([
       'probe',
       '--project',
       '/proj',
@@ -94,7 +108,7 @@ describe('runGate', () => {
       '--width',
       '1440',
     ]);
-    expect(calls[4].slice(-4)).toEqual([
+    expect(calls[5].slice(-4)).toEqual([
       '--width',
       '1440',
       '--dark',
@@ -105,21 +119,21 @@ describe('runGate', () => {
       failed: null,
       code: EXIT_OK,
     });
-    expect(io.out.at(-1)).toBe('== check passed: 6 stages ==');
+    expect(io.out.at(-1)).toBe('== check passed: 7 stages ==');
   });
 
   it('stops at the first failing stage, names it and exits 1', async () => {
-    const { run, calls } = recorder({ 3: EXIT_FINDINGS });
+    const { run, calls } = recorder({ 4: EXIT_FINDINGS });
     const io = recordIo();
     const result = await runGate(CONTEXT, { run, io });
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(4);
     expect(result).toEqual({
-      passed: ['copy', 'theme'],
+      passed: ['lint', 'copy', 'theme'],
       failed: 'probe desktop light',
       code: EXIT_FINDINGS,
     });
     expect(io.out.at(-1)).toBe(
-      '== check failed at stage 3/6: probe desktop light (exit 1) ==',
+      '== check failed at stage 4/7: probe desktop light (exit 1) ==',
     );
   });
 
@@ -127,7 +141,7 @@ describe('runGate', () => {
     const { run } = recorder({ 1: EXIT_INFRASTRUCTURE });
     const io = recordIo();
     const result = await runGate(CONTEXT, { run, io });
-    expect(result.failed).toBe('copy');
+    expect(result.failed).toBe('lint');
     expect(result.code).toBe(EXIT_INFRASTRUCTURE);
     expect(io.out.at(-1)).toMatch(/\(exit 3\)/);
   });
@@ -155,7 +169,7 @@ describe('runGate', () => {
       .filter(([command]) => command === 'look')
       .map((argv) => argv[argv.indexOf('--path') + 1]);
     expect(paths).toEqual(['/', '/pricing']);
-    expect(io.out).toContain('== stage 1/6: copy / ==');
+    expect(io.out).toContain('== stage 2/7: copy / ==');
     expect(io.out).toContain('== stage 1/5: copy /pricing ==');
   });
 
