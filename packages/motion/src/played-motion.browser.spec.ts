@@ -47,6 +47,15 @@ defineTrigger('pl-ping', {
   },
 });
 
+defineTrigger('pl-tap', {
+  contract: 'event',
+  watch(element, fire) {
+    const on = () => fire();
+    element.addEventListener('pl-tap', on);
+    return () => element.removeEventListener('pl-tap', on);
+  },
+});
+
 let root: HTMLElement;
 let styles: HTMLStyleElement[] = [];
 let viewport: { width: number; height: number };
@@ -276,6 +285,44 @@ it('--udx-motion-exit names the exit alone, and the entry stays', async () => {
   detach(att, el);
 });
 
+it('--udx-motion-enter: none rests the entry at once, and --udx-motion-exit: none ends the exit at once', async () => {
+  const entered = element();
+  entered.style.setProperty('--udx-motion-enter', 'none');
+  const enterAttachment = attached(
+    attach(
+      entered,
+      { present: false, presence: { enter: 'pl-rise', enterOnAttach: false } },
+      { development: true },
+    ),
+  );
+  const entering = enterAttachment.setPresent(true);
+  expect(claimed(entered)).toEqual([]);
+  expect(entered.getAnimations()).toHaveLength(0);
+  expect(entered.hidden).toBe(false);
+  expect(getComputedStyle(entered).opacity).toBe('1');
+  expect(await entering).toBe('finished');
+  detach(enterAttachment, entered);
+
+  const left = element();
+  left.style.setProperty('--udx-motion-exit', 'none');
+  const leftAttachment = attached(
+    attach(
+      left,
+      { present: false, presence: { enter: 'pl-rise', enterOnAttach: false } },
+      { development: true },
+    ),
+  );
+  const enteringLeft = leftAttachment.setPresent(true);
+  expect(claimed(left)).toEqual(['opacity', 'y']);
+  expect(await enteringLeft).toBe('finished');
+  const leaving = leftAttachment.setPresent(false);
+  expect(claimed(left)).toEqual([]);
+  expect(left.getAnimations()).toHaveLength(0);
+  expect(left.getAttribute('data-motion-phase')).toBe('exit');
+  expect(await leaving).toBe('finished');
+  detach(leftAttachment, left);
+});
+
 it('a variable set on an ancestor is read', async () => {
   const parent = document.createElement('section');
   parent.style.setProperty('--udx-motion-hover', 'pl-rise');
@@ -449,6 +496,25 @@ it('a scroll, a pointer and a loop read their variable when they start, and none
   detach(quietLoopAttachment, quietLoop);
 });
 
+it('a breakpoint crossed after the attach starts a drive that was refused, at the resize that crosses it', async () => {
+  const base = document.createElement('style');
+  base.textContent = '.pl-scroll { --udx-motion-scroll: none; }';
+  document.head.append(base);
+  styles.push(base);
+  atBreakpoint('.pl-scroll { --udx-motion-scroll: pl-fade; }');
+
+  await page.viewport(500, 800);
+  const el = element(['pl-scroll']);
+  const att = attached(
+    attach(el, { scroll: 'pl-slide' }, { development: true }),
+  );
+  expect(claimed(el)).toEqual([]);
+  await page.viewport(1000, 800);
+  expect(await until(() => claimed(el).length > 0)).toBe(true);
+  expect(claimed(el)).toEqual(['opacity']);
+  detach(att, el);
+});
+
 it('in view: the hold reads the variable when it is made, and the play reads it again (N5)', async () => {
   const el = belowTheFold();
   el.style.setProperty('--udx-motion-in-view', 'pl-fade');
@@ -492,17 +558,70 @@ it('in view: none at the play lifts the hold and plays nothing, and the entry st
   detach(att, el);
 });
 
-it('--udx-motion: none still turns every trigger off', async () => {
+it('--udx-motion: none shows the end frame of the hover at once, and runs no animation', async () => {
   const el = element();
   el.style.setProperty('--udx-motion', 'none');
-  el.style.setProperty('--udx-motion-hover', 'pl-rise');
   const att = attached(attach(el, { hover: 'pl-lift' }, { development: true }));
   await userEvent.hover(el);
-  // The hover shows the end of the motion its variable names at once, as a reduced form does: no animation runs.
+  // The rest of pl-lift is a scale of 1 and its end a scale of 1.04: the reduced form shows that end at once, with no animation.
+  expect(parseFloat(getComputedStyle(el).scale)).toBeCloseTo(1.04, 2);
   expect(
     el.getAnimations().filter((animation) => animation.playState === 'running'),
   ).toEqual([]);
-  expect(claimed(el)).toEqual(['opacity', 'y']);
+  expect(claimed(el)).toEqual(['scaleX', 'scaleY']);
+  detach(att, el);
+});
+
+it('a variable that is not a bare name, a list, names no motion: it is reported and the bound motion plays', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const el = element();
+  el.style.setProperty('--udx-motion-hover', 'pl-slide, pl-fade');
+  const att = attached(attach(el, { hover: 'pl-lift' }, { development: true }));
+  await userEvent.hover(el);
+  expect(claimed(el)).toEqual(['scaleX', 'scaleY']);
+  await userEvent.unhover(el);
+  await settled(el);
+  expect(reportsAbout(error, 'pl-slide, pl-fade')).toHaveLength(1);
+  detach(att, el);
+});
+
+it('an event trigger reads its variable: the motion it names plays in place of the bound one, and none plays nothing', async () => {
+  const el = element();
+  el.style.setProperty('--udx-motion-pl-tap', 'pl-slide');
+  const att = attached(
+    attach(el, { triggers: { 'pl-tap': 'pl-lift' } }, { development: true }),
+  );
+  el.dispatchEvent(new Event('pl-tap'));
+  expect(claimed(el)).toEqual(['x']);
+  await settled(el);
+
+  el.style.setProperty('--udx-motion-pl-tap', 'none');
+  el.dispatchEvent(new Event('pl-tap'));
+  expect(claimed(el)).toEqual([]);
+  expect(el.getAnimations()).toHaveLength(0);
+  detach(att, el);
+});
+
+it('a change reads --udx-motion-change: the motion it names plays in place of the bound one, and none plays nothing', async () => {
+  const el = element();
+  el.style.setProperty('--udx-motion-change', 'pl-slide');
+  const att = attached(
+    attach(
+      el,
+      { change: { motion: 'pl-lift', watch: 0 } },
+      { development: true },
+    ),
+  );
+  // The first value plays nothing; a new value plays the motion the variable names, not the bound one.
+  expect(claimed(el)).toEqual([]);
+  att.update({ change: { motion: 'pl-lift', watch: 1 } });
+  expect(claimed(el)).toEqual(['x']);
+  await settled(el);
+
+  el.style.setProperty('--udx-motion-change', 'none');
+  att.update({ change: { motion: 'pl-lift', watch: 2 } });
+  expect(claimed(el)).toEqual([]);
+  expect(el.getAnimations()).toHaveLength(0);
   detach(att, el);
 });
 

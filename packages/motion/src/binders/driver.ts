@@ -34,6 +34,12 @@ export function inertDriver(name: string, active = true): TriggerBinding {
  * animates nothing: its reduced form shows at once, and the driver starts again at the progress it has when the policy turns back (spec
  * §3.8). A driver with no motion drives nothing, so it makes no timeline and starts no watch. A driver with no timeline drives nothing
  * until its trigger sets a first progress: the element keeps its own style until then (spec §3.7).
+ *
+ * The variable of the driver (`--udx-motion-<name>`, spec §4.6) is read when its drive is made. While it says `none`, or names no
+ * motion that plays, there is no drive, and the variable is read again at each progress report and at each resize of the view: a
+ * breakpoint crossed after the drive was refused starts it at the next of them. A native timeline reports no progress, so there the
+ * resize is what starts it. The reading at each progress report costs one style read per report for as long as there is no drive. It is
+ * not cached, since a media query can change the variable with no event this binder sees.
  */
 export function bindDriver(
   name: string,
@@ -102,6 +108,11 @@ export function bindDriver(
       );
   };
   const stopWatchingPolicy = once(first.onReducedChange(sync));
+  // A breakpoint is crossed by a resize of the view, and a native timeline reports no progress: a resize reads the variable again.
+  const view = first.element.ownerDocument.defaultView;
+  const onResize = (): void => {
+    if (!released && driven === undefined) sync();
+  };
   const dispose = (): void => {
     released = true;
     stop();
@@ -110,6 +121,7 @@ export function bindDriver(
     driven = undefined;
     reduced?.handle.cancel();
     reduced = undefined;
+    view?.removeEventListener('resize', onResize);
   };
   try {
     stop = once(
@@ -124,6 +136,7 @@ export function bindDriver(
       ),
     );
     sync();
+    view?.addEventListener('resize', onResize);
   } catch (error) {
     dispose();
     throw error;
