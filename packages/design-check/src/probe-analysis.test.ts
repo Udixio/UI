@@ -25,6 +25,7 @@ const controls = {
       by: 'div.overlay',
     },
   ],
+  partlyCovered: [],
   sizes: [
     { selector: 'button.x', label: 'Close', section: 3, width: 16, height: 16 },
     { selector: 'button.ok', label: 'Fine', section: 3, width: 40, height: 40 },
@@ -87,6 +88,25 @@ describe('minTarget', () => {
 });
 
 describe('analyzePage', () => {
+  it('turns a control partly covered into a WARN covered-control that names the covering element', () => {
+    const partly = analyzePage({
+      ...measures,
+      controls: {
+        ...controls,
+        covered: [],
+        partlyCovered: [
+          { selector: 'a.cta', label: 'Start', section: 2, by: 'div.overlay' },
+        ],
+      },
+      width: 1440,
+    });
+    expect(
+      lines(partly.filter((finding) => finding.kind === 'covered-control')),
+    ).toEqual([
+      'WARN covered-control a.cta "Start" (section 2): partly covered by div.overlay',
+    ]);
+  });
+
   it('turns the measures into findings with their level, kind and place', () => {
     expect(lines(analyzePage({ ...measures, width: 1440 }))).toEqual([
       'FAIL header-wraps page: the header is 120px tall',
@@ -96,6 +116,15 @@ describe('analyzePage', () => {
       'FAIL small-control button.x "Close" (section 3): 16x16 (needs 24x24)',
       'WARN focus-indicator a.nav "Docs" (section 1): Tab 2: the focused element looks the same as when not focused',
       'WARN focus-hidden a.gone: Tab 3 lands on an element that is not visible',
+    ]);
+  });
+
+  it('turns a text touching the edge of a box beside it into a WARN text-touching-box that names the box', () => {
+    const layout = {
+      touchingBox: [{ text: 'Title', box: 'div.bezel', section: 1, gap: 0 }],
+    };
+    expect(lines(analyzePage({ layout, width: 1024 }))).toEqual([
+      'WARN text-touching-box "Title" (section 1): gap 0px to the edge of div.bezel',
     ]);
   });
 
@@ -274,6 +303,7 @@ describe('analyzeStates', () => {
       checked: 1,
       skipped: 0,
       covered: [],
+      partlyCovered: [],
       sizes: [
         {
           selector: 'button.x',
@@ -374,6 +404,35 @@ describe('findingLines', () => {
     expect(found).toHaveLength(18);
     expect(found[8]).toBe('FAIL clipped-content 1 more [390px]');
     expect(found[17]).toBe('FAIL clipped-content 1 more [1024px]');
+  });
+
+  it('prints the see line of a kind after its lines, once for all its widths, and none for an INFO', () => {
+    const findings: ProbeFinding[] = [
+      { level: 'FAIL', kind: 'contrast', message: 'a [390px]: x', width: 390 },
+      { level: 'WARN', kind: 'tab-height-jump', message: 'b: y' },
+      {
+        level: 'FAIL',
+        kind: 'contrast',
+        message: 'c [1024px]: z',
+        width: 1024,
+      },
+      { level: 'INFO', kind: 'contrast', message: 'd: w' },
+    ];
+    expect(findingLines(findings, 'http://docs.example')).toEqual([
+      'FAIL contrast a [390px]: x',
+      'FAIL contrast c [1024px]: z',
+      'see http://docs.example/theme/colors.md',
+      'WARN tab-height-jump b: y',
+      'see http://docs.example/components/tabs.md',
+    ]);
+  });
+
+  it('has no see line without a base, as the JSON report lists its lines', () => {
+    expect(
+      findingLines([
+        { level: 'WARN', kind: 'tab-height-jump', message: 'b: y' },
+      ]),
+    ).toEqual(['WARN tab-height-jump b: y']);
   });
 
   it('leaves out the INFO findings', () => {

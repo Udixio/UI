@@ -1,6 +1,7 @@
 // What the probe reads in one page session: the page's measures, before any judgement.
 import type { Page } from 'playwright-core';
 import { captureFilmstrip } from './filmstrip';
+import { timed } from './timing';
 import {
   COMPOSITION_OPTIONS,
   DESKTOP_MIN_WIDTH,
@@ -134,10 +135,10 @@ export async function measure(
   const result = { motion: null, reduced: null } as Measures;
   // The first load's animations are sampled first, before anything scrolls or reloads the page.
   if (motion) {
-    await waitForPageTime(page, MOTION_WINDOW_MS);
-    result.motion = await readMotion(page, section);
+    await timed('motion window', () => waitForPageTime(page, MOTION_WINDOW_MS));
+    result.motion = await timed('read motion', () => readMotion(page, section));
   }
-  await scrollThroughPage(page, viewport.height);
+  await timed('scroll through', () => scrollThroughPage(page, viewport.height));
   result.size = await page.evaluate(() =>
     (window as ProbeWindow).__probe!.pageSize(),
   );
@@ -145,69 +146,90 @@ export async function measure(
     (spec) => (window as ProbeWindow).__probe!.sections(spec),
     section,
   );
-  result.controls = await page.evaluate(
-    (spec) => (window as ProbeWindow).__probe!.controls(spec),
-    section,
+  result.controls = await timed('controls', () =>
+    page.evaluate(
+      (spec) => (window as ProbeWindow).__probe!.controls(spec),
+      section,
+    ),
   );
-  result.coveredText = await page.evaluate(
-    (spec) => (window as ProbeWindow).__probe!.coveredText(spec),
-    section,
+  result.coveredText = await timed('covered text', () =>
+    page.evaluate(
+      (spec) => (window as ProbeWindow).__probe!.coveredText(spec),
+      section,
+    ),
   );
-  result.layout = await page.evaluate(inspectLayout, {
-    ...LAYOUT_OPTIONS,
-    scope: section,
-  });
-  result.composition = await page.evaluate(inspectComposition, {
-    ...COMPOSITION_OPTIONS,
-    scope: section,
-    emptyZones: viewport.width >= DESKTOP_MIN_WIDTH,
-  });
+  result.layout = await timed('layout', () =>
+    page.evaluate(inspectLayout, {
+      ...LAYOUT_OPTIONS,
+      scope: section,
+    }),
+  );
+  result.composition = await timed('composition', () =>
+    page.evaluate(inspectComposition, {
+      ...COMPOSITION_OPTIONS,
+      scope: section,
+      emptyZones: viewport.width >= DESKTOP_MIN_WIDTH,
+    }),
+  );
   if (section === null) {
-    result.overflow = await page.evaluate(inspectOverflow);
-    result.pageChecks = await runPageChecks(page, { dark });
+    result.overflow = await timed('overflow', () =>
+      page.evaluate(inspectOverflow),
+    );
+    result.pageChecks = await timed('page checks', () =>
+      runPageChecks(page, { dark }),
+    );
     // Only at the widths that have a usual height: the first screen is that height.
     if (usualHeightOf(viewport.width) !== null)
-      result.firstScreen = await page.evaluate(
-        inspectFirstScreen,
-        FIRST_SCREEN_OPTIONS,
+      result.firstScreen = await timed('first screen', () =>
+        page.evaluate(inspectFirstScreen, FIRST_SCREEN_OPTIONS),
       );
-    result.focus = await focusOrder(page, reload);
+    result.focus = await timed('focus order', () => focusOrder(page, reload));
   }
   if (filmstrip && filmstripFile !== null) {
-    await captureFilmstrip(page, { outFile: filmstripFile });
-    await page.evaluate(() =>
-      (window as ProbeWindow).__probe!.freezeTransitions(false),
-    );
+    await timed('filmstrip', async () => {
+      await captureFilmstrip(page, { outFile: filmstripFile });
+      await page.evaluate(() =>
+        (window as ProbeWindow).__probe!.freezeTransitions(false),
+      );
+    });
   }
   result.states = [];
-  const visits = await visitStates(page, { within: section }, async (state) => {
-    result.states.push({
-      label: stateLabel(state),
-      controls: await page.evaluate(
-        (spec) => (window as ProbeWindow).__probe!.controls(spec),
-        SCOPE_SELECTOR,
-      ),
-      coveredText: await page.evaluate(
-        (spec) => (window as ProbeWindow).__probe!.coveredText(spec),
-        SCOPE_SELECTOR,
-      ),
-      layout: await page.evaluate(inspectLayout, {
-        ...LAYOUT_OPTIONS,
-        scope: SCOPE_SELECTOR,
+  const visits = await timed('states', () =>
+    visitStates(page, { within: section }, (state) =>
+      timed('reads of ' + stateLabel(state), async () => {
+        result.states.push({
+          label: stateLabel(state),
+          controls: await page.evaluate(
+            (spec) => (window as ProbeWindow).__probe!.controls(spec),
+            SCOPE_SELECTOR,
+          ),
+          coveredText: await page.evaluate(
+            (spec) => (window as ProbeWindow).__probe!.coveredText(spec),
+            SCOPE_SELECTOR,
+          ),
+          layout: await page.evaluate(inspectLayout, {
+            ...LAYOUT_OPTIONS,
+            scope: SCOPE_SELECTOR,
+          }),
+          pageChecks: await runPageChecks(page, { scope: SCOPE_SELECTOR }),
+        });
       }),
-      pageChecks: await runPageChecks(page, { scope: SCOPE_SELECTOR }),
-    });
-  });
+    ),
+  );
   result.stateSkips = visits.skipped;
-  result.tabHeights = await measureTabHeights(page, {
-    within: section,
-    reload,
-  });
+  result.tabHeights = await timed('tab heights', () =>
+    measureTabHeights(page, {
+      within: section,
+      reload,
+    }),
+  );
   if (motion) {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await reload();
-    await waitForPageTime(page, REDUCED_WINDOW_MS);
-    result.reduced = await readMotion(page, section);
+    await timed('reduced motion pass', async () => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await reload();
+      await waitForPageTime(page, REDUCED_WINDOW_MS);
+      result.reduced = await readMotion(page, section);
+    });
   }
   return result;
 }

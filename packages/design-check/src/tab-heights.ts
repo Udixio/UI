@@ -8,6 +8,7 @@ import { createFinding, type Finding } from './finding';
 import type { SectionSpec } from './page-session';
 import type { ProbeWindow } from './probe-page';
 import { MAX_STATES, TRIGGER_ATTRIBUTE, visitStates } from './probe-states';
+import { timed } from './timing';
 
 // How much the height of a section may change from one tab to another, in CSS pixels.
 export const TAB_HEIGHT_JUMP = 48;
@@ -64,9 +65,8 @@ export async function measureTabHeights(
     page,
     { kinds: ['tab'], includeSelected: true, limit: MAX_STATES, within },
     async (state) => {
-      const heights = await page.evaluate(
-        readSectionHeights,
-        TRIGGER_ATTRIBUTE,
+      const heights = await timed('tab height read', () =>
+        page.evaluate(readSectionHeights, TRIGGER_ATTRIBUTE),
       );
       for (const entry of heights)
         if (entry.index === state.index)

@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PUBLIC_DOCS_URL } from './docs';
-import { createFinding, type Finding } from './finding';
-import { findingDocsPages, printFindingDocs } from './finding-docs';
+import { createFinding, type Finding, type FindingLevel } from './finding';
+import { findingBlocks, findingDocsBase, printFindings } from './finding-docs';
 import { FINDING_DOCS } from './finding-docs-table';
 import { runLintCommand } from './lint/lint-command';
 import { recordIo } from './test-support/command-io';
@@ -21,42 +21,65 @@ afterEach(async () => {
   vi.unstubAllEnvs();
 });
 
-const finding = (kind: string): Finding =>
-  createFinding('WARN', kind, 'place', 'detail');
+const finding = (kind: string, level: FindingLevel = 'WARN'): Finding =>
+  createFinding(level, kind, 'place', 'detail');
 
-describe('findingDocsPages', () => {
-  it('names the page of each kind once, in the order the kinds first appear', () => {
-    expect(
-      findingDocsPages([
-        finding('contrast'),
-        finding('tab-height-jump'),
-        finding('contrast'),
-        finding('theme-palette'),
-        finding('pixel-contrast'),
-      ]),
-    ).toEqual(['theme/colors', 'components/tabs', 'theme/advanced/palettes']);
-  });
+const DOCS = { UDIXIO_DOCS_URL: 'http://docs.example/' };
 
-  it('names nothing for kinds that have no page', () => {
+describe('findingBlocks', () => {
+  it('groups the findings of a kind together: FAIL blocks first, then WARN, then INFO, the kinds in the order they first appear', () => {
+    const blocks = findingBlocks([
+      finding('contrast'),
+      finding('tab-height-jump', 'FAIL'),
+      finding('contrast'),
+      finding('network-busy', 'INFO'),
+      finding('theme-palette'),
+      finding('contrast', 'FAIL'),
+    ]);
     expect(
-      findingDocsPages([
-        finding('doctor-node'),
-        finding('first-screen-action'),
-      ]),
-    ).toEqual([]);
+      blocks.map((block) => [block.level, block.kind, block.findings.length]),
+    ).toEqual([
+      ['FAIL', 'tab-height-jump', 1],
+      ['FAIL', 'contrast', 1],
+      ['WARN', 'contrast', 2],
+      ['WARN', 'theme-palette', 1],
+      ['INFO', 'network-busy', 1],
+    ]);
   });
 });
 
-describe('printFindingDocs', () => {
-  it('prints the link of two findings of one kind once, with the base of UDIXIO_DOCS_URL', async () => {
+describe('printFindings', () => {
+  it('prints the see line of a kind right after the findings of that kind, not after all of them', async () => {
     const io = recordIo();
-    await printFindingDocs(
+    await printFindings(
       io,
-      [finding('contrast'), finding('contrast')],
+      [
+        finding('contrast'),
+        finding('tab-height-jump', 'FAIL'),
+        finding('contrast'),
+      ],
       '/nowhere',
-      { UDIXIO_DOCS_URL: 'http://localhost:4321/' },
+      DOCS,
     );
-    expect(io.out).toEqual(['see http://localhost:4321/theme/colors.md']);
+    expect(io.out).toEqual([
+      'FAIL tab-height-jump place: detail',
+      'see http://docs.example/components/tabs.md',
+      'WARN contrast place: detail',
+      'WARN contrast place: detail',
+      'see http://docs.example/theme/colors.md',
+    ]);
+  });
+
+  it('prints no see line after an INFO finding, even of a kind that has a page', async () => {
+    const io = recordIo();
+    await printFindings(io, [finding('contrast', 'INFO')], '/nowhere', DOCS);
+    expect(io.out).toEqual(['INFO contrast place: detail']);
+  });
+
+  it('prints no see line for a kind with no page', async () => {
+    const io = recordIo();
+    await printFindings(io, [finding('doctor-node')], '/nowhere', DOCS);
+    expect(io.out).toEqual(['WARN doctor-node place: detail']);
   });
 
   it('takes the base from the docsUrl of design.json when the variable is not set', async () => {
@@ -64,21 +87,39 @@ describe('printFindingDocs', () => {
       '.udixio/design.json': JSON.stringify({ docsUrl: 'http://docs.example' }),
     });
     const io = recordIo();
-    await printFindingDocs(io, [finding('tab-height-jump')], project.dir, {});
-    expect(io.out).toEqual(['see http://docs.example/components/tabs.md']);
+    await printFindings(io, [finding('tab-height-jump')], project.dir, {});
+    expect(io.out).toEqual([
+      'WARN tab-height-jump place: detail',
+      'see http://docs.example/components/tabs.md',
+    ]);
   });
 
   it('takes the public site when neither the variable nor design.json names a base', async () => {
     project = await makeProject();
     const io = recordIo();
-    await printFindingDocs(io, [finding('no-native-buttons')], project.dir, {});
-    expect(io.out).toEqual([`see ${PUBLIC_DOCS_URL}/components/button.md`]);
+    await printFindings(io, [finding('no-native-buttons')], project.dir, {});
+    expect(io.out).toEqual([
+      'WARN no-native-buttons place: detail',
+      `see ${PUBLIC_DOCS_URL}/components/button.md`,
+    ]);
+  });
+});
+
+describe('findingDocsBase', () => {
+  it('names no base when no FAIL or WARN of a kind with a page is printed, so that none is read', async () => {
+    expect(
+      await findingDocsBase(
+        '/nowhere',
+        [finding('doctor-node'), finding('contrast', 'INFO')],
+        DOCS,
+      ),
+    ).toBeNull();
   });
 
-  it('prints nothing for a kind with no page', async () => {
-    const io = recordIo();
-    await printFindingDocs(io, [finding('doctor-node')], '/nowhere', {});
-    expect(io.out).toEqual([]);
+  it('names the base when a finding of a kind with a page is printed', async () => {
+    expect(
+      await findingDocsBase('/nowhere', [finding('contrast')], DOCS),
+    ).toContain('http://docs.example');
   });
 });
 
@@ -102,7 +143,9 @@ describe('the lint command', () => {
       ),
     );
     expect(io.out.indexOf(links[0])).toBe(lastFinding + 1);
-    expect(io.out[lastFinding + 2]).toBe('');
+    expect(
+      io.out.findIndex((line) => line.startsWith('lint: ')),
+    ).toBeGreaterThan(io.out.indexOf(links[0]));
   });
 });
 

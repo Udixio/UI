@@ -15,14 +15,16 @@ import type { Page } from 'playwright-core';
 import { BOOLEAN, parseFlags, type FlagSet } from './args';
 import { requireBrowser } from './browser';
 import {
+  CAPTURES,
   captureRun,
   scrollThroughPage,
+  VIEWPORTS,
   type AfterCaptureContext,
 } from './capture';
 import type { Command } from './dispatch';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
-import { formatFinding, type Finding } from './finding';
-import { printFindingDocs } from './finding-docs';
+import type { Finding } from './finding';
+import { printFindings } from './finding-docs';
 import { consoleIo, type CommandIo } from './io';
 import {
   mergeFindings,
@@ -75,6 +77,19 @@ export const EXTRA_VIEWPORTS = [
   { name: 'laptop-small-light', ...viewportFor(SMALL_LAPTOP_WIDTH) },
 ] as const;
 export const SECTIONS_CAPTURE = 'desktop-light';
+
+/** The widths a look reads: those of its captures and of its extra viewports, sorted and without repeats. */
+export function lookWidths(): number[] {
+  const widths = new Set<number>(
+    EXTRA_VIEWPORTS.map((viewport) => viewport.width),
+  );
+  for (const name of LOOK_CAPTURES) {
+    const capture = CAPTURES.find((entry) => entry.name === name);
+    if (capture) widths.add(VIEWPORTS[capture.viewport].width);
+  }
+  return [...widths].sort((a, b) => a - b);
+}
+
 export const MENU_CAPTURE = 'mobile-menu';
 // Pauses of the interaction pass, in milliseconds: after each hover or click, for the handlers to run.
 const INTERACTION_PAUSE_MS = 80;
@@ -284,8 +299,7 @@ export async function runLook(
   const options = parseLookArgs(argv);
   const { paths, findings } = await look(options);
   for (const path of paths) io.stdout(path);
-  for (const finding of findings) io.stdout(formatFinding(finding));
-  await printFindingDocs(io, findings, options.target.projectDir);
+  await printFindings(io, findings, options.target.projectDir);
   return findings.some((finding) => finding.level === 'FAIL')
     ? EXIT_FINDINGS
     : EXIT_OK;

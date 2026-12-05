@@ -1,6 +1,7 @@
 // What probe looks for in the layout of a page, in the page: content hidden in a horizontal scroll area, chips
-// whose text wraps, short texts broken over two lines, texts that touch, and texts that touch the visible edge of a
-// polygon clip-path (its edge computed from the computed polygon and the element's box). inspectLayout is serialised
+// whose text wraps, short texts broken over two lines, texts that touch, texts that touch the edge of a box beside
+// them, and texts that touch the visible edge of a polygon clip-path (its edge computed from the computed polygon and
+// the element's box). inspectLayout is serialised
 // and sent to the page (page.evaluate), so it is self-contained; it needs the in-page probe (probe-page.ts) for the
 // scope and the section numbers. The Node side (probe.ts, analyzePage) decides what is a finding.
 
@@ -107,6 +108,14 @@ export interface ClipTouchingEntry {
   gap: number;
 }
 
+/** A text that touches the edge of a box beside it (the box's selector), not one it is in; gap is in pixels. */
+export interface TouchingBoxEntry {
+  text: string;
+  box: string;
+  section: number | null;
+  gap: number;
+}
+
 /** Content an ancestor cuts off: the ancestor (selector), by how many pixels, and on which side. */
 export interface ClippedEntry {
   excerpt: string;
@@ -132,6 +141,7 @@ export interface LayoutFindings {
   shortTokens: ShortTokenEntry[];
   touching: TouchingEntry[];
   clipTouching: ClipTouchingEntry[];
+  touchingBox: TouchingBoxEntry[];
   clipped: ClippedEntry[];
   truncated: ClippedEntry[];
   offscreenTabs: OffscreenTabEntry[];
@@ -226,6 +236,7 @@ export function inspectLayout({
     truncated: [],
     offscreenTabs: [],
     clipTouching: [],
+    touchingBox: [],
   };
   // The sides a box can be cut on, in the order the checks read them.
   const CLIP_SIDES = ['right', 'left', 'bottom', 'top'] as const;
@@ -774,6 +785,80 @@ export function inspectLayout({
         });
     }
   found.clipTouching = [...touchingClip.values()]
+    .slice(0, maxEntries)
+    .map((entry) => ({ ...entry, gap: Math.round(entry.gap) }));
+
+  // ----- Texts that touch the edge of a box beside them: a painted or bordered box they are not in, on the same row or
+  // the same column, with a gap under touchGap. A text in a box, or a box in a text, is not compared: the box is what
+  // the text is laid out in.
+  const bordered = (style: CSSStyleDeclaration): boolean =>
+    [
+      [style.borderTopWidth, style.borderTopStyle, style.borderTopColor],
+      [style.borderRightWidth, style.borderRightStyle, style.borderRightColor],
+      [
+        style.borderBottomWidth,
+        style.borderBottomStyle,
+        style.borderBottomColor,
+      ],
+      [style.borderLeftWidth, style.borderLeftStyle, style.borderLeftColor],
+    ].some(
+      ([width, lineStyle, colour]) =>
+        px(width) > 0 && lineStyle !== 'none' && !transparent(colour),
+    );
+  // The gap between a text line and a box beside it: horizontal when they share a row (over half the shorter one's
+  // height), vertical when they share a column (over half the narrower one's width). Null when they are not side by side.
+  const sideGap = (line: Bounds, box: Bounds): number | null => {
+    const horizontal = Math.max(box.left - line.right, line.left - box.right);
+    const vertical = Math.max(box.top - line.bottom, line.top - box.bottom);
+    const overlapY =
+      Math.min(line.bottom, box.bottom) - Math.max(line.top, box.top);
+    const overlapX =
+      Math.min(line.right, box.right) - Math.max(line.left, box.left);
+    if (
+      horizontal >= 0 &&
+      overlapY >
+        sameLineOverlap * Math.min(line.bottom - line.top, box.bottom - box.top)
+    )
+      return horizontal;
+    if (
+      vertical >= 0 &&
+      overlapX >
+        sameLineOverlap * Math.min(line.right - line.left, box.right - box.left)
+    )
+      return vertical;
+    return null;
+  };
+  const boxes: { element: Element; rect: DOMRect }[] = [];
+  for (const element of root.querySelectorAll('*')) {
+    if (element instanceof SVGElement || SKIPPED.has(element.tagName)) continue;
+    if (!visible(element)) continue;
+    if (!paintsSurface(element) && !bordered(getComputedStyle(element)))
+      continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.width >= 1 && rect.height >= 1) boxes.push({ element, rect });
+  }
+  const touchingBox = new Map<string, TouchingBoxEntry>();
+  for (const line of lines)
+    for (const box of boxes) {
+      const gap = sideGap(line, box.rect);
+      if (gap === null || gap >= touchGap) continue;
+      if (
+        box.element.contains(line.parent) ||
+        line.parent.contains(box.element)
+      )
+        continue;
+      const selector = probe.describe(box.element);
+      const key = line.text + '|' + selector;
+      const previous = touchingBox.get(key);
+      if (!previous || gap < previous.gap)
+        touchingBox.set(key, {
+          text: line.text,
+          box: selector,
+          section: where(line.parent),
+          gap,
+        });
+    }
+  found.touchingBox = [...touchingBox.values()]
     .slice(0, maxEntries)
     .map((entry) => ({ ...entry, gap: Math.round(entry.gap) }));
 

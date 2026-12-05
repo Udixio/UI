@@ -4,6 +4,7 @@ import { createFinding, formatFinding, type Finding } from './finding';
 import { labelPlace } from './finding-label';
 import { firstScreenFindings, type FirstScreen } from './first-screen-checks';
 import { compositionFindings, type Composition } from './composition-checks';
+import { findingBlocks, seeLine } from './finding-docs';
 import type { LayoutFindings } from './layout-checks';
 import type { PageChecksResult } from './page-checks';
 import { MOBILE_MAX_WIDTH } from './page-session';
@@ -85,6 +86,15 @@ export function analyzePage({
         'covered-control',
         controlPlace(entry),
         'covered by ' + entry.by,
+      ),
+    );
+  for (const entry of controls?.partlyCovered ?? [])
+    findings.push(
+      createFinding(
+        'WARN',
+        'covered-control',
+        controlPlace(entry),
+        'partly covered by ' + entry.by,
       ),
     );
   for (const entry of coveredText?.covered ?? [])
@@ -187,6 +197,15 @@ export function analyzePage({
           '"' +
           inSection(entry.section),
         'texts touch (gap ' + entry.gap + 'px)',
+      ),
+    );
+  for (const entry of layout?.touchingBox ?? [])
+    findings.push(
+      createFinding(
+        'WARN',
+        'text-touching-box',
+        '"' + entry.text + '"' + inSection(entry.section),
+        'gap ' + entry.gap + 'px to the edge of ' + entry.box,
       ),
     );
   for (const entry of layout?.clipTouching ?? [])
@@ -298,34 +317,45 @@ export function analyzeStates(
 /** The label of a finding of a probe at several widths. */
 export const widthLabel = (width: number): string => '[' + width + 'px]';
 
-/** The finding lines, FAIL first, at most MAX_LINES_PER_KIND per kind, level and width, the rest counted. */
-export function findingLines(findings: readonly ProbeFinding[]): string[] {
-  const groups = new Map<string, ProbeFinding[]>();
-  for (const finding of findings) {
-    const key = finding.level + ' ' + finding.kind + (finding.width ?? '');
-    const group = groups.get(key) ?? [];
-    group.push(finding);
-    groups.set(key, group);
-  }
+/**
+ * The finding lines: FAIL, then WARN (INFO is not listed). The findings of a kind are together, at most
+ * MAX_LINES_PER_KIND per kind, level and width, the rest counted. With base, the "see" line of a kind's docs page follows
+ * the lines of the kind.
+ */
+export function findingLines(
+  findings: readonly ProbeFinding[],
+  base: string | null = null,
+): string[] {
   const lines: string[] = [];
-  for (const group of groups.values()) {
-    for (const finding of group.slice(0, MAX_LINES_PER_KIND))
-      lines.push(formatFinding(finding));
-    if (group.length > MAX_LINES_PER_KIND) {
-      const [first] = group;
-      lines.push(
-        first.level +
-          ' ' +
-          first.kind +
-          ' ' +
-          (group.length - MAX_LINES_PER_KIND) +
-          ' more' +
-          (first.width ? ' ' + widthLabel(first.width) : ''),
-      );
+  for (const block of findingBlocks(findings)) {
+    if (block.level === 'INFO') continue;
+    const byWidth = new Map<number | undefined, ProbeFinding[]>();
+    for (const finding of block.findings) {
+      const group = byWidth.get(finding.width) ?? [];
+      group.push(finding);
+      byWidth.set(finding.width, group);
     }
+    for (const group of byWidth.values()) lines.push(...capped(group));
+    const see = base === null ? null : seeLine(block, base);
+    if (see !== null) lines.push(see);
   }
-  return [
-    ...lines.filter((line) => line.startsWith('FAIL')),
-    ...lines.filter((line) => line.startsWith('WARN')),
-  ];
+  return lines;
+}
+
+// The lines of one kind at one width: at most MAX_LINES_PER_KIND, then the number of the others.
+function capped(group: readonly ProbeFinding[]): string[] {
+  const lines = group.slice(0, MAX_LINES_PER_KIND).map(formatFinding);
+  if (group.length > MAX_LINES_PER_KIND) {
+    const [first] = group;
+    lines.push(
+      first.level +
+        ' ' +
+        first.kind +
+        ' ' +
+        (group.length - MAX_LINES_PER_KIND) +
+        ' more' +
+        (first.width ? ' ' + widthLabel(first.width) : ''),
+    );
+  }
+  return lines;
 }

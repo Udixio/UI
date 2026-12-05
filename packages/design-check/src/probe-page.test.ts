@@ -133,6 +133,42 @@ it('controls report what covers a control and the ones that are too small', asyn
   assert.ok(found.skipped >= 1);
 });
 
+// A page with a veil over the left part of a button: its centre is free, a point across the button is not.
+const VEIL_PAGE = `<!doctype html><style>
+  body { margin: 0; font: 16px sans-serif }
+  section { position: relative; height: 200px }
+  button { width: 200px; height: 60px }
+  .veil { position: absolute; left: 0; top: 0; width: 60px; height: 200px; background: #000 }
+  .through { pointer-events: none }
+  .clip { overflow: clip; width: 70px }
+</style>`;
+
+it('a control with another element over part of it, its centre free, is partly covered by the element over most of its points', async () => {
+  const found = await withHtml(
+    VEIL_PAGE +
+      '<section><button>Partly</button><div class="veil"></div></section>',
+    (page) =>
+      page.evaluate(() => (window as ProbeWindow).__probe!.controls(null)),
+  );
+  assert.deepEqual(found.covered, []);
+  assert.deepEqual(
+    found.partlyCovered.map((entry) => [entry.label, entry.by, entry.section]),
+    [['Partly', 'div.veil', 1]],
+  );
+});
+
+it('a control under an element that lets the pointer through, or cut off by an ancestor, is not covered', async () => {
+  const found = await withHtml(
+    VEIL_PAGE +
+      '<section><button>Through</button><div class="veil through"></div></section>' +
+      '<section><div class="clip"><button style="width:160px">Clipped</button></div></section>',
+    (page) =>
+      page.evaluate(() => (window as ProbeWindow).__probe!.controls(null)),
+  );
+  assert.deepEqual(found.covered, []);
+  assert.deepEqual(found.partlyCovered, []);
+});
+
 it('controls in a scope are only those inside it', async () => {
   const found = await withHtml(PAGE, (page) =>
     page.evaluate(() => (window as ProbeWindow).__probe!.controls(3)),

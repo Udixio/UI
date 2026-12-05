@@ -1,11 +1,22 @@
 // The page session's viewport of each width, the section values of the command line, and the emulation of a phone's
 // pointer, in a real browser (no project, no server).
 import assert from 'node:assert/strict';
-import { afterAll, beforeAll, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { Browser, Page } from 'playwright-core';
 import {
+  NETWORK_IDLE_MS,
+  NETWORK_QUIET_MS,
   openPage,
   parseSectionSpec,
+  trackNetwork,
   usualHeightOf,
   viewportFor,
 } from './page-session';
@@ -63,4 +74,88 @@ it('a phone width gets a coarse pointer, a desktop width keeps its fine one', as
   assert.deepEqual(phone, { coarse: true, fine: false });
   const desktop = await withPage(1440, pointerOf);
   assert.deepEqual(desktop, { coarse: false, fine: true });
+});
+
+describe('trackNetwork', () => {
+  // A stand-in for the Playwright page: it keeps the listeners and emits the request events the tracker reads.
+  function eventsPage() {
+    const listeners = new Map<string, Set<() => void>>();
+    const stub = {
+      on(event: string, listener: () => void) {
+        listeners.set(event, (listeners.get(event) ?? new Set()).add(listener));
+      },
+      off(event: string, listener: () => void) {
+        listeners.get(event)?.delete(listener);
+      },
+      emit(event: string) {
+        for (const listener of listeners.get(event) ?? []) listener();
+      },
+      listening: () =>
+        [...listeners.values()].reduce((n, set) => n + set.size, 0),
+    };
+    return stub as unknown as Page & {
+      emit(event: string): void;
+      listening(): number;
+    };
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('settles quiet once no request has been in flight for NETWORK_QUIET_MS', async () => {
+    vi.useFakeTimers();
+    const page = eventsPage();
+    const tracker = trackNetwork(page);
+    page.emit('request');
+    page.emit('requestfinished');
+    const settled = tracker.settle();
+    await vi.advanceTimersByTimeAsync(NETWORK_QUIET_MS - 1);
+    let done = false;
+    void settled.then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await settled).toBe(true);
+    tracker.stop();
+  });
+
+  it('a request that starts again within the quiet period starts it over', async () => {
+    vi.useFakeTimers();
+    const page = eventsPage();
+    const tracker = trackNetwork(page);
+    page.emit('request');
+    page.emit('requestfinished');
+    const settled = tracker.settle();
+    await vi.advanceTimersByTimeAsync(NETWORK_QUIET_MS / 2);
+    page.emit('request');
+    page.emit('requestfinished');
+    await vi.advanceTimersByTimeAsync(NETWORK_QUIET_MS - 1);
+    let done = false;
+    void settled.then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await settled).toBe(true);
+    tracker.stop();
+  });
+
+  it('a request that never finishes keeps the page busy: settle gives up after NETWORK_IDLE_MS and resolves false', async () => {
+    vi.useFakeTimers();
+    const page = eventsPage();
+    const tracker = trackNetwork(page);
+    page.emit('request');
+    const settled = tracker.settle();
+    await vi.advanceTimersByTimeAsync(NETWORK_IDLE_MS);
+    expect(await settled).toBe(false);
+    tracker.stop();
+  });
+
+  it('stop takes the listeners off the page', () => {
+    const page = eventsPage();
+    const tracker = trackNetwork(page);
+    expect(page.listening()).toBe(3);
+    tracker.stop();
+    expect(page.listening()).toBe(0);
+  });
 });
