@@ -43,7 +43,8 @@ const CONTROL = 'justify-self-start rounded-full bg-primary px-4 py-2 text-label
         <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A1" client:visible />
         <div slot="html" class="flex flex-col items-start gap-4">
           <input type="checkbox" role="switch" checked aria-label="Shown" class={SWITCH} data-step5-control="A1-html" />
-          <div data-step5-card="A1-html" class={CARD_CLASS} data-motion-presence={RISE} data-motion-change={PULSE} data-motion-change-watch="0" data-motion-in-view={LIFT} data-motion-hover={LIFT} data-motion-focus={LIFT} data-motion-press={LIFT} data-motion-scroll={LIFT} data-motion-pointer={GLIDE} data-motion-pointer-axis="x" data-motion-loop={BREATHE} data-motion-loop-paused="false" data-motion-layout data-motion-state="open" data-motion-state-open={LIFT}>Card</div>
+          <div data-step5-slot="A1-html" class="flex flex-col items-start"><div data-step5-card="A1-html" class={CARD_CLASS} data-motion-presence={RISE} data-motion-change={PULSE} data-motion-change-watch="0" data-motion-in-view={LIFT} data-motion-hover={LIFT} data-motion-focus={LIFT} data-motion-press={LIFT} data-motion-scroll={LIFT} data-motion-pointer={GLIDE} data-motion-pointer-axis="x" data-motion-loop={BREATHE} data-motion-loop-paused="false" data-motion-layout data-motion-state="open" data-motion-state-open={LIFT}>Card</div></div>
+          <template data-step5-template="A1-html"><div data-step5-card="A1-html" class={CARD_CLASS} data-motion-presence={RISE} data-motion-change={PULSE} data-motion-change-watch="0" data-motion-in-view={LIFT} data-motion-hover={LIFT} data-motion-focus={LIFT} data-motion-press={LIFT} data-motion-scroll={LIFT} data-motion-pointer={GLIDE} data-motion-pointer-axis="x" data-motion-loop={BREATHE} data-motion-loop-paused="false" data-motion-layout data-motion-state="open" data-motion-state-open={LIFT}>Card</div></template>
           <p data-readout data-step5-readout="A1-html" class={READOUT_CLASS}></p>
         </div>
       </Step5AdapterFigure>
@@ -153,7 +154,7 @@ const CONTROL = 'justify-self-start rounded-full bg-primary px-4 py-2 text-label
   // is written from the card's attachment (or from its own events, for A8). The motions are defined before connectMotion runs, by the
   // module this script imports first.
   import '@/components/motion/step5-adapters';
-  import { attachmentsOf } from '@udixio/motion';
+  import { attachmentsOf, getBinding } from '@udixio/motion';
   import { bindingText, countsText, namesText, observeReadout, sameAttachmentText } from '@/components/motion/step5-adapters';
 
   const card = (name: string) => document.querySelector<HTMLElement>('[data-step5-card="' + name + '"]');
@@ -161,10 +162,17 @@ const CONTROL = 'justify-self-start rounded-full bg-primary px-4 py-2 text-label
   const readoutOf = (name: string) => document.querySelector<HTMLElement>('[data-step5-readout="' + name + '"]');
   const checked = (name: string) => (control(name) as HTMLInputElement | null)?.checked ?? false;
 
-  // A1: the switch hides the card, through its presence.
+  // A1: the switch removes the card, and inserts it again from its template: a hidden card would keep its drivers attached, so the
+  // HTML reading detaches with its element as the framework readings do.
   control('A1-html')?.addEventListener('change', () => {
-    const element = card('A1-html');
-    if (element) element.hidden = !checked('A1-html');
+    const slot = document.querySelector<HTMLElement>('[data-step5-slot="A1-html"]');
+    const template = document.querySelector<HTMLTemplateElement>('[data-step5-template="A1-html"]');
+    if (!checked('A1-html')) {
+      card('A1-html')?.remove();
+    } else if (!card('A1-html') && slot && template) {
+      const clone = template.content.firstElementChild?.cloneNode(true);
+      if (clone instanceof HTMLElement) slot.append(clone);
+    }
   });
 
   // A3: the switch hides the three cards together, through their presence.
@@ -236,16 +244,29 @@ const CONTROL = 'justify-self-start rounded-full bg-primary px-4 py-2 text-label
     if (element) attachmentsOf(element)[0]?.play({ trigger: 'change' });
   });
 
-  // The readouts that follow an attachment, written once the page has connected its markup.
+  // The readouts that follow an attachment. The page connects its markup in steps (a trigger's feature loads on its own), so each readout
+  // waits for the binding it reads, then follows the card's events.
+  const whenReady = (element: Element, ready: (element: Element) => boolean, done: () => void, frames = 600): void => {
+    if (ready(element) || frames <= 0) return done();
+    requestAnimationFrame(() => whenReady(element, ready, done, frames - 1));
+  };
   window.addEventListener('load', () => {
-    const observe = (name: string, describe: (element: Element) => string) => {
+    writeCounts();
+    const observe = (
+      name: string,
+      describe: (element: Element) => string,
+      ready: (element: Element) => boolean,
+    ) => {
       const element = card(name);
       const readout = readoutOf(name);
-      if (element && readout) observeReadout(element, describe, (text) => (readout.textContent = text));
+      if (!element || !readout) return;
+      whenReady(element, ready, () => {
+        observeReadout(element, describe, (text) => (readout.textContent = text));
+      });
     };
-    observe('A1-html', namesText);
-    observe('A2-html', sameAttachmentText);
-    observe('A7-html', sameAttachmentText);
-    observe('A9-html', bindingText);
+    observe('A1-html', namesText, (element) => attachmentsOf(element).length > 0);
+    observe('A2-html', sameAttachmentText, (element) => getBinding(element, 'hover') !== undefined);
+    observe('A7-html', sameAttachmentText, (element) => getBinding(element, 'hover') !== undefined);
+    observe('A9-html', bindingText, (element) => getBinding(element, 'change') !== undefined);
   });
 </script>
