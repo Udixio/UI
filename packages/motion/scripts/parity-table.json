@@ -1,0 +1,64 @@
+{
+  "files": {
+    "react": "packages/ui-react/src/tests/Motion.parity.integration.spec.tsx",
+    "angular": "packages/ui-angular/src/lib/motion/motion.parity.integration.spec.ts",
+    "svelte": [
+      "packages/ui-svelte/src/lib/motion/motion.parity.integration.spec.ts",
+      "packages/ui-svelte/src/lib/motion/motion.parity.server.spec.ts",
+      "packages/ui-svelte/src/lib/motion/motion.parity.hydration.integration.spec.ts"
+    ],
+    "html": "packages/motion/src/connect-parity.browser.spec.ts"
+  },
+  "rows": [
+    {
+      "id": "A1",
+      "scenario": "each of the eleven triggers attaches, and detaches with the element",
+      "cells": ["react", "angular", "svelte", "html"]
+    },
+    {
+      "id": "A2",
+      "scenario": "an input that changes updates in place: a held hover survives it",
+      "cells": ["react", "angular", "svelte", "html"]
+    },
+    {
+      "id": "A3",
+      "scenario": "an element removed plays its exit before it leaves; coming back cancels it",
+      "cells": ["react", "angular", "svelte", "html"]
+    },
+    {
+      "id": "A4",
+      "scenario": "present with hidden: hidden on the server, shown with its entry",
+      "cells": ["react", "angular", "svelte", "html"]
+    },
+    {
+      "id": "A5",
+      "scenario": "hydrated content plays no entry; an element inserted later plays it",
+      "cells": ["react", "angular", "svelte", "html"]
+    },
+    {
+      "id": "A6",
+      "scenario": "the first element shown by a click plays its entry",
+      "cells": ["react", "angular", "svelte", "html"]
+    },
+    {
+      "id": "A7",
+      "scenario": "watch, paused and state change alone, with no new attachment",
+      "cells": ["react", "angular", "svelte", "html"]
+    },
+    {
+      "id": "A8",
+      "scenario": "the start and end events reach the adapter's own listener, once",
+      "cells": ["react", "angular", "svelte", "html"]
+    },
+    {
+      "id": "A9",
+      "scenario": "the controls: play({ trigger }) and binding(trigger)",
+      "cells": ["react", "angular", "svelte", "html"]
+    },
+    {
+      "id": "A10",
+      "scenario": "on a Udixio component: the host carries the state, the root the pixels",
+      "cells": ["react", "angular", "svelte"]
+    }
+  ]
+}
