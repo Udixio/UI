@@ -1,5 +1,5 @@
 // The page session's helpers that need no browser launch: the viewport of each width, the touch emulation of a phone,
-// and the reload of a page. Opening a project's page in a browser (withProjectPage) is not in this file.
+// and the reload of a page. Opening a project's page in a browser (withProjectPage) is in project-page.ts.
 import type { Page } from 'playwright-core';
 
 export const DEFAULT_WIDTH = 1440;
