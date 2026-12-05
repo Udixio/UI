@@ -796,6 +796,7 @@ describe('attach: update, names and the reserved words', () => {
     expect(getBinding(el, 'attach-fragile')?.contract).toBe('event');
     expect(error).toHaveBeenCalledTimes(1);
   });
+
   it('a definition that lands with a failing trigger stops neither the other attachments nor defineMotion', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const broken = element();
@@ -821,6 +822,95 @@ describe('attach: update, names and the reserved words', () => {
     expect(getBinding(working, 'attach-fragile')?.contract).toBe('event');
     expect(getBinding(broken, 'attach-fragile')).toBeUndefined();
     expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('a waiting attachment whose motion cannot be read when its trigger lands: the failure is reported once, and the other waiting attachment still binds', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('the motion cannot be read');
+    let readable = true;
+    const unreadable = {
+      get keyframes() {
+        if (!readable) throw failure;
+        return { scale: 1.3 };
+      },
+    };
+    defineMotion('attach-late-readable', { keyframes: { scale: 1.3 } });
+    const broken = element();
+    const working = element();
+    attached(
+      attach(
+        broken,
+        { triggers: { 'attach-late-unreadable': { motion: unreadable } } },
+        { development: true },
+      ),
+    );
+    attached(
+      attach(
+        working,
+        { triggers: { 'attach-late-unreadable': 'attach-late-readable' } },
+        { development: true },
+      ),
+    );
+    readable = false;
+    expect(() =>
+      defineTrigger('attach-late-unreadable', {
+        contract: 'event',
+        watch: () => () => {},
+      }),
+    ).not.toThrow();
+    expect(getBinding(working, 'attach-late-unreadable')?.contract).toBe(
+      'event',
+    );
+    expect(getBinding(broken, 'attach-late-unreadable')).toBeUndefined();
+    expect(error).toHaveBeenCalledTimes(1);
+    const [report] = error.mock.calls[0] as [Error];
+    expect(report.message).toContain('"attach-late-unreadable"');
+    expect(report.cause).toBe(failure);
+  });
+
+  it("an error that is not a trigger's rolls the attachment back: what an earlier trigger bound is released, nothing stays registered, and the error reaches the caller", () => {
+    const failure = new Error('the motion cannot be read');
+    let readable = true;
+    const unreadable = {
+      get keyframes() {
+        if (!readable) throw failure;
+        return { scale: 1.3 };
+      },
+    };
+    let stops = 0;
+    defineTrigger('attach-rollback-first', {
+      contract: 'event',
+      watch: () => {
+        readable = false;
+        return () => {
+          stops += 1;
+        };
+      },
+    });
+    defineTrigger('attach-rollback-second', {
+      contract: 'event',
+      watch: () => () => {},
+    });
+    const el = element();
+    let thrown: unknown;
+    try {
+      attach(
+        el,
+        {
+          triggers: {
+            'attach-rollback-first': 'attach-pulse',
+            'attach-rollback-second': { motion: unreadable },
+          },
+        },
+        { development: true },
+      );
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBe(failure);
+    expect(attachmentsOf(el)).toHaveLength(0);
+    expect(getBinding(el, 'attach-rollback-first')).toBeUndefined();
+    expect(stops).toBe(1);
   });
 
   it('a reserved word that no trigger can take is reported in development, and not waited for', () => {

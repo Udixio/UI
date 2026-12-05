@@ -593,7 +593,14 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       binder: false,
       failed: false,
       attempt: () => {
-        attempt(slot);
+        try {
+          attempt(slot);
+        } catch (error) {
+          // A waiting slot whose definition lands and whose attempt fails for a reason that is not a trigger's (its motion cannot be read)
+          // is contained here, so that the other waiting slots are still retried: the failure is reported as its trigger's (spec §4.1).
+          slot.failed = true;
+          reportTriggerFailure(element, name, error, development);
+        }
         syncHold();
       },
     };
