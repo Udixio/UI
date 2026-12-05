@@ -23,6 +23,9 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 
 `udixio-design <command> --help` prints the usage of a command on stdout and exits 0.
 
+## Calling it
+
+`npx @udixio/design-check <command>` starts the package manager on every call, about 8 seconds each time. `doctor` prints the faster way to call the same installed CLI, the node call of the file that runs: `INFO doctor-run run as: node '<path>'`. Calling `node '<path>' <command> <options>` starts in about half a second, so agents call the CLI that way, with the path `doctor` prints.
 ## Options
 
 The commands that read a page (`check`, `look`, `shot`, `probe`, `copy`) take:
