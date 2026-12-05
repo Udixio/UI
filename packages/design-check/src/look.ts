@@ -30,7 +30,14 @@ import {
   SECTIONS_DIR,
   type LabelledFinding,
 } from './page-checks';
-import { networkBusyFinding, reloadPage } from './page-session';
+import {
+  networkBusyFinding,
+  reloadPage,
+  SMALL_LAPTOP_WIDTH,
+  TABLET_HEIGHT,
+  TABLET_WIDTH,
+  viewportFor,
+} from './page-session';
 import { LOOK_DIR, TABS_DIR } from './paths';
 import { capturePanels } from './probe-states';
 import { withServedProject } from './serve';
@@ -63,8 +70,8 @@ export const LOOK_CAPTURES: readonly string[] = [
 ];
 // The widths the captures above do not have: taken in the page of the laptop capture, by resizing its viewport.
 export const EXTRA_VIEWPORTS = [
-  { name: 'tablet-light', width: 768, height: 1024 },
-  { name: 'laptop-small-light', width: 1024, height: 768 },
+  { name: 'tablet-light', width: TABLET_WIDTH, height: TABLET_HEIGHT },
+  { name: 'laptop-small-light', ...viewportFor(SMALL_LAPTOP_WIDTH) },
 ] as const;
 export const SECTIONS_CAPTURE = 'desktop-light';
 export const MENU_CAPTURE = 'mobile-menu';

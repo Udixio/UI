@@ -11,11 +11,10 @@ import { TOP_LEVEL_SELECTOR } from './page-checks';
 import {
   DEFAULT_WIDTH,
   MIN_SCALE,
-  emulateTouch,
   gotoPage,
   networkBusyFinding,
+  openPage,
   reloadPage,
-  viewportFor,
   type Viewport,
 } from './page-session';
 import { installProbe } from './probe-page';
@@ -74,23 +73,20 @@ export async function withProjectPage<T>(
   return withServedProject(
     { projectDir, url, path, config },
     async (served) => {
-      const viewport = viewportFor(width);
       const findings: Finding[] = [];
       const browser = await openBrowser(choice);
       try {
-        const context = await browser.newContext({
-          viewport,
-          colorScheme: dark ? 'dark' : 'light',
-          reducedMotion: reduced ? 'reduce' : 'no-preference',
-          deviceScaleFactor: scale,
+        const { page, viewport } = await openPage(browser, {
+          width,
+          dark,
+          reduced,
+          scale,
         });
-        const page = await context.newPage();
         watchPageErrors(page, (message) =>
           findings.push(
             createFinding('FAIL', 'console-error', PAGE_WHERE, message),
           ),
         );
-        await emulateTouch(page, width);
         if (dark) await page.addInitScript(addDarkClass, DARK_CLASS);
         await page.addInitScript(installProbe, {
           intervalMs: SAMPLE_INTERVAL_MS,

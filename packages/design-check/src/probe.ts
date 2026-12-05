@@ -24,7 +24,13 @@ import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
 import { labelPlace } from './finding-label';
 import { consoleIo, type CommandIo } from './io';
 import { MIN_PROBE_WIDTH } from './breakpoints';
-import { parseSectionSpec, type SectionSpec } from './page-session';
+import {
+  DEFAULT_WIDTH,
+  MOBILE_WIDTH,
+  parseSectionSpec,
+  SMALL_LAPTOP_WIDTH,
+  type SectionSpec,
+} from './page-session';
 import { LOOK_DIR } from './paths';
 import { withProjectPage } from './project-page';
 import {
@@ -51,8 +57,12 @@ import {
   type TargetArgs,
 } from './target';
 
-// The widths probed when no --width is given: a phone, a tablet and a desktop.
-export const PROBE_WIDTHS: readonly number[] = [390, 1024, 1440];
+// The widths probed when no --width is given: a phone, a small laptop and a desktop.
+export const PROBE_WIDTHS: readonly number[] = [
+  MOBILE_WIDTH,
+  SMALL_LAPTOP_WIDTH,
+  DEFAULT_WIDTH,
+];
 
 export const USAGE =
   'usage: udixio-design probe ' +

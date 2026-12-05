@@ -17,6 +17,7 @@ import { consoleIo, type CommandIo } from './io';
 import { runCopy } from './copy';
 import { runLintCommand } from './lint/lint-command';
 import { runLook } from './look';
+import { DEFAULT_WIDTH, MOBILE_WIDTH } from './page-session';
 import { runProbe } from './probe';
 import { withServedProject } from './serve';
 import {
@@ -27,9 +28,6 @@ import {
   type TargetArgs,
 } from './target';
 import { runTheme } from './theme-command';
-
-export const MOBILE_WIDTH = 390;
-export const DESKTOP_WIDTH = 1440;
 
 export const USAGE = 'usage: udixio-design check ' + TARGET_USAGE;
 
@@ -70,7 +68,7 @@ export const STAGES: readonly Stage[] = [
   {
     name: 'probe desktop light',
     command: 'probe',
-    args: ['--width', String(DESKTOP_WIDTH)],
+    args: ['--width', String(DEFAULT_WIDTH)],
     scope: 'page',
   },
   {
@@ -82,7 +80,7 @@ export const STAGES: readonly Stage[] = [
   {
     name: 'probe desktop dark with reduced motion',
     command: 'probe',
-    args: ['--width', String(DESKTOP_WIDTH), '--dark', '--motion'],
+    args: ['--width', String(DEFAULT_WIDTH), '--dark', '--motion'],
     scope: 'page',
   },
   { name: 'look (all widths)', command: 'look', args: [], scope: 'page' },

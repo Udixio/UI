@@ -2,10 +2,10 @@
 // into one PNG (a grid, each frame labelled with its time) by a second page of the same browser.
 import { writeFile } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
+import { MOBILE_MAX_WIDTH } from './page-session';
 
 export const FRAMES = 8;
 export const DURATION_MS = 4000;
-const PHONE_MAX_WIDTH = 600;
 // The stitched PNG is about this wide, in CSS pixels.
 const STRIP_WIDTH = 1920;
 const COLUMNS = 4;
@@ -86,7 +86,7 @@ export async function captureFilmstrip(
     const time = Date.now() - start;
     taken.push({ time, png: await page.screenshot() });
   }
-  const columns = viewport.width < PHONE_MAX_WIDTH ? PHONE_COLUMNS : COLUMNS;
+  const columns = viewport.width < MOBILE_MAX_WIDTH ? PHONE_COLUMNS : COLUMNS;
   const tileWidth = Math.floor(STRIP_WIDTH / columns) - TILE_GAP;
   const stitcher = await page.context().newPage();
   try {

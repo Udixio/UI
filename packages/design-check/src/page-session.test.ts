@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { afterAll, beforeAll, it } from 'vitest';
 import type { Browser, Page } from 'playwright-core';
 import {
-  emulateTouch,
+  openPage,
   parseSectionSpec,
   usualHeightOf,
   viewportFor,
@@ -21,16 +21,14 @@ afterAll(async () => {
   await browser.close();
 });
 
-// Opens a blank page at width with the pointer it has by default and calls callback(page); its context is closed after.
+// Opens a blank page at width the way the commands open one (openPage) and calls callback(page); its context is closed
+// after.
 async function withPage<T>(
   width: number,
   callback: (page: Page) => Promise<T>,
 ): Promise<T> {
-  const context = await browser.newContext({
-    viewport: { width, height: 800 },
-  });
+  const { context, page } = await openPage(browser, { width });
   try {
-    const page = await context.newPage();
     await page.goto('about:blank');
     return await callback(page);
   } finally {
@@ -61,14 +59,8 @@ it('a --section value is a number for a 1-based index and a CSS selector otherwi
 });
 
 it('a phone width gets a coarse pointer, a desktop width keeps its fine one', async () => {
-  const phone = await withPage(390, async (page) => {
-    await emulateTouch(page, 390);
-    return pointerOf(page);
-  });
+  const phone = await withPage(390, pointerOf);
   assert.deepEqual(phone, { coarse: true, fine: false });
-  const desktop = await withPage(1440, async (page) => {
-    await emulateTouch(page, 1440);
-    return pointerOf(page);
-  });
+  const desktop = await withPage(1440, pointerOf);
   assert.deepEqual(desktop, { coarse: false, fine: true });
 });

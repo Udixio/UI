@@ -5,7 +5,15 @@ import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { openBrowser, requireBrowser, type BrowserChoice } from './browser';
 import { createFinding, type Finding } from './finding';
-import { gotoPage, networkBusyFinding } from './page-session';
+import {
+  DEFAULT_WIDTH,
+  LAPTOP_WIDTH,
+  MOBILE_WIDTH,
+  gotoPage,
+  networkBusyFinding,
+  openPage,
+  viewportFor,
+} from './page-session';
 
 // The dark mode is requested both ways: this class on the root element (the theme's darkMode 'class'), set before the
 // page's scripts run, and the emulated prefers-color-scheme (its 'media').
@@ -18,10 +26,11 @@ const FAVICON_PATH = '/favicon.ico';
 const SCROLL_STEP_PAUSE_MS = 150;
 const SCROLL_BOTTOM_PAUSE_MS = 500;
 
+// The viewports of the captures, by name: the widths of the page session's table, at their usual heights.
 export const VIEWPORTS = {
-  desktop: { width: 1440, height: 900 },
-  mobile: { width: 390, height: 844 },
-  laptop: { width: 1280, height: 800 },
+  desktop: viewportFor(DEFAULT_WIDTH),
+  mobile: viewportFor(MOBILE_WIDTH),
+  laptop: viewportFor(LAPTOP_WIDTH),
 } as const;
 
 export type ViewportName = keyof typeof VIEWPORTS;
@@ -179,16 +188,13 @@ async function captureOne(
   capture: CaptureDefinition,
   { problems, scrollThrough, afterCapture, deviceScaleFactor }: CaptureOptions,
 ): Promise<{ measured: Measured; extraShots: string[]; idle: boolean }> {
-  // The system scheme follows the capture, as the dark class does: a page that reads prefers-color-scheme (to follow
-  // the system, or to undo the class) sees the same scheme.
-  const context = await browser.newContext({
-    viewport: VIEWPORTS[capture.viewport],
-    colorScheme: capture.dark ? 'dark' : 'light',
-    reducedMotion: capture.reduced ? 'reduce' : 'no-preference',
-    deviceScaleFactor,
+  const { context, page } = await openPage(browser, {
+    width: VIEWPORTS[capture.viewport].width,
+    dark: capture.dark,
+    reduced: capture.reduced,
+    scale: deviceScaleFactor,
   });
   try {
-    const page = await context.newPage();
     watchPageErrors(page, (message) =>
       problems.push({ capture: capture.name, message }),
     );
