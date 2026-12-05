@@ -20,8 +20,8 @@ import { isMotionDevelopment } from './development.js';
 import {
   bindAttachment,
   builtInValueOf,
+  failedNamesOf,
   hasBuiltInDefinition,
-  heldNamesOf,
   onBuiltInBound,
   onBuiltInReleased,
   registerBuiltInBinder,
@@ -361,7 +361,8 @@ const madeOf = new WeakMap<Attachment, Made>();
 
 // The presence trigger is registered with the facade, which every binding goes through (spec §3.1): no attachment is bound before it.
 registerBuiltInBinder('presence', presenceTrigger);
-// A built-in trigger takes its kind when it binds, and gives it back when it stops holding its name (spec §5.1).
+// A built-in trigger takes its kind while it is not failed, and gives it back when it fails, is released or detaches (spec §5.1). A
+// binder registered after the attachment takes its kind when it binds.
 onBuiltInBound(refreshKindsOf);
 onBuiltInReleased(refreshKindsOf);
 
@@ -400,10 +401,10 @@ export function attach(
       made.bound?.update(description);
       const before = made.description;
       made.description = description;
+      // The kinds follow the description, less the triggers that failed: a trigger that is given again is tried, and takes its kind here.
       claimKinds(
         element,
         owner,
-        heldNamesOf(element, owner),
         description,
         made.options.development ?? isMotionDevelopment(),
       );
@@ -434,8 +435,15 @@ export function attach(
   };
   madeOf.set(owner, made);
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
-  // The first attachment of an element takes over the reading of its markup: each kind is claimed when its trigger binds (spec §5.1).
+  // The first attachment of an element takes over the reading of its markup, and claims the kinds its triggers give before they bind: a
+  // legacy binding of a kind is refused while its trigger waits for its motion (spec §5.1).
   releaseKinds(element, undefined);
+  claimKinds(
+    element,
+    owner,
+    given,
+    options.development ?? isMotionDevelopment(),
+  );
   for (const name of modulesOf(given)) awaitEntry(name);
   if (given.split !== undefined) awaitText();
   try {
@@ -551,11 +559,6 @@ function releaseKinds(
   return kinds;
 }
 
-/** Whether a trigger name is one of the built-in triggers. */
-function isBuiltInTrigger(name: string): name is BuiltInTrigger {
-  return BUILT_IN_TRIGGERS.some((trigger) => trigger === name);
-}
-
 /**
  * The kind a built-in trigger takes, with the record of it, when it takes one: a presence takes `presence`, a scroll takes `view`. The
  * record names the motion the trigger's value gives, for the reports.
@@ -584,25 +587,31 @@ function takenKindOf(
 }
 
 /**
- * Claims, for an attachment, the kinds of the built-in triggers it holds on its element (spec §5.1). A trigger takes its kind while it is
- * bound, so a trigger that fails or is released takes none. The first attachment that takes a kind keeps it, and a legacy binding of that
- * kind that is already bound is destroyed.
+ * Claims, for an attachment, the kinds of the built-in triggers its description gives on its element (spec §5.1). A trigger takes its
+ * kind while it is not failed: a waiting trigger refuses a legacy binding of its kind from attach, and a failed one takes none until it is
+ * given again. The first attachment that takes a kind keeps it, and a legacy binding of that kind that is already bound is destroyed.
  * @param element - The element.
  * @param owner - The attachment.
- * @param held - The trigger names the attachment holds on the element now.
- * @param what - Its description, which gives the motion names the reports name.
+ * @param what - Its description, which gives the triggers and the motion names the reports name.
  * @param development - Whether to report the legacy binding destroyed.
  */
 function claimKinds(
   element: Element,
   owner: Attachment,
-  held: readonly string[],
   what: Attached,
   development: boolean,
 ): void {
   const kinds = releaseKinds(element, owner);
-  for (const name of held) {
-    if (!isBuiltInTrigger(name)) continue;
+  const failed = failedNamesOf(element, owner);
+  for (const name of BUILT_IN_TRIGGERS) {
+    if (failed.includes(name)) continue;
+    const value = builtInValueOf(what, name);
+    if (
+      value === undefined ||
+      !hasBuiltInDefinition(name) ||
+      !bindsWith(name, value)
+    )
+      continue;
     const taken = takenKindOf(name, what, owner);
     if (taken === undefined) continue;
     const [kind, record] = taken;
@@ -614,18 +623,17 @@ function claimKinds(
 }
 
 /**
- * Takes the kinds of an attachment again from the triggers it holds on the element now: called when one of its built-in triggers binds or
- * stops holding its name, so that a kind is held by the trigger that holds it (spec §5.1).
+ * Takes the kinds of an attachment again from its description, less the triggers that failed: called when one of its built-in triggers
+ * binds, is released or fails, so that each kind is held by the trigger that holds it (spec §5.1). A detached attachment takes none.
  * @param element - The element.
- * @param owner - The attachment whose trigger bound or was released.
+ * @param owner - The attachment whose trigger bound, was released or failed.
  */
 function refreshKindsOf(element: MotionElement, owner: Attachment): void {
   const made = madeOf.get(owner);
-  if (made === undefined) return;
+  if (made === undefined || made.detached) return;
   claimKinds(
     element,
     owner,
-    heldNamesOf(element, owner),
     made.description,
     made.options.development ?? isMotionDevelopment(),
   );
@@ -635,7 +643,7 @@ function refreshKindsOf(element: MotionElement, owner: Attachment): void {
  * Records, at sight, the kinds that the starting attributes of an element take (spec §3.10). The scanner calls it before it binds the
  * element's `data-motion` list, so that a legacy presence or scrub of the same kind is refused, whatever the order of the attributes; a
  * legacy one already bound is destroyed. The reading stands until the first attachment of the element is made: that attachment takes it
- * over, and claims each kind when its trigger binds. With an empty description, it removes the kinds the scanner read.
+ * over, and claims the kinds of its triggers before they bind. With an empty description, it removes the kinds the scanner read.
  * @param element - The element.
  * @param starting - The presence and the scroll that the starting attributes give, as `attach` takes them.
  * @param development - Whether to report the legacy binding destroyed.

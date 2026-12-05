@@ -646,3 +646,22 @@ describe('a trigger that fails as it binds takes no kind (spec §4.1, §5.1)', (
     );
   });
 });
+
+describe('a trigger that waits for its motion takes its kind (spec §5.1)', () => {
+  it('a presence waiting for its motion refuses a legacy fade until it binds, and still refuses one once bound', () => {
+    const el = element();
+    attached(attach(el, { presence: 'co-late-fade' }));
+    expect(getBinding(el, 'presence')).toBeUndefined();
+    legacy(motion(el, fade));
+    expect(getMotion(el, 'presence')).toBeUndefined();
+    expect(packageReports()).toEqual([
+      '[@udixio/motion] "fade" ignored: this element has a presence trigger ("co-late-fade"), which takes the place of a legacy presence.',
+    ]);
+    defineMotion('co-late-fade', {
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    });
+    expect(getBinding(el, 'presence')).toBeDefined();
+    legacy(motion(el, fade));
+    expect(getMotion(el, 'presence')).toBeUndefined();
+  });
+});
