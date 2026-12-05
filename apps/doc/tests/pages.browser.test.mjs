@@ -860,14 +860,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-layout-trigger moves the card below when the card above opens`, async () => {
+  test(`${name}: the preview of motion-layout-trigger moves the card below when the card above opens, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('layout', framework), {
           waitUntil: 'load',
         });
@@ -909,14 +909,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-layout-watch flies the card when its width changes`, async () => {
+  test(`${name}: the preview of motion-layout-watch flies the card when its width changes, in React, in HTML, in Angular and in Svelte`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('layout', framework), {
           waitUntil: 'load',
         });
@@ -955,14 +955,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-shared-element morphs the cover into its player, and back, even while it opens`, async () => {
+  test(`${name}: the preview of motion-shared-element morphs the cover into its player, and back, even while it opens, in React, in HTML, in Angular and in Svelte`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('shared-elements', framework), {
           waitUntil: 'load',
         });
@@ -1083,14 +1083,14 @@ for (const name of browsers) {
     );
   }
 
-  test(`${name}: the preview of motion-stagger cascades its items in visual order, in and out`, async () => {
+  test(`${name}: the preview of motion-stagger cascades its items in visual order, in and out, in React, in HTML, in Angular and in Svelte`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('lists', framework), {
           waitUntil: 'load',
         });
@@ -1129,14 +1129,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-split plays the words in turn as the sentence enters the view`, async () => {
+  test(`${name}: the preview of motion-split plays the words in turn as the sentence enters the view, in React, in HTML, in Angular and in Svelte`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('text', framework), {
           waitUntil: 'load',
         });
