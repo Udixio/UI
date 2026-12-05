@@ -2,9 +2,8 @@ import { Component } from '@angular/core';
 import { defineMotion } from '@udixio/motion';
 import { Motion } from '@udixio/ui-angular';
 
-// Only a reveal can replace a rise: not a presence.
+// Any defined motion can take the place of a trigger's own, whatever it does.
 defineMotion('fade-on-view', {
-  verb: 'reveal',
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
 });
 
@@ -14,9 +13,11 @@ defineMotion('fade-on-view', {
   imports: [Motion],
   template: `
     <section class="flex flex-col gap-3">
-      <article udxMotion="rise">Plain</article>
-      <article udxMotion="rise" class="md:motion-[fade-on-view]">Fades from md</article>
-      <article udxMotion="rise" class="motion-none">Off</article>
+      <article udxInView="rise">Plain</article>
+      <article udxInView="rise" class="md:motion-in-view-[fade-on-view]">
+        Fades from md
+      </article>
+      <article udxInView="rise" class="motion-in-view-none">Off</article>
     </section>
   `,
 })

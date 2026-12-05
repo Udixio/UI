@@ -1,7 +1,6 @@
-<div class="flex flex-col items-center gap-6">
+<div id="svg-trace-demo" class="flex flex-col items-center gap-6">
   <button
     type="button"
-    id="toggle"
     class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
   >
     Draw the route
@@ -9,7 +8,6 @@
   <svg viewBox="0 0 160 96" class="h-24 w-40 text-primary" aria-hidden="true">
     <!-- trace draws the stroke from nothing to all of it, on its entry. -->
     <path
-      id="route"
       data-motion-presence="trace"
       d="M8 80 C 40 8, 120 8, 152 80"
       fill="none"
@@ -27,10 +25,14 @@
 
   connectMotion();
 
-  const route = document.getElementById('route');
-  const toggle = document.getElementById('toggle');
+  const demo = document.getElementById('svg-trace-demo');
+  const route = demo.querySelector('path');
+  const toggle = demo.querySelector('button');
+  // An SVG element has no hidden property: its hidden attribute is set and removed.
+  let shown = false;
   toggle.addEventListener('click', () => {
-    route.hidden = !route.hidden;
-    toggle.textContent = route.hidden ? 'Draw the route' : 'Hide the route';
+    shown = !shown;
+    route.toggleAttribute('hidden', !shown);
+    toggle.textContent = shown ? 'Hide the route' : 'Draw the route';
   });
 </script>

@@ -18,7 +18,11 @@ import { MotionEmphasisReact } from '@/examples/react/motion-emphasis.tsx';
 import { MotionEmphasisAngular } from '@/examples/angular/motion-emphasis.ts';
 import MotionEmphasisSvelte from '@/examples/svelte/motion-emphasis.svelte';
 import { MotionChangeReact } from '@/examples/react/motion-change.tsx';
+import { MotionChangeAngular } from '@/examples/angular/motion-change.ts';
+import MotionChangeSvelte from '@/examples/svelte/motion-change.svelte';
 import { MotionChangeReplayReact } from '@/examples/react/motion-change-replay.tsx';
+import { MotionChangeReplayAngular } from '@/examples/angular/motion-change-replay.ts';
+import MotionChangeReplaySvelte from '@/examples/svelte/motion-change-replay.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineLikePop = `import { defineMotion } from '@udixio/motion';
@@ -89,19 +93,15 @@ defineMotion('like-pop', {
   <ForFramework>
     <p slot="html">Put <code>data-motion-change</code> on the element, with the name of a motion, and its watched value in <code>data-motion-change-watch</code>: each change of that attribute plays the motion.</p>
     <p slot="react">Pass <code>change={'{{ motion, watch }}'}</code> to a <code>&lt;Motion&gt;</code>: each new value of <code>watch</code> plays the motion.</p>
+    <p slot="angular">Put <code>udxChange</code> on the element, with the name of a motion, and bind its watched value to <code>[udxChangeWatch]</code>: each new value plays the motion.</p>
+    <p slot="svelte">Pass the name of a motion under <code>change</code> to <code>motion()</code>, and its watched value under <code>change.watch</code> in the live options: each new value plays the motion.</p>
   </ForFramework>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <MotionUsage name="motion-change" layout="split" previewHeight={160}>
-      <HtmlExample slot="html" name="motion-change" />
-      <MotionChangeReact slot="react" client:visible />
-    </MotionUsage>
-  </ForFramework>
+  <MotionUsage name="motion-change" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-change" />
+    <MotionChangeReact slot="react" client:visible />
+    <MotionChangeAngular slot="angular" client:visible />
+    <MotionChangeSvelte slot="svelte" client:visible />
+  </MotionUsage>
   <p>
     <code>watch</code> is a live option: a new value plays the motion, and does not attach the trigger again. The option
     <code>interrupt</code> decides a play that starts while another runs: <code>restart</code> (the default) plays from its first
@@ -116,19 +116,15 @@ defineMotion('like-pop', {
   <ForFramework>
     <p slot="html">Call <code>{'play({ trigger: \'change\' })'}</code> on the attachment of the element, from <code>@udixio/motion</code>: <code>{'attachmentsOf(element)[0]?.play({ trigger: \'change\' })'}</code>.</p>
     <p slot="react">Give the <code>&lt;Motion&gt;</code> a <code>motionRef</code>, and call <code>{'motionRef.current?.play({ trigger: \'change\' })'}</code> from a handler.</p>
+    <p slot="angular">Take the directive in a template reference, <code>#nudge="udxMotion"</code>, and call <code>{'nudge.play({ trigger: \'change\' })'}</code> from a handler.</p>
+    <p slot="svelte">Take the element with <code>bind:this</code>, and call <code>{'attachmentsOf(element)[0]?.play({ trigger: \'change\' })'}</code> from <code>@udixio/motion</code>.</p>
   </ForFramework>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <MotionUsage name="motion-change-replay" layout="split" previewHeight={160}>
-      <HtmlExample slot="html" name="motion-change-replay" />
-      <MotionChangeReplayReact slot="react" client:visible />
-    </MotionUsage>
-  </ForFramework>
+  <MotionUsage name="motion-change-replay" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-change-replay" />
+    <MotionChangeReplayReact slot="react" client:visible />
+    <MotionChangeReplayAngular slot="angular" client:visible />
+    <MotionChangeReplaySvelte slot="svelte" client:visible />
+  </MotionUsage>
   <p>
     A replay ends and gives its motion back: the sentence does not keep the change. To leave a change on the page, set a state
     instead, as <DocLink href="/motion/app-states">App states</DocLink> does.

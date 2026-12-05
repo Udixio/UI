@@ -155,6 +155,40 @@ function isEmpty(box: Box): boolean {
 }
 
 /**
+ * Whether a keyed element is in flight and no longer displayed: the change that hid it has not stopped its move, so the
+ * move still says where it is on screen. A layout read, so the cheap checks come first.
+ */
+function isHiddenInFlight(
+  element: HTMLElement,
+  item: Item,
+): item is Item & { shared: string } {
+  return (
+    item.shared !== undefined &&
+    item.handle !== null &&
+    element.getClientRects().length === 0
+  );
+}
+
+/**
+ * Remember the holder of a shared identity where its move puts it now, when it is in flight and no longer displayed, before
+ * `arrival` recalls the identity: the arrival starts from there, as it does from a holder destroyed in flight. The holder may
+ * be hidden in the change that shows the arrival, or removed before its binding is destroyed (a Svelte teardown lets its
+ * binding go in a microtask, after the arrival has bound), and it may be followed in another scope.
+ */
+function holdHolderInFlight(
+  holder: Element | undefined,
+  key: string,
+  arrival: HTMLElement,
+): void {
+  if (!(holder instanceof HTMLElement) || holder === arrival) return;
+  const scope = scopeOf.get(holder);
+  const item = scope?.items.get(holder);
+  if (!scope || !item || item.shared !== key || !isHiddenInFlight(holder, item))
+    return;
+  holdInFlight(scope, holder, key, item);
+}
+
+/**
  * The box a shared identity was last seen at, in the frame of the reference of `element`, when `element` is visible and
  * the identity was held by another element that went away at most `SHARED_WINDOW` ms ago (reads only).
  */
@@ -167,7 +201,9 @@ function arrivalOf(
 ): Box | undefined {
   const rect = element.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return undefined;
-  const page = sharedOf(runtime).recall(key, element, SHARED_WINDOW);
+  const registry = sharedOf(runtime);
+  holdHolderInFlight(registry.holderOf(key), key, element);
+  const page = registry.recall(key, element, SHARED_WINDOW);
   if (!page) return undefined;
   const reference = referenceOf(scope, element);
   let origin = rects.get(reference);
@@ -204,15 +240,10 @@ export function flush(
     return;
   }
   // 0. A keyed element in flight that is no longer displayed (hidden in the change that shows the one taking its place) is
-  // remembered where its move puts it now, before any arrival below recalls its identity: the arrival starts from there,
-  // as it does from a keyed element destroyed in flight.
+  // remembered where its move puts it now, before its own flush below stops its move: an arrival, in this scope or in
+  // another one flushed later, starts from there, as it does from a keyed element destroyed in flight.
   for (const [element, item] of scope.items) {
-    if (
-      item.shared !== undefined &&
-      item.handle !== null &&
-      element.isConnected &&
-      element.getClientRects().length === 0
-    )
+    if (element.isConnected && isHiddenInFlight(element, item))
       holdInFlight(scope, element, item.shared, item);
   }
   // 1. Reads only, nothing is stopped: find the elements whose place really changed. An element at rest

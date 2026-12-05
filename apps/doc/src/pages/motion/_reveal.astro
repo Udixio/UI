@@ -16,6 +16,8 @@ import MotionOptions from '@/components/motion/MotionOptions.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionRevealReact } from '@/examples/react/motion-reveal.tsx';
 import { MotionInViewReact } from '@/examples/react/motion-in-view.tsx';
+import { MotionInViewAngular } from '@/examples/angular/motion-in-view.ts';
+import MotionInViewSvelte from '@/examples/svelte/motion-in-view.svelte';
 import { MotionRevealAngular } from '@/examples/angular/motion-reveal.ts';
 import MotionRevealSvelte from '@/examples/svelte/motion-reveal.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
@@ -69,19 +71,15 @@ defineMotion('rise-again', {
   <ForFramework>
     <p slot="html">Put <code>data-motion-in-view</code> on the element, with the name of a motion. Each option is an attribute of its own, such as <code>data-motion-in-view-once="false"</code>.</p>
     <p slot="react">Pass <code>inView</code> to a <code>&lt;Motion&gt;</code>: the name of a motion, or <code>{'{ motion, once, margin, amount }'}</code> with its options.</p>
+    <p slot="angular">Bind <code>[udxInView]</code> on the element to <code>{'{ motion, once, margin, amount }'}</code> with its options, or put <code>udxInView</code> with the name of a motion.</p>
+    <p slot="svelte">Give <code>motion()</code> an <code>inView</code> key: the name of a motion, or <code>{'{ motion, once, margin, amount }'}</code> with its options.</p>
   </ForFramework>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <MotionUsage name="motion-in-view" layout="split" previewHeight={320}>
-      <HtmlExample slot="html" name="motion-in-view" />
-      <MotionInViewReact slot="react" client:visible />
-    </MotionUsage>
-  </ForFramework>
+  <MotionUsage name="motion-in-view" layout="split" previewHeight={320}>
+    <HtmlExample slot="html" name="motion-in-view" />
+    <MotionInViewReact slot="react" client:visible />
+    <MotionInViewAngular slot="angular" client:visible />
+    <MotionInViewSvelte slot="svelte" client:visible />
+  </MotionUsage>
   <p>
     An element out of the view waits in its first frame, and nothing is written inline: its style stays empty until it plays. An
     element that is in view when it is attached plays too: it is held in its first frame at once, and plays when the view is first

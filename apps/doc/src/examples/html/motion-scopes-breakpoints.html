@@ -1,16 +1,17 @@
-<!-- Motion per breakpoint: a class names the motion an element plays, or none. -->
+<!-- Each card plays when it enters the view. A class sets the motion of that trigger, from a breakpoint up or at all. -->
 <section>
-  <article data-motion="rise">Plain</article>
-  <article data-motion="rise" class="md:motion-[fade-on-view]">Fades from md</article>
-  <article data-motion="rise" class="motion-none">Off</article>
+  <article data-motion-in-view="rise">Plain</article>
+  <article data-motion-in-view="rise" class="md:motion-in-view-[fade-on-view]">
+    Fades from md
+  </article>
+  <article data-motion-in-view="rise" class="motion-in-view-none">Off</article>
 </section>
 
 <script type="module">
   import { connectMotion, defineMotion } from '@udixio/motion';
 
-  // Only a reveal can replace a rise: not a presence.
+  // Any defined motion can take the place of a trigger's own, whatever it does.
   defineMotion('fade-on-view', {
-    verb: 'reveal',
     keyframes: [{ opacity: 0 }, { opacity: 1 }],
   });
   connectMotion();

@@ -18,6 +18,8 @@ import { MotionListsReact } from '@/examples/react/motion-lists.tsx';
 import { MotionListsAngular } from '@/examples/angular/motion-lists.ts';
 import MotionListsSvelte from '@/examples/svelte/motion-lists.svelte';
 import { MotionStaggerReact } from '@/examples/react/motion-stagger.tsx';
+import { MotionStaggerAngular } from '@/examples/angular/motion-stagger.ts';
+import MotionStaggerSvelte from '@/examples/svelte/motion-stagger.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineListItem = `import { defineMotion } from '@udixio/motion';
@@ -90,19 +92,15 @@ defineMotion('list-item', {
   <ForFramework>
     <p slot="html">Put <code>data-motion-stagger="normal"</code> on each item, beside its <code>data-motion-presence</code>: the items whose <code>hidden</code> changes in one task cascade.</p>
     <p slot="react">Give each <code>&lt;Motion&gt;</code> the <code>stagger</code> prop, beside its <code>presence</code>: the items whose <code>present</code> changes together cascade.</p>
+    <p slot="angular">Put <code>udxPresence="rise"</code> and <code>udxMotionStagger="normal"</code> on each item, and bind <code>[udxMotionPresent]</code> to whether the items are shown: the items whose presence changes together cascade.</p>
+    <p slot="svelte">Give each item <code>presence: 'rise'</code> and <code>stagger: 'normal'</code> in <code>motion()</code>, with <code>present</code> in its getter: the items whose <code>present</code> changes together cascade.</p>
   </ForFramework>
-  <ForFramework>
-    <Fragment slot="angular">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <Fragment slot="svelte">
-      <p>Arrives with step 5/8.</p>
-    </Fragment>
-    <MotionUsage name="motion-stagger" layout="split" previewHeight={[300, 300]}>
-      <HtmlExample slot="html" name="motion-stagger" />
-      <MotionStaggerReact slot="react" client:visible />
-    </MotionUsage>
-  </ForFramework>
+  <MotionUsage name="motion-stagger" layout="split" previewHeight={[300, 300]}>
+    <HtmlExample slot="html" name="motion-stagger" />
+    <MotionStaggerReact slot="react" client:visible />
+    <MotionStaggerAngular slot="angular" client:visible />
+    <MotionStaggerSvelte slot="svelte" client:visible />
+  </MotionUsage>
   <p>Hiding them cascades their exits in the same order. A single item shown alone plays at once.</p>
 
   <h2 id="how-it-behaves">How it behaves</h2>

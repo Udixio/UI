@@ -631,6 +631,245 @@ for (const name of browsers) {
           .locator(panel)
           .getByRole('button', { name: 'Save to library', exact: true })
           .waitFor();
+        // The page has done loading before the next reading replaces it. On the dev server the theme's worker loads its
+        // modules one by one, and WebKit reports a worker module load cut short by the navigation as "Importing a module
+        // script failed.": an error of the page being left, not of the page read.
+        await page.waitForLoadState('networkidle');
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  /** A button that shows an element and one that hides it: the element's entry and its exit play, in the four readings. */
+  async function entersAndLeaves(page, panel, { show, hide, element }) {
+    // In the HTML reading the element is in the markup from the start, and the page connects the runtime once its
+    // examples have run: until the runtime has bound the element (data-motion-phase), a click would show it with no entry.
+    if ((await element.count()) > 0) {
+      await page.waitForFunction(
+        (node) => node.hasAttribute('data-motion-phase'),
+        await element.elementHandle(),
+        { timeout: 10000 },
+      );
+    }
+    await page
+      .locator(panel)
+      .getByRole('button', { name: show, exact: true })
+      .click();
+    await element.waitFor({ state: 'visible', timeout: 5000 });
+    const handle = await element.elementHandle();
+    await page.waitForFunction(
+      (node) =>
+        node
+          .getAnimations()
+          .some((animation) => animation.playState === 'running'),
+      handle,
+      { timeout: 5000 },
+    );
+    await page.waitForFunction(
+      (node) =>
+        node
+          .getAnimations()
+          .every((animation) => animation.playState !== 'running'),
+      handle,
+      { timeout: 10000 },
+    );
+    await page
+      .locator(panel)
+      .getByRole('button', { name: hide, exact: true })
+      .click();
+    await element.waitFor({ state: 'hidden', timeout: 10000 });
+  }
+
+  test(`${name}: the preview of motion-presence-exit fades its note out when it is hidden, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('presence', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-presence-exit', framework);
+        const note = page.locator(panel).getByText('Note', { exact: true });
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Show the note', exact: true })
+          .click();
+        await note.waitFor({ state: 'visible', timeout: 5000 });
+        const handle = await note.elementHandle();
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Hide the note', exact: true })
+          .click();
+        // The exit plays on the note while it is still shown, then the note is hidden or gone.
+        await page.waitForFunction(
+          (node) =>
+            node
+              .getAnimations()
+              .some((animation) => animation.playState === 'running'),
+          handle,
+          { timeout: 5000 },
+        );
+        await note.waitFor({ state: 'hidden', timeout: 10000 });
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-complete-timing plays its card's entry and its exit, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('how-it-works', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(
+          page,
+          'motion-complete-timing',
+          framework,
+        );
+        await entersAndLeaves(page, panel, {
+          show: 'Show the card',
+          hide: 'Hide the card',
+          element: page.locator(panel).getByText('Card', { exact: true }),
+        });
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-complete-keyframes plays its card's entry and its exit, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('how-it-works', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(
+          page,
+          'motion-complete-keyframes',
+          framework,
+        );
+        await entersAndLeaves(page, panel, {
+          show: 'Show the card',
+          hide: 'Hide the card',
+          element: page.locator(panel).getByText('Card', { exact: true }),
+        });
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-complete-repeat pulses its card three times and gives it back its scale, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('how-it-works', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(
+          page,
+          'motion-complete-repeat',
+          framework,
+        );
+        const card = page.locator(panel).getByText('Card', { exact: true });
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Pulse', exact: true })
+          .click();
+        const handle = await card.elementHandle();
+        await page.waitForFunction(
+          (node) =>
+            node
+              .getAnimations()
+              .some((animation) => animation.playState === 'running'),
+          handle,
+          { timeout: 5000 },
+        );
+        await page.waitForFunction(
+          (node) =>
+            node
+              .getAnimations()
+              .every((animation) => animation.playState !== 'running'),
+          handle,
+          { timeout: 10000 },
+        );
+        // atEnd 'release': the card's scale is its stylesheet's again, not the last keyframe's.
+        assert.equal(
+          await handle.evaluate((node) => getComputedStyle(node).scale),
+          'none',
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-spring-own plays its card's entry and its exit, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('tokens', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-spring-own', framework);
+        await entersAndLeaves(page, panel, {
+          show: 'Show the card',
+          hide: 'Hide the card',
+          element: page.locator(panel).getByText('Card', { exact: true }),
+        });
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-svg-trace draws its route in and takes it out, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['html', 'react', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('svg', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-svg-trace', framework);
+        const route = page.locator(panel).locator('svg path');
+        await entersAndLeaves(page, panel, {
+          show: 'Draw the route',
+          hide: 'Hide the route',
+          element: route,
+        });
       }
       assert.deepEqual(await errors(), []);
     } finally {
@@ -657,14 +896,14 @@ for (const name of browsers) {
     return panel;
   }
 
-  test(`${name}: the preview of motion-focus plays on Tab, in React and in HTML`, async () => {
+  test(`${name}: the preview of motion-focus plays on Tab, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('hover-press', framework), {
           waitUntil: 'load',
         });
@@ -686,14 +925,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-hold-false plays on hover, and gives back while the pointer stays`, async () => {
+  test(`${name}: the preview of motion-hold-false plays on hover, and gives back while the pointer stays, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('hover-press', framework), {
           waitUntil: 'load',
         });
@@ -724,6 +963,13 @@ for (const name of browsers) {
           handle,
           { timeout: 5000 },
         );
+        // The pointer leaves the card before the next reading. Left in place, it would be over the next page's card at the
+        // same spot: Firefox marks that card :hover, which the hover trigger reads when it binds, but sends it neither a
+        // pointerenter nor a pointerleave, so the next hover would find the state already on.
+        await page.mouse.move(0, 0);
+        await handle.evaluate(() => {
+          window.__stopSampling = true;
+        });
       }
       assert.deepEqual(await errors(), []);
     } finally {
@@ -731,14 +977,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-app-states turns its card on its switch`, async () => {
+  test(`${name}: the preview of motion-app-states turns its card on its switch, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('app-states', framework), {
           waitUntil: 'load',
         });
@@ -767,14 +1013,107 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-layout-trigger moves the card below when the card above opens`, async () => {
+  test(`${name}: the preview of motion-hover-press lifts the card on hover, dips it on press and gives back, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('hover-press', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-hover-press', framework);
+        const card = page.locator(`${panel} article`);
+        const handle = await card.elementHandle();
+        await card.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        await card.hover();
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).scale !== 'none',
+          handle,
+          { timeout: 15000 },
+        );
+        // The press plays its dip over the hover: sampled every frame, so that a short play is still seen.
+        await handle.evaluate((element) => {
+          window.__pressed = false;
+          window.__stopSampling = false;
+          const sample = () => {
+            if (element.getAnimations().length > 0) window.__pressed = true;
+            if (!window.__stopSampling) requestAnimationFrame(sample);
+          };
+          sample();
+        });
+        await page.mouse.down();
+        await page.waitForFunction(() => window.__pressed === true, null, {
+          timeout: 5000,
+        });
+        await page.mouse.up();
+        await handle.evaluate((element) => {
+          window.__stopSampling = true;
+        });
+        // The pointer leaves the card: the hover ends and the card gives back its scale.
+        await page.mouse.move(0, 0);
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).scale === 'none',
+          handle,
+          { timeout: 15000 },
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-two-axes enters the card on x and lifts it on y on hover, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('hover-press', framework), {
+          waitUntil: 'load',
+        });
+        const panel = await previewOf(page, 'motion-two-axes', framework);
+        await page
+          .locator(panel)
+          .getByRole('button', { name: 'Show the card', exact: true })
+          .click();
+        const card = page.locator(`${panel} article`);
+        await card.waitFor({ state: 'visible' });
+        const handle = await card.elementHandle();
+        // The entry ends on x: the card is at rest on x, and the hover lifts it on y.
+        await card.hover();
+        await page.waitForFunction(
+          (element) => getComputedStyle(element).translate.includes('-6px'),
+          handle,
+          { timeout: 15000 },
+        );
+        await page.mouse.move(0, 0);
+        await page.waitForFunction(
+          (element) => !getComputedStyle(element).translate.includes('-6px'),
+          handle,
+          { timeout: 15000 },
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the preview of motion-layout-trigger moves the card below when the card above opens, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('layout', framework), {
           waitUntil: 'load',
         });
@@ -816,14 +1155,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-layout-watch flies the card when its width changes`, async () => {
+  test(`${name}: the preview of motion-layout-watch flies the card when its width changes, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('layout', framework), {
           waitUntil: 'load',
         });
@@ -862,14 +1201,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-shared-element morphs the cover into its player, and back, even while it opens`, async () => {
+  test(`${name}: the preview of motion-shared-element morphs the cover into its player, and back, even while it opens, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('shared-elements', framework), {
           waitUntil: 'load',
         });
@@ -990,14 +1329,14 @@ for (const name of browsers) {
     );
   }
 
-  test(`${name}: the preview of motion-stagger cascades its items in visual order, in and out`, async () => {
+  test(`${name}: the preview of motion-stagger cascades its items in visual order, in and out, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('lists', framework), {
           waitUntil: 'load',
         });
@@ -1036,14 +1375,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-split plays the words in turn as the sentence enters the view`, async () => {
+  test(`${name}: the preview of motion-split plays the words in turn as the sentence enters the view, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
         await page.goto(base + motionUrl('text', framework), {
           waitUntil: 'load',
         });
@@ -1075,6 +1414,44 @@ for (const name of browsers) {
         assert.ok(
           new Set(delays).size > 1,
           `the words start at ${delays.join(', ')} ms: not in turn`,
+        );
+      }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the table of contents lists the page's sections, not the headings of its live examples, in the four readings`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      for (const framework of ['react', 'html', 'angular', 'svelte']) {
+        await page.goto(base + motionUrl('text', framework), {
+          waitUntil: 'load',
+        });
+        const toc = page.getByRole('navigation', {
+          name: 'On this page',
+          exact: true,
+        });
+        await toc.getByRole('link').first().waitFor({ timeout: 30000 });
+        const links = await toc.getByRole('link').allTextContents();
+        // The headline of motion-split is an h2 inside a preview: it is not a section of the page, and the table of
+        // contents gives it no id, which would change the markup of an island before it hydrates.
+        assert.ok(
+          !links.some((text) => text.includes('Every word arrives')),
+          `the table of contents lists a demo's headline: ${links.join(' | ')}`,
+        );
+        const ids = await page
+          .locator('main [data-view="preview"] :is(h1, h2)')
+          .evaluateAll((headings) => headings.map((heading) => heading.id));
+        assert.ok(ids.length > 0, 'the page shows no preview headline');
+        assert.deepEqual(
+          ids.filter((id) => id !== ''),
+          [],
         );
       }
       assert.deepEqual(await errors(), []);
@@ -1163,14 +1540,16 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-change shakes the sentence on each refusal, in React and in HTML`, async () => {
+  const FOUR_READINGS = ['react', 'angular', 'svelte', 'html'];
+
+  test(`${name}: the preview of motion-change shakes the sentence on each refusal, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('emphasis', framework), {
           waitUntil: 'load',
         });
@@ -1199,14 +1578,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-change-replay plays the change again from its button, and the sentence stays`, async () => {
+  test(`${name}: the preview of motion-change-replay plays the change again from its button, and the sentence stays, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('emphasis', framework), {
           waitUntil: 'load',
         });
@@ -1239,14 +1618,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-in-view rises a track once it scrolls into the list, and writes no inline style`, async () => {
+  test(`${name}: the preview of motion-in-view rises a track once it scrolls into the list, and writes no inline style, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('reveal', framework), {
           waitUntil: 'load',
         });
@@ -1280,14 +1659,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-pointer turns the card with the place of the pointer, along x`, async () => {
+  test(`${name}: the preview of motion-pointer turns the card with the place of the pointer, along x, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('scrub', framework), {
           waitUntil: 'load',
         });
@@ -1298,12 +1677,24 @@ for (const name of browsers) {
         const handle = await card.elementHandle();
         const box = await card.boundingBox();
         const middle = box.y + box.height / 2;
-        await page.mouse.move(box.x + 4, middle);
-        await page.waitForFunction(
-          (element) => parseFloat(getComputedStyle(element).rotate) < -4,
-          handle,
-          { timeout: 5000 },
-        );
+        // A first move may come before the pointer driver has bound: the element keeps its own style until its first
+        // progress, so a move that lands before the bind is lost. The pointer moves again, a pixel to and fro inside the
+        // left edge, until the card turns, within the same 5 s budget.
+        let turned = false;
+        for (let attempt = 0; attempt < 50 && !turned; attempt += 1) {
+          await page.mouse.move(box.x + 4 + (attempt % 2), middle);
+          turned = await page
+            .waitForFunction(
+              (element) => parseFloat(getComputedStyle(element).rotate) < -4,
+              handle,
+              { timeout: 100 },
+            )
+            .then(
+              () => true,
+              () => false,
+            );
+        }
+        assert.ok(turned, 'the card turns with the pointer at the left edge');
         await page.mouse.move(box.x + box.width - 4, middle, { steps: 10 });
         await page.waitForFunction(
           (element) => parseFloat(getComputedStyle(element).rotate) > 4,
@@ -1317,14 +1708,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-loop-paused holds the spinner on its button, and turns it again`, async () => {
+  test(`${name}: the preview of motion-loop-paused holds the spinner on its button, and turns it again, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('loop', framework), {
           waitUntil: 'load',
         });
@@ -1365,14 +1756,14 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-loop-essential runs its bar for ever, with no control to pause it`, async () => {
+  test(`${name}: the preview of motion-loop-essential runs its bar for ever, with no control to pause it, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
       });
       const errors = await recordErrors(page);
-      for (const framework of ['react', 'html']) {
+      for (const framework of FOUR_READINGS) {
         await page.goto(base + motionUrl('loop', framework), {
           waitUntil: 'load',
         });
@@ -1393,6 +1784,67 @@ for (const name of browsers) {
         );
         assert.equal(await page.locator(panel).getByRole('button').count(), 0);
       }
+      assert.deepEqual(await errors(), []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  /** The computed translate and opacity of an element at the middle of its play: the play is paused there and sought, then read. */
+  async function atHalfOfPlay(page, selector) {
+    await page.waitForFunction(
+      (selector) =>
+        document
+          .querySelector(selector)
+          ?.getAnimations()
+          .some((animation) => animation.playState === 'running') === true,
+      selector,
+      { timeout: 5000 },
+    );
+    return page.locator(selector).evaluate((element) => {
+      for (const animation of element.getAnimations()) {
+        animation.pause();
+        animation.currentTime =
+          animation.effect.getComputedTiming().duration / 2;
+      }
+      const style = getComputedStyle(element);
+      return { translate: style.translate, opacity: style.opacity };
+    });
+  }
+
+  test(`${name}: per breakpoint, the second card fades from md up and rises below it, and the third card plays nothing`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      const errors = await recordErrors(page);
+      await page.goto(base + motionUrl('per-breakpoint'), {
+        waitUntil: 'load',
+      });
+      const second = '[data-scopes-scene] > [data-motion-in-view]:nth-child(2)';
+      const third = '[data-scopes-scene] > [data-motion-in-view]:nth-child(3)';
+      // From md up the second card names fade-on-view: it fades, and does not translate.
+      await page.locator(second).scrollIntoViewIfNeeded();
+      const wide = await atHalfOfPlay(page, second);
+      assert.equal(wide.translate, 'none');
+      // The third card names none: it plays nothing and rests at its end state.
+      const thirdState = await page.locator(third).evaluate((element) => ({
+        animations: element.getAnimations().length,
+        opacity: getComputedStyle(element).opacity,
+      }));
+      assert.deepEqual(thirdState, { animations: 0, opacity: '1' });
+      // Below md the same card rises. Replay plays the three again, at the width the window has now.
+      await page.setViewportSize({ width: 500, height: 900 });
+      await page.getByRole('button', { name: 'Replay', exact: true }).click();
+      const narrow = await atHalfOfPlay(page, second);
+      assert.notEqual(narrow.translate, 'none');
+      assert.equal(
+        await page
+          .locator(third)
+          .evaluate((element) => element.getAnimations().length),
+        0,
+      );
       assert.deepEqual(await errors(), []);
     } finally {
       await browser.close();

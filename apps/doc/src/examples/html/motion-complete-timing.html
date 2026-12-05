@@ -1,14 +1,12 @@
-<div class="flex flex-col items-center gap-6">
+<div id="complete-timing-demo" class="flex flex-col items-center gap-6">
   <button
     type="button"
-    id="toggle"
     class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
   >
     Show the card
   </button>
   <!-- The card rises on its spring; its opacity follows a curve of its own. -->
   <div
-    id="card"
     data-motion-presence="card-enter"
     class="grid h-24 w-40 place-items-center rounded-2xl bg-primary-container text-label-large text-on-primary-container"
     hidden
@@ -34,8 +32,9 @@
 
   connectMotion();
 
-  const card = document.getElementById('card');
-  const toggle = document.getElementById('toggle');
+  const demo = document.getElementById('complete-timing-demo');
+  const card = demo.querySelector('[data-motion-presence]');
+  const toggle = demo.querySelector('button');
   toggle.addEventListener('click', () => {
     card.hidden = !card.hidden;
     toggle.textContent = card.hidden ? 'Show the card' : 'Hide the card';
