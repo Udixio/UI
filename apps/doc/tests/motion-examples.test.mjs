@@ -102,21 +102,27 @@ test('Loop: the equalizer beats every 800, 1100 and 1400 ms, from one definition
   }
 });
 
-test('Hover and press: one attribute per trigger in HTML, the hover and press props in React, and no verb', () => {
+test('Hover and press: one attribute per trigger in HTML, the hover and press props in React, the inputs in Angular, and the keys in Svelte', () => {
   const html = 'examples/html/motion-hover-press.html';
   const react = 'examples/react/motion-hover-press.tsx';
+  const angular = 'examples/angular/motion-hover-press.ts';
+  const svelte = 'examples/svelte/motion-hover-press.svelte';
   assert.match(read(html), /data-motion-hover="lift"/);
   assert.match(read(html), /data-motion-press="dip"/);
   assert.match(read(react), /\bhover="lift"/);
   assert.match(read(react), /\bpress="dip"/);
-  assert.doesNotMatch(read(html) + read(react), /verb:|data-motion="/);
+  assert.match(read(angular), /udxHover="lift"/);
+  assert.match(read(angular), /udxPress="dip"/);
+  assert.match(read(svelte), /motion\(\{ hover: 'lift', press: 'dip' \}\)/);
+  assert.doesNotMatch(
+    read(html) + read(react) + read(angular) + read(svelte),
+    /verb:|data-motion="/,
+  );
   const page = read('pages/motion/_hover-press.astro');
   assert.match(page, /MotionUsage name="motion-hover-press"/);
-  assert.equal(
-    page.match(/Arrives with step 5\/8\./g)?.length,
-    8,
-    'Angular and Svelte read the same sentence, in each of the four blocks',
-  );
+  assert.match(page, /MotionHoverPressAngular slot="angular"/);
+  assert.match(page, /MotionHoverPressSvelte slot="svelte"/);
+  assert.doesNotMatch(page, /Arrives with step 5\/8\./);
   assert.doesNotMatch(
     read('components/motion/root/define-sample.ts'),
     /verb/,
@@ -157,52 +163,92 @@ test('Focus, hold: the markup names each trigger in one attribute, and the hold 
   assert.match(focusHtml, /data-motion-focus="lift"/);
   assert.match(focusHtml, /data-motion-focus-within/);
   assert.match(focusReact, /focus=\{\{ motion: 'lift', within: true \}\}/);
+  assert.match(
+    read('examples/angular/motion-focus.ts'),
+    /\[udxFocus\]="\{ motion: 'lift', within: true \}"/,
+  );
+  assert.match(
+    read('examples/svelte/motion-focus.svelte'),
+    /motion\(\{ focus: \{ motion: 'lift', within: true \} \}\)/,
+  );
   const holdHtml = read('examples/html/motion-hold-false.html');
   const holdReact = read('examples/react/motion-hold-false.tsx');
   assert.match(holdHtml, /data-motion-hover="wiggle"/);
   assert.match(holdHtml, /data-motion-hover-hold="false"/);
   assert.match(holdReact, /hover=\{\{ motion: 'wiggle', hold: false \}\}/);
+  assert.match(
+    read('examples/angular/motion-hold-false.ts'),
+    /\[udxHover\]="\{ motion: 'wiggle', hold: false \}"/,
+  );
+  assert.match(
+    read('examples/svelte/motion-hold-false.svelte'),
+    /motion\(\{ hover: \{ motion: 'wiggle', hold: false \} \}\)/,
+  );
   assert.doesNotMatch(holdHtml + holdReact, /verb:|data-motion="/);
   const page = read('pages/motion/_hover-press.astro');
   assert.match(page, /MotionUsage name="motion-focus"/);
   assert.match(page, /MotionUsage name="motion-hold-false"/);
 });
 
-test('App states: each state is named on the element, in HTML and in React, and the page reads its example', () => {
+test('App states: each state is named on the element, in the four readings, and the page reads its example', () => {
   const html = read('examples/html/motion-app-states.html');
   const react = read('examples/react/motion-app-states.tsx');
+  const angular = read('examples/angular/motion-app-states.ts');
+  const svelte = read('examples/svelte/motion-app-states.svelte');
   assert.match(html, /data-motion-state-open="half-turn"/);
   assert.match(html, /data-motion-state-busy="dim"/);
   assert.match(html, /data-motion-state="/);
   assert.match(react, /states=\{\{ open: 'half-turn', busy: 'dim' \}\}/);
   assert.match(react, /state=\{\[open && 'open', busy && 'busy'\]\}/);
+  assert.match(angular, /\[udxMotionStates\]="states"/);
   assert.match(
-    read('pages/motion/_app-states.astro'),
-    /MotionUsage name="motion-app-states"/,
+    angular,
+    /\[udxMotionState\]="\[open && 'open', busy && 'busy'\]"/,
   );
+  assert.match(svelte, /states: \{ open: 'half-turn', busy: 'dim' \}/);
+  assert.match(svelte, /state: \[open && 'open', busy && 'busy'\]/);
+  const page = read('pages/motion/_app-states.astro');
+  assert.match(page, /MotionUsage name="motion-app-states"/);
+  assert.match(page, /MotionAppStatesAngular slot="angular"/);
+  assert.match(page, /MotionAppStatesSvelte slot="svelte"/);
+  assert.doesNotMatch(page, /Arrives with step 5\/8\./);
+});
+
+test('Two axes: the entry is a presence and the hover a state, in the four readings', () => {
+  const readings = {
+    html: [/data-motion-presence="enter-x"/, /data-motion-hover="lift-y"/],
+    react: [/presence=\{\{ enter: 'enter-x' \}\}/, /\bhover="lift-y"/],
+    angular: [/udxPresence="enter-x"/, /udxHover="lift-y"/],
+    svelte: [/presence: 'enter-x'/, /hover: 'lift-y'/],
+  };
+  for (const [framework, patterns] of Object.entries(readings)) {
+    const path = FILES[framework]('motion-two-axes');
+    assert.ok(existsSync(new URL(path, root)), `${path} is missing`);
+    for (const pattern of patterns) assert.match(read(path), pattern, path);
+  }
   assert.match(
-    read('pages/motion/_app-states.astro'),
-    /Arrives with step 5\/8\./,
+    read('pages/motion/_hover-press.astro'),
+    /MotionUsage name="motion-two-axes"/,
   );
 });
 
-test('Focus, hold, App states: each example is in HTML and React, and Angular and Svelte show the sentence', () => {
+test('Hover, focus, press, App states: each example is in the four readings, and the pages hold no step 5/8 sentence', () => {
   for (const name of [
+    'motion-hover-press',
     'motion-focus',
     'motion-hold-false',
+    'motion-two-axes',
     'motion-app-states',
   ]) {
-    for (const framework of ['html', 'react']) {
-      const path = FILES[framework](name);
+    for (const file of Object.values(FILES)) {
+      const path = file(name);
       assert.ok(existsSync(new URL(path, root)), `${path} is missing`);
     }
-    for (const framework of ['angular', 'svelte']) {
-      const path = FILES[framework](name);
-      assert.ok(
-        !existsSync(new URL(path, root)),
-        `${path} must not exist: its reading shows "Arrives with step 5/8"`,
-      );
-    }
+  }
+  for (const page of ['_hover-press', '_app-states']) {
+    const source = read(`pages/motion/${page}.astro`);
+    assert.doesNotMatch(source, /Arrives with step 5\/8\./, page);
+    assert.doesNotMatch(source, /\(HTML and React for now\)/, page);
   }
 });
 
