@@ -14,6 +14,7 @@ import {
   triggerNamesOf,
   type Attachment,
 } from './attach.js';
+import { onBuiltInBound } from './attachment.js';
 import { claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
 import { defineTrigger, type StateTrigger } from './trigger.js';
@@ -1545,5 +1546,140 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
     expect(getBinding(el, 'hover')?.active).toBe(true);
     expect(getBinding(el, 'attach-stop-throws')).toBeUndefined();
     expect(reportsOf(error, 'attach-stop-throws')).toHaveLength(1);
+  });
+});
+
+/** The error the engine's built-in listener throws, once, for the element a test arms it on. */
+const listenerFailure = new Error('the built-in listener failed');
+/** The element whose next built-in binding the engine's listener fails on: a test arms it, and the listener disarms it as it throws. */
+let failingBinding: Element | undefined;
+// The listener is registered once for this file: it throws only where a test has armed it.
+onBuiltInBound((bound) => {
+  if (bound !== failingBinding) return;
+  failingBinding = undefined;
+  throw listenerFailure;
+});
+
+/**
+ * Records, for each intersection observer of the page, the elements it observes until it unobserves them or disconnects: what a view
+ * keeps watching. The spies call the methods they replace, so the view is read as usual.
+ */
+function recordObservations(): Map<IntersectionObserver, Set<Element>> {
+  const watched = new Map<IntersectionObserver, Set<Element>>();
+  const setOf = (observer: IntersectionObserver): Set<Element> => {
+    let set = watched.get(observer);
+    if (set === undefined) {
+      set = new Set();
+      watched.set(observer, set);
+    }
+    return set;
+  };
+  const { observe, unobserve, disconnect } = IntersectionObserver.prototype;
+  vi.spyOn(IntersectionObserver.prototype, 'observe').mockImplementation(
+    function (this: IntersectionObserver, target: Element) {
+      setOf(this).add(target);
+      observe.call(this, target);
+    },
+  );
+  vi.spyOn(IntersectionObserver.prototype, 'unobserve').mockImplementation(
+    function (this: IntersectionObserver, target: Element) {
+      setOf(this).delete(target);
+      unobserve.call(this, target);
+    },
+  );
+  vi.spyOn(IntersectionObserver.prototype, 'disconnect').mockImplementation(
+    function (this: IntersectionObserver) {
+      setOf(this).clear();
+      disconnect.call(this);
+    },
+  );
+  return watched;
+}
+
+/** Whether an intersection observer of the page still observes an element. */
+function isObserved(
+  watched: Map<IntersectionObserver, Set<Element>>,
+  el: Element,
+): boolean {
+  return [...watched.values()].some((set) => set.has(el));
+}
+
+describe('a built-in listener that fails: the trigger it was told of is released, and the others are not lost (spec §4.1)', () => {
+  /** The reports of the core that name one trigger in quotes, as received by a spy of console.error. */
+  const reportsOf = (spy: { mock: { calls: unknown[][] } }, trigger: string) =>
+    spy.mock.calls.filter(([report]) =>
+      String(report).includes('"' + trigger + '"'),
+    );
+
+  it('an in-view that binds is observed until it is stopped: the spies of the tests below see the view they rely on', () => {
+    const watched = recordObservations();
+    const el = element();
+    attached(attach(el, { inView: 'attach-pulse' }, { development: true }));
+    expect(getBinding(el, 'in-view')?.contract).toBe('event');
+    expect(isObserved(watched, el)).toBe(true);
+  });
+
+  it('a listener that throws as an in-view binds: the view stops watching, the other trigger binds, and the failure is reported once', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const watched = recordObservations();
+    const el = element();
+    let thrown: unknown;
+    failingBinding = el;
+    try {
+      attached(
+        attach(
+          el,
+          {
+            inView: 'attach-pulse',
+            triggers: { 'attach-ping': 'attach-pulse' },
+          },
+          { development: true },
+        ),
+      );
+    } catch (failure) {
+      thrown = failure;
+    } finally {
+      failingBinding = undefined;
+    }
+    expect(thrown).toBeUndefined();
+    expect(getBinding(el, 'in-view')).toBeUndefined();
+    expect(isObserved(watched, el)).toBe(false);
+    expect(getBinding(el, 'attach-ping')?.contract).toBe('event');
+    const reports = reportsOf(error, 'in-view');
+    expect(reports).toHaveLength(1);
+    expect((reports[0]?.[0] as Error).cause).toBe(listenerFailure);
+  });
+
+  it('a listener that throws when the motion of an in-view lands: the view stops watching, the other trigger stays bound, and the failure is reported once', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const watched = recordObservations();
+    const el = element();
+    attached(
+      attach(
+        el,
+        {
+          inView: 'attach-late-view',
+          triggers: { 'attach-ping': 'attach-pulse' },
+        },
+        { development: true },
+      ),
+    );
+    expect(getBinding(el, 'in-view')).toBeUndefined();
+    let thrown: unknown;
+    failingBinding = el;
+    try {
+      defineMotion('attach-late-view', { keyframes: { scale: 1.3 } });
+    } catch (failure) {
+      thrown = failure;
+    } finally {
+      failingBinding = undefined;
+    }
+    expect(thrown).toBeUndefined();
+    expect(getBinding(el, 'in-view')).toBeUndefined();
+    expect(isObserved(watched, el)).toBe(false);
+    expect(getBinding(el, 'attach-ping')?.contract).toBe('event');
+    const reports = reportsOf(error, 'in-view');
+    expect(reports).toHaveLength(1);
+    expect((reports[0]?.[0] as Error).cause).toBe(listenerFailure);
   });
 });

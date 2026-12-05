@@ -362,13 +362,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       reportTriggerFailure(element, slot.name, error, development);
       return;
     }
-    // A driver that binds nothing (inactive: an unattached loop) holds no name and takes no kind, so that another attachment can bind it.
-    if (trigger.binding.contract !== 'driver' || trigger.binding.active) {
-      // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
-      holdersOf(element).set(slot.name, owner);
-      if (builtInFactsOf(slot.name) !== undefined)
-        for (const listener of builtInBoundListeners) listener(element, owner);
-    }
     const binding: Binding = {
       trigger: slot.name,
       get contract() {
@@ -387,7 +380,26 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         detachSlot(slot);
       },
     };
+    // The started trigger is recorded before the engine's listeners are told of it: a listener that throws releases it, below.
     slot.bound = { trigger, binding };
+    // A driver that binds nothing (inactive: an unattached loop) holds no name and takes no kind, so that another attachment can bind it.
+    if (trigger.binding.contract !== 'driver' || trigger.binding.active) {
+      // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
+      holdersOf(element).set(slot.name, owner);
+      if (builtInFactsOf(slot.name) !== undefined) {
+        try {
+          for (const listener of builtInBoundListeners)
+            listener(element, owner);
+        } catch (error) {
+          // A listener that throws leaves the trigger unbound, as a binder does: it is stopped and its name is freed. Its failure is
+          // reported once, and the other slots still bind (spec §4.1).
+          slot.failed = true;
+          reportTriggerFailure(element, slot.name, error, development);
+          detachSlot(slot);
+          return;
+        }
+      }
+    }
     // A `setPresent` call made while the presence waited applies now: its promise resolves with the result of that call.
     const arrival = slot.arrival;
     slot.arrival = undefined;
