@@ -433,9 +433,11 @@ const SCENARIOS = {
 
   async A10({ column, reading, reduced }) {
     const card = cardOf(column, name('A10', reading));
-    // The host is the element that carries the state: the Card's wrapper in React, the Card's own element in Angular, and the root in Svelte.
+    // The host is the element that carries the state: the Card's wrapper in React, and the Card's own element in Angular and Svelte.
     const host = reading === 'react' ? card.locator('xpath=..') : card;
     const isHidden = () => host.first().evaluate((node) => node.hidden);
+    const displayOf = () =>
+      host.first().evaluate((node) => getComputedStyle(node).display);
     assert.equal(await isHidden(), false, 'shown at first');
     await column.getByRole('switch', { name: 'Shown' }).click();
     await until(async () => await isHidden(), {
@@ -443,21 +445,30 @@ const SCENARIOS = {
     });
     // Under reduced motion the exit has no animation, so the end state (hidden) is all there is to read.
     if (reduced) return;
-    const phase = await host.first().getAttribute('data-motion-phase');
-    if (reading === 'svelte') {
-      // Svelte's Card hides at the start of the exit: the root is the host, and its phase stays exit (a recorded difference).
-      assert.equal(phase, 'exit');
-    } else {
-      assert.equal(phase, 'exit');
-      assert.equal(
-        await host.first().evaluate((node) => node.hasAttribute('inert')),
-        true,
-      );
-      const pixels = await card
+    // During the exit the host carries the phase and is inert, and its root stays displayed and plays the exit.
+    assert.equal(await host.first().getAttribute('data-motion-phase'), 'exit');
+    assert.equal(
+      await host.first().evaluate((node) => node.hasAttribute('inert')),
+      true,
+      'the host is inert during the exit',
+    );
+    assert.equal(
+      await card
         .first()
-        .evaluate((node) => node.getAnimations({ subtree: true }).length);
-      assert.ok(pixels > 0, 'the root plays the exit');
-    }
+        .evaluate((node) => node.getClientRects().length > 0),
+      true,
+      'the root stays displayed through its exit',
+    );
+    assert.ok(
+      (await card
+        .first()
+        .evaluate((node) => node.getAnimations({ subtree: true }).length)) > 0,
+      'the root plays the exit',
+    );
+    // Once the exit has ended the host is display: none.
+    await until(async () => (await displayOf()) === 'none', {
+      message: 'the host is display: none once the exit ends',
+    });
   },
 };
 

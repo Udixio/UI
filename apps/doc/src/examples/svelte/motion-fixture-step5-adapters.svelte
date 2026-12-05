@@ -196,7 +196,6 @@
   <Switch aria-label="Shown" bind:checked={shown} />
   <Card
     data-step5-card="A10-svelte"
-    hidden={!shown}
     {@attach motion({ presence: RISE }, () => ({ present: shown }))}
   >
     Body
