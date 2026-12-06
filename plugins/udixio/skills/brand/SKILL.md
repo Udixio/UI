@@ -17,7 +17,7 @@ Only what is not known yet, in one message, each question with what you will ass
 
 - what they already have (a site, a logo, visuals): it is reproduced first, then improved;
 - the main colour, then the one colour that sets them apart. Never a palette, never a third colour;
-- a typeface, if they have one; sober or colourful, through a site they like or dislike.
+- a typeface, if they have one; sober or colourful, and how much the page moves, through a site they like or dislike.
 
 With no identity, propose two or three really different directions (the two colours, the typeface, the temperament, why it suits their trade, the risk it carries), one recommended and one safe.
 
@@ -35,11 +35,15 @@ Run `theme` and answer each warning: fix it (following its `see` line to the doc
 
 ## DESIGN.md and design/components.md
 
-`DESIGN.md`, short (about 50 to 80 lines) and written for any page of this brand: the product, who decides and who uses, the claim, the temperament, the signature in the user's words, the observable rules that hold on every page, the reason for each theme choice. No value the theme already holds, no per-section composition, no rule that starves the identity. `design/components.md` lists the project's generic components, one line each, added as they are created.
+`DESIGN.md`, short (about 50 to 80 lines) and written for any page of this brand: the product, who decides and who uses, the claim, the temperament, the signature in the user's words, the observable rules that hold on every page, the reason for each theme choice, and a short "Motion" paragraph: how much moves, what never moves (forms, prices, legal text), the reason for the scheme. No value the theme already holds, no per-section composition, no rule that starves the identity. `design/components.md` lists the project's generic components, one line each, added as they are created.
+
+## Motion
+
+Read `docs <framework>/motion/tokens` and `docs <framework>/motion/presets` first. There is no motion config: the brand's motion is stored only where the package reads it, and nothing else is invented. (1) The scheme (`docs motion/glossary`, "scheme"): expressive, the default, whose fast spatial spring overshoots by about 9.5 %, or standard, whose spatial springs overshoot by about 0.15 %. `data-motion-scheme="standard"` on the root element selects standard for the runtime, so for the motions you define, and for the stylesheet; `defineTokens({ scheme })` is independent and sets only the values you read in TypeScript: set both when you use both. (2) The brand's own named motions, defined once with `defineMotion` in one module that runs before any element uses them, and attached by name in the sections: the presets and the distance and stagger tokens are not calibrated, so a motion the brand shows on every page is its own, with its own distances. (3) `--udx-motion-scale` stays at its default unless the user's examples call for slower or faster motion everywhere: it multiplies durations and delays, never distances, the pages do not present it as a brand setting, and it must stay 0 under reduced motion (`probe --motion` reports no `reduced-motion`). What the brand needs beyond these is a motion proposal (`motion` skill).
 
 ## Signature
 
-The one visual idea that belongs to this brand, built alone before any page depends on it: at its real place and scale at every width, in the shape the user agreed to, with the theme's brand palettes at the strength the identity calls for, and with its motion (`@udixio/motion`; tell the user the mechanism first). It has defined forms and finished edges: blurred spots, glows and orbs are a template background, not a brand's graphic. It leaves a stable zone for text. Judge it on `shot` captures and `probe --motion`, against the user's reference when there is one, until you would defend it as a studio's work; then show the user the first-screen stills (1440, 1280, 1024 and 390 wide) and wait for their yes (`design` skill, step 4).
+The one visual idea that belongs to this brand, built alone before any page depends on it: at its real place and scale at every width, in the shape the user agreed to, with the theme's brand palettes at the strength the identity calls for, and with its motion (the `motion` skill; its mechanism is the signature's `Motion` line of `plan.md`, or is told to the user first when there is no plan). It has defined forms and finished edges: blurred spots, glows and orbs are a template background, not a brand's graphic. It leaves a stable zone for text. Judge it on `shot` captures and `probe --motion`, against the user's reference when there is one, until you would defend it as a studio's work; then show the user the first-screen stills (1440, 1280, 1024 and 390 wide) and wait for their yes (`design` skill, step 4).
 
 ## Report
 
