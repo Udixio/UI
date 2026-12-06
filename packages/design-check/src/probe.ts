@@ -33,7 +33,8 @@ import {
   type SectionSpec,
 } from './page-session';
 import { LOOK_DIR } from './paths';
-import { withProjectPage } from './project-page';
+import { openProbedPage, withProjectPage } from './project-page';
+import { captureFilmstrip } from './filmstrip';
 import {
   analyzePage,
   analyzeStates,
@@ -127,6 +128,32 @@ export function probeWidth(
   );
 }
 
+// The filmstrip of the probe's page, taken on a page of its own: its frames are the first viewport of the load, or the
+// section scrolled into view, whatever the measures did to their page (see captureFilmstrip).
+async function captureProbeFilmstrip(
+  browser: Browser,
+  {
+    url,
+    width,
+    dark,
+    section,
+    outFile,
+  }: {
+    readonly url: string;
+    readonly width: number;
+    readonly dark: boolean;
+    readonly section: SectionSpec | null;
+    readonly outFile: string;
+  },
+): Promise<void> {
+  const { page } = await openProbedPage(browser, { width, dark });
+  try {
+    await captureFilmstrip(page, { url, section, outFile });
+  } finally {
+    await page.context().close();
+  }
+}
+
 async function readWidth(
   options: ProbeOptions,
   target: Target,
@@ -139,7 +166,20 @@ async function readWidth(
   const filmstrip = options.filmstrip ? join(lookDir, filmstripName) : null;
   const { value, findings: pageFindings } = await withProjectPage(
     { ...target, width, dark: options.dark, browser },
-    (context) => measure(context, options, filmstrip),
+    async (context) => {
+      const measured = await measure(context, options);
+      if (filmstrip !== null)
+        await timed('filmstrip', () =>
+          captureProbeFilmstrip(browser, {
+            url: context.url,
+            width,
+            dark: options.dark,
+            section: options.section,
+            outFile: filmstrip,
+          }),
+        );
+      return measured;
+    },
   );
   const measures: Measures = value;
   const findings = [

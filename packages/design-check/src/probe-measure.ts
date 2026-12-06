@@ -1,6 +1,5 @@
 // What the probe reads in one page session: the page's measures, before any judgement.
 import type { Page } from 'playwright-core';
-import { captureFilmstrip } from './filmstrip';
 import { timed } from './timing';
 import {
   COMPOSITION_OPTIONS,
@@ -58,7 +57,6 @@ export interface MeasureOptions {
   readonly section: SectionSpec | null;
   readonly dark: boolean;
   readonly motion: boolean;
-  readonly filmstrip: boolean;
 }
 
 /** Everything the probe reads in one page session. */
@@ -162,8 +160,7 @@ export async function measure(
     viewport,
     reload,
   }: { page: Page; viewport: Viewport; reload: () => Promise<void> },
-  { section, dark, motion, filmstrip }: MeasureOptions,
-  filmstripFile: string | null,
+  { section, dark, motion }: MeasureOptions,
 ): Promise<Measures> {
   const result = { motion: null, reduced: null } as Measures;
   // The first load's animations are sampled first, before anything scrolls or reloads the page.
@@ -222,14 +219,6 @@ export async function measure(
     result.pageChecks = await timed('section contrast', () =>
       sectionContrast(page, section),
     );
-  if (filmstrip && filmstripFile !== null) {
-    await timed('filmstrip', async () => {
-      await captureFilmstrip(page, { outFile: filmstripFile });
-      await page.evaluate(() =>
-        (window as ProbeWindow).__probe!.freezeTransitions(false),
-      );
-    });
-  }
   result.states = [];
   const visits = await timed('states', () =>
     visitStates(page, { within: section }, (state) =>

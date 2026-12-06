@@ -2,7 +2,8 @@
 // user's dev server is: the commands are pointed at them with --url). Ported from the lab's probe.test.mjs.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { Browser } from 'playwright-core';
 import { UsageError } from './args';
 import { COMMANDS, dispatch } from './dispatch';
 import {
@@ -14,6 +15,7 @@ import {
 import { defaultProbeWidths, parseProbeArgs, runProbe } from './probe';
 import { startTestServer, type TestServer } from './test-support/page-server';
 import { recordIo, type RecordedIo } from './test-support/command-io';
+import { launchBrowser } from './test-support/browser';
 import { makeProject, type TestProject } from './test-support/project';
 
 const TIMEOUT_MS = 180000;
@@ -601,6 +603,107 @@ describe('probe --section reads the contrast of the section', () => {
       expect(stdout).toMatch(
         /FAIL pixel-contrast page \(section 2\): .*"Lost in the grey" in h2#lost/,
       );
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// The frames of the filmstrip are the first viewport of the load, or with --section the section scrolled into view. The
+// sections are one viewport each, red, green and blue; the blue one holds the tabs, which the focus order reaches last,
+// so the probe has scrolled to the end of the page before the frames are taken.
+const FILMSTRIP_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  section { height: 100vh; box-sizing: border-box; padding: 24px }
+  #red { background: #f00 }
+  #green { background: #0f0 }
+  #blue { background: #00f }
+</style></head><body>
+<section id="red"><a href="#green">First link</a></section>
+<section id="green"><p>Second section</p></section>
+<section id="blue">
+  <div role="tablist"><button role="tab" id="t1" aria-selected="true" aria-controls="p1">One</button><button role="tab" id="t2" aria-selected="false" aria-controls="p2">Two</button></div>
+  <div role="tabpanel" id="p1" aria-labelledby="t1">Panel one</div>
+  <div role="tabpanel" id="p2" aria-labelledby="t2" hidden>Panel two</div>
+</section>
+</body></html>`;
+
+// A point of the first tile of the strip (the tile is 476 pixels wide at 1440): inside it, clear of its caption.
+const FIRST_FRAME_POINT = { x: 240, y: 200 };
+
+// The colour of the first frame, as the browser decodes the strip: the PNG is drawn on a canvas and one pixel is read.
+async function firstFrameColour(browser: Browser): Promise<number[]> {
+  if (project === null) throw new Error('the probe ran on no project');
+  const png = await readFile(
+    join(project.dir, '.udixio', 'look', 'filmstrip.png'),
+  );
+  const page = await browser.newPage();
+  try {
+    await page.setContent('<canvas></canvas>');
+    return await page.evaluate(
+      async ({ src, x, y }) => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        const canvas = document.querySelector('canvas') as HTMLCanvasElement;
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('no 2D canvas context');
+        context.drawImage(image, 0, 0);
+        return [...context.getImageData(x, y, 1, 1).data];
+      },
+      {
+        src: 'data:image/png;base64,' + png.toString('base64'),
+        ...FIRST_FRAME_POINT,
+      },
+    );
+  } finally {
+    await page.close();
+  }
+}
+
+// The name of the section colour a frame shows, or what it shows when it is none of the three.
+function colourName([r, g, b]: number[]): string {
+  if (r > 200 && g < 60 && b < 60) return 'red';
+  if (g > 200 && r < 60 && b < 60) return 'green';
+  if (b > 200 && r < 60 && g < 60) return 'blue';
+  return 'none of the three: ' + [r, g, b].join(',');
+}
+
+describe('probe --filmstrip takes its frames from the right place', () => {
+  let browser: Browser;
+  beforeAll(async () => {
+    browser = await launchBrowser();
+  });
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  it(
+    'takes the first viewport of the load when no section is named, though the probe has scrolled the page',
+    async () => {
+      await probe(FILMSTRIP_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+      ]);
+      expect(colourName(await firstFrameColour(browser))).toBe('red');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'takes the section named by --section, scrolled into view, from the moment it is in view',
+    async () => {
+      await probe(FILMSTRIP_PAGE, [
+        '--filmstrip',
+        '--width',
+        '1440',
+        '--section',
+        '2',
+      ]);
+      expect(colourName(await firstFrameColour(browser))).toBe('green');
     },
     TIMEOUT_MS,
   );

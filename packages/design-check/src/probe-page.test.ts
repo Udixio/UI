@@ -388,6 +388,7 @@ it('filmstrip stitches frames of the first viewport into one PNG', async () => {
     const out = join(dir, 'filmstrip.png');
     await withHtml(MOTION_PAGE, async (page) => {
       await captureFilmstrip(page, {
+        url: 'http://probe.test/',
         outFile: out,
         frames: 4,
         durationMs: 800,
