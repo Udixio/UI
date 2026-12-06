@@ -1,7 +1,11 @@
 // The loops of --motion judged over reports built by hand: no browser.
-import { it } from 'vitest';
+import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { loopGroups, loopOffscreenFindings } from './probe-motion-loops';
+import {
+  loopGroups,
+  loopOffscreenFindings,
+  motionCrowdedFindings,
+} from './probe-motion-loops';
 import type { AnimationEntry, MotionReport } from './probe-page';
 
 const SECTION_ONE = 'html > body:nth-child(2) > section:nth-child(1)';
@@ -137,4 +141,125 @@ it('loops are grouped when they are siblings or one inside the other, and apart 
     SECTION_ONE + ' > div:nth-child(3)',
   ].map((path) => loop({ path }));
   assert.equal(loopGroups(siblings).length, 1);
+});
+
+describe('motionCrowdedFindings: more than the signature and one other loop in one screen', () => {
+  it('warns when three groups of loops run in one screen at once', () => {
+    const findings = motionCrowdedFindings(
+      report([
+        loop({
+          selector: 'div.ribbons',
+          path: RIBBONS,
+          inView: [[1000, 3000]],
+        }),
+        loop({ selector: 'ul.logos', path: LOGOS, inView: [[1000, 3000]] }),
+        loop({ selector: 'span.pulse', path: PULSE, inView: [[1000, 3000]] }),
+      ]),
+    );
+    assert.deepEqual(
+      findings.map((finding) => [finding.level, finding.kind, finding.message]),
+      [
+        [
+          'WARN',
+          'motion-crowded',
+          'section 1: 3 loops run in one screen (div.ribbons, ul.logos, span.pulse): the signature and one other at most',
+        ],
+      ],
+    );
+  });
+
+  it('gives nothing for two groups, the most a screen holds', () => {
+    assert.deepEqual(
+      motionCrowdedFindings(
+        report([
+          loop({
+            selector: 'div.ribbons',
+            path: RIBBONS,
+            inView: [[1000, 3000]],
+          }),
+          loop({ selector: 'ul.logos', path: LOGOS, inView: [[1000, 3000]] }),
+        ]),
+      ),
+      [],
+    );
+  });
+
+  it('counts the loops that are siblings, or one inside the other, as one group', () => {
+    const siblings = [
+      RIBBONS,
+      SECTION_ONE + ' > div:nth-child(2)',
+      SECTION_ONE + ' > div:nth-child(3)',
+    ].map((path) => loop({ path, inView: [[1000, 3000]] }));
+    assert.deepEqual(motionCrowdedFindings(report(siblings)), []);
+  });
+
+  it('counts the loops that run in one screen at once, not those that run in turn', () => {
+    assert.deepEqual(
+      motionCrowdedFindings(
+        report([
+          loop({
+            selector: 'div.ribbons',
+            path: RIBBONS,
+            inView: [[1000, 2000]],
+          }),
+          loop({ selector: 'ul.logos', path: LOGOS, inView: [[3000, 4000]] }),
+          loop({ selector: 'span.pulse', path: PULSE, inView: [[5000, 6000]] }),
+        ]),
+      ),
+      [],
+    );
+  });
+
+  it('is found at the first sample where a third group comes into the screen, and placed in the section of the first group', () => {
+    const findings = motionCrowdedFindings(
+      report([
+        loop({
+          selector: 'div.a',
+          section: 2,
+          path: 'html > body:nth-child(2) > section:nth-child(2) > div:nth-child(1)',
+          inView: [[1000, 4000]],
+        }),
+        loop({ selector: 'ul.b', path: LOGOS, inView: [[2000, 4000]] }),
+        loop({ selector: 'span.c', path: PULSE, inView: [[3000, 4000]] }),
+        loop({
+          selector: 'p.d',
+          path: SECTION_ONE + ' > p:nth-child(4)',
+          inView: [[5000, 6000]],
+        }),
+      ]),
+    );
+    assert.equal(findings.length, 1);
+    assert.equal(
+      findings[0].message,
+      'section 2: 3 loops run in one screen (div.a, ul.b, span.c): the signature and one other at most',
+    );
+  });
+
+  it('only loops count: a finite animation and a scroll-driven one in view are no third loop', () => {
+    assert.deepEqual(
+      motionCrowdedFindings(
+        report([
+          loop({
+            selector: 'div.ribbons',
+            path: RIBBONS,
+            inView: [[1000, 3000]],
+          }),
+          loop({ selector: 'ul.logos', path: LOGOS, inView: [[1000, 3000]] }),
+          loop({
+            selector: 'span.finite',
+            path: PULSE,
+            iterations: 1,
+            inView: [[1000, 3000]],
+          }),
+          loop({
+            selector: 'span.scrubbed',
+            path: SECTION_ONE + ' > p:nth-child(4)',
+            timeline: 'view',
+            inView: [[1000, 3000]],
+          }),
+        ]),
+      ),
+      [],
+    );
+  });
 });

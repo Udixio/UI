@@ -4,7 +4,7 @@
 import { createFinding, type Finding } from './finding';
 import { describeAnimation, place } from './probe-motion';
 import { areSiblings, isRelated } from './probe-paths';
-import { longestAfter } from './probe-spans';
+import { anySpanHas, longestAfter } from './probe-spans';
 import type { AnimationEntry, MotionReport } from './probe-page';
 
 // A loop still running out of view this long after the page scrolled is one the page does not pause. An
@@ -84,4 +84,48 @@ export function loopOffscreenFindings(
     );
   }
   return findings;
+}
+
+// The skill's rule: the signature and at most one other loop in a screen, never a third. A group of loops (siblings or
+// nested) is one signature, or one band: more than this many groups running in view at once is a crowd.
+export const MAX_LOOPS_IN_VIEW = 2;
+
+/**
+ * The first moment at which more than MAX_LOOPS_IN_VIEW groups of running loops are in view at once, as one finding per
+ * page: where is the section of the first of those groups, and the detail counts the groups and names one loop of each.
+ * The number of groups in view can only rise where a loop comes into view, so only those moments are checked. The tool
+ * does not tell an arrival (a group that scrolls into the screen) from a group that was there already: the filmstrip
+ * shows that.
+ */
+export function motionCrowdedFindings(
+  report: Pick<MotionReport, 'animations'>,
+): Finding[] {
+  const loops = report.animations.filter(isLoop);
+  const groups = loopGroups(loops);
+  const moments = [
+    ...new Set(loops.flatMap((loop) => loop.inView.map(([start]) => start))),
+  ].sort((a, b) => a - b);
+  for (const moment of moments) {
+    // One loop of each group that is in view at the moment, the groups in their order.
+    const inView = groups.flatMap((group) => {
+      const loop = group.find((candidate) =>
+        anySpanHas(candidate.inView, moment),
+      );
+      return loop ? [loop] : [];
+    });
+    if (inView.length <= MAX_LOOPS_IN_VIEW) continue;
+    const first = inView[0];
+    return [
+      createFinding(
+        'WARN',
+        'motion-crowded',
+        first.section === null ? 'page' : 'section ' + first.section,
+        inView.length +
+          ' loops run in one screen (' +
+          inView.map((loop) => loop.selector).join(', ') +
+          '): the signature and one other at most',
+      ),
+    ];
+  }
+  return [];
 }

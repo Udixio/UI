@@ -1195,3 +1195,71 @@ describe('probe --motion finds the loops that keep running out of view', () => {
     TIMEOUT_MS,
   );
 });
+
+// Loops in one screen: the ribbons (one group), the logo band and the pulse (one group each).
+const CROWD_STYLE =
+  '<style>body { margin: 0; font: 16px sans-serif; background: #fff } section { height: 800px; box-sizing: border-box; padding: 24px } @keyframes drift { from { transform: translateX(0) } to { transform: translateX(300px) } } @keyframes pulse { from { opacity: 0.2 } to { opacity: 1 } } .ribbons { width: 200px; height: 40px; background: #333; animation: drift 26000ms linear infinite alternate } .logos { margin: 0; padding: 0; list-style: none; animation: pulse 2000ms linear infinite alternate } .logos li { width: 80px; height: 20px; background: #888 } .pulse { display: inline-block; width: 40px; height: 40px; background: #c33; animation: pulse 1500ms linear infinite alternate }</style>';
+const CROWD_ROWS = {
+  ribbons: '<div class="row"><div class="ribbons"></div></div>',
+  logos:
+    '<div class="row"><ul class="logos"><li>Acme</li><li>Globex</li></ul></div>',
+  pulse: '<div class="row"><span class="pulse"></span></div>',
+};
+const crowdPage = (rows: string): string =>
+  '<!doctype html><html><head>' +
+  CROWD_STYLE +
+  '</head><body><section>' +
+  rows +
+  '</section><section><p>Second</p></section></body></html>';
+
+describe('probe --motion warns when more than two groups of loops run in one screen', () => {
+  it(
+    'warns once, at the first place, when a third group of loops runs in the same screen',
+    async () => {
+      const { stdout, io } = await probe(
+        crowdPage(CROWD_ROWS.ribbons + CROWD_ROWS.logos + CROWD_ROWS.pulse),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'WARN motion-crowded section 1: 3 loops run in one screen (div.ribbons, ul.logos, span.pulse): the signature and one other at most',
+      );
+      expect(
+        stdout
+          .split('\n')
+          .filter((line) => line.startsWith('WARN motion-crowded')),
+      ).toEqual([
+        'WARN motion-crowded section 1: 3 loops run in one screen (div.ribbons, ul.logos, span.pulse): the signature and one other at most',
+      ]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for two groups of loops, the signature and one other',
+    async () => {
+      const { stdout, io } = await probe(
+        crowdPage(CROWD_ROWS.ribbons + CROWD_ROWS.logos),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-crowded');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'counts the three ribbons of one signature, which are siblings, as one group',
+    async () => {
+      const signature =
+        '<div class="signature"><div class="ribbons"></div><div class="ribbons"></div><div class="ribbons"></div></div>';
+      const { stdout, io } = await probe(
+        crowdPage(signature + CROWD_ROWS.logos),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-crowded');
+    },
+    TIMEOUT_MS,
+  );
+});
