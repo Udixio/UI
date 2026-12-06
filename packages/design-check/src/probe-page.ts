@@ -85,6 +85,9 @@ export interface FocusInfo {
   section: number | null;
 }
 
+/** The timeline an animation runs on: the document's clock, a scroll or a view timeline (a scrub), none, or another kind. */
+export type TimelineKind = 'document' | 'scroll' | 'view' | 'none' | 'other';
+
 export interface AnimationInfo {
   type: string;
   name: string;
@@ -95,6 +98,10 @@ export interface AnimationInfo {
   direction: string | undefined;
   fill: string | undefined;
   easing: string | undefined;
+  /** The timeline it runs on (see TimelineKind). */
+  timeline: TimelineKind;
+  /** Whether it changes something: a duration, and keyframes whose values are not all the same. */
+  changes: boolean;
   properties: string[];
   keyframes: string[];
 }
@@ -143,6 +150,8 @@ export interface PageProbe {
   focusInfo(): FocusInfo | null;
   focusIndicatorShown(): boolean;
   motionReport(scopeSpec: ScopeSpec): MotionReport;
+  holdSampling(on: boolean): void;
+  bringSectionIntoView(index: number): void;
 }
 
 /** The window once installProbe has run. */
@@ -735,8 +744,21 @@ export function installProbe({
   // ----- Motion: every animation seen, and the box, opacity and transform of the elements they target.
   const animations = new Map<Animation, TrackedAnimation>();
   const tracks = new Map<Element, Track>();
+  // Whether the sampler stays on past maxSampleMs: see holdSampling.
+  let held = false;
   const targetOf = (animation: Animation) =>
     (animation.effect as KeyframeEffect | null)?.target;
+  // The timelines by the name of their class: the document's clock, a scroll or a view timeline (a scrub).
+  const TIMELINE_KINDS: Partial<Record<string, TimelineKind>> = {
+    DocumentTimeline: 'document',
+    ScrollTimeline: 'scroll',
+    ViewTimeline: 'view',
+  };
+  const timelineKind = (animation: Animation): TimelineKind => {
+    const timeline = animation.timeline;
+    if (!timeline) return 'none';
+    return TIMELINE_KINDS[timeline.constructor.name] ?? 'other';
+  };
   const describeAnimation = (animation: Animation): AnimationInfo => {
     const effect = animation.effect as KeyframeEffect;
     const timing = effect.getComputedTiming();
@@ -768,6 +790,10 @@ export function installProbe({
         timing.easing !== 'linear' || !frameEasing
           ? timing.easing
           : frameEasing,
+      timeline: timelineKind(animation),
+      changes:
+        timing.duration !== 0 &&
+        [...properties.values()].some((values) => new Set(values).size > 1),
       properties: [...properties.keys()],
       keyframes: [...properties]
         .slice(0, MAX_KEYFRAME_PROPERTIES)
@@ -780,7 +806,7 @@ export function installProbe({
   };
   const tick = () => {
     const now = performance.now();
-    if (now > maxSampleMs || !document.documentElement) return;
+    if ((now > maxSampleMs && !held) || !document.documentElement) return;
     for (const animation of document.getAnimations()) {
       let entry = animations.get(animation);
       if (!entry) {
@@ -812,6 +838,18 @@ export function installProbe({
         style.transform,
       ]);
     }
+  };
+  // Keeps the sampler on past maxSampleMs while held: the reveal pass of the probe scrolls the sections after the window.
+  probe.holdSampling = (on) => {
+    held = on;
+  };
+  // Scrolls a top-level section, numbered as sections() numbers it, to the middle of the viewport, as a reader scrolling
+  // to it would: what reveals when it comes into view starts.
+  probe.bringSectionIntoView = (index) => {
+    topLevel()[index - 1]?.scrollIntoView({
+      block: 'center',
+      behavior: 'instant',
+    });
   };
   setInterval(tick, intervalMs);
 

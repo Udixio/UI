@@ -53,6 +53,8 @@ const animation = (
   state: 'finished',
   live: false,
   remaining: 0,
+  timeline: 'document',
+  changes: true,
   ...overrides,
 });
 const report = (overrides: Partial<MotionReport> = {}): MotionReport => ({

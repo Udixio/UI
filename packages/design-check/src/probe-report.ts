@@ -14,6 +14,7 @@ import type { SectionSpec } from './page-session';
 import type { SectionInfo } from './probe-page';
 import { applyAccepted } from './accept';
 import type { AcceptEntry } from './design-config';
+import type { Finding } from './finding';
 
 /** The probe of a project at one width. */
 export interface WidthProbe {
@@ -318,6 +319,29 @@ export function formatReport(
   if (found.length === 0) lines.push('  none');
   for (const line of found) lines.push(line);
   return lines.join('\n');
+}
+
+/**
+ * The probe with the findings of plan.md added to it. They are not those of a width: they are added once, to the whole
+ * probe, and not to each width's run.
+ */
+export function withPlanFindings(
+  probe: WidthProbe,
+  findings: readonly Finding[],
+): WidthProbe;
+export function withPlanFindings(
+  probe: ProbeRuns,
+  findings: readonly Finding[],
+): ProbeRuns;
+export function withPlanFindings(
+  probe: ProbeResult,
+  findings: readonly Finding[],
+): ProbeResult;
+export function withPlanFindings(
+  probe: ProbeResult,
+  findings: readonly Finding[],
+): ProbeResult {
+  return { ...probe, findings: [...probe.findings, ...findings] };
 }
 
 /**

@@ -7,8 +7,10 @@
 // viewport, the chips whose text wraps, the texts that touch, and the composition (empty zones, compressed views, tab
 // height jumps, the first screen). Each tab that is not selected and each collapsed disclosure of the main content is
 // activated and the findings of the region that appears are added, labelled "(tab <name>)" or "(expanded <name>)".
-// With --motion, the animations and the motion of the animated elements are sampled for six seconds, then a short pass
-// under prefers-reduced-motion: reduce. With --filmstrip, eight frames of the first viewport over four seconds in one
+// With --motion, the animations and the motion of the animated elements are sampled for six seconds, then the sections
+// below the first viewport are scrolled into view in turn (the reveal pass), then a short pass under
+// prefers-reduced-motion: reduce. Each section's motion is compared with its Motion line in plan.md. With --filmstrip,
+// eight frames of the first viewport over four seconds in one
 // PNG. Findings are lines "FAIL <kind> <where>: <detail>" or "WARN ...". Exit codes: 0 no FAIL, 1 a FAIL, 2 usage, 3
 // the probe itself could not run (no server, no browser).
 // Without --width the page is probed at the usual widths (390, 1024, 1280 and 1440 pixels), and at each viewport
@@ -24,6 +26,7 @@ import type { Command } from './dispatch';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
 import { labelPlace } from './finding-label';
 import { findingDocsBase } from './finding-docs';
+import { readMotionPlan, type MotionPlan } from './motion-plan';
 import { requireBrowser, withBrowser } from './browser';
 import { consoleIo, type CommandIo } from './io';
 import { MIN_PROBE_WIDTH, probeWidths } from './breakpoints';
@@ -44,9 +47,11 @@ import {
 } from './probe-analysis';
 import { measure, type Measures } from './probe-measure';
 import { analyzeMotion, analyzeReducedMotion } from './probe-motion';
+import { comparePlannedMotion } from './probe-motion-plan';
 import {
   acceptedProbe,
   formatReport,
+  withPlanFindings,
   type ProbeResult,
   type WidthProbe,
 } from './probe-report';
@@ -122,9 +127,10 @@ export function probeWidth(
   browser: Browser,
   width: number,
   filmstripName: string,
+  plan: MotionPlan | null,
 ): Promise<WidthProbe> {
   return timed('width ' + width, () =>
-    readWidth(options, target, browser, width, filmstripName),
+    readWidth(options, target, browser, width, filmstripName, plan),
   );
 }
 
@@ -160,6 +166,7 @@ async function readWidth(
   browser: Browser,
   width: number,
   filmstripName: string,
+  plan: MotionPlan | null,
 ): Promise<WidthProbe> {
   const lookDir = join(target.projectDir, LOOK_DIR);
   await mkdir(lookDir, { recursive: true });
@@ -188,6 +195,15 @@ async function readWidth(
     ...analyzeStates(measures, width),
     ...(measures.motion ? analyzeMotion(measures.motion) : []),
     ...(measures.reduced ? analyzeReducedMotion(measures.reduced) : []),
+    ...(plan !== null && measures.motion && measures.reveal
+      ? comparePlannedMotion({
+          plan,
+          sections: measures.sections,
+          viewportHeight: measures.size.viewportHeight,
+          load: measures.motion,
+          revealed: measures.reveal,
+        })
+      : []),
   ];
   return {
     options: {
@@ -214,6 +230,8 @@ export async function probeProject(
   const widths = options.breakpoints
     ? await defaultProbeWidths(target.projectDir)
     : [...options.widths];
+  // The motion plan is read for --motion only.
+  const plan = options.motion ? await readMotionPlan(target.projectDir) : null;
   const choice = await requireBrowser();
   const probe = await withServedProject(target, (served) =>
     withBrowser(choice, async (browser): Promise<ProbeResult> => {
@@ -225,6 +243,7 @@ export async function probeProject(
           browser,
           widths[0],
           'filmstrip.png',
+          plan,
         );
       const runs: WidthProbe[] = [];
       for (const width of widths)
@@ -235,6 +254,7 @@ export async function probeProject(
             browser,
             width,
             'filmstrip-' + width + '.png',
+            plan,
           ),
         );
       const findings: ProbeFinding[] = runs.flatMap((run) =>
@@ -246,7 +266,11 @@ export async function probeProject(
       return { projectDir: target.projectDir, runs, findings };
     }),
   );
-  return acceptedProbe(probe, target.config.accept ?? []);
+  // The findings of plan.md are not those of a width: they are added once, to the whole probe.
+  return acceptedProbe(
+    withPlanFindings(probe, plan?.findings ?? []),
+    target.config.accept ?? [],
+  );
 }
 
 /** Runs the probe the command line asks for, prints its report through io and resolves the exit code. A mistake in argv throws a UsageError. */

@@ -1,0 +1,288 @@
+// The judgement of the planned motion over reports built by hand: no browser.
+import { describe, expect, it } from 'vitest';
+import { formatFinding } from './finding';
+import { parseMotionPlan } from './motion-plan';
+import {
+  comparePlannedMotion,
+  type PlanObservation,
+} from './probe-motion-plan';
+import type { AnimationEntry, MotionReport, SectionInfo } from './probe-page';
+
+// The first viewport is 800 pixels high. The load is read at 6000 ms, the reveal pass is read after it.
+const VIEWPORT_HEIGHT = 800;
+const LOAD_END_MS = 6000;
+const REVEAL_END_MS = 6800;
+
+// A top-level section whose top is at y page pixels.
+const section = (index: number, y: number): SectionInfo => ({
+  index,
+  selector: 'section.part' + index,
+  box: { x: 0, y, width: 1000, height: 500 },
+  background: { colour: '#ffffff', image: false },
+  headings: [],
+});
+
+// An animation of an element of section 1, as the sampler reports it: a finite fade that changes something.
+const animation = (
+  overrides: Partial<AnimationEntry> = {},
+): AnimationEntry => ({
+  type: 'CSSAnimation',
+  name: 'fadeUp',
+  selector: 'div.card',
+  section: 1,
+  duration: 600,
+  delay: 0,
+  iterations: 1,
+  direction: 'normal',
+  fill: 'both',
+  easing: 'ease-out',
+  properties: ['opacity', 'transform'],
+  keyframes: ['opacity 0 -> 1'],
+  firstSeen: 300,
+  state: 'finished',
+  live: true,
+  remaining: 0,
+  timeline: 'document',
+  changes: true,
+  ...overrides,
+});
+
+const report = (animations: AnimationEntry[], now: number): MotionReport => ({
+  animations,
+  tracks: [],
+  now,
+});
+
+interface Seen {
+  readonly sections?: SectionInfo[];
+  readonly load?: AnimationEntry[];
+  readonly revealed?: AnimationEntry[];
+}
+
+// The lines the comparison prints for a plan, the sections of the probe and what it saw. The revealed report holds the
+// load's animations too, as the probe's does.
+function judge(
+  planText: string,
+  { sections = [section(1, 0)], load = [], revealed = load }: Seen = {},
+): string[] {
+  const observation: PlanObservation = {
+    plan: parseMotionPlan(planText),
+    sections,
+    viewportHeight: VIEWPORT_HEIGHT,
+    load: report(load, LOAD_END_MS),
+    revealed: report(revealed, REVEAL_END_MS),
+  };
+  return comparePlannedMotion(observation).map(formatFinding);
+}
+
+describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
+  it('says each planned verb that no animation of the section shows is missing', () => {
+    expect(judge('Motion 1: loop, appear: the card fades.')).toEqual([
+      'WARN motion-planned-missing section 1: the plan says loop, none seen',
+      'WARN motion-planned-missing section 1: the plan says appear, none seen',
+    ]);
+  });
+
+  it('sees an appear: a finite animation that changes something, started during the load in the first viewport', () => {
+    expect(
+      judge('Motion 1: appear: the card fades.', {
+        load: [animation({ section: 1, firstSeen: 300 })],
+      }),
+    ).toEqual([]);
+  });
+
+  it('does not count an animation of a section below the first viewport that started during the load as an appear, and asks for an interaction instead', () => {
+    expect(
+      judge('Motion 2: appear: the card fades.', {
+        sections: [section(2, 1200)],
+        load: [animation({ section: 2 })],
+      }),
+    ).toEqual([
+      'INFO motion-plan-not-checked section 2: appear in a section below the first screen may need an interaction: not checked',
+    ]);
+  });
+
+  it('sees a reveal: a finite animation that starts after the load, in a section below the first viewport', () => {
+    expect(
+      judge('Motion 2: reveal: each card rises.', {
+        sections: [section(2, 1200)],
+        revealed: [animation({ section: 2, firstSeen: 6400 })],
+      }),
+    ).toEqual([]);
+  });
+
+  it('sees an appear below the first viewport in an animation that starts when the section is scrolled into view', () => {
+    expect(
+      judge('Motion 2: appear: each card rises.', {
+        sections: [section(2, 1200)],
+        revealed: [animation({ section: 2, firstSeen: 6400 })],
+      }),
+    ).toEqual([]);
+  });
+
+  it('judges the animations that start below the first viewport as one group: unplanned once when the line lists neither appear nor reveal', () => {
+    const entries = [
+      animation({ section: 2, firstSeen: 6400 }),
+      animation({ section: 2, firstSeen: 6500, selector: 'div.card2' }),
+    ];
+    expect(
+      judge('Motion 2: none', {
+        sections: [section(2, 1200)],
+        revealed: entries,
+      }),
+    ).toEqual([
+      'WARN motion-unplanned section 2: fadeUp 600ms on div.card (2 animations) is not in the plan (Motion 2: none)',
+    ]);
+    expect(
+      judge('Motion 2: loop: the dot pulses.', {
+        sections: [section(2, 1200)],
+        revealed: entries,
+      }),
+    ).toEqual([
+      'WARN motion-planned-missing section 2: the plan says loop, none seen',
+      'WARN motion-unplanned section 2: fadeUp 600ms on div.card (2 animations) is not in the plan (Motion 2: loop)',
+    ]);
+  });
+
+  it('does not count a reveal in the first viewport, nor an animation that started during the load as one', () => {
+    expect(
+      judge('Motion 1: reveal: a card.\nMotion 2: reveal: a card.', {
+        sections: [section(1, 0), section(2, 1200)],
+        revealed: [
+          animation({ section: 1, firstSeen: 6400 }),
+          animation({ section: 2, firstSeen: 300 }),
+        ],
+      }),
+    ).toEqual([
+      'WARN motion-planned-missing section 1: the plan says reveal, none seen',
+      'WARN motion-planned-missing section 2: the plan says reveal, none seen',
+    ]);
+  });
+
+  it('keeps a planned reveal below the first viewport missing when nothing is seen there', () => {
+    expect(
+      judge('Motion 2: reveal: the card rises.', {
+        sections: [section(2, 1200)],
+      }),
+    ).toEqual([
+      'WARN motion-planned-missing section 2: the plan says reveal, none seen',
+    ]);
+  });
+
+  it('joins a planned appear below the first viewport with nothing seen to the not-checked line, after the verbs that need an interaction', () => {
+    expect(
+      judge('Motion 2: emphasize, appear: the card rises.', {
+        sections: [section(2, 1200)],
+      }),
+    ).toEqual([
+      'INFO motion-plan-not-checked section 2: emphasize needs an interaction: not checked; appear in a section below the first screen may need an interaction: not checked',
+    ]);
+  });
+
+  it('sees a loop anywhere: an infinite animation that is running and changes something', () => {
+    const pulse = animation({
+      name: 'pulse',
+      duration: 1200,
+      iterations: 'infinite',
+      state: 'running',
+      selector: 'span.dot',
+      firstSeen: 300,
+    });
+    expect(judge('Motion 1: loop: the dot pulses.', { load: [pulse] })).toEqual(
+      [],
+    );
+    expect(judge('Motion 1: none', { load: [pulse] })).toEqual([
+      'WARN motion-unplanned section 1: pulse 1200ms on span.dot (1 animation) is not in the plan (Motion 1: none)',
+    ]);
+  });
+
+  it('names the first element and the count of an unplanned verb', () => {
+    const pulse = animation({
+      name: 'pulse',
+      duration: 1200,
+      iterations: 'infinite',
+      state: 'running',
+      selector: 'span.dot',
+    });
+    const ring = { ...pulse, selector: 'span.ring' };
+    expect(
+      judge('Motion 1: appear: the title fades.', { load: [pulse, ring] }),
+    ).toEqual([
+      'WARN motion-unplanned section 1: pulse 1200ms on span.dot (2 animations) is not in the plan (Motion 1: appear)',
+      'WARN motion-planned-missing section 1: the plan says appear, none seen',
+    ]);
+  });
+
+  it('ignores an animation that changes nothing: a zero duration or keyframes that do not change', () => {
+    const setUp = animation({
+      name: 'set-up',
+      duration: 0,
+      changes: false,
+      iterations: 'infinite',
+      state: 'running',
+    });
+    const still = animation({
+      name: 'still',
+      changes: false,
+      iterations: 'infinite',
+      state: 'running',
+    });
+    expect(judge('Motion 1: none', { load: [setUp, still] })).toEqual([]);
+  });
+
+  it('sees a scrub: an animation driven by a scroll or view timeline', () => {
+    const bar = animation({
+      name: 'grow',
+      duration: 'auto',
+      timeline: 'view',
+      section: 2,
+      selector: 'div.bar',
+    });
+    expect(
+      judge('Motion 2: scrub: the bar grows.', {
+        sections: [section(2, 1200)],
+        load: [bar],
+      }),
+    ).toEqual([]);
+    expect(
+      judge('Motion 2: none', { sections: [section(2, 1200)], load: [bar] }),
+    ).toEqual([
+      'WARN motion-unplanned section 2: grow auto on div.bar (1 animation) is not in the plan (Motion 2: none)',
+    ]);
+  });
+
+  it('says the verbs that need an interaction are not checked, once per section, and never missing', () => {
+    expect(
+      judge('Motion 1: emphasize, layout, appear: the title fades.', {
+        load: [animation({ section: 1 })],
+      }),
+    ).toEqual([
+      'INFO motion-plan-not-checked section 1: emphasize and layout need an interaction: not checked',
+    ]);
+    expect(judge('Motion 1: disappear: the card leaves.')).toEqual([
+      'INFO motion-plan-not-checked section 1: disappear needs an interaction: not checked',
+    ]);
+  });
+
+  it('says a section with no Motion line is not in the plan, and only when the plan has Motion lines', () => {
+    expect(
+      judge('Motion 1: none', { sections: [section(1, 0), section(2, 1200)] }),
+    ).toEqual([
+      'WARN motion-plan-missing section 2: plan.md has no Motion line for this section',
+    ]);
+    expect(
+      judge('# Plan\nNo motion yet.', {
+        sections: [section(1, 0), section(2, 1200)],
+        load: [animation({ section: 1 })],
+      }),
+    ).toEqual([]);
+  });
+
+  it('compares only the sections it is given, as --section does', () => {
+    expect(
+      judge('Motion 1: loop: the dot pulses.\nMotion 2: none', {
+        sections: [section(2, 1200)],
+      }),
+    ).toEqual([]);
+  });
+});

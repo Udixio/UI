@@ -1,7 +1,7 @@
 // The judgement of probe on animation: from what the in-page sampler saw (probe-page.ts, motionReport), which
 // motions are findings. Pure functions over the report, so they are tested without a browser.
 import { createFinding, type Finding } from './finding';
-import type { AnimationEntry, MotionReport } from './probe-page';
+import type { AnimationEntry, MotionReport, TimelineKind } from './probe-page';
 
 // A moving element faster than this (px/s) is a warning: a motion that fast is hard to follow.
 export const MAX_SPEED = 600;
@@ -235,6 +235,12 @@ export const shortEasing = (easing: string): string =>
     ? easing.slice(0, easing.indexOf('(') + 1) + '...)'
     : easing;
 
+// The name a scroll or a view timeline gets in a line of the report: the others are not printed.
+const TIMELINE_NAMES: Partial<Record<TimelineKind, string>> = {
+  scroll: 'scroll timeline',
+  view: 'view timeline',
+};
+
 /** One line per animation, for the report. */
 export function animationLine(animation: AnimationEntry): string {
   const parts = [
@@ -248,6 +254,7 @@ export function animationLine(animation: AnimationEntry): string {
     animation.direction,
     'fill:' + animation.fill,
     animation.delay ? 'delay ' + animation.delay + 'ms' : null,
+    TIMELINE_NAMES[animation.timeline] ?? null,
     animation.state,
   ].filter(Boolean);
   const keyframes =

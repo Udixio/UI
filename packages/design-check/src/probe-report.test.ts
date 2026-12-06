@@ -9,6 +9,7 @@ import {
   formatReport,
   type ProbeRuns,
   type WidthProbe,
+  withPlanFindings,
 } from './probe-report';
 
 const layout = (): LayoutFindings => ({
@@ -29,6 +30,7 @@ const layout = (): LayoutFindings => ({
 const measuresOf = (sections: SectionInfo[], focus: FocusStop[]): Measures => ({
   motion: null,
   reduced: null,
+  reveal: null,
   size: { height: 900, width: 390, viewportWidth: 390, viewportHeight: 844 },
   sections,
   controls: {
@@ -203,5 +205,29 @@ describe('formatReport: the sections and the focus order over several widths', (
   it('still prints the measures of each width under its own header', () => {
     const text = formatReport(runsOf(run(390), run(1440)));
     expect(linesStarting(text, 'controls: ')).toHaveLength(2);
+  });
+});
+
+describe('withPlanFindings: the findings of plan.md are added once, to the whole probe', () => {
+  const unreadable: Finding = createFinding(
+    'WARN',
+    'motion-plan-unreadable',
+    'plan.md line 4',
+    'Motion 4 names no verb',
+  );
+
+  it('adds them to a single-width probe', () => {
+    const text = formatReport(withPlanFindings(run(1440), [unreadable]));
+    expect(linesStarting(text, 'WARN motion-plan-unreadable')).toEqual([
+      'WARN motion-plan-unreadable plan.md line 4: Motion 4 names no verb',
+    ]);
+  });
+
+  it('adds them once to a several-width probe, not once per width', () => {
+    const probe = withPlanFindings(runsOf(run(390), run(1440)), [unreadable]);
+    expect(
+      linesStarting(formatReport(probe), 'WARN motion-plan-unreadable'),
+    ).toHaveLength(1);
+    expect(probe.runs.flatMap((probeRun) => probeRun.findings)).toEqual([]);
   });
 });

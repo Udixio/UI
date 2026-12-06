@@ -79,6 +79,24 @@ The layout kinds of `probe` that a design answers with a change of layout:
 FAIL no-tailwind-classes src/App.tsx:3: `blue-500` is not one of this theme's colours. Use a theme token instead.
 ```
 
+The motion kinds of `probe --motion` compare the plan of the project, its `plan.md`, with the motion the page shows. The plan has one line per section of the page, numbered as probe reports it (1-based, top-level sections):
+
+```text
+Motion 1: loop, appear: the ribbon drifts slowly; the title and the actions arrive in turn.
+Motion 2: none
+Motion 3: reveal, led: each product view rises as it comes into view.
+```
+
+The verbs are `appear`, `disappear`, `emphasize`, `reveal`, `scrub`, `loop` and `layout`; `led` is a flag the probe ignores. The probe sees a `loop` (an infinite animation that is running), an `appear` (a finite animation that starts during the load, in the first viewport), a `reveal` (a finite animation that starts when a section below the first viewport is scrolled into view: the probe scrolls each such section into view in turn and waits for what starts), and a `scrub` (an animation on a scroll or view timeline). An animation that changes nothing (a zero duration, or keyframes that never change) is ignored. Below the first viewport, what starts when a section is scrolled into view also counts as an `appear`, and a planned `appear` there that nothing shows is noted rather than missing. `emphasize`, `layout` and `disappear` need an interaction the probe does not make: they are never missing, and an INFO `motion-plan-not-checked` names them.
+
+- `motion-planned-missing` (WARN): a verb the line plans that the section does not show.
+- `motion-unplanned` (WARN): an animation of a verb the line does not list, with its first element and the count.
+- `motion-plan-missing` (WARN): a section with no Motion line, when `plan.md` has at least one.
+- `motion-plan-unreadable` (WARN): a Motion line that cannot be read, with its line in `plan.md` and the reason.
+- `motion-plan-not-checked` (INFO): the verbs that need an interaction, and an appear below the first viewport that nothing shows.
+
+These kinds have no documentation page yet, so their lines have no `see` line. A project without a `plan.md`, or whose `plan.md` has no Motion line, gets none of the findings above. With `--section`, only that section's line is compared; each plan line is read once per command, not once per width.
+
 ## Accepted findings
 
 A WARN that the project keeps as it is, for a reason, goes in `.udixio/design.json`:

@@ -51,6 +51,8 @@ export const FOCUS_STOPS = 15;
 // The sampling window of --motion, counted from the start of the load, and the short pass under reduced motion.
 export const MOTION_WINDOW_MS = 6000;
 export const REDUCED_WINDOW_MS = 1500;
+// The wait after each section the reveal pass brings into view: what a reveal starts in it, and the frames after the scroll.
+export const REVEAL_WAIT_MS = 800;
 
 /** What the probe asks to measure besides the page itself. */
 export interface MeasureOptions {
@@ -63,6 +65,8 @@ export interface MeasureOptions {
 export interface Measures {
   motion: MotionReport | null;
   reduced: MotionReport | null;
+  /** The report read after the reveal pass (see revealPass): every animation seen, the ones of the reveal included. */
+  reveal: MotionReport | null;
   size: PageSize;
   sections: SectionInfo[];
   controls: ControlsReport;
@@ -148,10 +152,44 @@ async function sectionContrast(
   }
 }
 
+// The reveal pass, after the load window: each section below the first viewport is brought into view in turn, and given
+// REVEAL_WAIT_MS for what it reveals to start. The sampler is held on meanwhile, so that it sees what starts after the
+// window (see holdSampling in probe-page.ts). Resolves the report read once the sections have been scrolled to.
+async function revealPass(
+  page: Page,
+  viewport: Viewport,
+  section: SectionSpec | null,
+): Promise<MotionReport> {
+  await page.evaluate(() =>
+    (window as ProbeWindow).__probe!.holdSampling(true),
+  );
+  try {
+    const sections = await page.evaluate(
+      (spec) => (window as ProbeWindow).__probe!.sections(spec),
+      section,
+    );
+    for (const { index, box } of sections) {
+      if (box.y < viewport.height) continue;
+      await page.evaluate(
+        (target) =>
+          (window as ProbeWindow).__probe!.bringSectionIntoView(target),
+        index,
+      );
+      await page.waitForTimeout(REVEAL_WAIT_MS);
+    }
+    return await readMotion(page, section);
+  } finally {
+    await page.evaluate(() =>
+      (window as ProbeWindow).__probe!.holdSampling(false),
+    );
+  }
+}
+
 /**
  * Reads the page in the session: the sections, the controls, the layout and composition checks, the focus order, the
- * regions that tabs and disclosures show, the tab heights, and with motion the animations of the first load and of a
- * pass under reduced motion. With a section, the page-wide checks (overflow, the first screen, the focus order) are skipped,
+ * regions that tabs and disclosures show, the tab heights, and with motion the animations of the first load, of the
+ * reveal pass (see revealPass) and of a pass under reduced motion. With a section, the page-wide checks (overflow, the
+ * first screen, the focus order) are skipped,
  * and the contrast of the section's texts is read in it.
  */
 export async function measure(
@@ -162,11 +200,14 @@ export async function measure(
   }: { page: Page; viewport: Viewport; reload: () => Promise<void> },
   { section, dark, motion }: MeasureOptions,
 ): Promise<Measures> {
-  const result = { motion: null, reduced: null } as Measures;
+  const result = { motion: null, reduced: null, reveal: null } as Measures;
   // The first load's animations are sampled first, before anything scrolls or reloads the page.
   if (motion) {
     await timed('motion window', () => waitForPageTime(page, MOTION_WINDOW_MS));
     result.motion = await timed('read motion', () => readMotion(page, section));
+    result.reveal = await timed('reveal pass', () =>
+      revealPass(page, viewport, section),
+    );
   }
   await timed('scroll through', () => scrollThroughPage(page, viewport.height));
   result.size = await page.evaluate(() =>
