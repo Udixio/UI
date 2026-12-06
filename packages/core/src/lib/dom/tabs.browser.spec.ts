@@ -688,6 +688,30 @@ describe('createTabsScrollController in the browser', () => {
     expect(root.hasAttribute('data-overflow-start')).toBe(true);
   });
 
+  it('marks no side while it centres a tab in a row that fits, not even for a frame', () => {
+    // The first tab sits left of the centre: its centring aims before the start, where the row cannot go.
+    const { root, viewport, tabs } = mountRow(700);
+    scroll = createTabsScrollController({ root, viewport });
+    const marked: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        if (root.hasAttribute(record.attributeName ?? ''))
+          marked.push(record.attributeName ?? '');
+    });
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ['data-overflow-start', 'data-overflow-end'],
+    });
+    scroll.centreTab(tabs[0]);
+    observer.takeRecords().forEach((record) => {
+      if (root.hasAttribute(record.attributeName ?? ''))
+        marked.push(record.attributeName ?? '');
+    });
+    observer.disconnect();
+    expect(marked).toEqual([]);
+    expect(root.hasAttribute('data-overflow-end')).toBe(false);
+  });
+
   it('clears the sides when the row grows to fit, and sets them again when it shrinks', async () => {
     const { root, viewport } = mountRow(300);
     scroll = createTabsScrollController({ root, viewport });

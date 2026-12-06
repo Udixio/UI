@@ -165,6 +165,8 @@
         "playMotion",
         "PointerOptions",
         "prepareDraw",
+        "presenceMarkTaking",
+        "PresenceMarkTaking",
         "PresenceOptions",
         "PresencePhase",
         "presencePhaseOf",
@@ -838,6 +840,8 @@
             "api-MOTION_BOX",
             "api-MotionBoxDeclaration",
             "api-reserveMotion",
+            "api-presenceMarkTaking",
+            "api-PresenceMarkTaking",
             "api-BindOptions",
             "api-MotionSource",
             "api-MotionBinding",
@@ -11932,6 +11936,72 @@
       "examples": [],
       "group": "text-svg",
       "need": "/motion/svg",
+      "tier": "advanced"
+    },
+    "api-presenceMarkTaking": {
+      "id": "api-presenceMarkTaking",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "presenceMarkTaking",
+      "source": "packages/motion/src/bind.ts",
+      "kind": "function",
+      "signatures": [
+        "presenceMarkTaking(host: MotionElement, sources: readonly MotionSource[], options?: Pick<BindOptions, 'boxless'>): PresenceMarkTaking"
+      ],
+      "params": [
+        {
+          "name": "host",
+          "type": "MotionElement",
+          "optional": false,
+          "default": null,
+          "description": "The element the list is bound to: the element that carries the mark."
+        },
+        {
+          "name": "sources",
+          "type": "readonly MotionSource[]",
+          "optional": false,
+          "default": null,
+          "description": "The motions of the list, in order."
+        },
+        {
+          "name": "options",
+          "type": "Pick<BindOptions, 'boxless'>",
+          "optional": true,
+          "default": "{}",
+          "description": "The `boxless` option of the binding."
+        }
+      ],
+      "returns": {
+        "type": "PresenceMarkTaking",
+        "description": "What the list does with the mark."
+      },
+      "description": "Whether a presence of a list of motions bound on `host` takes its legacy presence mark. An adapter that renders on the server marks\na present element (`data-motion-presence=\"present\"`) so that its presence binds settled in the browser: the presence binding reads\nthe mark and owns it from then on (`createBinding`). A mark that no presence takes would stay on the element for good, and say that\nit holds a presence.\n\n- `'none'`: no presence binds. The list holds no motion of the presence kind (a motion without a verb does not bind), the host\n  has no box to give (`data-motion-box=\"none\"`), a component reserves the presence on the host's box (`reserveMotion`), or a\n  trigger of an attachment takes the kind (spec §5.1).\n- `'takes'`: a defined motion of the list is a presence, and nothing refuses it.\n- `'waiting'`: no defined motion of the list is a presence, and a name not defined yet may be one: ask again once it is defined\n  (`onMotionDefined`).\n\nThe box is read from the markup (`declaredBox`), so the answer reads on a server render too. A reservation and a trigger's kind are\nmade in the browser, by the component's controller and by `attach`: on the server neither is known, so a presence that a component\nwill reserve reads `'takes'` there, and `'none'` in the browser once it is reserved.",
+      "tags": {},
+      "examples": [],
+      "group": "attach",
+      "need": "/motion/presence",
+      "tier": "advanced"
+    },
+    "api-PresenceMarkTaking": {
+      "id": "api-PresenceMarkTaking",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "PresenceMarkTaking",
+      "source": "packages/motion/src/bind.ts",
+      "kind": "type",
+      "signatures": [
+        "type PresenceMarkTaking = 'takes' | 'none' | 'waiting'"
+      ],
+      "type": "'takes' | 'none' | 'waiting'",
+      "description": "What a list of motions bound on an element does with its legacy presence mark (`data-motion-presence=\"present\"`): `'takes'` when a\npresence of the list binds there, `'none'` when none does, `'waiting'` while the answer waits for a name that is not defined yet.",
+      "tags": {},
+      "examples": [],
+      "group": "attach",
+      "need": "/motion/presence",
       "tier": "advanced"
     },
     "api-PresenceOptions": {

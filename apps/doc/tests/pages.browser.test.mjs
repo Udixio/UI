@@ -99,6 +99,16 @@ const HYDRATION =
   /hydrat|did not match|didn't match|Minified React error #418|#418/;
 
 /**
+ * WebKit's error when a page creates a worker from a blob URL while it is being left: the theme provider creates its worker about
+ * 100 ms after load (Vite's inline worker, `new Worker(blob:…)`), and when a test navigates in that window WebKit refuses the load
+ * of the blob and reports it as an exception of the page it leaves, which Playwright names with a cut message (`ttp://…`); its stack
+ * holds the whole one. The page is gone and no error event reaches it: it says nothing of the page under test. Only this message,
+ * and only while a navigation of the main frame is under way, is left out.
+ */
+const WORKER_REFUSED_ON_LEAVE =
+  /^Cannot load blob:https?:\/\/[^/]+\/[0-9a-f-]{36} due to access control checks\./;
+
+/**
  * Records the errors of the page from its first script on: an uncaught exception, and a `reportError` call (which React
  * uses for a recoverable hydration error in production) both end up in `window.__udxErrors`.
  */
@@ -110,7 +120,19 @@ async function recordErrors(page) {
     );
   });
   const found = [];
-  page.on('pageerror', (error) => found.push(error.message));
+  // Whether the main frame is on its way to another document: from the request of a navigation to the DOM of the next page.
+  let leaving = false;
+  page.on('request', (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+      leaving = true;
+  });
+  page.on('domcontentloaded', () => {
+    leaving = false;
+  });
+  page.on('pageerror', (error) => {
+    if (leaving && WORKER_REFUSED_ON_LEAVE.test(error.stack ?? '')) return;
+    found.push(error.message);
+  });
   page.on('console', (message) => {
     if (message.type() === 'error' && HYDRATION.test(message.text()))
       found.push(message.text());

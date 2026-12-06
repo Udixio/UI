@@ -244,7 +244,10 @@ describe('the three tabs of Which spring to use', () => {
         .filter({ has: page.getByRole('tab', { name: 'Fast' }) })
         .first();
       await hydratedAt(page, tablist);
-      const figure = tablist.locator('xpath=..').locator('figure');
+      // The tabs and the trace are in one island: the Tabs component wraps its tablist in an element of its own.
+      const figure = tablist
+        .locator('xpath=ancestor::astro-island[1]')
+        .locator('figure');
       const seen = {};
       for (const name of ['Fast', 'Default', 'Slow']) {
         await tablist.getByRole('tab', { name }).click();
