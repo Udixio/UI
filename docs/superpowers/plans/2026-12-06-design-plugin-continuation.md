@@ -70,6 +70,10 @@ inside the project) have not been run yet.
   - The plugin carries all the help an agent needs, a motion skill included.
   - `@udixio/motion` on `feat/anime` is the base from now on. Its API will still change (sub-step 5c removes the old
     model), so the plugin names docs pages and concepts, never API details that the docs already give.
+- **Motion tools for generated pages (2026-12-06):** an agent may use every family `@udixio/motion` documents, with
+  its Tailwind utilities and tokens; nothing else animates a page (no hand-written `@keyframes` or transitions, no other
+  animation library, no 3D). When a page needs what the package lacks or does badly, the agent says so and proposes a
+  feature or a change for `@udixio/motion`: it does not work around it with another tool.
 - **Order (2026-12-06):** first sections of Stripe and Revolut, then their whole home pages, then the Udixio UI docs
   pages, last other precise pages of Revolut and Stripe (§5).
 - Repository rule: before adding, restoring or replacing an animation _in the libraries_, ask the maintainer about the
@@ -153,9 +157,12 @@ Design first (Fable, medium), then implement (Haiku), then review (Sonnet).
    section), reduced form missing or identical to the full motion, motion that moves layout (layout shift during an
    animation), too many simultaneous motions in view, a loop that never pauses off screen, and a filmstrip comparison
    output the reviewer and the agent can read as text (positions over time). Reuse `probe-motion`.
-4. **API friction log:** every place where an agent misused or could not express something with `@udixio/motion` goes
-   to `docs/superpowers/reports/<date>-motion-agent-friction.md`, for the maintainer. No change to the motion package
-   from this project without the maintainer.
+4. **Motion proposals:** the `motion` skill tells the agent, when `@udixio/motion` lacks something a page needs or
+   makes it awkward, to say so to the user, build the closest documented version, and write a proposal: the need, the
+   page and section, what it tried, the API it would want in the four syntaxes. The lab collects them, with every misuse
+   seen in a run, in `docs/superpowers/reports/<date>-motion-agent-proposals.md`, ranked by how often and how badly
+   pages needed them. Fable reviews them and brings the worth-doing ones to the maintainer; the motion package changes
+   only with the maintainer's yes, on its own branch, under the motion specs' rules.
 5. Run E0-6 with a motion-led brief variant (the brief's signature already moves; add the motion examples a user would
    give) and review it with the comparative reviewer, motion included.
 
@@ -200,17 +207,12 @@ The maintainer's blind review (one page, two pairs, ~15 min); the success bar of
 
 ## 6. Questions for the maintainer (ask only these, when the track needs them)
 
-1. **Which motion tools a generated page may use** (track 1). `@udixio/motion` has many families: presence, layout and
-   shared elements (FLIP), reveal and scrub on the scroll, loops, values and counters, sequences, gestures, text split,
-   SVG draw. Recommended: an agent may use every family the docs document, and its Tailwind utilities and tokens; it
-   writes no `@keyframes` or CSS transitions by hand, imports no other animation library (GSAP, Lottie, anime.js
-   directly) and no 3D. The mechanism of each planned motion is one line of `plan.md`, agreed with the plan.
-2. **Showcase pieces** (track 1). The product views of these pages (a phone frame, a browser frame, a small bar chart, a
+1. **Showcase pieces** (track 1). The product views of these pages (a phone frame, a browser frame, a small bar chart, a
    sparkline, sample customer logos) are redrawn by the agent at every run, and are the weakest parts (generic logos: an
    icon and a name). Three ways: (a) Udixio components in core and the three adapters, maintained like the others;
    (b) copyable recipes in the docs, which the agent adapts; (c) nothing, and the agent improves through references and
    checks. Recommended: (b), revisited if track 2 still shows them weak.
-3. **Blind calibration** (end of Phase B, then H). Not a decision: a request for fifteen minutes. The maintainer sees,
+2. **Blind calibration** (end of Phase B, then H). Not a decision: a request for fifteen minutes. The maintainer sees,
    unlabelled, one page and two pairs (a run beside the reference, or two runs), scores each from 1 to 10 and picks the
    better of each pair; the AI reviewer's scores are compared with them, and its prompt is fixed if they differ by more
    than 1 point.
