@@ -32,6 +32,7 @@ const measuresOf = (sections: SectionInfo[], focus: FocusStop[]): Measures => ({
   motion: null,
   reduced: null,
   reveal: null,
+  visibility: null,
   size: { height: 900, width: 390, viewportWidth: 390, viewportHeight: 844 },
   sections,
   controls: {

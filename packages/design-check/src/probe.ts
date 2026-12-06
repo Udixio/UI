@@ -46,7 +46,11 @@ import {
   type ProbeFinding,
 } from './probe-analysis';
 import { measure, type Measures } from './probe-measure';
-import { analyzeMotion, analyzeReducedMotion } from './probe-motion';
+import {
+  analyzeMotion,
+  analyzeReducedMotion,
+  analyzeReducedVisibility,
+} from './probe-motion';
 import {
   loopOffscreenFindings,
   motionCrowdedFindings,
@@ -201,6 +205,12 @@ async function readWidth(
     ...analyzeStates(measures, width),
     ...(measures.motion ? analyzeMotion(measures.motion) : []),
     ...(measures.reduced ? analyzeReducedMotion(measures.reduced) : []),
+    ...(measures.visibility && measures.reveal
+      ? analyzeReducedVisibility(
+          measures.visibility,
+          measures.reveal.animations,
+        )
+      : []),
     ...(measures.reveal ? loopOffscreenFindings(measures.reveal) : []),
     ...(measures.reveal ? motionCrowdedFindings(measures.reveal) : []),
     ...(measures.reveal ? layoutShiftFindings(measures.reveal) : []),

@@ -185,8 +185,19 @@ interface LayoutShiftEntry extends PerformanceEntry {
   }>;
 }
 
+/** Why each element is hidden at a moment, keyed by its path: the reason, or null when it shows. */
+export type HiddenReasons = Record<string, string | null>;
+
+/** Whether the elements that the animations change are hidden at the end of the normal pass, and at the end of the reduced one. */
+export interface Visibility {
+  revealed: HiddenReasons;
+  reduced: HiddenReasons;
+}
+
 /** The methods installProbe assigns to window.__probe. */
 export interface PageProbe {
+  /** Why each element at these paths is hidden now, or null when it shows (see hiddenReason in installProbe). */
+  visibilityOf(paths: string[]): HiddenReasons;
   describe(element: Element): string;
   scopeRoot(spec: ScopeSpec): Element | null;
   sectionOf(element: Element): number | null;
@@ -1022,6 +1033,29 @@ export function installProbe({
       }
     }).observe({ type: 'layout-shift', buffered: true });
 
+  // Why an element is hidden now: no box (it, or an ancestor, is display none, or its box is empty), visibility hidden, or an
+  // opacity of 0 with its ancestors' opacities. An element that is not on the page has no box.
+  const hiddenReason = (element: Element | null): string | null => {
+    if (!element) return 'no box';
+    const box = element.getBoundingClientRect();
+    if (
+      element.getClientRects().length === 0 ||
+      box.width === 0 ||
+      box.height === 0
+    )
+      return 'no box';
+    const { visibility } = getComputedStyle(element);
+    if (visibility === 'hidden' || visibility === 'collapse')
+      return 'visibility ' + visibility;
+    if (opacityOf(element) === 0) return 'opacity 0';
+    return null;
+  };
+  probe.visibilityOf = (paths) => {
+    const reasons: HiddenReasons = {};
+    for (const path of paths)
+      reasons[path] = hiddenReason(document.querySelector(path));
+    return reasons;
+  };
   // What the sampler saw, and the state of each animation now. With a scope, only the animations and elements inside it.
   probe.motionReport = (scopeSpec) => {
     const scope = probe.scopeRoot(scopeSpec);

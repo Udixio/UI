@@ -36,6 +36,8 @@ import type {
   PageSize,
   ProbeWindow,
   SectionInfo,
+  HiddenReasons,
+  Visibility,
 } from './probe-page';
 import {
   markSection,
@@ -68,6 +70,8 @@ export interface Measures {
   reduced: MotionReport | null;
   /** The report read after the scroll pass (see scrollPass): every animation seen, the ones of the reveal included. */
   reveal: MotionReport | null;
+  /** Where the elements that the animations change are hidden, at the end of the normal pass and of the reduced one; null without --motion. */
+  visibility: Visibility | null;
   size: PageSize;
   sections: SectionInfo[];
   controls: ControlsReport;
@@ -95,6 +99,22 @@ const readMotion = (
   page.evaluate(
     (spec) => (window as ProbeWindow).__probe!.motionReport(spec),
     section,
+  );
+
+// The paths of the elements that an animation of the report changes, each once.
+const changingPaths = (report: MotionReport): string[] => [
+  ...new Set(
+    report.animations
+      .filter((animation) => animation.changes && animation.path !== '')
+      .map((animation) => animation.path),
+  ),
+];
+
+// Why each of these elements is hidden right now, or null when it shows (see visibilityOf in probe-page.ts).
+const readVisibility = (page: Page, paths: string[]): Promise<HiddenReasons> =>
+  page.evaluate(
+    (list) => (window as ProbeWindow).__probe!.visibilityOf(list),
+    paths,
   );
 
 // Tabs through the page from its start: the first stops, each with its label and whether its focus shows.
@@ -217,7 +237,15 @@ export async function measure(
   }: { page: Page; viewport: Viewport; reload: () => Promise<void> },
   { section, dark, motion }: MeasureOptions,
 ): Promise<Measures> {
-  const result = { motion: null, reduced: null, reveal: null } as Measures;
+  const result = {
+    motion: null,
+    reduced: null,
+    reveal: null,
+    visibility: null,
+  } as Measures;
+  // The elements the animations change, and where they are hidden at the end of the normal pass (see the reduced pass).
+  let changed: string[] = [];
+  let revealedHidden: HiddenReasons = {};
   // The first load's animations are sampled first, before anything scrolls or reloads the page.
   if (motion) {
     await timed('motion window', () => waitForPageTime(page, MOTION_WINDOW_MS));
@@ -225,6 +253,8 @@ export async function measure(
     result.reveal = await timed('scroll pass', () =>
       scrollPass(page, viewport, section),
     );
+    changed = changingPaths(result.reveal);
+    revealedHidden = await readVisibility(page, changed);
   }
   await timed('scroll through', () => scrollThroughPage(page, viewport.height));
   result.size = await page.evaluate(() =>
@@ -312,7 +342,12 @@ export async function measure(
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await reload();
       await waitForPageTime(page, REDUCED_WINDOW_MS);
-      result.reduced = await readMotion(page, section);
+      // The reduced pass scrolls through the page as the normal pass does: what reveals on scroll is seen under it too.
+      result.reduced = await scrollPass(page, viewport, section);
+      result.visibility = {
+        revealed: revealedHidden,
+        reduced: await readVisibility(page, changed),
+      };
     });
   }
   return result;

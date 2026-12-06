@@ -1331,3 +1331,89 @@ describe('probe --motion warns about a motion that moves the layout', () => {
     TIMEOUT_MS,
   );
 });
+
+// A card that fades up in the normal pass; under reduced motion the author removes the animation and forgets the reveal.
+const CARD_FADE_STYLE =
+  '.card { background: #333; color: #fff; padding: 12px } @keyframes fadeUp { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }';
+const cardPage = (style: string, body: string): string =>
+  '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } ' +
+  CARD_FADE_STYLE +
+  ' ' +
+  style +
+  '</style></head><body>' +
+  body +
+  '<section><p>Second</p></section></body></html>';
+const FADING_CARD = '<section><div class="card">Card</div></section>';
+
+describe('probe --motion checks what the reduced motion pass shows', () => {
+  it(
+    'fails an element that is visible at the end of the normal pass and hidden at the end of the reduced one',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.card { animation: fadeUp 600ms ease-out both } @media (prefers-reduced-motion: reduce) { .card { animation: none; opacity: 0 } }',
+          FADING_CARD,
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden div.card (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for an element that ends visible under reduced motion',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.card { animation: fadeUp 600ms ease-out both } @media (prefers-reduced-motion: reduce) { .card { animation-duration: 1ms } }',
+          FADING_CARD,
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+      expect(stdout).not.toMatch(/^(FAIL|WARN) reduced-motion/m);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'fails a motion that still plays under reduced motion and has finished when the report is read',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.card { animation: fadeUp 600ms ease-out both }',
+          FADING_CARD,
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion div.card (section 1): fadeUp 600ms played with prefers-reduced-motion: reduce',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'scrolls the reduced pass, so a reveal below the first screen plays and ends visible',
+    async () => {
+      const page =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box } .spacer { height: 1200px } .reveal { opacity: 0 } .reveal.in { opacity: 1; animation: fade 600ms ease-out both } @keyframes fade { from { opacity: 0 } to { opacity: 1 } }</style></head><body>' +
+        '<section class="spacer"><p>Top</p></section><section><div class="reveal">Revealed text</div></section>' +
+        '<script>const io = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add("in"); }); document.querySelectorAll(".reveal").forEach((el) => io.observe(el));</script>' +
+        '</body></html>';
+      const { stdout, io } = await probe(page, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'WARN reduced-motion div.reveal.in (section 2): fade 600ms played with prefers-reduced-motion: reduce',
+      );
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+});

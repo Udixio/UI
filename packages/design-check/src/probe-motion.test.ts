@@ -1,5 +1,5 @@
 // The judgement of motion over reports built by hand: no browser.
-import { it } from 'vitest';
+import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   abruptReversals,
@@ -10,6 +10,7 @@ import {
   shortEasing,
   velocities,
   type SeriesSample,
+  analyzeReducedVisibility,
 } from './probe-motion';
 import type {
   AnimationEntry,
@@ -201,7 +202,13 @@ it('analyzeReducedMotion fails a running animation that moves and warns on one t
     properties: ['opacity'],
     selector: 'p.lead',
   });
-  const done = animation({ state: 'finished', properties: ['transform'] });
+  const done = animation({
+    state: 'finished',
+    properties: ['transform'],
+    seenRunning: true,
+    changes: true,
+    duration: 600,
+  });
   const findings = analyzeReducedMotion(
     report({ animations: [moving, fading, done] }),
   );
@@ -210,6 +217,7 @@ it('analyzeReducedMotion fails a running animation that moves and warns on one t
     [
       ['FAIL', 'div.card (section 2)'],
       ['WARN', 'p.lead (section 2)'],
+      ['FAIL', 'div.card (section 2)'],
     ],
   );
 });
@@ -232,4 +240,112 @@ it('animationLine holds the target, the timing and the keyframes; a spring easin
     /^div\.card \(section 2\) \| CSSAnimation slide \| 400ms \| linear\(\.\.\.\) \| xinfinite \| normal \| fill:none \| delay 120ms \| finished/,
   );
   assert.match(line, /\n {6}keyframes: transform none -> translateX\(10px\)$/);
+});
+
+it('analyzeReducedMotion reports an animation that played and has finished when the report is read: FAIL when it moves, WARN when it fades', () => {
+  const moved = animation({
+    state: 'finished',
+    properties: ['transform'],
+    seenRunning: true,
+    changes: true,
+    duration: 600,
+  });
+  const faded = animation({
+    state: 'finished',
+    properties: ['opacity'],
+    selector: 'p.lead',
+    seenRunning: true,
+    changes: true,
+    duration: 600,
+  });
+  const findings = analyzeReducedMotion(report({ animations: [moved, faded] }));
+  assert.deepEqual(
+    findings.map((finding) => [
+      finding.level,
+      finding.kind,
+      finding.message.split(': ')[0],
+      finding.message.endsWith('played with prefers-reduced-motion: reduce'),
+    ]),
+    [
+      ['FAIL', 'reduced-motion', 'div.card (section 2)', true],
+      ['WARN', 'reduced-motion', 'p.lead (section 2)', true],
+    ],
+  );
+});
+
+it('analyzeReducedMotion does not report an animation that was never seen running, or that lasts no time', () => {
+  const unseen = animation({
+    state: 'finished',
+    properties: ['transform'],
+    seenRunning: false,
+    changes: true,
+    duration: 600,
+  });
+  const instant = animation({
+    state: 'finished',
+    properties: ['transform'],
+    seenRunning: true,
+    changes: true,
+    duration: 0,
+  });
+  assert.deepEqual(
+    analyzeReducedMotion(report({ animations: [unseen, instant] })),
+    [],
+  );
+});
+
+describe('analyzeReducedVisibility: the content lost under prefers-reduced-motion', () => {
+  const CARD =
+    'html > body:nth-child(2) > section:nth-child(1) > div:nth-child(1)';
+
+  it('fails an element that an animation changes, visible at the end of the normal pass and hidden at the end of the reduced one', () => {
+    const card = animation({ path: CARD, changes: true });
+    const findings = analyzeReducedVisibility(
+      { revealed: { [CARD]: null }, reduced: { [CARD]: 'opacity 0' } },
+      [card],
+    );
+    assert.deepEqual(
+      findings.map((finding) => [finding.level, finding.kind, finding.message]),
+      [
+        [
+          'FAIL',
+          'reduced-motion-hidden',
+          'div.card (section 2): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+        ],
+      ],
+    );
+  });
+
+  it('gives nothing for an element that shows in both passes, is hidden in both, is not measured, or changes nothing', () => {
+    const card = animation({ path: CARD, changes: true });
+    const quiet = animation({ path: CARD, changes: false });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        { revealed: { [CARD]: null }, reduced: { [CARD]: null } },
+        [card],
+      ),
+      [],
+    );
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        { revealed: { [CARD]: 'opacity 0' }, reduced: { [CARD]: 'opacity 0' } },
+        [card],
+      ),
+      [],
+    );
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        { revealed: {}, reduced: { [CARD]: 'opacity 0' } },
+        [card],
+      ),
+      [],
+    );
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        { revealed: { [CARD]: null }, reduced: { [CARD]: 'opacity 0' } },
+        [quiet],
+      ),
+      [],
+    );
+  });
 });
