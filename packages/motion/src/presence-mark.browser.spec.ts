@@ -111,6 +111,21 @@ describe('presenceMarkTaking', () => {
     const refused = motionsWhenDefined(host, [fade.spec]);
     cleanups.push(() => refused.forEach((each) => each.destroy()));
     expect(presenceMarkTaking(host, [fade.spec])).toBe('none');
+    expect(host.getAttribute('data-motion-presence')).toBe('present');
+  });
+
+  it('finds a marked box that is not the first child, and its "none" there', () => {
+    host.setAttribute('data-motion-box', 'child');
+    const first = document.createElement('span');
+    const box = document.createElement('div');
+    box.setAttribute('data-motion-box', '');
+    host.append(first, box);
+    const release = reserveMotion(box, 'presence', 'Snackbar');
+    expect(presenceMarkTaking(host, [fade.spec])).toBe('none');
+    release();
+    expect(presenceMarkTaking(host, [fade.spec])).toBe('takes');
+    box.setAttribute('data-motion-box', 'none');
+    expect(presenceMarkTaking(host, [fade.spec])).toBe('none');
   });
 
   it('reads the markup alone: no computed style, so that it answers on a server render', () => {

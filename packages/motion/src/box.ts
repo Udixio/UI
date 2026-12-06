@@ -71,7 +71,8 @@ export function declaredBox(
   let declared = boxless;
   while (hasNoBox(box, declared)) {
     declared = false;
-    const marked = box.querySelector(':scope > [data-motion-box]');
+    // The children are read one by one, not with `:scope >`: a server DOM (the one Angular renders with) may not know that selector.
+    const marked = Array.from(box.children).find(child => child.hasAttribute('data-motion-box'));
     const next = marked ?? box.firstElementChild;
     if (!next) return box;
     if (!marked && next.nextElementSibling) onUnmarked?.(box, next);

@@ -410,7 +410,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   <ForFramework>
     <p slot="html">An element that is on the page when <code>connectMotion()</code> runs is already in place, so it plays no entry.</p>
     <p slot="react">React treats hydrated content as already in place: no entry. The exits of <code>&lt;Presence&gt;</code> exist in the browser only, since the server renders the current children.</p>
-    <p slot="angular">Angular marks the present elements it renders on the server <code>data-motion-presence="present"</code> when a presence of their <code>udxMotion</code> takes the mark (<code>presenceMarkTaking</code>), and the browser binds them without an entry. An element whose presence a component holds, or that has no box to give, carries no mark once the browser has bound it.</p>
+    <p slot="angular">Angular marks the present elements it renders on the server <code>data-motion-presence="present"</code> when a presence of their <code>udxMotion</code> takes the mark (<code>presenceMarkTaking</code>), and the browser binds them without an entry. A presence a component holds is marked by the server and unmarked by the browser; a host with no box to give is never marked.</p>
     <p slot="svelte">Svelte cannot run an attachment on the server, so the element is not marked. The attachment settles the content the page had before it, so no entry plays on hydration. Markup that a script injected and then hydrates replays its entry.</p>
   </ForFramework>
   <p>

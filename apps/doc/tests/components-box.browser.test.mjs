@@ -267,6 +267,25 @@ for (const name of browsers) {
  * component with no box to give (React: a Tooltip; Angular and Svelte: a ContextMenu, whose tooltip is an attachment or a
  * directive on the author's own element) is marked none: nothing binds, not even on its trigger, and development says so.
  */
+/**
+ * The presence mark as Angular's server render writes it (platform-server, not a browser): a host with no box to give is never
+ * marked, and a Snackbar still is, since it reserves its presence in the browser, which then removes the mark (the test below).
+ */
+test('fixture: the Angular server render marks the Snackbar and not the host with no box to give', async () => {
+  const response = await fetch(`${base}${PAGE}`);
+  assert.equal(response.ok, true, 'the page is served');
+  const html = await response.text();
+  const tag = name => {
+    const found = html.match(new RegExp(`<${name}\\b[^>]*>`, 'g')) ?? [];
+    assert.equal(found.length, 1, `one <${name}> in the server HTML`);
+    return found[0];
+  };
+  assert.match(tag('udx-snackbar'), /data-motion-presence="present"/, 'the server marks the Snackbar');
+  const menu = tag('udx-context-menu');
+  assert.match(menu, /data-motion-box="none"/, 'the context menu has no box to give');
+  assert.doesNotMatch(menu, /data-motion-presence/, 'the server does not mark the host with no box to give');
+});
+
 for (const name of browsers) {
   test(`fixture: a Snackbar keeps its presence, and a component with no box to give binds nothing, in ${name}`, async () => {
     const browser = await browserTypes[name].launch();

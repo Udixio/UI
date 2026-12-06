@@ -1432,7 +1432,8 @@ export type PresenceMarkTaking = 'takes' | 'none' | 'waiting';
 /**
  * Whether a presence of a list of motions bound on `host` takes its legacy presence mark. An adapter that renders on the server marks
  * a present element (`data-motion-presence="present"`) so that its presence binds settled in the browser: the presence binding reads
- * the mark and owns it from then on (`createBinding`). A mark no presence takes says that the element holds a presence it does not.
+ * the mark and owns it from then on (`createBinding`). A mark that no presence takes would stay on the element for good, and say that
+ * it holds a presence.
  *
  * - `'none'`: no presence binds. The list holds no motion of the presence kind (a motion without a verb does not bind), the host
  *   has no box to give (`data-motion-box="none"`), a component reserves the presence on the host's box (`reserveMotion`), or a

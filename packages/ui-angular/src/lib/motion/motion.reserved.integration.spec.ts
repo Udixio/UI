@@ -313,6 +313,15 @@ describe('the presence mark, as the server writes it', () => {
     expect(written).not.toContain(root.querySelector('udx-context-menu'));
     fixture.destroy();
   });
+
+  it('still marks a udx-snackbar: the Snackbar reserves its presence in the browser, which removes the mark (see above)', () => {
+    // The limit until a component declares the kinds it reserves where the server can read them.
+    const fixture = TestBed.createComponent(SnackbarHost);
+    const root = fixture.nativeElement as HTMLElement;
+    const written = marksWritten(() => fixture.detectChanges(), root);
+    expect(written).toContain(root.querySelector('udx-snackbar'));
+    fixture.destroy();
+  });
 });
 
 describe('a Udixio host with no box to give (step E)', () => {
