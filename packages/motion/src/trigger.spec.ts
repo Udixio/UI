@@ -359,4 +359,15 @@ describe("the engine's list of defined triggers", () => {
     defineTrigger('engine-unsubscribe-b', event());
     expect(heard).toEqual(['engine-unsubscribe-a']);
   });
+
+  it('a listener of onTriggerDefined that throws propagates out of defineTrigger', () => {
+    stops.push(
+      onTriggerDefined(() => {
+        throw new Error('a listener of the page');
+      }),
+    );
+    expect(() => defineTrigger('engine-throw-trigger', event())).toThrow(
+      'a listener of the page',
+    );
+  });
 });
