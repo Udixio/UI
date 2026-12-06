@@ -2,8 +2,9 @@
 // saw there (probe-page.ts: the load window, then the scroll pass through the page). Pure functions over values, so they
 // are tested without a browser. What counts as seen, in a section (an animation belongs to the section of its element):
 // - scrub: an animation driven by a scroll or view timeline, and nothing else: never a loop, an appear or a reveal;
-// - loop: an infinite animation that changes something and was seen running at a sample of the load window or of the
-//   scroll pass (its play state when the report is read does not count: a loop paused out of view is still a loop);
+// - loop: an infinite animation that changes something, seen running at a sample of the load window or of the scroll
+//   pass, and still on the page when the report is read: a loop paused out of view is still on the page, a spinner whose
+//   animation was cancelled is not;
 // - appear: a finite animation that changes something and started during the load, in a section of the first viewport;
 // - reveal: a finite animation that changes something and started after the load: in a section of the first viewport it
 //   starts on scroll, and below the first viewport it starts when the scroll pass brings the section into view;
@@ -40,7 +41,9 @@ export interface PlanObservation {
 interface SectionSeen {
   /** Whether the section's top is below the first viewport. */
   readonly below: boolean;
-  /** The infinite animations that changed something and were seen running at a sample. */
+  /** When the load window ended: an animation first seen after it started when the page was scrolled. */
+  readonly loadEnd: number;
+  /** The infinite animations that changed something, were seen running at a sample and are still on the page. */
   readonly loops: readonly AnimationEntry[];
   /** The finite animations that changed something during the load, in a section of the first viewport. */
   readonly loaded: readonly AnimationEntry[];
@@ -51,8 +54,9 @@ interface SectionSeen {
 }
 
 // What the probe saw in a section: each animation of the section that changes something is sorted by the verb it shows.
-// A scroll or view timeline is a scrub and nothing else; an infinite animation is a loop; a finite one is a reveal when
-// it started after the load, and an appear when it started during the load, in a section of the first viewport.
+// A scroll or view timeline is a scrub and nothing else; an infinite animation is a loop while it is still on the page;
+// a finite one is a reveal when it started after the load, and an appear when it started during the load, in a section
+// of the first viewport.
 function seenIn(
   section: SectionInfo,
   { load, revealed, viewportHeight }: PlanObservation,
@@ -66,11 +70,12 @@ function seenIn(
     if (animation.section !== section.index || !animation.changes) continue;
     if (SCRUB_TIMELINES.includes(animation.timeline)) scrubs.push(animation);
     else if (animation.iterations === 'infinite') {
-      if (animation.seenRunning) loops.push(animation);
+      // A loop counts while it is on the page: a spinner whose animation was cancelled is no loop of the page.
+      if (animation.seenRunning && animation.live) loops.push(animation);
     } else if (animation.firstSeen > load.now) started.push(animation);
     else if (!below) loaded.push(animation);
   }
-  return { below, loops, loaded, started, scrubs };
+  return { below, loadEnd: load.now, loops, loaded, started, scrubs };
 }
 
 // The words of a list, joined as English joins them: "a", "a and b", "a, b and c".
@@ -95,6 +100,13 @@ function showing(animations: readonly AnimationEntry[]): string {
   );
 }
 
+// When an animation started, as a finding words it: during the load, or after it, which is when the page was scrolled.
+function startedWhen(animation: AnimationEntry, loadEnd: number): string {
+  return animation.firstSeen > loadEnd
+    ? 'it started when the page was scrolled'
+    : 'it started at the load';
+}
+
 // The findings of one section that has a Motion line: what the line plans against what the probe saw there.
 function judgeSection(
   index: number,
@@ -111,39 +123,59 @@ function judgeSection(
       where,
       'the plan says ' + verb + ', none seen',
     );
-  const unplanned = (animations: readonly AnimationEntry[]): Finding =>
+  // An unplanned group, in the words of its finding: the verb it counts as, and when it started (or that it follows the
+  // scroll). The author writes that verb in the line, or removes the animation.
+  const unplanned = (
+    animations: readonly AnimationEntry[],
+    counts: string,
+    when: string,
+  ): Finding =>
     createFinding(
       'WARN',
       'motion-unplanned',
       where,
       showing(animations) +
-        ' is not in the plan (Motion ' +
+        ' is not in the plan: it counts as ' +
+        counts +
+        ', ' +
+        when +
+        ' (Motion ' +
         index +
         ': ' +
         planNames +
         ')',
     );
+  const startOf = (animations: readonly AnimationEntry[]): string => {
+    const [first] = animations;
+    return startedWhen(first, seen.loadEnd);
+  };
   const findings: Finding[] = [];
   const notes: string[] = [];
 
   if (listed('loop') && seen.loops.length === 0) findings.push(missing('loop'));
   if (!listed('loop') && seen.loops.length > 0)
-    findings.push(unplanned(seen.loops));
+    findings.push(unplanned(seen.loops, 'a loop', startOf(seen.loops)));
 
   if (seen.below) {
     // Below the first viewport, what starts when the section is scrolled into view is an appear and a reveal alike.
     if (seen.started.length > 0) {
       if (!listed('appear') && !listed('reveal'))
-        findings.push(unplanned(seen.started));
+        findings.push(
+          unplanned(
+            seen.started,
+            'an appear or a reveal',
+            startOf(seen.started),
+          ),
+        );
     } else if (listed('appear')) notes.push(APPEAR_BELOW_NOTE);
   } else {
     // In a section of the first viewport, what started during the load is an appear, and what starts on scroll a reveal.
     if (listed('appear') && seen.loaded.length === 0)
       findings.push(missing('appear'));
     if (!listed('appear') && seen.loaded.length > 0)
-      findings.push(unplanned(seen.loaded));
+      findings.push(unplanned(seen.loaded, 'an appear', startOf(seen.loaded)));
     if (!listed('reveal') && seen.started.length > 0)
-      findings.push(unplanned(seen.started));
+      findings.push(unplanned(seen.started, 'a reveal', startOf(seen.started)));
   }
 
   if (listed('reveal') && seen.started.length === 0)
@@ -152,7 +184,7 @@ function judgeSection(
   if (listed('scrub') && seen.scrubs.length === 0)
     findings.push(missing('scrub'));
   if (!listed('scrub') && seen.scrubs.length > 0)
-    findings.push(unplanned(seen.scrubs));
+    findings.push(unplanned(seen.scrubs, 'a scrub', 'it follows the scroll'));
 
   const unchecked = planned.filter((verb) => !SEEN_VERBS.includes(verb));
   if (unchecked.length > 0)

@@ -821,6 +821,21 @@ const LOWER_PART_PAGE = `<!doctype html><html><head><style>
   }, { threshold: 0.5 }).observe(card);
 </script></body></html>`;
 
+// A spinner that turns for a second, then stops: its class is removed, which cancels its animation while the element stays
+// in its section (a removed element is in no section, so the probe does not judge it).
+const SPINNER_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  .spinner { display: block; width: 32px; height: 32px; border: 4px solid #888; border-top-color: #333; border-radius: 50% }
+  .spinning { animation: spin 1s linear infinite }
+</style></head><body>
+<section><span class="spinner spinning"></span></section>
+<section><p>Second</p></section>
+<script>
+  setTimeout(() => document.querySelector('.spinner').classList.remove('spinning'), 1000);
+</script></body></html>`;
+
 describe('probe --motion against the motion plan of plan.md', () => {
   it(
     'reads each section line against what the section moves by: a planned verb that is not seen, and a seen verb that is not planned',
@@ -843,13 +858,13 @@ describe('probe --motion against the motion plan of plan.md', () => {
         /^WARN motion-planned-missing section 2: the plan says scrub, none seen$/m,
       );
       expect(stdout).toMatch(
-        /^WARN motion-unplanned section 3: grow \S+ on div\.bar \(1 animation\) is not in the plan \(Motion 3: none\)$/m,
+        /^WARN motion-unplanned section 3: grow \S+ on div\.bar \(1 animation\) is not in the plan: it counts as a scrub, it follows the scroll \(Motion 3: none\)$/m,
       );
       // The loop, the appear and the reveal are seen where the plan puts them.
       expect(stdout).not.toMatch(/motion-planned-missing section 1/);
       expect(stdout).not.toMatch(/the plan says reveal/);
       expect(stdout).toMatch(
-        /^WARN motion-unplanned section 3: rise 600ms on div\.tick \(1 animation\) is not in the plan \(Motion 3: none\)$/m,
+        /^WARN motion-unplanned section 3: rise 600ms on div\.tick \(1 animation\) is not in the plan: it counts as an appear or a reveal, it started when the page was scrolled \(Motion 3: none\)$/m,
       );
       // Keyframes that never change are not an animation of the plan's verbs: the same reveal, unchanging, is ignored.
       expect(stdout).not.toMatch(/motion-unplanned section 3: hold/);
@@ -910,8 +925,25 @@ describe('probe --motion against the motion plan of plan.md', () => {
         /^WARN motion-planned-missing section 1: the plan says appear, none seen$/m,
       );
       expect(appear.stdout).toMatch(
-        /^WARN motion-unplanned section 1: grow auto on div\.bar \(1 animation\) is not in the plan \(Motion 1: appear\)$/m,
+        /^WARN motion-unplanned section 1: grow auto on div\.bar \(1 animation\) is not in the plan: it counts as a scrub, it follows the scroll \(Motion 1: appear\)$/m,
       );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'does not count a loop that has stopped: a spinner whose animation is cancelled after a second gives no unplanned loop',
+    async () => {
+      const { stdout, io } = await probe(
+        SPINNER_PAGE,
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: none\nMotion 2: none' },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(stdout).not.toMatch(/motion-unplanned/);
     },
     TIMEOUT_MS,
   );

@@ -132,7 +132,7 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
         revealed: entries,
       }),
     ).toEqual([
-      'WARN motion-unplanned section 2: fadeUp 600ms on div.card (2 animations) is not in the plan (Motion 2: none)',
+      'WARN motion-unplanned section 2: fadeUp 600ms on div.card (2 animations) is not in the plan: it counts as an appear or a reveal, it started when the page was scrolled (Motion 2: none)',
     ]);
     expect(
       judge('Motion 2: loop: the dot pulses.', {
@@ -141,7 +141,7 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
       }),
     ).toEqual([
       'WARN motion-planned-missing section 2: the plan says loop, none seen',
-      'WARN motion-unplanned section 2: fadeUp 600ms on div.card (2 animations) is not in the plan (Motion 2: loop)',
+      'WARN motion-unplanned section 2: fadeUp 600ms on div.card (2 animations) is not in the plan: it counts as an appear or a reveal, it started when the page was scrolled (Motion 2: loop)',
     ]);
   });
 
@@ -192,7 +192,7 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
       [],
     );
     expect(judge('Motion 1: none', { load: [pulse] })).toEqual([
-      'WARN motion-unplanned section 1: pulse 1200ms on span.dot (1 animation) is not in the plan (Motion 1: none)',
+      'WARN motion-unplanned section 1: pulse 1200ms on span.dot (1 animation) is not in the plan: it counts as a loop, it started at the load (Motion 1: none)',
     ]);
   });
 
@@ -208,7 +208,7 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
     expect(
       judge('Motion 1: appear: the title fades.', { load: [pulse, ring] }),
     ).toEqual([
-      'WARN motion-unplanned section 1: pulse 1200ms on span.dot (2 animations) is not in the plan (Motion 1: appear)',
+      'WARN motion-unplanned section 1: pulse 1200ms on span.dot (2 animations) is not in the plan: it counts as a loop, it started at the load (Motion 1: appear)',
       'WARN motion-planned-missing section 1: the plan says appear, none seen',
     ]);
   });
@@ -247,7 +247,7 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
     expect(
       judge('Motion 2: none', { sections: [section(2, 1200)], load: [bar] }),
     ).toEqual([
-      'WARN motion-unplanned section 2: grow auto on div.bar (1 animation) is not in the plan (Motion 2: none)',
+      'WARN motion-unplanned section 2: grow auto on div.bar (1 animation) is not in the plan: it counts as a scrub, it follows the scroll (Motion 2: none)',
     ]);
   });
 
@@ -306,6 +306,23 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
     ]);
   });
 
+  it('does not see a loop that is no longer on the page: a spinner seen running, whose animation was cancelled, is no loop', () => {
+    const spinner = animation({
+      name: 'spin',
+      duration: 1000,
+      iterations: 'infinite',
+      state: 'idle',
+      live: false,
+      selector: 'span.spinner',
+    });
+    expect(judge('Motion 1: none', { load: [spinner] })).toEqual([]);
+    expect(
+      judge('Motion 1: loop: the spinner turns.', { load: [spinner] }),
+    ).toEqual([
+      'WARN motion-planned-missing section 1: the plan says loop, none seen',
+    ]);
+  });
+
   it('counts an animation on a view timeline as a scrub and nothing else: not a loop, though infinite and running', () => {
     const bar = animation({
       name: 'grow',
@@ -317,7 +334,7 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
     });
     expect(judge('Motion 1: loop: the bar grows.', { load: [bar] })).toEqual([
       'WARN motion-planned-missing section 1: the plan says loop, none seen',
-      'WARN motion-unplanned section 1: grow auto on div.bar (1 animation) is not in the plan (Motion 1: loop)',
+      'WARN motion-unplanned section 1: grow auto on div.bar (1 animation) is not in the plan: it counts as a scrub, it follows the scroll (Motion 1: loop)',
     ]);
   });
 
@@ -333,7 +350,7 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
       judge('Motion 1: appear: the title fades.', { load: [bar] }),
     ).toEqual([
       'WARN motion-planned-missing section 1: the plan says appear, none seen',
-      'WARN motion-unplanned section 1: grow auto on div.bar (1 animation) is not in the plan (Motion 1: appear)',
+      'WARN motion-unplanned section 1: grow auto on div.bar (1 animation) is not in the plan: it counts as a scrub, it follows the scroll (Motion 1: appear)',
     ]);
     expect(
       judge('Motion 2: reveal: the bar grows.', {
@@ -342,7 +359,7 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
       }),
     ).toEqual([
       'WARN motion-planned-missing section 2: the plan says reveal, none seen',
-      'WARN motion-unplanned section 2: grow auto on div.bar (1 animation) is not in the plan (Motion 2: reveal)',
+      'WARN motion-unplanned section 2: grow auto on div.bar (1 animation) is not in the plan: it counts as a scrub, it follows the scroll (Motion 2: reveal)',
     ]);
   });
 
@@ -361,7 +378,18 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
       }),
     ).toEqual([
       'WARN motion-planned-missing section 1: the plan says appear, none seen',
-      'WARN motion-unplanned section 1: fadeUp 600ms on div.card (1 animation) is not in the plan (Motion 1: appear)',
+      'WARN motion-unplanned section 1: fadeUp 600ms on div.card (1 animation) is not in the plan: it counts as a reveal, it started when the page was scrolled (Motion 1: appear)',
+    ]);
+  });
+
+  it('says an appear the line does not list counts as an appear, and that it started at the load', () => {
+    expect(
+      judge('Motion 1: reveal: the card rises.', {
+        load: [animation({ section: 1, firstSeen: 300 })],
+      }),
+    ).toEqual([
+      'WARN motion-unplanned section 1: fadeUp 600ms on div.card (1 animation) is not in the plan: it counts as an appear, it started at the load (Motion 1: reveal)',
+      'WARN motion-planned-missing section 1: the plan says reveal, none seen',
     ]);
   });
 
