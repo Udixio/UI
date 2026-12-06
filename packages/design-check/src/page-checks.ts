@@ -103,13 +103,13 @@ export interface BlackCard {
   readonly count: number;
 }
 
-/** The options of runPageChecks: a scope (a CSS selector) and whether the page is in the dark scheme. */
 /** What runContrastChecks reads: the page, or a region of it. */
 export interface ContrastChecksOptions {
   /** A CSS selector of the region whose texts are read; null for the whole page. */
   readonly scope?: string | null;
 }
 
+/** The options of runPageChecks: a scope (a CSS selector) and whether the page is in the dark scheme. */
 export interface PageChecksOptions {
   readonly scope?: string | null;
   readonly dark?: boolean;
