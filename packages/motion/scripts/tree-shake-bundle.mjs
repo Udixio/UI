@@ -107,14 +107,17 @@ async function bundleWithRollup({ entry, out, conditions }) {
     plugins: [nodeResolve({ exportConditions: conditions })],
     onwarn: (warning) => reportWarning(warning.code, warning.message),
   });
-  const { output } = await bundle.write({
-    dir: out,
-    format: 'es',
-    entryFileNames: '[name].js',
-    chunkFileNames: '[name].js',
-  });
-  await bundle.close();
-  return fromRollupLike(output, out);
+  try {
+    const { output } = await bundle.write({
+      dir: out,
+      format: 'es',
+      entryFileNames: '[name].js',
+      chunkFileNames: '[name].js',
+    });
+    return fromRollupLike(output, out);
+  } finally {
+    await bundle.close();
+  }
 }
 
 async function bundleWithRolldown({ entry, out, conditions }) {
@@ -126,16 +129,19 @@ async function bundleWithRolldown({ entry, out, conditions }) {
     // imports back to the sources, which are not there. The files are bundled as the JavaScript they are.
     tsconfig: false,
     logLevel: 'warn',
-    onLog: (level, log) => reportWarning(log.code, log.message),
+    onLog: (_level, log) => reportWarning(log.code, log.message),
   });
-  const { output } = await bundle.write({
-    dir: out,
-    format: 'esm',
-    entryFileNames: '[name].js',
-    chunkFileNames: '[name].js',
-  });
-  await bundle.close();
-  return fromRollupLike(output, out);
+  try {
+    const { output } = await bundle.write({
+      dir: out,
+      format: 'esm',
+      entryFileNames: '[name].js',
+      chunkFileNames: '[name].js',
+    });
+    return fromRollupLike(output, out);
+  } finally {
+    await bundle.close();
+  }
 }
 
 /** The chunks of a rollup or rolldown output: a module is kept when its rendered code is not empty. */

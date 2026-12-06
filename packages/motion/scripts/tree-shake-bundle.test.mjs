@@ -156,15 +156,21 @@ test(
   'a bundler that cannot resolve an import or find an export fails, instead of measuring without it',
   { timeout: TIMEOUT },
   async () => {
-    const sources = [
-      `import 'no-such-package-for-the-measure';\n`,
-      `import { noSuchExport } from '${PACKAGE_NAME}';\nglobalThis.kept = noSuchExport;\n`,
+    const cases = [
+      {
+        source: `import 'no-such-package-for-the-measure';\n`,
+        reason: /no-such-package-for-the-measure/,
+      },
+      {
+        source: `import { noSuchExport } from '${PACKAGE_NAME}';\nglobalThis.kept = noSuchExport;\n`,
+        reason: /noSuchExport/,
+      },
     ];
     for (const bundler of BUNDLERS)
-      for (const source of sources)
+      for (const { source, reason } of cases)
         await assert.rejects(
           bundleScenario(bundler, source).then((bundle) => bundle.dispose()),
-          undefined,
+          reason,
           `${bundler} measured a bundle with the import of ${JSON.stringify(source)} left out`,
         );
   },
