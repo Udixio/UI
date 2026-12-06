@@ -84,7 +84,7 @@ The loop, in this order:
 
 1. **Product views**: each looks like a real product, is large enough to read and shows the one benefit the heading claims, with concrete, varied data that agrees with the samples elsewhere on the page. Each tab shows its own case. The copy beside a view says what the buyer gains, never what the mock-up shows. New samples go in `SAMPLES.md`. Repeated sample marks (customers, logos, avatars) each carry their own lettering or mark: identical glyphs in one type read as one placeholder, not as a set of customers.
 2. **States**: hover, focus and pressed for every control, each named in the page's language. Read the probe for controls that are covered, cut or out of a pointer's reach. With tabs or panels, capture each with `shot --tabs`.
-3. **Motion**, last, in a section not marked `led`: only what its `Motion` line plans, and nothing when it says `none`. Follow the `motion` skill: read the docs page of the feature first, and judge with `probe --motion` and `--filmstrip`, never from a description or a still. In a `led` section, finish here the motion built at stage 3.
+3. **Motion**, last, in a section not marked `led`: only what its `Motion` line plans, and none of its own when it says `none` (the states of item 2 stay). Follow the `motion` skill: read the docs page of the feature first, and judge with `probe --motion` and `--filmstrip`, never from a description or a still. In a `led` section, finish here the motion built at stage 3.
 
 **Exit.** The probe at each width you changed reports no FAIL. No box or placeholder remains, every control answers a pointer, and the section still reads in stage 3's order.
 

@@ -17,7 +17,7 @@ Only what is not known yet, in one message, each question with what you will ass
 
 - what they already have (a site, a logo, visuals): it is reproduced first, then improved;
 - the main colour, then the one colour that sets them apart. Never a palette, never a third colour;
-- a typeface, if they have one; sober or colourful, through a site they like or dislike.
+- a typeface, if they have one; sober or colourful, and how much the page moves, through a site they like or dislike.
 
 With no identity, propose two or three really different directions (the two colours, the typeface, the temperament, why it suits their trade, the risk it carries), one recommended and one safe.
 
@@ -39,7 +39,7 @@ Run `theme` and answer each warning: fix it (following its `see` line to the doc
 
 ## Motion
 
-Read `docs <framework>/motion/tokens` and `docs <framework>/motion/presets` first. There is no motion config: the brand's motion is stored only where the package reads it, and nothing else is invented. (1) The scheme: the default, expressive, overshoots more; `data-motion-scheme="standard"` on the root element selects the one that overshoots less. The page says this attribute and the scheme of `defineTokens()` are independent, and does not say which one the motions you define follow: compare one motion in `probe --motion` with and without it, and write what you saw in `Docs gaps:`. (2) The brand's own named motions, defined once with `defineMotion` in one module that runs before any element uses them, and attached by name in the sections: the presets and the distance and stagger tokens are not calibrated, so a motion the brand shows on every page is its own, with its own distances. (3) `--udx-motion-scale` stays at its default unless the user's examples call for slower or faster motion everywhere: it multiplies durations and delays, never distances, the pages do not present it as a brand setting, and it must stay 0 under reduced motion (`probe --motion` reports no `reduced-motion`). What the brand needs beyond these is a motion proposal (`motion` skill).
+Read `docs <framework>/motion/tokens` and `docs <framework>/motion/presets` first. There is no motion config: the brand's motion is stored only where the package reads it, and nothing else is invented. (1) The scheme (`docs motion/glossary`, "scheme"): expressive, the default, whose fast spatial spring overshoots by about 9.5 %, or standard, whose spatial springs overshoot by about 0.15 %. `data-motion-scheme="standard"` on the root element selects standard for the runtime, so for the motions you define, and for the stylesheet; `defineTokens({ scheme })` is independent and sets only the values you read in TypeScript: set both when you use both. (2) The brand's own named motions, defined once with `defineMotion` in one module that runs before any element uses them, and attached by name in the sections: the presets and the distance and stagger tokens are not calibrated, so a motion the brand shows on every page is its own, with its own distances. (3) `--udx-motion-scale` stays at its default unless the user's examples call for slower or faster motion everywhere: it multiplies durations and delays, never distances, the pages do not present it as a brand setting, and it must stay 0 under reduced motion (`probe --motion` reports no `reduced-motion`). What the brand needs beyond these is a motion proposal (`motion` skill).
 
 ## Signature
 
