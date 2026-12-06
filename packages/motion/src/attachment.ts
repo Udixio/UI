@@ -165,9 +165,9 @@ export function registerBuiltInTrigger(
 }
 
 /**
- * Registers the binder of a built-in trigger that the engine binds itself, such as the presence. The binder is given the runtime of the
- * presence, which carries what the presence reads (`present`, `enterOnAttach`). An attachment that names the trigger binds once it is
- * registered, and the attachments waiting for it bind now.
+ * Registers the binder of a built-in trigger of a lazy entry, such as `loop` from the drivers entry. A registration made here is found before
+ * the engine's own table of binders (`trigger-definitions.ts`), and the last registration of a name wins. An attachment that names the
+ * trigger binds once it is registered, and the attachments waiting for it bind now.
  * @param name - The built-in trigger.
  * @param binder - Its binder.
  */
