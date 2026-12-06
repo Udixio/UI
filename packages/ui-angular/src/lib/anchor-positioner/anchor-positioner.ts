@@ -4,9 +4,11 @@ import {
   Component,
   ElementRef,
   Renderer2,
+  afterNextRender,
   afterRenderEffect,
   inject,
   input,
+  signal,
   untracked,
   viewChild,
   type OnDestroy,
@@ -43,9 +45,11 @@ import {
   // Its box is moved to `document.body`: the host has no box to give, so `udxMotion` on it binds nothing.
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'none' },
   template: `
-    <div #floating [class]="hostClass()" style="z-index: 50">
-      <ng-content />
-    </div>
+    @if (mounted()) {
+      <div #floating [class]="hostClass()" style="z-index: 50">
+        <ng-content />
+      </div>
+    }
   `,
 })
 export class AnchorPositioner implements OnDestroy {
@@ -60,10 +64,17 @@ export class AnchorPositioner implements OnDestroy {
   private readonly renderer = inject(Renderer2);
   private readonly floating = viewChild<ElementRef<HTMLElement>>('floating');
 
+  // Nothing is rendered in place until the browser has mounted the component:
+  // the server markup and the first client render hold no floating content,
+  // as the React adapter renders nothing before its portal mounts.
+  private readonly mounted = signal(false);
+
   private controller?: AnchorPositionerController;
   private isPortaled = false;
 
   constructor() {
+    afterNextRender(() => this.mounted.set(true));
+
     afterRenderEffect(() => {
       const floating = this.floating()?.nativeElement;
       if (!floating || this.isPortaled) return;

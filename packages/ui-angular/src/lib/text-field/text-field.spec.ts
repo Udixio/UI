@@ -196,6 +196,8 @@ describe('TextField (Angular)', () => {
 
     input.click();
     fixture.detectChanges();
+    // The popover mounts on the render after the one that opens it.
+    fixture.detectChanges();
     // AnchorPositioner portals the popover to document.body, outside fixture.nativeElement.
     const listbox = document.body.querySelector('[role="listbox"]');
     expect(listbox).toBeTruthy();
@@ -220,6 +222,8 @@ describe('TextField (Angular)', () => {
       'button[aria-label="Choose date"]',
     );
     trigger.click();
+    fixture.detectChanges();
+    // The popover mounts on the render after the one that opens it.
     fixture.detectChanges();
 
     expect(() => findButtonByText(document.body, 'OK')).not.toThrow();
