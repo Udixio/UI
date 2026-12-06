@@ -24,6 +24,13 @@ const mockTooltipTransitionController = {
   destroy: jest.fn(),
 };
 
+// The content mounts on the render after the first one (`afterNextRender`):
+// the browser schedules that render itself, so a test pumps it here.
+const renderMounted = (fixture: { detectChanges(): void }): void => {
+  fixture.detectChanges();
+  fixture.detectChanges();
+};
+
 @Component({
   standalone: true,
   imports: [Tooltip],
@@ -119,7 +126,7 @@ describe('Tooltip directive', () => {
     new Promise((resolve) => setTimeout(resolve, ms));
 
   it('attaches to its host without asking the consumer for a target', () => {
-    fixture.detectChanges();
+    renderMounted(fixture);
     expect(trigger().textContent).toContain('Trigger');
     expect(surface()).not.toBeNull();
   });
@@ -133,7 +140,7 @@ describe('Tooltip directive', () => {
   });
 
   it('keeps the surface hidden from assistive tech while closed', () => {
-    fixture.detectChanges();
+    renderMounted(fixture);
     expect(surface()?.getAttribute('aria-hidden')).toBe('true');
     expect(surface()?.hasAttribute('inert')).toBe(true);
   });
@@ -206,13 +213,13 @@ describe('Tooltip directive', () => {
 
   it('opens when the controlled owner sets open', () => {
     fixture.componentInstance.open = true;
-    fixture.detectChanges();
+    renderMounted(fixture);
 
     expect(surface()?.getAttribute('aria-hidden')).toBe('false');
   });
 
   it('removes its surface from the document when destroyed', () => {
-    fixture.detectChanges();
+    renderMounted(fixture);
     expect(surface()).not.toBeNull();
     fixture.destroy();
     expect(surface()).toBeNull();
@@ -249,7 +256,7 @@ describe('Tooltip directive with nothing to show', () => {
   it('removes its surface when the content goes away', () => {
     const fixture = TestBed.createComponent(EmptyHarness);
     fixture.componentInstance.text = 'Something';
-    fixture.detectChanges();
+    renderMounted(fixture);
     expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
 
     fixture.componentInstance.text = undefined;
@@ -263,7 +270,7 @@ describe('Tooltip directive with nothing to show', () => {
     const fixture = TestBed.createComponent(EmptyHarness);
     fixture.detectChanges();
     fixture.componentInstance.text = 'Now I have something';
-    fixture.detectChanges();
+    renderMounted(fixture);
 
     expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
     fixture.destroy();
@@ -295,7 +302,7 @@ describe('Tooltip directive rich actions', () => {
 
   it('edge-aligns the action labels and spaces them without a chasm', () => {
     const fixture = TestBed.createComponent(RichActionsHarness);
-    fixture.detectChanges();
+    renderMounted(fixture);
 
     const action = Array.from(document.querySelectorAll('button')).find((el) =>
       el.textContent?.includes('Undo'),
@@ -336,7 +343,7 @@ describe('Tooltip directive activation', () => {
 
   it('activates on udxTooltipContent alone, with no text to show', () => {
     const fixture = TestBed.createComponent(ContentOnlyHarness);
-    fixture.detectChanges();
+    renderMounted(fixture);
 
     const surface = document.querySelector('[role="tooltip"]');
     expect(surface).not.toBeNull();
@@ -363,7 +370,7 @@ describe('Tooltip directive activation', () => {
 
   it('activates on a display:contents component host with content only', () => {
     const fixture = TestBed.createComponent(DocumentedRichHarness);
-    fixture.detectChanges();
+    renderMounted(fixture);
 
     const surface = document.querySelector('[role="tooltip"]');
     expect(surface).not.toBeNull();
@@ -373,7 +380,7 @@ describe('Tooltip directive activation', () => {
 
   it('activates on udxTooltipTitle alone', () => {
     const fixture = TestBed.createComponent(TitleOnlyHarness);
-    fixture.detectChanges();
+    renderMounted(fixture);
 
     expect(document.querySelector('[role="tooltip"]')?.textContent).toContain(
       'Heading',
@@ -391,7 +398,7 @@ describe('Tooltip directive custom content', () => {
 
   it('renders a projected template instead of the default layout', () => {
     const fixture = TestBed.createComponent(TemplateHarness);
-    fixture.detectChanges();
+    renderMounted(fixture);
 
     const surface = document.querySelector('[role="tooltip"]');
     expect(surface?.querySelector('[data-testid="custom"]')).not.toBeNull();

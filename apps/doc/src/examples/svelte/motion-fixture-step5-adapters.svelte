@@ -132,6 +132,7 @@
     Card
   </div>
 {:else if figure === 'A5'}
+  <Switch aria-label="Shown" bind:checked={shown} />
   <div
     data-step5-card="A5-svelte-painted"
     class={CARD_CLASS}
@@ -139,7 +140,6 @@
   >
     Painted
   </div>
-  <Switch aria-label="Shown" bind:checked={shown} />
   {#if shown}
     <div
       data-step5-card="A5-svelte-late"

@@ -708,3 +708,391 @@ describe('probe --filmstrip takes its frames from the right place', () => {
     TIMEOUT_MS,
   );
 });
+
+// Three sections, each 1000 pixels tall: the first holds a loop (the dot pulses, its keyframes come back to where they
+// started) and an appear (the title fades in at the load); the second a reveal (its card rises when the section comes
+// into view); the third a scrub (a bar grows with the scroll of its view timeline).
+const PLAN_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.3 } }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px) } to { opacity: 1; transform: none } }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  @keyframes hold { from { opacity: 1 } to { opacity: 1 } }
+  h1 { font-size: 40px; animation: fade 500ms ease both }
+  .dot { display: block; width: 20px; height: 20px; background: #333; animation: pulse 1200ms ease-in-out infinite }
+  .card { opacity: 0 }
+  .in .card { animation: rise 600ms ease-out both }
+  .bar { height: 8px; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: view() }
+  .tick { opacity: 0 }
+  .in .tick { animation: rise 600ms ease-out both }
+  .in .still { animation: hold 600ms linear }
+</style></head><body>
+<section><h1>Title</h1><span class="dot"></span></section>
+<section><div class="card">Card</div></section>
+<section><div class="bar"></div><div class="tick">Tick</div><span class="still">Still</span></section>
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add('in');
+  }, { threshold: 0.2 });
+  for (const section of document.querySelectorAll('section')) observer.observe(section);
+</script></body></html>`;
+
+// Ten sections of which the second to the tenth reveal a card when they come into view. The scroll pass takes longer
+// than the sampler's window after the load: the sampler must stay on through it for the last cards to be seen.
+const LONG_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px) } to { opacity: 1; transform: none } }
+  .card { opacity: 0 }
+  .in .card { animation: rise 600ms ease-out both }
+</style></head><body>
+<section><h1>Title</h1></section>
+${Array.from({ length: 9 }, (_, index) => '<section><div class="card">Card ' + (index + 2) + '</div></section>').join('\n')}
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add('in');
+  }, { threshold: 0.2 });
+  for (const section of document.querySelectorAll('section')) observer.observe(section);
+</script></body></html>`;
+
+// A loop in section 1 that rests paused once its section is out of view, as an IntersectionObserver pauses it.
+const PAUSED_LOOP_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.3 } }
+  .dot { display: block; width: 20px; height: 20px; background: #333; animation: pulse 1200ms ease-in-out infinite }
+</style></head><body>
+<section><span class="dot"></span></section>
+<section><p>Second</p></section>
+<section><p>Third</p></section>
+<script>
+  const dot = document.querySelector('.dot');
+  new IntersectionObserver(([entry]) => {
+    dot.style.animationPlayState = entry.isIntersecting ? 'running' : 'paused';
+  }).observe(dot);
+</script></body></html>`;
+
+// A bar that grows as it scrolls through the viewport: an animation on a view timeline, which is a scrub and nothing else.
+const VIEW_TIMELINE_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .bar { height: 8px; width: 300px; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: view() }
+  @media (prefers-reduced-motion: reduce) { .bar { animation: none } }
+</style></head><body>
+<section><div class="bar"></div></section>
+<section><p>Second</p></section>
+</body></html>`;
+
+// A card at the bottom of a section three viewports tall: it rises when it comes into view, and only a scroll through the
+// section reaches it.
+const TALL_SECTION_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { position: relative; height: 1000px; box-sizing: border-box; padding: 24px }
+  section.tall { height: 2700px }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px) } to { opacity: 1; transform: none } }
+  .card { position: absolute; left: 24px; top: 2400px; width: 200px; height: 40px; background: #333; color: #fff; opacity: 0 }
+  .card.in { animation: rise 600ms ease-out both }
+</style></head><body>
+<section><p>First</p></section>
+<section class="tall"><p>Second</p><div class="card">Card</div></section>
+<script>
+  const card = document.querySelector('.card');
+  new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add('in');
+  }, { threshold: 0.5 }).observe(card);
+</script></body></html>`;
+
+// A section that starts inside the first viewport and runs on below it: its card sits in the lower part of it.
+const LOWER_PART_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { position: relative; height: 2000px; box-sizing: border-box; padding: 24px }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px) } to { opacity: 1; transform: none } }
+  .card { position: absolute; left: 24px; top: 1500px; width: 200px; height: 40px; background: #333; color: #fff; opacity: 0 }
+  .card.in { animation: rise 600ms ease-out both }
+</style></head><body>
+<section><p>First</p><div class="card">Card</div></section>
+<script>
+  const card = document.querySelector('.card');
+  new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add('in');
+  }, { threshold: 0.5 }).observe(card);
+</script></body></html>`;
+
+// A spinner that turns for a second, then stops: its class is removed, which cancels its animation while the element stays
+// in its section (a removed element is in no section, so the probe does not judge it).
+const SPINNER_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  .spinner { display: block; width: 32px; height: 32px; border: 4px solid #888; border-top-color: #333; border-radius: 50% }
+  .spinning { animation: spin 1s linear infinite }
+</style></head><body>
+<section><span class="spinner spinning"></span></section>
+<section><p>Second</p></section>
+<script>
+  setTimeout(() => document.querySelector('.spinner').classList.remove('spinning'), 1000);
+</script></body></html>`;
+
+describe('probe --motion against the motion plan of plan.md', () => {
+  it(
+    'reads each section line against what the section moves by: a planned verb that is not seen, and a seen verb that is not planned',
+    async () => {
+      const { stdout, io } = await probe(
+        PLAN_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': [
+            'Motion 1: loop, appear: the dot pulses; the title fades in.',
+            'Motion 2: reveal, scrub: the card rises as it comes into view.',
+            'Motion 3: none',
+          ].join('\n'),
+        },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).toMatch(
+        /^WARN motion-planned-missing section 2: the plan says scrub, none seen$/m,
+      );
+      expect(stdout).toMatch(
+        /^WARN motion-unplanned section 3: grow \S+ on div\.bar \(1 animation\) is not in the plan: it counts as a scrub, it follows the scroll \(Motion 3: none\)$/m,
+      );
+      // The loop, the appear and the reveal are seen where the plan puts them.
+      expect(stdout).not.toMatch(/motion-planned-missing section 1/);
+      expect(stdout).not.toMatch(/the plan says reveal/);
+      expect(stdout).toMatch(
+        /^WARN motion-unplanned section 3: rise 600ms on div\.tick \(1 animation\) is not in the plan: it counts as an appear or a reveal, it started when the page was scrolled \(Motion 3: none\)$/m,
+      );
+      // Keyframes that never change are not an animation of the plan's verbs: the same reveal, unchanging, is ignored.
+      expect(stdout).not.toMatch(/motion-unplanned section 3: hold/);
+      expect(stdout).not.toMatch(/motion-unplanned section [12]/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'sees a loop paused out of view as the loop it is: the sampler keeps that it ran',
+    async () => {
+      const { stdout, io } = await probe(
+        PAUSED_LOOP_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md':
+            'Motion 1: loop: the dot pulses.\nMotion 2: none\nMotion 3: none',
+        },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      // The plan is read: an unreadable or missing Motion line would leave section 1 unjudged, and pass.
+      expect(stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(stdout).not.toMatch(
+        /motion-(planned-missing|unplanned) section 1/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'a scroll-driven animation is a scrub and nothing else: the plan that says scrub has no finding, the plan that says appear misses it',
+    async () => {
+      const scrub = await probe(
+        VIEW_TIMELINE_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: scrub: the bar grows.\nMotion 2: none',
+        },
+      );
+      expect(scrub.stdout, scrub.io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(scrub.stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(scrub.stdout).not.toMatch(
+        /motion-(planned-missing|unplanned) section 1/,
+      );
+      const appear = await probe(
+        VIEW_TIMELINE_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: appear: the bar grows.\nMotion 2: none',
+        },
+      );
+      expect(appear.stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(appear.stdout).toMatch(
+        /^WARN motion-planned-missing section 1: the plan says appear, none seen$/m,
+      );
+      expect(appear.stdout).toMatch(
+        /^WARN motion-unplanned section 1: grow auto on div\.bar \(1 animation\) is not in the plan: it counts as a scrub, it follows the scroll \(Motion 1: appear\)$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'does not count a loop that has stopped: a spinner whose animation is cancelled after a second gives no unplanned loop',
+    async () => {
+      const { stdout, io } = await probe(
+        SPINNER_PAGE,
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: none\nMotion 2: none' },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(stdout).not.toMatch(/motion-unplanned/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'sees a reveal at the bottom of a section three viewports tall: the scroll pass goes through the section',
+    async () => {
+      const { stdout, io } = await probe(
+        TALL_SECTION_PAGE,
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: none\nMotion 2: reveal: the card rises.' },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(stdout).not.toMatch(
+        /motion-(planned-missing|unplanned) section 2/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'sees a reveal in the lower part of a section that starts inside the first viewport',
+    async () => {
+      const { stdout, io } = await probe(
+        LOWER_PART_PAGE,
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: reveal: the card rises.' },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(stdout).not.toMatch(
+        /motion-(planned-missing|unplanned) section 1/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'keeps the sampler on through the scroll pass, so the cards far down the page are seen',
+    async () => {
+      const plan = Array.from({ length: 10 }, (_, index) =>
+        index === 0
+          ? 'Motion 1: none'
+          : 'Motion ' + (index + 1) + ': reveal: the card rises.',
+      ).join('\n');
+      const { stdout, io } = await probe(
+        LONG_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': plan,
+        },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/motion-planned-missing/);
+      expect(stdout).not.toMatch(/motion-unplanned/);
+    },
+    TIMEOUT_MS,
+  );
+});
+
+const BALL_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { position: relative; height: 300px }
+  @keyframes roll { from { transform: translateX(0) } to { transform: translateX(400px) } }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+  .ball, .fade { position: absolute; left: 100px; width: 40px; height: 40px; background: #333 }
+  .ball { top: 40px; border-radius: 50%; animation: roll 1500ms linear both }
+  .fade { top: 200px; animation: fade 1500ms linear both }
+</style></head><body><section><div class="ball"></div><div class="fade"></div></section></body></html>`;
+
+// The trace lines of the text: "  trace <selector> (section <n>): <t> ms <x>,<y> ...". The animation lines have no trace.
+const traceLinesOf = (stdout: string): string[] =>
+  stdout.split('\n').filter((line) => /^ {2}trace /.test(line));
+
+// A grey box that grows, next to a neighbour that only fades in 0 ms: the box is traced, the neighbour shifts with the
+// layout and changes nothing.
+const GROW_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { position: relative; height: 300px; display: flex; align-items: flex-start }
+  @keyframes grow { from { width: 40px } to { width: 240px } }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+  .grow { height: 40px; background: #333; animation: grow 1500ms linear both }
+  .tip { width: 40px; height: 40px; background: #666; animation: fade 0ms linear both }
+</style></head><body><section><div class="grow"></div><div class="tip"></div></section></body></html>`;
+
+describe('probe --motion lists the path of each moving element', () => {
+  it('prints a line for the ball, from its top-left corner in page pixels, and one for the fade after it, with its opacity', async () => {
+    const { stdout, io } = await probe(BALL_PAGE, [
+      '--motion',
+      '--width',
+      '1440',
+    ]);
+    expect(stdout, io.err.join('\n')).toMatch(
+      /^moving elements in the first 6 s, top-left in page pixels \(2\):$/m,
+    );
+    const lines = traceLinesOf(stdout);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^ {2}trace div\.ball \(section 1\): /);
+    const xs = [...lines[0].matchAll(/ms (\d+),40\b/g)].map((match) =>
+      Number(match[1]),
+    );
+    expect(xs.length).toBeGreaterThan(1);
+    expect(xs.length).toBeLessThanOrEqual(8);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    expect(xs[xs.length - 1]).toBe(500);
+    // The fade does not travel: its corner stays at 100,200, and its opacity is printed, from its start to 1.
+    expect(lines[1]).toMatch(
+      /^ {2}trace div\.fade \(section 1\): \d+ ms 100,200 opacity \S+ -> .*opacity 1$/,
+    );
+  });
+
+  it('has the traces in --json', async () => {
+    const { stdout, io } = await probe(BALL_PAGE, [
+      '--motion',
+      '--width',
+      '1440',
+      '--json',
+    ]);
+    const json = JSON.parse(stdout) as {
+      traces: { traces: { selector: string }[]; more: number };
+    };
+    expect(
+      json.traces.traces.map((trace) => trace.selector),
+      io.err.join('\n'),
+    ).toEqual(['div.ball', 'div.fade']);
+    expect(json.traces.more).toBe(0);
+  });
+
+  it('lists no element that only shifts with the layout: its animation changes nothing', async () => {
+    const { stdout, io } = await probe(GROW_PAGE, [
+      '--motion',
+      '--width',
+      '1440',
+    ]);
+    expect(stdout, io.err.join('\n')).toMatch(
+      /^moving elements in the first 6 s, top-left in page pixels \(1\):$/m,
+    );
+    const lines = traceLinesOf(stdout);
+    expect(lines).toHaveLength(1);
+    // The box grows from 40 to 240 pixels at its corner, which does not move: the size is printed, the opacity is not.
+    expect(lines[0]).toMatch(
+      /^ {2}trace div\.grow \(section 1\): \d+ ms 0,0 \d+x40 -> .* \d+ ms 0,0 240x40$/,
+    );
+  });
+});

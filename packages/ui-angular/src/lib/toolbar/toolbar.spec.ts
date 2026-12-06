@@ -136,6 +136,8 @@ describe('Toolbar (Angular, consuming @udixio/core)', () => {
     expect(trigger.hasAttribute('aria-describedby')).toBe(false);
     trigger.click();
     fixture.detectChanges();
+    // The menu mounts on the render after the one that opens it.
+    fixture.detectChanges();
     expect(document.querySelector('[role="menu"]')).not.toBeNull();
   });
 
