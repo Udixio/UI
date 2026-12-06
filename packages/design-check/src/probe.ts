@@ -13,8 +13,9 @@
 // the probe itself could not run (no server, no browser).
 // Without --width the page is probed at the usual widths (390, 1024, 1280 and 1440 pixels), and at each viewport
 // breakpoint the project's source uses and one pixel under it, and each finding is labelled with its width, "[390px]";
-// with --width, at that width only, unlabelled. --section limits the sections, the controls and the motion to one
-// section and skips the checks of the whole page.
+// with --width, at that width only, unlabelled. --section limits the sections, the controls, the covered text, the
+// contrast, the states and the motion to one section; the overflow, the first screen and the focus order, which are
+// page-wide, are not read then.
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Browser } from 'playwright-core';

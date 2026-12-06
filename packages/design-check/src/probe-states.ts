@@ -9,7 +9,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from 'playwright-core';
 import type { SectionSpec } from './page-session';
-import type { ProbeWindow } from './probe-page';
+import type { ProbeWindow, ScopeSpec } from './probe-page';
 import { finishRunningAnimations, SETTLE_ROUNDS } from './settle';
 import { timed } from './timing';
 
@@ -82,6 +82,12 @@ export interface MarkNames {
 export interface RegionMarkOptions extends MarkNames {
   index: number;
   kind: StateKind;
+}
+
+/** The arguments of markSection: the scope attribute, and the section the scope is (see scopeRoot). */
+export interface SectionMarkOptions {
+  readonly scopeAttribute: string;
+  readonly spec: ScopeSpec;
 }
 
 export interface CapturePanelsOptions {
@@ -252,6 +258,32 @@ export function clearStateMarks({
     element.removeAttribute(attribute);
     element.removeAttribute(scopeAttribute);
   }
+}
+
+// In the page: marks the root of a section (scopeRoot finds it from the spec, see probe-page.ts) with the scope attribute,
+// the previous mark removed. Resolves the section's number (null when the root is outside the top-level sections), or
+// null as a whole when the spec finds no element.
+export function markSection({
+  scopeAttribute,
+  spec,
+}: SectionMarkOptions): { readonly section: number | null } | null {
+  for (const old of document.querySelectorAll('[' + scopeAttribute + ']'))
+    old.removeAttribute(scopeAttribute);
+  const probe = (window as ProbeWindow).__probe;
+  const root = probe ? probe.scopeRoot(spec) : null;
+  if (!probe || !root) return null;
+  root.setAttribute(scopeAttribute, '');
+  return { section: probe.sectionOf(root) };
+}
+
+// In the page: removes the scope attribute from the elements that have it.
+export function unmarkScope({
+  scopeAttribute,
+}: {
+  readonly scopeAttribute: string;
+}): void {
+  for (const element of document.querySelectorAll('[' + scopeAttribute + ']'))
+    element.removeAttribute(scopeAttribute);
 }
 
 // Settles the motion after a click: the finite animations and transitions that run are finished at their end (see

@@ -492,3 +492,116 @@ describe('probe: accepted findings', () => {
     expect(stdout).not.toMatch(/^WARN wrapped-label/m);
   });
 });
+
+// The contrast of a section is read in it: the pale texts of both sections fail in light, and --section 2 names only the
+// second one, as a page (section 2) finding. The page has no header here: its top-level elements are numbered from 1, so
+// the second section is section 2. The other checks of the page (overflow, first screen, focus order) stay
+// page-wide and are not read for a section.
+const PALE_SECTIONS_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  section { padding: 24px }
+  p { color: #ccc }
+</style></head><body>
+<section id="first"><p>First section, pale text</p></section>
+<section id="second"><p>Second section, pale text</p></section>
+</body></html>`;
+
+// The text of the second section is readable in light and under 4.5:1 in dark, and so is the text of the first section
+// in dark: only --dark reads the failure of the second section, and --section 2 names no failure of the first.
+const DARK_SECTION_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  .dark body { background: #000 }
+  section { padding: 24px }
+  p { color: #111 }
+  .dark #second p { color: #444 }
+</style></head><body>
+<section id="first"><p>First section, dark text</p></section>
+<section id="second"><p>Second section, dark text</p></section>
+</body></html>`;
+
+// A heading over a gradient in the second section: its colour is lost in the grey of the gradient on its worst pixels.
+const GRADIENT_SECTION_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  section { padding: 24px }
+</style></head><body>
+<section id="first"><p>Quiet first section</p></section>
+<section id="second"><div style="background:linear-gradient(180deg,#000,#fff);padding:60px 0"><h2 id="lost" style="color:#808080;margin:0;font-size:32px;text-align:center">Lost in the grey</h2></div></section>
+</body></html>`;
+
+describe('probe --section reads the contrast of the section', () => {
+  it(
+    'names the pale text of the section as a page (section 2) FAIL, and not the text of the other section',
+    async () => {
+      const { code, io, stdout } = await probe(PALE_SECTIONS_PAGE, [
+        '--width',
+        '1440',
+        '--section',
+        '2',
+      ]);
+      expect(code, io.err.join('\n')).toBe(EXIT_FINDINGS);
+      expect(stdout).toMatch(
+        /FAIL contrast page \(section 2\): \d+(\.\d+)?:1 \(needs 4\.5\) .*"Second section, pale text" in p/,
+      );
+      expect(stdout).not.toMatch(/First section, pale text/);
+      // The findings reach the gate as values too: the same finding, with its level and its kind.
+      expect(
+        io.found.some(
+          (finding) =>
+            finding.level === 'FAIL' &&
+            finding.kind === 'contrast' &&
+            finding.message.startsWith('page (section 2): '),
+        ),
+      ).toBe(true);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reads the section in the light scheme: its dark text is not a failure without --dark',
+    async () => {
+      const { stdout } = await probe(DARK_SECTION_PAGE, [
+        '--width',
+        '1440',
+        '--section',
+        '2',
+      ]);
+      expect(stdout).not.toMatch(/FAIL contrast/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reads the section in the dark scheme with --dark, and names only its own text',
+    async () => {
+      const { code, stdout } = await probe(DARK_SECTION_PAGE, [
+        '--width',
+        '1440',
+        '--section',
+        '2',
+        '--dark',
+      ]);
+      expect(code).toBe(EXIT_FINDINGS);
+      expect(stdout).toMatch(
+        /FAIL contrast page \(section 2\): .*"Second section, dark text" in p/,
+      );
+      expect(stdout).not.toMatch(/First section, dark text/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reads the pixel contrast of the texts of the section over a gradient',
+    async () => {
+      const { stdout } = await probe(GRADIENT_SECTION_PAGE, [
+        '--width',
+        '1440',
+        '--section',
+        '2',
+      ]);
+      expect(stdout).toMatch(
+        /FAIL pixel-contrast page \(section 2\): .*"Lost in the grey" in h2#lost/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+});

@@ -104,6 +104,12 @@ export interface BlackCard {
 }
 
 /** The options of runPageChecks: a scope (a CSS selector) and whether the page is in the dark scheme. */
+/** What runContrastChecks reads: the page, or a region of it. */
+export interface ContrastChecksOptions {
+  /** A CSS selector of the region whose texts are read; null for the whole page. */
+  readonly scope?: string | null;
+}
+
 export interface PageChecksOptions {
   readonly scope?: string | null;
   readonly dark?: boolean;
@@ -625,65 +631,16 @@ export function inspectBlackCards({
 const plural = (count: number, word: string): string =>
   count + ' ' + word + (count === 1 ? '' : 's');
 
-// Runs the page checks for the page as it is and resolves { failures, warnings }: FAIL and WARN findings.
-// With a scope (a CSS selector), only the contrast of the texts inside it is checked, with the page's overflow:
-// the checks of a region that has just appeared (a tab panel, an opened disclosure).
-// With dark (the page is in the dark scheme), the cards that are pure black on a lighter surface are warned about.
-export async function runPageChecks(
+/**
+ * The contrast of the texts of the page, or of the scope (a CSS selector: the texts inside it only), read in the page as
+ * it is: the texts under their ratio, then the texts over a background that is not a flat colour, measured on the pixels
+ * behind them (pixel-contrast.ts). The findings are FAIL, and their place is the page.
+ */
+export async function runContrastChecks(
   page: Page,
-  { scope = null, dark = false }: PageChecksOptions = {},
-): Promise<PageChecksResult> {
+  { scope = null }: ContrastChecksOptions = {},
+): Promise<Finding[]> {
   const failures: Finding[] = [];
-  const warnings: Finding[] = [];
-  const overflow = await timed('overflow', () =>
-    page.evaluate(inspectOverflow),
-  );
-  if (overflow.scrollWidth > overflow.clientWidth) {
-    const widest = overflow.offenders
-      .map((offender) => offender.selector + ' by ' + offender.overshoot + 'px')
-      .join(', ');
-    failures.push(
-      createFinding(
-        'FAIL',
-        'overflow',
-        PAGE_WHERE,
-        'the page is ' +
-          overflow.scrollWidth +
-          'px wide in a ' +
-          overflow.clientWidth +
-          'px viewport' +
-          (widest ? ' (' + widest + ')' : ''),
-      ),
-    );
-  }
-  const header = scope
-    ? null
-    : await timed('header', () => page.evaluate(inspectHeader));
-  if (
-    header &&
-    (header.rows > 1 ||
-      header.wrapped.length > 0 ||
-      header.height > header.singleLine * HEADER_WRAP_RATIO)
-  ) {
-    const wrapped = header.wrapped.length
-      ? '; text wraps in ' +
-        header.wrapped.map((text) => '"' + text + '"').join(', ')
-      : '';
-    failures.push(
-      createFinding(
-        'FAIL',
-        'header-wraps',
-        PAGE_WHERE,
-        'the header is ' +
-          Math.round(header.height) +
-          'px tall (' +
-          Math.round(header.singleLine) +
-          'px on one line), its items are on ' +
-          plural(header.rows, 'row') +
-          wrapped,
-      ),
-    );
-  }
   const contrast = await timed('contrast scan', () =>
     page.evaluate(scanContrast, {
       normal: CONTRAST_NORMAL,
@@ -767,6 +724,69 @@ export async function runPageChecks(
         pixels.length - MAX_LISTED + ' more texts over a background',
       ),
     );
+  return failures;
+}
+
+// Runs the page checks for the page as it is and resolves { failures, warnings }: FAIL and WARN findings.
+// With a scope (a CSS selector), only the contrast of the texts inside it is checked, with the page's overflow:
+// the checks of a region that has just appeared (a tab panel, an opened disclosure).
+// With dark (the page is in the dark scheme), the cards that are pure black on a lighter surface are warned about.
+export async function runPageChecks(
+  page: Page,
+  { scope = null, dark = false }: PageChecksOptions = {},
+): Promise<PageChecksResult> {
+  const failures: Finding[] = [];
+  const warnings: Finding[] = [];
+  const overflow = await timed('overflow', () =>
+    page.evaluate(inspectOverflow),
+  );
+  if (overflow.scrollWidth > overflow.clientWidth) {
+    const widest = overflow.offenders
+      .map((offender) => offender.selector + ' by ' + offender.overshoot + 'px')
+      .join(', ');
+    failures.push(
+      createFinding(
+        'FAIL',
+        'overflow',
+        PAGE_WHERE,
+        'the page is ' +
+          overflow.scrollWidth +
+          'px wide in a ' +
+          overflow.clientWidth +
+          'px viewport' +
+          (widest ? ' (' + widest + ')' : ''),
+      ),
+    );
+  }
+  const header = scope
+    ? null
+    : await timed('header', () => page.evaluate(inspectHeader));
+  if (
+    header &&
+    (header.rows > 1 ||
+      header.wrapped.length > 0 ||
+      header.height > header.singleLine * HEADER_WRAP_RATIO)
+  ) {
+    const wrapped = header.wrapped.length
+      ? '; text wraps in ' +
+        header.wrapped.map((text) => '"' + text + '"').join(', ')
+      : '';
+    failures.push(
+      createFinding(
+        'FAIL',
+        'header-wraps',
+        PAGE_WHERE,
+        'the header is ' +
+          Math.round(header.height) +
+          'px tall (' +
+          Math.round(header.singleLine) +
+          'px on one line), its items are on ' +
+          plural(header.rows, 'row') +
+          wrapped,
+      ),
+    );
+  }
+  failures.push(...(await runContrastChecks(page, { scope })));
   if (dark && !scope) {
     const cards = await timed('black cards', () =>
       page.evaluate(inspectBlackCards, {
