@@ -739,7 +739,7 @@ const PLAN_PAGE = `<!doctype html><html><head><style>
   for (const section of document.querySelectorAll('section')) observer.observe(section);
 </script></body></html>`;
 
-// Ten sections of which the second to the tenth reveal a card when they come into view. The reveal pass takes longer
+// Ten sections of which the second to the tenth reveal a card when they come into view. The scroll pass takes longer
 // than the sampler's window after the load: the sampler must stay on through it for the last cards to be seen.
 const LONG_PAGE = `<!doctype html><html><head><style>
   body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
@@ -755,6 +755,70 @@ ${Array.from({ length: 9 }, (_, index) => '<section><div class="card">Card ' + (
     for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add('in');
   }, { threshold: 0.2 });
   for (const section of document.querySelectorAll('section')) observer.observe(section);
+</script></body></html>`;
+
+// A loop in section 1 that rests paused once its section is out of view, as an IntersectionObserver pauses it.
+const PAUSED_LOOP_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.3 } }
+  .dot { display: block; width: 20px; height: 20px; background: #333; animation: pulse 1200ms ease-in-out infinite }
+</style></head><body>
+<section><span class="dot"></span></section>
+<section><p>Second</p></section>
+<section><p>Third</p></section>
+<script>
+  const dot = document.querySelector('.dot');
+  new IntersectionObserver(([entry]) => {
+    dot.style.animationPlayState = entry.isIntersecting ? 'running' : 'paused';
+  }).observe(dot);
+</script></body></html>`;
+
+// A bar that grows as it scrolls through the viewport: an animation on a view timeline, which is a scrub and nothing else.
+const VIEW_TIMELINE_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .bar { height: 8px; width: 300px; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: view() }
+  @media (prefers-reduced-motion: reduce) { .bar { animation: none } }
+</style></head><body>
+<section><div class="bar"></div></section>
+<section><p>Second</p></section>
+</body></html>`;
+
+// A card at the bottom of a section three viewports tall: it rises when it comes into view, and only a scroll through the
+// section reaches it.
+const TALL_SECTION_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { position: relative; height: 1000px; box-sizing: border-box; padding: 24px }
+  section.tall { height: 2700px }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px) } to { opacity: 1; transform: none } }
+  .card { position: absolute; left: 24px; top: 2400px; width: 200px; height: 40px; background: #333; color: #fff; opacity: 0 }
+  .card.in { animation: rise 600ms ease-out both }
+</style></head><body>
+<section><p>First</p></section>
+<section class="tall"><p>Second</p><div class="card">Card</div></section>
+<script>
+  const card = document.querySelector('.card');
+  new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add('in');
+  }, { threshold: 0.5 }).observe(card);
+</script></body></html>`;
+
+// A section that starts inside the first viewport and runs on below it: its card sits in the lower part of it.
+const LOWER_PART_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { position: relative; height: 2000px; box-sizing: border-box; padding: 24px }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px) } to { opacity: 1; transform: none } }
+  .card { position: absolute; left: 24px; top: 1500px; width: 200px; height: 40px; background: #333; color: #fff; opacity: 0 }
+  .card.in { animation: rise 600ms ease-out both }
+</style></head><body>
+<section><p>First</p><div class="card">Card</div></section>
+<script>
+  const card = document.querySelector('.card');
+  new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add('in');
+  }, { threshold: 0.5 }).observe(card);
 </script></body></html>`;
 
 describe('probe --motion against the motion plan of plan.md', () => {
@@ -795,7 +859,103 @@ describe('probe --motion against the motion plan of plan.md', () => {
   );
 
   it(
-    'keeps the sampler on through the reveal pass, so the cards far down the page are seen',
+    'sees a loop paused out of view as the loop it is: the sampler keeps that it ran',
+    async () => {
+      const { stdout, io } = await probe(
+        PAUSED_LOOP_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md':
+            'Motion 1: loop: the dot pulses.\nMotion 2: none\nMotion 3: none',
+        },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      // The plan is read: an unreadable or missing Motion line would leave section 1 unjudged, and pass.
+      expect(stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(stdout).not.toMatch(
+        /motion-(planned-missing|unplanned) section 1/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'a scroll-driven animation is a scrub and nothing else: the plan that says scrub has no finding, the plan that says appear misses it',
+    async () => {
+      const scrub = await probe(
+        VIEW_TIMELINE_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: scrub: the bar grows.\nMotion 2: none',
+        },
+      );
+      expect(scrub.stdout, scrub.io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(scrub.stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(scrub.stdout).not.toMatch(
+        /motion-(planned-missing|unplanned) section 1/,
+      );
+      const appear = await probe(
+        VIEW_TIMELINE_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: appear: the bar grows.\nMotion 2: none',
+        },
+      );
+      expect(appear.stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(appear.stdout).toMatch(
+        /^WARN motion-planned-missing section 1: the plan says appear, none seen$/m,
+      );
+      expect(appear.stdout).toMatch(
+        /^WARN motion-unplanned section 1: grow auto on div\.bar \(1 animation\) is not in the plan \(Motion 1: appear\)$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'sees a reveal at the bottom of a section three viewports tall: the scroll pass goes through the section',
+    async () => {
+      const { stdout, io } = await probe(
+        TALL_SECTION_PAGE,
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: none\nMotion 2: reveal: the card rises.' },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(stdout).not.toMatch(
+        /motion-(planned-missing|unplanned) section 2/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'sees a reveal in the lower part of a section that starts inside the first viewport',
+    async () => {
+      const { stdout, io } = await probe(
+        LOWER_PART_PAGE,
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: reveal: the card rises.' },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/motion-plan-(unreadable|missing)/);
+      expect(stdout).not.toMatch(
+        /motion-(planned-missing|unplanned) section 1/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'keeps the sampler on through the scroll pass, so the cards far down the page are seen',
     async () => {
       const plan = Array.from({ length: 10 }, (_, index) =>
         index === 0

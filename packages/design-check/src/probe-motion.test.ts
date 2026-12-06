@@ -33,6 +33,7 @@ const track = (rows: TrackSample[], selector = 'div.card'): MotionTrack => ({
   selector,
   section: 2,
   series: rows,
+  changing: true,
 });
 const animation = (
   overrides: Partial<AnimationEntry> = {},
@@ -55,6 +56,7 @@ const animation = (
   remaining: 0,
   timeline: 'document',
   changes: true,
+  seenRunning: true,
   ...overrides,
 });
 const report = (overrides: Partial<MotionReport> = {}): MotionReport => ({

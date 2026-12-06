@@ -8,7 +8,7 @@ import {
 } from './probe-motion-plan';
 import type { AnimationEntry, MotionReport, SectionInfo } from './probe-page';
 
-// The first viewport is 800 pixels high. The load is read at 6000 ms, the reveal pass is read after it.
+// The first viewport is 800 pixels high. The load is read at 6000 ms, the scroll pass is read after it.
 const VIEWPORT_HEIGHT = 800;
 const LOAD_END_MS = 6000;
 const REVEAL_END_MS = 6800;
@@ -44,6 +44,7 @@ const animation = (
   remaining: 0,
   timeline: 'document',
   changes: true,
+  seenRunning: true,
   ...overrides,
 });
 
@@ -144,7 +145,7 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
     ]);
   });
 
-  it('does not count a reveal in the first viewport, nor an animation that started during the load as one', () => {
+  it('sees a reveal in a section of the first viewport only when it starts on scroll, and below the first viewport too', () => {
     expect(
       judge('Motion 1: reveal: a card.\nMotion 2: reveal: a card.', {
         sections: [section(1, 0), section(2, 1200)],
@@ -154,7 +155,6 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
         ],
       }),
     ).toEqual([
-      'WARN motion-planned-missing section 1: the plan says reveal, none seen',
       'WARN motion-planned-missing section 2: the plan says reveal, none seen',
     ]);
   });
@@ -276,6 +276,93 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
         load: [animation({ section: 1 })],
       }),
     ).toEqual([]);
+  });
+
+  it('sees a loop that was running at a sample, although it rests paused when the report is read', () => {
+    const pulse = animation({
+      name: 'pulse',
+      duration: 1200,
+      iterations: 'infinite',
+      state: 'paused',
+      seenRunning: true,
+      selector: 'span.dot',
+    });
+    expect(judge('Motion 1: loop: the dot pulses.', { load: [pulse] })).toEqual(
+      [],
+    );
+  });
+
+  it('does not see a loop that never ran', () => {
+    const idle = animation({
+      name: 'pulse',
+      duration: 1200,
+      iterations: 'infinite',
+      state: 'paused',
+      seenRunning: false,
+      selector: 'span.dot',
+    });
+    expect(judge('Motion 1: loop: the dot pulses.', { load: [idle] })).toEqual([
+      'WARN motion-planned-missing section 1: the plan says loop, none seen',
+    ]);
+  });
+
+  it('counts an animation on a view timeline as a scrub and nothing else: not a loop, though infinite and running', () => {
+    const bar = animation({
+      name: 'grow',
+      duration: 'auto',
+      timeline: 'view',
+      iterations: 'infinite',
+      state: 'running',
+      selector: 'div.bar',
+    });
+    expect(judge('Motion 1: loop: the bar grows.', { load: [bar] })).toEqual([
+      'WARN motion-planned-missing section 1: the plan says loop, none seen',
+      'WARN motion-unplanned section 1: grow auto on div.bar (1 animation) is not in the plan (Motion 1: loop)',
+    ]);
+  });
+
+  it('leaves an animation on a view timeline out of the appear and the reveal', () => {
+    const bar = animation({
+      name: 'grow',
+      duration: 'auto',
+      timeline: 'view',
+      selector: 'div.bar',
+      firstSeen: 300,
+    });
+    expect(
+      judge('Motion 1: appear: the title fades.', { load: [bar] }),
+    ).toEqual([
+      'WARN motion-planned-missing section 1: the plan says appear, none seen',
+      'WARN motion-unplanned section 1: grow auto on div.bar (1 animation) is not in the plan (Motion 1: appear)',
+    ]);
+    expect(
+      judge('Motion 2: reveal: the bar grows.', {
+        sections: [section(2, 1200)],
+        revealed: [{ ...bar, section: 2, firstSeen: 6400 }],
+      }),
+    ).toEqual([
+      'WARN motion-planned-missing section 2: the plan says reveal, none seen',
+      'WARN motion-unplanned section 2: grow auto on div.bar (1 animation) is not in the plan (Motion 2: reveal)',
+    ]);
+  });
+
+  it('sees a reveal in a section whose top is in the first viewport: what starts on scroll there', () => {
+    expect(
+      judge('Motion 1: reveal: the card rises.', {
+        revealed: [animation({ section: 1, firstSeen: 6400 })],
+      }),
+    ).toEqual([]);
+  });
+
+  it('says a reveal in a section of the first viewport is unplanned when the line lists appear only', () => {
+    expect(
+      judge('Motion 1: appear: the card rises.', {
+        revealed: [animation({ section: 1, firstSeen: 6400 })],
+      }),
+    ).toEqual([
+      'WARN motion-planned-missing section 1: the plan says appear, none seen',
+      'WARN motion-unplanned section 1: fadeUp 600ms on div.card (1 animation) is not in the plan (Motion 1: appear)',
+    ]);
   });
 
   it('compares only the sections it is given, as --section does', () => {

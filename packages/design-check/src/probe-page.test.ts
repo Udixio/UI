@@ -382,6 +382,90 @@ it('the motion report with a scope keeps what is inside it', async () => {
   );
 });
 
+// A page with an animation of one keyframe (its other end is the element's own value) and one of no duration.
+const KEYFRAME_PAGE = `<!doctype html><style>
+  body { margin: 0 }
+  @keyframes arrive { to { opacity: 1 } }
+  @keyframes shift { from { transform: translateX(0) } to { transform: translateX(5px) } }
+  #css { position: absolute; top: 0; opacity: 0.2; animation: arrive 600ms ease-out both }
+  #api { position: absolute; top: 100px; opacity: 0.2 }
+  #set { position: absolute; top: 200px; animation: shift 0ms linear both }
+</style><div id="css">Title</div><div id="api">Other</div><div id="set">Set</div>`;
+
+it('an animation with one keyframe changes something: its other end is the element own value', async () => {
+  const motion = await withHtml(KEYFRAME_PAGE, async (page) => {
+    await page.evaluate(() => {
+      document
+        .getElementById('api')
+        ?.animate({ opacity: 1 }, { duration: 600, fill: 'both' });
+    });
+    await page.waitForFunction(() => performance.now() >= 1000, null, {
+      polling: 100,
+    });
+    return page.evaluate(() =>
+      (window as ProbeWindow).__probe!.motionReport(null),
+    );
+  });
+  const changes = Object.fromEntries(
+    motion.animations.map((animation): [string, boolean] => [
+      animation.selector,
+      animation.changes,
+    ]),
+  );
+  assert.deepEqual(changes, {
+    'div#css': true,
+    'div#api': true,
+    'div#set': false,
+  });
+});
+
+it('a track says whether an animation on its element changes something', async () => {
+  const motion = await withHtml(KEYFRAME_PAGE, async (page) => {
+    await page.waitForFunction(() => performance.now() >= 1000, null, {
+      polling: 100,
+    });
+    return page.evaluate(() =>
+      (window as ProbeWindow).__probe!.motionReport(null),
+    );
+  });
+  const changing = Object.fromEntries(
+    motion.tracks.map((track): [string, boolean] => [
+      track.selector,
+      track.changing,
+    ]),
+  );
+  assert.deepEqual(changing, { 'div#css': true, 'div#set': false });
+});
+
+// A loop that rests paused: the sampler keeps that it was seen running.
+const PULSE_PAGE = `<!doctype html><style>
+  body { margin: 0 }
+  @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.3 } }
+  #dot { position: absolute; top: 0; width: 40px; height: 40px; background: #333; animation: pulse 1200ms ease-in-out infinite }
+</style><div id="dot"></div>`;
+
+it('the sampler keeps that an animation was seen running, once it rests paused', async () => {
+  const motion = await withHtml(PULSE_PAGE, async (page) => {
+    await page.waitForFunction(() => performance.now() >= 600, null, {
+      polling: 50,
+    });
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) animation.pause();
+    });
+    await page.waitForFunction(() => performance.now() >= 1000, null, {
+      polling: 50,
+    });
+    return page.evaluate(() =>
+      (window as ProbeWindow).__probe!.motionReport(null),
+    );
+  });
+  const dot = motion.animations.find(
+    (animation) => animation.selector === 'div#dot',
+  );
+  assert.equal(dot?.state, 'paused');
+  assert.equal(dot?.seenRunning, true);
+});
+
 it('filmstrip stitches frames of the first viewport into one PNG', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'probe-page-'));
   try {

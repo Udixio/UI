@@ -7,8 +7,8 @@
 // viewport, the chips whose text wraps, the texts that touch, and the composition (empty zones, compressed views, tab
 // height jumps, the first screen). Each tab that is not selected and each collapsed disclosure of the main content is
 // activated and the findings of the region that appears are added, labelled "(tab <name>)" or "(expanded <name>)".
-// With --motion, the animations and the motion of the animated elements are sampled for six seconds, then the sections
-// below the first viewport are scrolled into view in turn (the reveal pass), then a short pass under
+// With --motion, the animations and the motion of the animated elements are sampled for six seconds, then the page (or
+// the section) is scrolled through one viewport at a time (the scroll pass), then a short pass under
 // prefers-reduced-motion: reduce. Each section's motion is compared with its Motion line in plan.md. With --filmstrip,
 // eight frames of the first viewport over four seconds in one
 // PNG. Findings are lines "FAIL <kind> <where>: <detail>" or "WARN ...". Exit codes: 0 no FAIL, 1 a FAIL, 2 usage, 3

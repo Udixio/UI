@@ -1,14 +1,14 @@
 // The judgement of the planned motion: what plan.md says each section moves by (motion-plan.ts), against what the probe
-// saw there (probe-page.ts: the load window, then the reveal pass). Pure functions over values, so they are tested
-// without a browser. What counts as seen, in a section (an animation belongs to the section of its element):
-// - loop: an infinite animation that is running and changes something;
+// saw there (probe-page.ts: the load window, then the scroll pass through the page). Pure functions over values, so they
+// are tested without a browser. What counts as seen, in a section (an animation belongs to the section of its element):
+// - scrub: an animation driven by a scroll or view timeline, and nothing else: never a loop, an appear or a reveal;
+// - loop: an infinite animation that changes something and was seen running at a sample of the load window or of the
+//   scroll pass (its play state when the report is read does not count: a loop paused out of view is still a loop);
 // - appear: a finite animation that changes something and started during the load, in a section of the first viewport;
-//   below the first viewport, an animation that changes something and starts when the section is scrolled into view
-//   counts as an appear as well as a reveal, and a planned appear that nothing shows there is not missing: it is asked
-//   for an interaction (the probe does not make one);
-// - reveal: a finite animation that changes something and starts when a section below the first viewport is scrolled
-//   into view;
-// - scrub: an animation driven by a scroll or view timeline.
+// - reveal: a finite animation that changes something and started after the load: in a section of the first viewport it
+//   starts on scroll, and below the first viewport it starts when the scroll pass brings the section into view;
+// - below the first viewport, what starts when the section is scrolled into view counts as an appear as well as a
+//   reveal, and a planned appear that nothing shows there is not missing: it is asked for an interaction instead.
 // The other verbs (emphasize, layout, disappear) need an interaction, so they are never missing: they are noted.
 import { createFinding, type Finding } from './finding';
 import type { MotionPlan, MotionVerb } from './motion-plan';
@@ -32,7 +32,7 @@ export interface PlanObservation {
   readonly viewportHeight: number;
   /** The report read at the end of the load window: what started during the load. */
   readonly load: MotionReport;
-  /** The report read after the reveal pass: every animation seen, the ones that started since the load included. */
+  /** The report read after the scroll pass: every animation seen, the ones that started since the load included. */
   readonly revealed: MotionReport;
 }
 
@@ -40,40 +40,36 @@ export interface PlanObservation {
 interface SectionSeen {
   /** Whether the section's top is below the first viewport. */
   readonly below: boolean;
-  /** The infinite animations that are running. */
+  /** The infinite animations that changed something and were seen running at a sample. */
   readonly loops: readonly AnimationEntry[];
   /** The finite animations that changed something during the load, in a section of the first viewport. */
   readonly loaded: readonly AnimationEntry[];
-  /** The finite animations that changed something after the load, in a section below the first viewport. */
+  /** The finite animations that changed something after the load: what starts on scroll. */
   readonly started: readonly AnimationEntry[];
-  /** The animations driven by a scroll or view timeline. */
+  /** The animations driven by a scroll or view timeline that changed something. */
   readonly scrubs: readonly AnimationEntry[];
 }
 
-// What the probe saw in a section, sorted by the verb each animation shows.
+// What the probe saw in a section: each animation of the section that changes something is sorted by the verb it shows.
+// A scroll or view timeline is a scrub and nothing else; an infinite animation is a loop; a finite one is a reveal when
+// it started after the load, and an appear when it started during the load, in a section of the first viewport.
 function seenIn(
   section: SectionInfo,
   { load, revealed, viewportHeight }: PlanObservation,
 ): SectionSeen {
   const below = section.box.y >= viewportHeight;
   const loops: AnimationEntry[] = [];
+  const loaded: AnimationEntry[] = [];
   const started: AnimationEntry[] = [];
   const scrubs: AnimationEntry[] = [];
   for (const animation of revealed.animations) {
     if (animation.section !== section.index || !animation.changes) continue;
-    if (animation.iterations === 'infinite') {
-      if (animation.state === 'running') loops.push(animation);
-    } else if (below && animation.firstSeen > load.now) started.push(animation);
     if (SCRUB_TIMELINES.includes(animation.timeline)) scrubs.push(animation);
+    else if (animation.iterations === 'infinite') {
+      if (animation.seenRunning) loops.push(animation);
+    } else if (animation.firstSeen > load.now) started.push(animation);
+    else if (!below) loaded.push(animation);
   }
-  const loaded = below
-    ? []
-    : load.animations.filter(
-        (animation) =>
-          animation.section === section.index &&
-          animation.changes &&
-          animation.iterations !== 'infinite',
-      );
   return { below, loops, loaded, started, scrubs };
 }
 
@@ -141,10 +137,13 @@ function judgeSection(
         findings.push(unplanned(seen.started));
     } else if (listed('appear')) notes.push(APPEAR_BELOW_NOTE);
   } else {
+    // In a section of the first viewport, what started during the load is an appear, and what starts on scroll a reveal.
     if (listed('appear') && seen.loaded.length === 0)
       findings.push(missing('appear'));
     if (!listed('appear') && seen.loaded.length > 0)
       findings.push(unplanned(seen.loaded));
+    if (!listed('reveal') && seen.started.length > 0)
+      findings.push(unplanned(seen.started));
   }
 
   if (listed('reveal') && seen.started.length === 0)

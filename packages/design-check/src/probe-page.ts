@@ -100,7 +100,10 @@ export interface AnimationInfo {
   easing: string | undefined;
   /** The timeline it runs on (see TimelineKind). */
   timeline: TimelineKind;
-  /** Whether it changes something: a duration, and keyframes whose values are not all the same. */
+  /**
+   * Whether it changes something: a duration, and either one keyframe (its other end is the element's own value, which
+   * is implicit) or keyframes whose values are not all the same.
+   */
   changes: boolean;
   properties: string[];
   keyframes: string[];
@@ -109,6 +112,8 @@ export interface AnimationInfo {
 export interface AnimationEntry extends AnimationInfo {
   section: number | null;
   firstSeen: number;
+  /** Whether the sampler saw it running at a sample: a loop paused later, out of view, was running then. */
+  seenRunning: boolean;
   state: string;
   live: boolean;
   remaining: number | null;
@@ -129,6 +134,8 @@ export interface MotionTrack {
   selector: string;
   section: number | null;
   series: TrackSample[];
+  /** Whether an animation of the element changes something: only those elements are traced. */
+  changing: boolean;
 }
 
 export interface MotionReport {
@@ -151,7 +158,6 @@ export interface PageProbe {
   focusIndicatorShown(): boolean;
   motionReport(scopeSpec: ScopeSpec): MotionReport;
   holdSampling(on: boolean): void;
-  bringSectionIntoView(index: number): void;
 }
 
 /** The window once installProbe has run. */
@@ -179,11 +185,13 @@ interface ScrollPositions {
 interface TrackedAnimation {
   info: AnimationInfo;
   firstSeen: number;
+  seenRunning: boolean;
 }
 
 interface Track {
   selector: string;
   series: TrackSample[];
+  changing: boolean;
 }
 
 export function installProbe({
@@ -791,9 +799,11 @@ export function installProbe({
           ? timing.easing
           : frameEasing,
       timeline: timelineKind(animation),
+      // One keyframe has an implicit other end, the element's own value: it changes something when it runs.
       changes:
         timing.duration !== 0 &&
-        [...properties.values()].some((values) => new Set(values).size > 1),
+        (frames.length === 1 ||
+          [...properties.values()].some((values) => new Set(values).size > 1)),
       properties: [...properties.keys()],
       keyframes: [...properties]
         .slice(0, MAX_KEYFRAME_PROPERTIES)
@@ -814,15 +824,26 @@ export function installProbe({
           entry = {
             info: describeAnimation(animation),
             firstSeen: Math.round(now),
+            seenRunning: false,
           };
         } catch {
           continue;
         }
         animations.set(animation, entry);
       }
+      // A loop is seen when it runs at a sample: its play state later, paused out of view, does not undo that.
+      if (animation.playState === 'running') entry.seenRunning = true;
       const target = targetOf(animation);
-      if (target && !tracks.has(target) && tracks.size < trackLimit)
-        tracks.set(target, { selector: describe(target), series: [] });
+      if (!target) continue;
+      if (!tracks.has(target) && tracks.size < trackLimit)
+        tracks.set(target, {
+          selector: describe(target),
+          series: [],
+          changing: false,
+        });
+      // Only an element with an animation that changes something is traced (see traceReport in probe-trace.ts).
+      const track = tracks.get(target);
+      if (track && entry.info.changes) track.changing = true;
     }
     for (const [element, track] of tracks) {
       if (!element.isConnected) continue;
@@ -839,17 +860,9 @@ export function installProbe({
       ]);
     }
   };
-  // Keeps the sampler on past maxSampleMs while held: the reveal pass of the probe scrolls the sections after the window.
+  // Keeps the sampler on past maxSampleMs while held: the scroll pass of the probe reads the page after the window.
   probe.holdSampling = (on) => {
     held = on;
-  };
-  // Scrolls a top-level section, numbered as sections() numbers it, to the middle of the viewport, as a reader scrolling
-  // to it would: what reveals when it comes into view starts.
-  probe.bringSectionIntoView = (index) => {
-    topLevel()[index - 1]?.scrollIntoView({
-      block: 'center',
-      behavior: 'instant',
-    });
   };
   setInterval(tick, intervalMs);
 
@@ -869,6 +882,7 @@ export function installProbe({
         ...entry.info,
         section: target ? sectionIndexOf(sections, target) : null,
         firstSeen: entry.firstSeen,
+        seenRunning: entry.seenRunning,
         state: animation.playState,
         live: live.has(animation),
         // Running now with an end in sight or not: the time left, null when it never ends.
@@ -887,6 +901,7 @@ export function installProbe({
           selector: track.selector,
           section: sectionIndexOf(sections, element),
           series: track.series,
+          changing: track.changing,
         });
     return {
       animations: list,
