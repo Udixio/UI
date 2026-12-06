@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   analyze,
+  claimFindings,
   formatReport,
   judgeRemarks,
   metaCopy,
@@ -11,7 +12,7 @@ import {
   words,
   type PageSection,
 } from './copycheck';
-import { formatFinding } from './finding';
+import { createFinding, formatFinding } from './finding';
 
 const section = (
   name: string,
@@ -179,7 +180,13 @@ describe('judgeRemarks', () => {
 
   it('keeps every remark when no entry accepts one', () => {
     const result = analyze(sections);
-    expect(judgeRemarks(result, [])).toEqual({ result, accepted: [] });
+    const judged = judgeRemarks(result, []);
+    expect(judged.result).toEqual(result);
+    expect(judged.accepted).toEqual([]);
+    expect(judged.findings.map((finding) => finding.kind)).toEqual([
+      'weak-heading',
+      'meta-copy',
+    ]);
   });
 
   it('takes a remark that an entry accepts out of the remarks, and lists it as an INFO accepted finding', () => {
@@ -205,6 +212,62 @@ describe('judgeRemarks', () => {
     ]);
     expect(judged.result.weakHeadings).toHaveLength(1);
     expect(judged.accepted).toEqual([]);
+  });
+});
+
+describe('claimFindings', () => {
+  it('turns each repeated claim into a FAIL finding, for the summary of the gate', () => {
+    const [finding] = claimFindings([
+      {
+        a: { section: 'hero', text: 'Gagnez du temps' },
+        b: { section: 'plans', text: 'Gagnez du temps chaque jour' },
+        overlap: 0.8,
+        shared: 3,
+      },
+    ]);
+    expect(formatFinding(finding)).toBe(
+      'FAIL repeated-claim [hero] "Gagnez du temps": repeats [plans] "Gagnez du temps chaque jour" (80% overlap)',
+    );
+  });
+});
+
+describe('formatReport: the least severe first, the repeated claims last', () => {
+  it('prints the accepted lines, then the weak headings, then the meta copy, then the repeated claims', () => {
+    const lines = formatReport(
+      [],
+      {
+        ...analyze([]),
+        claims: [
+          {
+            a: { section: 'hero', text: 'Gagnez du temps' },
+            b: { section: 'plans', text: 'Gagnez du temps chaque jour' },
+            overlap: 0.8,
+            shared: 3,
+          },
+        ],
+        weakHeadings: [
+          { section: 'plans', text: 'Nos services', reason: 'generic' },
+        ],
+        metaCopy: [
+          {
+            section: 'hero',
+            kind: 'heading' as const,
+            text: 'Exemple de tableau de bord',
+            word: 'exemple',
+          },
+        ],
+      },
+      [createFinding('INFO', 'accepted', '[hero] "Intro"', 'the lead')],
+    );
+    const at = (prefix: string) =>
+      lines.findIndex((line) => line.startsWith(prefix));
+    expect(at('INFO accepted')).toBeGreaterThan(-1);
+    expect(at('INFO accepted')).toBeLessThan(at('(b) headings that are not'));
+    expect(at('(b) headings that are not')).toBeLessThan(
+      at('(c) WARN meta copy'),
+    );
+    expect(at('(c) WARN meta copy')).toBeLessThan(at('(d) repeated claims: 1'));
+    expect(lines.at(-1)).toMatch(/Gagnez du temps chaque jour/);
   });
 });
 

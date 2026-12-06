@@ -8,6 +8,7 @@ import {
 } from '../project-kind';
 import { loadThemeColorKeys } from '../theme-snapshot';
 import { extractorsFor } from './extractors';
+import { SILENCED_KIND } from './kinds';
 import { checkedPaths, pathExists } from './lint-paths';
 import type { Extractor, Framework, LintFile } from './model';
 import type { LintRule, RuleContext, UiAdapter } from './rule';
@@ -25,7 +26,7 @@ const MAX_LISTED_FILES = 3;
 
 export const UNSUPPORTED_KIND = 'lint-unsupported';
 export const PARSE_ERROR_KIND = 'parse-error';
-export const SILENCED_KIND = 'lint-silenced';
+export { SILENCED_KIND };
 export const NO_SOURCE_KIND = 'lint-no-source';
 export const THEME_UNAVAILABLE_KIND = 'theme-unavailable';
 

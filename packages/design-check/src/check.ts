@@ -2,23 +2,32 @@
 // The stages run in order and the gate stops at the first that fails, naming it, so that the cheap checks come first:
 // lint (the source, no browser), copy, theme (warnings only), probe in light at every width a probe reads by default
 // (the usual widths of the first screens and the breakpoints of the source), probe desktop dark with motion (and its
-// reduced-motion pass), look (every width of its captures). The last line names the widths the stages read.
-// The project's server is started once for all the stages. With several paths in .udixio/design.json, the stages run
-// on each path, the checks of the project itself (theme) on the first only.
-// Exit 0 only when all pass; 1 when a stage found a FAIL, with that stage's own output above; 3 when a stage could not
-// run; 2 on usage.
+// reduced-motion pass), look (every width of its captures). The project's server is started once for all the stages.
+// With several paths in .udixio/design.json, the stages run on each path, the checks of the project itself (theme) on
+// the first only.
+// What the gate prints is a summary (check-summary.ts): each stage's banner, its FAIL and WARN findings, the accepted and
+// the silenced ones, and its last line, which names the widths the stages read and the log. The whole output of every
+// stage goes to the project's check log (CHECK_LOG), overwritten at each run.
+// Exit 0 only when all pass; 1 when a stage found a FAIL; 3 when a stage could not run; 2 on usage.
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { parseFlags, type FlagSet } from './args';
+import { summarize, type StageReport } from './check-summary';
 import type { Command } from './dispatch';
+import { readAccept } from './design-config';
 import {
   EXIT_FINDINGS,
   EXIT_INFRASTRUCTURE,
   EXIT_OK,
   type ExitCode,
 } from './exit-codes';
+import type { Finding } from './finding';
+import { findingDocsBase } from './finding-docs';
 import { consoleIo, type CommandIo } from './io';
 import { runCopy } from './copy';
 import { runLintCommand } from './lint/lint-command';
 import { lookWidths, runLook } from './look';
+import { CHECK_LOG } from './paths';
 import { DEFAULT_WIDTH } from './page-session';
 import { defaultProbeWidths, runProbe } from './probe';
 import { withServedProject } from './serve';
@@ -30,6 +39,9 @@ import {
   type TargetArgs,
 } from './target';
 import { runTheme } from './theme-command';
+
+// The most characters the summary the gate prints may take: a harness keeps about this much of a command's output.
+export const CHECK_STDOUT_BUDGET = 6000;
 
 export const USAGE = 'usage: udixio-design check ' + TARGET_USAGE;
 
@@ -144,6 +156,11 @@ export interface GateOptions {
   readonly stages?: readonly Stage[];
   readonly run?: StageRunner;
   readonly io?: CommandIo;
+  /** Writes the whole output of the gate to the project: writeCheckLog, by default. */
+  readonly writeLog?: (
+    projectDir: string,
+    lines: readonly string[],
+  ) => Promise<void>;
 }
 
 // Adds the widths a stage read to the widths of its label: a stage that could not run read none.
@@ -167,17 +184,62 @@ function widthsTail(read: ReadonlyMap<string, ReadonlySet<number>>): string {
   return parts.length === 0 ? '' : '; widths read: ' + parts.join('; ');
 }
 
+// What a stage prints, kept whole: every line in the log, the lines it sent to stderr, and the findings it hands over.
+function captureStage(log: string[]): {
+  readonly io: CommandIo;
+  readonly stderr: string[];
+  readonly findings: Finding[];
+} {
+  const stderr: string[] = [];
+  const findings: Finding[] = [];
+  return {
+    io: {
+      stdout: (line) => {
+        log.push(line);
+      },
+      stderr: (line) => {
+        stderr.push(line);
+        log.push(line);
+      },
+      findings: (list) => {
+        findings.push(...list);
+      },
+    },
+    stderr,
+    findings,
+  };
+}
+
+/** Writes the whole output of a gate to the project's check log, one line each, overwriting the last run's. */
+export async function writeCheckLog(
+  projectDir: string,
+  lines: readonly string[],
+): Promise<void> {
+  const file = join(projectDir, CHECK_LOG);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, lines.join('\n') + '\n');
+}
+
 /**
  * Runs the stages on each path. A stage that exits with anything but 0 stops the gate: 1 is a finding, 3 a tool that
- * could not run, and the gate says which. The last line names the widths the stages that ran read.
+ * could not run, and the gate says which. The whole output goes to the project's check log; io gets the summary of the
+ * run (check-summary.ts), whose last line names the widths the stages that ran read, and the log.
  */
 export async function runGate(
   context: Omit<StageContext, 'path'> & { readonly paths: readonly string[] },
-  { stages = STAGES, run = runCommand, io = consoleIo }: GateOptions = {},
+  {
+    stages = STAGES,
+    run = runCommand,
+    io = consoleIo,
+    writeLog = writeCheckLog,
+  }: GateOptions = {},
 ): Promise<GateResult> {
   const passed: string[] = [];
   const read = new Map<string, Set<number>>();
+  const log: string[] = [];
+  const reports: StageReport[] = [];
   const several = context.paths.length > 1;
+  let failure: { name: string; position: string; code: ExitCode } | null = null;
   for (const [pathIndex, path] of context.paths.entries()) {
     const selected = stages.filter(
       (stage) => pathIndex === 0 || stage.scope === 'page',
@@ -186,40 +248,66 @@ export async function runGate(
       const name =
         stage.name + (several && stage.scope === 'page' ? ' ' + path : '');
       const position = index + 1 + '/' + selected.length;
-      io.stdout('== stage ' + position + ': ' + name + ' ==');
+      log.push('== stage ' + position + ': ' + name + ' ==');
+      const output = captureStage(log);
       const code = await run(
         stage.command,
         stageArguments(stage, { ...context, path }),
-        io,
+        output.io,
       );
+      reports.push({
+        name,
+        position,
+        stderr: output.stderr,
+        findings: output.findings,
+      });
       if (code !== EXIT_INFRASTRUCTURE)
         await recordWidths(read, stage, context.projectDir);
       if (code !== EXIT_OK) {
-        io.stdout(
-          '== check failed at stage ' +
-            position +
-            ': ' +
-            name +
-            ' (exit ' +
-            code +
-            ')' +
-            widthsTail(read) +
-            ' ==',
-        );
-        return {
-          passed,
-          failed: name,
-          code:
-            code === EXIT_INFRASTRUCTURE ? EXIT_INFRASTRUCTURE : EXIT_FINDINGS,
-        };
+        failure = { name, position, code };
+        break;
       }
       passed.push(name);
     }
+    if (failure !== null) break;
   }
-  io.stdout(
-    '== check passed: ' + passed.length + ' stages' + widthsTail(read) + ' ==',
-  );
-  return { passed, failed: null, code: EXIT_OK };
+  const widths = widthsTail(read);
+  const result =
+    failure === null
+      ? '== check passed: ' + passed.length + ' stages' + widths + ' =='
+      : '== check failed at stage ' +
+        failure.position +
+        ': ' +
+        failure.name +
+        ' (exit ' +
+        failure.code +
+        ')' +
+        widths +
+        ' ==';
+  const last = result + '; full output: ' + CHECK_LOG;
+  log.push(last);
+  await writeLog(context.projectDir, log);
+  const summary = summarize({
+    stages: reports,
+    accept: await readAccept(context.projectDir),
+    base: await findingDocsBase(
+      context.projectDir,
+      reports.flatMap((report) => report.findings),
+    ),
+    log: CHECK_LOG,
+    result: last,
+    budget: CHECK_STDOUT_BUDGET,
+  });
+  for (const line of summary) io.stdout(line);
+  if (failure === null) return { passed, failed: null, code: EXIT_OK };
+  return {
+    passed,
+    failed: failure.name,
+    code:
+      failure.code === EXIT_INFRASTRUCTURE
+        ? EXIT_INFRASTRUCTURE
+        : EXIT_FINDINGS,
+  };
 }
 
 /** The paths to check: --path, else the project's, else "/". */

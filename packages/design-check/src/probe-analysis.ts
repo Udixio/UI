@@ -351,8 +351,8 @@ export function analyzeStates(
 export const widthLabel = (width: number): string => '[' + width + 'px]';
 
 /**
- * The finding lines: FAIL, then WARN, then the accepted findings (INFO accepted, see accept.ts); the other INFO findings
- * are not listed. The findings of a kind are together, at most MAX_LINES_PER_KIND per kind, level and width, the rest
+ * The finding lines: the accepted findings (INFO accepted, see accept.ts) first, then WARN, then FAIL, so that the FAIL
+ * lines are the last; the other INFO findings are not listed. The findings of a kind are together, at most MAX_LINES_PER_KIND per kind, level and width, the rest
  * counted. The lines of a kind are followed by its trailer lines (trailerLines): the "see" line of its docs page, with
  * base, and the accept entry of a WARN kind.
  */

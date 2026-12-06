@@ -2,12 +2,10 @@ import { applyAccepted } from '../accept';
 import { readAccept } from '../design-config';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from '../exit-codes';
 import { printFindings } from '../finding-docs';
+import type { CommandIo } from '../io';
 import { lintProject, type LintOptions } from './lint-project';
 
-export interface LintIo {
-  readonly stdout: (line: string) => void;
-  readonly stderr: (line: string) => void;
-}
+export type LintIo = Pick<CommandIo, 'stdout' | 'stderr' | 'findings'>;
 
 /**
  * The command: prints the findings of the folders and files of a project through io (its source folders when paths is

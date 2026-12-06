@@ -73,3 +73,24 @@ export function applyAccepted<F extends Finding>(
     };
   });
 }
+
+/**
+ * The entry that took an accepted finding (an INFO accepted, as applyAccepted makes it): the first entry that accepts the
+ * WARN it judged, as applyAccepted chose it. The WARN is read back from the message, "kind place: reason": its kind is the
+ * first word, and its place ends where placeEnd says. Undefined for any other finding.
+ */
+export function acceptingEntryOf(
+  accept: readonly AcceptEntry[],
+  finding: Finding,
+): AcceptEntry | undefined {
+  if (finding.level !== 'INFO' || finding.kind !== ACCEPTED_KIND)
+    return undefined;
+  const space = finding.message.indexOf(' ');
+  if (space < 0) return undefined;
+  const judged: Finding = {
+    level: 'WARN',
+    kind: finding.message.slice(0, space),
+    message: finding.message.slice(space + 1),
+  };
+  return accept.find((entry) => accepts(entry, judged));
+}

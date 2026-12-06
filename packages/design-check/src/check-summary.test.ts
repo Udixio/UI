@@ -1,0 +1,184 @@
+// The summary the check gate prints: what it keeps of each stage's findings, what the accept list took, and how it fits
+// its budget. The gate itself is tested in check.test.ts.
+import { describe, expect, it } from 'vitest';
+import { acceptHintLine, applyAccepted } from './accept';
+import { summarize, type StageReport } from './check-summary';
+import type { AcceptEntry } from './design-config';
+import { createFinding } from './finding';
+import { seeLine } from './finding-docs';
+
+const LOG = '.udixio/check.log';
+const BASE = 'https://docs.example';
+const RESULT =
+  '== check failed at stage 1/2: lint (exit 1); widths read: light 390 ==; full output: ' +
+  LOG;
+
+function gate(
+  stages: readonly StageReport[],
+  extra: { accept?: readonly AcceptEntry[]; budget?: number } = {},
+): string[] {
+  return summarize({
+    stages,
+    accept: extra.accept ?? [],
+    base: BASE,
+    log: LOG,
+    result: RESULT,
+    budget: extra.budget ?? 6000,
+  });
+}
+
+const fail = (where: string) =>
+  createFinding(
+    'FAIL',
+    'no-text-style-classes',
+    where,
+    '`text-lg` sets the size directly',
+  );
+const warn = (where: string) =>
+  createFinding(
+    'WARN',
+    'no-important-tailwind-classes',
+    where,
+    '`!p-2` uses the important modifier',
+  );
+const info = (kind: string, where: string, detail = 'a detail') =>
+  createFinding('INFO', kind, where, detail);
+
+describe('summarize: the stages', () => {
+  it('prints the banner of each stage, then its WARN and then its FAIL findings with the lines that belong to them, and the result last', () => {
+    const lines = gate([
+      {
+        name: 'lint',
+        position: '1/2',
+        stderr: [],
+        findings: [
+          info('lint-unsupported', 'angular', '2 files'),
+          fail('src/App.tsx:1'),
+          warn('src/App.tsx:1'),
+        ],
+      },
+      { name: 'copy', position: '2/2', stderr: [], findings: [] },
+    ]);
+    expect(lines).toEqual([
+      '== stage 1/2: lint ==',
+      'WARN no-important-tailwind-classes src/App.tsx:1: `!p-2` uses the important modifier',
+      acceptHintLine('no-important-tailwind-classes'),
+      'FAIL no-text-style-classes src/App.tsx:1: `text-lg` sets the size directly',
+      seeLine({ level: 'FAIL', kind: 'no-text-style-classes' }, BASE),
+      '== stage 2/2: copy ==',
+      RESULT,
+    ]);
+  });
+
+  it('prints the stderr of a stage after its banner, as the stage printed it', () => {
+    const lines = gate([
+      {
+        name: 'theme',
+        position: '3/6',
+        stderr: ['no such project folder: /nope'],
+        findings: [],
+      },
+    ]);
+    expect(lines).toEqual([
+      '== stage 3/6: theme ==',
+      'no such project folder: /nope',
+      RESULT,
+    ]);
+  });
+});
+
+describe('summarize: what the accept list and the lint took', () => {
+  it('prints one line per accept entry that took a finding, and one for the silenced lint findings, in place of their INFO lines', () => {
+    const accept: AcceptEntry[] = [
+      { kind: 'wrapped-label', where: 'Ouvrir', reason: 'two lines by design' },
+      { kind: 'no-important-tailwind-classes', reason: 'kept on purpose' },
+      { kind: 'long-heading', reason: 'never taken here' },
+    ];
+    const found = applyAccepted(
+      [
+        createFinding(
+          'WARN',
+          'wrapped-label',
+          '"Ouvrir un compte" (section 1) [390px]',
+          'a label wraps',
+        ),
+        createFinding(
+          'WARN',
+          'wrapped-label',
+          '"Ouvrir" (section 2) [390px]',
+          'a label wraps',
+        ),
+        warn('src/App.tsx:1'),
+        info('lint-silenced', 'src/App.tsx:4', 'silenced in source'),
+        info('lint-silenced', 'src/App.tsx:9', 'silenced in source'),
+        info('lint-silenced', 'src/B.tsx:2', 'silenced in source'),
+      ],
+      accept,
+    );
+    const lines = gate(
+      [
+        {
+          name: 'probe every width light',
+          position: '4/6',
+          stderr: [],
+          findings: found,
+        },
+      ],
+      { accept },
+    );
+    expect(lines).toContain(
+      'accepted wrapped-label at Ouvrir: 2 findings: two lines by design',
+    );
+    expect(lines).toContain(
+      'accepted no-important-tailwind-classes: 1 finding: kept on purpose',
+    );
+    expect(lines.some((line) => line.includes('never taken here'))).toBe(false);
+    expect(lines).toContain('lint-silenced: 3 findings in 2 files');
+    expect(lines.some((line) => line.startsWith('INFO'))).toBe(false);
+    expect(lines.at(-1)).toBe(RESULT);
+  });
+});
+
+describe('summarize: the budget', () => {
+  it('keeps the FAIL lines before the WARN lines, the result last, and one line that counts what it left out', () => {
+    const fails = Array.from({ length: 120 }, (_, index) =>
+      fail('src/App.tsx:' + (index + 1)),
+    );
+    const warns = Array.from({ length: 5 }, (_, index) =>
+      warn('src/B.tsx:' + (index + 1)),
+    );
+    const lines = gate(
+      [
+        {
+          name: 'lint',
+          position: '1/1',
+          stderr: [],
+          findings: [...warns, ...fails],
+        },
+      ],
+      { budget: 3000 },
+    );
+    expect(lines.join('\n').length).toBeLessThanOrEqual(3000);
+    expect(lines.at(-1)).toBe(RESULT);
+    expect(lines).toContain(
+      'FAIL no-text-style-classes src/App.tsx:1: `text-lg` sets the size directly',
+    );
+    expect(lines.some((line) => line.startsWith('WARN'))).toBe(false);
+    expect(lines.at(-2)).toMatch(
+      /^\.\.\. \d+ FAIL and 5 WARN findings left out of this summary: all are in \.udixio\/check\.log$/,
+    );
+  });
+
+  it('keeps every line when everything fits, with no count line', () => {
+    const lines = gate([
+      {
+        name: 'lint',
+        position: '1/1',
+        stderr: [],
+        findings: [warn('src/B.tsx:1')],
+      },
+    ]);
+    expect(lines.some((line) => line.startsWith('...'))).toBe(false);
+    expect(lines.at(-1)).toBe(RESULT);
+  });
+});

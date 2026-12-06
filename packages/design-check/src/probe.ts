@@ -215,6 +215,7 @@ export async function runProbe(
 ): Promise<ExitCode> {
   const options = parseProbeArgs(argv);
   const probe = await probeProject(options);
+  io.findings?.(probe.findings);
   if (options.json)
     io.stdout(
       JSON.stringify(

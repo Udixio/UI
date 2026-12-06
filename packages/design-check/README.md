@@ -19,7 +19,7 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 | `doctor`          | What is wired and what is missing: node, browser, project, server, docs.                                                                  |
 | `install-browser` | Downloads a Chromium for the checks, only when no browser is installed.                                                                   |
 
-`check` runs `lint`, `copy`, `theme` (warnings only), `probe` in light at every width a probe reads by default (390, 1024, 1280 and 1440 pixels, the widths of the first screens, and the breakpoints of the project's source), desktop dark at 1440 with motion and its reduced-motion pass, then `look` (the widths of its captures). Its last line names the widths the stages read. The project's server is started once for all of them.
+`check` runs `lint`, `copy`, `theme` (warnings only), `probe` in light at every width a probe reads by default (390, 1024, 1280 and 1440 pixels, the widths of the first screens, and the breakpoints of the project's source), desktop dark at 1440 with motion and its reduced-motion pass, then `look` (the widths of its captures). Its last line names the widths the stages read. The project's server is started once for all of them. Its output is a summary: for each stage, its banner, its FAIL and WARN findings with their `see` and accept lines, then one line per accept entry that took a finding, and one line counting the lint findings a comment silenced. The whole output of the stages goes to `.udixio/check.log`, which the last line names. The summary fits in 6000 characters: when it does not, the FAIL lines are kept before the WARN lines, and one line counts what was left out.
 
 `probe` without `--width` reads the same widths. At several widths its sections and its focus order print once, each under the widths where it is the same: the boxes and the heading sizes of the sections change with the width, so they are printed at one width (`--width`) and in the `--json` report.
 
@@ -67,7 +67,7 @@ Each finding is one line: `LEVEL kind where: detail`.
 - `kind` is the check's stable id: the name a suppression comment gives for a lint rule.
 - `where` is the place: `file:line` in the source, a page path, or a name such as `@udixio/theme`.
 
-The findings print kind by kind (FAIL, then WARN, then INFO), and after the findings of a kind that has a documentation page, a command that prints them names that page: `see <base>/<path>.md`. An INFO finding never has one. The pages are in the table of `src/finding-docs-table.ts`. The base is `UDIXIO_DOCS_URL`, else the `docsUrl` of `.udixio/design.json`, else the public site.
+The findings print kind by kind, the least severe first (INFO, then WARN, then FAIL), so that the failures end an output. After the findings of a kind that has a documentation page, a command that prints them names that page: `see <base>/<path>.md`. An INFO finding never has one. The pages are in the table of `src/finding-docs-table.ts`. The base is `UDIXIO_DOCS_URL`, else the `docsUrl` of `.udixio/design.json`, else the public site.
 
 The layout kinds of `probe` that a design answers with a change of layout:
 

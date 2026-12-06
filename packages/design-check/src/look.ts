@@ -107,7 +107,7 @@ export interface LookOptions {
   readonly tabs: boolean;
 }
 
-/** What a look resolves: the absolute paths of the PNGs, and its findings (FAIL, then WARN). */
+/** What a look resolves: the absolute paths of the PNGs, and its findings, which print the least severe first. */
 export interface LookResult {
   readonly paths: string[];
   readonly findings: Finding[];

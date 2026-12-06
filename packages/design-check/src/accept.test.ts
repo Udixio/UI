@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   acceptEntryText,
   acceptHintLine,
+  acceptingEntryOf,
   applyAccepted,
   ACCEPTED_KIND,
 } from './accept';
@@ -160,5 +161,35 @@ describe('acceptHintLine', () => {
     expect(parseDesignConfig({ accept: [entry] }).accept).toEqual([
       { kind: 'wrapped-label', reason: 'two lines by design' },
     ]);
+  });
+});
+
+describe('acceptingEntryOf', () => {
+  it('finds the entry that took an accepted finding, as applyAccepted chose it, even when the place quotes a colon', () => {
+    const accept: AcceptEntry[] = [
+      { kind: 'wrapped-label', where: 'Ouvrir', reason: 'two lines by design' },
+      { kind: 'wrapped-label', reason: 'any other label' },
+    ];
+    const judged = applyAccepted(
+      [
+        warn(
+          'wrapped-label',
+          '"Ouvrir un compte" (section 1) [390px]',
+          'a label wraps',
+        ),
+        warn('wrapped-label', '"Note: draft" (section 2)', 'a label wraps'),
+        warn('wrapped-label', '"Ouvrir" (section 3)', 'a label wraps'),
+      ],
+      accept,
+    );
+    expect(acceptingEntryOf(accept, judged[0])).toBe(accept[0]);
+    expect(acceptingEntryOf(accept, judged[1])).toBe(accept[1]);
+    expect(acceptingEntryOf(accept, judged[2])).toBe(accept[0]);
+  });
+
+  it('gives no entry to a finding that was not accepted', () => {
+    expect(
+      acceptingEntryOf([], warn('wrapped-label', 'place', 'detail')),
+    ).toBeUndefined();
   });
 });

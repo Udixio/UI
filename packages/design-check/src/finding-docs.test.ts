@@ -27,7 +27,7 @@ const finding = (kind: string, level: FindingLevel = 'WARN'): Finding =>
 const DOCS = { UDIXIO_DOCS_URL: 'http://docs.example/' };
 
 describe('findingBlocks', () => {
-  it('groups the findings of a kind together: FAIL blocks first, then WARN, then INFO, the kinds in the order they first appear', () => {
+  it('groups the findings of a kind together: INFO blocks first, then WARN, then FAIL, the kinds in the order they first appear', () => {
     const blocks = findingBlocks([
       finding('contrast'),
       finding('tab-height-jump', 'FAIL'),
@@ -39,16 +39,36 @@ describe('findingBlocks', () => {
     expect(
       blocks.map((block) => [block.level, block.kind, block.findings.length]),
     ).toEqual([
-      ['FAIL', 'tab-height-jump', 1],
-      ['FAIL', 'contrast', 1],
+      ['INFO', 'network-busy', 1],
       ['WARN', 'contrast', 2],
       ['WARN', 'theme-palette', 1],
-      ['INFO', 'network-busy', 1],
+      ['FAIL', 'tab-height-jump', 1],
+      ['FAIL', 'contrast', 1],
     ]);
   });
 });
 
 describe('printFindings', () => {
+  it('prints the INFO lines first and the FAIL lines last, and hands the findings over as values once', async () => {
+    const handed: Finding[][] = [];
+    const io = {
+      ...recordIo(),
+      findings: (list: readonly Finding[]) => handed.push([...list]),
+    };
+    const found = [
+      finding('contrast', 'FAIL'),
+      finding('network-busy', 'INFO'),
+      finding('theme-palette'),
+    ];
+    await printFindings(io, found, '/nowhere');
+    expect(
+      io.out
+        .filter((line) => /^(INFO|WARN|FAIL) /.test(line))
+        .map((line) => line.split(' ')[0]),
+    ).toEqual(['INFO', 'WARN', 'FAIL']);
+    expect(handed).toEqual([found]);
+  });
+
   it('prints the see line of a kind right after the findings of that kind, not after all of them', async () => {
     const io = recordIo();
     await printFindings(
@@ -62,12 +82,12 @@ describe('printFindings', () => {
       DOCS,
     );
     expect(io.out).toEqual([
-      'FAIL tab-height-jump place: detail',
-      'see http://docs.example/components/tabs.md',
       'WARN contrast place: detail',
       'WARN contrast place: detail',
       'see http://docs.example/theme/colors.md',
       'accept: add { "kind": "contrast", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+      'FAIL tab-height-jump place: detail',
+      'see http://docs.example/components/tabs.md',
     ]);
   });
 
@@ -113,13 +133,13 @@ describe('printFindings', () => {
       DOCS,
     );
     expect(io.out).toEqual([
-      'FAIL tab-height-jump place: detail',
-      'see http://docs.example/components/tabs.md',
+      'INFO network-busy place: detail',
       'WARN contrast place: detail',
       'WARN contrast place: detail',
       'see http://docs.example/theme/colors.md',
       'accept: add { "kind": "contrast", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
-      'INFO network-busy place: detail',
+      'FAIL tab-height-jump place: detail',
+      'see http://docs.example/components/tabs.md',
     ]);
   });
 
