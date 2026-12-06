@@ -57,7 +57,7 @@ defineTrigger('pl-tap', {
 });
 
 let root: HTMLElement;
-let styles: HTMLStyleElement[] = [];
+const styles: HTMLStyleElement[] = [];
 let viewport: { width: number; height: number };
 const made: Attachment[] = [];
 const bindings: MotionBinding[] = [];
@@ -381,7 +381,7 @@ it('--udx-motion-exit changed while the entry plays is read when the exit starts
 });
 
 it('a name that is not defined is reported once per element and value, and the bound motion plays', async () => {
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const el = element();
   el.style.setProperty('--udx-motion-hover', 'pl-missing');
   const att = attached(attach(el, { hover: 'pl-lift' }, { development: true }));
@@ -573,7 +573,7 @@ it('--udx-motion: none shows the end frame of the hover at once, and runs no ani
 });
 
 it('a variable that is not a bare name, a list, names no motion: it is reported and the bound motion plays', async () => {
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const el = element();
   el.style.setProperty('--udx-motion-hover', 'pl-slide, pl-fade');
   const att = attached(attach(el, { hover: 'pl-lift' }, { development: true }));

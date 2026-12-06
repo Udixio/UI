@@ -181,7 +181,7 @@ it('[Review Focus 2] a hidden element hands its place over to the one shown in i
 
 it('[Review Focus 3] a second live element with the key does not morph, and the report is logged once', async () => {
   page();
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const b = card('b');
   const c = card('c');
   detail().append(b, c);
@@ -381,7 +381,7 @@ it('[Review Focus 4] the memory of a holder is deleted a window after it went aw
 
 it('[Released holder 1] a holder released but still on the page hands its place over, with no report', async () => {
   page();
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const a = byId('a');
   const old = bindTo(a, { shared: 'released-1' });
   const from = rectOf(a);
@@ -399,7 +399,7 @@ it('[Released holder 1] a holder released but still on the page hands its place 
 
 it('[Released holder 2] the same, when the released holder comes before the replacement in the flow and leaves in a microtask', async () => {
   page();
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const a = byId('a');
   // The holder is first in the flow of the detail, and the replacement sits below it: its own place moves up when the holder goes.
   detail().append(a);
@@ -428,7 +428,7 @@ it('[Released holder 2] the same, when the released holder comes before the repl
 
 it('[Released holder 3] a holder released 700 ms ago and still displayed hands nothing over, and nothing is logged', async () => {
   page();
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
   const a = byId('a');
   const old = bindTo(a, { shared: 'released-window' });
@@ -444,7 +444,7 @@ it('[Released holder 3] a holder released 700 ms ago and still displayed hands n
 
 it('[Released holder 4] a holder with no width hands its last box over, and holds the key again once it has its size back', async () => {
   page();
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   style.textContent += '\n.list.collapsed .thumb { width: 0px; }';
   const a = byId('a');
   const aBinding = bindTo(a, { shared: 'released-zero' });
