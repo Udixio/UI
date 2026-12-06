@@ -54,7 +54,7 @@ Write Purpose and Ideas in the log before any code. Read the section's entry in 
 
 ## 2. Ideas
 
-Write three **genuinely different** compositions in words, 3 or 4 lines each: what is largest, where the eye lands first, how the content is grouped, the section's shape beside its neighbours. Two ideas that would share a wireframe are one idea. None is a generic block (heading, lead and a grid of cards; a logo strip; three numbered steps; rows with an icon each): each starts from this content, so that what is shown is the proof itself. In a section whose `Motion` line in `plan.md` says `led`, each idea also says what moves and what that explains. Pick one; write why it serves this content and this brand, and why it does not repeat the rhythm of the section above. Keep the runner-up as the fallback.
+Write three **genuinely different** compositions in words, 3 or 4 lines each: what is largest, where the eye lands first, how the content is grouped, the section's shape beside its neighbours. Two ideas that would share a wireframe are one idea. None is a generic block (heading, lead and a grid of cards; a logo strip; three numbered steps; rows with an icon each): each starts from this content, so that what is shown is the proof itself. When the content is several products, features or arguments, every idea shows them all on the page (blocks one after the other, a grid of unequal cells): behind tabs, an accordion or a carousel a visitor who scrolls sees only the first, and a robot that reads the page reads less. Those forms are for alternative views of one same thing, or for content a visitor may skip; where `plan.md` hides several things that way, showing them is a change of form to propose to the user (`user-gates.md`). In a section whose `Motion` line in `plan.md` says `led`, each idea also says what moves and what that explains. Pick one; write why it serves this content and this brand, and why it does not repeat the rhythm of the section above. Keep the runner-up as the fallback.
 
 **Exit.** Three ideas and a reasoned choice are in the log.
 
@@ -82,7 +82,7 @@ Then compare the section with the brand's description in `DESIGN.md`: would some
 
 The loop, in this order:
 
-1. **Product views**: each looks like a real product, is large enough to read and shows the one benefit the heading claims, with concrete, varied data that agrees with the samples elsewhere on the page. Each tab shows its own case. The copy beside a view says what the buyer gains, never what the mock-up shows. New samples go in `SAMPLES.md`. Repeated sample marks (customers, logos, avatars) each carry their own lettering or mark: identical glyphs in one type read as one placeholder, not as a set of customers.
+1. **Product views**: each is the part of the product that proves the claim beside it, cropped and enlarged to that part, so that a buyer who has never seen the product reads it at a glance; never a whole screen of the application. Menus, a search field, avatars and the rest of an application's chrome are in a view only when they are the claim. Its data is concrete, varied and agrees with the samples elsewhere on the page. Nothing in a view overflows its frame, is cut by it or runs under another view: the probe's findings of cut, covered or edge-touching content are fixed here, never accepted (SKILL.md, The tools decide). Where a view has tabs, each shows its own case. The copy beside a view says what the buyer gains, never what the mock-up shows. New samples go in `SAMPLES.md`. Repeated sample marks (customers, logos, avatars) each carry their own lettering or mark: identical glyphs in one type read as one placeholder, not as a set of customers.
 2. **States**: hover, focus and pressed for every control, each named in the page's language. Read the probe for controls that are covered, cut or out of a pointer's reach. With tabs or panels, capture each with `shot --tabs`.
 3. **Motion**, last, in a section not marked `led`: only what its `Motion` line plans, and none of its own when it says `none` (the states of item 2 stay). Follow the `motion` skill: read the docs page of the feature first, and judge with `probe --motion` and `--filmstrip`, never from a description or a still. In a `led` section, finish here the motion built at stage 3.
 
@@ -92,13 +92,13 @@ The loop, in this order:
 
 A check, not a redesign: the widths were designed in stage 3. Run `probe --section <n>` once, in light, at every width; in dark, `probe --section <n> --dark --width <px>` at each width you changed. Compare a pair only at a width you change. On a phone every fact stays: a table becomes stacked rows, it never drops a column. Look at the 390 capture, and at one per tab, before closing.
 
-**Exit.** `probe --section <n>` has no FAIL in light at every width, `probe --section <n> --dark --width <px>` has none at each width you changed, and every composition WARN the probes report is fixed or accepted in `.udixio/design.json`.
+**Exit.** `probe --section <n>` has no FAIL in light at every width, `probe --section <n> --dark --width <px>` has none at each width you changed, no probe reports content cut, covered or pressed against an edge, and every composition WARN the probes report is fixed or accepted in `.udixio/design.json`.
 
 ## Finish
 
 Write the log's **Result**: what the section is now in two lines, each deviation from `plan.md` with its reason, each sample added, what is still weak, the last `probe --section <n>` output with the widths it read, the docs gaps. Report only what a probe or a capture showed. Leave `keep/` under `.udixio/sections/<n>/`: it is the section's undo copy, outside the source folders, and the Result names it. Leave the log and the shots beside it.
 
-**Closing.** A section is closed only when its `probe --section <n>` has no FAIL, every composition WARN it reports (empty-zone, compressed-view, tab-height-jump) is fixed or accepted in `.udixio/design.json` with its reason, and its log has a Result. The next section starts only then.
+**Closing.** A section is closed only when its `probe --section <n>` has no FAIL and no finding of content cut, covered or pressed against an edge, every composition WARN it reports (empty-zone, compressed-view, tab-height-jump) is fixed or accepted in `.udixio/design.json` with its reason and shown to the user with its capture (`user-gates.md`), and its log has a Result. The next section starts only then.
 
 ## Until the docs say it
 
