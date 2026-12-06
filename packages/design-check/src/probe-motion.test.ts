@@ -31,6 +31,7 @@ const series = (
 };
 const track = (rows: TrackSample[], selector = 'div.card'): MotionTrack => ({
   selector,
+  path: '',
   section: 2,
   series: rows,
   changing: true,
@@ -57,12 +58,16 @@ const animation = (
   timeline: 'document',
   changes: true,
   seenRunning: true,
+  path: '',
+  inView: [],
+  offscreen: [],
   ...overrides,
 });
 const report = (overrides: Partial<MotionReport> = {}): MotionReport => ({
   animations: [],
   tracks: [],
   now: 6100,
+  scrolledAt: null,
   ...overrides,
 });
 

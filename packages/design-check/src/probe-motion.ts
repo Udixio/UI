@@ -103,7 +103,7 @@ export function abruptReversals(list: readonly Velocity[]): Reversal[] {
   return found;
 }
 
-const place = (selector: string, section: number | null): string =>
+export const place = (selector: string, section: number | null): string =>
   section ? selector + ' (section ' + section + ')' : selector;
 
 /** "fadeUp 600ms" for a CSS animation, "opacity transition 200ms" for a transition. */

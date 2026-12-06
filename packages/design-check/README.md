@@ -103,6 +103,10 @@ Three limits, kept as they are. An animation that belongs to no section (a fixed
 
 With `--motion`, the elements that change in the first six seconds are listed after the animations, under the header `moving elements in the first 6 s`, one line each, such as `trace div.ball (section 1): 64 ms 100,50 -> 814 ms 150,50`. An element is listed only when one of its animations changes something, and only when its top-left corner travels, or its size or its opacity changes. A line gives the time and the top-left corner of the element's box in page pixels, at most eight points, evenly spaced over the samples (not in time), the first and the last among them. Where the size changes along the line, each point carries its width and height (`40x20`); where the opacity changes, it carries the opacity to two decimals (`opacity 0.5`). A point at which the element has no box (display: none, say) reads `hidden` and is not part of the path. The elements that travel come first, the farthest first; the ones that only resize or fade come after them, by how much they resize, then by how much they fade. `... N more moving elements` counts the others past the twelve listed. The scroll pass is not traced: a fixed element would seem to move while the page scrolls. `--json` has the same data as `traces`.
 
+The loops that `probe --motion` judges (a loop is an infinite animation that changes something and is not driven by a scroll or a view timeline) and the motion of the layout:
+
+- `loop-offscreen` (WARN): a loop that still runs after the page has scrolled while its element is entirely out of view, for more than 200 ms (`LOOP_OFFSCREEN_GRACE_MS`: an IntersectionObserver reports an element that leaves the view within a frame, and pauses in the next). Answer: pause the loop out of view, as an IntersectionObserver does; a `loop` of `@udixio/motion` rests out of view by itself. One finding per group of loops that are siblings or nested, for the loop of the group that ran out of view the longest. A page that never scrolls gives none.
+
 ## Accepted findings
 
 A WARN that the project keeps as it is, for a reason, goes in `.udixio/design.json`:

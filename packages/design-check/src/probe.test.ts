@@ -1096,3 +1096,102 @@ describe('probe --motion lists the path of each moving element', () => {
     );
   });
 });
+
+// A loop at the top of a long page: the scroll pass moves it out of view, and nothing pauses it.
+const RIBBON_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes drift { from { transform: translateX(0) } to { transform: translateX(300px) } }
+  .ribbons { width: 200px; height: 40px; background: #333; animation: drift 26000ms linear infinite alternate }
+${'`'}</style></head><body>
+<section><div class="ribbons"></div></section>
+<section><p>Second</p></section>
+<section><p>Third</p></section>
+<section><p>Fourth</p></section>
+</body></html>`;
+
+describe('probe --motion finds the loops that keep running out of view', () => {
+  it(
+    'warns about a loop at the top of a long page that nothing pauses once the page has scrolled away from it',
+    async () => {
+      const { stdout, io } = await probe(RIBBON_PAGE, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).toMatch(
+        /^WARN loop-offscreen div\.ribbons \(section 1\): drift 26000ms runs out of view \(\d+ ms seen\): pause it out of view$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for the same loop when an IntersectionObserver pauses it out of view',
+    async () => {
+      const paused = RIBBON_PAGE.replace(
+        '</body>',
+        `<script>
+          const ribbons = document.querySelector('.ribbons');
+          new IntersectionObserver(([entry]) => {
+            ribbons.style.animationPlayState = entry.isIntersecting ? 'running' : 'paused';
+          }).observe(ribbons);
+        </script></body>`,
+      );
+      const { stdout, io } = await probe(paused, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/loop-offscreen/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a loop fixed in the view, which never leaves it',
+    async () => {
+      const fixed = RIBBON_PAGE.replace(
+        '.ribbons { width',
+        '.ribbons { position: fixed; top: 0; left: 0; width',
+      );
+      const { stdout, io } = await probe(fixed, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/loop-offscreen/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing on a page that does not scroll, whatever runs outside its view',
+    async () => {
+      const short = `<!doctype html><html><head><style>
+        body { margin: 0; font: 16px sans-serif }
+        @keyframes drift { from { transform: translateX(0) } to { transform: translateX(300px) } }
+        .ribbons { position: absolute; left: -2000px; top: 0; width: 200px; height: 40px; background: #333; animation: drift 26000ms linear infinite alternate }
+      </style></head><body><section style="height:300px"><div class="ribbons"></div></section></body></html>`;
+      const { stdout, io } = await probe(short, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/loop-offscreen/);
+    },
+    TIMEOUT_MS,
+  );
+});

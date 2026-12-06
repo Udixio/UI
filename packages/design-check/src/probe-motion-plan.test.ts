@@ -45,6 +45,9 @@ const animation = (
   timeline: 'document',
   changes: true,
   seenRunning: true,
+  path: '',
+  inView: [],
+  offscreen: [],
   ...overrides,
 });
 
@@ -52,6 +55,7 @@ const report = (animations: AnimationEntry[], now: number): MotionReport => ({
   animations,
   tracks: [],
   now,
+  scrolledAt: null,
 });
 
 interface Seen {

@@ -88,6 +88,9 @@ export interface FocusInfo {
 /** The timeline an animation runs on: the document's clock, a scroll or a view timeline (a scrub), none, or another kind. */
 export type TimelineKind = 'document' | 'scroll' | 'view' | 'none' | 'other';
 
+/** A span of the sampler's clock, in ms: the first and the last sample of a run of samples in which something held. */
+export type Span = [number, number];
+
 export interface AnimationInfo {
   type: string;
   name: string;
@@ -117,6 +120,12 @@ export interface AnimationEntry extends AnimationInfo {
   state: string;
   live: boolean;
   remaining: number | null;
+  /** The DOM path of the element it targets (see MotionTrack.path); '' when it has no target. */
+  path: string;
+  /** The spans it ran in while its element's box met the viewport. */
+  inView: Span[];
+  /** The spans it ran in while its element's box was entirely outside the viewport. */
+  offscreen: Span[];
 }
 
 /** One sample of a tracked element: time, centre x and y, width, height, opacity and transform. */
@@ -132,6 +141,8 @@ export type TrackSample = [
 
 export interface MotionTrack {
   selector: string;
+  /** The DOM path of the element: each element from the root down, its tag and its place among its siblings (see pathOf). */
+  path: string;
   section: number | null;
   series: TrackSample[];
   /** Whether an animation of the element changes something: only those elements are traced. */
@@ -142,6 +153,8 @@ export interface MotionReport {
   animations: AnimationEntry[];
   tracks: MotionTrack[];
   now: number;
+  /** When the window first moved from where it was when the sampler started; null while it has not moved. */
+  scrolledAt: number | null;
 }
 
 /** The methods installProbe assigns to window.__probe. */
@@ -186,10 +199,17 @@ interface TrackedAnimation {
   info: AnimationInfo;
   firstSeen: number;
   seenRunning: boolean;
+  path: string;
+  inView: Span[];
+  offscreen: Span[];
+  /** Whether the last sample was in the span of each kind: a sample that continues it extends it. */
+  inViewOpen: boolean;
+  offscreenOpen: boolean;
 }
 
 interface Track {
   selector: string;
+  path: string;
   series: TrackSample[];
   changing: boolean;
 }
@@ -216,6 +236,23 @@ export function installProbe({
     return element.tagName.toLowerCase() + id + classes.join('');
   };
   probe.describe = describe;
+
+  // The DOM path of an element: from the root down, each element's tag and its place among its siblings, joined by ' > '.
+  // It is a CSS selector that finds the element again in another load of the same page.
+  const pathOf = (element: Element): string => {
+    const segments: string[] = [];
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      const parent = node.parentElement;
+      const place = parent
+        ? Array.prototype.indexOf.call(parent.children, node) + 1
+        : 0;
+      segments.unshift(
+        node.tagName.toLowerCase() +
+          (place > 0 ? ':nth-child(' + place + ')' : ''),
+      );
+    }
+    return segments.join(' > ');
+  };
 
   // The name a control shows or announces.
   const label = (element: LabelledElement): string => {
@@ -814,17 +851,58 @@ export function installProbe({
         ),
     };
   };
+  // The scroll position when the sampler started, and when the window first moved from it (see motionReport).
+  const startX = scrollX;
+  const startY = scrollY;
+  let scrolledAt: number | null = null;
+  // Extends the last span of a kind while the previous sample was in it too, else starts a span at this sample.
+  const extend = (spans: Span[], open: boolean, at: number): void => {
+    if (open) spans[spans.length - 1][1] = at;
+    else spans.push([at, at]);
+  };
+  // Where the element of a running animation is at a sample: in the viewport (it meets it), or entirely out of it.
+  const placeSample = (
+    entry: TrackedAnimation,
+    element: Element,
+    at: number,
+  ): void => {
+    const box = element.getBoundingClientRect();
+    const met =
+      box.right > 0 &&
+      box.bottom > 0 &&
+      box.left < innerWidth &&
+      box.top < innerHeight;
+    if (met) {
+      extend(entry.inView, entry.inViewOpen, at);
+      entry.inViewOpen = true;
+      entry.offscreenOpen = false;
+    } else {
+      extend(entry.offscreen, entry.offscreenOpen, at);
+      entry.offscreenOpen = true;
+      entry.inViewOpen = false;
+    }
+  };
   const tick = () => {
     const now = performance.now();
     if ((now > maxSampleMs && !held) || !document.documentElement) return;
+    const at = Math.round(now);
+    if (scrolledAt === null && (scrollX !== startX || scrollY !== startY))
+      scrolledAt = at;
+    const placed = new Set<TrackedAnimation>();
     for (const animation of document.getAnimations()) {
+      const target = targetOf(animation);
       let entry = animations.get(animation);
       if (!entry) {
         try {
           entry = {
             info: describeAnimation(animation),
-            firstSeen: Math.round(now),
+            firstSeen: at,
             seenRunning: false,
+            path: target ? pathOf(target) : '',
+            inView: [],
+            offscreen: [],
+            inViewOpen: false,
+            offscreenOpen: false,
           };
         } catch {
           continue;
@@ -832,25 +910,36 @@ export function installProbe({
         animations.set(animation, entry);
       }
       // A loop is seen when it runs at a sample: its play state later, paused out of view, does not undo that.
-      if (animation.playState === 'running') entry.seenRunning = true;
-      const target = targetOf(animation);
+      const running = animation.playState === 'running';
+      if (running) entry.seenRunning = true;
       if (!target) continue;
       if (!tracks.has(target) && tracks.size < trackLimit)
         tracks.set(target, {
           selector: describe(target),
+          path: pathOf(target),
           series: [],
           changing: false,
         });
       // Only an element with an animation that changes something is traced (see traceReport in probe-trace.ts).
       const track = tracks.get(target);
       if (track && entry.info.changes) track.changing = true;
+      if (running) {
+        placeSample(entry, target, at);
+        placed.add(entry);
+      }
     }
+    // An animation that did not run at this sample is out of both kinds of span.
+    for (const entry of animations.values())
+      if (!placed.has(entry)) {
+        entry.inViewOpen = false;
+        entry.offscreenOpen = false;
+      }
     for (const [element, track] of tracks) {
       if (!element.isConnected) continue;
       const box = element.getBoundingClientRect();
       const style = getComputedStyle(element);
       track.series.push([
-        Math.round(now),
+        at,
         round(box.left + box.width / 2 + scrollX),
         round(box.top + box.height / 2 + scrollY),
         round(box.width),
@@ -892,6 +981,9 @@ export function installProbe({
             : Math.round(
                 Number(timing.endTime) - Number(timing.localTime ?? 0),
               ),
+        path: entry.path,
+        inView: entry.inView,
+        offscreen: entry.offscreen,
       });
     }
     const seen: MotionTrack[] = [];
@@ -899,6 +991,7 @@ export function installProbe({
       if (inScope(element))
         seen.push({
           selector: track.selector,
+          path: track.path,
           section: sectionIndexOf(sections, element),
           series: track.series,
           changing: track.changing,
@@ -907,6 +1000,7 @@ export function installProbe({
       animations: list,
       tracks: seen,
       now: Math.round(performance.now()),
+      scrolledAt,
     };
   };
 }
