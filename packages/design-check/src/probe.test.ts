@@ -818,3 +818,59 @@ describe('probe --motion against the motion plan of plan.md', () => {
     TIMEOUT_MS,
   );
 });
+
+const BALL_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { position: relative; height: 300px }
+  @keyframes roll { from { transform: translateX(0) } to { transform: translateX(400px) } }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+  .ball, .fade { position: absolute; left: 100px; width: 40px; height: 40px; background: #333 }
+  .ball { top: 40px; border-radius: 50%; animation: roll 1500ms linear both }
+  .fade { top: 200px; animation: fade 1500ms linear both }
+</style></head><body><section><div class="ball"></div><div class="fade"></div></section></body></html>`;
+
+// The trace lines of the text: a selector, then points "x,y at t ms". The animation lines have no point.
+const traceLinesOf = (stdout: string): string[] =>
+  stdout
+    .split('\n')
+    .filter((line) => /^ {2}\S.*: \d+,\d+ at \d+ ms/.test(line));
+
+describe('probe --motion lists the path of each moving element', () => {
+  it('prints a line for the ball, from its top-left corner in page pixels, and none for the fade', async () => {
+    const { stdout, io } = await probe(BALL_PAGE, [
+      '--motion',
+      '--width',
+      '1440',
+    ]);
+    expect(stdout, io.err.join('\n')).toMatch(
+      /^moving elements in the first 6 s, top-left in page pixels \(1\):$/m,
+    );
+    const lines = traceLinesOf(stdout);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^ {2}div\.ball \(section 1\): /);
+    const xs = [...lines[0].matchAll(/(\d+),40 at \d+ ms/g)].map((match) =>
+      Number(match[1]),
+    );
+    expect(xs.length).toBeGreaterThan(1);
+    expect(xs.length).toBeLessThanOrEqual(8);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    expect(xs[xs.length - 1]).toBe(500);
+  });
+
+  it('has the traces in --json', async () => {
+    const { stdout, io } = await probe(BALL_PAGE, [
+      '--motion',
+      '--width',
+      '1440',
+      '--json',
+    ]);
+    const json = JSON.parse(stdout) as {
+      traces: { traces: { selector: string }[]; more: number };
+    };
+    expect(
+      json.traces.traces.map((trace) => trace.selector),
+      io.err.join('\n'),
+    ).toEqual(['div.ball']);
+    expect(json.traces.more).toBe(0);
+  });
+});

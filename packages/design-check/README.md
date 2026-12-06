@@ -97,6 +97,8 @@ The verbs are `appear`, `disappear`, `emphasize`, `reveal`, `scrub`, `loop` and 
 
 These kinds have no documentation page yet, so their lines have no `see` line. A project without a `plan.md`, or whose `plan.md` has no Motion line, gets none of the findings above. With `--section`, only that section's line is compared; each plan line is read once per command, not once per width.
 
+With `--motion`, the moving elements of the first six seconds are listed after the animations, one line each, such as `div.ball (section 1): 100,50 at 64 ms -> 150,50 at 814 ms`. A line gives the top-left corner of the element's box in page pixels, at most eight points evenly spaced in time, the first and the last among them. An element whose corner does not move (a fade, for instance) has no line. The twelve that travel furthest come first, and `... N more moving elements` counts the others. The reveal pass is not traced: a fixed element would seem to move while the page scrolls. `--json` has the same data as `traces`.
+
 ## Accepted findings
 
 A WARN that the project keeps as it is, for a reason, goes in `.udixio/design.json`:

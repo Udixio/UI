@@ -81,6 +81,7 @@ const run = (
   measures: measuresOf(sections, [stop]),
   findings,
   filmstrip: null,
+  traces: null,
 });
 
 const runsOf = (...runs: WidthProbe[]): ProbeRuns => ({
@@ -229,5 +230,40 @@ describe('withPlanFindings: the findings of plan.md are added once, to the whole
       linesStarting(formatReport(probe), 'WARN motion-plan-unreadable'),
     ).toHaveLength(1);
     expect(probe.runs.flatMap((probeRun) => probeRun.findings)).toEqual([]);
+  });
+});
+
+describe('formatReport: the moving elements of the load window', () => {
+  const ball = {
+    selector: 'div.ball',
+    section: 1,
+    points: [
+      { t: 64, x: 100, y: 50 },
+      { t: 814, x: 150, y: 50 },
+    ],
+    travel: 50,
+  };
+
+  it('prints the moving elements after the animations, and the count of those left out', () => {
+    const probe: WidthProbe = {
+      ...run(1440),
+      measures: {
+        ...measuresOf([section(1)], [stop]),
+        motion: { animations: [], tracks: [], now: 6000 },
+      },
+      traces: { traces: [ball], more: 2 },
+    };
+    const lines = formatReport(probe).split('\n');
+    expect(lines).toContain(
+      'moving elements in the first 6 s, top-left in page pixels (3):',
+    );
+    expect(lines).toContain(
+      '  div.ball (section 1): 100,50 at 64 ms -> 150,50 at 814 ms',
+    );
+    expect(lines).toContain('  ... 2 more moving elements');
+  });
+
+  it('prints no moving elements without --motion', () => {
+    expect(formatReport(run(1440))).not.toMatch(/moving elements/);
   });
 });

@@ -48,6 +48,7 @@ import {
 import { measure, type Measures } from './probe-measure';
 import { analyzeMotion, analyzeReducedMotion } from './probe-motion';
 import { comparePlannedMotion } from './probe-motion-plan';
+import { traceReport } from './probe-trace';
 import {
   acceptedProbe,
   formatReport,
@@ -216,6 +217,7 @@ async function readWidth(
     measures,
     findings,
     filmstrip,
+    traces: measures.motion ? traceReport(measures.motion) : null,
   };
 }
 
