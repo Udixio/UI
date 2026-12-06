@@ -456,6 +456,15 @@ test('On change: the watched value is one attribute in HTML, one prop in React, 
     read('examples/svelte/motion-change.svelte'),
     /change: \{ watch: refusals \}/,
   );
+  for (const name of ['motion-change', 'motion-change-replay']) {
+    for (const framework of FOUR_READINGS) {
+      assert.doesNotMatch(
+        read(FILES[framework](name)),
+        /verb:|data-motion="/,
+        `${framework}: ${name} still gives a verb`,
+      );
+    }
+  }
 });
 
 test('On change: the replay is play({ trigger }) in the four readings, and the sentence stays', () => {
@@ -512,6 +521,21 @@ test('In view, Pointer, Loop: each trigger names itself in its own syntax in the
       );
     }
   }
+});
+
+test('In view, Pointer, Loop: the HTML readings keep their options as attributes', () => {
+  assert.match(
+    read(FILES.html('motion-in-view')),
+    /data-motion-in-view-once="false"/,
+  );
+  assert.match(
+    read(FILES.html('motion-pointer')),
+    /data-motion-pointer-axis="x"/,
+  );
+  assert.match(
+    read(FILES.html('motion-loop-paused')),
+    /data-motion-loop-paused="false"/,
+  );
 });
 
 test('The four pages name their new examples, each in its own block, with the Angular and Svelte readings', () => {
