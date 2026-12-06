@@ -5,14 +5,15 @@
 // reduced-motion pass), look (every width of its captures). The project's server is started once for all the stages.
 // With several paths in .udixio/design.json, the stages run on each path, the checks of the project itself (theme) on
 // the first only.
-// What the gate prints is a summary (check-summary.ts): each stage's banner, its FAIL and WARN findings, the accepted and
-// the silenced ones, and its last line, which names the widths the stages read and the log. The whole output of every
-// stage goes to the project's check log (CHECK_LOG), overwritten at each run.
+// What the gate prints: each stage's banner as the stage starts, then, once the stages end, a summary (check-summary.ts):
+// the FAIL and WARN findings of the stages, the accepted and the silenced ones, and its last line, which names the widths
+// the stages read and the log. The whole output of every stage goes to the project's check log (CHECK_LOG), written at
+// each stage's start and end, so that a run that stops early leaves what it printed there, and overwritten at each run.
 // Exit 0 only when all pass; 1 when a stage found a FAIL; 3 when a stage could not run; 2 on usage.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { parseFlags, type FlagSet } from './args';
-import { summarize, type StageReport } from './check-summary';
+import { printedSize, summarize, type StageReport } from './check-summary';
 import type { Command } from './dispatch';
 import {
   EXIT_FINDINGS,
@@ -258,8 +259,10 @@ export async function writeCheckLog(
 
 /**
  * Runs the stages on each path. A stage that exits with anything but 0 stops the gate: 1 is a finding, 3 a tool that
- * could not run, and the gate says which. The whole output goes to the project's check log; io gets the summary of the
- * run (check-summary.ts), whose last line names the widths the stages that ran read, and the log.
+ * could not run, and the gate says which. The banner of each stage is printed as the stage starts, and the log is written
+ * at each stage's start and end, so that a run that stops early leaves in the log what it printed. Once the stages end,
+ * io gets the summary of the run (check-summary.ts), within the budget that the banners took; its last line names the
+ * widths the stages that ran read, and the log.
  */
 export async function runGate(
   context: Omit<StageContext, 'path'> & { readonly paths: readonly string[] },
@@ -274,6 +277,16 @@ export async function runGate(
   const read = new Map<string, Set<number>>();
   const log: string[] = [];
   const reports: StageReport[] = [];
+  const saved: { unwritten: string | null } = { unwritten: null };
+  // What the gate has printed so far: the summary at the end gets the rest of the budget.
+  let printed = 0;
+  const print = (line: string): void => {
+    io.stdout(line);
+    printed += printedSize(line);
+  };
+  const save = async (): Promise<void> => {
+    saved.unwritten = await saveLog(writeLog, context.projectDir, log);
+  };
   const several = context.paths.length > 1;
   let failure: { name: string; position: string; code: ExitCode } | null = null;
   for (const [pathIndex, path] of context.paths.entries()) {
@@ -284,7 +297,10 @@ export async function runGate(
       const name =
         stage.name + (several && stage.scope === 'page' ? ' ' + path : '');
       const position = index + 1 + '/' + selected.length;
-      log.push('== stage ' + position + ': ' + name + ' ==');
+      const banner = '== stage ' + position + ': ' + name + ' ==';
+      log.push(banner);
+      print(banner);
+      await save();
       const output = captureStage(log);
       const code = await runStageCommand(
         run,
@@ -292,14 +308,10 @@ export async function runGate(
         stageArguments(stage, { ...context, path }),
         output.io,
       );
-      reports.push({
-        name,
-        position,
-        stderr: output.stderr,
-        findings: output.findings,
-      });
+      reports.push({ name, stderr: output.stderr, findings: output.findings });
       if (code !== EXIT_INFRASTRUCTURE)
         await recordWidths(read, stage, context.projectDir);
+      await save();
       if (code !== EXIT_OK) {
         failure = { name, position, code };
         break;
@@ -309,7 +321,7 @@ export async function runGate(
     if (failure !== null) break;
   }
   const widths = widthsTail(read);
-  const result =
+  const outcome =
     failure === null
       ? '== check passed: ' + passed.length + ' stages' + widths + ' =='
       : '== check failed at stage ' +
@@ -321,22 +333,22 @@ export async function runGate(
         ')' +
         widths +
         ' ==';
-  log.push(result + '; full output: ' + CHECK_LOG);
-  const unwritten = await saveLog(writeLog, context.projectDir, log);
+  log.push(outcome + '; full output: ' + CHECK_LOG);
+  await save();
+  const result =
+    saved.unwritten === null
+      ? outcome + '; full output: ' + CHECK_LOG
+      : outcome + '; the log could not be written: ' + saved.unwritten;
   // The summary is printed whatever became of the log: a log that cannot be written must not hide the findings.
-  const last =
-    unwritten === null
-      ? result + '; full output: ' + CHECK_LOG
-      : result + '; the log could not be written: ' + unwritten;
   const summary = summarize({
     stages: reports,
     base: await findingDocsBase(
       context.projectDir,
       reports.flatMap((report) => report.findings),
     ),
-    log: unwritten === null ? CHECK_LOG : null,
-    result: last,
-    budget: CHECK_STDOUT_BUDGET,
+    log: saved.unwritten === null ? CHECK_LOG : null,
+    result,
+    budget: CHECK_STDOUT_BUDGET - printed,
   });
   for (const line of summary) io.stdout(line);
   if (failure === null) return { passed, failed: null, code: EXIT_OK };

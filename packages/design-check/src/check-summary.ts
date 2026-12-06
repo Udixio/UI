@@ -1,9 +1,10 @@
-// The summary the check gate prints (check.ts). For each stage: its banner, what it sent to stderr, and its WARN and FAIL
-// findings with the lines that belong to them (the see line of the kind's docs page, and for a WARN the accept entry that
-// takes its kind). Then one line per accept entry that took a finding of this run, and one line for the lint findings a
-// comment silenced, in place of the INFO lines that repeat them. Last, the result line.
+// The summary the check gate prints (check.ts) once its stages end. For each stage: what it sent to stderr, and its WARN
+// and FAIL findings with the lines that belong to them (the see line of the kind's docs page, and for a WARN the accept
+// entry that takes its kind). Then one line per accept entry that took a finding of this run, and one line for the lint
+// findings a comment silenced, in place of the INFO lines that repeat them. Last, the result line. The banners are not
+// here: the gate prints each one as its stage starts.
 // When everything does not fit in the budget, the FAIL lines are kept before the WARN lines, and both before the accepted
-// and silenced lines; the banners and the result always stay. One line, just before the result, counts what was left out.
+// and silenced lines; the result always stays. One line, just before the result, counts what was left out.
 // The whole output of the stages is in the log, which the summary names.
 import { ACCEPTED_KIND, acceptingEntryOf, placeOf } from './accept';
 import type { AcceptEntry } from './design-config';
@@ -11,10 +12,9 @@ import { formatFinding, type Finding } from './finding';
 import { findingBlocks, trailerLines } from './finding-docs';
 import { SILENCED_KIND } from './lint/kinds';
 
-/** A stage as the gate ran it: its banner's name and position, what it sent to stderr, and the findings it handed over. */
+/** A stage as the gate ran it: its name, what it sent to stderr, and the findings it handed over. */
 export interface StageReport {
   readonly name: string;
-  readonly position: string;
   readonly stderr: readonly string[];
   readonly findings: readonly Finding[];
 }
@@ -35,12 +35,12 @@ export interface SummaryOptions {
 type Counted = 'FAIL' | 'WARN' | 'INFO';
 
 /**
- * A line of the summary. A banner is always printed. The other lines are kept in the order FAIL, WARN, INFO, so that the
+ * A line of the summary. The lines are kept in the order FAIL, WARN, INFO, so that the
  * failures stay when the summary is cut; a see or accept line is kept only with a finding of its block.
  */
 interface Piece {
   readonly text: string;
-  readonly kind: 'fixed' | Counted;
+  readonly kind: Counted;
   /** What the line counts as when it is left out: null for a line that is not counted (see, accept, stderr). */
   readonly counted: Counted | null;
   /** The finding block a see or accept line belongs to. */
@@ -50,7 +50,7 @@ interface Piece {
 const PRIORITY = ['FAIL', 'WARN', 'INFO'] as const;
 
 // The printed size of a line: its characters and its newline.
-const size = (text: string): number => text.length + 1;
+export const printedSize = (text: string): number => text.length + 1;
 
 const plural = (count: number, word: string): string =>
   count + ' ' + word + (count === 1 ? '' : 's');
@@ -79,12 +79,6 @@ function fileOf(finding: Finding): string {
 // block and of each FAIL block, each block followed by its see and accept lines.
 function stagePieces(stage: StageReport, base: string | null): Piece[] {
   const pieces: Piece[] = [
-    {
-      text: '== stage ' + stage.position + ': ' + stage.name + ' ==',
-      kind: 'fixed',
-      counted: null,
-      block: null,
-    },
     ...stage.stderr.map((text): Piece => ({
       text,
       kind: 'FAIL',
@@ -183,7 +177,7 @@ function omissionLine(
 }
 
 /**
- * The lines the gate prints: all of them when they fit in the budget. Otherwise the banners, the result, and as many of
+ * The lines the gate prints: all of them when they fit in the budget. Otherwise the result, and as many of
  * the other lines as fit, the FAIL lines first, then the WARN lines, then the accepted and silenced lines. The line before
  * the result counts what was left out.
  */
@@ -193,9 +187,9 @@ export function summarize(options: SummaryOptions): string[] {
     ...stages.flatMap((stage) => stagePieces(stage, base)),
     ...summaryPieces(stages),
   ];
-  const resultSize = size(result);
+  const resultSize = printedSize(result);
   const whole = pieces.reduce(
-    (sum, piece) => sum + size(piece.text),
+    (sum, piece) => sum + printedSize(piece.text),
     resultSize,
   );
   if (whole <= budget) return [...pieces.map((piece) => piece.text), result];
@@ -203,11 +197,8 @@ export function summarize(options: SummaryOptions): string[] {
   const all: Record<Counted, number> = { FAIL: 0, WARN: 0, INFO: 0 };
   for (const piece of pieces)
     if (piece.counted !== null) all[piece.counted] += 1;
-  const banners = pieces
-    .filter((piece) => piece.kind === 'fixed')
-    .reduce((sum, piece) => sum + size(piece.text), 0);
   // The omission line is sized with every kind of line counted, so that it fits whatever is left out.
-  let room = budget - banners - resultSize - size(omissionLine(all, log));
+  let room = budget - resultSize - printedSize(omissionLine(all, log));
   const kept = new Set<Piece>();
   const keptBlocks = new Set<object>();
   for (const pass of PRIORITY)
@@ -219,9 +210,9 @@ export function summarize(options: SummaryOptions): string[] {
         !keptBlocks.has(piece.block)
       )
         continue;
-      if (size(piece.text) > room) continue;
+      if (printedSize(piece.text) > room) continue;
       kept.add(piece);
-      room -= size(piece.text);
+      room -= printedSize(piece.text);
       if (piece.counted !== null && piece.block !== null)
         keptBlocks.add(piece.block);
     }
@@ -230,7 +221,7 @@ export function summarize(options: SummaryOptions): string[] {
   const printed: string[] = [];
   let omitted = false;
   for (const piece of pieces) {
-    if (piece.kind === 'fixed' || kept.has(piece)) {
+    if (kept.has(piece)) {
       printed.push(piece.text);
       continue;
     }

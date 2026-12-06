@@ -44,11 +44,10 @@ const info = (kind: string, where: string, detail = 'a detail') =>
   createFinding('INFO', kind, where, detail);
 
 describe('summarize: the stages', () => {
-  it('prints the banner of each stage, then its WARN and then its FAIL findings with the lines that belong to them, and the result last', () => {
+  it('prints the WARN and then the FAIL findings of each stage, with the lines that belong to them, and the result last', () => {
     const lines = gate([
       {
         name: 'lint',
-        position: '1/2',
         stderr: [],
         findings: [
           info('lint-unsupported', 'angular', '2 files'),
@@ -56,33 +55,26 @@ describe('summarize: the stages', () => {
           warn('src/App.tsx:1'),
         ],
       },
-      { name: 'copy', position: '2/2', stderr: [], findings: [] },
+      { name: 'copy', stderr: [], findings: [] },
     ]);
     expect(lines).toEqual([
-      '== stage 1/2: lint ==',
       'WARN no-important-tailwind-classes src/App.tsx:1: `!p-2` uses the important modifier',
       acceptHintLine('no-important-tailwind-classes'),
       'FAIL no-text-style-classes src/App.tsx:1: `text-lg` sets the size directly',
       seeLine({ level: 'FAIL', kind: 'no-text-style-classes' }, BASE),
-      '== stage 2/2: copy ==',
       RESULT,
     ]);
   });
 
-  it('prints the stderr of a stage after its banner, as the stage printed it', () => {
+  it('prints the stderr of a stage, as the stage printed it, before the result', () => {
     const lines = gate([
       {
         name: 'theme',
-        position: '3/6',
         stderr: ['no such project folder: /nope'],
         findings: [],
       },
     ]);
-    expect(lines).toEqual([
-      '== stage 3/6: theme ==',
-      'no such project folder: /nope',
-      RESULT,
-    ]);
+    expect(lines).toEqual(['no such project folder: /nope', RESULT]);
   });
 });
 
@@ -117,7 +109,6 @@ describe('summarize: what the accept list and the lint took', () => {
     const lines = gate([
       {
         name: 'probe every width light',
-        position: '4/6',
         stderr: [],
         findings: found,
       },
@@ -153,7 +144,6 @@ describe('summarize: what the accept list and the lint took', () => {
     const lines = gate([
       {
         name: 'probe every width light',
-        position: '4/6',
         stderr: [],
         findings: [reworded],
       },
@@ -176,7 +166,6 @@ describe('summarize: the budget', () => {
       [
         {
           name: 'lint',
-          position: '1/1',
           stderr: [],
           findings: [...warns, ...fails],
         },
@@ -198,7 +187,6 @@ describe('summarize: the budget', () => {
     const lines = gate([
       {
         name: 'lint',
-        position: '1/1',
         stderr: [],
         findings: [warn('src/B.tsx:1')],
       },
@@ -211,7 +199,7 @@ describe('summarize: the budget', () => {
       fail('src/App.tsx:' + (index + 1)),
     );
     const lines = summarize({
-      stages: [{ name: 'lint', position: '1/1', stderr: [], findings: fails }],
+      stages: [{ name: 'lint', stderr: [], findings: fails }],
       base: BASE,
       log: null,
       result: RESULT,

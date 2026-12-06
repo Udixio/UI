@@ -330,6 +330,41 @@ describe('runGate', () => {
     expect(logs.at(-1)).toContain('no browser found');
     expect(logs.at(-1)).toContain('== stage 2/2: second ==');
   });
+
+  it('prints each banner as its stage starts, and writes the log as the run goes', async () => {
+    const folder = await makeProject();
+    try {
+      const io = recordIo();
+      const seen: { out: string[]; log: string | null } = {
+        out: [],
+        log: null,
+      };
+      const stages: Stage[] = [
+        { name: 'first', command: 'first', args: [], scope: 'project' },
+        { name: 'second', command: 'second', args: [], scope: 'project' },
+      ];
+      const run: StageRunner = async (command, _argv, stageIo) => {
+        if (command === 'first') {
+          stageIo.stdout('first output');
+          return EXIT_OK;
+        }
+        seen.out = [...io.out];
+        seen.log = await readFile(
+          join(folder.dir, '.udixio/check.log'),
+          'utf8',
+        ).catch(() => null);
+        return EXIT_OK;
+      };
+      await runGate(
+        { projectDir: folder.dir, origin: 'http://localhost:1', paths: ['/'] },
+        { stages, run, io },
+      );
+      expect(seen.out).toContain('== stage 1/2: first ==');
+      expect(seen.log).toContain('first output');
+    } finally {
+      await folder.remove();
+    }
+  });
 });
 
 describe('pathsOf', () => {
