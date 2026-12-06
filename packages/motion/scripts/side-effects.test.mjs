@@ -23,6 +23,7 @@ const accepted = [
   "const a = /* @__PURE__ */ Symbol.for('x');",
   'const a = /* @__PURE__ */ new Set([1]);',
   'export const a = /* @__PURE__ */ build();',
+  "'use strict';",
 ];
 
 // One-line modules with a top-level effect: each reads back as one refused statement, on line 1.
@@ -46,6 +47,8 @@ const refused = [
   'var a = 1;',
   'class C { static a = f(); }',
   'class C extends f() {}',
+  'const a = /* @__PURE__ */ f(g());',
+  'const a = /* @__PURE__ */ (() => 1).call();',
 ];
 
 test('the reader of a top level accepts data and refuses effects', () => {

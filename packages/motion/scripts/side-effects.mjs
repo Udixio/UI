@@ -174,8 +174,22 @@ function isAcceptedObjectMember(member, sf) {
 }
 
 /**
+ * Whether a callee is a named function or a constructor: an identifier, or a property access chain of identifiers such as `Symbol.for`.
+ * A function or an arrow written in place, or any other expression, is not named, so a mark on its call does not count.
+ * @param {ts.Expression} expression - The callee as written.
+ * @returns {boolean} True when the callee is named.
+ */
+function isNamedCallee(expression) {
+  const callee = unwrap(expression);
+  if (ts.isIdentifier(callee)) return true;
+  return (
+    ts.isPropertyAccessExpression(callee) && isNamedCallee(callee.expression)
+  );
+}
+
+/**
  * Whether a call or a `new` runs nothing: `new Map()`, `new Set()`, `new WeakMap()` and `new WeakSet()` with no argument, or a call
- * or `new` marked `@__PURE__` whose callee is not a function written in place.
+ * or `new` marked `@__PURE__` whose callee is named and whose arguments are accepted values (an argument runs when the call does).
  * @param {ts.CallExpression | ts.NewExpression} node - The call as written.
  * @param {ts.SourceFile} sf - The file of the call.
  * @returns {boolean} True when the call is free of effects.
@@ -191,8 +205,10 @@ function isAcceptedCall(node, sf) {
     return true;
   }
   if (!hasPureMark(node, sf) && !hasPureMark(call, sf)) return false;
-  const callee = unwrap(call.expression);
-  return !ts.isArrowFunction(callee) && !ts.isFunctionExpression(callee);
+  if (!isNamedCallee(call.expression)) return false;
+  return (call.arguments ?? []).every((argument) =>
+    isAcceptedValue(argument, sf),
+  );
 }
 
 /**
@@ -286,6 +302,28 @@ function isAcceptedStatement(node, sf) {
 }
 
 /**
+ * Whether a top-level statement is a directive such as `"use strict";`, which runs nothing.
+ * @param {ts.Statement} statement - The statement.
+ * @returns {boolean} True for a string literal evaluated on its own.
+ */
+function isDirective(statement) {
+  return (
+    ts.isExpressionStatement(statement) &&
+    ts.isStringLiteral(statement.expression)
+  );
+}
+
+/**
+ * The number of statements that open a module with directives, before the first statement that is not one.
+ * @param {ts.Statement[]} statements - The top-level statements of the module.
+ * @returns {number} The length of the directive prologue.
+ */
+function directivePrologueLength(statements) {
+  const first = statements.findIndex((statement) => !isDirective(statement));
+  return first === -1 ? statements.length : first;
+}
+
+/**
  * The top-level statements of a module that may run code when it is evaluated, as G1 refuses them.
  * @param {string} code - The source of the module, TypeScript or built JavaScript.
  * @param {string} fileName - The name of the module, whose extension sets how it is parsed.
@@ -293,8 +331,12 @@ function isAcceptedStatement(node, sf) {
  */
 export function topLevelEffects(code, fileName) {
   const sf = ts.createSourceFile(fileName, code, ts.ScriptTarget.Latest, true);
+  const prologue = directivePrologueLength(sf.statements);
   return sf.statements
-    .filter((statement) => !isAcceptedStatement(statement, sf))
+    .filter(
+      (statement, index) =>
+        index >= prologue && !isAcceptedStatement(statement, sf),
+    )
     .map((statement) => ({
       line: sf.getLineAndCharacterOfPosition(statement.getStart(sf)).line + 1,
       text: statement.getText(sf),
