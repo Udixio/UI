@@ -4,6 +4,7 @@ import type { FocusStop, ProbeFinding } from './probe-analysis';
 import type { LayoutFindings } from './layout-checks';
 import type { Measures } from './probe-measure';
 import type { SectionInfo } from './probe-page';
+import { traceReport } from './probe-trace';
 import {
   acceptedProbe,
   formatReport,
@@ -234,15 +235,21 @@ describe('withPlanFindings: the findings of plan.md are added once, to the whole
 });
 
 describe('formatReport: the moving elements of the load window', () => {
-  const ball = {
-    selector: 'div.ball',
-    section: 1,
-    points: [
-      { t: 64, x: 100, y: 50 },
-      { t: 814, x: 150, y: 50 },
+  const ball = traceReport({
+    animations: [],
+    tracks: [
+      {
+        selector: 'div.ball',
+        section: 1,
+        changing: true,
+        series: [
+          [64, 120, 60, 40, 20, 1, 'none'],
+          [814, 170, 60, 40, 20, 1, 'none'],
+        ],
+      },
     ],
-    travel: 50,
-  };
+    now: 6000,
+  }).traces[0];
 
   it('prints the moving elements after the animations, and the count of those left out', () => {
     const probe: WidthProbe = {
@@ -258,7 +265,7 @@ describe('formatReport: the moving elements of the load window', () => {
       'moving elements in the first 6 s, top-left in page pixels (3):',
     );
     expect(lines).toContain(
-      '  div.ball (section 1): 100,50 at 64 ms -> 150,50 at 814 ms',
+      '  trace div.ball (section 1): 64 ms 100,50 -> 814 ms 150,50',
     );
     expect(lines).toContain('  ... 2 more moving elements');
   });

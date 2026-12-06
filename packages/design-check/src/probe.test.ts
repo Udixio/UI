@@ -989,32 +989,45 @@ const BALL_PAGE = `<!doctype html><html><head><style>
   .fade { top: 200px; animation: fade 1500ms linear both }
 </style></head><body><section><div class="ball"></div><div class="fade"></div></section></body></html>`;
 
-// The trace lines of the text: a selector, then points "x,y at t ms". The animation lines have no point.
+// The trace lines of the text: "  trace <selector> (section <n>): <t> ms <x>,<y> ...". The animation lines have no trace.
 const traceLinesOf = (stdout: string): string[] =>
-  stdout
-    .split('\n')
-    .filter((line) => /^ {2}\S.*: \d+,\d+ at \d+ ms/.test(line));
+  stdout.split('\n').filter((line) => /^ {2}trace /.test(line));
+
+// A grey box that grows, next to a neighbour that only fades in 0 ms: the box is traced, the neighbour shifts with the
+// layout and changes nothing.
+const GROW_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { position: relative; height: 300px; display: flex; align-items: flex-start }
+  @keyframes grow { from { width: 40px } to { width: 240px } }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+  .grow { height: 40px; background: #333; animation: grow 1500ms linear both }
+  .tip { width: 40px; height: 40px; background: #666; animation: fade 0ms linear both }
+</style></head><body><section><div class="grow"></div><div class="tip"></div></section></body></html>`;
 
 describe('probe --motion lists the path of each moving element', () => {
-  it('prints a line for the ball, from its top-left corner in page pixels, and none for the fade', async () => {
+  it('prints a line for the ball, from its top-left corner in page pixels, and one for the fade after it, with its opacity', async () => {
     const { stdout, io } = await probe(BALL_PAGE, [
       '--motion',
       '--width',
       '1440',
     ]);
     expect(stdout, io.err.join('\n')).toMatch(
-      /^moving elements in the first 6 s, top-left in page pixels \(1\):$/m,
+      /^moving elements in the first 6 s, top-left in page pixels \(2\):$/m,
     );
     const lines = traceLinesOf(stdout);
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(/^ {2}div\.ball \(section 1\): /);
-    const xs = [...lines[0].matchAll(/(\d+),40 at \d+ ms/g)].map((match) =>
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^ {2}trace div\.ball \(section 1\): /);
+    const xs = [...lines[0].matchAll(/ms (\d+),40\b/g)].map((match) =>
       Number(match[1]),
     );
     expect(xs.length).toBeGreaterThan(1);
     expect(xs.length).toBeLessThanOrEqual(8);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
     expect(xs[xs.length - 1]).toBe(500);
+    // The fade does not travel: its corner stays at 100,200, and its opacity is printed, from its start to 1.
+    expect(lines[1]).toMatch(
+      /^ {2}trace div\.fade \(section 1\): \d+ ms 100,200 opacity \S+ -> .*opacity 1$/,
+    );
   });
 
   it('has the traces in --json', async () => {
@@ -1030,7 +1043,24 @@ describe('probe --motion lists the path of each moving element', () => {
     expect(
       json.traces.traces.map((trace) => trace.selector),
       io.err.join('\n'),
-    ).toEqual(['div.ball']);
+    ).toEqual(['div.ball', 'div.fade']);
     expect(json.traces.more).toBe(0);
+  });
+
+  it('lists no element that only shifts with the layout: its animation changes nothing', async () => {
+    const { stdout, io } = await probe(GROW_PAGE, [
+      '--motion',
+      '--width',
+      '1440',
+    ]);
+    expect(stdout, io.err.join('\n')).toMatch(
+      /^moving elements in the first 6 s, top-left in page pixels \(1\):$/m,
+    );
+    const lines = traceLinesOf(stdout);
+    expect(lines).toHaveLength(1);
+    // The box grows from 40 to 240 pixels at its corner, which does not move: the size is printed, the opacity is not.
+    expect(lines[0]).toMatch(
+      /^ {2}trace div\.grow \(section 1\): \d+ ms 0,0 \d+x40 -> .* \d+ ms 0,0 240x40$/,
+    );
   });
 });
