@@ -81,8 +81,12 @@ export function resolveTabsOverflow({
   clientWidth: number;
   rtl: boolean;
 }): TabsOverflow {
-  const offset = rtl ? -scrollLeft : scrollLeft;
   const maxOffset = Math.max(0, scrollWidth - clientWidth);
+  // A position past an end (a centring that aims beyond the edge the row can reach) is read where the row stops: at that end.
+  const offset = Math.min(
+    maxOffset,
+    Math.max(0, rtl ? -scrollLeft : scrollLeft),
+  );
   return {
     start: offset > OVERFLOW_TOLERANCE_PX,
     end: offset < maxOffset - OVERFLOW_TOLERANCE_PX,

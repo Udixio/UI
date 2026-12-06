@@ -157,6 +157,29 @@ describe('resolveTabsOverflow', () => {
     ).toEqual({ start: true, end: false });
   });
 
+  it('reads a position past either end as the end the row stops at', () => {
+    // A centring asked of a tab near an edge can aim past it: the row stops at its edge, which hides nothing on that side.
+    const fits = { scrollWidth: 300, clientWidth: 300 };
+    expect(
+      resolveTabsOverflow({ ...fits, scrollLeft: -40, rtl: false }),
+    ).toEqual({ start: false, end: false });
+    expect(resolveTabsOverflow({ ...fits, scrollLeft: 40, rtl: true })).toEqual(
+      {
+        start: false,
+        end: false,
+      },
+    );
+    expect(
+      resolveTabsOverflow({ ...row, scrollLeft: 260, rtl: false }),
+    ).toEqual({
+      start: true,
+      end: false,
+    });
+    expect(
+      resolveTabsOverflow({ ...row, scrollLeft: -40, rtl: false }),
+    ).toEqual({ start: false, end: true });
+  });
+
   it('reads the start edge on the right in RTL, where scrollLeft goes negative', () => {
     expect(resolveTabsOverflow({ ...row, scrollLeft: 0, rtl: true })).toEqual({
       start: false,
