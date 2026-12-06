@@ -36,7 +36,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     <p slot="html">An element that is on the page when <code>connectMotion()</code> runs is already in place, so no entry plays for it. A reveal that is in view when it is bound stays as it is; an in-view motion plays
     once it is attached in view, unless <code>data-motion-in-view-play-when-visible</code> is <code>false</code>.</p>
     <p slot="react">React treats hydrated server content as already in place.</p>
-    <p slot="angular">Angular marks the elements it renders on the server <code>data-motion-presence="present"</code>, which binds them without an entry.</p>
+    <p slot="angular">Angular marks the elements it renders on the server <code>data-motion-presence="present"</code> when a presence of their <code>udxMotion</code> takes the mark, which binds them without an entry.</p>
     <p slot="svelte">Svelte settles the server content it hydrates, so no entry plays: see the hydration symptom below for markup that a script injects.</p>
   </ForFramework>
   <p>
@@ -410,7 +410,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   <ForFramework>
     <p slot="html">An element that is on the page when <code>connectMotion()</code> runs is already in place, so it plays no entry.</p>
     <p slot="react">React treats hydrated content as already in place: no entry. The exits of <code>&lt;Presence&gt;</code> exist in the browser only, since the server renders the current children.</p>
-    <p slot="angular">Angular marks the present elements it renders on the server <code>data-motion-presence="present"</code>, and the browser binds them without an entry.</p>
+    <p slot="angular">Angular marks the present elements it renders on the server <code>data-motion-presence="present"</code> when a presence of their <code>udxMotion</code> takes the mark (<code>presenceMarkTaking</code>), and the browser binds them without an entry. An element whose presence a component holds, or that has no box to give, carries no mark once the browser has bound it.</p>
     <p slot="svelte">Svelte cannot run an attachment on the server, so the element is not marked. The attachment settles the content the page had before it, so no entry plays on hydration. Markup that a script injected and then hydrates replays its entry.</p>
   </ForFramework>
   <p>

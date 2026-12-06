@@ -43,22 +43,7 @@ export function hasNoBox(element: Element, boxless = false): boolean {
  * @returns The element the motion animates.
  */
 export function motionBox(target: MotionElement, boxless = false): MotionElement {
-  let box = target;
-  let declared = boxless;
-  while (hasNoBox(box, declared)) {
-    declared = false;
-    const marked = box.querySelector(':scope > [data-motion-box]');
-    const next = marked ?? box.firstElementChild;
-    if (!next) return box;
-    if (__MOTION_CHECKS__ && !marked && next.nextElementSibling && !reportedBoxes.has(box)) {
-      reportedBoxes.add(box);
-      console.warn(
-        `[@udixio/motion] ${elementLabel(box)} has no box (display: contents) and several children: mark the box with data-motion-box. Its motion goes to its first element child, ${elementLabel(next)}.`,
-        box,
-      );
-    }
-    box = next as MotionElement;
-  }
+  const box = declaredBox(target, boxless, __MOTION_CHECKS__ ? reportUnmarked : undefined);
   if (__MOTION_CHECKS__ && !reportedUndeclared.has(box) && box.getAttribute('data-motion-box') !== 'none' && getComputedStyle(box).display === 'contents') {
     reportedUndeclared.add(box);
     console.warn(
@@ -67,6 +52,42 @@ export function motionBox(target: MotionElement, boxless = false): MotionElement
     );
   }
   return box;
+}
+
+/**
+ * The box of an element by the walk of `motionBox`, read from the markup alone: no computed style and no report, so that it reads
+ * where nothing is laid out, such as a server render.
+ * @param target - The element a motion is bound to.
+ * @param boxless - The `boxless` option of the binding.
+ * @param onUnmarked - Called for an element with no box whose several children carry no marker, with the child the walk takes.
+ * @returns The element the motion animates.
+ */
+export function declaredBox(
+  target: MotionElement,
+  boxless = false,
+  onUnmarked?: (box: Element, next: Element) => void,
+): MotionElement {
+  let box = target;
+  let declared = boxless;
+  while (hasNoBox(box, declared)) {
+    declared = false;
+    const marked = box.querySelector(':scope > [data-motion-box]');
+    const next = marked ?? box.firstElementChild;
+    if (!next) return box;
+    if (!marked && next.nextElementSibling) onUnmarked?.(box, next);
+    box = next as MotionElement;
+  }
+  return box;
+}
+
+/** Development's report of an element with no box whose several children carry no marker, once per element. */
+function reportUnmarked(box: Element, next: Element): void {
+  if (reportedBoxes.has(box)) return;
+  reportedBoxes.add(box);
+  console.warn(
+    `[@udixio/motion] ${elementLabel(box)} has no box (display: contents) and several children: mark the box with data-motion-box. Its motion goes to its first element child, ${elementLabel(next)}.`,
+    box,
+  );
 }
 
 /** The elements reported in development for display: contents from a stylesheet, not declared: once per element. */

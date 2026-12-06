@@ -19,6 +19,8 @@ import {
   isMotionDevelopment,
   motionsWhenDefined,
   listedTarget,
+  onMotionDefined,
+  presenceMarkTaking,
   playListed,
   setPresentByHidden,
   type Attached,
@@ -348,6 +350,8 @@ export class Motion implements OnInit, OnDestroy {
   private readonly host = inject(ElementRef<MotionElement>);
   private readonly platformId = inject(PLATFORM_ID);
   private deferred: DeferredMotion[] = [];
+  /** Stops waiting for a definition that settles the server's presence mark (`settleServerMark`). */
+  private stopMarkWait: (() => void) | undefined;
   private boundKey?: string;
   private leaving = false;
   private released = false;
@@ -410,6 +414,7 @@ export class Motion implements OnInit, OnDestroy {
         });
         // A loop bound while the author holds it starts paused.
         if (this.paused()) this.bindingOf('loop')?.pause();
+        this.settleServerMark(sources);
         this.boundKey = key;
       });
     });
@@ -495,11 +500,15 @@ export class Motion implements OnInit, OnDestroy {
   ngOnInit(): void {
     const element = this.host.nativeElement;
     // Rendered on the server, a present element is marked, so that the browser binds it settled: a presence marks its phase at rest, and
-    // a legacy motion (`udxMotion`) its presence.
+    // a legacy motion (`udxMotion`) its presence, when a presence of the list takes the mark (`presenceMarkTaking`).
+    const source = this.source();
     if (isPlatformServer(this.platformId) && this.present()) {
       if (this.presence() !== undefined)
         element.setAttribute('data-motion-phase', 'rest');
-      if (this.source() !== undefined)
+      if (
+        source !== undefined &&
+        presenceMarkTaking(element, motionsOf(source)) !== 'none'
+      )
         element.setAttribute('data-motion-presence', 'present');
     }
     // An absent element is hidden from its first render, the server's included: it stays in the DOM, and plays no exit.
@@ -644,9 +653,31 @@ export class Motion implements OnInit, OnDestroy {
       : [];
   }
 
+  /**
+   * Settles the presence mark the server wrote, in the two cases the server could not: a name of the list that was not defined on the
+   * server, which may define a presence, and a presence that a component reserves on its box, which its controller does in the browser.
+   * The core says whether a presence of the list takes the mark (`presenceMarkTaking`): one that takes none leaves it, and the mark goes;
+   * while a name waits for its definition, the mark waits with it.
+   * @param sources - The motions of the list, as bound.
+   */
+  private settleServerMark(sources: readonly MotionSource[]): void {
+    this.stopMarkWait?.();
+    this.stopMarkWait = undefined;
+    if (this.released) return;
+    const element = this.host.nativeElement;
+    if (element.getAttribute('data-motion-presence') !== 'present') return;
+    const taking = presenceMarkTaking(element, sources);
+    // The core binds a defined motion before this listener runs: its own was registered with the list.
+    if (taking === 'waiting')
+      this.stopMarkWait = onMotionDefined(() => this.settleServerMark(sources));
+    else if (taking === 'none') element.removeAttribute('data-motion-presence');
+  }
+
   private release(): void {
     if (this.released) return;
     this.released = true;
+    this.stopMarkWait?.();
+    this.stopMarkWait = undefined;
     this.deferred.forEach((each) => each.destroy());
     this.attachment?.detach();
     this.attachment = undefined;

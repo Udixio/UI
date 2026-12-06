@@ -5,9 +5,10 @@
  * points to the component's own motion input.
  */
 import '@udixio/motion/presets';
-import { Component } from '@angular/core';
+import { Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { getMotion, getMotions, motion } from '@udixio/motion';
+import { defineMotion, getMotion, getMotions, motion } from '@udixio/motion';
+import { fade, press } from '@udixio/motion/presets';
 import { AnchorPositioner } from '../anchor-positioner/anchor-positioner';
 import { ContextMenu } from '../context-menu/context-menu';
 import { MenuItem } from '../menu/menu-item';
@@ -61,6 +62,39 @@ class ContextMenuHost {}
   `,
 })
 class NoBoxHosts {}
+
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `<div udxMotion="fade press">Panel</div>`,
+})
+class FadeHost {}
+
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `<div [udxMotion]="name">Panel</div>`,
+})
+class NamedHost {
+  name = '';
+}
+
+@Component({
+  standalone: true,
+  imports: [ContextMenu, MenuItem, Motion],
+  template: `
+    <div data-testid="presence" udxMotion="fade press">Panel</div>
+    <div data-testid="waiting" udxMotion="reserved-spec-server-later">
+      Panel
+    </div>
+    <div data-testid="emphasis" udxMotion="press">Panel</div>
+    <udx-context-menu udxMotion="fade" accessibleLabel="Actions">
+      <button contextMenuTrigger type="button">Doc</button>
+      <udx-menu-item label="Rename" />
+    </udx-context-menu>
+  `,
+})
+class ServerMarks {}
 
 /** The development messages of a console spy that contain `text`. */
 const reported = (spy: jest.SpyInstance, text: string): string[] =>
@@ -145,6 +179,138 @@ describe('a Udixio component holds the kinds it animates (step B)', () => {
       ),
     ).toHaveLength(1);
     binding.destroy();
+    fixture.destroy();
+  });
+});
+
+describe('the presence mark the server writes, when no presence of the list takes it', () => {
+  // On the server, a present element that lists a motion is marked present (ngOnInit), so that its presence binds settled in the
+  // browser. Here the mark is written as the server would before the first render in the browser.
+  let error: jest.SpyInstance;
+  beforeEach(() => {
+    error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => error.mockRestore());
+
+  it('goes from a udx-snackbar whose presence the Snackbar holds', () => {
+    const fixture = TestBed.createComponent(SnackbarHost);
+    const host = fixture.nativeElement.querySelector(
+      'udx-snackbar',
+    ) as HTMLElement;
+    host.setAttribute('data-motion-presence', 'present');
+    fixture.detectChanges();
+    expect(host.hasAttribute('data-motion-presence')).toBe(false);
+    fixture.destroy();
+  });
+
+  it('goes from a host with no box to give, whatever its list holds', () => {
+    const fixture = TestBed.createComponent(NoBoxHosts);
+    const root = fixture.nativeElement as HTMLElement;
+    const hosts = [
+      'udx-side-sheet',
+      'udx-anchor-positioner',
+      'udx-context-menu',
+    ].map((selector) => root.querySelector(selector) as HTMLElement);
+    for (const host of hosts)
+      host.setAttribute('data-motion-presence', 'present');
+    fixture.detectChanges();
+    for (const host of hosts)
+      expect(host.hasAttribute('data-motion-presence')).toBe(false);
+    fixture.destroy();
+  });
+
+  it('stays on an element whose presence binds, which takes it settled', () => {
+    const fixture = TestBed.createComponent(FadeHost);
+    const host = fixture.nativeElement.querySelector('div') as HTMLElement;
+    host.setAttribute('data-motion-presence', 'present');
+    fixture.detectChanges();
+    expect(getMotion(host, 'presence')?.verb).toBeDefined();
+    expect(host.getAttribute('data-motion-presence')).toBe('present');
+    fixture.destroy();
+  });
+
+  it('waits while a name of the list waits for its definition, and stays once it defines a presence', () => {
+    const name = 'reserved-spec-later-presence';
+    const fixture = TestBed.createComponent(NamedHost);
+    fixture.componentInstance.name = name;
+    const host = fixture.nativeElement.querySelector('div') as HTMLElement;
+    host.setAttribute('data-motion-presence', 'present');
+    fixture.detectChanges();
+    expect(host.getAttribute('data-motion-presence')).toBe('present');
+    defineMotion(name, fade.spec);
+    expect(getMotion(host, 'presence')?.verb).toBeDefined();
+    expect(host.getAttribute('data-motion-presence')).toBe('present');
+    fixture.destroy();
+  });
+
+  it('goes once the name it waited for defines no presence', () => {
+    const name = 'reserved-spec-later-emphasis';
+    const fixture = TestBed.createComponent(NamedHost);
+    fixture.componentInstance.name = name;
+    const host = fixture.nativeElement.querySelector('div') as HTMLElement;
+    host.setAttribute('data-motion-presence', 'present');
+    fixture.detectChanges();
+    expect(host.getAttribute('data-motion-presence')).toBe('present');
+    defineMotion(name, press.spec);
+    expect(host.hasAttribute('data-motion-presence')).toBe(false);
+    fixture.destroy();
+  });
+
+  it('stops waiting once the directive is released: a later definition leaves the mark alone', async () => {
+    const name = 'reserved-spec-later-released';
+    const fixture = TestBed.createComponent(NamedHost);
+    fixture.componentInstance.name = name;
+    const host = fixture.nativeElement.querySelector('div') as HTMLElement;
+    host.setAttribute('data-motion-presence', 'present');
+    fixture.detectChanges();
+    fixture.destroy();
+    // The directive releases its bindings a macrotask after its destroy (ngOnDestroy).
+    await new Promise((resolve) => setTimeout(resolve));
+    defineMotion(name, press.spec);
+    expect(host.getAttribute('data-motion-presence')).toBe('present');
+  });
+});
+
+describe('the presence mark, as the server writes it', () => {
+  // The mark is read from the mutations of the render, so that a mark written and then taken away in the same test still shows.
+  function marksWritten(render: () => void, root: Node): Element[] {
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(root, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-motion-presence'],
+    });
+    render();
+    const written = observer
+      .takeRecords()
+      .map((record) => record.target as Element);
+    observer.disconnect();
+    return written;
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: PLATFORM_ID, useValue: 'server' }],
+    });
+  });
+
+  it('marks a host whose list holds a presence, and one whose name is not defined yet', () => {
+    const fixture = TestBed.createComponent(ServerMarks);
+    const root = fixture.nativeElement as HTMLElement;
+    const written = marksWritten(() => fixture.detectChanges(), root);
+    expect(written).toContain(root.querySelector('[data-testid="presence"]'));
+    expect(written).toContain(root.querySelector('[data-testid="waiting"]'));
+    fixture.destroy();
+  });
+
+  it('writes no mark on a host whose list holds no presence, nor on a host with no box to give', () => {
+    const fixture = TestBed.createComponent(ServerMarks);
+    const root = fixture.nativeElement as HTMLElement;
+    const written = marksWritten(() => fixture.detectChanges(), root);
+    expect(written).not.toContain(
+      root.querySelector('[data-testid="emphasis"]'),
+    );
+    expect(written).not.toContain(root.querySelector('udx-context-menu'));
     fixture.destroy();
   });
 });

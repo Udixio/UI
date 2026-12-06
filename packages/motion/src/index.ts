@@ -194,10 +194,16 @@ export {
   motionBox,
   hasNoBox,
   reserveMotion,
+  presenceMarkTaking,
 } from './bind.js';
 export { MOTION_BOX } from './box.js';
 export type { MotionBoxDeclaration } from './box.js';
-export type { BindOptions, DeferredMotion, MotionBinding } from './bind.js';
+export type {
+  BindOptions,
+  DeferredMotion,
+  MotionBinding,
+  PresenceMarkTaking,
+} from './bind.js';
 export type { ValueBinding } from './value-binding.js';
 export { watchView, viewedBox } from './viewport.js';
 export type { ViewAxis } from './viewport.js';
