@@ -24,8 +24,11 @@ import type { RegistryState } from './state.js';
 interface Holds {
   readonly base: AxisBase;
   readonly rest: readonly { cancel(): void }[];
-  bridge?: { cancel(): void };
-  /** The axes as the bridge was last made: a bridge is made again only once they have changed (spec §4.2). */
+  bridge?: { cancel(): void; readonly animation?: Animation };
+  /**
+   * The axes as the bridge was last made: a bridge is made again once they have changed, or once an animation of an axis has been
+   * made above it (spec §4.2).
+   */
   shown?: string;
   /**
    * Whether the bridge must be made again: its axes have changed, or it is the frame after their last move, or the page cancelled it. It is
@@ -129,10 +132,41 @@ function axesShownOf(element: MotionElement, property: SplitProperty): string {
 }
 
 /**
- * Makes the bridge of a split property again when it must be (spec §4.2): when its axes have changed since it was made, or when it is
- * stale. The axes are read first, which flushes the style before the bridge is made: a browser that computes a bridge once takes the axes
- * as they were at that flush. A bridge is never made while a layout flight runs above it, since it would cover the flight: it stays stale,
- * and the frames of the window wait for the flight to end.
+ * Whether an animation of an axis of a split property comes after its bridge in the composite order of the element. WebKit reads the
+ * `var()` of the bridge from the axes as the animations under it leave them: an axis animation above the bridge is not shown, though
+ * the custom property of the axis computes to its value. A registry operation makes such an animation with no change of value when a
+ * transition reaches its end and is swapped for its hold. A bridge missing from the element's animations is not covered: either the
+ * page cancelled it, and `onLost` makes it stale at the cancel event, or the element is out of the document, where nothing shows and
+ * its frames stop; making it again there would make a new animation at each operation, for nothing.
+ * @param element - The element of the registry.
+ * @param property - The split property.
+ * @param bridge - The animation of its bridge, if it has one: a bridge written inline has none and is never covered.
+ * @returns Whether an axis animation is above the bridge.
+ */
+function coveredBridge(
+  element: MotionElement,
+  property: SplitProperty,
+  bridge: Animation | undefined,
+): boolean {
+  if (bridge === undefined) return false;
+  const animations = element.getAnimations();
+  const at = animations.indexOf(bridge);
+  if (at < 0) return false;
+  const names = axisNamesOf(property);
+  return animations.slice(at + 1).some((animation) => {
+    const { effect } = animation;
+    return (
+      effect instanceof KeyframeEffect &&
+      effect.getKeyframes().some((frame) => names.some((name) => name in frame))
+    );
+  });
+}
+
+/**
+ * Makes the bridge of a split property again when it must be (spec §4.2): when its axes have changed since it was made, when an axis
+ * animation has been made above it (`coveredBridge`), or when it is stale. The axes are read first, which flushes the style before the
+ * bridge is made: a browser that computes a bridge once takes the axes as they were at that flush. A bridge is never made while a layout
+ * flight runs above it, since it would cover the flight: it stays stale, and the frames of the window wait for the flight to end.
  * @param state - The registry of the element.
  * @param property - The property.
  */
@@ -144,7 +178,11 @@ function refreshBridge(state: RegistryState, property: SplitProperty): void {
     // The axes changed without an animation: the frames follow them, and the frame after they stop makes the bridge again.
     holds.stale = true;
     holds.idle = 0;
-  }
+  } else if (
+    !holds.stale &&
+    coveredBridge(state.element, property, holds.bridge?.animation)
+  )
+    holds.stale = true;
   if (holds.stale && !flyingOn(state.element))
     makeBridge(state, property, shown);
 }
@@ -252,8 +290,8 @@ export function openBridge(
 }
 
 /**
- * Makes the bridges of a registry again, in the task of an operation that changed an axis: each bridge whose axes have changed, or that is
- * stale, is made again, and the ticker of the window follows the axes while they move.
+ * Makes the bridges of a registry again, in the task of an operation that changed an axis: each bridge whose axes have changed, that an
+ * animation of an axis is above, or that is stale, is made again, and the ticker of the window follows the axes while they move.
  * @param state - The registry of the element.
  */
 export function refreshBridges(state: RegistryState): void {

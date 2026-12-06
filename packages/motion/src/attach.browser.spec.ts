@@ -14,6 +14,9 @@ import {
   triggerNamesOf,
   type Attachment,
 } from './attach.js';
+import { getMotion, motion } from './bind.js';
+import { onBuiltInBound } from './attachment.js';
+import { parallax } from './presets.js';
 import { claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
 import { defineTrigger, type StateTrigger } from './trigger.js';
@@ -138,6 +141,23 @@ defineTrigger('attach-fragile', {
     const onPing = () => fire();
     element.addEventListener('ping', onPing);
     return () => element.removeEventListener('ping', onPing);
+  },
+});
+// K1 (ruling 16): a watch that throws at each start, counted, and a stop that throws when it is called: the core contains both.
+let brokenStarts = 0;
+defineTrigger('attach-broken-start', {
+  contract: 'event',
+  watch() {
+    brokenStarts += 1;
+    throw new Error('the watch failed at its start');
+  },
+});
+defineTrigger('attach-stop-throws', {
+  contract: 'event',
+  watch() {
+    return () => {
+      throw new Error('the stop failed');
+    };
   },
 });
 /** Counts each watch: a trigger that is attached again is watched again. */
@@ -598,6 +618,58 @@ describe('attach: defined triggers', () => {
     expect(getBinding(drawn, 'attach-ping')).toBeDefined();
   });
 
+  it('a bound presence whose late motion cannot be read is released and failed, reported once, and not tried again until its value changes (spec §4.1)', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('the motion cannot be read');
+    let broken = false;
+    let reads = 0;
+    // An enter whose keyframes are read without a failure until `broken` is set: the read that fails is the one the late exit makes.
+    const enter = {
+      get keyframes() {
+        reads += 1;
+        if (broken) throw failure;
+        return [{ opacity: 0 }, { opacity: 1 }];
+      },
+    };
+    defineMotion('attach-revision-exit', { keyframes: { opacity: 0.5 } });
+    const el = element();
+    const attachment = attached(
+      attach(
+        el,
+        { presence: { enter, exit: 'attach-revision-exit' } },
+        { development: true },
+      ),
+    );
+    expect(getBinding(el, 'presence')).toBeDefined();
+    // The exit is not defined yet: the bound presence keeps its entry, and waits for the exit.
+    attachment.update({
+      presence: { enter, exit: 'attach-revision-late-exit' },
+    });
+    expect(getBinding(el, 'presence')).toBeDefined();
+    // The late exit lands and the enter cannot be read: the presence is released and failed, and reported once.
+    broken = true;
+    defineMotion('attach-revision-late-exit', { keyframes: { opacity: 0.25 } });
+    expect(getBinding(el, 'presence')).toBeUndefined();
+    const reports = error.mock.calls.filter(([report]) =>
+      String(report).includes('"presence"'),
+    );
+    expect(reports).toHaveLength(1);
+    expect((reports[0]?.[0] as Error).cause).toBe(failure);
+    // A motion that lands later does not retry it, and the same value is not tried again.
+    const readsBefore = reads;
+    defineMotion('attach-revision-unrelated', { keyframes: { opacity: 0.75 } });
+    expect(reads).toBe(readsBefore);
+    broken = false;
+    attachment.update({
+      presence: { enter, exit: 'attach-revision-late-exit' },
+    });
+    expect(getBinding(el, 'presence')).toBeUndefined();
+    // A changed value is attached again.
+    attachment.update({ presence: { enter, exit: 'attach-revision-exit' } });
+    expect(getBinding(el, 'presence')).toBeDefined();
+    expect(reports).toHaveLength(1);
+  });
+
   it('a defined event dispatches motion-start and motion-end under its trigger name', async () => {
     const el = element();
     const events: Array<[string, unknown]> = [];
@@ -757,16 +829,17 @@ describe('attach: update, names and the reserved words', () => {
   });
 
   it('a binder that throws holds no name: the next attachment binds it', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const el = element();
     el.setAttribute('data-broken', '');
-    expect(() =>
+    attached(
       attach(
         el,
         { triggers: { 'attach-fragile': 'attach-pulse' } },
         { development: true },
       ),
-    ).toThrow('the watch failed');
+    );
+    expect(getBinding(el, 'attach-fragile')).toBeUndefined();
     el.removeAttribute('data-broken');
     attached(
       attach(
@@ -776,19 +849,26 @@ describe('attach: update, names and the reserved words', () => {
       ),
     );
     expect(getBinding(el, 'attach-fragile')?.contract).toBe('event');
-    expect(warn).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
   });
-
   it('a definition that lands with a failing trigger stops neither the other attachments nor defineMotion', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const broken = element();
     broken.setAttribute('data-broken', '');
     const working = element();
     attached(
-      attach(broken, { triggers: { 'attach-fragile': 'attach-late-motion' } }),
+      attach(
+        broken,
+        { triggers: { 'attach-fragile': 'attach-late-motion' } },
+        { development: true },
+      ),
     );
     attached(
-      attach(working, { triggers: { 'attach-fragile': 'attach-late-motion' } }),
+      attach(
+        working,
+        { triggers: { 'attach-fragile': 'attach-late-motion' } },
+        { development: true },
+      ),
     );
     expect(() =>
       defineMotion('attach-late-motion', { keyframes: { scale: 1.3 } }),
@@ -798,6 +878,99 @@ describe('attach: update, names and the reserved words', () => {
     expect(error).toHaveBeenCalledTimes(1);
   });
 
+  it('a waiting attachment whose motion cannot be read when its trigger lands: the failure is reported once, and the other waiting attachment still binds', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('the motion cannot be read');
+    let readable = true;
+    const unreadable = {
+      get keyframes() {
+        if (!readable) throw failure;
+        return { scale: 1.3 };
+      },
+    };
+    defineMotion('attach-late-readable', { keyframes: { scale: 1.3 } });
+    const broken = element();
+    const working = element();
+    attached(
+      attach(
+        broken,
+        { triggers: { 'attach-late-unreadable': { motion: unreadable } } },
+        { development: true },
+      ),
+    );
+    attached(
+      attach(
+        working,
+        { triggers: { 'attach-late-unreadable': 'attach-late-readable' } },
+        { development: true },
+      ),
+    );
+    readable = false;
+    expect(() =>
+      defineTrigger('attach-late-unreadable', {
+        contract: 'event',
+        watch: () => () => {},
+      }),
+    ).not.toThrow();
+    expect(getBinding(working, 'attach-late-unreadable')?.contract).toBe(
+      'event',
+    );
+    expect(getBinding(broken, 'attach-late-unreadable')).toBeUndefined();
+    expect(error).toHaveBeenCalledTimes(1);
+    const [report] = error.mock.calls[0] as [Error];
+    expect(report.message).toContain('"attach-late-unreadable"');
+    expect(report.cause).toBe(failure);
+  });
+
+  it("an error that is not a trigger's rolls the attachment back: what an earlier trigger bound is released, nothing stays registered, and the error reaches the caller", () => {
+    const failure = new Error('the motion cannot be read');
+    let readable = true;
+    const unreadable = {
+      get keyframes() {
+        if (!readable) throw failure;
+        return { scale: 1.3 };
+      },
+    };
+    let stops = 0;
+    defineTrigger('attach-rollback-first', {
+      contract: 'event',
+      watch: () => {
+        readable = false;
+        return () => {
+          stops += 1;
+        };
+      },
+    });
+    defineTrigger('attach-rollback-second', {
+      contract: 'event',
+      watch: () => () => {},
+    });
+    const el = element();
+    let thrown: unknown;
+    try {
+      attach(
+        el,
+        {
+          inView: 'attach-pulse',
+          triggers: {
+            'attach-rollback-first': 'attach-pulse',
+            'attach-rollback-second': { motion: unreadable },
+          },
+        },
+        { development: true },
+      );
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBe(failure);
+    expect(attachmentsOf(el)).toHaveLength(0);
+    expect(getBinding(el, 'attach-rollback-first')).toBeUndefined();
+    expect(stops).toBe(1);
+    // The in-view bound before the failure: the rollback gives its kind back, so a legacy scrub binds on the element.
+    const scrub = motion(el, parallax);
+    expect(getMotion(el, 'view')).toBe(scrub);
+    scrub.destroy();
+  });
   it('a reserved word that no trigger can take is reported in development, and not waited for', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();
@@ -1276,5 +1449,309 @@ describe('attach: an element keeps the first attachment that binds a trigger', (
       ),
     );
     expect(held).toHaveLength(1);
+  });
+});
+
+describe('K1: a trigger that fails is contained by the core, beside a hover (ruling 16)', () => {
+  /** The reports of the core about one trigger, received by a spy of console.error: each names the trigger in quotes. */
+  const reportsOf = (spy: { mock: { calls: unknown[][] } }, trigger: string) =>
+    spy.mock.calls.filter(([message]) =>
+      String(message).includes('"' + trigger + '"'),
+    );
+
+  /** Waits for the hover of an element to bind (its states entry loads on the first hover), then holds it: the pointer enters. */
+  async function holdHover(el: HTMLElement): Promise<void> {
+    await until(() => getBinding(el, 'hover') !== undefined);
+    el.dispatchEvent(new Event('pointerenter'));
+    await until(() => getBinding(el, 'hover')?.active === true);
+  }
+
+  it('a watch that throws at attach: no call throws, the hover holds through twenty updates, one report, and the watch ran once', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const starts = brokenStarts;
+    const attachment = attached(
+      attach(
+        el,
+        {
+          hover: 'attach-lift',
+          triggers: { 'attach-broken-start': 'attach-pulse' },
+        },
+        { development: true },
+      ),
+    );
+    await holdHover(el);
+    for (let update = 0; update < 20; update++)
+      expect(() =>
+        attachment.update({
+          hover: 'attach-lift',
+          triggers: { 'attach-broken-start': 'attach-pulse' },
+        }),
+      ).not.toThrow();
+    expect(getBinding(el, 'hover')?.active).toBe(true);
+    expect(getBinding(el, 'attach-broken-start')).toBeUndefined();
+    expect(brokenStarts - starts).toBe(1);
+    expect(reportsOf(error, 'attach-broken-start')).toHaveLength(1);
+  });
+
+  it('a watch that throws at an update: the hover holds, one report, and twenty updates of equal content do not try it again', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(
+      attach(el, { hover: 'attach-lift' }, { development: true }),
+    );
+    await holdHover(el);
+    const starts = brokenStarts;
+    expect(() =>
+      attachment.update({
+        hover: 'attach-lift',
+        triggers: { 'attach-broken-start': 'attach-pulse' },
+      }),
+    ).not.toThrow();
+    for (let update = 0; update < 20; update++)
+      expect(() =>
+        attachment.update({
+          hover: 'attach-lift',
+          triggers: { 'attach-broken-start': 'attach-pulse' },
+        }),
+      ).not.toThrow();
+    expect(getBinding(el, 'hover')?.active).toBe(true);
+    expect(getBinding(el, 'attach-broken-start')).toBeUndefined();
+    expect(brokenStarts - starts).toBe(1);
+    expect(reportsOf(error, 'attach-broken-start')).toHaveLength(1);
+  });
+
+  it('a failed trigger is tried again when its value changes, and when it is given again after it was removed', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const starts = brokenStarts;
+    const attachment = attached(
+      attach(
+        el,
+        { triggers: { 'attach-broken-start': 'attach-pulse' } },
+        { development: true },
+      ),
+    );
+    expect(brokenStarts - starts).toBe(1);
+    attachment.update({ triggers: { 'attach-broken-start': 'attach-lift' } });
+    expect(brokenStarts - starts).toBe(2);
+    attachment.update({});
+    attachment.update({ triggers: { 'attach-broken-start': 'attach-pulse' } });
+    expect(brokenStarts - starts).toBe(3);
+    expect(reportsOf(error, 'attach-broken-start')).toHaveLength(1);
+  });
+
+  it('in production the same failure is silent: nothing throws, and nothing is reported', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(
+      attach(
+        el,
+        { triggers: { 'attach-broken-start': 'attach-pulse' } },
+        { development: false },
+      ),
+    );
+    expect(() =>
+      attachment.update({
+        triggers: { 'attach-broken-start': 'attach-pulse' },
+      }),
+    ).not.toThrow();
+    expect(getBinding(el, 'attach-broken-start')).toBeUndefined();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('a stop that throws at detach: detach throws nothing, the rest of the detach runs, and the failure is reported once', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(
+      attach(
+        el,
+        {
+          hover: 'attach-lift',
+          triggers: {
+            'attach-stop-throws': 'attach-pulse',
+            'attach-ping': 'attach-pulse',
+          },
+        },
+        { development: true },
+      ),
+    );
+    await holdHover(el);
+    expect(getBinding(el, 'attach-stop-throws')).toBeDefined();
+    expect(() => attachment.detach()).not.toThrow();
+    expect(getBinding(el, 'hover')).toBeUndefined();
+    expect(getBinding(el, 'attach-ping')).toBeUndefined();
+    expect(attachmentsOf(el)).toHaveLength(0);
+    expect(reportsOf(error, 'attach-stop-throws')).toHaveLength(1);
+  });
+
+  it('a stop that throws when its trigger is removed: the update throws nothing, the hover holds, and the failure is reported once', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const attachment = attached(
+      attach(
+        el,
+        {
+          hover: 'attach-lift',
+          triggers: { 'attach-stop-throws': 'attach-pulse' },
+        },
+        { development: true },
+      ),
+    );
+    await holdHover(el);
+    expect(() => attachment.update({ hover: 'attach-lift' })).not.toThrow();
+    expect(getBinding(el, 'hover')?.active).toBe(true);
+    expect(getBinding(el, 'attach-stop-throws')).toBeUndefined();
+    expect(reportsOf(error, 'attach-stop-throws')).toHaveLength(1);
+  });
+});
+
+/** The error the engine's built-in listener throws, once, for the element a test arms it on. */
+const listenerFailure = new Error('the built-in listener failed');
+/** The element whose next built-in binding the engine's listener fails on: a test arms it, and the listener disarms it as it throws. */
+let failingBinding: Element | undefined;
+// The listener is registered once for this file: it throws only where a test has armed it. No public path makes the built-in listener
+// throw (it writes a claim and destroys a legacy binding of a valid value), so the seam is the one way to reach the containment of a listener
+// that fails.
+onBuiltInBound((bound) => {
+  if (bound !== failingBinding) return;
+  failingBinding = undefined;
+  throw listenerFailure;
+});
+
+/**
+ * Records, for each intersection observer of the page, the elements it observes until it unobserves them or disconnects: what a view
+ * keeps watching. The spies call the methods they replace, so the view is read as usual.
+ */
+function recordObservations(): Map<IntersectionObserver, Set<Element>> {
+  const watched = new Map<IntersectionObserver, Set<Element>>();
+  const setOf = (observer: IntersectionObserver): Set<Element> => {
+    let set = watched.get(observer);
+    if (set === undefined) {
+      set = new Set();
+      watched.set(observer, set);
+    }
+    return set;
+  };
+  const { observe, unobserve, disconnect } = IntersectionObserver.prototype;
+  vi.spyOn(IntersectionObserver.prototype, 'observe').mockImplementation(
+    function (this: IntersectionObserver, target: Element) {
+      setOf(this).add(target);
+      observe.call(this, target);
+    },
+  );
+  vi.spyOn(IntersectionObserver.prototype, 'unobserve').mockImplementation(
+    function (this: IntersectionObserver, target: Element) {
+      setOf(this).delete(target);
+      unobserve.call(this, target);
+    },
+  );
+  vi.spyOn(IntersectionObserver.prototype, 'disconnect').mockImplementation(
+    function (this: IntersectionObserver) {
+      setOf(this).clear();
+      disconnect.call(this);
+    },
+  );
+  return watched;
+}
+
+/** Whether an intersection observer of the page still observes an element. */
+function isObserved(
+  watched: Map<IntersectionObserver, Set<Element>>,
+  el: Element,
+): boolean {
+  return [...watched.values()].some((set) => set.has(el));
+}
+
+describe('a built-in listener that fails: the trigger it was told of is released, and the others are not lost (spec §4.1)', () => {
+  /** The reports of the core that name one trigger in quotes, as received by a spy of console.error. */
+  const reportsOf = (spy: { mock: { calls: unknown[][] } }, trigger: string) =>
+    spy.mock.calls.filter(([report]) =>
+      String(report).includes('"' + trigger + '"'),
+    );
+
+  it('an in-view that binds is observed until it is stopped: the spies of the tests below see the view they rely on', () => {
+    const watched = recordObservations();
+    const el = element();
+    attached(attach(el, { inView: 'attach-pulse' }, { development: true }));
+    expect(getBinding(el, 'in-view')?.contract).toBe('event');
+    expect(isObserved(watched, el)).toBe(true);
+  });
+
+  it('a listener that throws as an in-view binds: the view stops watching, the other trigger binds, and the failure is reported once', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const watched = recordObservations();
+    const el = element();
+    let thrown: unknown;
+    failingBinding = el;
+    try {
+      attached(
+        attach(
+          el,
+          {
+            inView: 'attach-pulse',
+            triggers: { 'attach-ping': 'attach-pulse' },
+          },
+          { development: true },
+        ),
+      );
+    } catch (failure) {
+      thrown = failure;
+    } finally {
+      failingBinding = undefined;
+    }
+    expect(thrown).toBeUndefined();
+    expect(getBinding(el, 'in-view')).toBeUndefined();
+    expect(isObserved(watched, el)).toBe(false);
+    expect(getBinding(el, 'attach-ping')?.contract).toBe('event');
+    const reports = reportsOf(error, 'in-view');
+    expect(reports).toHaveLength(1);
+    expect((reports[0]?.[0] as Error).cause).toBe(listenerFailure);
+  });
+
+  it('a trigger that a listener fails on takes no kind: a legacy parallax binds beside it, and no report names the parallax', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    failingBinding = el;
+    attached(attach(el, { inView: 'attach-pulse' }, { development: true }));
+    failingBinding = undefined;
+    expect(getBinding(el, 'in-view')).toBeUndefined();
+    const scrub = motion(el, parallax);
+    expect(getMotion(el, 'view')).toBe(scrub);
+    expect(reportsOf(error, 'parallax')).toEqual([]);
+    scrub.destroy();
+  });
+
+  it('a listener that throws when the motion of an in-view lands: the view stops watching, the other trigger stays bound, and the failure is reported once', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const watched = recordObservations();
+    const el = element();
+    attached(
+      attach(
+        el,
+        {
+          inView: 'attach-late-view',
+          triggers: { 'attach-ping': 'attach-pulse' },
+        },
+        { development: true },
+      ),
+    );
+    expect(getBinding(el, 'in-view')).toBeUndefined();
+    let thrown: unknown;
+    failingBinding = el;
+    try {
+      defineMotion('attach-late-view', { keyframes: { scale: 1.3 } });
+    } catch (failure) {
+      thrown = failure;
+    } finally {
+      failingBinding = undefined;
+    }
+    expect(thrown).toBeUndefined();
+    expect(getBinding(el, 'in-view')).toBeUndefined();
+    expect(isObserved(watched, el)).toBe(false);
+    expect(getBinding(el, 'attach-ping')?.contract).toBe('event');
+    const reports = reportsOf(error, 'in-view');
+    expect(reports).toHaveLength(1);
+    expect((reports[0]?.[0] as Error).cause).toBe(listenerFailure);
   });
 });

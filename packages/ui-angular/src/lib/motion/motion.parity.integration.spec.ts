@@ -5,6 +5,7 @@ import {
   attachmentsOf,
   claimsOf,
   defineMotion,
+  defineTrigger,
   getBinding,
   getMotion,
   isMotionDevelopment,
@@ -15,6 +16,14 @@ import {
 import { Button } from '../button/button';
 import { Card } from '../card/card';
 import { Motion } from './motion';
+
+// A trigger whose watch throws at its start: the failure that the core contains (ruling 16).
+defineTrigger('parity-broken', {
+  contract: 'state',
+  watch: () => {
+    throw new Error('the trigger failed to start');
+  },
+});
 
 // The motions run through the real core binding, and nothing is mocked. jsdom has no Web Animations API, so what this file proves is the
 // wiring of the directive to the core: the attachments, their bindings and the events. The playing of a motion is the core's own tests.
@@ -829,6 +838,27 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     });
   });
 
+  describe('A11: A trigger that fails to start throws nothing; the others play', () => {
+    it('a host whose defined trigger throws at its start attaches its hover, which plays, and the failure is reported once', async () => {
+      const error = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      const fixture = TestBed.createComponent(TriggersHost);
+      fixture.componentInstance.triggers.set({ 'parity-broken': 'parity-dip' });
+      fixture.componentInstance.hover.set('parity-lift');
+      renderNow(fixture);
+      const element = elementOf(fixture);
+      await holdHover(element);
+      expect(attachmentsOf(element)).toHaveLength(1);
+      expect(getBinding(element, 'parity-broken')).toBeUndefined();
+      expect(getBinding(element, 'hover')?.active).toBe(true);
+      expect(
+        error.mock.calls.filter(([message]) =>
+          String(message).includes('"parity-broken"'),
+        ),
+      ).toHaveLength(1);
+    });
+  });
   it('A2: an input that changes updates in place: a held hover survives it', async () => {
     const fixture = TestBed.createComponent(TriggersHost);
     const host = fixture.componentInstance;

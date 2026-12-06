@@ -1,12 +1,19 @@
 import { createRef, useState } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   attachmentsOf,
   claimsOf,
   defineMotion,
+  defineTrigger,
   getBinding,
   triggerNamesOf,
   type MotionEndEvent,
@@ -29,6 +36,14 @@ defineMotion('parity-rise', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 defineMotion('parity-pulse', {
   verb: 'emphasize',
   keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
+
+// A trigger whose watch throws at its start: the failure that the core contains (ruling 16).
+defineTrigger('parity-broken', {
+  contract: 'state',
+  watch: () => {
+    throw new Error('the trigger failed to start');
+  },
 });
 
 // jsdom has no Web Animations API, so the core cannot check the outcome of a play here: it reports that in development. Those two reports
@@ -95,7 +110,12 @@ function recordMotionEvents(element: HTMLElement): Recorded[] {
     const { phase, trigger } = (
       event as CustomEvent<{ phase: unknown; trigger: unknown }>
     ).detail;
-    events.push({ type: event.type, phase, trigger, connected: element.isConnected });
+    events.push({
+      type: event.type,
+      phase,
+      trigger,
+      connected: element.isConnected,
+    });
   };
   element.addEventListener('motion-start', record);
   element.addEventListener('motion-end', record);
@@ -370,7 +390,9 @@ describe('A7: watch, paused and state change alone, with no new attachment', () 
         looping={{ motion: 'parity-lift', paused: values.paused }}
         states={{ open: 'parity-lift' }}
         state={values.state}
-        onMotionStart={(event: MotionStartEvent) => starts.push(event.detail.trigger)}
+        onMotionStart={(event: MotionStartEvent) =>
+          starts.push(event.detail.trigger)
+        }
       />
     );
     let values: Values = {
@@ -526,7 +548,9 @@ describe('A9: the controls: play({ trigger }) and binding(trigger)', () => {
         data-testid="el"
         change={{ motion: 'parity-pulse', watch: 0 }}
         motionRef={controls}
-        onMotionStart={(event: MotionStartEvent) => starts.push(event.detail.trigger)}
+        onMotionStart={(event: MotionStartEvent) =>
+          starts.push(event.detail.trigger)
+        }
       />,
     );
     const element = screen.getByTestId('el');
@@ -581,3 +605,28 @@ describe('A10: on a Udixio component: the host carries the state, the root the p
   });
 });
 
+describe('A11: A trigger that fails to start throws nothing; the others play', () => {
+  it('a Motion whose defined trigger throws at its start renders, its hover plays, and the failure is reported once', async () => {
+    const error = vi.mocked(console.error).mockImplementation(() => {});
+    const { container } = render(
+      <Motion
+        as="div"
+        data-testid="el"
+        hover="parity-lift"
+        triggers={{ 'parity-broken': 'parity-dip' }}
+      />,
+    );
+    const element = byTestId(container, 'el');
+    await waitFor(() => expect(getBinding(element, 'hover')).toBeDefined());
+    expect(getBinding(element, 'parity-broken')).toBeUndefined();
+    fireEvent.pointerEnter(element);
+    await waitFor(() =>
+      expect(getBinding(element, 'hover')?.active).toBe(true),
+    );
+    expect(
+      error.mock.calls.filter(([message]) =>
+        String(message).includes('"parity-broken"'),
+      ),
+    ).toHaveLength(1);
+  });
+});

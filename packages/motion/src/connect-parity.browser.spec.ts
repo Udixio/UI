@@ -6,6 +6,15 @@ import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import './attributes-entry.js';
 import './engine-entry.js';
+import { defineTrigger } from './trigger.js';
+
+// A trigger whose watch throws at its start: the failure that the core contains (ruling 16).
+defineTrigger('parity-broken', {
+  contract: 'state',
+  watch() {
+    throw new Error('the trigger failed to start');
+  },
+});
 
 // The motions are the core's. This file is the markup's cell of the parity table: the attributes a page writes are read by the scanner,
 // and what a user does (a real hover, a real click) reaches the core through the page. What the motion looks like is the core's own specs.
@@ -322,30 +331,40 @@ describe('A7: watch, paused and state change alone, with no new attachment', () 
     };
 
     // change.watch alone: the watch replays the change, as a motion that starts on the element.
-    await changeAndRead(() => element.setAttribute('data-motion-change-watch', '1'));
+    await changeAndRead(() =>
+      element.setAttribute('data-motion-change-watch', '1'),
+    );
     await until(() => starts.includes('change'));
     sameAttachment();
 
     // layout.watch alone: the layout binding is kept. A flight needs a box that moved, which the layout specs prove.
-    await changeAndRead(() => element.setAttribute('data-motion-layout-watch', '1'));
+    await changeAndRead(() =>
+      element.setAttribute('data-motion-layout-watch', '1'),
+    );
     expect(getBinding(element, 'layout')).toBe(layout);
     sameAttachment();
 
     // loop.paused alone: the loop's binding and its claim stay through the pause and the resume.
-    await changeAndRead(() => element.setAttribute('data-motion-loop-paused', 'true'));
+    await changeAndRead(() =>
+      element.setAttribute('data-motion-loop-paused', 'true'),
+    );
     expect(getBinding(element, 'loop')).toBe(loop);
     expect(getBinding(element, 'loop')?.active).toBe(true);
     expect(loopClaims()).not.toHaveLength(0);
     sameAttachment();
 
-    await changeAndRead(() => element.setAttribute('data-motion-loop-paused', 'false'));
+    await changeAndRead(() =>
+      element.setAttribute('data-motion-loop-paused', 'false'),
+    );
     expect(getBinding(element, 'loop')).toBe(loop);
     expect(getBinding(element, 'loop')?.active).toBe(true);
     expect(loopClaims()).not.toHaveLength(0);
     sameAttachment();
 
     // state alone: the app state moves.
-    await changeAndRead(() => element.setAttribute('data-motion-state', 'open'));
+    await changeAndRead(() =>
+      element.setAttribute('data-motion-state', 'open'),
+    );
     await until(() => getBinding(element, 'state-open')?.active === true);
     sameAttachment();
   });
@@ -408,5 +427,26 @@ describe('A9: the controls: play({ trigger }) and binding(trigger)', () => {
         (event) => event.type === 'motion-start' && event.trigger === 'change',
       ),
     ).toBe(true);
+  });
+});
+
+describe('A11: A trigger that fails to start throws nothing; the others play', () => {
+  it('a markup trigger whose watch throws at its start attaches nothing for it, the hover plays, and nothing throws', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    disconnect = connectMotion({ root, development: true });
+    const element = markup(
+      '<p data-motion-hover="parity-lift" data-motion-parity-broken="parity-dip">x</p>',
+    );
+    root.append(element);
+    await until(() => getBinding(element, 'hover') !== undefined);
+    expect(getBinding(element, 'parity-broken')).toBeUndefined();
+    await userEvent.hover(element);
+    await until(() => getBinding(element, 'hover')?.active === true);
+    expect(getBinding(element, 'hover')?.active).toBe(true);
+    expect(
+      error.mock.calls.filter(([message]) =>
+        String(message).includes('"parity-broken"'),
+      ),
+    ).toHaveLength(1);
   });
 });

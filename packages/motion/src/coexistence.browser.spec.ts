@@ -631,3 +631,37 @@ describe('legacy claims made in their call (spec §5.1)', () => {
     expect(legacyClaimsOf(destroyedEl)).toEqual([]);
   });
 });
+
+describe('a trigger that fails as it binds takes no kind (spec §4.1, §5.1)', () => {
+  it('a legacy parallax binds beside an in-view whose observer throws as it binds, and no report names the parallax', () => {
+    const el = element();
+    // A margin that is no length: the observer of the in-view throws as it binds, so the trigger is contained and not bound.
+    attached(attach(el, { inView: { motion: 'co-fade', margin: 'banana' } }));
+    expect(reports.some((report) => report.includes('"in-view"'))).toBe(true);
+    expect(getBinding(el, 'in-view')).toBeUndefined();
+    const scrub = legacy(motion(el, parallax));
+    expect(getMotion(el, 'view')).toBe(scrub);
+    expect(reports.filter((report) => report.includes('"parallax"'))).toEqual(
+      [],
+    );
+  });
+});
+
+describe('a trigger that waits for its motion takes its kind (spec §5.1)', () => {
+  it('a presence waiting for its motion refuses a legacy fade until it binds, and still refuses one once bound', () => {
+    const el = element();
+    attached(attach(el, { presence: 'co-late-fade' }));
+    expect(getBinding(el, 'presence')).toBeUndefined();
+    legacy(motion(el, fade));
+    expect(getMotion(el, 'presence')).toBeUndefined();
+    expect(packageReports()).toEqual([
+      '[@udixio/motion] "fade" ignored: this element has a presence trigger ("co-late-fade"), which takes the place of a legacy presence.',
+    ]);
+    defineMotion('co-late-fade', {
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    });
+    expect(getBinding(el, 'presence')).toBeDefined();
+    legacy(motion(el, fade));
+    expect(getMotion(el, 'presence')).toBeUndefined();
+  });
+});

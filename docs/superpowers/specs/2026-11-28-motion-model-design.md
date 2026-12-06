@@ -397,20 +397,20 @@ function defineTrigger<N extends string>(
 
 ### 3.3 The triggers
 
-| Trigger    | Contract            | Fires or holds when                                                                                                                                                                           | Options (all optional unless said)                                                    | Default reduced form |
-| ---------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------- |
-| `presence` | event, in two slots | `enter`: the element is attached, or `present` turns true. `exit`: `present` turns false, or the element is removed (`<Presence>`, `animate.leave`, `transition:presence`, `hidden` in HTML). | `enter`, `exit`, `flow`, `enterOnAttach`, `restoreFocus`                              | `fade`               |
-| `change`   | event               | The value `watch` changes.                                                                                                                                                                    | `watch`, `interrupt`, `atEnd`                                                         | `none`               |
-| `inView`   | event               | The element enters the view; before that it waits in the motion's first keyframe.                                                                                                             | `once` (true), `root`, `margin`, `amount`, `axis`, `playWhenVisible` (false), `atEnd` | `end`                |
-| `hover`    | state               | A pointer that can hover is over the element.                                                                                                                                                 | `hold` (true)                                                                         | `end`                |
-| `focus`    | state               | The element matches `:focus-visible`.                                                                                                                                                         | `hold` (true), `within` (false)                                                       | `end`                |
-| `press`    | state               | A primary pointer is down on the element, or Enter or Space is down while it has focus.                                                                                                       | `hold` (true)                                                                         | `end`                |
-| app states | state               | The app lists the name in `state`.                                                                                                                                                            | per name: a motion                                                                    | `end`                |
-| `scroll`   | driver              | Always: the progress of the element through the view, or of a container's scroll.                                                                                                             | `track`, `container`, `range`, `axis`                                                 | `none`               |
-| `pointer`  | driver              | Always: the place of the pointer over an area, on one axis.                                                                                                                                   | `area`, `axis` (`x` or `y`)                                                           | `none`               |
-| `loop`     | driver (time)       | Always, while it is in view, the tab is shown and it is not paused.                                                                                                                           | **required:** `paused` or `essential`                                                 | `none`               |
-| manual     | event               | `animateStyle(element, motion)`, or `play(motion)` on an adapter's controls.                                                                                                                  | those of `animateStyle`                                                               | `end`                |
-| `layout`   | apart               | The element's box changes; or `watch` changes; or a neighbour's presence changes the flow.                                                                                                    | `timing`, `watch`, `interrupt`                                                        | `end`                |
+| Trigger    | Contract            | Fires or holds when                                                                                                                                                                           | Options (all optional unless said)                                                   | Default reduced form |
+| ---------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------- |
+| `presence` | event, in two slots | `enter`: the element is attached, or `present` turns true. `exit`: `present` turns false, or the element is removed (`<Presence>`, `animate.leave`, `transition:presence`, `hidden` in HTML). | `enter`, `exit`, `flow`, `enterOnAttach`, `restoreFocus`                             | `fade`               |
+| `change`   | event               | The value `watch` changes.                                                                                                                                                                    | `watch`, `interrupt`, `atEnd`                                                        | `none`               |
+| `inView`   | event               | The element enters the view; before that it waits in the motion's first keyframe.                                                                                                             | `once` (true), `root`, `margin`, `amount`, `axis`, `playWhenVisible` (true), `atEnd` | `end`                |
+| `hover`    | state               | A pointer that can hover is over the element.                                                                                                                                                 | `hold` (true)                                                                        | `end`                |
+| `focus`    | state               | The element matches `:focus-visible`.                                                                                                                                                         | `hold` (true), `within` (false)                                                      | `end`                |
+| `press`    | state               | A primary pointer is down on the element, or Enter or Space is down while it has focus.                                                                                                       | `hold` (true)                                                                        | `end`                |
+| app states | state               | The app lists the name in `state`.                                                                                                                                                            | per name: a motion                                                                   | `end`                |
+| `scroll`   | driver              | Always: the progress of the element through the view, or of a container's scroll.                                                                                                             | `track`, `container`, `range`, `axis`                                                | `none`               |
+| `pointer`  | driver              | Always: the place of the pointer over an area, on one axis.                                                                                                                                   | `area`, `axis` (`x` or `y`)                                                          | `none`               |
+| `loop`     | driver (time)       | Always, while it is in view, the tab is shown and it is not paused.                                                                                                                           | **required:** `paused` or `essential`                                                | `none`               |
+| manual     | event               | `animateStyle(element, motion)`, or `play(motion)` on an adapter's controls.                                                                                                                  | those of `animateStyle`                                                              | `end`                |
+| `layout`   | apart               | The element's box changes; or `watch` changes; or a neighbour's presence changes the flow.                                                                                                    | `timing`, `watch`, `interrupt`                                                       | `end`                |
 
 Every trigger value is a motion (a name, a reference, an inline spec), or an object `{ motion, …options }`; the loop
 only takes the object (below).
@@ -437,7 +437,13 @@ only takes the object (below).
   attached does not play and stays at rest**: this is intended, it is what keeps content above the fold from flashing
   [Doc: `bind.ts`, `createRevealBinding`]; `playWhenVisible: true` asks for the play anyway. `once: false` puts the
   element back in its first keyframe when it leaves the view, at once and unseen, and plays again at the next entry
-  (today's `repeat: 'always'`).
+  (today's `repeat: 'always'`). Amended 2026-12-05 (the step 5/8 spec, §1.3, deviation 10, and §3.6): **content in
+  view when it is attached plays**, since the rule above lost the play of every card whose island hydrates once the
+  card is in view. The first keyframe is held in the call of `attach`, and the observer's first report plays from it.
+  `playWhenVisible` keeps its name and is true by default; `false` is the rule above, "only on a scroll into view",
+  for content above the fold that must stay still. A report that leaves the element out of view is decided by its box
+  at rest, read in the task that lifts the hold: in view, it plays; out of view, it is held again; where the held box
+  alone is in view, the element rests without a play.
 - **hover.** Pointer enter and leave, ignoring a pointer whose `pointerType` is `touch`: Motion's hover events
   "won't fire as the result of a touch event" [Doc: motion.dev, hover], and we take the same rule [Design].
 - **focus.** `:focus-visible` (Baseline widely available [Doc: MDN]), as Motion's focus gesture follows "the same rules
@@ -983,7 +989,9 @@ and may proceed. Its §3 (syntax) and §4 (home) are replaced by this section an
 - Naming rule: an input that is a trigger bears the trigger's name (`udxHover`); an input that is an option of one
   trigger is prefixed by it (`udxChangeWatch`, `udxLayoutWatch`); everything that is the element's is `udxMotion…`
   (`udxMotionStates` and `udxMotionState` as a pair, `udxMotionPresent`, `udxMotionStagger`, `udxMotionSplit`,
-  `udxMotionShared`). Outputs: `udxMotionStart`, `udxMotionEnd`.
+  `udxMotionShared`). Outputs: `udxMotionStart`, `udxMotionEnd`. Amended 2026-12-05 (the step 5/8 spec, §4.2 and
+  §7.2, A8): the outputs do not relay the exit of an element that an `@if` removes, since Angular destroys the
+  directive first; the element's own `motion-start` and `motion-end` carry it.
 - A static name needs no brackets; an object or a reference is bound. `udxLoop` takes the object only (§3.10); `loop`
   keeps its word (an input does not hide the native attribute: `<video loop [udxLoop]="…">` sets both).
 - Unchanged: `@if` / `@for` with `animate.leave`; `udxMotionGesture`, `udxMotionValue`, `udxMotionSequence`; a step is
@@ -1080,7 +1088,11 @@ After [Design]:
   `--udx-motion-enter`, `--udx-motion-exit`, `--udx-motion-change`, `--udx-motion-in-view`, `--udx-motion-hover`,
   `--udx-motion-focus`, `--udx-motion-press`, `--udx-motion-scroll`, `--udx-motion-pointer`, `--udx-motion-loop`;
   `--udx-motion-state-<name>` for an app state; `--udx-motion-<name>` for a trigger defined with `defineTrigger`.
-  The value `none` turns that trigger off. The "same kind" limit disappears: any motion fits.
+  The value `none` turns that trigger off. The "same kind" limit disappears: any motion fits. Amended 2026-12-05 (the
+  step 5/8 spec, §4.6): "at each play" is, per contract, when an event plays, when a state becomes active, and when a
+  driver starts; a trigger with no motion ignores its variable. The hold of `inView` reads it when the hold is made,
+  and the play reads it again and plays that motion from its own first keyframe, which replaces the hold in the same
+  task.
 - The layout has no motion to name: `--udx-motion-layout` only takes `none`, which turns it off.
 - `--udx-motion: none` stays the switch of the whole element (and of its descendants).
 - Being CSS, they are written the same way in the four syntaxes. Tailwind: `motion-none` stays; `motion-[name]`
@@ -1256,7 +1268,9 @@ Per breakpoint page. `state-group.ts` is untouched.
    - The animation starts in that same task with `fill: 'both'` [`providers/waapi.ts`, `animate.ts`], so its first
      keyframe is what is painted first, during a delay too.
 3. **An in-view motion** leaves content already in view at rest, and writes the first keyframe only on content that is
-   out of view, where it cannot be seen [`bind.ts`, `createRevealBinding`].
+   out of view, where it cannot be seen [`bind.ts`, `createRevealBinding`]. Amended 2026-12-05 (the step 5/8 spec,
+   §1.3, deviation 10): this is `playWhenVisible: false` only. By default content in view holds its first keyframe in
+   the call of `attach` and plays; content painted before it was attached is seen at rest, then plays (§3.3).
 4. **A split text** paints its first keyframe on the whole element while the text module loads [`bind.ts`, `playEntry`].
 
 **Two gaps** [Doc for the facts, Hyp for the visible effect, to be confirmed in a browser at step 3/8]:
@@ -1500,18 +1514,31 @@ ruling 25 changes no rule: it confirms that a kept frame survives a `release` (�
 
 ### 9.3 Changed by step 5/8
 
-Recorded on 2026-12-05, for sub-step 5a (gate 1/3). The reasons are in the step 5/8 spec, at the section named. The
-deviations that sub-steps 5b and 5c make are recorded here when each is accepted.
+Recorded on 2026-12-05, for sub-step 5a (gate 1/3), then for sub-step 5b (gate 2/3). The reasons are in the step 5/8
+spec, at the section named; "the plan" is the 5b plan's table of what the spec left open
+(`docs/superpowers/plans/2026-12-05-motion-step5b.md`). The deviations that sub-step 5c makes are recorded here when
+it is accepted.
 
-| Decision                                     | Change                                                                                                | Here        | The step 5/8 spec                   |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------- |
-| The engine                                   | Loaded with the main entry from the start of step 5/8, not from its end; an attach binds in its call. | §3.9, §7.6  | §1.3, deviation 1; §3.1; question 1 |
-| A loop with neither `paused` nor `essential` | Never throws, in any build; it is not attached, and development reports it once per element.          | §3.3, §3.10 | §1.3, deviation 2; §3.8             |
-| `state`                                      | Keeps its old sense where the element has no `states`, until sub-step 5c.                             | §7.7        | §1.3, deviation 7; §3.3             |
+| Decision                                     | Change                                                                                                                                        | Here        | The step 5/8 spec                   |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------- |
+| The engine                                   | Loaded with the main entry from the start of step 5/8, not from its end; an attach binds in its call.                                         | §3.9, §7.6  | §1.3, deviation 1; §3.1; question 1 |
+| A loop with neither `paused` nor `essential` | Never throws, in any build; it is not attached, and development reports it once per element.                                                  | §3.3, §3.10 | §1.3, deviation 2; §3.8             |
+| `state`                                      | Keeps its old sense where the element has no `states`, until sub-step 5c.                                                                     | §7.7        | §1.3, deviation 7; §3.3             |
+| `inView`, in view at attach                  | Plays: `playWhenVisible` is true by default; `false` is "only on a scroll into view".                                                         | §3.3, §7.6  | §1.3, deviation 10; §3.6            |
+| `inView`, a report out of view               | Decided by the box at rest, read in the task that lifts the hold; a held box alone in view rests without a play.                              | §3.3        | §3.6                                |
+| The reading of a per-trigger variable        | When an event plays, a state becomes active, a driver starts; the `inView` hold reads it when made, the play again.                           | §5.6        | §4.6; the plan, N4 and N5           |
+| A driver with no timeline                    | Makes no claim until its first progress; a move made before the `drivers` entry has loaded is not seen.                                       | §7.6        | §3.7                                |
+| Angular's export                             | `binding(trigger)` is a method; `bindingOf(kind?)` keeps the role of the old `binding` getter, until 5c.                                      | §5.3        | §4.2; the plan, N1                  |
+| Angular's outputs                            | Do not relay the exit of an element that an `@if` removes; its DOM events carry it.                                                           | §5.3        | §4.2; §7.2, A8                      |
+| A Svelte attachment that runs again          | Detaches in a microtask unless a new `motion` attachment took the element, which then updates in place: no entry.                             | §5.4, §7.6  | §4.3; the plan, N7                  |
+| The hand-over of a `shared` key              | A released holder hands over even while displayed; the last `remember` wins; a holder removed mid-flight is recorded by the arriving element. | §3.4        | The first spec, §8.3.11 (amended)   |
+| The doc's Angular islands                    | Hydrate the server render (`useAngularHydration`): what the server painted plays no entry.                                                    | §7.6        | §4.2, "The server"                  |
 
 The rows "Weight" and "An attach before the engine" of §9.1 said "until the end of step 5/8": the first row above
 replaces that date. Deviations 3 to 6, 8 and 9 of the step 5/8 spec's §1.3 are made by sub-step 5c, and are not
-recorded yet.
+recorded yet. Point N10 of the plan changes nothing: an Angular element brought back during its exit leaves one
+element, at rest, so row A3 of the parity table ("coming back cancels it") is kept as written. "The first spec" is
+`2026-11-03-udixio-motion-design.md`, which holds the rules of the shared element.
 
 ## 10. What revision 2 changed (review 10), then review 11
 
