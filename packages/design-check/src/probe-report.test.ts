@@ -4,11 +4,13 @@ import type { FocusStop, ProbeFinding } from './probe-analysis';
 import type { LayoutFindings } from './layout-checks';
 import type { Measures } from './probe-measure';
 import type { SectionInfo } from './probe-page';
+import { traceReport } from './probe-trace';
 import {
   acceptedProbe,
   formatReport,
   type ProbeRuns,
   type WidthProbe,
+  withPlanFindings,
 } from './probe-report';
 
 const layout = (): LayoutFindings => ({
@@ -29,6 +31,7 @@ const layout = (): LayoutFindings => ({
 const measuresOf = (sections: SectionInfo[], focus: FocusStop[]): Measures => ({
   motion: null,
   reduced: null,
+  reveal: null,
   size: { height: 900, width: 390, viewportWidth: 390, viewportHeight: 844 },
   sections,
   controls: {
@@ -79,6 +82,7 @@ const run = (
   measures: measuresOf(sections, [stop]),
   findings,
   filmstrip: null,
+  traces: null,
 });
 
 const runsOf = (...runs: WidthProbe[]): ProbeRuns => ({
@@ -203,5 +207,70 @@ describe('formatReport: the sections and the focus order over several widths', (
   it('still prints the measures of each width under its own header', () => {
     const text = formatReport(runsOf(run(390), run(1440)));
     expect(linesStarting(text, 'controls: ')).toHaveLength(2);
+  });
+});
+
+describe('withPlanFindings: the findings of plan.md are added once, to the whole probe', () => {
+  const unreadable: Finding = createFinding(
+    'WARN',
+    'motion-plan-unreadable',
+    'plan.md line 4',
+    'Motion 4 names no verb',
+  );
+
+  it('adds them to a single-width probe', () => {
+    const text = formatReport(withPlanFindings(run(1440), [unreadable]));
+    expect(linesStarting(text, 'WARN motion-plan-unreadable')).toEqual([
+      'WARN motion-plan-unreadable plan.md line 4: Motion 4 names no verb',
+    ]);
+  });
+
+  it('adds them once to a several-width probe, not once per width', () => {
+    const probe = withPlanFindings(runsOf(run(390), run(1440)), [unreadable]);
+    expect(
+      linesStarting(formatReport(probe), 'WARN motion-plan-unreadable'),
+    ).toHaveLength(1);
+    expect(probe.runs.flatMap((probeRun) => probeRun.findings)).toEqual([]);
+  });
+});
+
+describe('formatReport: the moving elements of the load window', () => {
+  const ball = traceReport({
+    animations: [],
+    tracks: [
+      {
+        selector: 'div.ball',
+        section: 1,
+        changing: true,
+        series: [
+          [64, 120, 60, 40, 20, 1, 'none'],
+          [814, 170, 60, 40, 20, 1, 'none'],
+        ],
+      },
+    ],
+    now: 6000,
+  }).traces[0];
+
+  it('prints the moving elements after the animations, and the count of those left out', () => {
+    const probe: WidthProbe = {
+      ...run(1440),
+      measures: {
+        ...measuresOf([section(1)], [stop]),
+        motion: { animations: [], tracks: [], now: 6000 },
+      },
+      traces: { traces: [ball], more: 2 },
+    };
+    const lines = formatReport(probe).split('\n');
+    expect(lines).toContain(
+      'moving elements in the first 6 s, top-left in page pixels (3):',
+    );
+    expect(lines).toContain(
+      '  trace div.ball (section 1): 64 ms 100,50 -> 814 ms 150,50',
+    );
+    expect(lines).toContain('  ... 2 more moving elements');
+  });
+
+  it('prints no moving elements without --motion', () => {
+    expect(formatReport(run(1440))).not.toMatch(/moving elements/);
   });
 });

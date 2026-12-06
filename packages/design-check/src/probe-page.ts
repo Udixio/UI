@@ -85,6 +85,9 @@ export interface FocusInfo {
   section: number | null;
 }
 
+/** The timeline an animation runs on: the document's clock, a scroll or a view timeline (a scrub), none, or another kind. */
+export type TimelineKind = 'document' | 'scroll' | 'view' | 'none' | 'other';
+
 export interface AnimationInfo {
   type: string;
   name: string;
@@ -95,6 +98,13 @@ export interface AnimationInfo {
   direction: string | undefined;
   fill: string | undefined;
   easing: string | undefined;
+  /** The timeline it runs on (see TimelineKind). */
+  timeline: TimelineKind;
+  /**
+   * Whether it changes something: a duration, and either one keyframe (its other end is the element's own value, which
+   * is implicit) or keyframes whose values are not all the same.
+   */
+  changes: boolean;
   properties: string[];
   keyframes: string[];
 }
@@ -102,6 +112,8 @@ export interface AnimationInfo {
 export interface AnimationEntry extends AnimationInfo {
   section: number | null;
   firstSeen: number;
+  /** Whether the sampler saw it running at a sample: a loop paused later, out of view, was running then. */
+  seenRunning: boolean;
   state: string;
   live: boolean;
   remaining: number | null;
@@ -122,6 +134,8 @@ export interface MotionTrack {
   selector: string;
   section: number | null;
   series: TrackSample[];
+  /** Whether an animation of the element changes something: only those elements are traced. */
+  changing: boolean;
 }
 
 export interface MotionReport {
@@ -143,6 +157,7 @@ export interface PageProbe {
   focusInfo(): FocusInfo | null;
   focusIndicatorShown(): boolean;
   motionReport(scopeSpec: ScopeSpec): MotionReport;
+  holdSampling(on: boolean): void;
 }
 
 /** The window once installProbe has run. */
@@ -170,11 +185,13 @@ interface ScrollPositions {
 interface TrackedAnimation {
   info: AnimationInfo;
   firstSeen: number;
+  seenRunning: boolean;
 }
 
 interface Track {
   selector: string;
   series: TrackSample[];
+  changing: boolean;
 }
 
 export function installProbe({
@@ -735,8 +752,21 @@ export function installProbe({
   // ----- Motion: every animation seen, and the box, opacity and transform of the elements they target.
   const animations = new Map<Animation, TrackedAnimation>();
   const tracks = new Map<Element, Track>();
+  // Whether the sampler stays on past maxSampleMs: see holdSampling.
+  let held = false;
   const targetOf = (animation: Animation) =>
     (animation.effect as KeyframeEffect | null)?.target;
+  // The timelines by the name of their class: the document's clock, a scroll or a view timeline (a scrub).
+  const TIMELINE_KINDS: Partial<Record<string, TimelineKind>> = {
+    DocumentTimeline: 'document',
+    ScrollTimeline: 'scroll',
+    ViewTimeline: 'view',
+  };
+  const timelineKind = (animation: Animation): TimelineKind => {
+    const timeline = animation.timeline;
+    if (!timeline) return 'none';
+    return TIMELINE_KINDS[timeline.constructor.name] ?? 'other';
+  };
   const describeAnimation = (animation: Animation): AnimationInfo => {
     const effect = animation.effect as KeyframeEffect;
     const timing = effect.getComputedTiming();
@@ -768,6 +798,12 @@ export function installProbe({
         timing.easing !== 'linear' || !frameEasing
           ? timing.easing
           : frameEasing,
+      timeline: timelineKind(animation),
+      // One keyframe has an implicit other end, the element's own value: it changes something when it runs.
+      changes:
+        timing.duration !== 0 &&
+        (frames.length === 1 ||
+          [...properties.values()].some((values) => new Set(values).size > 1)),
       properties: [...properties.keys()],
       keyframes: [...properties]
         .slice(0, MAX_KEYFRAME_PROPERTIES)
@@ -780,7 +816,7 @@ export function installProbe({
   };
   const tick = () => {
     const now = performance.now();
-    if (now > maxSampleMs || !document.documentElement) return;
+    if ((now > maxSampleMs && !held) || !document.documentElement) return;
     for (const animation of document.getAnimations()) {
       let entry = animations.get(animation);
       if (!entry) {
@@ -788,15 +824,26 @@ export function installProbe({
           entry = {
             info: describeAnimation(animation),
             firstSeen: Math.round(now),
+            seenRunning: false,
           };
         } catch {
           continue;
         }
         animations.set(animation, entry);
       }
+      // A loop is seen when it runs at a sample: its play state later, paused out of view, does not undo that.
+      if (animation.playState === 'running') entry.seenRunning = true;
       const target = targetOf(animation);
-      if (target && !tracks.has(target) && tracks.size < trackLimit)
-        tracks.set(target, { selector: describe(target), series: [] });
+      if (!target) continue;
+      if (!tracks.has(target) && tracks.size < trackLimit)
+        tracks.set(target, {
+          selector: describe(target),
+          series: [],
+          changing: false,
+        });
+      // Only an element with an animation that changes something is traced (see traceReport in probe-trace.ts).
+      const track = tracks.get(target);
+      if (track && entry.info.changes) track.changing = true;
     }
     for (const [element, track] of tracks) {
       if (!element.isConnected) continue;
@@ -812,6 +859,10 @@ export function installProbe({
         style.transform,
       ]);
     }
+  };
+  // Keeps the sampler on past maxSampleMs while held: the scroll pass of the probe reads the page after the window.
+  probe.holdSampling = (on) => {
+    held = on;
   };
   setInterval(tick, intervalMs);
 
@@ -831,6 +882,7 @@ export function installProbe({
         ...entry.info,
         section: target ? sectionIndexOf(sections, target) : null,
         firstSeen: entry.firstSeen,
+        seenRunning: entry.seenRunning,
         state: animation.playState,
         live: live.has(animation),
         // Running now with an end in sight or not: the time left, null when it never ends.
@@ -849,6 +901,7 @@ export function installProbe({
           selector: track.selector,
           section: sectionIndexOf(sections, element),
           series: track.series,
+          changing: track.changing,
         });
     return {
       animations: list,

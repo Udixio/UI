@@ -13,7 +13,9 @@ import type { FirstScreen } from './first-screen-checks';
 import type { SectionSpec } from './page-session';
 import type { SectionInfo } from './probe-page';
 import { applyAccepted } from './accept';
+import { traceLine, type TraceReport } from './probe-trace';
 import type { AcceptEntry } from './design-config';
+import type { Finding } from './finding';
 
 /** The probe of a project at one width. */
 export interface WidthProbe {
@@ -27,6 +29,8 @@ export interface WidthProbe {
   readonly measures: Measures;
   readonly findings: readonly ProbeFinding[];
   readonly filmstrip: string | null;
+  /** The moving elements of the load window, with their paths (see probe-trace); null without --motion. */
+  readonly traces: TraceReport | null;
 }
 
 /** The probe of a project at several widths: the probes of each width, and their findings labelled with the width. */
@@ -59,7 +63,7 @@ function firstScreenLine(firstScreen: FirstScreen, width: number): string {
  * widths print them once (see formatReport).
  */
 export function formatMeasures(
-  { options, projectDir, measures, filmstrip }: WidthProbe,
+  { options, projectDir, measures, filmstrip, traces }: WidthProbe,
   once = false,
 ): string[] {
   const lines: string[] = [];
@@ -177,6 +181,18 @@ export function formatMeasures(
         (reduced === 1 ? '' : 's') +
         ' still running',
     );
+  }
+  if (traces) {
+    lines.push(
+      'moving elements in the first ' +
+        MOTION_WINDOW_MS / 1000 +
+        ' s, top-left in page pixels (' +
+        (traces.traces.length + traces.more) +
+        '):',
+    );
+    for (const trace of traces.traces) lines.push('  ' + traceLine(trace));
+    if (traces.more > 0)
+      lines.push('  ... ' + traces.more + ' more moving elements');
   }
   if (filmstrip) lines.push('filmstrip: ' + filmstrip);
   return lines;
@@ -318,6 +334,29 @@ export function formatReport(
   if (found.length === 0) lines.push('  none');
   for (const line of found) lines.push(line);
   return lines.join('\n');
+}
+
+/**
+ * The probe with the findings of plan.md added to it. They are not those of a width: they are added once, to the whole
+ * probe, and not to each width's run.
+ */
+export function withPlanFindings(
+  probe: WidthProbe,
+  findings: readonly Finding[],
+): WidthProbe;
+export function withPlanFindings(
+  probe: ProbeRuns,
+  findings: readonly Finding[],
+): ProbeRuns;
+export function withPlanFindings(
+  probe: ProbeResult,
+  findings: readonly Finding[],
+): ProbeResult;
+export function withPlanFindings(
+  probe: ProbeResult,
+  findings: readonly Finding[],
+): ProbeResult {
+  return { ...probe, findings: [...probe.findings, ...findings] };
 }
 
 /**
