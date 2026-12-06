@@ -44,7 +44,14 @@ export function hasNoBox(element: Element, boxless = false): boolean {
  */
 export function motionBox(target: MotionElement, boxless = false): MotionElement {
   const box = declaredBox(target, boxless, __MOTION_CHECKS__ ? reportUnmarked : undefined);
-  if (__MOTION_CHECKS__ && !reportedUndeclared.has(box) && box.getAttribute('data-motion-box') !== 'none' && getComputedStyle(box).display === 'contents') {
+  // A box declared with no box and no child is where the walk stopped, not an undeclared box: its declaration is the one to keep.
+  if (
+    __MOTION_CHECKS__ &&
+    !hasNoBox(box, box === target && boxless) &&
+    !reportedUndeclared.has(box) &&
+    box.getAttribute('data-motion-box') !== 'none' &&
+    getComputedStyle(box).display === 'contents'
+  ) {
     reportedUndeclared.add(box);
     console.warn(
       `[@udixio/motion] ${elementLabel(box)} has no box (display: contents): declare it so its motion goes to its box (data-motion-box="child" on it, or the boxless option).`,
