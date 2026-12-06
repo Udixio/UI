@@ -215,10 +215,6 @@ export function analyzeMotion(report: MotionReport): Finding[] {
   return findings;
 }
 
-/**
- * The findings of the reduced-motion pass: what still runs when the page is asked for less motion. An animation that
- * moves, resizes or turns something is a failure, one that only fades is a warning.
- */
 // An animation that changes something, lasts, and was seen running at a sample has played: it counts when the report is
 // read after it has finished too, since the reduced pass is judged by what the page did.
 const played = (animation: AnimationEntry): boolean =>

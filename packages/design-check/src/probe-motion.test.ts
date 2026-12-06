@@ -5,13 +5,13 @@ import {
   abruptReversals,
   analyzeMotion,
   analyzeReducedMotion,
+  analyzeReducedVisibility,
   animationLine,
   isMoving,
   sameElement,
   shortEasing,
   velocities,
   type SeriesSample,
-  analyzeReducedVisibility,
 } from './probe-motion';
 import type {
   PathReading,
