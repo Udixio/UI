@@ -1526,6 +1526,21 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'reads a page whose element has a tag that is not a valid selector (o:p), and does not fail on it',
+    async () => {
+      // The tag o:p (as Word writes it) makes its path an invalid selector: the lookup of the path must not fail the probe.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } .note { animation: fadeUp 600ms ease-out both } @keyframes fadeUp { from { opacity: 0 } to { opacity: 1 } }</style></head><body><section><o:p class="note">Word note</o:p></section><section><p>Second</p></section></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'WARN reduced-motion o:p.note (section 1): fadeUp 600ms played with prefers-reduced-motion: reduce',
+      );
+    },
+    TIMEOUT_MS,
+  );
 });
 
 // A block that a fade reveals when it enters the view (an IntersectionObserver adds the class that starts it).

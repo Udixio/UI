@@ -1102,7 +1102,7 @@ export function installProbe({
   probe.visibilityOf = (paths) => {
     const readings: PathReadings = {};
     for (const path of paths) {
-      const element = document.querySelector(path);
+      const element = elementAt(path);
       if (element)
         readings[path] = {
           hidden: hiddenReason(element),
@@ -1204,7 +1204,7 @@ export function installProbe({
     for (const shift of shifts)
       for (const source of shift.sources) {
         if (source.path in shiftedAt) continue;
-        const element = document.querySelector(source.path);
+        const element = elementAt(source.path);
         if (!element) continue;
         const box = element.getBoundingClientRect();
         shiftedAt[source.path] = [
