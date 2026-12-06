@@ -117,6 +117,14 @@ const readVisibility = (page: Page, paths: string[]): Promise<HiddenReasons> =>
     paths,
   );
 
+// After a Tab, the focus has scrolled the block of the control into view, and a reveal of that block starts a frame or two
+// later: the IntersectionObserver reports the block in one frame and the animation takes effect in the next. A scroll that
+// takes longer than that, a smooth one for instance, starts the reveal later, and the read then comes before it.
+const FOCUS_SETTLE_FRAMES = 2;
+// On the page where the bug was seen, the reveals of a block took 231 ms and 435 ms: the cap is past the longer one, with
+// room for a late start. Past the cap the control is read as it is, so a block that never plays still reads hidden.
+const FOCUS_REVEAL_WAIT_MS = 1500;
+
 // Tabs through the page from its start: the first stops, each with its label and whether its focus shows.
 async function focusOrder(
   page: Page,
@@ -130,14 +138,20 @@ async function focusOrder(
   const seen = new Set<number>();
   for (let order = 1; order <= FOCUS_STOPS; order++) {
     await page.keyboard.press('Tab');
+    // The focus indicator is read as the focus lands, as it always was: only the visibility waits for the reveal.
+    const indicator = await page.evaluate(() =>
+      (window as ProbeWindow).__probe!.focusIndicatorShown(),
+    );
+    await page.evaluate(
+      (wait) =>
+        (window as ProbeWindow).__probe!.settleFocus(wait.frames, wait.capMs),
+      { frames: FOCUS_SETTLE_FRAMES, capMs: FOCUS_REVEAL_WAIT_MS },
+    );
     const info = await page.evaluate(() =>
       (window as ProbeWindow).__probe!.focusInfo(),
     );
     if (!info || seen.has(info.key)) break;
     seen.add(info.key);
-    const indicator = await page.evaluate(() =>
-      (window as ProbeWindow).__probe!.focusIndicatorShown(),
-    );
     stops.push({ order, ...info, indicator });
   }
   await page.evaluate(() =>

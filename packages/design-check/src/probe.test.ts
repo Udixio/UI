@@ -1417,3 +1417,47 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
     TIMEOUT_MS,
   );
 });
+
+// A block that a fade reveals when it enters the view (an IntersectionObserver adds the class that starts it).
+const REVEAL_FOCUS_STYLE =
+  '<style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box } .spacer { height: 1200px } .reveal { opacity: 0 } .plays.in { animation: fade 300ms ease-out both } @keyframes fade { from { opacity: 0 } to { opacity: 1 } } button { width: 96px; height: 32px }</style>';
+const REVEAL_FOCUS_SCRIPT =
+  '<script>const io = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add("in"); }); document.querySelectorAll(".reveal").forEach((el) => io.observe(el));</script>';
+const revealFocusPage = (block: string): string =>
+  '<!doctype html><html><head>' +
+  REVEAL_FOCUS_STYLE +
+  '</head><body><section class="spacer"><p>Top</p></section><section><div class="' +
+  block +
+  '"><button>Go</button></div></section>' +
+  REVEAL_FOCUS_SCRIPT +
+  '</body></html>';
+
+describe('probe focus order on a page that reveals on scroll', () => {
+  it(
+    'gives no focus-hidden for a control in a block that a fade reveals when it enters the view',
+    async () => {
+      const { stdout, io } = await probe(revealFocusPage('reveal plays'), [
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light)');
+      expect(stdout).not.toContain('focus-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'still gives focus-hidden for the same block when it never plays',
+    async () => {
+      const { stdout, io } = await probe(revealFocusPage('reveal'), [
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light)');
+      expect(stdout).toMatch(
+        /^WARN focus-hidden .*Tab 1 lands on an element that is not visible$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+});
