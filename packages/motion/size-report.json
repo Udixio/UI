@@ -2,22 +2,22 @@
   "generatedBy": "scripts/size-report.mjs",
   "node": "v24.21.0",
   "entries": {
-    "core": 52752,
-    "engine": 58311,
-    "states": 3254,
-    "drivers": 4383,
-    "attributes": 4683,
-    "axis-split": 5856,
-    "core-new": 38961,
+    "core": 54237,
+    "engine": 59860,
+    "states": 3253,
+    "drivers": 4410,
+    "attributes": 4681,
+    "axis-split": 5940,
+    "core-new": 40236,
     "inserted": 467,
-    "layout": 16994,
-    "value": 11653,
-    "sequence": 18790,
-    "gesture": 13607,
+    "layout": 17108,
+    "value": 11679,
+    "sequence": 18816,
+    "gesture": 13643,
     "text": 13346,
     "svg": 20773,
-    "animate": 27164,
-    "continuous": 2254,
+    "animate": 27201,
+    "continuous": 2255,
     "presets": 2691,
     "policy": 870,
     "active": 1160,
@@ -26,11 +26,11 @@
     "waapi": 1112,
     "animejs": 14191,
     "testing": 1542,
-    "scope": 1314
+    "scope": 1313
   },
   "adapters": {
-    "react": 4459,
-    "angular": 2395,
-    "svelte": 1422
+    "react": 4458,
+    "angular": 3581,
+    "svelte": 2326
   }
 }
