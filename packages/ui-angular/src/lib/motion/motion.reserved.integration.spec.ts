@@ -25,7 +25,9 @@ class SnackbarHost {}
 @Component({
   standalone: true,
   imports: [SideSheet, Motion],
-  template: `<udx-side-sheet udxMotion="fade" title="Filters">Body</udx-side-sheet>`,
+  template: `<udx-side-sheet udxMotion="fade" title="Filters"
+    >Body</udx-side-sheet
+  >`,
 })
 class SideSheetHost {}
 
@@ -46,8 +48,12 @@ class ContextMenuHost {}
   imports: [AnchorPositioner, ContextMenu, MenuItem, SideSheet, Motion],
   template: `
     <button #anchor type="button">Anchor</button>
-    <udx-side-sheet udxMotion="fade" variant="modal" title="Filters">Body</udx-side-sheet>
-    <udx-anchor-positioner udxMotion="fade" [anchor]="anchor">Panel</udx-anchor-positioner>
+    <udx-side-sheet udxMotion="fade" variant="modal" title="Filters"
+      >Body</udx-side-sheet
+    >
+    <udx-anchor-positioner udxMotion="fade" [anchor]="anchor"
+      >Panel</udx-anchor-positioner
+    >
     <udx-context-menu udxMotion="press" accessibleLabel="Actions">
       <button contextMenuTrigger type="button">Doc</button>
       <udx-menu-item label="Rename" />
@@ -58,7 +64,9 @@ class NoBoxHosts {}
 
 /** The development messages of a console spy that contain `text`. */
 const reported = (spy: jest.SpyInstance, text: string): string[] =>
-  spy.mock.calls.map(([message]) => String(message)).filter((message) => message.includes(text));
+  spy.mock.calls
+    .map(([message]) => String(message))
+    .filter((message) => message.includes(text));
 
 describe('a Udixio component holds the kinds it animates (step B)', () => {
   let error: jest.SpyInstance;
@@ -70,42 +78,72 @@ describe('a Udixio component holds the kinds it animates (step B)', () => {
   it('udx-snackbar: a presence on it is ignored, the host carries no presence, development names Snackbar; an emphasis binds', () => {
     const fixture = TestBed.createComponent(SnackbarHost);
     fixture.detectChanges();
-    const host = fixture.nativeElement.querySelector('udx-snackbar') as HTMLElement;
+    const host = fixture.nativeElement.querySelector(
+      'udx-snackbar',
+    ) as HTMLElement;
     const panel = host.firstElementChild as HTMLElement;
     expect(getMotion(panel, 'presence')?.owner).toBe('Snackbar');
     expect(getMotion(panel, 'emphasis')?.verb).toBe('emphasize');
     expect(host.hasAttribute('data-motion-presence')).toBe(false);
     expect(host.hasAttribute('inert')).toBe(false);
-    expect(reported(error, '"fade" ignored: Snackbar already holds a presence on this element')).toHaveLength(1);
+    expect(
+      reported(
+        error,
+        '"fade" ignored: Snackbar already holds a presence on this element',
+      ),
+    ).toHaveLength(1);
     fixture.destroy();
   });
 
   it('udx-side-sheet (standard): a presence on its panel is ignored, and development names SideSheet', () => {
     const fixture = TestBed.createComponent(SideSheetHost);
     fixture.detectChanges();
-    const host = fixture.nativeElement.querySelector('udx-side-sheet') as HTMLElement;
+    const host = fixture.nativeElement.querySelector(
+      'udx-side-sheet',
+    ) as HTMLElement;
     expect(host.getAttribute('data-motion-box')).toBe('child');
     const panel = host.querySelector('[aria-hidden]') as HTMLElement;
     expect(getMotion(panel, 'presence')?.owner).toBe('SideSheet');
     expect(getMotion(panel, 'layout')?.owner).toBe('SideSheet');
     expect(host.hasAttribute('data-motion-presence')).toBe(false);
-    expect(reported(error, '"fade" ignored: SideSheet already holds a presence on this element')).toHaveLength(1);
+    expect(
+      reported(
+        error,
+        '"fade" ignored: SideSheet already holds a presence on this element',
+      ),
+    ).toHaveLength(1);
     fixture.destroy();
   });
 
   it('Menu: the surface of an open udx-context-menu holds its presence, and a presence bound on it is ignored', async () => {
     const fixture = TestBed.createComponent(ContextMenuHost);
     fixture.detectChanges();
-    const trigger = fixture.nativeElement.querySelector('button') as HTMLElement;
-    trigger.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
+    const trigger = fixture.nativeElement.querySelector(
+      'button',
+    ) as HTMLElement;
+    trigger.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 10,
+        clientY: 10,
+      }),
+    );
     fixture.detectChanges();
     await fixture.whenStable();
-    const menu = fixture.nativeElement.querySelector('[role="menu"]') as HTMLElement;
+    const menu = fixture.nativeElement.querySelector(
+      '[role="menu"]',
+    ) as HTMLElement;
     expect(menu).not.toBeNull();
     expect(getMotion(menu, 'presence')?.owner).toBe('Menu');
     const binding = motion(menu, 'fade', { present: false });
     expect(menu.hasAttribute('data-motion-presence')).toBe(false);
-    expect(reported(error, '"fade" ignored: Menu already holds a presence on this element')).toHaveLength(1);
+    expect(
+      reported(
+        error,
+        '"fade" ignored: Menu already holds a presence on this element',
+      ),
+    ).toHaveLength(1);
     binding.destroy();
     fixture.destroy();
   });
@@ -113,21 +151,32 @@ describe('a Udixio component holds the kinds it animates (step B)', () => {
 
 describe('a Udixio host with no box to give (step E)', () => {
   it('a modal udx-side-sheet, udx-anchor-positioner and udx-context-menu are marked none, bind nothing, and say so', () => {
-    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     try {
       const fixture = TestBed.createComponent(NoBoxHosts);
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
-      const hosts = ['udx-side-sheet', 'udx-anchor-positioner', 'udx-context-menu'].map(
-        (selector) => root.querySelector(selector) as HTMLElement,
+      const hosts = [
+        'udx-side-sheet',
+        'udx-anchor-positioner',
+        'udx-context-menu',
+      ].map((selector) => root.querySelector(selector) as HTMLElement);
+      expect(hosts.map((host) => host.getAttribute('data-motion-box'))).toEqual(
+        ['none', 'none', 'none'],
       );
-      expect(hosts.map((host) => host.getAttribute('data-motion-box'))).toEqual(['none', 'none', 'none']);
       for (const host of hosts) {
         expect(getMotions(host)).toEqual([]);
         expect(host.hasAttribute('data-motion-presence')).toBe(false);
       }
-      expect(getMotions(root.querySelector('udx-context-menu button')!)).toEqual([]);
-      const messages = reported(error, 'has no box to give (data-motion-box="none")');
+      expect(
+        getMotions(root.querySelector('udx-context-menu button')!),
+      ).toEqual([]);
+      const messages = reported(
+        error,
+        'has no box to give (data-motion-box="none")',
+      );
       expect(messages).toHaveLength(3);
       for (const message of messages) expect(message).toContain('motion prop');
       fixture.destroy();
