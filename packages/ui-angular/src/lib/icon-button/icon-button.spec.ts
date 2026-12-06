@@ -285,3 +285,37 @@ describe('IconButton (Angular, consuming @udixio/core)', () => {
     expect(await axe(fixture.nativeElement)).toHaveNoViolations();
   });
 });
+
+@Component({
+  standalone: true,
+  imports: [IconButton],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div id="row">
+      <udx-icon-button label="Close" [icon]="icon" />
+    </div>
+  `,
+})
+class IconButtonInRowHost {
+  icon = closeIcon;
+}
+
+describe('IconButton tooltip surface placement (Angular)', () => {
+  it('keeps the surface out of the row it sits in until the browser mounts it', () => {
+    TestBed.configureTestingModule({ imports: [IconButtonInRowHost] });
+    const host = TestBed.createComponent(IconButtonInRowHost);
+
+    // This first render runs before the browser tick has mounted the surface:
+    // the state the server markup is in, with no part of the surface in the row.
+    host.componentRef.changeDetectorRef.detectChanges();
+    const row: HTMLElement = host.nativeElement.querySelector('#row');
+    expect(row.querySelector('[role="tooltip"]')).toBeNull();
+
+    // The surface mounts on the render after the first one.
+    host.detectChanges();
+    host.detectChanges();
+    const surface = document.querySelector('[role="tooltip"]');
+    expect(surface).not.toBeNull();
+    expect(row.contains(surface)).toBe(false);
+  });
+});

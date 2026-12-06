@@ -14,6 +14,13 @@ class NoopResizeObserver {
 }
 (globalThis as any).ResizeObserver ??= NoopResizeObserver;
 
+// The content mounts on the render after the first one (`afterNextRender`):
+// the browser schedules that render itself, so a test pumps it here.
+const renderMounted = (fixture: { detectChanges(): void }): void => {
+  fixture.detectChanges();
+  fixture.detectChanges();
+};
+
 @Component({
   standalone: true,
   imports: [AnchorPositioner],
@@ -45,8 +52,17 @@ describe('AnchorPositioner (Angular)', () => {
     document.querySelectorAll('.content').forEach((el) => el.parentElement?.remove());
   });
 
+  it('renders nothing in place before the browser mounts it', () => {
+    // The first render runs before any tick has portaled the content: the
+    // state the server markup is in. The content must not sit in the host.
+    fixture.componentRef.changeDetectorRef.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.content')).toBeNull();
+    expect(document.querySelector('.content')).toBeNull();
+  });
+
   it('portals its content to document.body', () => {
-    fixture.detectChanges();
+    renderMounted(fixture);
 
     const floating = document.querySelector('.content');
     expect(floating).not.toBeNull();
@@ -55,7 +71,7 @@ describe('AnchorPositioner (Angular)', () => {
   });
 
   it('removes the portaled node on destroy', () => {
-    fixture.detectChanges();
+    renderMounted(fixture);
     expect(document.querySelector('.content')).not.toBeNull();
 
     fixture.destroy();

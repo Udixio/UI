@@ -23,4 +23,13 @@ describe('Tooltip (server rendering)', () => {
     );
     expect(html).toContain('Hover me');
   });
+
+  it('keeps the surface out of the server markup', () => {
+    const html = renderToStaticMarkup(
+      <Tooltip text="Copy to clipboard">
+        <Button label="Hover me" />
+      </Tooltip>,
+    );
+    expect(html).not.toContain('Copy to clipboard');
+  });
 });
