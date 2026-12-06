@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasBuiltInDefinition } from './attachment.js';
+import { hasBuiltInDefinition } from './trigger-definitions.js';
 import { BUILT_IN_TRIGGERS, bindsWith } from './built-in-triggers.js';
 import { CLAIM_LEVELS } from './claims.js';
 import {

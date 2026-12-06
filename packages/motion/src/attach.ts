@@ -19,13 +19,13 @@ import {
 import { isMotionDevelopment } from './development.js';
 import {
   bindAttachment,
-  builtInValueOf,
-  failedNamesOf,
-  hasBuiltInDefinition,
   onBuiltInBound,
   onBuiltInReleased,
   registerBuiltInBinder,
 } from './attachment.js';
+import { builtInValueOf } from './attachment-description.js';
+import { failedNamesOf } from './attachment-failures.js';
+import { hasBuiltInDefinition } from './trigger-definitions.js';
 import { parseOf } from './trigger-value.js';
 import {
   driversModule,
