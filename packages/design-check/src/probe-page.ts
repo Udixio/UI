@@ -198,6 +198,8 @@ export interface Visibility {
 export interface PageProbe {
   /** Waits for the frames, then for the animations running on the focused element or its ancestors to end, for at most capMs. */
   settleFocus(frames: number, capMs: number): Promise<void>;
+  /** Waits, for at most capMs, for the finite animations of the elements at these paths, and of their ancestors, to end. */
+  settleVisibility(paths: string[], capMs: number): Promise<void>;
   /** Why each element at these paths is hidden now, or null when it shows (see hiddenReason in installProbe). */
   visibilityOf(paths: string[]): HiddenReasons;
   describe(element: Element): string;
@@ -277,6 +279,15 @@ export function installProbe({
     return element.tagName.toLowerCase() + id + classes.join('');
   };
   probe.describe = describe;
+
+  // The element at a path, or null when there is none: a path that is not a valid selector (a tag such as "o:p") finds none.
+  const elementAt = (path: string): Element | null => {
+    try {
+      return document.querySelector(path);
+    } catch {
+      return null;
+    }
+  };
 
   // The DOM path of an element: from the root down, each element's tag and its place among its siblings, joined by ' > '.
   // It is a CSS selector that finds the element again in another load of the same page.
@@ -1070,6 +1081,23 @@ export function installProbe({
         return false;
       return animation.effect?.getComputedTiming().endTime !== Infinity;
     });
+  // Waits, for at most capMs from the call, for the finite animations running on the elements that elementsOf gives, or on
+  // their ancestors, to end. It is asked again after each end: an animation that starts on the way is waited for too.
+  const settleOn = async (
+    elementsOf: () => Element[],
+    capMs: number,
+  ): Promise<void> => {
+    const started = performance.now();
+    for (;;) {
+      const left = capMs - (performance.now() - started);
+      const running = elementsOf().flatMap(finiteRunningOn);
+      if (left <= 0 || running.length === 0) return;
+      await Promise.race([
+        Promise.allSettled(running.map((animation) => animation.finished)),
+        new Promise<void>((resolve) => setTimeout(resolve, left)),
+      ]);
+    }
+  };
   // Waits for the frames, then for the animations on the focused element and its ancestors to end, for at most capMs. A
   // focus scrolls its block into view, and a reveal of that block starts a little after: the element is read once that has
   // played, and past the cap it is read as it is (see focusOrder in probe-measure.ts).
@@ -1079,18 +1107,23 @@ export function installProbe({
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => resolve()),
       );
-    for (;;) {
-      const element = document.activeElement;
-      const left = capMs - (performance.now() - started);
-      if (!element || left <= 0) return;
-      const running = finiteRunningOn(element);
-      if (running.length === 0) return;
-      await Promise.race([
-        Promise.allSettled(running.map((animation) => animation.finished)),
-        new Promise<void>((resolve) => setTimeout(resolve, left)),
-      ]);
-    }
+    await settleOn(
+      () => (document.activeElement ? [document.activeElement] : []),
+      capMs - (performance.now() - started),
+    );
   };
+  // Waits, for at most capMs, for the finite animations of the elements at these paths, and of their ancestors, to end: the
+  // visibility is then read at the end of what plays (see settleVisibility in probe-measure.ts).
+  probe.settleVisibility = (paths, capMs) =>
+    settleOn(
+      () =>
+        paths.flatMap((path) => {
+          const element = elementAt(path);
+          return element ? [element] : [];
+        }),
+      capMs,
+    );
+
   // What the sampler saw, and the state of each animation now. With a scope, only the animations and elements inside it.
   probe.motionReport = (scopeSpec) => {
     const scope = probe.scopeRoot(scopeSpec);

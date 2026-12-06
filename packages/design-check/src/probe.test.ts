@@ -1416,6 +1416,24 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'gives nothing for an appear delayed by 2 s that ends visible in both passes',
+    async () => {
+      // The appear holds its first value (opacity 0) until its steps end at 3 s of the load. The reduced pass reads the
+      // card at about 2.3 s, inside that hold; the normal pass reads it after the window, once it has ended.
+      const { stdout, io } = await probe(
+        cardPage(
+          '.appear { opacity: 0; animation: appear 1000ms steps(1, end) 2s both } @keyframes appear { from { opacity: 0 } to { opacity: 1 } }',
+          '<section><div class="appear">Appears late</div></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
 });
 
 // A block that a fade reveals when it enters the view (an IntersectionObserver adds the class that starts it).
