@@ -21,7 +21,6 @@ import {
   bindAttachment,
   onBuiltInBound,
   onBuiltInReleased,
-  registerBuiltInBinder,
 } from './attachment.js';
 import { builtInValueOf } from './attachment-description.js';
 import { failedNamesOf } from './attachment-failures.js';
@@ -36,7 +35,6 @@ import {
   textModule,
 } from './feature-loader.js';
 import { reportLoadFailure } from './load-report.js';
-import { presenceTrigger } from './triggers/presence.js';
 import type { ReducedCause } from './reduced-form.js';
 import {
   APP_STATE_FACTS,
@@ -359,8 +357,6 @@ const byElement = new WeakMap<Element, Attachment[]>();
 /** The record of each attachment made, by the attachment: `triggerNamesOf` reads what it was asked for from it. */
 const madeOf = new WeakMap<Attachment, Made>();
 
-// The presence trigger is registered with the facade, which every binding goes through (spec §3.1): no attachment is bound before it.
-registerBuiltInBinder('presence', presenceTrigger);
 // A built-in trigger takes its kind while it is not failed, and gives it back when it fails, is released or detaches (spec §5.1). A
 // binder registered after the attachment takes its kind when it binds.
 onBuiltInBound(refreshKindsOf);

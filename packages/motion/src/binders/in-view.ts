@@ -22,14 +22,8 @@ import {
   type ViewAxis,
   type ViewOptions,
 } from '../viewport.js';
-import type { TriggerRuntime } from '../attach.js';
-import {
-  type BuiltInBinder,
-  once,
-  playEventOnce,
-  reportOnce,
-  runningCounter,
-} from './shared.js';
+import type { TriggerBinding, TriggerRuntime } from '../attach.js';
+import { once, playEventOnce, reportOnce, runningCounter } from './shared.js';
 
 /** The area two boxes share: 0 when they do not overlap, and a box that only touches the other one shares none. */
 function sharedArea(box: DOMRectReadOnly, area: DOMRectReadOnly): number {
@@ -62,7 +56,7 @@ function viewOptionsOf(first: TriggerRuntime): ViewOptions {
  * @param first - The runtime of the trigger.
  * @returns The binding of the trigger.
  */
-export const bindInView: BuiltInBinder = (first) => {
+export function bindInView(first: TriggerRuntime): TriggerBinding {
   let current = first;
   const playsOnce = first.option<boolean>('once') ?? true;
   const playWhenVisible = first.option<boolean>('playWhenVisible') ?? true;
@@ -295,4 +289,4 @@ export const bindInView: BuiltInBinder = (first) => {
     },
     detach: dispose,
   };
-};
+}
