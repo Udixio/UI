@@ -87,8 +87,8 @@ const CONTROL = 'justify-self-start rounded-full bg-primary px-4 py-2 text-label
         <MotionFixtureStep5AdaptersAngular slot="angular" figure="A5" client:visible />
         <MotionFixtureStep5AdaptersSvelte slot="svelte" figure="A5" client:visible />
         <div slot="html" class="flex flex-col items-start gap-4">
-          <div data-step5-card="A5-html-painted" class={CARD_CLASS} data-motion-presence={RISE}>Painted</div>
           <input type="checkbox" role="switch" aria-label="Shown" class={SWITCH} data-step5-control="A5-html" />
+          <div data-step5-card="A5-html-painted" class={CARD_CLASS} data-motion-presence={RISE}>Painted</div>
           <div data-step5-slot="A5-html" class="flex flex-col items-start"></div>
           <template data-step5-template="A5-html"><div data-step5-card="A5-html-late" class={CARD_CLASS} data-motion-presence={RISE}>Inserted</div></template>
         </div>
