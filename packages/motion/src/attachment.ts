@@ -4,11 +4,8 @@
 import { claimsOf, expectAxes } from './claims.js';
 import { timesAxesApart } from './axis-split-request.js';
 import type { MotionElement, MotionHandle } from './contract.js';
-import {
-  onMotionDefined,
-  type MotionReading,
-  type MotionSource,
-} from './define-motion.js';
+import type { MotionReading, MotionSource } from './define-motion.js';
+import { onMotionDefined, onMotionDefinedFirst } from './definition-store.js';
 import { reducedCauseOf } from './manual-play.js';
 import { playManualOnTarget, releaseCut } from './target.js';
 import { isMotionDevelopment } from './development.js';
@@ -39,7 +36,6 @@ import {
   type DriverTrigger,
   type StateTrigger,
 } from './trigger.js';
-import { onMotionDefinedFirst } from './definition-store.js';
 import { builtInFactsOf } from './built-in-triggers.js';
 import { keyOf, parseOf } from './trigger-value.js';
 import type {
