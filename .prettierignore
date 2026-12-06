@@ -5,3 +5,4 @@
 /.nx/workspace-data
 .angular
 packages/motion/motion-manifest.json
+apps/doc/src/data/motion-api.json
