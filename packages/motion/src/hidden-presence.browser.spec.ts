@@ -38,7 +38,7 @@ it('hides an element with its exit: displayed until the exit has finished, then 
   expect(await done).toBe('finished');
   expect(el.style.display).toBe('');
   expect(getComputedStyle(el).display).toBe('none');
-  motions.forEach(each => each.destroy());
+  motions.forEach((each) => each.destroy());
 });
 
 it('shows a hidden element again with its entry', async () => {
@@ -54,7 +54,7 @@ it('shows a hidden element again with its entry', async () => {
   expect(await done).toBe('finished');
   expect(el.dataset.motionPresence).toBe('present');
   expect(getComputedStyle(el).opacity).toBe('1');
-  motions.forEach(each => each.destroy());
+  motions.forEach((each) => each.destroy());
 });
 
 it('shows an element again during its exit: the held display goes back, and the exit is cancelled', async () => {
@@ -70,7 +70,7 @@ it('shows an element again during its exit: the held display goes back, and the 
   expect(await exit).toBe('cancelled');
   expect(await entry).toBe('finished');
   expect(getComputedStyle(el).display).toBe('flex');
-  motions.forEach(each => each.destroy());
+  motions.forEach((each) => each.destroy());
 });
 
 it('keeps the value an author gave hidden, as in HTML where the author sets it before the exit', async () => {
@@ -80,7 +80,7 @@ it('keeps the value an author gave hidden, as in HTML where the author sets it b
 
   expect(await setPresentByHidden(el, false, motions)).toBe('finished');
   expect(el.getAttribute('hidden')).toBe('until-found');
-  motions.forEach(each => each.destroy());
+  motions.forEach((each) => each.destroy());
 });
 
 it('hides at once an element with no presence motion bound', async () => {
@@ -92,7 +92,7 @@ it('hides at once an element with no presence motion bound', async () => {
   expect(el.style.display).toBe('');
   expect(getComputedStyle(el).display).toBe('none');
   expect(getMotion(el)).toBeUndefined();
-  motions.forEach(each => each.destroy());
+  motions.forEach((each) => each.destroy());
 });
 
 it('gives back a held display when asked: the element is then displayed as hidden says', () => {
@@ -103,7 +103,7 @@ it('gives back a held display when asked: the element is then displayed as hidde
   releaseHiddenHold(el);
   expect(el.style.display).toBe('');
   expect(getComputedStyle(el).display).toBe('none');
-  motions.forEach(each => each.destroy());
+  motions.forEach((each) => each.destroy());
 });
 
 it('plays the exit on its own display when the author sets hidden just before, as a template that writes hidden does', async () => {
@@ -120,7 +120,7 @@ it('plays the exit on its own display when the author sets hidden just before, a
   expect(await done).toBe('finished');
   expect(el.style.display).toBe('');
   expect(getComputedStyle(el).display).toBe('none');
-  motions.forEach(each => each.destroy());
+  motions.forEach((each) => each.destroy());
 });
 
 it('starts the entry from its hidden state when the author removes hidden just before, so nothing flashes', async () => {
@@ -134,5 +134,5 @@ it('starts the entry from its hidden state when the author removes hidden just b
   expect(Number(getComputedStyle(el).opacity)).toBeLessThan(0.05);
   expect(await done).toBe('finished');
   expect(getComputedStyle(el).opacity).toBe('1');
-  motions.forEach(each => each.destroy());
+  motions.forEach((each) => each.destroy());
 });

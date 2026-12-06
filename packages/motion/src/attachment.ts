@@ -11,7 +11,6 @@ import {
 } from './define-motion.js';
 import { reducedCauseOf } from './manual-play.js';
 import { playManualOnTarget, releaseCut } from './target.js';
-import { readMotion, type UnreadMotion } from './read-motion.js';
 import { isMotionDevelopment } from './development.js';
 import { elementLabel, motionBox } from './box.js';
 import { cancelledHandle, deferredHandle } from './compose.js';
@@ -19,6 +18,19 @@ import { bindings } from './kind-bindings.js';
 import { holdAbsent, type InertHold } from './presence-state.js';
 import { reportNoBox, reportReserved } from './ignored-report.js';
 import { reportTriggerFailure } from './trigger-failure.js';
+import {
+  containCall,
+  failTrigger,
+  forgetFailure,
+} from './attachment-failures.js';
+import {
+  entriesOf,
+  isTriggerReplay,
+  motionLabelOf,
+  readingOf,
+  targetOf,
+} from './attachment-description.js';
+import { addBinder, addBuiltIn, definitionOf } from './trigger-definitions.js';
 import { channelsOf } from './keyframes.js';
 import {
   isReservedTriggerName,
@@ -26,10 +38,9 @@ import {
   resolveTrigger,
   type DriverTrigger,
   type StateTrigger,
-  type Trigger,
 } from './trigger.js';
-import { BUILT_IN_TRIGGERS, builtInFactsOf } from './built-in-triggers.js';
-import { keyOf, nameOf, parseOf } from './trigger-value.js';
+import { builtInFactsOf } from './built-in-triggers.js';
+import { keyOf, parseOf } from './trigger-value.js';
 import type {
   Attached,
   Attachment,
@@ -54,12 +65,6 @@ import {
   onReducedChange,
   type BuiltInBinder,
 } from './binders/shared.js';
-
-/** The built-in states and drivers other than the presence, by name, as the modules that hold them register them. */
-const builtIns = new Map<string, StateTrigger | DriverTrigger>();
-
-/** The binders of the built-in triggers that the engine binds itself, by name: the presence, and the engine's own triggers. */
-const binders = new Map<string, BuiltInBinder>();
 
 /** An attachment the engine has bound, as `attachedViewsOf` reports it: the attachment, its triggers, and the element that holds its claims. */
 export interface AttachedView {
@@ -101,19 +106,6 @@ function unlistView(element: Element, view: AttachedView): void {
 
 /** The owner of each trigger name an element holds: a name is held once per element. */
 const holders = new WeakMap<Element, Map<string, object>>();
-/** The built-in triggers that failed to start on each element, with the attachment whose trigger failed: they take no kind (spec §4.1). */
-const failures = new WeakMap<Element, Map<string, object>>();
-
-/** The failures of an element: the built-in triggers that failed to start on it, with their attachments. */
-function failuresOf(element: Element): Map<string, object> {
-  const failed = failures.get(element) ?? new Map<string, object>();
-  failures.set(element, failed);
-  return failed;
-}
-
-/** The readings of the motions defined by name: one reading, so one frames array, per motion. */
-const namedReadings = new Map<string, MotionReading | UnreadMotion>();
-
 /** The slots waiting for a trigger, a motion or a built-in binder to be defined. */
 const waiting = new Set<Slot>();
 
@@ -148,12 +140,6 @@ interface Slot {
   readonly attempt: () => void;
 }
 
-/** What a trigger name resolves to: a binder of the engine, a built-in state or driver, or a trigger the app defined. */
-type Definition =
-  | { readonly builtIn: StateTrigger | DriverTrigger }
-  | { readonly binder: BuiltInBinder }
-  | { readonly defined: Trigger };
-
 /** The readings of a slot's motion and of its exit, once both are defined and have something to play. */
 interface Sources {
   readonly reading: MotionReading | undefined;
@@ -177,7 +163,7 @@ export function registerBuiltInTrigger(
     );
   if (resolveTrigger(name) !== undefined)
     throw new TypeError(`Trigger name "${name}" is already defined`);
-  builtIns.set(name, trigger);
+  addBuiltIn(name, trigger);
   retryWaiting();
 }
 
@@ -196,7 +182,7 @@ export function registerBuiltInBinder(
     throw new TypeError(
       `"${name}" is not a name reserved for a built-in trigger`,
     );
-  binders.set(name, binder);
+  addBinder(name, binder);
   retryWaiting();
 }
 
@@ -228,31 +214,6 @@ export function onBuiltInReleased(
   listener: (element: MotionElement, owner: Attachment) => void,
 ): void {
   builtInReleasedListeners.add(listener);
-}
-
-/**
- * The built-in triggers an attachment failed to start on an element: they take no kind, and they are not tried again until their value
- * changes or they are given again (spec §4.1).
- * @param element - The element.
- * @param owner - The attachment.
- * @returns The names of the attachment's failed triggers.
- */
-export function failedNamesOf(element: Element, owner: object): string[] {
-  const failed = failures.get(element);
-  if (failed === undefined) return [];
-  return [...failed]
-    .filter(([, holder]) => holder === owner)
-    .map(([name]) => name);
-}
-
-/**
- * Whether a built-in trigger has its binder registered: a binder of the engine, or a state or a driver of its entry. A trigger whose binder
- * is not registered yet takes no legacy kind, and binds nothing (spec §5.1).
- * @param name - The built-in trigger.
- * @returns Whether the trigger can be bound now.
- */
-export function hasBuiltInDefinition(name: string): boolean {
-  return binders.has(name) || builtIns.has(name);
 }
 
 /**
@@ -295,12 +256,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   function freeName(name: string): void {
     const held = holders.get(element);
     if (held?.get(name) === owner) held.delete(name);
-  }
-
-  /** Forgets the failure of a name, once its slot is replaced or removed: a slot given again is tried again (spec §4.1). */
-  function forgetFailed(name: string): void {
-    const failed = failures.get(element);
-    if (failed?.get(name) === owner) failed.delete(name);
   }
 
   /** Makes a slot wait for the motion, the definition or the name it needs: it binds once they are all here. */
@@ -514,11 +469,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
    * attachment throws nothing for what a trigger does (spec §4.1).
    */
   function runContained(slot: Slot, action: () => void): void {
-    try {
-      action();
-    } catch (error) {
-      reportTriggerFailure(element, slot.name, error, development);
-    }
+    containCall(element, slot.name, development, action, () => undefined);
   }
 
   /**
@@ -530,12 +481,13 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   ): Promise<'finished' | 'cancelled'> | undefined {
     const bound = slot.bound;
     if (bound === undefined) return undefined;
-    try {
-      return bound.trigger.setPresent?.(present);
-    } catch (error) {
-      reportTriggerFailure(element, slot.name, error, development);
-      return Promise.resolve('cancelled');
-    }
+    return containCall<Promise<'finished' | 'cancelled'> | undefined>(
+      element,
+      slot.name,
+      development,
+      () => bound.trigger.setPresent?.(present),
+      () => Promise.resolve('cancelled'),
+    );
   }
 
   /** Gives the trigger of a bound slot its runtime again. */
@@ -621,8 +573,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
    */
   function failSlot(slot: Slot, error: unknown): void {
     slot.failed = true;
-    failuresOf(element).set(slot.name, owner);
-    reportTriggerFailure(element, slot.name, error, development);
+    failTrigger(element, slot.name, owner, error, development);
     detachSlot(slot);
   }
 
@@ -703,7 +654,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     for (const [name, slot] of slots) {
       if (names.has(name)) continue;
       slots.delete(name);
-      forgetFailed(name);
+      forgetFailure(element, name, owner);
       releaseSlot(slot);
     }
     for (const { name, key, motion, exit, options } of next) {
@@ -731,7 +682,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         // What the replaced binding read last: a slot that never bound passes on what its predecessor read.
         seen = slot.bound === undefined ? slot.seen : { ...slot.options };
         slots.delete(name);
-        forgetFailed(name);
+        forgetFailure(element, name, owner);
         releaseSlot(slot);
       }
       const created = slotOf(name, key, motion, exit, options, seen);
@@ -782,7 +733,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     absent = undefined;
     for (const waiting of [...waits]) waiting.handle.cancel();
     for (const slot of slots.values()) {
-      forgetFailed(slot.name);
+      forgetFailure(element, slot.name, owner);
       detachSlot(slot);
     }
     slots.clear();
@@ -930,27 +881,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   return bound;
 }
 
-/**
- * The motion a report names: the first motion the triggers of an attachment give, by its name, or "a motion spec" for one given inline.
- * @param description - What the attachment was given.
- * @returns The name the report gives the motion.
- */
-function motionLabelOf(description: Attached): string {
-  const values: Array<[string, unknown]> = [
-    ...BUILT_IN_TRIGGERS.map((name): [string, unknown] => [
-      name,
-      builtInValueOf(description, name),
-    ]),
-    ...Object.entries(description.triggers ?? {}),
-  ];
-  for (const [name, value] of values) {
-    if (value === undefined) continue;
-    const { motion } = parseOf(name, value);
-    if (motion !== undefined) return nameOf(motion) ?? 'a motion spec';
-  }
-  return 'a motion spec';
-}
-
 /** What an attachment that binds nothing gives: its calls do nothing, and its play is cancelled at once. */
 function inertAttachment(): BoundAttachment {
   return {
@@ -981,83 +911,6 @@ function holdersOf(element: Element): Map<string, object> {
     holders.set(element, held);
   }
   return held;
-}
-
-/** The binders and the defined triggers a name resolves to, once it is defined. */
-function definitionOf(name: string): Definition | undefined {
-  const binder = binders.get(name);
-  if (binder !== undefined) return { binder };
-  const builtIn = builtIns.get(name);
-  if (builtIn !== undefined) return { builtIn };
-  // A built-in trigger that its module has not registered yet is waited for, not looked up as a defined one.
-  if (builtInFactsOf(name) !== undefined) return undefined;
-  const defined = resolveTrigger(name);
-  return defined === undefined ? undefined : { defined };
-}
-
-/** The reading of a motion: one per name, read once; an inline spec is read at each use. */
-function readingOf(
-  source: MotionSource,
-): MotionReading | UnreadMotion | undefined {
-  const name = nameOf(source);
-  if (name === undefined) return readMotion(source);
-  const known = namedReadings.get(name);
-  if (known !== undefined) return known;
-  const read = readMotion(source);
-  if (read !== undefined) namedReadings.set(name, read);
-  return read;
-}
-
-/**
- * The value an attachment gives a built-in trigger, read under the key of the trigger's row (`inView` for `in-view`).
- * @param what - The description of the attachment.
- * @param name - The built-in trigger.
- * @returns The value, or undefined when the attachment gives none.
- */
-export function builtInValueOf(what: Attached, name: string): unknown {
-  const key = builtInFactsOf(name)?.key;
-  return key === undefined ? undefined : what[key];
-}
-
-/**
- * The target of a description: its stagger, its split and its shared identity, as the description gives them.
- * @param what - The description of the attachment.
- * @returns The target.
- */
-function targetOf(what: Attached): Readonly<Target> {
-  return { stagger: what.stagger, split: what.split, shared: what.shared };
-}
-
-/** The entries of a description: each built-in trigger by its key, and each defined trigger under `triggers`. */
-function entriesOf(
-  what: Attached,
-  element: Element,
-  development: boolean,
-): Array<[string, unknown]> {
-  const entries: Array<[string, unknown]> = [];
-  for (const name of BUILT_IN_TRIGGERS) {
-    const value = builtInValueOf(what, name);
-    if (value !== undefined) entries.push([name, value]);
-  }
-  for (const [name, value] of Object.entries(what.triggers ?? {})) {
-    if (value === undefined) continue;
-    if (builtInFactsOf(name) !== undefined)
-      reportOnce(
-        element,
-        development,
-        `misplaced:${name}`,
-        `[@udixio/motion] "${name}" is a reserved word: it is a built-in trigger, so give it as a key of the attachment, not under triggers.`,
-      );
-    else entries.push([name, value]);
-  }
-  return entries;
-}
-
-/** Whether a play names a trigger to replay, rather than a motion. */
-function isTriggerReplay(
-  what: MotionSource | TriggerReplay,
-): what is TriggerReplay {
-  return typeof what === 'object' && what !== null && 'trigger' in what;
 }
 
 /** Calls each waiting slot again: a trigger, a motion or a built-in binder was defined. */

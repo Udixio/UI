@@ -432,7 +432,9 @@ describe('A9: the controls: play({ trigger }) and binding(trigger)', () => {
 
 describe('A11: A trigger that fails to start throws nothing; the others play', () => {
   it('a markup trigger whose watch throws at its start attaches nothing for it, the hover plays, and nothing throws', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     disconnect = connectMotion({ root, development: true });
     const element = markup(
       '<p data-motion-hover="parity-lift" data-motion-parity-broken="parity-dip">x</p>',

@@ -619,7 +619,9 @@ describe('attach: defined triggers', () => {
   });
 
   it('a bound presence whose late motion cannot be read is released and failed, reported once, and not tried again until its value changes (spec §4.1)', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const failure = new Error('the motion cannot be read');
     let broken = false;
     let reads = 0;
@@ -829,7 +831,9 @@ describe('attach: update, names and the reserved words', () => {
   });
 
   it('a binder that throws holds no name: the next attachment binds it', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const el = element();
     el.setAttribute('data-broken', '');
     attached(
@@ -852,7 +856,9 @@ describe('attach: update, names and the reserved words', () => {
     expect(error).toHaveBeenCalledTimes(1);
   });
   it('a definition that lands with a failing trigger stops neither the other attachments nor defineMotion', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const broken = element();
     broken.setAttribute('data-broken', '');
     const working = element();
@@ -879,7 +885,9 @@ describe('attach: update, names and the reserved words', () => {
   });
 
   it('a waiting attachment whose motion cannot be read when its trigger lands: the failure is reported once, and the other waiting attachment still binds', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const failure = new Error('the motion cannot be read');
     let readable = true;
     const unreadable = {
@@ -909,7 +917,7 @@ describe('attach: update, names and the reserved words', () => {
     expect(() =>
       defineTrigger('attach-late-unreadable', {
         contract: 'event',
-        watch: () => () => {},
+        watch: () => () => undefined,
       }),
     ).not.toThrow();
     expect(getBinding(working, 'attach-late-unreadable')?.contract).toBe(
@@ -943,7 +951,7 @@ describe('attach: update, names and the reserved words', () => {
     });
     defineTrigger('attach-rollback-second', {
       contract: 'event',
-      watch: () => () => {},
+      watch: () => () => undefined,
     });
     const el = element();
     let thrown: unknown;
@@ -1155,7 +1163,9 @@ describe('attach: update, names and the reserved words', () => {
 
   it('an invalid inline spec leaves its trigger at rest in every build, and development reports it once', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const quiet = element();
     const scaleBefore = getComputedStyle(quiet).scale;
     const quietAttachment = attached(
@@ -1192,7 +1202,9 @@ describe('attach: update, names and the reserved words', () => {
 
   it('a null trigger value binds nothing, as undefined does, and never throws or reports', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const el = element();
     const attachment = attached(
       attach(
@@ -1467,7 +1479,9 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
   }
 
   it('a watch that throws at attach: no call throws, the hover holds through twenty updates, one report, and the watch ran once', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const el = element();
     const starts = brokenStarts;
     const attachment = attached(
@@ -1495,7 +1509,9 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
   });
 
   it('a watch that throws at an update: the hover holds, one report, and twenty updates of equal content do not try it again', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const el = element();
     const attachment = attached(
       attach(el, { hover: 'attach-lift' }, { development: true }),
@@ -1522,7 +1538,9 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
   });
 
   it('a failed trigger is tried again when its value changes, and when it is given again after it was removed', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const el = element();
     const starts = brokenStarts;
     const attachment = attached(
@@ -1542,7 +1560,9 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
   });
 
   it('in production the same failure is silent: nothing throws, and nothing is reported', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const el = element();
     const attachment = attached(
       attach(
@@ -1561,7 +1581,9 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
   });
 
   it('a stop that throws at detach: detach throws nothing, the rest of the detach runs, and the failure is reported once', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const el = element();
     const attachment = attached(
       attach(
@@ -1586,7 +1608,9 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
   });
 
   it('a stop that throws when its trigger is removed: the update throws nothing, the hover holds, and the failure is reported once', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const el = element();
     const attachment = attached(
       attach(
