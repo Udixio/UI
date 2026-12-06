@@ -14,7 +14,6 @@ import { dirname, join } from 'node:path';
 import { parseFlags, type FlagSet } from './args';
 import { summarize, type StageReport } from './check-summary';
 import type { Command } from './dispatch';
-import { readAccept } from './design-config';
 import {
   EXIT_FINDINGS,
   EXIT_INFRASTRUCTURE,
@@ -289,7 +288,6 @@ export async function runGate(
   await writeLog(context.projectDir, log);
   const summary = summarize({
     stages: reports,
-    accept: await readAccept(context.projectDir),
     base: await findingDocsBase(
       context.projectDir,
       reports.flatMap((report) => report.findings),

@@ -116,6 +116,7 @@ describe('applyAccepted', () => {
       kind: ACCEPTED_KIND,
       message: 'theme-error-like brand.red: the brand red',
       width: 390,
+      accepting: accept[0],
     });
   });
 
@@ -165,7 +166,7 @@ describe('acceptHintLine', () => {
 });
 
 describe('acceptingEntryOf', () => {
-  it('finds the entry that took an accepted finding, as applyAccepted chose it, even when the place quotes a colon', () => {
+  it('gives the entry that took an accepted finding, which applyAccepted keeps on it, even when the place quotes a colon', () => {
     const accept: AcceptEntry[] = [
       { kind: 'wrapped-label', where: 'Ouvrir', reason: 'two lines by design' },
       { kind: 'wrapped-label', reason: 'any other label' },
@@ -182,14 +183,14 @@ describe('acceptingEntryOf', () => {
       ],
       accept,
     );
-    expect(acceptingEntryOf(accept, judged[0])).toBe(accept[0]);
-    expect(acceptingEntryOf(accept, judged[1])).toBe(accept[1]);
-    expect(acceptingEntryOf(accept, judged[2])).toBe(accept[0]);
+    expect(acceptingEntryOf(judged[0])).toBe(accept[0]);
+    expect(acceptingEntryOf(judged[1])).toBe(accept[1]);
+    expect(acceptingEntryOf(judged[2])).toBe(accept[0]);
   });
 
   it('gives no entry to a finding that was not accepted', () => {
     expect(
-      acceptingEntryOf([], warn('wrapped-label', 'place', 'detail')),
+      acceptingEntryOf(warn('wrapped-label', 'place', 'detail')),
     ).toBeUndefined();
   });
 });

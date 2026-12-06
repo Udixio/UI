@@ -21,7 +21,6 @@ export interface StageReport {
 
 export interface SummaryOptions {
   readonly stages: readonly StageReport[];
-  readonly accept: readonly AcceptEntry[];
   /** The base of the "see" lines, null when no line needs one. */
   readonly base: string | null;
   /** The log the whole output is in, as the summary names it. */
@@ -110,37 +109,40 @@ function stagePieces(stage: StageReport, base: string | null): Piece[] {
   return pieces;
 }
 
-// The accepted and silenced lines: the accept entries that took findings in this run, in the order of the accept list,
-// then the lint findings that a comment silenced.
-function summaryPieces(
-  stages: readonly StageReport[],
-  accept: readonly AcceptEntry[],
-): Piece[] {
-  const took = new Map<AcceptEntry, number>();
+// The key of an accept entry. Each command reads the accept list itself, so one entry is another object in each stage's
+// findings: entries are told apart by what they say.
+function entryKey(entry: AcceptEntry): string {
+  return JSON.stringify([entry.kind, entry.where ?? null, entry.reason]);
+}
+
+// The accepted and silenced lines: one line per accept entry that took findings in this run, in the order the entries
+// first took one, then one line for the lint findings a comment silenced.
+function summaryPieces(stages: readonly StageReport[]): Piece[] {
+  const took = new Map<string, { entry: AcceptEntry; count: number }>();
   const silencedFiles = new Set<string>();
   let silenced = 0;
   for (const stage of stages)
     for (const finding of stage.findings) {
       if (finding.level !== 'INFO') continue;
       if (finding.kind === ACCEPTED_KIND) {
-        const entry = acceptingEntryOf(accept, finding);
-        if (entry !== undefined) took.set(entry, (took.get(entry) ?? 0) + 1);
+        const entry = acceptingEntryOf(finding);
+        if (entry === undefined) continue;
+        const key = entryKey(entry);
+        const count = (took.get(key)?.count ?? 0) + 1;
+        took.set(key, { entry, count });
       } else if (finding.kind === SILENCED_KIND) {
         silenced += 1;
         silencedFiles.add(fileOf(finding));
       }
     }
   const pieces: Piece[] = [];
-  for (const entry of accept) {
-    const count = took.get(entry);
-    if (count !== undefined)
-      pieces.push({
-        text: acceptedLine(entry, count),
-        kind: 'INFO',
-        counted: 'INFO',
-        block: null,
-      });
-  }
+  for (const { entry, count } of took.values())
+    pieces.push({
+      text: acceptedLine(entry, count),
+      kind: 'INFO',
+      counted: 'INFO',
+      block: null,
+    });
   if (silenced > 0)
     pieces.push({
       text:
@@ -182,10 +184,10 @@ function omissionLine(
  * the result counts what was left out.
  */
 export function summarize(options: SummaryOptions): string[] {
-  const { stages, accept, base, log, result, budget } = options;
+  const { stages, base, log, result, budget } = options;
   const pieces: Piece[] = [
     ...stages.flatMap((stage) => stagePieces(stage, base)),
-    ...summaryPieces(stages, accept),
+    ...summaryPieces(stages),
   ];
   const resultSize = size(result);
   const whole = pieces.reduce(

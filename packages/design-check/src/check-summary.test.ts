@@ -15,11 +15,10 @@ const RESULT =
 
 function gate(
   stages: readonly StageReport[],
-  extra: { accept?: readonly AcceptEntry[]; budget?: number } = {},
+  extra: { budget?: number } = {},
 ): string[] {
   return summarize({
     stages,
-    accept: extra.accept ?? [],
     base: BASE,
     log: LOG,
     result: RESULT,
@@ -115,17 +114,14 @@ describe('summarize: what the accept list and the lint took', () => {
       ],
       accept,
     );
-    const lines = gate(
-      [
-        {
-          name: 'probe every width light',
-          position: '4/6',
-          stderr: [],
-          findings: found,
-        },
-      ],
-      { accept },
-    );
+    const lines = gate([
+      {
+        name: 'probe every width light',
+        position: '4/6',
+        stderr: [],
+        findings: found,
+      },
+    ]);
     expect(lines).toContain(
       'accepted wrapped-label at Ouvrir: 2 findings: two lines by design',
     );
@@ -136,6 +132,35 @@ describe('summarize: what the accept list and the lint took', () => {
     expect(lines).toContain('lint-silenced: 3 findings in 2 files');
     expect(lines.some((line) => line.startsWith('INFO'))).toBe(false);
     expect(lines.at(-1)).toBe(RESULT);
+  });
+
+  it('counts an accepted finding under the entry it carries, whatever its message says', () => {
+    const accept: AcceptEntry[] = [
+      { kind: 'wrapped-label', where: 'Ouvrir', reason: 'two lines by design' },
+    ];
+    const [taken] = applyAccepted(
+      [
+        createFinding(
+          'WARN',
+          'wrapped-label',
+          '"Ouvrir" (section 2) [390px]',
+          'a label wraps',
+        ),
+      ],
+      accept,
+    );
+    const reworded = { ...taken, message: 'the label now reads as a sentence' };
+    const lines = gate([
+      {
+        name: 'probe every width light',
+        position: '4/6',
+        stderr: [],
+        findings: [reworded],
+      },
+    ]);
+    expect(lines).toContain(
+      'accepted wrapped-label at Ouvrir: 1 finding: two lines by design',
+    );
   });
 });
 

@@ -54,15 +54,23 @@ export function accepts(entry: AcceptEntry, finding: Finding): boolean {
 }
 
 /**
+ * What applyAccepted gives back for a finding: the finding itself, or, when an entry accepts it, the INFO accepted it
+ * becomes, which keeps that entry as `accepting`. The summary of a gate reads the entry from there, not from the message.
+ */
+export type Applied<F extends Finding> = F & {
+  readonly accepting?: AcceptEntry;
+};
+
+/**
  * The findings with each WARN that an entry accepts turned into an INFO accepted finding; the first entry that accepts
- * a finding gives its reason. Any other finding stays as it is, and an accepted one keeps what it carries besides its
- * level, kind and message (the width of a probe, say).
+ * a finding gives its reason, and it is kept on the finding as `accepting`. Any other finding stays as it is, and an
+ * accepted one keeps what it carries besides its level, kind and message (the width of a probe, say).
  */
 export function applyAccepted<F extends Finding>(
   findings: readonly F[],
   accept: readonly AcceptEntry[],
-): F[] {
-  return findings.map((finding) => {
+): Applied<F>[] {
+  return findings.map((finding): Applied<F> => {
     const entry = accept.find((candidate) => accepts(candidate, finding));
     if (entry === undefined) return finding;
     return {
@@ -70,27 +78,12 @@ export function applyAccepted<F extends Finding>(
       level: 'INFO',
       kind: ACCEPTED_KIND,
       message: finding.kind + ' ' + placeOf(finding) + ': ' + entry.reason,
+      accepting: entry,
     };
   });
 }
 
-/**
- * The entry that took an accepted finding (an INFO accepted, as applyAccepted makes it): the first entry that accepts the
- * WARN it judged, as applyAccepted chose it. The WARN is read back from the message, "kind place: reason": its kind is the
- * first word, and its place ends where placeEnd says. Undefined for any other finding.
- */
-export function acceptingEntryOf(
-  accept: readonly AcceptEntry[],
-  finding: Finding,
-): AcceptEntry | undefined {
-  if (finding.level !== 'INFO' || finding.kind !== ACCEPTED_KIND)
-    return undefined;
-  const space = finding.message.indexOf(' ');
-  if (space < 0) return undefined;
-  const judged: Finding = {
-    level: 'WARN',
-    kind: finding.message.slice(0, space),
-    message: finding.message.slice(space + 1),
-  };
-  return accept.find((entry) => accepts(entry, judged));
+/** The entry that took an accepted finding (an INFO accepted, as applyAccepted makes it); undefined for any other finding. */
+export function acceptingEntryOf(finding: Finding): AcceptEntry | undefined {
+  return (finding as Applied<Finding>).accepting;
 }
