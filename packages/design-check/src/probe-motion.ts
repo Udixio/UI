@@ -1,7 +1,12 @@
 // The judgement of probe on animation: from what the in-page sampler saw (probe-page.ts, motionReport), which
 // motions are findings. Pure functions over the report, so they are tested without a browser.
 import { createFinding, type Finding } from './finding';
-import type { AnimationEntry, MotionReport, TimelineKind } from './probe-page';
+import type {
+  AnimationEntry,
+  MotionReport,
+  TimelineKind,
+  Visibility,
+} from './probe-page';
 
 // A moving element faster than this (px/s) is a warning: a motion that fast is hard to follow.
 export const MAX_SPEED = 600;
@@ -103,7 +108,7 @@ export function abruptReversals(list: readonly Velocity[]): Reversal[] {
   return found;
 }
 
-const place = (selector: string, section: number | null): string =>
+export const place = (selector: string, section: number | null): string =>
   section ? selector + ' (section ' + section + ')' : selector;
 
 /** "fadeUp 600ms" for a CSS animation, "opacity transition 200ms" for a transition. */
@@ -213,20 +218,83 @@ export function analyzeMotion(report: MotionReport): Finding[] {
  * The findings of the reduced-motion pass: what still runs when the page is asked for less motion. An animation that
  * moves, resizes or turns something is a failure, one that only fades is a warning.
  */
+// An animation that changes something, lasts, and was seen running at a sample has played: it counts when the report is
+// read after it has finished too, since the reduced pass is judged by what the page did.
+const played = (animation: AnimationEntry): boolean =>
+  animation.changes &&
+  animation.seenRunning &&
+  typeof animation.duration === 'number' &&
+  animation.duration > 0;
+
+/**
+ * The motion that still runs, or played, under prefers-reduced-motion: an animation still running when the report is read,
+ * or one that played and has finished by then. A motion that moves, resizes or turns is a FAIL, one that only fades a WARN.
+ */
 export function analyzeReducedMotion(
   report: Pick<MotionReport, 'animations'>,
 ): Finding[] {
-  return report.animations
-    .filter((animation) => animation.state === 'running')
-    .map((animation) =>
+  return report.animations.flatMap((animation) => {
+    const level = isMoving(animation) ? 'FAIL' : 'WARN';
+    const where = place(animation.selector, animation.section);
+    if (animation.state === 'running')
+      return [
+        createFinding(
+          level,
+          'reduced-motion',
+          where,
+          describeAnimation(animation) +
+            ' still runs with prefers-reduced-motion: reduce',
+        ),
+      ];
+    if (animation.state === 'finished' && played(animation))
+      return [
+        createFinding(
+          level,
+          'reduced-motion',
+          where,
+          describeAnimation(animation) +
+            ' played with prefers-reduced-motion: reduce',
+        ),
+      ];
+    return [];
+  });
+}
+
+/**
+ * The content lost under prefers-reduced-motion: an element that an animation changes is visible at the end of the normal
+ * pass and hidden at the end of the reduced one (no box, visibility hidden, or opacity 0, on it or inherited): the reduced
+ * form left it in its first frame. One finding per element, placed at its first animation.
+ */
+export function analyzeReducedVisibility(
+  visibility: Visibility,
+  animations: readonly AnimationEntry[],
+): Finding[] {
+  const findings: Finding[] = [];
+  const reported = new Set<string>();
+  for (const animation of animations) {
+    if (
+      !animation.changes ||
+      animation.path === '' ||
+      reported.has(animation.path)
+    )
+      continue;
+    const revealed = visibility.revealed[animation.path];
+    const reduced = visibility.reduced[animation.path];
+    if (revealed !== null || reduced === null || reduced === undefined)
+      continue;
+    reported.add(animation.path);
+    findings.push(
       createFinding(
-        isMoving(animation) ? 'FAIL' : 'WARN',
-        'reduced-motion',
+        'FAIL',
+        'reduced-motion-hidden',
         place(animation.selector, animation.section),
-        describeAnimation(animation) +
-          ' still runs with prefers-reduced-motion: reduce',
+        'invisible with prefers-reduced-motion: reduce (' +
+          reduced +
+          '), visible without',
       ),
     );
+  }
+  return findings;
 }
 
 /** A long linear(...) easing (a spring) is cut: its shape is in the keyframes of the animation, not in the report. */

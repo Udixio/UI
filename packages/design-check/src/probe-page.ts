@@ -88,6 +88,9 @@ export interface FocusInfo {
 /** The timeline an animation runs on: the document's clock, a scroll or a view timeline (a scrub), none, or another kind. */
 export type TimelineKind = 'document' | 'scroll' | 'view' | 'none' | 'other';
 
+/** A span of the sampler's clock, in ms: the first and the last sample of a run of samples in which something held. */
+export type Span = [number, number];
+
 export interface AnimationInfo {
   type: string;
   name: string;
@@ -117,6 +120,12 @@ export interface AnimationEntry extends AnimationInfo {
   state: string;
   live: boolean;
   remaining: number | null;
+  /** The DOM path of the element it targets (see MotionTrack.path); '' when it has no target. */
+  path: string;
+  /** The spans it ran in while its element's box met the viewport. */
+  inView: Span[];
+  /** The spans it ran in while its element's box was entirely outside the viewport. */
+  offscreen: Span[];
 }
 
 /** One sample of a tracked element: time, centre x and y, width, height, opacity and transform. */
@@ -132,6 +141,8 @@ export type TrackSample = [
 
 export interface MotionTrack {
   selector: string;
+  /** The DOM path of the element: each element from the root down, its tag and its place among its siblings (see pathOf). */
+  path: string;
   section: number | null;
   series: TrackSample[];
   /** Whether an animation of the element changes something: only those elements are traced. */
@@ -142,10 +153,53 @@ export interface MotionReport {
   animations: AnimationEntry[];
   tracks: MotionTrack[];
   now: number;
+  /** When the window first moved from where it was when the sampler started; null while it has not moved. */
+  scrolledAt: number | null;
+  /** The layout shifts the browser reported, in order (see installProbe). */
+  layoutShifts: LayoutShift[];
+  /** Where each element that a shift moved is now, in page pixels, keyed by its path. */
+  shiftedAt: Record<string, [number, number]>;
+}
+
+/** One element that a layout shift moved: its path, its section, and its left and top before the shift (page pixels). */
+export interface ShiftSource {
+  path: string;
+  section: number | null;
+  before: [number, number];
+}
+
+/** A layout shift the browser reported that no input caused: its time, the paths of the elements whose animations were running then, and what moved. */
+export interface LayoutShift {
+  at: number;
+  running: string[];
+  sources: ShiftSource[];
+}
+
+// The Layout Instability entry of the browser, as the DOM typings do not give it.
+interface LayoutShiftEntry extends PerformanceEntry {
+  hadRecentInput: boolean;
+  sources: ReadonlyArray<{
+    node: Node | null;
+    previousRect: DOMRectReadOnly;
+    currentRect: DOMRectReadOnly;
+  }>;
+}
+
+/** Why each element is hidden at a moment, keyed by its path: the reason, or null when it shows. */
+export type HiddenReasons = Record<string, string | null>;
+
+/** Whether the elements that the animations change are hidden at the end of the normal pass, and at the end of the reduced one. */
+export interface Visibility {
+  revealed: HiddenReasons;
+  reduced: HiddenReasons;
 }
 
 /** The methods installProbe assigns to window.__probe. */
 export interface PageProbe {
+  /** Waits for the frames, then for the animations running on the focused element or its ancestors to end, for at most capMs. */
+  settleFocus(frames: number, capMs: number): Promise<void>;
+  /** Why each element at these paths is hidden now, or null when it shows (see hiddenReason in installProbe). */
+  visibilityOf(paths: string[]): HiddenReasons;
   describe(element: Element): string;
   scopeRoot(spec: ScopeSpec): Element | null;
   sectionOf(element: Element): number | null;
@@ -186,10 +240,17 @@ interface TrackedAnimation {
   info: AnimationInfo;
   firstSeen: number;
   seenRunning: boolean;
+  path: string;
+  inView: Span[];
+  offscreen: Span[];
+  /** Whether the last sample was in the span of each kind: a sample that continues it extends it. */
+  inViewOpen: boolean;
+  offscreenOpen: boolean;
 }
 
 interface Track {
   selector: string;
+  path: string;
   series: TrackSample[];
   changing: boolean;
 }
@@ -216,6 +277,23 @@ export function installProbe({
     return element.tagName.toLowerCase() + id + classes.join('');
   };
   probe.describe = describe;
+
+  // The DOM path of an element: from the root down, each element's tag and its place among its siblings, joined by ' > '.
+  // It is a CSS selector that finds the element again in another load of the same page.
+  const pathOf = (element: Element): string => {
+    const segments: string[] = [];
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      const parent = node.parentElement;
+      const place = parent
+        ? Array.prototype.indexOf.call(parent.children, node) + 1
+        : 0;
+      segments.unshift(
+        node.tagName.toLowerCase() +
+          (place > 0 ? ':nth-child(' + place + ')' : ''),
+      );
+    }
+    return segments.join(' > ');
+  };
 
   // The name a control shows or announces.
   const label = (element: LabelledElement): string => {
@@ -814,17 +892,58 @@ export function installProbe({
         ),
     };
   };
+  // The scroll position when the sampler started, and when the window first moved from it (see motionReport).
+  const startX = scrollX;
+  const startY = scrollY;
+  let scrolledAt: number | null = null;
+  // Extends the last span of a kind while the previous sample was in it too, else starts a span at this sample.
+  const extend = (spans: Span[], open: boolean, at: number): void => {
+    if (open) spans[spans.length - 1][1] = at;
+    else spans.push([at, at]);
+  };
+  // Where the element of a running animation is at a sample: in the viewport (it meets it), or entirely out of it.
+  const placeSample = (
+    entry: TrackedAnimation,
+    element: Element,
+    at: number,
+  ): void => {
+    const box = element.getBoundingClientRect();
+    const met =
+      box.right > 0 &&
+      box.bottom > 0 &&
+      box.left < innerWidth &&
+      box.top < innerHeight;
+    if (met) {
+      extend(entry.inView, entry.inViewOpen, at);
+      entry.inViewOpen = true;
+      entry.offscreenOpen = false;
+    } else {
+      extend(entry.offscreen, entry.offscreenOpen, at);
+      entry.offscreenOpen = true;
+      entry.inViewOpen = false;
+    }
+  };
   const tick = () => {
     const now = performance.now();
     if ((now > maxSampleMs && !held) || !document.documentElement) return;
+    const at = Math.round(now);
+    if (scrolledAt === null && (scrollX !== startX || scrollY !== startY))
+      scrolledAt = at;
+    const placed = new Set<TrackedAnimation>();
     for (const animation of document.getAnimations()) {
+      const target = targetOf(animation);
       let entry = animations.get(animation);
       if (!entry) {
         try {
           entry = {
             info: describeAnimation(animation),
-            firstSeen: Math.round(now),
+            firstSeen: at,
             seenRunning: false,
+            path: target ? pathOf(target) : '',
+            inView: [],
+            offscreen: [],
+            inViewOpen: false,
+            offscreenOpen: false,
           };
         } catch {
           continue;
@@ -832,25 +951,36 @@ export function installProbe({
         animations.set(animation, entry);
       }
       // A loop is seen when it runs at a sample: its play state later, paused out of view, does not undo that.
-      if (animation.playState === 'running') entry.seenRunning = true;
-      const target = targetOf(animation);
+      const running = animation.playState === 'running';
+      if (running) entry.seenRunning = true;
       if (!target) continue;
       if (!tracks.has(target) && tracks.size < trackLimit)
         tracks.set(target, {
           selector: describe(target),
+          path: pathOf(target),
           series: [],
           changing: false,
         });
       // Only an element with an animation that changes something is traced (see traceReport in probe-trace.ts).
       const track = tracks.get(target);
       if (track && entry.info.changes) track.changing = true;
+      if (running) {
+        placeSample(entry, target, at);
+        placed.add(entry);
+      }
     }
+    // An animation that did not run at this sample is out of both kinds of span.
+    for (const entry of animations.values())
+      if (!placed.has(entry)) {
+        entry.inViewOpen = false;
+        entry.offscreenOpen = false;
+      }
     for (const [element, track] of tracks) {
       if (!element.isConnected) continue;
       const box = element.getBoundingClientRect();
       const style = getComputedStyle(element);
       track.series.push([
-        Math.round(now),
+        at,
         round(box.left + box.width / 2 + scrollX),
         round(box.top + box.height / 2 + scrollY),
         round(box.width),
@@ -865,7 +995,102 @@ export function installProbe({
     held = on;
   };
   setInterval(tick, intervalMs);
+  // Layout Instability: the shifts the browser reports that no input caused, with the elements that moved and the
+  // animations running at the time (see motionReport). Where the API is missing, there are none.
+  const shifts: LayoutShift[] = [];
+  const runningPaths = (): string[] => {
+    const paths: string[] = [];
+    for (const animation of document.getAnimations()) {
+      const target = targetOf(animation);
+      if (target && animation.playState === 'running')
+        paths.push(pathOf(target));
+    }
+    return paths;
+  };
+  if (
+    typeof PerformanceObserver === 'function' &&
+    PerformanceObserver.supportedEntryTypes?.includes('layout-shift')
+  )
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as LayoutShiftEntry[]) {
+        if (entry.hadRecentInput) continue;
+        const sections = topLevel();
+        const sources: ShiftSource[] = [];
+        for (const source of entry.sources)
+          if (source.node instanceof Element)
+            sources.push({
+              path: pathOf(source.node),
+              section: sectionIndexOf(sections, source.node),
+              before: [
+                round(source.previousRect.left + scrollX),
+                round(source.previousRect.top + scrollY),
+              ],
+            });
+        if (sources.length > 0)
+          shifts.push({
+            at: Math.round(entry.startTime),
+            running: runningPaths(),
+            sources,
+          });
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
 
+  // Why an element is hidden now: no box (it, or an ancestor, is display none, or its box is empty), visibility hidden, or an
+  // opacity of 0 with its ancestors' opacities. An element that is not on the page has no box.
+  const hiddenReason = (element: Element | null): string | null => {
+    if (!element) return 'no box';
+    const box = element.getBoundingClientRect();
+    if (
+      element.getClientRects().length === 0 ||
+      box.width === 0 ||
+      box.height === 0
+    )
+      return 'no box';
+    const { visibility } = getComputedStyle(element);
+    if (visibility === 'hidden' || visibility === 'collapse')
+      return 'visibility ' + visibility;
+    if (opacityOf(element) === 0) return 'opacity 0';
+    return null;
+  };
+  probe.visibilityOf = (paths) => {
+    const reasons: HiddenReasons = {};
+    for (const path of paths)
+      reasons[path] = hiddenReason(document.querySelector(path));
+    return reasons;
+  };
+  // The finite animations running now on an element or on one of its ancestors. A loop is left out: it never ends.
+  const finiteRunningOn = (element: Element): Animation[] =>
+    document.getAnimations().filter((animation) => {
+      const target = targetOf(animation);
+      if (
+        animation.playState !== 'running' ||
+        !target ||
+        !target.contains(element)
+      )
+        return false;
+      return animation.effect?.getComputedTiming().endTime !== Infinity;
+    });
+  // Waits for the frames, then for the animations on the focused element and its ancestors to end, for at most capMs. A
+  // focus scrolls its block into view, and a reveal of that block starts a little after: the element is read once that has
+  // played, and past the cap it is read as it is (see focusOrder in probe-measure.ts).
+  probe.settleFocus = async (frames, capMs) => {
+    const started = performance.now();
+    for (let frame = 0; frame < frames; frame++)
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+    for (;;) {
+      const element = document.activeElement;
+      const left = capMs - (performance.now() - started);
+      if (!element || left <= 0) return;
+      const running = finiteRunningOn(element);
+      if (running.length === 0) return;
+      await Promise.race([
+        Promise.allSettled(running.map((animation) => animation.finished)),
+        new Promise<void>((resolve) => setTimeout(resolve, left)),
+      ]);
+    }
+  };
   // What the sampler saw, and the state of each animation now. With a scope, only the animations and elements inside it.
   probe.motionReport = (scopeSpec) => {
     const scope = probe.scopeRoot(scopeSpec);
@@ -892,13 +1117,31 @@ export function installProbe({
             : Math.round(
                 Number(timing.endTime) - Number(timing.localTime ?? 0),
               ),
+        path: entry.path,
+        inView: entry.inView,
+        offscreen: entry.offscreen,
       });
     }
+    // Where each element that a shift moved is now, in page pixels. The last of a move can be too small for the browser to
+    // report it, so the end of a move is read from the page, not summed from the shifts.
+    const shiftedAt: Record<string, [number, number]> = {};
+    for (const shift of shifts)
+      for (const source of shift.sources) {
+        if (source.path in shiftedAt) continue;
+        const element = document.querySelector(source.path);
+        if (!element) continue;
+        const box = element.getBoundingClientRect();
+        shiftedAt[source.path] = [
+          round(box.left + scrollX),
+          round(box.top + scrollY),
+        ];
+      }
     const seen: MotionTrack[] = [];
     for (const [element, track] of tracks)
       if (inScope(element))
         seen.push({
           selector: track.selector,
+          path: track.path,
           section: sectionIndexOf(sections, element),
           series: track.series,
           changing: track.changing,
@@ -907,6 +1150,9 @@ export function installProbe({
       animations: list,
       tracks: seen,
       now: Math.round(performance.now()),
+      scrolledAt,
+      layoutShifts: shifts,
+      shiftedAt,
     };
   };
 }

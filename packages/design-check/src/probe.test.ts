@@ -1096,3 +1096,368 @@ describe('probe --motion lists the path of each moving element', () => {
     );
   });
 });
+
+// A loop at the top of a long page: the scroll pass moves it out of view, and nothing pauses it.
+const RIBBON_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes drift { from { transform: translateX(0) } to { transform: translateX(300px) } }
+  .ribbons { width: 200px; height: 40px; background: #333; animation: drift 26000ms linear infinite alternate }
+${'`'}</style></head><body>
+<section><div class="ribbons"></div></section>
+<section><p>Second</p></section>
+<section><p>Third</p></section>
+<section><p>Fourth</p></section>
+</body></html>`;
+
+describe('probe --motion finds the loops that keep running out of view', () => {
+  it(
+    'warns about a loop at the top of a long page that nothing pauses once the page has scrolled away from it',
+    async () => {
+      const { stdout, io } = await probe(RIBBON_PAGE, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).toMatch(
+        /^WARN loop-offscreen div\.ribbons \(section 1\): drift 26000ms runs out of view \(\d+ ms seen\): pause it out of view$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for the same loop when an IntersectionObserver pauses it out of view',
+    async () => {
+      const paused = RIBBON_PAGE.replace(
+        '</body>',
+        `<script>
+          const ribbons = document.querySelector('.ribbons');
+          new IntersectionObserver(([entry]) => {
+            ribbons.style.animationPlayState = entry.isIntersecting ? 'running' : 'paused';
+          }).observe(ribbons);
+        </script></body>`,
+      );
+      const { stdout, io } = await probe(paused, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/loop-offscreen/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a loop fixed in the view, which never leaves it',
+    async () => {
+      const fixed = RIBBON_PAGE.replace(
+        '.ribbons { width',
+        '.ribbons { position: fixed; top: 0; left: 0; width',
+      );
+      const { stdout, io } = await probe(fixed, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/loop-offscreen/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing on a page that does not scroll, whatever runs outside its view',
+    async () => {
+      const short = `<!doctype html><html><head><style>
+        body { margin: 0; font: 16px sans-serif }
+        @keyframes drift { from { transform: translateX(0) } to { transform: translateX(300px) } }
+        .ribbons { position: absolute; left: -2000px; top: 0; width: 200px; height: 40px; background: #333; animation: drift 26000ms linear infinite alternate }
+      </style></head><body><section style="height:300px"><div class="ribbons"></div></section></body></html>`;
+      const { stdout, io } = await probe(short, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/loop-offscreen/);
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// Loops in one screen: the ribbons (one group), the logo band and the pulse (one group each).
+const CROWD_STYLE =
+  '<style>body { margin: 0; font: 16px sans-serif; background: #fff } section { height: 800px; box-sizing: border-box; padding: 24px } @keyframes drift { from { transform: translateX(0) } to { transform: translateX(300px) } } @keyframes pulse { from { opacity: 0.2 } to { opacity: 1 } } .ribbons { width: 200px; height: 40px; background: #333; animation: drift 26000ms linear infinite alternate } .logos { margin: 0; padding: 0; list-style: none; animation: pulse 2000ms linear infinite alternate } .logos li { width: 80px; height: 20px; background: #888 } .pulse { display: inline-block; width: 40px; height: 40px; background: #c33; animation: pulse 1500ms linear infinite alternate }</style>';
+const CROWD_ROWS = {
+  ribbons: '<div class="row"><div class="ribbons"></div></div>',
+  logos:
+    '<div class="row"><ul class="logos"><li>Acme</li><li>Globex</li></ul></div>',
+  pulse: '<div class="row"><span class="pulse"></span></div>',
+};
+const crowdPage = (rows: string): string =>
+  '<!doctype html><html><head>' +
+  CROWD_STYLE +
+  '</head><body><section>' +
+  rows +
+  '</section><section><p>Second</p></section></body></html>';
+
+describe('probe --motion warns when more than two groups of loops run in one screen', () => {
+  it(
+    'warns once, at the first place, when a third group of loops runs in the same screen',
+    async () => {
+      const { stdout, io } = await probe(
+        crowdPage(CROWD_ROWS.ribbons + CROWD_ROWS.logos + CROWD_ROWS.pulse),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'WARN motion-crowded section 1: 3 loops run in one screen (div.ribbons, ul.logos, span.pulse): the signature and one other at most',
+      );
+      expect(
+        stdout
+          .split('\n')
+          .filter((line) => line.startsWith('WARN motion-crowded')),
+      ).toEqual([
+        'WARN motion-crowded section 1: 3 loops run in one screen (div.ribbons, ul.logos, span.pulse): the signature and one other at most',
+      ]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for two groups of loops, the signature and one other',
+    async () => {
+      const { stdout, io } = await probe(
+        crowdPage(CROWD_ROWS.ribbons + CROWD_ROWS.logos),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-crowded');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'counts the three ribbons of one signature, which are siblings, as one group',
+    async () => {
+      const signature =
+        '<div class="signature"><div class="ribbons"></div><div class="ribbons"></div><div class="ribbons"></div></div>';
+      const { stdout, io } = await probe(
+        crowdPage(signature + CROWD_ROWS.logos),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-crowded');
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// The banner grows over 600 ms and pushes the text under it, which is in its own section.
+const BANNER_BASE =
+  'body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box }';
+const BANNER_HEIGHT_STYLE =
+  '<style>' +
+  BANNER_BASE +
+  ' .banner { background: #333; height: 0px; animation: grow 600ms ease-out 300ms both } @keyframes grow { from { height: 0px } to { height: 120px } }</style>';
+const BANNER_TRANSFORM_STYLE =
+  '<style>' +
+  BANNER_BASE +
+  ' .banner { background: #333; height: 120px; transform-origin: top; animation: grow 600ms ease-out 300ms both } @keyframes grow { from { transform: scaleY(0) } to { transform: scaleY(1) } }</style>';
+const BANNER_STILL_STYLE =
+  '<style>' +
+  BANNER_BASE +
+  ' .banner { background: #333; height: 0px }</style>';
+const bannerPage = (style: string, banner: string): string =>
+  '<!doctype html><html><head>' +
+  style +
+  '</head><body><section>' +
+  banner +
+  '<p>Text under the banner</p></section><section><p>Second</p></section></body></html>';
+
+describe('probe --motion warns about a motion that moves the layout', () => {
+  it(
+    'warns about an animation of the height that pushes the text under it, in its section',
+    async () => {
+      const { stdout, io } = await probe(
+        bannerPage(BANNER_HEIGHT_STYLE, '<div class="banner"></div>'),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'WARN motion-layout-shift div.banner (section 1): height 0px -> 120px pushes 1 element by up to 120px: animate a transform, or reserve the space',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for the same banner growing with a transform, which moves nothing in the layout',
+    async () => {
+      const { stdout, io } = await probe(
+        bannerPage(BANNER_TRANSFORM_STYLE, '<div class="banner"></div>'),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-layout-shift');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a height that changes without any animation',
+    async () => {
+      const late =
+        '<div class="banner"></div><script>setTimeout(function () { document.querySelector(".banner").style.height = "120px"; }, 1500);</script>';
+      const { stdout, io } = await probe(bannerPage(BANNER_STILL_STYLE, late), [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-layout-shift');
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// A card that fades up in the normal pass; under reduced motion the author removes the animation and forgets the reveal.
+const CARD_FADE_STYLE =
+  '.card { background: #333; color: #fff; padding: 12px } @keyframes fadeUp { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }';
+const cardPage = (style: string, body: string): string =>
+  '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } ' +
+  CARD_FADE_STYLE +
+  ' ' +
+  style +
+  '</style></head><body>' +
+  body +
+  '<section><p>Second</p></section></body></html>';
+const FADING_CARD = '<section><div class="card">Card</div></section>';
+
+describe('probe --motion checks what the reduced motion pass shows', () => {
+  it(
+    'fails an element that is visible at the end of the normal pass and hidden at the end of the reduced one',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.card { animation: fadeUp 600ms ease-out both } @media (prefers-reduced-motion: reduce) { .card { animation: none; opacity: 0 } }',
+          FADING_CARD,
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden div.card (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for an element that ends visible under reduced motion',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.card { animation: fadeUp 600ms ease-out both } @media (prefers-reduced-motion: reduce) { .card { animation-duration: 1ms } }',
+          FADING_CARD,
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+      expect(stdout).not.toMatch(/^(FAIL|WARN) reduced-motion/m);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'fails a motion that still plays under reduced motion and has finished when the report is read',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.card { animation: fadeUp 600ms ease-out both }',
+          FADING_CARD,
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion div.card (section 1): fadeUp 600ms played with prefers-reduced-motion: reduce',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'scrolls the reduced pass, so a reveal below the first screen plays and ends visible',
+    async () => {
+      const page =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box } .spacer { height: 1200px } .reveal { opacity: 0 } .reveal.in { opacity: 1; animation: fade 600ms ease-out both } @keyframes fade { from { opacity: 0 } to { opacity: 1 } }</style></head><body>' +
+        '<section class="spacer"><p>Top</p></section><section><div class="reveal">Revealed text</div></section>' +
+        '<script>const io = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add("in"); }); document.querySelectorAll(".reveal").forEach((el) => io.observe(el));</script>' +
+        '</body></html>';
+      const { stdout, io } = await probe(page, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'WARN reduced-motion div.reveal.in (section 2): fade 600ms played with prefers-reduced-motion: reduce',
+      );
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// A block that a fade reveals when it enters the view (an IntersectionObserver adds the class that starts it).
+const REVEAL_FOCUS_STYLE =
+  '<style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box } .spacer { height: 1200px } .reveal { opacity: 0 } .plays.in { animation: fade 300ms ease-out both } @keyframes fade { from { opacity: 0 } to { opacity: 1 } } button { width: 96px; height: 32px }</style>';
+const REVEAL_FOCUS_SCRIPT =
+  '<script>const io = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add("in"); }); document.querySelectorAll(".reveal").forEach((el) => io.observe(el));</script>';
+const revealFocusPage = (block: string): string =>
+  '<!doctype html><html><head>' +
+  REVEAL_FOCUS_STYLE +
+  '</head><body><section class="spacer"><p>Top</p></section><section><div class="' +
+  block +
+  '"><button>Go</button></div></section>' +
+  REVEAL_FOCUS_SCRIPT +
+  '</body></html>';
+
+describe('probe focus order on a page that reveals on scroll', () => {
+  it(
+    'gives no focus-hidden for a control in a block that a fade reveals when it enters the view',
+    async () => {
+      const { stdout, io } = await probe(revealFocusPage('reveal plays'), [
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light)');
+      expect(stdout).not.toContain('focus-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'still gives focus-hidden for the same block when it never plays',
+    async () => {
+      const { stdout, io } = await probe(revealFocusPage('reveal'), [
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light)');
+      expect(stdout).toMatch(
+        /^WARN focus-hidden .*Tab 1 lands on an element that is not visible$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+});

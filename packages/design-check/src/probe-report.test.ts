@@ -32,6 +32,7 @@ const measuresOf = (sections: SectionInfo[], focus: FocusStop[]): Measures => ({
   motion: null,
   reduced: null,
   reveal: null,
+  visibility: null,
   size: { height: 900, width: 390, viewportWidth: 390, viewportHeight: 844 },
   sections,
   controls: {
@@ -240,6 +241,7 @@ describe('formatReport: the moving elements of the load window', () => {
     tracks: [
       {
         selector: 'div.ball',
+        path: '',
         section: 1,
         changing: true,
         series: [
@@ -249,6 +251,9 @@ describe('formatReport: the moving elements of the load window', () => {
       },
     ],
     now: 6000,
+    scrolledAt: null,
+    layoutShifts: [],
+    shiftedAt: {},
   }).traces[0];
 
   it('prints the moving elements after the animations, and the count of those left out', () => {
@@ -256,7 +261,14 @@ describe('formatReport: the moving elements of the load window', () => {
       ...run(1440),
       measures: {
         ...measuresOf([section(1)], [stop]),
-        motion: { animations: [], tracks: [], now: 6000 },
+        motion: {
+          animations: [],
+          tracks: [],
+          now: 6000,
+          scrolledAt: null,
+          layoutShifts: [],
+          shiftedAt: {},
+        },
       },
       traces: { traces: [ball], more: 2 },
     };

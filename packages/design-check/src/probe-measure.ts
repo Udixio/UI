@@ -36,6 +36,8 @@ import type {
   PageSize,
   ProbeWindow,
   SectionInfo,
+  HiddenReasons,
+  Visibility,
 } from './probe-page';
 import {
   markSection,
@@ -68,6 +70,8 @@ export interface Measures {
   reduced: MotionReport | null;
   /** The report read after the scroll pass (see scrollPass): every animation seen, the ones of the reveal included. */
   reveal: MotionReport | null;
+  /** Where the elements that the animations change are hidden, at the end of the normal pass and of the reduced one; null without --motion. */
+  visibility: Visibility | null;
   size: PageSize;
   sections: SectionInfo[];
   controls: ControlsReport;
@@ -97,6 +101,30 @@ const readMotion = (
     section,
   );
 
+// The paths of the elements that an animation of the report changes, each once.
+const changingPaths = (report: MotionReport): string[] => [
+  ...new Set(
+    report.animations
+      .filter((animation) => animation.changes && animation.path !== '')
+      .map((animation) => animation.path),
+  ),
+];
+
+// Why each of these elements is hidden right now, or null when it shows (see visibilityOf in probe-page.ts).
+const readVisibility = (page: Page, paths: string[]): Promise<HiddenReasons> =>
+  page.evaluate(
+    (list) => (window as ProbeWindow).__probe!.visibilityOf(list),
+    paths,
+  );
+
+// After a Tab, the focus has scrolled the block of the control into view, and a reveal of that block starts a frame or two
+// later: the IntersectionObserver reports the block in one frame and the animation takes effect in the next. A scroll that
+// takes longer than that, a smooth one for instance, starts the reveal later, and the read then comes before it.
+const FOCUS_SETTLE_FRAMES = 2;
+// On the page where the bug was seen, the reveals of a block took 231 ms and 435 ms: the cap is past the longer one, with
+// room for a late start. Past the cap the control is read as it is, so a block that never plays still reads hidden.
+const FOCUS_REVEAL_WAIT_MS = 1500;
+
 // Tabs through the page from its start: the first stops, each with its label and whether its focus shows.
 async function focusOrder(
   page: Page,
@@ -110,14 +138,20 @@ async function focusOrder(
   const seen = new Set<number>();
   for (let order = 1; order <= FOCUS_STOPS; order++) {
     await page.keyboard.press('Tab');
+    // The focus indicator is read as the focus lands, as it always was: only the visibility waits for the reveal.
+    const indicator = await page.evaluate(() =>
+      (window as ProbeWindow).__probe!.focusIndicatorShown(),
+    );
+    await page.evaluate(
+      (wait) =>
+        (window as ProbeWindow).__probe!.settleFocus(wait.frames, wait.capMs),
+      { frames: FOCUS_SETTLE_FRAMES, capMs: FOCUS_REVEAL_WAIT_MS },
+    );
     const info = await page.evaluate(() =>
       (window as ProbeWindow).__probe!.focusInfo(),
     );
     if (!info || seen.has(info.key)) break;
     seen.add(info.key);
-    const indicator = await page.evaluate(() =>
-      (window as ProbeWindow).__probe!.focusIndicatorShown(),
-    );
     stops.push({ order, ...info, indicator });
   }
   await page.evaluate(() =>
@@ -217,7 +251,15 @@ export async function measure(
   }: { page: Page; viewport: Viewport; reload: () => Promise<void> },
   { section, dark, motion }: MeasureOptions,
 ): Promise<Measures> {
-  const result = { motion: null, reduced: null, reveal: null } as Measures;
+  const result = {
+    motion: null,
+    reduced: null,
+    reveal: null,
+    visibility: null,
+  } as Measures;
+  // The elements the animations change, and where they are hidden at the end of the normal pass (see the reduced pass).
+  let changed: string[] = [];
+  let revealedHidden: HiddenReasons = {};
   // The first load's animations are sampled first, before anything scrolls or reloads the page.
   if (motion) {
     await timed('motion window', () => waitForPageTime(page, MOTION_WINDOW_MS));
@@ -225,6 +267,8 @@ export async function measure(
     result.reveal = await timed('scroll pass', () =>
       scrollPass(page, viewport, section),
     );
+    changed = changingPaths(result.reveal);
+    revealedHidden = await readVisibility(page, changed);
   }
   await timed('scroll through', () => scrollThroughPage(page, viewport.height));
   result.size = await page.evaluate(() =>
@@ -312,7 +356,12 @@ export async function measure(
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await reload();
       await waitForPageTime(page, REDUCED_WINDOW_MS);
-      result.reduced = await readMotion(page, section);
+      // The reduced pass scrolls through the page as the normal pass does: what reveals on scroll is seen under it too.
+      result.reduced = await scrollPass(page, viewport, section);
+      result.visibility = {
+        revealed: revealedHidden,
+        reduced: await readVisibility(page, changed),
+      };
     });
   }
   return result;

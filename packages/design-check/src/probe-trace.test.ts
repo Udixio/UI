@@ -48,12 +48,15 @@ const track = (
   samples: Sample[],
   section: number | null = 1,
   changing = true,
-): MotionTrack => ({ selector, section, series: samples, changing });
+): MotionTrack => ({ selector, path: '', section, series: samples, changing });
 
 const reportOf = (tracks: MotionTrack[]): MotionReport => ({
   animations: [],
   tracks,
   now: 6000,
+  scrolledAt: null,
+  layoutShifts: [],
+  shiftedAt: {},
 });
 
 // The time and the top-left corner of each point of a trace.
