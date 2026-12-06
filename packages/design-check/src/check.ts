@@ -311,6 +311,15 @@ export async function runGate(
       reports.push({ name, stderr: output.stderr, findings: output.findings });
       if (code !== EXIT_INFRASTRUCTURE)
         await recordWidths(read, stage, context.projectDir);
+      if (
+        code === EXIT_FINDINGS &&
+        !output.findings.some((finding) => finding.level === 'FAIL')
+      ) {
+        const guard =
+          'stage exited 1 with no FAIL finding handed over: see ' + CHECK_LOG;
+        log.push(guard);
+        print(guard);
+      }
       await save();
       if (code !== EXIT_OK) {
         failure = { name, position, code };

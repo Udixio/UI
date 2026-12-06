@@ -24,7 +24,10 @@ import {
 import { createFinding } from './finding';
 import { defaultProbeWidths } from './probe';
 import { recordIo } from './test-support/command-io';
+import { startTestServer } from './test-support/page-server';
 import { makeProject, type TestProject } from './test-support/project';
+
+const TIMEOUT_MS = 180000;
 
 // The recorder tests replace the disk: the log of the gate goes nowhere there.
 const noLog = async (): Promise<void> => undefined;
@@ -365,6 +368,32 @@ describe('runGate', () => {
       await folder.remove();
     }
   });
+
+  it('says so under its banner when a stage exits 1 with no FAIL finding handed over, and points to the log', async () => {
+    const io = recordIo();
+    const silent: StageRunner = async () => EXIT_FINDINGS;
+    const result = await gate(CONTEXT, {
+      run: silent,
+      io,
+      stages: [STAGES[0]],
+    });
+    expect(result.code).toBe(EXIT_FINDINGS);
+    const banner = io.out.indexOf('== stage 1/1: lint ==');
+    expect(io.out[banner + 1]).toBe(
+      'stage exited 1 with no FAIL finding handed over: see .udixio/check.log',
+    );
+    const handed: StageRunner = async (_command, _argv, stageIo) => {
+      stageIo.findings?.([
+        createFinding('FAIL', 'a-check', '[hero] "text"', 'a detail'),
+      ]);
+      return EXIT_FINDINGS;
+    };
+    const named = recordIo();
+    await gate(CONTEXT, { run: handed, io: named, stages: [STAGES[0]] });
+    expect(
+      named.out.some((line) => line.startsWith('stage exited 1 with no FAIL')),
+    ).toBe(false);
+  });
 });
 
 describe('pathsOf', () => {
@@ -465,4 +494,47 @@ describe('the summary of a gate', () => {
         .filter((line) => line.startsWith('FAIL no-text-style-classes')).length,
     ).toBe(200);
   });
+});
+
+// Two sections that say the same thing: the copy check reads the repeated claim as a FAIL.
+const REPEATED_PAGE =
+  '<!doctype html><html><body style="margin:0"><main>' +
+  '<section id="hero"><h1>Encaissez partout, suivez tout au même endroit</h1><p>Tout votre argent au même endroit, dans un seul tableau de bord.</p><a href="#x">Ouvrir un compte</a></section>' +
+  '<section id="plans"><h2>Nos services</h2><p>Tout votre argent au même endroit, dans un seul tableau de bord.</p><a href="#x">Ouvrir un compte</a></section>' +
+  '</main></body></html>';
+
+describe('a failing copy stage, through the gate', () => {
+  it(
+    'shows its FAIL lines in the summary, and names the stage on the result line',
+    async () => {
+      const server = await startTestServer({ '/': REPEATED_PAGE });
+      const folder = await makeProject();
+      try {
+        const io = recordIo();
+        const result = await runGate(
+          { projectDir: folder.dir, origin: server.origin, paths: ['/'] },
+          { stages: [stageNamed('copy')], io },
+        );
+        expect(result).toEqual({
+          passed: [],
+          failed: 'copy',
+          code: EXIT_FINDINGS,
+        });
+        expect(
+          io.out.some((line) =>
+            line.startsWith(
+              'FAIL repeated-claim [hero] "Tout votre argent au même endroit',
+            ),
+          ),
+        ).toBe(true);
+        expect(io.out.at(-1)).toMatch(
+          /^== check failed at stage 1\/1: copy \(exit 1\) ==; full output: \.udixio\/check\.log$/,
+        );
+      } finally {
+        await server.close();
+        await folder.remove();
+      }
+    },
+    TIMEOUT_MS,
+  );
 });
