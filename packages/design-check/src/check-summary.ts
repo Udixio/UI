@@ -75,7 +75,7 @@ function fileOf(finding: Finding): string {
   return colon < 0 ? place : place.slice(0, colon);
 }
 
-// The pieces of a stage, in the order it prints them: its banner, what it sent to stderr, then the findings of each WARN
+// The pieces of a stage, in the order the summary prints them: what it sent to stderr, then the findings of each WARN
 // block and of each FAIL block, each block followed by its see and accept lines.
 function stagePieces(stage: StageReport, base: string | null): Piece[] {
   const pieces: Piece[] = [
