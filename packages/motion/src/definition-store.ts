@@ -1,6 +1,7 @@
 // The defined motions of the page, and the canonical form of a spec. No validator lives in this module: the presets register
 // through it alone, so that their entry does not bundle one. `define-motion.ts` checks a spec, then registers it here.
 import type { StyleKeyframe } from './keyframes.js';
+import { listenerSet, subscribe } from './listener-list.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
 import type { MotionDocument } from './manifest-validation.js';
 import { isRecord } from './record.js';
@@ -79,28 +80,14 @@ function definitions(): Map<string, MotionRef> {
   return shared[DEFINITIONS] as Map<string, MotionRef>;
 }
 
-/** The listeners kept under `key` on globalThis, made on first use: every copy of the package shares them. */
-function listenerSet(key: symbol): Set<Listener> {
-  shared[key] ??= new Set<Listener>();
-  return shared[key] as Set<Listener>;
-}
-
 /** The listeners of `onMotionDefined`, told after the engine's. */
 function listeners(): Set<Listener> {
-  return listenerSet(LISTENERS);
+  return listenerSet<Listener>(LISTENERS);
 }
 
 /** The listeners of `onMotionDefinedFirst`: the engine's own, told before the others. */
 function engineListeners(): Set<Listener> {
-  return listenerSet(ENGINE_LISTENERS);
-}
-
-/** Adds a listener to a list; returns the function that removes it. */
-function subscribe(set: Set<Listener>, listener: Listener): () => void {
-  set.add(listener);
-  return () => {
-    set.delete(listener);
-  };
+  return listenerSet<Listener>(ENGINE_LISTENERS);
 }
 
 /** Throw a `TypeError` when `name` is not kebab-case or is reserved; `what` names it in the message. */

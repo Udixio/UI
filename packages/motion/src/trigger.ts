@@ -1,5 +1,6 @@
 import type { MotionElement } from './contract.js';
 import { BUILT_IN_TRIGGERS, CLAIM_LEVELS } from './built-in-triggers.js';
+import { listenerSet, subscribe } from './listener-list.js';
 import { NAME_PATTERN } from './manifest-contract.js';
 import type { ReducedForm } from './reduced-form.js';
 
@@ -137,28 +138,14 @@ function definitions(): Map<string, Trigger> {
   return shared[TRIGGERS] as Map<string, Trigger>;
 }
 
-/** The listeners kept under `key` on globalThis, made on first use: every copy of the package shares them. */
-function listenerSet(key: symbol): Set<Listener> {
-  shared[key] ??= new Set<Listener>();
-  return shared[key] as Set<Listener>;
-}
-
 /** The listeners of `onTriggerDefined`, told after the engine's. */
 function listeners(): Set<Listener> {
-  return listenerSet(TRIGGER_LISTENERS);
+  return listenerSet<Listener>(TRIGGER_LISTENERS);
 }
 
 /** The listeners of `onTriggerDefinedFirst`: the engine's own, told before the others. */
 function engineListeners(): Set<Listener> {
-  return listenerSet(TRIGGER_ENGINE_LISTENERS);
-}
-
-/** Adds a listener to a list; returns the function that removes it. */
-function subscribe(set: Set<Listener>, listener: Listener): () => void {
-  set.add(listener);
-  return () => {
-    set.delete(listener);
-  };
+  return listenerSet<Listener>(TRIGGER_ENGINE_LISTENERS);
 }
 
 /**
