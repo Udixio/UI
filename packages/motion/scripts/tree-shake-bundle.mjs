@@ -4,8 +4,10 @@
  * the build it kept. The bundlers read `sideEffects` from packages/motion/package.json themselves: nothing here gives them a flag.
  *
  * A scenario is bundled in a temporary project: its `node_modules/@udixio/motion` holds a copy of the package.json with `exports`
- * replaced by `publishConfig.exports` (what npm publishes), and a link to dist/. A module is named by its path under
- * the folder bundled from (dist/, or dist/development/), without its extension: `attach`, `binders/change`.
+ * replaced by `publishConfig.exports`, which is what resolves the entries, and a link to dist/. The link is followed, so the
+ * `sideEffects` read by the bundlers is the one of packages/motion/package.json. A module is named by its path under dist/,
+ * without its extension and without the `development/` folder, so that both builds name a module alike: `attach`,
+ * `binders/change`, and `ease-BLJOxyqm` for a shared file that the development build imports from dist/.
  *
  * Usage (after `npx vite build` and `npx vite build --mode development` in packages/motion):
  *   node scripts/tree-shake-bundle.mjs --json   prints { treeShaking, plainPage }
@@ -14,7 +16,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { extname, join, relative, resolve, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import {
@@ -33,6 +35,10 @@ const DEFAULT_CONDITIONS = ['import', 'default'];
 const DEVELOPMENT_CONDITIONS = ['development', ...DEFAULT_CONDITIONS];
 /** The files of dist/ that a page without a bundler loads, as its three mapped entries name them. */
 const PLAIN_PAGE_ENTRIES = ['index.js', 'presets.js', 'layout.js'];
+/** The warnings a measure does not read: a circular import changes the order of the code, not what is kept. */
+const HARMLESS_WARNINGS = new Set(['CIRCULAR_DEPENDENCY']);
+/** The warnings that end a measure: the bundle would lack what an import names. */
+const FATAL_WARNINGS = new Set(['UNRESOLVED_IMPORT', 'MISSING_EXPORT']);
 
 /** The bundlers of the measure, in the order of the report. */
 export const BUNDLERS = ['rollup', 'rolldown', 'webpack', 'esbuild'];
@@ -80,25 +86,35 @@ function initialFilesOf(entry, importsOf) {
   return seen;
 }
 
+/**
+ * Applies the warning policy of the measure to one warning of a bundler: a harmless one is dropped, an unresolved import or a
+ * missing export throws, and any other is printed.
+ * @param {string | undefined} code - The code the bundler gives the warning, when it has one.
+ * @param {string} message - The text of the warning.
+ */
+function reportWarning(code, message) {
+  if (HARMLESS_WARNINGS.has(code)) return;
+  if (FATAL_WARNINGS.has(code)) throw new Error(`${code}: ${message}`);
+  console.warn(`[${code ?? 'warning'}] ${message}`);
+}
+
 // Each bundler writes its files under `out` and reports them as { file, initial, modules }, with the absolute paths of its modules.
 
 async function bundleWithRollup({ entry, out, conditions }) {
   const bundle = await rollup({
     input: entry,
     external: (id) => ANIMEJS.test(id),
-    plugins: [
-      nodeResolve({ exportConditions: conditions, extensions: ['.js'] }),
-    ],
-    onwarn() {},
+    plugins: [nodeResolve({ exportConditions: conditions })],
+    onwarn: (warning) => reportWarning(warning.code, warning.message),
   });
-  const result = await bundle.write({
+  const { output } = await bundle.write({
     dir: out,
     format: 'es',
     entryFileNames: '[name].js',
     chunkFileNames: '[name].js',
   });
   await bundle.close();
-  return fromRollupLike(result.output ?? result, out);
+  return fromRollupLike(output, out);
 }
 
 async function bundleWithRolldown({ entry, out, conditions }) {
@@ -109,16 +125,17 @@ async function bundleWithRolldown({ entry, out, conditions }) {
     // The dist files lie in a package whose tsconfig references them as the output of its own build: the resolver would map their
     // imports back to the sources, which are not there. The files are bundled as the JavaScript they are.
     tsconfig: false,
-    logLevel: 'silent',
+    logLevel: 'warn',
+    onLog: (level, log) => reportWarning(log.code, log.message),
   });
-  const result = await bundle.write({
+  const { output } = await bundle.write({
     dir: out,
     format: 'esm',
     entryFileNames: '[name].js',
     chunkFileNames: '[name].js',
   });
   await bundle.close();
-  return fromRollupLike(result.output ?? result, out);
+  return fromRollupLike(output, out);
 }
 
 /** The chunks of a rollup or rolldown output: a module is kept when its rendered code is not empty. */
@@ -161,18 +178,32 @@ async function bundleWithWebpack({ dir, entry, out, conditions }) {
         externals: [ANIMEJS],
         optimization: { minimize: false },
         resolve: { conditionNames: conditions },
+        // A missing export is an error, as it is for the other bundlers, not a warning that the measure would carry on with.
+        module: {
+          parser: {
+            javascript: {
+              importExportsPresence: 'error',
+              reexportExportsPresence: 'error',
+            },
+          },
+        },
+        // The size hints are for the size of an application's assets, not for the modules a measure keeps.
+        performance: { hints: false },
       },
       (error, result) => (error ? failed(error) : done(result)),
     ),
   );
   if (stats.hasErrors())
     throw new Error(stats.toString({ all: false, errors: true }));
+  for (const warning of stats.compilation.warnings)
+    reportWarning(warning.code, warning.message);
   const json = stats.toJson({
     all: false,
     chunks: true,
     chunkModules: true,
     modules: true,
     nestedModules: true,
+    dependentModules: true,
   });
   // A module is kept when it is in the stats, concatenated modules included, and is not an orphan. The stats list the modules a
   // concatenation holds under it in the tree of the modules, not in the chunk: each chunk item is read with what the tree nests under it.
@@ -225,6 +256,7 @@ async function bundleWithEsbuild({ dir, entry, out, conditions }) {
     external: ['animejs', 'animejs/*'],
     logLevel: 'silent',
   });
+  for (const warning of result.warnings) reportWarning(undefined, warning.text);
   const outputs = new Map(
     Object.entries(result.metafile.outputs).map(([key, output]) => [
       resolve(dir, key),
@@ -323,7 +355,6 @@ export async function bundleScenario(
   if (bundle === undefined) throw new Error(`unknown bundler ${bundler}`);
   const dir = await makeProject(development);
   const dispose = () => rm(dir, { recursive: true, force: true });
-  const buildDir = realpathSync(buildFolderOf(development));
   try {
     const entry = join(dir, 'entry.js');
     const out = join(dir, 'out');
@@ -334,13 +365,17 @@ export async function bundleScenario(
       out,
       conditions: development ? DEVELOPMENT_CONDITIONS : DEFAULT_CONDITIONS,
     });
-    const names = (modules) =>
+    const distFolder = realpathSync(join(packageDir, 'dist'));
+    const names = (ids) =>
       unique(
-        modules.flatMap((id) => {
+        ids.flatMap((id) => {
           const real = existsSync(id) ? realpathSync(id) : id;
-          if (!real.startsWith(buildDir + sep)) return [];
-          const path = relative(buildDir, real).split(sep).join('/');
-          return [path.slice(0, path.length - extname(path).length)];
+          if (!real.startsWith(distFolder + sep)) return [];
+          const path = relative(distFolder, real)
+            .split(sep)
+            .join('/')
+            .replace(/^development\//, '');
+          return [path.replace(/\.(c|m)?js$/, '')];
         }),
       );
     const files = chunks.map((chunk) => ({

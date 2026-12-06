@@ -11,7 +11,9 @@ import {
 } from './tree-shake-bundle.mjs';
 
 const packageDir = fileURLToPath(new URL('..', import.meta.url));
+const distDir = join(packageDir, 'dist');
 const TIMEOUT = 300_000;
+const PACKAGE_NAME = '@udixio/motion';
 
 test(
   'each bundler bundles the attach scenario and reports what it kept',
@@ -43,7 +45,7 @@ test(
           );
           assert.doesNotMatch(
             name,
-            /\.c?m?js$/,
+            /\.(c|m)?js$/,
             `${bundler}: ${name} keeps the extension of its file`,
           );
         }
@@ -93,3 +95,77 @@ test('the plain page loads the closure of its three mapped files', () => {
   assert.ok(page.bytes > page.gzipBytes, 'the gzip is not smaller');
   assert.ok(page.gzipBytes > 0, 'no gzip bytes');
 });
+
+test(
+  'the bare scenario: each bundler keeps at once every module that rollup keeps at once',
+  { timeout: TIMEOUT },
+  async () => {
+    // Not every module of the closure has code in the bundle: rollup and rolldown drop the ones nothing uses. What rollup keeps at
+    // once is the floor for the others, since rollup is the bundler that drops the most.
+    const reference = await bundleScenario('rollup', SCENARIOS.bare);
+    const floor = reference.keptAtOnce;
+    await reference.dispose();
+    assert.ok(floor.length > 0, 'rollup keeps nothing at once');
+    for (const bundler of BUNDLERS) {
+      const bundle = await bundleScenario(bundler, SCENARIOS.bare);
+      try {
+        const missing = floor.filter(
+          (name) => !bundle.keptAtOnce.includes(name),
+        );
+        assert.deepEqual(
+          missing,
+          [],
+          `${bundler} keeps ${bundle.keptAtOnce.length} modules at once, and not ${missing.length} that rollup keeps`,
+        );
+      } finally {
+        await bundle.dispose();
+      }
+    }
+  },
+);
+
+test(
+  'the development build names each module by its path under dist/, without the development folder',
+  { timeout: TIMEOUT },
+  async () => {
+    for (const bundler of BUNDLERS) {
+      const bundle = await bundleScenario(bundler, SCENARIOS.attach, {
+        development: true,
+      });
+      try {
+        assert.ok(bundle.kept.length > 0, `${bundler}: nothing kept`);
+        for (const name of bundle.kept) {
+          assert.ok(
+            !name.startsWith('development/'),
+            `${bundler}: ${name} keeps the development folder`,
+          );
+          assert.ok(
+            existsSync(join(distDir, `${name}.js`)) ||
+              existsSync(join(distDir, 'development', `${name}.js`)),
+            `${bundler}: ${name} is named but is in neither dist/ nor dist/development/`,
+          );
+        }
+      } finally {
+        await bundle.dispose();
+      }
+    }
+  },
+);
+
+test(
+  'a bundler that cannot resolve an import or find an export fails, instead of measuring without it',
+  { timeout: TIMEOUT },
+  async () => {
+    const sources = [
+      `import 'no-such-package-for-the-measure';\n`,
+      `import { noSuchExport } from '${PACKAGE_NAME}';\nglobalThis.kept = noSuchExport;\n`,
+    ];
+    for (const bundler of BUNDLERS)
+      for (const source of sources)
+        await assert.rejects(
+          bundleScenario(bundler, source).then((bundle) => bundle.dispose()),
+          undefined,
+          `${bundler} measured a bundle with the import of ${JSON.stringify(source)} left out`,
+        );
+  },
+);
