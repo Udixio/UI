@@ -55,9 +55,6 @@ import type {
   TriggerRuntime,
 } from './attach.js';
 import { bindDefined } from './binders/defined.js';
-import { bindInView } from './binders/in-view.js';
-import { bindLayout } from './binders/layout.js';
-import { bindChange } from './binders/change.js';
 import { syncAppStates, type AppStatesBinding } from './binders/app-states.js';
 import {
   reportUnread,
@@ -918,13 +915,5 @@ function retryWaiting(): void {
   for (const slot of [...waiting]) slot.attempt();
 }
 
-// The built-in binder of `change`: a play of the motion each time the value it watches changes. The presence is registered by the facade.
-registerBuiltInBinder('change', bindChange);
-
 onTriggerDefined(retryWaiting);
 onMotionDefined(retryWaiting);
-
-// The in-view trigger is the engine's own binder (spec §3.6): an attachment that names it binds once it is registered.
-registerBuiltInBinder('in-view', bindInView);
-// The layout trigger is the engine's own binder too (spec §3.9): the layout engine it follows is loaded on first use.
-registerBuiltInBinder('layout', bindLayout);
