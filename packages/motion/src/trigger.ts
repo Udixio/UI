@@ -1,5 +1,6 @@
 import type { MotionElement } from './contract.js';
 import { BUILT_IN_TRIGGERS, CLAIM_LEVELS } from './built-in-triggers.js';
+import { listenerSet, subscribe } from './listener-list.js';
 import { NAME_PATTERN } from './manifest-contract.js';
 import type { ReducedForm } from './reduced-form.js';
 
@@ -122,6 +123,9 @@ const TRIGGERS = Symbol.for('udixio.motion.triggers.preview.1');
 const TRIGGER_LISTENERS = Symbol.for(
   'udixio.motion.trigger-listeners.preview.1',
 );
+const TRIGGER_ENGINE_LISTENERS = Symbol.for(
+  'udixio.motion.trigger-engine-listeners.preview.1',
+);
 const CONTRACTS: readonly string[] = ['event', 'state', 'driver'];
 
 type Listener = (name: string) => void;
@@ -134,9 +138,14 @@ function definitions(): Map<string, Trigger> {
   return shared[TRIGGERS] as Map<string, Trigger>;
 }
 
+/** The listeners of `onTriggerDefined`, told after the engine's. */
 function listeners(): Set<Listener> {
-  shared[TRIGGER_LISTENERS] ??= new Set<Listener>();
-  return shared[TRIGGER_LISTENERS] as Set<Listener>;
+  return listenerSet<Listener>(TRIGGER_LISTENERS);
+}
+
+/** The listeners of `onTriggerDefinedFirst`: the engine's own, told before the others. */
+function engineListeners(): Set<Listener> {
+  return listenerSet<Listener>(TRIGGER_ENGINE_LISTENERS);
 }
 
 /**
@@ -201,6 +210,7 @@ export function defineTrigger<N extends string>(name: N, trigger: Trigger): N {
       `Trigger "${name}" has a contract outside ${CONTRACTS.join(', ')}`,
     );
   definitions().set(name, trigger);
+  for (const listener of engineListeners()) listener(name);
   for (const listener of listeners()) listener(name);
   return name;
 }
@@ -228,8 +238,15 @@ export function definedTriggers(): string[] {
  * @returns The function that unsubscribes it.
  */
 export function onTriggerDefined(listener: Listener): () => void {
-  listeners().add(listener);
-  return () => {
-    listeners().delete(listener);
-  };
+  return subscribe(listeners(), listener);
+}
+
+/**
+ * Call `listener` with the name of each trigger defined from now on, before the listeners of `onTriggerDefined`. Only the engine
+ * subscribes to it, so that the attachments waiting for a trigger are bound before any page's listener is told. No entry exports it.
+ * @param listener - Receives the name.
+ * @returns The function that unsubscribes it.
+ */
+export function onTriggerDefinedFirst(listener: Listener): () => void {
+  return subscribe(engineListeners(), listener);
 }

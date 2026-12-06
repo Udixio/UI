@@ -1,4 +1,4 @@
-import { onMotionDefined } from './define-motion.js';
+import { onMotionDefined } from './definition-store.js';
 import { requestForDefinition } from './axis-split-request.js';
 export { RUNTIME_KEY } from './runtime-key.js';
 export type {
