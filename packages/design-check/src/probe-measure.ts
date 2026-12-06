@@ -36,7 +36,7 @@ import type {
   PageSize,
   ProbeWindow,
   SectionInfo,
-  HiddenReasons,
+  PathReadings,
   Visibility,
 } from './probe-page';
 import {
@@ -112,8 +112,9 @@ const changingPaths = (report: MotionReport): string[] => [
   ),
 ];
 
-// Why each of these elements is hidden right now, or null when it shows (see visibilityOf in probe-page.ts).
-const readVisibility = (page: Page, paths: string[]): Promise<HiddenReasons> =>
+// What each of these elements is right now: why it is hidden (null when it shows), and which element it is (see visibilityOf
+// in probe-page.ts).
+const readVisibility = (page: Page, paths: string[]): Promise<PathReadings> =>
   page.evaluate(
     (list) => (window as ProbeWindow).__probe!.visibilityOf(list),
     paths,
@@ -270,7 +271,7 @@ export async function measure(
   } as Measures;
   // The elements the animations change, and where they are hidden at the end of the normal pass (see the reduced pass).
   let changed: string[] = [];
-  let revealedHidden: HiddenReasons = {};
+  let revealedReadings: PathReadings = {};
   // The first load's animations are sampled first, before anything scrolls or reloads the page.
   if (motion) {
     await timed('motion window', () => waitForPageTime(page, MOTION_WINDOW_MS));
@@ -280,7 +281,7 @@ export async function measure(
     );
     changed = changingPaths(result.reveal);
     await settleVisibility(page, changed);
-    revealedHidden = await readVisibility(page, changed);
+    revealedReadings = await readVisibility(page, changed);
   }
   await timed('scroll through', () => scrollThroughPage(page, viewport.height));
   result.size = await page.evaluate(() =>
@@ -372,7 +373,7 @@ export async function measure(
       result.reduced = await scrollPass(page, viewport, section);
       await settleVisibility(page, changed);
       result.visibility = {
-        revealed: revealedHidden,
+        revealed: revealedReadings,
         reduced: await readVisibility(page, changed),
       };
     });

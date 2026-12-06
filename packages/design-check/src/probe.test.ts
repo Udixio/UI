@@ -1434,6 +1434,22 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'gives nothing for a path that holds another element in the reduced pass, when the second load inserts one before the target',
+    async () => {
+      // Only the reduced load gets the note, before the card: the path of the card then finds the note, which is hidden.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box } .card { background: #333; color: #fff; padding: 12px; animation: fadeUp 600ms ease-out both } .note { opacity: 0 } @keyframes fadeUp { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }</style></head><body>' +
+        '<section><div class="card">Card</div></section><section><p>Second</p></section>' +
+        '<script>if (matchMedia("(prefers-reduced-motion: reduce)").matches) { const note = document.createElement("div"); note.className = "note"; note.textContent = "Hidden note"; document.querySelector("section").prepend(note); }</script>' +
+        '</body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
 });
 
 // A block that a fade reveals when it enters the view (an IntersectionObserver adds the class that starts it).

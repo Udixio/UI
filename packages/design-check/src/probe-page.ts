@@ -185,13 +185,26 @@ interface LayoutShiftEntry extends PerformanceEntry {
   }>;
 }
 
-/** Why each element is hidden at a moment, keyed by its path: the reason, or null when it shows. */
-export type HiddenReasons = Record<string, string | null>;
+/** Which element is at a path, as a second load can tell it: its tag, its class attribute and the start of its text. */
+export interface ElementIdentity {
+  tag: string;
+  classes: string;
+  text: string;
+}
 
-/** Whether the elements that the animations change are hidden at the end of the normal pass, and at the end of the reduced one. */
+/** What an element at a path is at a read: why it is hidden (null when it shows), and which element it is. */
+export interface PathReading {
+  hidden: string | null;
+  element: ElementIdentity;
+}
+
+/** The readings of the paths that were read, keyed by path: a path that finds no element is left out. */
+export type PathReadings = Record<string, PathReading>;
+
+/** The readings of the elements that the animations change, at the end of the normal pass and at the end of the reduced one. */
 export interface Visibility {
-  revealed: HiddenReasons;
-  reduced: HiddenReasons;
+  revealed: PathReadings;
+  reduced: PathReadings;
 }
 
 /** The methods installProbe assigns to window.__probe. */
@@ -200,8 +213,8 @@ export interface PageProbe {
   settleFocus(frames: number, capMs: number): Promise<void>;
   /** Waits, for at most capMs, for the finite animations of the elements at these paths, and of their ancestors, to end. */
   settleVisibility(paths: string[], capMs: number): Promise<void>;
-  /** Why each element at these paths is hidden now, or null when it shows (see hiddenReason in installProbe). */
-  visibilityOf(paths: string[]): HiddenReasons;
+  /** What each element at these paths is now: why it is hidden, or null when it shows, and which element it is (see visibilityOf in installProbe). */
+  visibilityOf(paths: string[]): PathReadings;
   describe(element: Element): string;
   scopeRoot(spec: ScopeSpec): Element | null;
   sectionOf(element: Element): number | null;
@@ -267,6 +280,7 @@ export function installProbe({
   const probe = {} as PageProbe;
   (window as ProbeWindow).__probe = probe;
   const MAX_HEADINGS = 4;
+  const IDENTITY_TEXT_CHARS = 40;
   const MAX_KEYFRAME_PROPERTIES = 4;
   const round = (value: number): number => Math.round(value * 10) / 10;
   const clean = (text: string): string => text.replace(/\s+/g, ' ').trim();
@@ -1063,12 +1077,25 @@ export function installProbe({
     if (opacityOf(element) === 0) return 'opacity 0';
     return null;
   };
+  // Which element an element is, as a second load can tell it: its tag, its class attribute and the start of its text.
+  const identityOf = (element: Element): ElementIdentity => ({
+    tag: element.tagName.toLowerCase(),
+    classes: element.getAttribute('class') ?? '',
+    text: clean(element.textContent ?? '').slice(0, IDENTITY_TEXT_CHARS),
+  });
   probe.visibilityOf = (paths) => {
-    const reasons: HiddenReasons = {};
-    for (const path of paths)
-      reasons[path] = hiddenReason(document.querySelector(path));
-    return reasons;
+    const readings: PathReadings = {};
+    for (const path of paths) {
+      const element = document.querySelector(path);
+      if (element)
+        readings[path] = {
+          hidden: hiddenReason(element),
+          element: identityOf(element),
+        };
+    }
+    return readings;
   };
+
   // The finite animations running now on an element or on one of its ancestors. A loop is left out: it never ends.
   const finiteRunningOn = (element: Element): Animation[] =>
     document.getAnimations().filter((animation) => {

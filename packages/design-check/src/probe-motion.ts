@@ -2,6 +2,7 @@
 // motions are findings. Pure functions over the report, so they are tested without a browser.
 import { createFinding, type Finding } from './finding';
 import type {
+  ElementIdentity,
   AnimationEntry,
   MotionReport,
   TimelineKind,
@@ -260,10 +261,15 @@ export function analyzeReducedMotion(
   });
 }
 
+/** Whether two readings are of the same element: the same tag, class attribute and start of text (see identityOf in probe-page.ts). */
+export const sameElement = (a: ElementIdentity, b: ElementIdentity): boolean =>
+  a.tag === b.tag && a.classes === b.classes && a.text === b.text;
+
 /**
  * The content lost under prefers-reduced-motion: an element that an animation changes is visible at the end of the normal
  * pass and hidden at the end of the reduced one (no box, visibility hidden, or opacity 0, on it or inherited): the reduced
- * form left it in its first frame. One finding per element, placed at its first animation.
+ * form left it in its first frame. Both readings must be of the same element (see sameElement): a second load can put
+ * another one at the path. One finding per element, placed at its first animation.
  */
 export function analyzeReducedVisibility(
   visibility: Visibility,
@@ -280,7 +286,13 @@ export function analyzeReducedVisibility(
       continue;
     const revealed = visibility.revealed[animation.path];
     const reduced = visibility.reduced[animation.path];
-    if (revealed !== null || reduced === null || reduced === undefined)
+    if (
+      !revealed ||
+      !reduced ||
+      revealed.hidden !== null ||
+      reduced.hidden === null ||
+      !sameElement(revealed.element, reduced.element)
+    )
       continue;
     reported.add(animation.path);
     findings.push(
@@ -289,7 +301,7 @@ export function analyzeReducedVisibility(
         'reduced-motion-hidden',
         place(animation.selector, animation.section),
         'invisible with prefers-reduced-motion: reduce (' +
-          reduced +
+          reduced.hidden +
           '), visible without',
       ),
     );
