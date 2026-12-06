@@ -418,7 +418,7 @@ describe('analyzeStates', () => {
 });
 
 describe('findingLines', () => {
-  it('lists FAIL before WARN and counts the lines past eight of a kind', () => {
+  it('lists WARN before FAIL, and counts the lines past eight of a kind', () => {
     const findings: ProbeFinding[] = [
       { level: 'WARN', kind: 'fast-motion', message: 'a: x' },
       ...Array.from({ length: 10 }, (_, index) => ({
@@ -429,11 +429,13 @@ describe('findingLines', () => {
     ];
     const found = findingLines(findings);
     expect(found).toHaveLength(11);
-    expect(found[8]).toBe('FAIL small-control 2 more');
-    expect(found[9]).toBe('WARN fast-motion a: x');
-    expect(found[10]).toBe(
+    expect(found[0]).toBe('WARN fast-motion a: x');
+    expect(found[1]).toBe(
       'accept: add { "kind": "fast-motion", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
     );
+    expect(found[2]).toBe('FAIL small-control b0: y');
+    expect(found[9]).toBe('FAIL small-control b7: y');
+    expect(found[10]).toBe('FAIL small-control 2 more');
   });
 
   it('caps the lines of a kind separately for each width', () => {
@@ -464,12 +466,12 @@ describe('findingLines', () => {
       { level: 'INFO', kind: 'contrast', message: 'd: w' },
     ];
     expect(findingLines(findings, 'http://docs.example')).toEqual([
-      'FAIL contrast a [390px]: x',
-      'FAIL contrast c [1024px]: z',
-      'see http://docs.example/theme/colors.md',
       'WARN tab-height-jump b: y',
       'see http://docs.example/components/tabs.md',
       'accept: add { "kind": "tab-height-jump", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
+      'FAIL contrast a [390px]: x',
+      'FAIL contrast c [1024px]: z',
+      'see http://docs.example/theme/colors.md',
     ]);
   });
 
@@ -504,7 +506,7 @@ describe('findingLines', () => {
     ]);
   });
 
-  it('lists an accepted finding last, as an INFO accepted line, and no other INFO finding', () => {
+  it('lists an accepted finding first, as an INFO accepted line, and no other INFO finding', () => {
     const judged = applyAccepted(
       [
         createFinding(
@@ -524,9 +526,9 @@ describe('findingLines', () => {
       [{ kind: 'long-heading', reason: 'titles run long' }],
     );
     expect(findingLines(judged)).toEqual([
+      'INFO accepted long-heading "Title" (section 1): titles run long',
       'WARN wrapped-label "Ouvrir" (section 2): wraps over 2 lines',
       'accept: add { "kind": "wrapped-label", "reason": "<reason>" } to the "accept" list of .udixio/design.json',
-      'INFO accepted long-heading "Title" (section 1): titles run long',
     ]);
   });
 
@@ -534,5 +536,30 @@ describe('findingLines', () => {
     expect(
       findingLines([{ level: 'INFO', kind: 'k', message: 'w: d' }]),
     ).toEqual([]);
+  });
+});
+
+describe('findingLines: the least severe first, the FAIL lines last', () => {
+  it('prints the accepted lines, then the WARN lines, then the FAIL lines', () => {
+    const found = findingLines([
+      createFinding('FAIL', 'contrast', 'page', 'too low'),
+      createFinding('WARN', 'overlapping-control', 'button "A"', 'covers b'),
+      ...applyAccepted(
+        [
+          createFinding(
+            'WARN',
+            'wrapped-label',
+            '"Ouvrir" (section 1)',
+            'wraps',
+          ),
+        ],
+        [{ kind: 'wrapped-label', reason: 'by design' }],
+      ),
+    ]);
+    const at = (prefix: string) =>
+      found.findIndex((line) => line.startsWith(prefix));
+    expect(at('INFO accepted')).toBeGreaterThan(-1);
+    expect(at('INFO accepted')).toBeLessThan(at('WARN overlapping-control'));
+    expect(at('WARN overlapping-control')).toBeLessThan(at('FAIL contrast'));
   });
 });

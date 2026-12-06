@@ -22,6 +22,7 @@ import {
 } from './exit-codes';
 import { createFinding, type Finding } from './finding';
 import { printFindings } from './finding-docs';
+import type { CommandIo } from './io';
 import {
   loadThemeSnapshot,
   type ThemeColour,
@@ -67,10 +68,7 @@ export interface ThemeAnalysisInput {
 }
 
 // The output of the command: one line at a time, as the terminal would print it.
-export interface ThemeCheckIo {
-  readonly stdout: (line: string) => void;
-  readonly stderr: (line: string) => void;
-}
+export type ThemeCheckIo = Pick<CommandIo, 'stdout' | 'stderr' | 'findings'>;
 
 const hueDistance = (a: number, b: number): number => {
   const gap = Math.abs(a - b) % DEGREES_PER_TURN;

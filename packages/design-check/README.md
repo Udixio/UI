@@ -19,7 +19,7 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 | `doctor`          | What is wired and what is missing: node, browser, project, server, docs.                                                                  |
 | `install-browser` | Downloads a Chromium for the checks, only when no browser is installed.                                                                   |
 
-`check` runs `lint`, `copy`, `theme` (warnings only), `probe` in light at every width a probe reads by default (390, 1024, 1280 and 1440 pixels, the widths of the first screens, and the breakpoints of the project's source), desktop dark at 1440 with motion and its reduced-motion pass, then `look` (the widths of its captures). Its last line names the widths the stages read. The project's server is started once for all of them.
+`check` runs `lint`, `copy`, `theme` (warnings only), `probe` in light at every width a probe reads by default (390, 1024, 1280 and 1440 pixels, the widths of the first screens, and the breakpoints of the project's source), desktop dark at 1440 with motion and its reduced-motion pass, then `look` (the widths of its captures). The project's server is started once for all of them. Its output comes as the run goes: each stage's banner, as the stage starts, and a line under it when the stage exits 1 with no FAIL finding. Once the stages end, a summary: the FAIL and WARN findings with their `see` and accept lines, one line per accept entry that took a finding, one line counting the lint findings a comment silenced, and the last line, which names the widths the stages read and the log. The whole output of the stages goes to `.udixio/check.log`, written as the run goes, so an interrupted run leaves what it printed there; when the log cannot be written, the last line says why. A command that throws is a stage that could not run (exit 3). The banners and the summary fit in 6000 characters: when the summary does not, the FAIL lines are kept before the WARN lines, and one line counts what was left out.
 
 `probe` without `--width` reads the same widths. At several widths its sections and its focus order print once, each under the widths where it is the same: the boxes and the heading sizes of the sections change with the width, so they are printed at one width (`--width`) and in the `--json` report.
 
@@ -40,9 +40,9 @@ The commands that read a page (`check`, `look`, `shot`, `probe`, `copy`) take:
 Other options:
 
 - `doctor`: `--project`, `--url`, `--write` (records `.udixio/design.json`, with the home page `/` and the `--url` given, when there is no such file yet), `--json` (the report as JSON).
-- `probe`: `--width <px>`, `--dark`, `--section <n|selector>`, `--motion`, `--filmstrip`, `--json` (the report as JSON).
+- `probe`: `--width <px>`, `--dark`, `--section <n|selector>`, `--motion`, `--filmstrip`, `--json` (the report as JSON). `--section` reads the contrast of the section's texts, in the scheme asked for; its overflow, first screen and focus order stay page-wide.
 - `look`: `--interact`, `--sections`, `--tabs`.
-- `shot`: `--width 1440`, `--dark`, `--section <n|selector>`, `--tabs`, `--out <file|dir>`, `--scale 1|2|3`. A relative `--out` is in the project (`--project`), not in the working directory, as every file the tool writes.
+- `shot`: `--width 1440`, `--dark`, `--section <n|selector>`, `--tabs`, `--out <file|dir>`, `--scale 1|2|3`. A relative `--out` is in the project (`--project`), not in the working directory, as every file the tool writes. With `--tabs`, `--out` is a directory: an image file name (`.png`, `.jpg`, `.jpeg`, `.webp`) is a usage error (exit 2).
 - `lint`: `--project <dir>` and `[paths...]`, folders or files relative to the project. Without paths, it reads the source folders: those of the `include` of `tsconfig.json`, else `src`.
 - `theme`: `--project <dir>`.
 - `docs <path>`: `--project <dir>`.
@@ -67,7 +67,7 @@ Each finding is one line: `LEVEL kind where: detail`.
 - `kind` is the check's stable id: the name a suppression comment gives for a lint rule.
 - `where` is the place: `file:line` in the source, a page path, or a name such as `@udixio/theme`.
 
-The findings print kind by kind (FAIL, then WARN, then INFO), and after the findings of a kind that has a documentation page, a command that prints them names that page: `see <base>/<path>.md`. An INFO finding never has one. The pages are in the table of `src/finding-docs-table.ts`. The base is `UDIXIO_DOCS_URL`, else the `docsUrl` of `.udixio/design.json`, else the public site.
+The findings print kind by kind, the least severe first (INFO, then WARN, then FAIL), so that the failures end an output. After the findings of a kind that has a documentation page, a command that prints them names that page: `see <base>/<path>.md`. An INFO finding never has one. The pages are in the table of `src/finding-docs-table.ts`. The base is `UDIXIO_DOCS_URL`, else the `docsUrl` of `.udixio/design.json`, else the public site.
 
 The layout kinds of `probe` that a design answers with a change of layout:
 
@@ -98,7 +98,7 @@ A WARN that the project keeps as it is, for a reason, goes in `.udixio/design.js
 
 - `kind` is the kind of the finding. `where`, when given, must be part of the finding's place: the text before the colon of its line, such as `button "Pause" (section 1)`. Without it, the entry accepts every place of the kind.
 - `reason` is required. An entry without a reason, with an empty `where` or with a field it does not know (a misspelt `where`, say) is a config error: the command that reads the list stops with it, and doctor reports it as a FAIL, so that nothing is accepted by mistake. The placeholder `<reason>` of the entry a command prints is refused as a reason too.
-- A WARN that an entry accepts prints as `INFO accepted <kind> <place>: <reason>`, is not counted as a warning and changes no exit code. The first entry that matches gives the reason.
+- A WARN that an entry accepts prints as `INFO accepted <kind> <place>: <reason>` (`check` prints one line per entry in its summary instead), is not counted as a warning and changes no exit code. The first entry that matches gives the reason.
 - A WARN that is still printed is followed, once per kind, by the entry that accepts it: `accept: add { "kind": "<kind>", "reason": "<reason>" } to the "accept" list of .udixio/design.json`. The project writes the reason. Only this list accepts a finding: a reason written in another file, such as a plan or a report, does not.
 - A FAIL is never accepted.
 - `lint`, `probe`, `look`, `theme`, `copy` and `doctor` apply the list, and `check` applies it through its stages. `copy` has two kinds of its own: the WARN `weak-heading` (a heading that is neither a statement nor an answer) and `meta-copy` (a heading or a list item that describes the mock-up).

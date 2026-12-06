@@ -1,6 +1,5 @@
 // What the probe reads in one page session: the page's measures, before any judgement.
 import type { Page } from 'playwright-core';
-import { captureFilmstrip } from './filmstrip';
 import { timed } from './timing';
 import {
   COMPOSITION_OPTIONS,
@@ -20,10 +19,12 @@ import {
 } from './layout-checks';
 import {
   inspectOverflow,
+  runContrastChecks,
   runPageChecks,
   type OverflowInspection,
   type PageChecksResult,
 } from './page-checks';
+import { labelPlace } from './finding-label';
 import { scrollThroughPage } from './capture';
 import { usualHeightOf, type SectionSpec, type Viewport } from './page-session';
 import type { FocusStop, StateMeasures } from './probe-analysis';
@@ -36,8 +37,11 @@ import type {
   SectionInfo,
 } from './probe-page';
 import {
+  markSection,
+  SCOPE_ATTRIBUTE,
   SCOPE_SELECTOR,
   stateLabel,
+  unmarkScope,
   visitStates,
   type SkippedState,
 } from './probe-states';
@@ -53,7 +57,6 @@ export interface MeasureOptions {
   readonly section: SectionSpec | null;
   readonly dark: boolean;
   readonly motion: boolean;
-  readonly filmstrip: boolean;
 }
 
 /** Everything the probe reads in one page session. */
@@ -118,10 +121,38 @@ async function focusOrder(
   return stops;
 }
 
+// The contrast of the texts inside a section, read as the page checks read them. The section is marked with the scope
+// attribute for the scan, and each finding names the section it is in: "page (section 2)".
+async function sectionContrast(
+  page: Page,
+  section: SectionSpec,
+): Promise<PageChecksResult> {
+  const marked = await page.evaluate(markSection, {
+    scopeAttribute: SCOPE_ATTRIBUTE,
+    spec: section,
+  });
+  if (marked === null) return { failures: [], warnings: [] };
+  const label =
+    marked.section === null ? null : '(section ' + marked.section + ')';
+  try {
+    const found = await runContrastChecks(page, { scope: SCOPE_SELECTOR });
+    return {
+      failures:
+        label === null
+          ? found
+          : found.map((finding) => labelPlace(finding, label)),
+      warnings: [],
+    };
+  } finally {
+    await page.evaluate(unmarkScope, { scopeAttribute: SCOPE_ATTRIBUTE });
+  }
+}
+
 /**
  * Reads the page in the session: the sections, the controls, the layout and composition checks, the focus order, the
  * regions that tabs and disclosures show, the tab heights, and with motion the animations of the first load and of a
- * pass under reduced motion. With a section, the checks of the whole page (overflow, contrast, focus order) are skipped.
+ * pass under reduced motion. With a section, the page-wide checks (overflow, the first screen, the focus order) are skipped,
+ * and the contrast of the section's texts is read in it.
  */
 export async function measure(
   {
@@ -129,8 +160,7 @@ export async function measure(
     viewport,
     reload,
   }: { page: Page; viewport: Viewport; reload: () => Promise<void> },
-  { section, dark, motion, filmstrip }: MeasureOptions,
-  filmstripFile: string | null,
+  { section, dark, motion }: MeasureOptions,
 ): Promise<Measures> {
   const result = { motion: null, reduced: null } as Measures;
   // The first load's animations are sampled first, before anything scrolls or reloads the page.
@@ -185,14 +215,10 @@ export async function measure(
       );
     result.focus = await timed('focus order', () => focusOrder(page, reload));
   }
-  if (filmstrip && filmstripFile !== null) {
-    await timed('filmstrip', async () => {
-      await captureFilmstrip(page, { outFile: filmstripFile });
-      await page.evaluate(() =>
-        (window as ProbeWindow).__probe!.freezeTransitions(false),
-      );
-    });
-  }
+  if (section !== null)
+    result.pageChecks = await timed('section contrast', () =>
+      sectionContrast(page, section),
+    );
   result.states = [];
   const visits = await timed('states', () =>
     visitStates(page, { within: section }, (state) =>

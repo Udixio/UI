@@ -7,11 +7,12 @@ import { formatFinding, type Finding, type FindingLevel } from './finding';
 import { FINDING_DOCS } from './finding-docs-table';
 import type { CommandIo } from './io';
 
-// The order the levels print in: FAIL, then WARN, then INFO.
+// The order the levels print in: the least severe first, so that the FAIL lines are the last ones of a list, and a reader
+// that keeps the end of an output keeps the failures.
 const LEVEL_ORDER: Readonly<Record<FindingLevel, number>> = {
-  FAIL: 0,
+  INFO: 0,
   WARN: 1,
-  INFO: 2,
+  FAIL: 2,
 };
 
 /** The findings of one level and kind, in the order they were found. */
@@ -24,7 +25,7 @@ export interface FindingBlock<
 }
 
 /**
- * Groups findings into blocks of one level and kind: the FAIL blocks, then the WARN ones, then the INFO ones. Within a
+ * Groups findings into blocks of one level and kind: the INFO blocks, then the WARN ones, then the FAIL ones. Within a
  * level the kinds keep the order they first appear in, and the findings of a kind stay together in the order they were
  * found.
  */
@@ -99,14 +100,15 @@ export function trailerLines(
 
 /**
  * Prints the findings through io, block by block (findingBlocks): the lines of a kind's findings, then its trailer
- * lines (trailerLines).
+ * lines (trailerLines). The findings are handed over as values too (CommandIo.findings).
  */
 export async function printFindings(
-  io: Pick<CommandIo, 'stdout'>,
+  io: Pick<CommandIo, 'stdout' | 'findings'>,
   findings: readonly Finding[],
   projectDir: string,
   env?: Readonly<Record<string, string | undefined>>,
 ): Promise<void> {
+  io.findings?.(findings);
   const base = await findingDocsBase(projectDir, findings, env);
   for (const block of findingBlocks(findings)) {
     for (const finding of block.findings) io.stdout(formatFinding(finding));

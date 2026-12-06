@@ -1,8 +1,10 @@
-// A filmstrip of the first viewport while the page loads: frames taken at regular intervals from the load, stitched
-// into one PNG (a grid, each frame labelled with its time) by a second page of the same browser.
+// A filmstrip of a page while it loads: frames taken at regular intervals, stitched into one PNG (a grid, each frame
+// labelled with its time) by a second page of the same browser. The frames are the first viewport of the load, or with a
+// section, that section scrolled into view once the page has loaded.
 import { writeFile } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
-import { MOBILE_MAX_WIDTH } from './page-session';
+import { gotoPage, MOBILE_MAX_WIDTH, type SectionSpec } from './page-session';
+import type { ProbeWindow } from './probe-page';
 
 export const FRAMES = 8;
 export const DURATION_MS = 4000;
@@ -14,7 +16,7 @@ const PHONE_COLUMNS = 8;
 const TILE_GAP = 4;
 const STITCH_HEIGHT = 400;
 
-/** One frame of the strip: the time it was taken, in milliseconds from the load, and its PNG. */
+/** One frame of the strip: the time it was taken, in milliseconds from the start of the frames, and its PNG. */
 export interface Frame {
   time: number;
   png: Buffer;
@@ -26,6 +28,10 @@ export interface StripLayout {
 }
 
 export interface FilmstripOptions {
+  /** The page to read: the frames are taken of it from its first load. */
+  url: string;
+  /** null for the first viewport of the load; a section (the probe's SectionSpec) scrolled to the top of the viewport. */
+  section?: SectionSpec | null;
   outFile: string;
   frames?: number;
   durationMs?: number;
@@ -66,18 +72,26 @@ export function stripHtml(
 }
 
 /**
- * Reloads the page and takes frames of its viewport, the first as soon as the page starts loading, one every
- * durationMs / frames; writes the stitched PNG to outFile. A frame that takes longer than the interval delays the
- * next ones, and its label is the time it was actually taken.
+ * Opens url on the page and takes frames of its viewport, the first as soon as the frames start, one every
+ * durationMs / frames; writes the stitched PNG to outFile. Without a section the frames start at the start of the load,
+ * so they are the first viewport of the page; with one they start once the page has loaded and the section is scrolled
+ * into view. A frame that takes longer than the interval delays the next ones, and its label is the time it was taken.
+ * The page must be new: a reload restores the scroll position the page had, and the probe scrolls the pages it reads.
  */
 export async function captureFilmstrip(
   page: Page,
-  { outFile, frames = FRAMES, durationMs = DURATION_MS }: FilmstripOptions,
+  {
+    url,
+    section = null,
+    outFile,
+    frames = FRAMES,
+    durationMs = DURATION_MS,
+  }: FilmstripOptions,
 ): Promise<string> {
   const viewport = page.viewportSize();
   if (!viewport) throw new Error('the page has no viewport size');
   const interval = durationMs / frames;
-  await page.reload({ waitUntil: 'commit' });
+  await beginFrames(page, url, section);
   const start = Date.now();
   const taken: Frame[] = [];
   for (let index = 0; index < frames; index++) {
@@ -103,4 +117,24 @@ export async function captureFilmstrip(
     await stitcher.close();
   }
   return outFile;
+}
+
+// Brings the page to the point the frames start from (see captureFilmstrip): the start of its load, or, with a section,
+// its load and the section scrolled to the top of the viewport.
+async function beginFrames(
+  page: Page,
+  url: string,
+  section: SectionSpec | null,
+): Promise<void> {
+  if (section === null) {
+    await page.goto(url, { waitUntil: 'commit' });
+    return;
+  }
+  await gotoPage(page, url);
+  await page.evaluate((spec) => {
+    const root = (window as ProbeWindow).__probe?.scopeRoot(spec);
+    if (!root) return;
+    const top = root.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top, behavior: 'instant' });
+  }, section);
 }

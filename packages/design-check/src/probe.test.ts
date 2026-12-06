@@ -2,7 +2,8 @@
 // user's dev server is: the commands are pointed at them with --url). Ported from the lab's probe.test.mjs.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { Browser } from 'playwright-core';
 import { UsageError } from './args';
 import { COMMANDS, dispatch } from './dispatch';
 import {
@@ -14,6 +15,7 @@ import {
 import { defaultProbeWidths, parseProbeArgs, runProbe } from './probe';
 import { startTestServer, type TestServer } from './test-support/page-server';
 import { recordIo, type RecordedIo } from './test-support/command-io';
+import { launchBrowser } from './test-support/browser';
 import { makeProject, type TestProject } from './test-support/project';
 
 const TIMEOUT_MS = 180000;
@@ -491,4 +493,218 @@ describe('probe: accepted findings', () => {
     );
     expect(stdout).not.toMatch(/^WARN wrapped-label/m);
   });
+});
+
+// The contrast of a section is read in it: the pale texts of both sections fail in light, and --section 2 names only the
+// second one, as a page (section 2) finding. The page has no header here: its top-level elements are numbered from 1, so
+// the second section is section 2. The other checks of the page (overflow, first screen, focus order) stay
+// page-wide and are not read for a section.
+const PALE_SECTIONS_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  section { padding: 24px }
+  p { color: #ccc }
+</style></head><body>
+<section id="first"><p>First section, pale text</p></section>
+<section id="second"><p>Second section, pale text</p></section>
+</body></html>`;
+
+// The text of the second section is readable in light and under 4.5:1 in dark, and so is the text of the first section
+// in dark: only --dark reads the failure of the second section, and --section 2 names no failure of the first.
+const DARK_SECTION_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  .dark body { background: #000 }
+  section { padding: 24px }
+  p { color: #111 }
+  .dark #second p { color: #444 }
+</style></head><body>
+<section id="first"><p>First section, dark text</p></section>
+<section id="second"><p>Second section, dark text</p></section>
+</body></html>`;
+
+// A heading over a gradient in the second section: its colour is lost in the grey of the gradient on its worst pixels.
+const GRADIENT_SECTION_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  section { padding: 24px }
+</style></head><body>
+<section id="first"><p>Quiet first section</p></section>
+<section id="second"><div style="background:linear-gradient(180deg,#000,#fff);padding:60px 0"><h2 id="lost" style="color:#808080;margin:0;font-size:32px;text-align:center">Lost in the grey</h2></div></section>
+</body></html>`;
+
+describe('probe --section reads the contrast of the section', () => {
+  it(
+    'names the pale text of the section as a page (section 2) FAIL, and not the text of the other section',
+    async () => {
+      const { code, io, stdout } = await probe(PALE_SECTIONS_PAGE, [
+        '--width',
+        '1440',
+        '--section',
+        '2',
+      ]);
+      expect(code, io.err.join('\n')).toBe(EXIT_FINDINGS);
+      expect(stdout).toMatch(
+        /FAIL contrast page \(section 2\): \d+(\.\d+)?:1 \(needs 4\.5\) .*"Second section, pale text" in p/,
+      );
+      expect(stdout).not.toMatch(/First section, pale text/);
+      // The findings reach the gate as values too: the same finding, with its level and its kind.
+      expect(
+        io.found.some(
+          (finding) =>
+            finding.level === 'FAIL' &&
+            finding.kind === 'contrast' &&
+            finding.message.startsWith('page (section 2): '),
+        ),
+      ).toBe(true);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reads the section in the light scheme: its dark text is not a failure without --dark',
+    async () => {
+      const { stdout } = await probe(DARK_SECTION_PAGE, [
+        '--width',
+        '1440',
+        '--section',
+        '2',
+      ]);
+      expect(stdout).not.toMatch(/FAIL contrast/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reads the section in the dark scheme with --dark, and names only its own text',
+    async () => {
+      const { code, stdout } = await probe(DARK_SECTION_PAGE, [
+        '--width',
+        '1440',
+        '--section',
+        '2',
+        '--dark',
+      ]);
+      expect(code).toBe(EXIT_FINDINGS);
+      expect(stdout).toMatch(
+        /FAIL contrast page \(section 2\): .*"Second section, dark text" in p/,
+      );
+      expect(stdout).not.toMatch(/First section, dark text/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reads the pixel contrast of the texts of the section over a gradient',
+    async () => {
+      const { stdout } = await probe(GRADIENT_SECTION_PAGE, [
+        '--width',
+        '1440',
+        '--section',
+        '2',
+      ]);
+      expect(stdout).toMatch(
+        /FAIL pixel-contrast page \(section 2\): .*"Lost in the grey" in h2#lost/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// The frames of the filmstrip are the first viewport of the load, or with --section the section scrolled into view. The
+// sections are one viewport each, red, green and blue; the blue one holds the tabs, which the focus order reaches last,
+// so the probe has scrolled to the end of the page before the frames are taken.
+const FILMSTRIP_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  section { height: 100vh; box-sizing: border-box; padding: 24px }
+  #red { background: #f00 }
+  #green { background: #0f0 }
+  #blue { background: #00f }
+</style></head><body>
+<section id="red"><a href="#green">First link</a></section>
+<section id="green"><p>Second section</p></section>
+<section id="blue">
+  <div role="tablist"><button role="tab" id="t1" aria-selected="true" aria-controls="p1">One</button><button role="tab" id="t2" aria-selected="false" aria-controls="p2">Two</button></div>
+  <div role="tabpanel" id="p1" aria-labelledby="t1">Panel one</div>
+  <div role="tabpanel" id="p2" aria-labelledby="t2" hidden>Panel two</div>
+</section>
+</body></html>`;
+
+// A point of the first tile of the strip (the tile is 476 pixels wide at 1440): inside it, clear of its caption.
+const FIRST_FRAME_POINT = { x: 240, y: 200 };
+
+// The colour of the first frame, as the browser decodes the strip: the PNG is drawn on a canvas and one pixel is read.
+async function firstFrameColour(browser: Browser): Promise<number[]> {
+  if (project === null) throw new Error('the probe ran on no project');
+  const png = await readFile(
+    join(project.dir, '.udixio', 'look', 'filmstrip.png'),
+  );
+  const page = await browser.newPage();
+  try {
+    await page.setContent('<canvas></canvas>');
+    return await page.evaluate(
+      async ({ src, x, y }) => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        const canvas = document.querySelector('canvas') as HTMLCanvasElement;
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('no 2D canvas context');
+        context.drawImage(image, 0, 0);
+        return [...context.getImageData(x, y, 1, 1).data];
+      },
+      {
+        src: 'data:image/png;base64,' + png.toString('base64'),
+        ...FIRST_FRAME_POINT,
+      },
+    );
+  } finally {
+    await page.close();
+  }
+}
+
+// The name of the section colour a frame shows, or what it shows when it is none of the three.
+function colourName([r, g, b]: number[]): string {
+  if (r > 200 && g < 60 && b < 60) return 'red';
+  if (g > 200 && r < 60 && b < 60) return 'green';
+  if (b > 200 && r < 60 && g < 60) return 'blue';
+  return 'none of the three: ' + [r, g, b].join(',');
+}
+
+describe('probe --filmstrip takes its frames from the right place', () => {
+  let browser: Browser;
+  beforeAll(async () => {
+    browser = await launchBrowser();
+  });
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  it(
+    'takes the first viewport of the load when no section is named, though the probe has scrolled the page',
+    async () => {
+      await probe(FILMSTRIP_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+      ]);
+      expect(colourName(await firstFrameColour(browser))).toBe('red');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'takes the section named by --section, scrolled into view, from the moment it is in view',
+    async () => {
+      await probe(FILMSTRIP_PAGE, [
+        '--filmstrip',
+        '--width',
+        '1440',
+        '--section',
+        '2',
+      ]);
+      expect(colourName(await firstFrameColour(browser))).toBe('green');
+    },
+    TIMEOUT_MS,
+  );
 });

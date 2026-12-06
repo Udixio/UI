@@ -1,19 +1,19 @@
 // Checks the French copy of a built page for repetition. Run: node scripts/copycheck.ts <projectDir>.
 // The page is rendered by the project's dev server in Playwright (React renders client-side, so the built HTML
 // holds no copy) and its text is read, per top-level section, header and footer, from innerText. It reports:
-//   (a) repeated claims: sentences and headings of one section whose word 3-grams overlap strongly with
-//       those of another section (header and footer excluded: they repeat the navigation on purpose);
-//   (b) the content words and the word pairs that most headings share ("même endroit" in 7 headings);
-//   (c) headings that are neither a statement nor an answer: very short or generic ("Nos services"), or a
+//   (a) the content words and the word pairs that most headings share ("même endroit" in 7 headings);
+//   (b) headings that are neither a statement nor an answer: very short or generic ("Nos services"), or a
 //       question;
-//   (d) meta copy: a heading or a list item that describes the mock-up instead of the buyer's gain ("exemple",
-//       "ci-contre", "cette maquette", "illustr...", "démonstration"), the small print of a sample-data note aside.
-// Exits 1 when a repeated claim is found, 0 otherwise (b, c and d are advice), 2 on usage and 3 when the page
+//   (c) meta copy: a heading or a list item that describes the mock-up instead of the buyer's gain ("exemple",
+//       "ci-contre", "cette maquette", "illustr...", "démonstration"), the small print of a sample-data note aside;
+//   (d) repeated claims: sentences and headings of one section whose word 3-grams overlap strongly with
+//       those of another section (header and footer excluded: they repeat the navigation on purpose).
+// Exits 1 when a repeated claim is found, 0 otherwise (a, b and c are advice), 2 on usage and 3 when the page
 // could not be rendered.
 
 import { ACCEPTED_KIND, acceptHintLine, applyAccepted } from './accept';
 import type { AcceptEntry } from './design-config';
-import { createFinding, type Finding } from './finding';
+import { createFinding, formatFinding, type Finding } from './finding';
 
 // A segment shorter than this many words has no 3-gram worth comparing (a button label, a link).
 export const MIN_CLAIM_WORDS = 4;
@@ -363,10 +363,13 @@ export function readSections({
 const WEAK_HEADING = 'weak-heading';
 const META_COPY = 'meta-copy';
 
-// The report, as lines of text.
+// The report, as lines of text. The sections read the least severe first: the most repeated words, the accepted remarks
+// (INFO), the weak headings and the meta copy (WARN), and the repeated claims last (FAIL), so that a reader that keeps
+// the end of the output keeps the failures.
 export function formatReport(
   sections: readonly PageSection[],
   result: CopyAnalysis,
+  accepted: readonly Finding[] = [],
 ): string[] {
   const lines: string[] = [];
   lines.push(
@@ -377,7 +380,55 @@ export function formatReport(
       ')',
   );
   lines.push('');
-  lines.push('(a) repeated claims: ' + result.claims.length);
+  lines.push(
+    '(a) most repeated across headings (in at least ' +
+      MIN_HEADING_REPEATS +
+      ' headings)',
+  );
+  for (const entry of result.headingWords.pairs.slice(
+    0,
+    REPORT_HEADING_WORDS_LIMIT,
+  ))
+    lines.push('  "' + entry.text + '" x' + entry.count);
+  for (const entry of result.headingWords.words.slice(
+    0,
+    REPORT_HEADING_WORDS_LIMIT,
+  ))
+    lines.push('  ' + entry.text + ' x' + entry.count);
+  if (result.headingWords.pairs.length + result.headingWords.words.length === 0)
+    lines.push('  none');
+  lines.push('');
+  for (const finding of accepted) lines.push(formatFinding(finding));
+  if (accepted.length > 0) lines.push('');
+  lines.push(
+    '(b) headings that are not statements or answers: ' +
+      result.weakHeadings.length,
+  );
+  for (const heading of result.weakHeadings)
+    lines.push(
+      '  [' + heading.section + '] "' + heading.text + '": ' + heading.reason,
+    );
+  if (result.weakHeadings.length > 0) lines.push(acceptHintLine(WEAK_HEADING));
+  lines.push('');
+  lines.push(
+    "(c) WARN meta copy, which describes the mock-up instead of the buyer's gain: " +
+      result.metaCopy.length,
+  );
+  for (const entry of result.metaCopy)
+    lines.push(
+      '  [' +
+        entry.section +
+        '] ' +
+        entry.kind +
+        ' "' +
+        entry.text +
+        '": says "' +
+        entry.word +
+        '"',
+    );
+  if (result.metaCopy.length > 0) lines.push(acceptHintLine(META_COPY));
+  lines.push('');
+  lines.push('(d) repeated claims: ' + result.claims.length);
   for (const pair of result.claims.slice(0, REPORT_LIMIT))
     lines.push(
       '  ' +
@@ -395,64 +446,44 @@ export function formatReport(
     );
   if (result.claims.length > REPORT_LIMIT)
     lines.push('  ... ' + (result.claims.length - REPORT_LIMIT) + ' more');
-  lines.push('');
-  lines.push(
-    '(b) most repeated across headings (in at least ' +
-      MIN_HEADING_REPEATS +
-      ' headings)',
-  );
-  for (const entry of result.headingWords.pairs.slice(
-    0,
-    REPORT_HEADING_WORDS_LIMIT,
-  ))
-    lines.push('  "' + entry.text + '" x' + entry.count);
-  for (const entry of result.headingWords.words.slice(
-    0,
-    REPORT_HEADING_WORDS_LIMIT,
-  ))
-    lines.push('  ' + entry.text + ' x' + entry.count);
-  if (result.headingWords.pairs.length + result.headingWords.words.length === 0)
-    lines.push('  none');
-  lines.push('');
-  lines.push(
-    '(c) headings that are not statements or answers: ' +
-      result.weakHeadings.length,
-  );
-  for (const heading of result.weakHeadings)
-    lines.push(
-      '  [' + heading.section + '] "' + heading.text + '": ' + heading.reason,
-    );
-  if (result.weakHeadings.length > 0) lines.push(acceptHintLine(WEAK_HEADING));
-  lines.push('');
-  lines.push(
-    "(d) WARN meta copy, which describes the mock-up instead of the buyer's gain: " +
-      result.metaCopy.length,
-  );
-  for (const entry of result.metaCopy)
-    lines.push(
-      '  [' +
-        entry.section +
-        '] ' +
-        entry.kind +
-        ' "' +
-        entry.text +
-        '": says "' +
-        entry.word +
-        '"',
-    );
-  if (result.metaCopy.length > 0) lines.push(acceptHintLine(META_COPY));
   return lines;
+}
+
+/** The kind of the finding of a repeated claim: the gate's summary prints it as a FAIL. */
+export const REPEATED_CLAIM = 'repeated-claim';
+
+/** The repeated claims as FAIL findings: the place is the sentence, the detail the one it repeats. */
+export function claimFindings(claims: readonly RepeatedClaim[]): Finding[] {
+  return claims.map(({ a, b, overlap }) =>
+    createFinding(
+      'FAIL',
+      REPEATED_CLAIM,
+      '[' + a.section + '] "' + a.text + '"',
+      'repeats [' +
+        b.section +
+        '] "' +
+        b.text +
+        '" (' +
+        Math.round(overlap * 100) +
+        '% overlap)',
+    ),
+  );
 }
 
 /**
  * The remarks of an analysis judged by the accept list of the project: a weak heading or a meta copy that an entry
  * accepts is taken out of the remarks and listed in accepted, as an INFO accepted finding (see accept.ts). The remarks
- * are WARN findings of the kinds weak-heading and meta-copy, one for each heading or block, in the order of the analysis.
+ * are WARN findings of the kinds weak-heading and meta-copy, one for each heading or block, in the order of the analysis;
+ * findings holds them all, the accepted ones included, as the report prints them.
  */
 export function judgeRemarks(
   result: CopyAnalysis,
   accept: readonly AcceptEntry[],
-): { readonly result: CopyAnalysis; readonly accepted: Finding[] } {
+): {
+  readonly result: CopyAnalysis;
+  readonly accepted: Finding[];
+  readonly findings: Finding[];
+} {
   const weak = result.weakHeadings.map(({ section, text, reason }) =>
     createFinding(
       'WARN',
@@ -478,5 +509,6 @@ export function judgeRemarks(
       metaCopy: result.metaCopy.filter((_, index) => kept(weak.length + index)),
     },
     accepted: judged.filter((finding) => finding.kind === ACCEPTED_KIND),
+    findings: judged,
   };
 }

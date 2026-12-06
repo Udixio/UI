@@ -47,10 +47,11 @@ export interface ProjectPageOptions {
   readonly browser?: Browser;
 }
 
-/** What the callback is given: the page, its viewport, and a reload that waits for the network and the fonts. */
+/** What the callback is given: the page, its viewport, the URL it was opened at, and a reload that waits for the network and the fonts. */
 export interface ProjectPageContext {
   readonly page: Page;
   readonly viewport: Viewport;
+  readonly url: string;
   reload(): Promise<void>;
 }
 
@@ -93,7 +94,37 @@ interface PageReading {
   readonly scale: number;
 }
 
-// Opens the served page in a context of the browser, with the probe installed, and calls callback on it.
+/** The settings a page is opened with: its width, and its scheme, motion preference and device scale when not the defaults. */
+export interface PageOpening {
+  readonly width: number;
+  readonly dark?: boolean;
+  readonly reduced?: boolean;
+  readonly scale?: number;
+}
+
+// The options of the in-page probe: the sampler of the animations, and the top-level sections.
+const PROBE_OPTIONS = {
+  intervalMs: SAMPLE_INTERVAL_MS,
+  maxSampleMs: SAMPLE_MAX_MS,
+  trackLimit: TRACK_LIMIT,
+  sectionSelector: TOP_LEVEL_SELECTOR,
+};
+
+/**
+ * Opens a page in a context of its own, at the width and in the scheme asked for, with the probe installed before the
+ * page's scripts run. The page is not navigated yet: the caller navigates it, and closes its context.
+ */
+export async function openProbedPage(
+  browser: Browser,
+  { width, dark = false, reduced = false, scale = MIN_SCALE }: PageOpening,
+): Promise<{ page: Page; viewport: Viewport }> {
+  const opened = await openPage(browser, { width, dark, reduced, scale });
+  if (dark) await opened.page.addInitScript(addDarkClass, DARK_CLASS);
+  await opened.page.addInitScript(installProbe, PROBE_OPTIONS);
+  return opened;
+}
+
+// Opens the served page with the probe installed, and calls callback on it.
 async function readPage<T>(
   browser: Browser,
   served: ServedProject,
@@ -102,27 +133,16 @@ async function readPage<T>(
 ): Promise<{ value: T; findings: Finding[] }> {
   const findings: Finding[] = [];
   const { page, viewport } = await timed('page', () =>
-    openPage(browser, {
-      width,
-      dark,
-      reduced,
-      scale,
-    }),
+    openProbedPage(browser, { width, dark, reduced, scale }),
   );
+  const url = served.origin + path;
   try {
     watchPageErrors(page, (message) =>
       findings.push(
         createFinding('FAIL', 'console-error', PAGE_WHERE, message),
       ),
     );
-    if (dark) await page.addInitScript(addDarkClass, DARK_CLASS);
-    await page.addInitScript(installProbe, {
-      intervalMs: SAMPLE_INTERVAL_MS,
-      maxSampleMs: SAMPLE_MAX_MS,
-      trackLimit: TRACK_LIMIT,
-      sectionSelector: TOP_LEVEL_SELECTOR,
-    });
-    if (!(await timed('navigate', () => gotoPage(page, served.origin + path))))
+    if (!(await timed('navigate', () => gotoPage(page, url))))
       findings.push(networkBusyFinding(PAGE_WHERE));
     if (await page.evaluate(() => document.body.innerText.trim() === ''))
       findings.push(
@@ -136,6 +156,7 @@ async function readPage<T>(
     const value = await callback({
       page,
       viewport,
+      url,
       reload: async () => {
         await timed('reload', () => reloadPage(page));
       },

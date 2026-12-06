@@ -12,8 +12,8 @@ You judge a single capture poorly and compare two captures well: never ask "is t
 
 Commands of `design-check` (SKILL.md, Start), each run alone from the project folder or with `--project <dir>`. `<n>` is the section's number among the page's top-level sections, as `probe` reports it. Every file they write is in the project: `shot --out` is relative to it.
 
-- `probe [--section <n>] [--width <px>] [--dark] [--motion] [--filmstrip]`: text about the rendered section (what is where, at what size and colour, what is covered or cut, how it moves). It answers every factual question: **read it before any image**, and after every try. Use `--width` while working, one width per try (seconds), never two at once. Without it the probe reads every width: the section's exit, `probe --section <n>`, is run once, at stage 6.
-- `shot --section <n> --width <px> [--dark] [--tabs] [--scale 2] --out <file>`: one capture, for the pairs. Name the two files of a pair alike (`<stage>-<try>-before.png`, `-after.png`), same width and scheme. `--tabs` gives one capture per tab panel.
+- `probe [--section <n>] [--width <px>] [--dark] [--motion] [--filmstrip]`: text about the rendered section (what is where, at what size and colour, what is covered or cut, how it moves, the contrast of its texts). It answers every factual question: **read it before any image**, and after every try. Use `--width` while working, one width per try (seconds), never two at once. Without it the probe reads every width: the section's exit, `probe --section <n>`, is run once, at stage 6.
+- `shot --section <n> --width <px> [--dark] [--tabs] [--scale 2] --out <file>`: one capture, for the pairs. Name the two files of a pair alike (`<stage>-<try>-before.png`, `-after.png`), same width and scheme. `--tabs` gives one capture per tab panel, and then `--out` is a folder, not a file.
 - `lint`, right after the first build of the section, then `copy` and `theme` when the copy or the theme changed.
 - `check`: the whole gate, once on the whole page, in the page pass (SKILL.md, step 6). Fix what it reports at its cause; run it again only after a rendered change.
 

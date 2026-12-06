@@ -109,7 +109,7 @@ describe('copy on a page', () => {
       );
       expect(code, stdout).toBe(EXIT_FINDINGS);
       expect(stdout).toMatch(/sections: 2 \(hero, plans\)/);
-      expect(stdout).toMatch(/\(a\) repeated claims: 1/);
+      expect(stdout).toMatch(/\(d\) repeated claims: 1/);
       expect(stdout).toMatch(/\[hero\] "Tout votre argent au même endroit/);
       expect(stdout).toMatch(/\[plans\] "Nos services": generic/);
     },
@@ -125,7 +125,7 @@ describe('copy on a page', () => {
 <section id="plans"><h2>Des tarifs lisibles pour chaque équipe</h2><p>Aucun frais caché sur les paiements.</p></section>`),
       );
       expect(code, stdout).toBe(EXIT_OK);
-      expect(stdout).toMatch(/\(a\) repeated claims: 0/);
+      expect(stdout).toMatch(/\(d\) repeated claims: 0/);
     },
     TIMEOUT_MS,
   );
@@ -143,7 +143,7 @@ describe('copy on a page', () => {
   <p data-sample-note="" style="font-size:12px">Exemple fictif</p></section>`),
       );
       expect(code, stdout).toBe(EXIT_OK);
-      expect(stdout).toMatch(/\(d\) WARN meta copy.*: 2/);
+      expect(stdout).toMatch(/\(c\) WARN meta copy.*: 2/);
       expect(stdout).toMatch(
         /\[hero\] heading "Exemple de tableau de bord": says "exemple"/,
       );
@@ -228,7 +228,7 @@ describe('copy: accepted remarks', () => {
         /^INFO accepted weak-heading \[plans\] "Nos services": the label of a menu$/m,
       );
       expect(stdout).toMatch(
-        /\(c\) headings that are not statements or answers: 0/,
+        /\(b\) headings that are not statements or answers: 0/,
       );
       expect(stdout).not.toMatch(/^\s+\[plans\] "Nos services": generic$/m);
     },

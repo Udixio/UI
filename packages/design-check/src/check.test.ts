@@ -1,23 +1,40 @@
 // The gate's order and stopping, with the commands of the stages replaced by a recorder (they are tested on their own).
 // Ported from the lab's check.test.mjs.
-import { describe, expect, it } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
+  CHECK_STDOUT_BUDGET,
   RUNNERS,
   STAGES,
   pathsOf,
   runGate,
   stageArguments,
+  type GateOptions,
   type Stage,
   type StageRunner,
 } from './check';
+import { acceptHintLine } from './accept';
 import {
   EXIT_FINDINGS,
   EXIT_INFRASTRUCTURE,
   EXIT_OK,
   type ExitCode,
 } from './exit-codes';
+import { createFinding } from './finding';
 import { defaultProbeWidths } from './probe';
 import { recordIo } from './test-support/command-io';
+import { startTestServer } from './test-support/page-server';
+import { makeProject, type TestProject } from './test-support/project';
+
+const TIMEOUT_MS = 180000;
+
+// The recorder tests replace the disk: the log of the gate goes nowhere there.
+const noLog = async (): Promise<void> => undefined;
+const gate = (
+  context: Parameters<typeof runGate>[0],
+  options: GateOptions = {},
+) => runGate(context, { writeLog: noLog, ...options });
 
 const CONTEXT = {
   projectDir: '/proj',
@@ -122,7 +139,7 @@ describe('runGate', () => {
   it('runs the stages in order and resolves them all passed, with the widths they read', async () => {
     const { run, calls } = recorder();
     const io = recordIo();
-    const result = await runGate(CONTEXT, { run, io });
+    const result = await gate(CONTEXT, { run, io });
     expect(calls.map(([command]) => command)).toEqual([
       'lint',
       'copy',
@@ -152,14 +169,14 @@ describe('runGate', () => {
       code: EXIT_OK,
     });
     expect(io.out.at(-1)).toBe(
-      '== check passed: 6 stages; widths read: light 390, 1024, 1280, 1440; dark 1440; look 390, 768, 1024, 1280, 1440 ==',
+      '== check passed: 6 stages; widths read: light 390, 1024, 1280, 1440; dark 1440; look 390, 768, 1024, 1280, 1440 ==; full output: .udixio/check.log',
     );
   });
 
   it('stops at the first failing stage, names it and exits 1', async () => {
     const { run, calls } = recorder({ 4: EXIT_FINDINGS });
     const io = recordIo();
-    const result = await runGate(CONTEXT, { run, io });
+    const result = await gate(CONTEXT, { run, io });
     expect(calls).toHaveLength(4);
     expect(result).toEqual({
       passed: ['lint', 'copy', 'theme'],
@@ -167,17 +184,19 @@ describe('runGate', () => {
       code: EXIT_FINDINGS,
     });
     expect(io.out.at(-1)).toBe(
-      '== check failed at stage 4/6: probe every width light (exit 1); widths read: light 390, 1024, 1280, 1440 ==',
+      '== check failed at stage 4/6: probe every width light (exit 1); widths read: light 390, 1024, 1280, 1440 ==; full output: .udixio/check.log',
     );
   });
 
   it('stops on a stage that could not run, and exits 3 so that the page is not blamed', async () => {
     const { run } = recorder({ 1: EXIT_INFRASTRUCTURE });
     const io = recordIo();
-    const result = await runGate(CONTEXT, { run, io });
+    const result = await gate(CONTEXT, { run, io });
     expect(result.failed).toBe('lint');
     expect(result.code).toBe(EXIT_INFRASTRUCTURE);
-    expect(io.out.at(-1)).toMatch(/\(exit 3\) ==$/);
+    expect(io.out.at(-1)).toMatch(
+      /\(exit 3\) ==; full output: \.udixio\/check\.log$/,
+    );
   });
 
   it('names the widths of the stages that ran before a stage that could not run, and not its own', async () => {
@@ -188,9 +207,9 @@ describe('runGate', () => {
     ];
     const { run } = recorder({ 2: EXIT_INFRASTRUCTURE });
     const io = recordIo();
-    await runGate(CONTEXT, { run, io, stages });
+    await gate(CONTEXT, { run, io, stages });
     expect(io.out.at(-1)).toBe(
-      '== check failed at stage 2/3: dark (exit 3); widths read: light 390 ==',
+      '== check failed at stage 2/3: dark (exit 3); widths read: light 390 ==; full output: .udixio/check.log',
     );
   });
 
@@ -201,17 +220,17 @@ describe('runGate', () => {
       pageStage('light two', 'light', [640, 390]),
     ];
     const io = recordIo();
-    await runGate(CONTEXT, { run: recorder().run, io, stages });
+    await gate(CONTEXT, { run: recorder().run, io, stages });
     expect(io.out.at(-1)).toBe(
-      '== check passed: 3 stages; widths read: light 390, 640, 1024; dark 1440 ==',
+      '== check passed: 3 stages; widths read: light 390, 640, 1024; dark 1440 ==; full output: .udixio/check.log',
     );
     const several = recordIo();
-    await runGate(
+    await gate(
       { ...CONTEXT, paths: ['/', '/pricing'] },
       { run: recorder().run, io: several, stages },
     );
     expect(several.out.at(-1)).toBe(
-      '== check passed: 6 stages; widths read: light 390, 640, 1024; dark 1440 ==',
+      '== check passed: 6 stages; widths read: light 390, 640, 1024; dark 1440 ==; full output: .udixio/check.log',
     );
   });
 
@@ -223,7 +242,7 @@ describe('runGate', () => {
       scope: 'project',
     };
     const { run, calls } = recorder();
-    await runGate(CONTEXT, { run, io: recordIo(), stages: [lint, ...STAGES] });
+    await gate(CONTEXT, { run, io: recordIo(), stages: [lint, ...STAGES] });
     expect(calls[0]).toEqual(['lint', '--project', '/proj']);
     expect(calls).toHaveLength(STAGES.length + 1);
   });
@@ -231,7 +250,7 @@ describe('runGate', () => {
   it('runs the stages of the page on each path, and those of the project once', async () => {
     const { run, calls } = recorder();
     const io = recordIo();
-    await runGate({ ...CONTEXT, paths: ['/', '/pricing'] }, { run, io });
+    await gate({ ...CONTEXT, paths: ['/', '/pricing'] }, { run, io });
     const themes = calls.filter(([command]) => command === 'theme');
     expect(themes).toHaveLength(1);
     const paths = calls
@@ -242,13 +261,138 @@ describe('runGate', () => {
     expect(io.out).toContain('== stage 1/4: copy /pricing ==');
   });
 
-  it('refuses a stage whose command does not exist', async () => {
-    await expect(
-      runGate(CONTEXT, {
-        io: recordIo(),
-        stages: [{ name: 'x', command: 'nope', args: [], scope: 'project' }],
-      }),
-    ).rejects.toThrow(/no command nope/);
+  it('records a stage whose command does not exist as one that could not run: exit 3, its reason on the output', async () => {
+    const io = recordIo();
+    const result = await gate(CONTEXT, {
+      io,
+      stages: [{ name: 'x', command: 'nope', args: [], scope: 'project' }],
+    });
+    expect(result).toEqual({
+      passed: [],
+      failed: 'x',
+      code: EXIT_INFRASTRUCTURE,
+    });
+    expect(io.out).toContain('no command nope for a stage');
+  });
+
+  it('prints the summary and keeps the exit code of the stages when the log cannot be written', async () => {
+    const io = recordIo();
+    const unwritten = async (): Promise<void> => {
+      throw new Error('EACCES: permission denied, open .udixio/check.log');
+    };
+    const run: StageRunner = async (_command, _argv, stageIo) => {
+      stageIo.findings?.([
+        createFinding('FAIL', 'a-check', '[hero] "text"', 'a detail'),
+      ]);
+      return EXIT_FINDINGS;
+    };
+    const result = await gate(CONTEXT, {
+      run,
+      io,
+      stages: [STAGES[0]],
+      writeLog: unwritten,
+    });
+    expect(result).toEqual({ passed: [], failed: 'lint', code: EXIT_FINDINGS });
+    expect(io.out).toContain('FAIL a-check [hero] "text": a detail');
+    expect(io.out.at(-1)).toBe(
+      '== check failed at stage 1/1: lint (exit 1) ==; the log could not be written: EACCES: permission denied, open .udixio/check.log',
+    );
+  });
+
+  it('records a stage that throws as one that could not run, and still prints the findings before it and writes the log', async () => {
+    const io = recordIo();
+    const logs: string[][] = [];
+    const keep = async (
+      _projectDir: string,
+      lines: readonly string[],
+    ): Promise<void> => {
+      logs.push([...lines]);
+    };
+    const stages: Stage[] = [
+      { name: 'first', command: 'first', args: [], scope: 'project' },
+      { name: 'second', command: 'second', args: [], scope: 'project' },
+    ];
+    const run: StageRunner = async (command, _argv, stageIo) => {
+      if (command === 'second') throw new Error('no browser found');
+      stageIo.findings?.([
+        createFinding('WARN', 'a-warn', '[hero] "text"', 'a detail'),
+      ]);
+      return EXIT_OK;
+    };
+    const result = await gate(CONTEXT, { run, io, stages, writeLog: keep });
+    expect(result).toEqual({
+      passed: ['first'],
+      failed: 'second',
+      code: EXIT_INFRASTRUCTURE,
+    });
+    expect(io.out).toContain('WARN a-warn [hero] "text": a detail');
+    expect(io.out).toContain('no browser found');
+    expect(io.out.at(-1)).toBe(
+      '== check failed at stage 2/2: second (exit 3) ==; full output: .udixio/check.log',
+    );
+    expect(logs.at(-1)).toContain('no browser found');
+    expect(logs.at(-1)).toContain('== stage 2/2: second ==');
+  });
+
+  it('prints each banner as its stage starts, and writes the log as the run goes', async () => {
+    const folder = await makeProject();
+    try {
+      const io = recordIo();
+      const seen: { out: string[]; log: string | null } = {
+        out: [],
+        log: null,
+      };
+      const stages: Stage[] = [
+        { name: 'first', command: 'first', args: [], scope: 'project' },
+        { name: 'second', command: 'second', args: [], scope: 'project' },
+      ];
+      const run: StageRunner = async (command, _argv, stageIo) => {
+        if (command === 'first') {
+          stageIo.stdout('first output');
+          return EXIT_OK;
+        }
+        seen.out = [...io.out];
+        seen.log = await readFile(
+          join(folder.dir, '.udixio/check.log'),
+          'utf8',
+        ).catch(() => null);
+        return EXIT_OK;
+      };
+      await runGate(
+        { projectDir: folder.dir, origin: 'http://localhost:1', paths: ['/'] },
+        { stages, run, io },
+      );
+      expect(seen.out).toContain('== stage 1/2: first ==');
+      expect(seen.log).toContain('first output');
+    } finally {
+      await folder.remove();
+    }
+  });
+
+  it('says so under its banner when a stage exits 1 with no FAIL finding handed over, and points to the log', async () => {
+    const io = recordIo();
+    const silent: StageRunner = async () => EXIT_FINDINGS;
+    const result = await gate(CONTEXT, {
+      run: silent,
+      io,
+      stages: [STAGES[0]],
+    });
+    expect(result.code).toBe(EXIT_FINDINGS);
+    const banner = io.out.indexOf('== stage 1/1: lint ==');
+    expect(io.out[banner + 1]).toBe(
+      'stage exited 1 with no FAIL finding handed over: see .udixio/check.log',
+    );
+    const handed: StageRunner = async (_command, _argv, stageIo) => {
+      stageIo.findings?.([
+        createFinding('FAIL', 'a-check', '[hero] "text"', 'a detail'),
+      ]);
+      return EXIT_FINDINGS;
+    };
+    const named = recordIo();
+    await gate(CONTEXT, { run: handed, io: named, stages: [STAGES[0]] });
+    expect(
+      named.out.some((line) => line.startsWith('stage exited 1 with no FAIL')),
+    ).toBe(false);
   });
 });
 
@@ -259,4 +403,138 @@ describe('pathsOf', () => {
     expect(pathsOf(target, ['/x', '/y'], false)).toEqual(['/x', '/y']);
     expect(pathsOf(target, undefined, false)).toEqual(['/']);
   });
+});
+
+describe('the summary of a gate', () => {
+  let project: TestProject | null = null;
+  afterEach(async () => {
+    await project?.remove();
+    project = null;
+  });
+
+  it('prints the failures, what the accept list took and what lint silenced, keeps the whole output in .udixio/check.log and names the log on its last line', async () => {
+    project = await makeProject({
+      'src/App.tsx': [
+        'export const A = () => <p className="text-lg !p-2">A</p>;',
+        'export const B = () => (',
+        '  // eslint-disable-next-line udixio/no-important-tailwind-classes -- the brand padding',
+        '  <p className="!m-2">B</p>',
+        ');',
+        'export const C = () => <p className="!m-3">C</p>;',
+        '',
+      ].join('\n'),
+      '.udixio/design.json': JSON.stringify({
+        accept: [
+          {
+            kind: 'no-important-tailwind-classes',
+            where: 'src/App.tsx:6',
+            reason: 'kept on purpose',
+          },
+        ],
+      }),
+    });
+    const io = recordIo();
+    const result = await runGate(
+      { projectDir: project.dir, origin: 'http://localhost:1', paths: ['/'] },
+      { stages: [STAGES[0]], io },
+    );
+    expect(result.code).toBe(EXIT_FINDINGS);
+    const printed = io.out;
+    expect(printed[0]).toBe('== stage 1/1: lint ==');
+    expect(
+      printed.some((line) =>
+        line.startsWith('FAIL no-text-style-classes src/App.tsx:1: '),
+      ),
+    ).toBe(true);
+    expect(
+      printed.some((line) =>
+        line.startsWith('WARN no-important-tailwind-classes src/App.tsx:1: '),
+      ),
+    ).toBe(true);
+    expect(printed).toContain(acceptHintLine('no-important-tailwind-classes'));
+    expect(printed).toContain(
+      'accepted no-important-tailwind-classes at src/App.tsx:6: 1 finding: kept on purpose',
+    );
+    expect(printed).toContain('lint-silenced: 1 finding in 1 file');
+    expect(printed.some((line) => line.startsWith('INFO'))).toBe(false);
+    expect(printed.at(-1)).toMatch(
+      /^== check failed at stage 1\/1: lint \(exit 1\).*==; full output: \.udixio\/check\.log$/,
+    );
+    const log = await readFile(join(project.dir, '.udixio/check.log'), 'utf8');
+    expect(log).toMatch(/^== stage 1\/1: lint ==$/m);
+    expect(log).toMatch(/^INFO lint-silenced src\/App\.tsx:4: /m);
+    expect(log).toMatch(/^INFO theme-unavailable @udixio\/theme: /m);
+  });
+
+  it('fits its output in CHECK_STDOUT_BUDGET, with the failures first and one line that counts the ones left out', async () => {
+    const source = Array.from(
+      { length: 200 },
+      (_, index) => '<p className="text-lg">' + index + '</p>;',
+    );
+    project = await makeProject({ 'src/Long.tsx': source.join('\n') + '\n' });
+    const io = recordIo();
+    const result = await runGate(
+      { projectDir: project.dir, origin: 'http://localhost:1', paths: ['/'] },
+      { stages: [STAGES[0]], io },
+    );
+    expect(result.code).toBe(EXIT_FINDINGS);
+    expect(io.out.join('\n').length).toBeLessThanOrEqual(CHECK_STDOUT_BUDGET);
+    expect(
+      io.out.some((line) =>
+        line.startsWith('FAIL no-text-style-classes src/Long.tsx:1: '),
+      ),
+    ).toBe(true);
+    expect(io.out.at(-2)).toMatch(
+      /^\.\.\. \d+ FAIL and 0 WARN findings left out of this summary: all are in \.udixio\/check\.log$/,
+    );
+    const log = await readFile(join(project.dir, '.udixio/check.log'), 'utf8');
+    expect(
+      log
+        .split('\n')
+        .filter((line) => line.startsWith('FAIL no-text-style-classes')).length,
+    ).toBe(200);
+  });
+});
+
+// Two sections that say the same thing: the copy check reads the repeated claim as a FAIL.
+const REPEATED_PAGE =
+  '<!doctype html><html><body style="margin:0"><main>' +
+  '<section id="hero"><h1>Encaissez partout, suivez tout au même endroit</h1><p>Tout votre argent au même endroit, dans un seul tableau de bord.</p><a href="#x">Ouvrir un compte</a></section>' +
+  '<section id="plans"><h2>Nos services</h2><p>Tout votre argent au même endroit, dans un seul tableau de bord.</p><a href="#x">Ouvrir un compte</a></section>' +
+  '</main></body></html>';
+
+describe('a failing copy stage, through the gate', () => {
+  it(
+    'shows its FAIL lines in the summary, and names the stage on the result line',
+    async () => {
+      const server = await startTestServer({ '/': REPEATED_PAGE });
+      const folder = await makeProject();
+      try {
+        const io = recordIo();
+        const result = await runGate(
+          { projectDir: folder.dir, origin: server.origin, paths: ['/'] },
+          { stages: [stageNamed('copy')], io },
+        );
+        expect(result).toEqual({
+          passed: [],
+          failed: 'copy',
+          code: EXIT_FINDINGS,
+        });
+        expect(
+          io.out.some((line) =>
+            line.startsWith(
+              'FAIL repeated-claim [hero] "Tout votre argent au même endroit',
+            ),
+          ),
+        ).toBe(true);
+        expect(io.out.at(-1)).toMatch(
+          /^== check failed at stage 1\/1: copy \(exit 1\) ==; full output: \.udixio\/check\.log$/,
+        );
+      } finally {
+        await server.close();
+        await folder.remove();
+      }
+    },
+    TIMEOUT_MS,
+  );
 });
