@@ -434,14 +434,16 @@ const SCENARIOS = {
   async A10({ page, column, reading, reduced }) {
     const cardName = name('A10', reading);
     const card = cardOf(column, cardName);
-    // The host is the element that carries the state. In React it is the Card's wrapper, which is display: contents while it is shown and
-    // while its exit plays (Motion.tsx), so the box of the Card is its root's alone; in Angular and Svelte it is the Card's own element.
+    // The host is the element that carries the state and dispatches the motion events; the root is the Card's own box, that plays the
+    // exit. In React the card is the root and the host is its wrapper, display: contents while it is shown and while its exit plays
+    // (Motion.tsx). In Angular the card is the host, the <udx-card> element, display: contents too, and the root is its first element
+    // child, the Card's div. In Svelte the Card has no element of its own around its root: the card is both.
     const host = reading === 'react' ? card.locator('xpath=..') : card;
     const isHidden = () => host.first().evaluate((node) => node.hidden);
     const displayOf = () =>
       host.first().evaluate((node) => getComputedStyle(node).display);
     assert.equal(await isHidden(), false, 'shown at first');
-    await armExitSampler(page, cardName, reading === 'react');
+    await armExitSampler(page, cardName, reading);
     await column.getByRole('switch', { name: 'Shown' }).click();
     await until(async () => await isHidden(), {
       message: 'the host is hidden at the exit',
@@ -466,24 +468,28 @@ const SCENARIOS = {
 };
 
 /**
- * Arms a sampler of the exit of one card, in the page: on the motion-start of that card with phase exit, it reads the card's state in the
- * next animation frame and keeps it in `window.__step5ExitSamples`. `hostIsParent` says that the host is the card's wrapper (React).
+ * Arms a sampler of the exit of one card, in the page: on the motion-start with phase exit that the card's host dispatches, it reads the
+ * state of the host and of the root in the next animation frame and keeps it in `window.__step5ExitSamples`. Which element is the host
+ * and which the root depends on the reading (see A10).
  */
-function armExitSampler(page, cardName, hostIsParent) {
+function armExitSampler(page, cardName, reading) {
   return page.evaluate(
-    ({ cardName, hostIsParent }) => {
+    ({ cardName, reading }) => {
       const scope = window;
       scope.__step5ExitSamples = scope.__step5ExitSamples ?? {};
+      const card = document.querySelector(
+        '[data-step5-card="' + cardName + '"]',
+      );
+      const host = reading === 'react' ? card.parentElement : card;
+      const root = reading === 'angular' ? card.firstElementChild : card;
       document.addEventListener(
         'motion-start',
         (event) => {
-          const root = event.target;
-          if (root?.dataset?.step5Card !== cardName) return;
+          if (event.target !== host) return;
           if (event.detail?.phase !== 'exit') return;
           if (cardName in scope.__step5ExitSamples) return;
           scope.__step5ExitSamples[cardName] = null;
           requestAnimationFrame(() => {
-            const host = hostIsParent ? root.parentElement : root;
             scope.__step5ExitSamples[cardName] = {
               phase: host.getAttribute('data-motion-phase'),
               inert: host.hasAttribute('inert'),
@@ -496,7 +502,7 @@ function armExitSampler(page, cardName, hostIsParent) {
         true,
       );
     },
-    { cardName, hostIsParent },
+    { cardName, reading },
   );
 }
 
