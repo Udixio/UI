@@ -32,6 +32,26 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/**
+ * The lists of the definitions on globalThis. A first wait leaves a listener on one of them: the engine's two when the engine is right,
+ * the page's two when it is not.
+ */
+const DEFINITION_LISTS = [
+  'udixio.motion.definition-engine-listeners.preview.1',
+  'udixio.motion.trigger-engine-listeners.preview.1',
+  'udixio.motion.definition-listeners.preview.1',
+  'udixio.motion.trigger-listeners.preview.1',
+] as const;
+
+/** The listeners kept on globalThis under `key`: none while its list is not made. */
+function listenersKept(key: string): number {
+  const lists = globalThis as unknown as Record<
+    symbol,
+    Set<unknown> | undefined
+  >;
+  return lists[Symbol.for(key)]?.size ?? 0;
+}
+
 // The listeners of T5 are subscribed before any attachment of this file waits: the engine's retry must still be told first, as it is
 // when a page's listener subscribes before the first attachment. This suite comes first in the file, so no test before it has made the
 // first wait.
@@ -43,6 +63,9 @@ describe('the listeners of the definitions, subscribed before any attachment wai
   const unsubscribe: (() => void)[] = [];
 
   beforeAll(async () => {
+    // A first wait leaves a listener on one of the lists above, so a page that has waited fails here, instead of passing T5 with its
+    // listeners after the retry.
+    for (const key of DEFINITION_LISTS) expect(listenersKept(key), key).toBe(0);
     const { onMotionDefined } = await import('./define-motion.js');
     const { onTriggerDefined } = await import('./trigger.js');
     unsubscribe.push(
