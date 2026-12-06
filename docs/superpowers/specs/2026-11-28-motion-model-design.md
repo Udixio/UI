@@ -767,7 +767,12 @@ drop zones and no move between lists: the docs say so.
   entry is loaded with the main entry from the start of step 5/8, not from its end, so that the new triggers and the
   two adapters are not written against a loading state that the last task deletes. `attach` binds in its call.
   `@udixio/motion/engine` stays as an entry that re-exports the engine until the old model goes; `states`, `drivers`,
-  `attributes`, `axis-split`, `layout` and `text` still load on use.
+  `attributes`, `axis-split`, `layout` and `text` still load on use. Amended 2026-12-06 (the step 5/8 spec, §1.3,
+  deviation 11, and §3.1.1; the maintainer's request of that day): "loaded with the main entry" means reached by the
+  static imports of `attach`, not evaluated for an effect of its own. The engine's triggers reach `attach` as data,
+  `package.json` lists the modules imported for what they do, and the build keeps one file per module, so that a page
+  carries what the names it imports need. `attach` still binds in its call, with no step before it. This is not a
+  move made for a figure: no behaviour changes, and the weights are still reported and never a limit.
 
 ### 3.10 The guards that stay
 
@@ -1533,6 +1538,7 @@ it is accepted.
 | A Svelte attachment that runs again          | Detaches in a microtask unless a new `motion` attachment took the element, which then updates in place: no entry.                             | §5.4, §7.6  | §4.3; the plan, N7                  |
 | The hand-over of a `shared` key              | A released holder hands over even while displayed; the last `remember` wins; a holder removed mid-flight is recorded by the arriving element. | §3.4        | The first spec, §8.3.11 (amended)   |
 | The doc's Angular islands                    | Hydrate the server render (`useAngularHydration`): what the server painted plays no entry.                                                    | §7.6        | §4.2, "The server"                  |
+| The engine, again (2026-12-06)               | Reached by the imports of `attach`, never loaded for an effect: the main entry can be tree-shaken, and an attach still binds in its call.     | §3.9        | §1.3, deviation 11; §3.1.1; §7.6    |
 
 The rows "Weight" and "An attach before the engine" of §9.1 said "until the end of step 5/8": the first row above
 replaces that date. Deviations 3 to 6, 8 and 9 of the step 5/8 spec's §1.3 are made by sub-step 5c, and are not

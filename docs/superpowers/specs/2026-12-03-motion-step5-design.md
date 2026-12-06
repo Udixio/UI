@@ -100,6 +100,11 @@ Each is carried into the model spec, as its §9.3, when the sub-step that makes 
     above the fold from flashing". At gate 1/3 that rule lost the play of every card whose island hydrates once the
     card is in view. `playWhenVisible` keeps its name and its default becomes true; `playWhenVisible: false` is the
     rule of the model, for content above the fold that must not move (§3.6).
+11. **The engine is reached by `attach`, not loaded by the main entry** (added 2026-12-06, on the maintainer's request
+    of that day; made by group T, §3.1.1). Deviation 1 and §3.1 say "the main entry imports the engine statically"; what
+    they decide is that `attach` binds in its call, and that stays word for word. What changes is how the engine's own
+    triggers reach `attach`: as data that `attach` imports, not as registrations made when a module is evaluated, so
+    that a page that imports one name of the main entry carries what that name needs and no more.
 
 ---
 
@@ -171,6 +176,85 @@ restoration of the audit rows `e1c18883` and `6eec8163` [Doc: the budget audit, 
 
 If the answer is no, the engine stays lazy until 5c, each new trigger is written with a "before the engine" case, and
 §4.4 gives the two adapters a temporary request for the engine.
+
+#### 3.1.1 The main entry can be tree-shaken (added 2026-12-06)
+
+The maintainer asked on 2026-12-06 that the main entry be tree-shakable, with no risk to "`attach` binds in its
+call", and left the choice to the designer. A research task measured the built package with rollup, rolldown, webpack
+and esbuild and wrote a prototype [Test: `chore/motion-treeshake-research`, its `.ts-scratch/`]: today `attach` alone
+bundles to 42 to 49 kB gzipped, `defineMotion` alone to 35 to 42 kB, and a bare import or one constant to 32 to 42 kB.
+The causes are four: registrations made when `attachment.ts` and `attach.ts` are evaluated; about fourteen modules
+whose top level calls a function or reads the manifest with no mark that the call is pure; no `sideEffects` field in
+`package.json`; and built chunks that mix modules of the main entry with modules of the lazy entries.
+
+**What "the engine is in the main entry" means from now on**: every module the engine needs is reached by the static
+imports of `attach` (and of `connectMotion`, which attaches), so it is in the bundle of any page that calls `attach`,
+before the call. No module of the engine is evaluated for an effect of its own, there is no step to run before the
+first `attach`, and nothing in the path of a binding is asynchronous. The four parts below are one change [Design]:
+
+**A. The registrations become data, with three rules.**
+
+1. _The engine's four binders are a table._ `attachment.ts` holds one literal table of the binders the engine binds
+   itself, `presence`, `change`, `in-view` and `layout`, and imports `triggers/presence.ts` for it. A name is
+   looked up in the binders registered at run time first, then in the table, so that `registerBuiltInBinder` keeps its
+   meaning for the lazy entries (`loop`, from the `drivers` entry) and the last registration still wins;
+   `hasBuiltInDefinition` reads both. The four top-level `registerBuiltInBinder` calls go, and `attach.ts` no longer
+   registers the presence. The table names functions that are declared (`function`), so that an import cycle cannot
+   leave one of its cells unset when the table is made.
+2. _The retry of the waiting triggers subscribes on the first wait, and still runs first._ `retryWaiting` is
+   subscribed to the definitions of motions and of triggers by the one function that adds a slot to `waiting`, in the
+   same synchronous call, before the slot is added; that function is the only writer of `waiting`. A definition made
+   before that call is read by the slot itself, as today, so no definition can fall between the two. **The order of the
+   listeners does not change**: today `retryWaiting` is the first listener of every definition, because it is
+   subscribed when the module is evaluated, and a page's own `onMotionDefined` listener, the scanner's and the old
+   bindings' therefore run with the waiting attachments already bound. Subscribing late would put it after them. The
+   two stores (`definition-store.ts`, `trigger.ts`) therefore keep a second list, told before the public one, which
+   only the engine subscribes to; no entry exports it.
+3. _The kinds follow the attachment through its record._ `AttachmentRecord` gains the function the engine calls when
+   a built-in trigger of that attachment binds, is released or fails (`refreshKindsOf` today). `onBuiltInBound`,
+   `onBuiltInReleased` and their two sets go. The prototype's first-call guard in `attach` (`ensureFacade`) is not
+   taken: it is a step run before the first attach, which is what the maintainer excluded.
+
+**B. No call at the top level of a module that is not an entry.** A value a module holds is a literal; or a function
+called where the value is used, when it is read from the manifest or from another module's table; or a call marked
+`/* @__PURE__ */`, of a named function or a constructor, never of a function written in place (the library build drops
+the mark there [Test]). The values are the same, and nothing is allocated per play that was not before: a function on
+the path of a play keeps its result. `presets.ts` does not change: registering its motions is what the entry is for.
+
+**C. `package.json` gets a `sideEffects` list, not `false`.** The list names the modules that are imported for what
+they do: the main entry (ruling 23's listener, below), the lazy entries and the three modules that provide a lazy
+feature at their top level (`value-binding.ts`, `gesture-binding.ts`, `sequence.ts`), `presets.ts`, and the
+stylesheets; each under `src/`, `dist/` (both formats) and `dist/development/`. `false` is refused on a measure: it
+drops the main entry's listener in rolldown and in webpack. The patterns use `*` and `**` only, which the four
+bundlers read alike. The list and the code are held together by a test (§7.6, G1).
+
+**D. The build keeps one file per module** (`preserveModules`, rooted at `src`), in both formats and both builds, so
+that a bundler's `sideEffects` rule applies to the module it names and no chunk mixes the main entry with a lazy one.
+What it changes:
+
+- The files of `dist/` take the names of their modules, so the targets of the export map change where an entry's name
+  is not its module's: `./value`, `./sequence`, `./gesture`, `./text`, `./svg`, `./animate`, `./continuous`,
+  `./scope`, `./attributes`, `./axis-split` and `./engine` point to `dist/<name>-entry.js`, `./states` to
+  `dist/state-entry.js` and `./drivers` to `dist/driver-entry.js`: the names their declarations already have. The
+  collision of the entry `animate` with the module `animate.ts` goes with it.
+- **No public specifier changes**: `@udixio/motion` and each `@udixio/motion/<entry>` are what they were, so no
+  import of the core, of an adapter or of `apps/doc` is edited [Doc: grep of `from '@udixio/motion`, sixteen
+  specifiers, all through the export map]. `dist/index.js`, `dist/presets.js` and `dist/layout.js` keep their names,
+  which are the three a page without a bundler maps [Doc: `_getting-started.astro`, `plain-page.test.mjs`].
+- The weight lines that name files of `dist/` (`.size-limit.mjs`, `size-report.mjs`, `page-weight.mjs`,
+  `package-exports.test.mjs`) follow the new names: a change of the measure, said as such in the report.
+- **A page without a bundler loads more files**: one request per module the main entry reaches, where it loaded a
+  dozen chunks. The requests and the bytes of the plain page are measured before and after and reported (§7.6, M1);
+  they gate nothing. If the maintainer finds the figure too high, a second, bundled build for those pages is his to
+  ask for: it is not built here.
+
+**E. Ruling 23's listener stays in the main entry** (`onMotionDefined(requestForDefinition)`, `index.ts`). Moving it
+would help esbuild alone and would change when the axis-split entry is asked for. It is the reason the main entry is in
+the list of C, and the floor of what any import of the main entry carries: the definition store, the request and the
+loader (about 1 to 3 kB gzipped [Test]).
+
+Expected, to be measured again and reported, never a limit (§7.5): `attach` alone about 42 to 44 kB gzipped,
+`defineMotion` alone about 10 to 11 kB, a bare import 1 to 3 kB.
 
 ### 3.2 `focus`
 
@@ -657,7 +741,9 @@ What "parity with `Presence`" means, case by case:
 | A child with no motion leaves at once                 | Angular's own rule                       | Svelte's own rule                              |
 
 - **With question 1 answered yes**, the engine is in the main entry: an attachment binds in its call in every adapter,
-  ruling 28's case cannot occur, and `Presence.tsx` has lost its request in 5a. Nothing is added here.
+  ruling 28's case cannot occur, and `Presence.tsx` has lost its request in 5a. Nothing is added here. (Since
+  2026-12-06 "in the main entry" reads as §3.1.1 says: reached by the imports of `attach`. The adapters import
+  `attach`, so nothing changes for them.)
 - **Otherwise** the two adapters ask for the engine as their motion module is evaluated in a browser
   (`preloadEngine()`, guarded by `typeof document`): neither has a component that mounts before the element, so the
   module is the earliest place both have. It is written to be deleted in 5c.
@@ -880,23 +966,24 @@ menu's `transformOrigin` applies to `scale` as to `transform` [Hyp: CSS Transfor
 
 ## 6. Files
 
-| Module (`packages/motion/src` unless said)                                                               | Change                                             | Sub-step |
-| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------- |
-| `index.ts`, `attach.ts`, `feature-loader.ts`, `engine-entry.ts`, `legacy-claims.ts`                      | The engine in the main entry (§3.1)                | 5a (A)   |
-| `built-in-triggers.ts`, `trigger.ts`, `html-attributes.ts`, `connect.ts`                                 | The tables gain each trigger, with its task        | 5a       |
-| `triggers/focus.ts` (new), `state-entry.ts`                                                              | §3.2                                               | 5a       |
-| `attachment.ts`, cut first (below)                                                                       | The binders                                        | 5a       |
-| `triggers/pointer.ts`, `triggers/loop.ts` (new), `driver-entry.ts`, `claims/drive.ts`, `claims/types.ts` | §3.7, §3.8                                         | 5a       |
-| `viewport.ts`                                                                                            | Observers per set of options (§3.6)                | 5a       |
-| `target.ts` (new), `stagger.ts`                                                                          | §3.10                                              | 5a       |
-| `layout.ts`, `layout/types.ts`                                                                           | `trackLayout` takes `{ timing, interrupt }` (§3.9) | 5a       |
-| `presets.ts`                                                                                             | `spin` (5a); the ten (5c)                          | 5a, 5c   |
-| `packages/ui-react`: `Motion.tsx`, `useMotion.ts`, `Presence.tsx`                                        | §3.11, §3.1                                        | 5a       |
-| `packages/ui-angular/src/lib/motion/motion.ts`; `packages/ui-svelte/src/lib/motion/motion.*`             | §4.2, §4.3                                         | 5b       |
-| `played-motion.ts` (new); `packages/tailwind/.../motion-name.ts`                                         | §4.6                                               | 5b       |
-| `reservations.ts` (new)                                                                                  | §5.3                                               | 5c       |
-| `sequence.ts`, `scope-entry.ts`, `manifest*.ts`; `packages/mcp`                                          | §5.2, §5.5                                         | 5c       |
-| `packages/core/src/lib/dom`: `snackbar`, `badge`, `circular-progress`, `menu-motion`, the ten reservers  | §5.3, §5.4                                         | 5c       |
+| Module (`packages/motion/src` unless said)                                                                                                                           | Change                                             | Sub-step |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------- |
+| `index.ts`, `attach.ts`, `feature-loader.ts`, `engine-entry.ts`, `legacy-claims.ts`                                                                                  | The engine in the main entry (§3.1)                | 5a (A)   |
+| `built-in-triggers.ts`, `trigger.ts`, `html-attributes.ts`, `connect.ts`                                                                                             | The tables gain each trigger, with its task        | 5a       |
+| `triggers/focus.ts` (new), `state-entry.ts`                                                                                                                          | §3.2                                               | 5a       |
+| `attachment.ts`, cut first (below)                                                                                                                                   | The binders                                        | 5a       |
+| `triggers/pointer.ts`, `triggers/loop.ts` (new), `driver-entry.ts`, `claims/drive.ts`, `claims/types.ts`                                                             | §3.7, §3.8                                         | 5a       |
+| `viewport.ts`                                                                                                                                                        | Observers per set of options (§3.6)                | 5a       |
+| `target.ts` (new), `stagger.ts`                                                                                                                                      | §3.10                                              | 5a       |
+| `layout.ts`, `layout/types.ts`                                                                                                                                       | `trackLayout` takes `{ timing, interrupt }` (§3.9) | 5a       |
+| `presets.ts`                                                                                                                                                         | `spin` (5a); the ten (5c)                          | 5a, 5c   |
+| `packages/ui-react`: `Motion.tsx`, `useMotion.ts`, `Presence.tsx`                                                                                                    | §3.11, §3.1                                        | 5a       |
+| `packages/ui-angular/src/lib/motion/motion.ts`; `packages/ui-svelte/src/lib/motion/motion.*`                                                                         | §4.2, §4.3                                         | 5b       |
+| `played-motion.ts` (new); `packages/tailwind/.../motion-name.ts`                                                                                                     | §4.6                                               | 5b       |
+| `reservations.ts` (new)                                                                                                                                              | §5.3                                               | 5c       |
+| `sequence.ts`, `scope-entry.ts`, `manifest*.ts`; `packages/mcp`                                                                                                      | §5.2, §5.5                                         | 5c       |
+| `packages/core/src/lib/dom`: `snackbar`, `badge`, `circular-progress`, `menu-motion`, the ten reservers                                                              | §5.3, §5.4                                         | 5c       |
+| `attachment.ts`, `attach.ts`, `definition-store.ts`, `trigger.ts`; the modules with a call at their top level; `package.json`, `vite.config.mts`, the weight scripts | §3.1.1                                             | T        |
 
 **`attachment.ts` is cut before the binders are added**, as `claims.ts` was before the split per axis (the step 4/8
 spec, §2.1): it is 1,506 lines today and would take seven binders more [Doc: `wc`]. As a pure move, proved by unedited
@@ -1023,6 +1110,53 @@ after 5c, the main entry against the sum of `core` and `engine` of today, with w
 cases K1 to K6 are run again after 5c, since the loops and three controllers change the property they animate. No
 figure gates anything (the model, §3.9).
 
+### 7.6 Tree-shaking (added 2026-12-06; §3.1.1, group T)
+
+"Engine" below is these six modules: `attach`, `attachment`, `triggers/presence`, `binders/change`,
+`binders/in-view`, `binders/layout`. A module is "kept" by a bundle when some of its code is in the output, as the
+bundler itself reports it; no test of this section reads a byte count.
+
+**Browser, three engines.** Each file is its own page, and its static imports from `src` are the one module named;
+anything else is imported in the test, after the step it follows. The setup files import nothing from `src`.
+
+| #   | Case                                                                                                                                                          | Expected                                                                                                                                        | File                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| T1  | Only `./attach.js` is imported. An element is attached with `presence`, `change`, `inView` and `layout`, each with an inline motion                           | In the statement after `attach`, with no `await` before it, `binding(name)` is defined for `presence`, `change`, `in-view` and `layout`.        | `attach.alone.browser.spec.ts`  |
+| T2  | Same page. An element attached present with an entry (E1's element)                                                                                           | Its entry animation exists in the task of the `attach`, as E1 expects it.                                                                       | same                            |
+| T3  | An element is attached with `change: 'late'`, then `./define-motion.js` is imported and `defineMotion('late', …)` is called                                   | `binding('change')` is undefined before the definition and defined in the statement after it.                                                   | same                            |
+| T4  | An element is attached with `triggers: { late: … }`, then `defineTrigger('late', …)` is called                                                                | Its binding is defined in the statement after the definition.                                                                                   | same                            |
+| T5  | `onMotionDefined(listener)` is called first; then an element is attached with `change: 'later'`; then `later` is defined. The same with `onTriggerDefined`    | Inside the listener, the binding of the waiting trigger is already defined: the engine's retry ran before the page's listener.                  | same                            |
+| T6  | An element is attached with `loop` (pausable) before the `drivers` entry; then `./driver-entry.js` is imported                                                | Its binding is defined once the import resolves, and the attachment has taken its kind (the record's function was called).                      | same                            |
+| T7  | Only `./connect.js` is imported. `connectMotion()` on markup that carries `data-motion-presence`, then a starting attribute that names a motion defined after | The element has its attachment once the `attributes` entry has landed; the late motion binds in the statement after its definition.             | `connect.alone.browser.spec.ts` |
+| R2  | The existing suites                                                                                                                                           | `attach.browser.spec.ts`, `attach-play`, `attachment-states`, `triggers/*`, the kinds and legacy-claims specs and the unit suite pass unedited. | those files                     |
+
+In R2, a test that calls `onBuiltInBound` or `onBuiltInReleased` itself [Doc: `attach.browser.spec.ts`] is rewritten
+against the record, with the same expectation, and the report lists it.
+
+**The built package, in node** (`scripts/tree-shake.test.mjs`, run after the build, with the other tests of `dist/`).
+Each scenario is one module that imports from `@udixio/motion`, bundled from `dist/` by rollup, rolldown, webpack and
+esbuild. The bundlers read `sideEffects` from `packages/motion/package.json` themselves: the test gives them no flag.
+
+| #   | Scenario                                                                            | Expected, in each of the four bundlers                                                                                                                                       |
+| --- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | `import '@udixio/motion'`                                                           | No engine module, `connect`, `bind` or `define-motion` is kept. `axis-split-request` and `definition-store` are kept (ruling 23; with `sideEffects: false` this line fails). |
+| S2  | `import { RUNTIME_KEY }`, `{ resolveCurve }`, `{ isMotionDevelopment }`, each       | As S1.                                                                                                                                                                       |
+| S3  | `import { defineMotion }`                                                           | `define-motion` is kept; no engine module, `connect` or `bind` is.                                                                                                           |
+| S4  | `import { attach }`                                                                 | The six engine modules are kept. No lazy entry (`state-entry`, `driver-entry`, `attributes-entry`, `axis-split-entry`, `layout`, `text-entry`) is in the first chunk.        |
+| S5  | `import { attach, defineMotion }`, served to a browser (rolldown, webpack, esbuild) | The page of T1, T3 and T5 passes on the bundle; defining a motion whose `timingBy` names `x` makes one request for the axis-split chunk.                                     |
+| S6  | The same five, from `dist/development/`                                             | The same.                                                                                                                                                                    |
+
+**The source and the package, in node.**
+
+| #   | Subject                 | Assertions                                                                                                                                                                                                                                                                                                                                                                               | File                               |
+| --- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| G1  | The top level of `src`  | Each module that is not a spec is parsed. Outside the list of `sideEffects`, a top-level statement is an import, an export, a declaration, or a variable whose value is a literal, a function, a class, an object or array of those, a name, `new Map`, `Set`, `WeakMap` or `WeakSet` with no argument, or a call marked `/* @__PURE__ */`. Anything else fails, with its file and line. | `scripts/side-effects.test.mjs`    |
+| G2  | The list                | Each module of the list has a top-level statement that G1 would refuse (the list holds nothing it need not); each has its four paths (`src`, `dist` in both formats, `dist/development`), and each path exists after the build.                                                                                                                                                          | same                               |
+| P1  | The export map          | Each target of `exports` and of `publishConfig.exports` exists after the build; no file of `dist/` has a hash in its name; `./animate` resolves to `animate-entry`.                                                                                                                                                                                                                      | `scripts/package-exports.test.mjs` |
+| P2  | The other packages      | No import specifier of `@udixio/motion` changes in `packages/*` or `apps/doc` (the diff shows none); the unit suites of the core and of the three adapters pass; the doc site builds and its motion specs pass, unedited.                                                                                                                                                                | the gate's run                     |
+| P3  | A page with no bundler  | `plain-page.test.mjs` passes with its import map unedited.                                                                                                                                                                                                                                                                                                                               | `scripts/plain-page.test.mjs`      |
+| M1  | The measures, not gates | The seven scenarios of the research (bare, `RUNTIME_KEY`, `resolveCurve`, `defineMotion`, `attach`, `motion`, `connectMotion`) in gzip per bundler, before and after, and the plain page's requests and bytes, before and after, go into the report and `size-report.json`.                                                                                                              | `scripts/size-report.mjs`          |
+
 ---
 
 ## 8. Doc impact
@@ -1075,11 +1209,14 @@ suites in series after each group (`AGENTS.md`).
 | G     | Angular (§4.2); Svelte (§4.3); per breakpoint and Tailwind (§4.6)                                                                                  | gate 1/3   | Three tasks, three packages                                |
 | H     | The parity table and its script; the pages of 5b; `step5-adapters`                                                                                 | G          |                                                            |
 | —     | **Gate 2/3**                                                                                                                                       | H          |                                                            |
+| T     | The main entry can be tree-shaken (§3.1.1; added 2026-12-06): A, then B, then C and D together, each with its tests of §7.6                        | gate 2/3   | A alone on `attachment.ts` and the two stores; B by module |
 | I     | The docs and examples off the old writing; the tests carried over, with their tables (§5.1, 1 and 2)                                               | gate 2/3   | By page and by spec file                                   |
 | J     | The adapters, then the core, lose the old model; sequences on the registry; `inspect` (§5.2)                                                       | I          | The three adapters in parallel; the core alone             |
 | K     | The reservation (§5.3); the snackbar, the badge, the shorthands (§5.4); the manifest and the MCP (§5.5); the presets; `step5-components`; K1 to K6 | J          | The components in parallel once the reservation is merged  |
 | —     | **Gate 3/3**                                                                                                                                       | K          |                                                            |
 
+- **Group T has no gate of its own**: it is verified by §7.6 on one commit, before group J removes anything, so that
+  what 5c measures is measured on the build 5c ships. Its part A is reviewed (it carries logic).
 - **Reviews** go to what carries logic or an interface: A (1), each binder, `claims/drive.ts`, `target.ts`, the two
   adapters, the reservation, the snackbar, and J's core removal. The mechanical tasks are covered by the final review
   of each sub-step.
@@ -1177,6 +1314,11 @@ For his information, with no answer needed:
   goes. Nothing old is removed before 5c, and 5c adds no trigger.
 - **The engine** joins the main entry at the first task of 5a, at the start of the step (question 1, answered yes on
   2026-12-03), and the pending attachments, the loader and React's request go.
+- **The main entry can be tree-shaken** (2026-12-06; §3.1.1): the engine is reached by the imports of `attach`, never
+  loaded for an effect. Its four binders are a table; the retry of the waiting triggers subscribes on the first wait
+  and still runs before every other listener; the kinds follow the record. No call at a top level outside an entry;
+  `sideEffects` is a list; the build keeps one file per module, with every public specifier unchanged. Ruling 23's
+  listener stays in the main entry. `attach` binds in its call, with no step before it.
 - **`attachment.ts`** is cut by binder, as a pure move, before a binder is added; the facts of the built-in triggers
   are tables, and no binder names a trigger in a branch.
 - **`focus`** is a state on `:focus-visible`, level 6, in the `states` entry. **App states** are holds at level 4

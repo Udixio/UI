@@ -567,8 +567,8 @@ The size report on the branch: the gate log (line 179) says `size-report.json` w
 
 By the orchestrator, with Playwright in Chromium, at 1280 and 375 px, in light, in dark and with reduced motion (D6), on the pages of group H and the fixture pages (gate log, Step 9):
 
-| Finding | Where                                                                        | State                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finding | Where                                                                        | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | F3      | `/motion/fixtures/components` at 375 px: the Angular Snackbar is full width. | Fixed apart (`e891d2ea`, reviewed, merged into `feat/anime`), not a 5b regression: a ui-angular defect that predates it. The Angular `AnchorPositioner` rendered the IconButton's tooltip surface in place before portalling it; on a server-rendered, hydrated island it stayed in the row and widened the Snackbar. It now renders nothing until the browser mounts it, as React's `isMounted` gate. `components-box` 4 of 4 in three engines after the F1 and F2 fix. |
 
 The fix of F1 and F2 is `be550386`, on `fix/doc-fixture-look-5b`, merged into `feat/anime` as `874993b1`; it changes `apps/doc/src/examples/angular/motion-fixture-step5-adapters.ts`, `apps/doc/src/examples/svelte/motion-fixture-step5-adapters.svelte` and `apps/doc/src/pages/motion/fixtures/step5-adapters.astro`. The rule 4 re-run of the files it touches is `motion-step5-adapters` (42 of 42) and `components-box` (4 of 4), in three engines. The re-look after the fix was done by the fix's agent, with screenshots at 1280 and 375 px in light, dark and with reduced motion (`after-step5-adapters-{1280,375}-{light,dark,reduced}.png` and `after-components-*.png`), and by the orchestrator at 1280 px in light: the parity of the four columns holds.
@@ -706,3 +706,17 @@ After the gate fixes of section 11, the unit suites were run again at `73efdb86`
 | `packages/core` unit       | 396 of 396     |
 
 React (626 of 626) and Svelte (433 of 433) last ran at the gate commit. Tailwind's suite is not recorded at the gate commit or at `73efdb86`.
+
+## Note for gate 2/3, added 2026-12-06: the engine and tree-shaking
+
+This section adds to the report; nothing above is changed. Sub-step 5a put the engine in the main entry (§5, §8's
+`core` line, and §13: "the presence is registered in `attach.ts`"). On 2026-12-06 the maintainer asked that the main
+entry be tree-shakable with no risk to "`attach` binds in its call", and the designer ruled it in the step 5/8 spec,
+§3.1.1 (deviation 11 of its §1.3): the engine is reached by the static imports of `attach` and is no longer loaded for
+an effect. The presence and the engine's three other binders become a table in `attachment.ts`, so the ruling of Task
+1/22 quoted above is replaced when group T is made. What 5a decided and tested, that an attachment binds in its call,
+is unchanged, and case E1 stays as it is.
+
+For the gate 2/3 section, when it is written: group T comes after that gate and before group I; its tests are the
+spec's §7.6; the weights it changes (`core`, `core-new`, and the lines that name files of `dist/`) are a change of
+the build and of the measure, to be explained in the commit that rewrites `size-report.json`.
