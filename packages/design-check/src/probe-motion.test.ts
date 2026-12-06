@@ -382,6 +382,38 @@ describe('analyzeReducedVisibility: the content lost under prefers-reduced-motio
     );
   });
 
+  it('gives nothing for an element that a loop changes: one reading at one moment says nothing of the end state of a loop', () => {
+    const loop = animation({
+      path: CARD,
+      changes: true,
+      iterations: 'infinite',
+    });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null) },
+          reduced: { [CARD]: reading('opacity 0') },
+        },
+        [loop],
+      ),
+      [],
+    );
+  });
+
+  it('gives nothing for an element without text, a decoration that the reduced form hides and loses no content', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null, '') },
+          reduced: { [CARD]: reading('opacity 0', '') },
+        },
+        [card],
+      ),
+      [],
+    );
+  });
+
   it('takes two readings for the same element when the tag, the classes and the start of the text agree', () => {
     const element = { tag: 'div', classes: 'card', text: 'Card' };
     assert.equal(sameElement(element, { ...element }), true);

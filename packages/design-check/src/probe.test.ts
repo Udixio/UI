@@ -1450,6 +1450,30 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'gives nothing for a decorative loop that a reduced motion rule hides',
+    async () => {
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } .dot { width: 40px; height: 40px; background: #c33; animation: pulse 1500ms linear infinite alternate } @keyframes pulse { from { opacity: 1 } to { opacity: 0.4 } } @media (prefers-reduced-motion: reduce) { .dot { animation: none; opacity: 0 } }</style></head><body><section><div class="dot"></div></section><section><p>Second</p></section></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a text loop that passes through opacity 0 and that a reduced motion rule hides',
+    async () => {
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } .blink { animation: fade 2000ms linear infinite } @keyframes fade { from { opacity: 1 } to { opacity: 0 } } @media (prefers-reduced-motion: reduce) { .blink { animation: none; opacity: 0 } }</style></head><body><section><div class="blink">Blink</div></section><section><p>Second</p></section></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
 });
 
 // A block that a fade reveals when it enters the view (an IntersectionObserver adds the class that starts it).

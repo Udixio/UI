@@ -269,18 +269,27 @@ export const sameElement = (a: ElementIdentity, b: ElementIdentity): boolean =>
  * The content lost under prefers-reduced-motion: an element that an animation changes is visible at the end of the normal
  * pass and hidden at the end of the reduced one (no box, visibility hidden, or opacity 0, on it or inherited): the reduced
  * form left it in its first frame. Both readings must be of the same element (see sameElement): a second load can put
- * another one at the path. One finding per element, placed at its first animation.
+ * another one at the path. A loop is left out, since one reading at one moment says nothing of its end state, and so is an
+ * element with no text: a decoration loses no content. One finding per element, placed at its first animation.
  */
 export function analyzeReducedVisibility(
   visibility: Visibility,
   animations: readonly AnimationEntry[],
 ): Finding[] {
+  const loops = new Set(
+    animations
+      .filter(
+        (animation) => animation.changes && animation.iterations === 'infinite',
+      )
+      .map((animation) => animation.path),
+  );
   const findings: Finding[] = [];
   const reported = new Set<string>();
   for (const animation of animations) {
     if (
       !animation.changes ||
       animation.path === '' ||
+      loops.has(animation.path) ||
       reported.has(animation.path)
     )
       continue;
@@ -291,7 +300,8 @@ export function analyzeReducedVisibility(
       !reduced ||
       revealed.hidden !== null ||
       reduced.hidden === null ||
-      !sameElement(revealed.element, reduced.element)
+      !sameElement(revealed.element, reduced.element) ||
+      revealed.element.text === ''
     )
       continue;
     reported.add(animation.path);
