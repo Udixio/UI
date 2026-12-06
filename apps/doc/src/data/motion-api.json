@@ -7170,7 +7170,7 @@
       "source": "packages/motion/src/player.ts",
       "kind": "function",
       "signatures": [
-        "holdKeyframe(element: MotionElement, keyframe: Keyframe, onLost?: () => void): { cancel(): void }"
+        "holdKeyframe(element: MotionElement, keyframe: Keyframe, onLost?: () => void): { cancel(): void; readonly animation?: Animation }"
       ],
       "params": [
         {
@@ -7196,8 +7196,8 @@
         }
       ],
       "returns": {
-        "type": "{ cancel(): void }",
-        "description": "What cancels the hold: its own `cancel` does not tell `onLost`."
+        "type": "{ cancel(): void; readonly animation?: Animation }",
+        "description": "What cancels the hold: its own `cancel` does not tell `onLost`. Its `animation` is the hold's animation, which gives\nits place in the composite order; a hold written inline, or one that writes nothing, has none."
       },
       "description": "Holds a keyframe on an element: one zero-duration animation that fills forwards and is persisted, so that the value stays, and\nno transition of the author replays from rest. The keyframe is written twice, identical, so that no keyframe is implicit: Chromium\ncomposes a single keyframe of `rotate` over a running `rotate` animation at a wrong value. Without `Element.prototype.animate`\nthe values are written inline, and `cancel` removes them.",
       "tags": {},
