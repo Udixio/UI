@@ -1382,6 +1382,20 @@ describe('probe --motion warns about a motion that moves the layout', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'gives no loop-offscreen for a loop on an element with no box: it is neither in the viewport nor out of it',
+    async () => {
+      // A loop that Web Animations runs on an element with display none: the element has no box, so it is not out of view.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 1200px } .hidden { display: none }</style></head><body><section><p>Text</p><div class="hidden"></div></section><section><p>Second</p></section>' +
+        '<script>document.querySelector(".hidden").animate([{ transform: "translateX(0px)" }, { transform: "translateX(300px)" }], { duration: 1000, iterations: Infinity });</script></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('loop-offscreen');
+    },
+    TIMEOUT_MS,
+  );
 });
 
 // A card that fades up in the normal pass; under reduced motion the author removes the animation and forgets the reveal.

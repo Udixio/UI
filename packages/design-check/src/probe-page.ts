@@ -935,6 +935,12 @@ export function installProbe({
     element: Element,
     at: number,
   ): void => {
+    // An element with no box (display none) is neither in the viewport nor out of it: no stretch is open while it has none.
+    if (element.getClientRects().length === 0) {
+      entry.inViewOpen = false;
+      entry.offscreenOpen = false;
+      return;
+    }
     const box = element.getBoundingClientRect();
     const met =
       box.right > 0 &&
