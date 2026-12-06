@@ -333,3 +333,17 @@ The maintainer's commits (tabs scroll affordance, theme palette and output snaps
 | `packages/ui-angular` jest  | 464/464   |
 | `packages/ui-svelte` vitest | 384/384   |
 | `packages/motion` unit      | 1104/1104 |
+
+## Note for gate 2/3, added 2026-12-06: the engine and tree-shaking
+
+This section adds to the report; nothing above is changed. Sub-step 5a put the engine in the main entry (§5, §8's
+`core` line, and §13: "the presence is registered in `attach.ts`"). On 2026-12-06 the maintainer asked that the main
+entry be tree-shakable with no risk to "`attach` binds in its call", and the designer ruled it in the step 5/8 spec,
+§3.1.1 (deviation 11 of its §1.3): the engine is reached by the static imports of `attach` and is no longer loaded for
+an effect. The presence and the engine's three other binders become a table in `attachment.ts`, so the ruling of Task
+1/22 quoted above is replaced when group T is made. What 5a decided and tested, that an attachment binds in its call,
+is unchanged, and case E1 stays as it is.
+
+For the gate 2/3 section, when it is written: group T comes after that gate and before group I; its tests are the
+spec's §7.6; the weights it changes (`core`, `core-new`, and the lines that name files of `dist/`) are a change of
+the build and of the measure, to be explained in the commit that rewrites `size-report.json`.
