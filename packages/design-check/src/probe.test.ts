@@ -1362,6 +1362,26 @@ describe('probe --motion warns about a motion that moves the layout', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'warns about a height that is the sixth of the changed properties of its animation',
+    async () => {
+      // The properties of the keyframes come in the order the browser keeps them: the height is past the fourth, and the sampler keeps it.
+      const SIX_STYLE =
+        '<style>' +
+        BANNER_BASE +
+        ' .banner { background: #333; height: 0px; animation: grow 600ms ease-out 300ms both } @keyframes grow { from { background-color: #000; border-radius: 0px; box-shadow: none; color: #000; filter: none; height: 0px } to { background-color: #fff; border-radius: 8px; box-shadow: 0 0 2px #000; color: #fff; filter: blur(1px); height: 120px } }</style>';
+      const { stdout, io } = await probe(
+        bannerPage(SIX_STYLE, '<div class="banner"></div>'),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'WARN motion-layout-shift div.banner (section 1): height 0px -> 120px pushes 1 element by up to 120px: animate a transform, or reserve the space',
+      );
+    },
+    TIMEOUT_MS,
+  );
 });
 
 // A card that fades up in the normal pass; under reduced motion the author removes the animation and forgets the reveal.

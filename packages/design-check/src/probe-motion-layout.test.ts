@@ -78,6 +78,25 @@ describe('layoutChangeOf: the keyframe of a property that takes part in the layo
     );
   });
 
+  it('names the keyframe of a minimum or maximum size, a border width or a logical inset that changes', () => {
+    assert.equal(
+      layoutChangeOf({ keyframes: ['max-height 0px -> 120px'] }),
+      'max-height 0px -> 120px',
+    );
+    assert.equal(
+      layoutChangeOf({ keyframes: ['min-width 40px -> 80px'] }),
+      'min-width 40px -> 80px',
+    );
+    assert.equal(
+      layoutChangeOf({ keyframes: ['borderTopWidth 0px -> 2px'] }),
+      'borderTopWidth 0px -> 2px',
+    );
+    assert.equal(
+      layoutChangeOf({ keyframes: ['insetInlineStart 0px -> 12px'] }),
+      'insetInlineStart 0px -> 12px',
+    );
+  });
+
   it('gives nothing for a transform, an opacity, or a layout property that starts and ends at one value', () => {
     assert.equal(
       layoutChangeOf({

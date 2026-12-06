@@ -287,7 +287,6 @@ export function installProbe({
   (window as ProbeWindow).__probe = probe;
   const MAX_HEADINGS = 4;
   const IDENTITY_TEXT_CHARS = 40;
-  const MAX_KEYFRAME_PROPERTIES = 4;
   const round = (value: number): number => Math.round(value * 10) / 10;
   const clean = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
@@ -914,13 +913,11 @@ export function installProbe({
         (frames.length === 1 ||
           [...properties.values()].some((values) => new Set(values).size > 1)),
       properties: [...properties.keys()],
-      keyframes: [...properties]
-        .slice(0, MAX_KEYFRAME_PROPERTIES)
-        .map(([name, values]) =>
-          values.length > 1
-            ? name + ' ' + values[0] + ' -> ' + String(values.at(-1))
-            : name,
-        ),
+      keyframes: [...properties].map(([name, values]) =>
+        values.length > 1
+          ? name + ' ' + values[0] + ' -> ' + String(values.at(-1))
+          : name,
+      ),
     };
   };
   // The scroll position when the sampler started, and when the window first moved from it (see motionReport).

@@ -325,6 +325,9 @@ export const shortEasing = (easing: string): string =>
     ? easing.slice(0, easing.indexOf('(') + 1) + '...)'
     : easing;
 
+// The keyframes a line of the report names: the others are counted, so that a line stays short.
+const KEYFRAMES_IN_LINE = 4;
+
 // The name a scroll or a view timeline gets in a line of the report: the others are not printed.
 const TIMELINE_NAMES: Partial<Record<TimelineKind, string>> = {
   scroll: 'scroll timeline',
@@ -347,9 +350,13 @@ export function animationLine(animation: AnimationEntry): string {
     TIMELINE_NAMES[animation.timeline] ?? null,
     animation.state,
   ].filter(Boolean);
+  const shown = animation.keyframes.slice(0, KEYFRAMES_IN_LINE);
+  const left = animation.keyframes.length - shown.length;
   const keyframes =
-    animation.keyframes.length > 0
-      ? '\n      keyframes: ' + animation.keyframes.join('; ')
+    shown.length > 0
+      ? '\n      keyframes: ' +
+        shown.join('; ') +
+        (left > 0 ? '; and ' + left + ' more' : '')
       : '';
   return parts.join(' | ') + keyframes;
 }

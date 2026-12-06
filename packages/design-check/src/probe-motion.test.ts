@@ -275,6 +275,24 @@ it('analyzeReducedMotion reports an animation that played and has finished when 
   );
 });
 
+it('animationLine names the first four keyframes of an animation and counts the others', () => {
+  const line = animationLine(
+    animation({
+      keyframes: [
+        'a 0 -> 1',
+        'b 0 -> 1',
+        'c 0 -> 1',
+        'd 0 -> 1',
+        'height 0px -> 120px',
+      ],
+    }),
+  );
+  assert.match(
+    line,
+    /\n {6}keyframes: a 0 -> 1; b 0 -> 1; c 0 -> 1; d 0 -> 1; and 1 more$/,
+  );
+});
+
 it('analyzeReducedMotion does not report an animation that was never seen running, or that lasts no time', () => {
   const unseen = animation({
     state: 'finished',

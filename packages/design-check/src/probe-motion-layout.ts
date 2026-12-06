@@ -10,9 +10,10 @@ import type { AnimationEntry, MotionReport } from './probe-page';
 export const LAYOUT_SHIFT_MIN_PX = 2;
 
 // The properties of the layout, named as the keyframes name them (camelCase, as the Web Animations API gives them): the
-// sizes, the margins, the paddings, the offsets, the font size, the line height, the gaps, the flex basis and the grid tracks.
+// sizes (the minimum and the maximum ones too), the margins, the paddings, the offsets (the logical insets too), the border widths,
+// the font size, the line height, the gaps, the flex basis and the grid tracks.
 const LAYOUT_PROPERTY =
-  /^(width|height|(margin|padding)(Top|Right|Bottom|Left|Block|Inline)?|top|right|bottom|left|inset(Block|Inline)?|fontSize|lineHeight|gap|rowGap|columnGap|gridRowGap|gridColumnGap|flexBasis|grid(Template|Auto)(Columns|Rows))$/;
+  /^(width|height|(min|max)(Width|Height)|(margin|padding)(Top|Right|Bottom|Left|Block|Inline)?|top|right|bottom|left|inset(Block|Inline)?(Start|End)?|border(Top|Right|Bottom|Left)Width|fontSize|lineHeight|gap|rowGap|columnGap|gridRowGap|gridColumnGap|flexBasis|grid(Template|Auto)(Columns|Rows))$/;
 
 const isLayoutProperty = (name: string): boolean =>
   LAYOUT_PROPERTY.test(
