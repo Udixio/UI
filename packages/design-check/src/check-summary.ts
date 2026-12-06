@@ -23,8 +23,8 @@ export interface SummaryOptions {
   readonly stages: readonly StageReport[];
   /** The base of the "see" lines, null when no line needs one. */
   readonly base: string | null;
-  /** The log the whole output is in, as the summary names it. */
-  readonly log: string;
+  /** The log the whole output is in, as the summary names it; null when the log could not be written. */
+  readonly log: string | null;
   /** The last line of the gate. */
   readonly result: string;
   /** The most characters the summary may take, a newline after each line counted. */
@@ -157,10 +157,14 @@ function summaryPieces(stages: readonly StageReport[]): Piece[] {
   return pieces;
 }
 
+// Where the whole output is, as the summary says it: in the log, or nowhere when the log could not be written.
+const whereOutput = (log: string | null): string =>
+  log === null ? 'the log could not be written' : 'all are in ' + log;
+
 // The line that counts what the summary leaves out: its findings, and its accepted and silenced lines.
 function omissionLine(
   counts: Readonly<Record<Counted, number>>,
-  log: string,
+  log: string | null,
 ): string {
   const accepted =
     counts.INFO > 0
@@ -173,8 +177,8 @@ function omissionLine(
     counts.WARN +
     ' WARN findings' +
     accepted +
-    ' left out of this summary: all are in ' +
-    log
+    ' left out of this summary: ' +
+    whereOutput(log)
   );
 }
 
@@ -237,7 +241,7 @@ export function summarize(options: SummaryOptions): string[] {
     printed.push(
       left.FAIL + left.WARN + left.INFO > 0
         ? omissionLine(left, log)
-        : '... some lines left out of this summary: all are in ' + log,
+        : '... some lines left out of this summary: ' + whereOutput(log),
     );
   printed.push(result);
   return printed;

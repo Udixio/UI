@@ -156,10 +156,7 @@ export interface GateOptions {
   readonly run?: StageRunner;
   readonly io?: CommandIo;
   /** Writes the whole output of the gate to the project: writeCheckLog, by default. */
-  readonly writeLog?: (
-    projectDir: string,
-    lines: readonly string[],
-  ) => Promise<void>;
+  readonly writeLog?: LogWriter;
 }
 
 // Adds the widths a stage read to the widths of its label: a stage that could not run read none.
@@ -209,6 +206,46 @@ function captureStage(log: string[]): {
   };
 }
 
+/** Writes the lines of a gate's log: the one at a time, the project's check log by default. */
+export type LogWriter = (
+  projectDir: string,
+  lines: readonly string[],
+) => Promise<void>;
+
+// The reason a thrown value carries: its message, or its text.
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// Runs the command of a stage. A command that throws could not run: its reason is its stderr line, and the stage exits 3.
+async function runStageCommand(
+  run: StageRunner,
+  command: string,
+  argv: readonly string[],
+  io: CommandIo,
+): Promise<ExitCode> {
+  try {
+    return await run(command, argv, io);
+  } catch (error) {
+    io.stderr(reasonOf(error));
+    return EXIT_INFRASTRUCTURE;
+  }
+}
+
+// Writes the log with writeLog. Resolves why it could not be written, null when it was.
+async function saveLog(
+  writeLog: LogWriter,
+  projectDir: string,
+  lines: readonly string[],
+): Promise<string | null> {
+  try {
+    await writeLog(projectDir, lines);
+    return null;
+  } catch (error) {
+    return reasonOf(error);
+  }
+}
+
 /** Writes the whole output of a gate to the project's check log, one line each, overwriting the last run's. */
 export async function writeCheckLog(
   projectDir: string,
@@ -249,7 +286,8 @@ export async function runGate(
       const position = index + 1 + '/' + selected.length;
       log.push('== stage ' + position + ': ' + name + ' ==');
       const output = captureStage(log);
-      const code = await run(
+      const code = await runStageCommand(
+        run,
         stage.command,
         stageArguments(stage, { ...context, path }),
         output.io,
@@ -283,16 +321,20 @@ export async function runGate(
         ')' +
         widths +
         ' ==';
-  const last = result + '; full output: ' + CHECK_LOG;
-  log.push(last);
-  await writeLog(context.projectDir, log);
+  log.push(result + '; full output: ' + CHECK_LOG);
+  const unwritten = await saveLog(writeLog, context.projectDir, log);
+  // The summary is printed whatever became of the log: a log that cannot be written must not hide the findings.
+  const last =
+    unwritten === null
+      ? result + '; full output: ' + CHECK_LOG
+      : result + '; the log could not be written: ' + unwritten;
   const summary = summarize({
     stages: reports,
     base: await findingDocsBase(
       context.projectDir,
       reports.flatMap((report) => report.findings),
     ),
-    log: CHECK_LOG,
+    log: unwritten === null ? CHECK_LOG : null,
     result: last,
     budget: CHECK_STDOUT_BUDGET,
   });

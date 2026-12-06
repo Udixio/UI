@@ -21,6 +21,7 @@ import {
   EXIT_OK,
   type ExitCode,
 } from './exit-codes';
+import { createFinding } from './finding';
 import { defaultProbeWidths } from './probe';
 import { recordIo } from './test-support/command-io';
 import { makeProject, type TestProject } from './test-support/project';
@@ -257,13 +258,77 @@ describe('runGate', () => {
     expect(io.out).toContain('== stage 1/4: copy /pricing ==');
   });
 
-  it('refuses a stage whose command does not exist', async () => {
-    await expect(
-      gate(CONTEXT, {
-        io: recordIo(),
-        stages: [{ name: 'x', command: 'nope', args: [], scope: 'project' }],
-      }),
-    ).rejects.toThrow(/no command nope/);
+  it('records a stage whose command does not exist as one that could not run: exit 3, its reason on the output', async () => {
+    const io = recordIo();
+    const result = await gate(CONTEXT, {
+      io,
+      stages: [{ name: 'x', command: 'nope', args: [], scope: 'project' }],
+    });
+    expect(result).toEqual({
+      passed: [],
+      failed: 'x',
+      code: EXIT_INFRASTRUCTURE,
+    });
+    expect(io.out).toContain('no command nope for a stage');
+  });
+
+  it('prints the summary and keeps the exit code of the stages when the log cannot be written', async () => {
+    const io = recordIo();
+    const unwritten = async (): Promise<void> => {
+      throw new Error('EACCES: permission denied, open .udixio/check.log');
+    };
+    const run: StageRunner = async (_command, _argv, stageIo) => {
+      stageIo.findings?.([
+        createFinding('FAIL', 'a-check', '[hero] "text"', 'a detail'),
+      ]);
+      return EXIT_FINDINGS;
+    };
+    const result = await gate(CONTEXT, {
+      run,
+      io,
+      stages: [STAGES[0]],
+      writeLog: unwritten,
+    });
+    expect(result).toEqual({ passed: [], failed: 'lint', code: EXIT_FINDINGS });
+    expect(io.out).toContain('FAIL a-check [hero] "text": a detail');
+    expect(io.out.at(-1)).toBe(
+      '== check failed at stage 1/1: lint (exit 1) ==; the log could not be written: EACCES: permission denied, open .udixio/check.log',
+    );
+  });
+
+  it('records a stage that throws as one that could not run, and still prints the findings before it and writes the log', async () => {
+    const io = recordIo();
+    const logs: string[][] = [];
+    const keep = async (
+      _projectDir: string,
+      lines: readonly string[],
+    ): Promise<void> => {
+      logs.push([...lines]);
+    };
+    const stages: Stage[] = [
+      { name: 'first', command: 'first', args: [], scope: 'project' },
+      { name: 'second', command: 'second', args: [], scope: 'project' },
+    ];
+    const run: StageRunner = async (command, _argv, stageIo) => {
+      if (command === 'second') throw new Error('no browser found');
+      stageIo.findings?.([
+        createFinding('WARN', 'a-warn', '[hero] "text"', 'a detail'),
+      ]);
+      return EXIT_OK;
+    };
+    const result = await gate(CONTEXT, { run, io, stages, writeLog: keep });
+    expect(result).toEqual({
+      passed: ['first'],
+      failed: 'second',
+      code: EXIT_INFRASTRUCTURE,
+    });
+    expect(io.out).toContain('WARN a-warn [hero] "text": a detail');
+    expect(io.out).toContain('no browser found');
+    expect(io.out.at(-1)).toBe(
+      '== check failed at stage 2/2: second (exit 3) ==; full output: .udixio/check.log',
+    );
+    expect(logs.at(-1)).toContain('no browser found');
+    expect(logs.at(-1)).toContain('== stage 2/2: second ==');
   });
 });
 

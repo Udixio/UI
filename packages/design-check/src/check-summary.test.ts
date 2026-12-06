@@ -206,4 +206,19 @@ describe('summarize: the budget', () => {
     expect(lines.some((line) => line.startsWith('...'))).toBe(false);
     expect(lines.at(-1)).toBe(RESULT);
   });
+  it('says that the log could not be written, where the count of what it left out would name it', () => {
+    const fails = Array.from({ length: 120 }, (_, index) =>
+      fail('src/App.tsx:' + (index + 1)),
+    );
+    const lines = summarize({
+      stages: [{ name: 'lint', position: '1/1', stderr: [], findings: fails }],
+      base: BASE,
+      log: null,
+      result: RESULT,
+      budget: 3000,
+    });
+    expect(lines.at(-2)).toMatch(
+      /^\.\.\. \d+ FAIL and 0 WARN findings left out of this summary: the log could not be written$/,
+    );
+  });
 });
