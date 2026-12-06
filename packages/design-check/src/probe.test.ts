@@ -1263,3 +1263,71 @@ describe('probe --motion warns when more than two groups of loops run in one scr
     TIMEOUT_MS,
   );
 });
+
+// The banner grows over 600 ms and pushes the text under it, which is in its own section.
+const BANNER_BASE =
+  'body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box }';
+const BANNER_HEIGHT_STYLE =
+  '<style>' +
+  BANNER_BASE +
+  ' .banner { background: #333; height: 0px; animation: grow 600ms ease-out 300ms both } @keyframes grow { from { height: 0px } to { height: 120px } }</style>';
+const BANNER_TRANSFORM_STYLE =
+  '<style>' +
+  BANNER_BASE +
+  ' .banner { background: #333; height: 120px; transform-origin: top; animation: grow 600ms ease-out 300ms both } @keyframes grow { from { transform: scaleY(0) } to { transform: scaleY(1) } }</style>';
+const BANNER_STILL_STYLE =
+  '<style>' +
+  BANNER_BASE +
+  ' .banner { background: #333; height: 0px }</style>';
+const bannerPage = (style: string, banner: string): string =>
+  '<!doctype html><html><head>' +
+  style +
+  '</head><body><section>' +
+  banner +
+  '<p>Text under the banner</p></section><section><p>Second</p></section></body></html>';
+
+describe('probe --motion warns about a motion that moves the layout', () => {
+  it(
+    'warns about an animation of the height that pushes the text under it, in its section',
+    async () => {
+      const { stdout, io } = await probe(
+        bannerPage(BANNER_HEIGHT_STYLE, '<div class="banner"></div>'),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'WARN motion-layout-shift div.banner (section 1): height 0px -> 120px pushes 1 element by up to 120px: animate a transform, or reserve the space',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for the same banner growing with a transform, which moves nothing in the layout',
+    async () => {
+      const { stdout, io } = await probe(
+        bannerPage(BANNER_TRANSFORM_STYLE, '<div class="banner"></div>'),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-layout-shift');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a height that changes without any animation',
+    async () => {
+      const late =
+        '<div class="banner"></div><script>setTimeout(function () { document.querySelector(".banner").style.height = "120px"; }, 1500);</script>';
+      const { stdout, io } = await probe(bannerPage(BANNER_STILL_STYLE, late), [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-layout-shift');
+    },
+    TIMEOUT_MS,
+  );
+});

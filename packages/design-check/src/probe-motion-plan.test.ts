@@ -56,6 +56,8 @@ const report = (animations: AnimationEntry[], now: number): MotionReport => ({
   tracks: [],
   now,
   scrolledAt: null,
+  layoutShifts: [],
+  shiftedAt: {},
 });
 
 interface Seen {

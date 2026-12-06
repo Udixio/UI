@@ -155,6 +155,34 @@ export interface MotionReport {
   now: number;
   /** When the window first moved from where it was when the sampler started; null while it has not moved. */
   scrolledAt: number | null;
+  /** The layout shifts the browser reported, in order (see installProbe). */
+  layoutShifts: LayoutShift[];
+  /** Where each element that a shift moved is now, in page pixels, keyed by its path. */
+  shiftedAt: Record<string, [number, number]>;
+}
+
+/** One element that a layout shift moved: its path, its section, and its left and top before the shift (page pixels). */
+export interface ShiftSource {
+  path: string;
+  section: number | null;
+  before: [number, number];
+}
+
+/** A layout shift the browser reported that no input caused: its time, the paths of the elements whose animations were running then, and what moved. */
+export interface LayoutShift {
+  at: number;
+  running: string[];
+  sources: ShiftSource[];
+}
+
+// The Layout Instability entry of the browser, as the DOM typings do not give it.
+interface LayoutShiftEntry extends PerformanceEntry {
+  hadRecentInput: boolean;
+  sources: ReadonlyArray<{
+    node: Node | null;
+    previousRect: DOMRectReadOnly;
+    currentRect: DOMRectReadOnly;
+  }>;
 }
 
 /** The methods installProbe assigns to window.__probe. */
@@ -954,6 +982,45 @@ export function installProbe({
     held = on;
   };
   setInterval(tick, intervalMs);
+  // Layout Instability: the shifts the browser reports that no input caused, with the elements that moved and the
+  // animations running at the time (see motionReport). Where the API is missing, there are none.
+  const shifts: LayoutShift[] = [];
+  const runningPaths = (): string[] => {
+    const paths: string[] = [];
+    for (const animation of document.getAnimations()) {
+      const target = targetOf(animation);
+      if (target && animation.playState === 'running')
+        paths.push(pathOf(target));
+    }
+    return paths;
+  };
+  if (
+    typeof PerformanceObserver === 'function' &&
+    PerformanceObserver.supportedEntryTypes?.includes('layout-shift')
+  )
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as LayoutShiftEntry[]) {
+        if (entry.hadRecentInput) continue;
+        const sections = topLevel();
+        const sources: ShiftSource[] = [];
+        for (const source of entry.sources)
+          if (source.node instanceof Element)
+            sources.push({
+              path: pathOf(source.node),
+              section: sectionIndexOf(sections, source.node),
+              before: [
+                round(source.previousRect.left + scrollX),
+                round(source.previousRect.top + scrollY),
+              ],
+            });
+        if (sources.length > 0)
+          shifts.push({
+            at: Math.round(entry.startTime),
+            running: runningPaths(),
+            sources,
+          });
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
 
   // What the sampler saw, and the state of each animation now. With a scope, only the animations and elements inside it.
   probe.motionReport = (scopeSpec) => {
@@ -986,6 +1053,20 @@ export function installProbe({
         offscreen: entry.offscreen,
       });
     }
+    // Where each element that a shift moved is now, in page pixels. The last of a move can be too small for the browser to
+    // report it, so the end of a move is read from the page, not summed from the shifts.
+    const shiftedAt: Record<string, [number, number]> = {};
+    for (const shift of shifts)
+      for (const source of shift.sources) {
+        if (source.path in shiftedAt) continue;
+        const element = document.querySelector(source.path);
+        if (!element) continue;
+        const box = element.getBoundingClientRect();
+        shiftedAt[source.path] = [
+          round(box.left + scrollX),
+          round(box.top + scrollY),
+        ];
+      }
     const seen: MotionTrack[] = [];
     for (const [element, track] of tracks)
       if (inScope(element))
@@ -1001,6 +1082,8 @@ export function installProbe({
       tracks: seen,
       now: Math.round(performance.now()),
       scrolledAt,
+      layoutShifts: shifts,
+      shiftedAt,
     };
   };
 }

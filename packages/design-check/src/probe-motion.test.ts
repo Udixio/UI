@@ -68,6 +68,8 @@ const report = (overrides: Partial<MotionReport> = {}): MotionReport => ({
   tracks: [],
   now: 6100,
   scrolledAt: null,
+  layoutShifts: [],
+  shiftedAt: {},
   ...overrides,
 });
 

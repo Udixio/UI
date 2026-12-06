@@ -251,6 +251,8 @@ describe('formatReport: the moving elements of the load window', () => {
     ],
     now: 6000,
     scrolledAt: null,
+    layoutShifts: [],
+    shiftedAt: {},
   }).traces[0];
 
   it('prints the moving elements after the animations, and the count of those left out', () => {
@@ -258,7 +260,14 @@ describe('formatReport: the moving elements of the load window', () => {
       ...run(1440),
       measures: {
         ...measuresOf([section(1)], [stop]),
-        motion: { animations: [], tracks: [], now: 6000, scrolledAt: null },
+        motion: {
+          animations: [],
+          tracks: [],
+          now: 6000,
+          scrolledAt: null,
+          layoutShifts: [],
+          shiftedAt: {},
+        },
       },
       traces: { traces: [ball], more: 2 },
     };

@@ -55,6 +55,8 @@ const reportOf = (tracks: MotionTrack[]): MotionReport => ({
   tracks,
   now: 6000,
   scrolledAt: null,
+  layoutShifts: [],
+  shiftedAt: {},
 });
 
 // The time and the top-left corner of each point of a trace.
