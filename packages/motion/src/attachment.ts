@@ -34,11 +34,12 @@ import { addBinder, addBuiltIn, definitionOf } from './trigger-definitions.js';
 import { channelsOf } from './keyframes.js';
 import {
   isReservedTriggerName,
-  onTriggerDefined,
+  onTriggerDefinedFirst,
   resolveTrigger,
   type DriverTrigger,
   type StateTrigger,
 } from './trigger.js';
+import { onMotionDefinedFirst } from './definition-store.js';
 import { builtInFactsOf } from './built-in-triggers.js';
 import { keyOf, parseOf } from './trigger-value.js';
 import type {
@@ -105,6 +106,23 @@ function unlistView(element: Element, view: AttachedView): void {
 const holders = new WeakMap<Element, Map<string, object>>();
 /** The slots waiting for a trigger, a motion or a built-in binder to be defined. */
 const waiting = new Set<Slot>();
+/** Whether `retryWaiting` is subscribed to the definitions: `addWaiting` subscribes it at the first wait. */
+let subscribed = false;
+
+/**
+ * Makes a slot wait: the only place that adds to `waiting`. The first wait subscribes `retryWaiting` to the definitions of triggers and of
+ * motions, first among their listeners, so that a listener of the public lists finds the waiting attachments bound. A definition made
+ * before this call is read by the slot itself, in the same synchronous call, so no definition falls between the two.
+ * @param slot - The slot that waits.
+ */
+function addWaiting(slot: Slot): void {
+  if (!subscribed) {
+    subscribed = true;
+    onTriggerDefinedFirst(retryWaiting);
+    onMotionDefinedFirst(retryWaiting);
+  }
+  waiting.add(slot);
+}
 
 /** The record of one trigger of an attachment: the value it was given, and its binding once it is bound. */
 interface Slot {
@@ -258,7 +276,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   /** Makes a slot wait for the motion, the definition or the name it needs: it binds once they are all here. */
   function waitFor(slot: Slot): void {
     slot.waited = true;
-    waiting.add(slot);
+    addWaiting(slot);
   }
 
   /**
@@ -447,7 +465,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   function reviseBound(slot: Slot): void {
     const read = readSources(slot);
     if (read === 'waiting') {
-      waiting.add(slot);
+      addWaiting(slot);
       return;
     }
     if (read === 'unread') {
@@ -910,10 +928,10 @@ function holdersOf(element: Element): Map<string, object> {
   return held;
 }
 
-/** Calls each waiting slot again: a trigger, a motion or a built-in binder was defined. */
+/**
+ * Calls each waiting slot again: a trigger, a motion or a built-in binder was defined. `addWaiting` subscribes it, before the public
+ * listeners of the definitions.
+ */
 function retryWaiting(): void {
   for (const slot of [...waiting]) slot.attempt();
 }
-
-onTriggerDefined(retryWaiting);
-onMotionDefined(retryWaiting);

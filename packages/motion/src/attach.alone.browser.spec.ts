@@ -1,11 +1,21 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { attach, type Attachment } from './attach.js';
 
 // The engine is in the main entry (spec §3.1, §7.6): this file imports nothing of `src` but `attach`, and every test binds in the
-// statement that calls `attach`, with no `await` before it.
+// statement that calls `attach`, with no `await` before it. A definition is imported in the test, after the statement it follows.
 
 const made: Attachment[] = [];
 const elements: HTMLElement[] = [];
+/** The unsubscribe functions of the listeners a test gives to a definition: each one is called after the test. */
+const stops: (() => void)[] = [];
 
 /** An element under the body, detached again after the test. */
 function element(): HTMLElement {
@@ -18,6 +28,63 @@ function element(): HTMLElement {
 afterEach(() => {
   for (const attachment of made.splice(0)) attachment.detach();
   for (const el of elements.splice(0)) el.remove();
+  for (const stop of stops.splice(0)) stop();
+  vi.restoreAllMocks();
+});
+
+// The listeners of T5 are subscribed before any attachment of this file waits: the engine's retry must still be told first, as it is
+// when a page's listener subscribes before the first attachment. This suite comes first in the file, so no test before it has made the
+// first wait.
+describe('the listeners of the definitions, subscribed before any attachment waits', () => {
+  /** What each listener saw: whether the attachment of the test in progress was bound when the name it waits for was defined. */
+  const seen = { motion: [] as boolean[], trigger: [] as boolean[] };
+  /** The attachment of the test in progress, which the listeners read. */
+  let current: Attachment | undefined;
+  const unsubscribe: (() => void)[] = [];
+
+  beforeAll(async () => {
+    const { onMotionDefined } = await import('./define-motion.js');
+    const { onTriggerDefined } = await import('./trigger.js');
+    unsubscribe.push(
+      onMotionDefined((ref) => {
+        if (ref.name === 'alone-later')
+          seen.motion.push(current?.binding('change') !== undefined);
+      }),
+      onTriggerDefined((name) => {
+        if (name === 'alone-later-trigger')
+          seen.trigger.push(
+            current?.binding('alone-later-trigger') !== undefined,
+          );
+      }),
+    );
+  });
+
+  afterAll(() => {
+    for (const stop of unsubscribe.splice(0)) stop();
+  });
+
+  it('T5: the waiting trigger is bound before a listener of onMotionDefined is told', async () => {
+    const { defineMotion } = await import('./define-motion.js');
+    current = attach(element(), {
+      change: { motion: 'alone-later', watch: 0 },
+    });
+    made.push(current);
+    defineMotion('alone-later', { keyframes: { scale: 1.1 } });
+    expect(seen.motion).toEqual([true]);
+  });
+
+  it('T5: the same before a listener of onTriggerDefined', async () => {
+    const { defineTrigger } = await import('./trigger.js');
+    current = attach(element(), {
+      triggers: { 'alone-later-trigger': { keyframes: { scale: 1.1 } } },
+    });
+    made.push(current);
+    defineTrigger('alone-later-trigger', {
+      contract: 'event',
+      watch: () => () => undefined,
+    });
+    expect(seen.trigger).toEqual([true]);
+  });
 });
 
 describe('attach alone', () => {
@@ -42,5 +109,74 @@ describe('attach alone', () => {
       attach(el, { presence: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } }),
     );
     expect(el.getAnimations().length).toBeGreaterThan(0);
+  });
+
+  it('T3: a change that names a motion defined later binds in the statement after its definition', async () => {
+    const attachment = attach(element(), {
+      change: { motion: 'alone-late', watch: 0 },
+    });
+    made.push(attachment);
+    expect(attachment.binding('change')).toBeUndefined();
+    const { defineMotion } = await import('./define-motion.js');
+    defineMotion('alone-late', { keyframes: { scale: 1.1 } });
+    expect(attachment.binding('change')).toBeDefined();
+  });
+
+  it('T4: a trigger defined later binds in the statement after its definition', async () => {
+    const attachment = attach(element(), {
+      triggers: { 'alone-late-trigger': { keyframes: { scale: 1.1 } } },
+    });
+    made.push(attachment);
+    expect(attachment.binding('alone-late-trigger')).toBeUndefined();
+    const { defineTrigger } = await import('./trigger.js');
+    defineTrigger('alone-late-trigger', {
+      contract: 'event',
+      watch: () => () => undefined,
+    });
+    expect(attachment.binding('alone-late-trigger')).toBeDefined();
+  });
+
+  it('a listener that attaches and defines while it is told leaves every waiting trigger bound', async () => {
+    const { defineMotion, onMotionDefined } =
+      await import('./define-motion.js');
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    let inner: Attachment | undefined;
+    stops.push(
+      onMotionDefined((ref) => {
+        if (ref.name !== 'alone-nest') return;
+        inner = attach(element(), {
+          change: { motion: 'alone-nest-2', watch: 0 },
+        });
+        made.push(inner);
+        defineMotion('alone-nest-2', { keyframes: { scale: 1.2 } });
+      }),
+    );
+    const outer = attach(element(), {
+      change: { motion: 'alone-nest', watch: 0 },
+    });
+    made.push(outer);
+    defineMotion('alone-nest', { keyframes: { scale: 1.1 } });
+    expect(outer.binding('change')).toBeDefined();
+    expect(inner?.binding('change')).toBeDefined();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('an attachment detached while it waits binds nothing when its motion lands', async () => {
+    const { defineMotion } = await import('./define-motion.js');
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const el = element();
+    const attachment = attach(el, {
+      change: { motion: 'alone-gone', watch: 0 },
+    });
+    made.push(attachment);
+    attachment.detach();
+    defineMotion('alone-gone', { keyframes: { scale: 1.1 } });
+    expect(attachment.binding('change')).toBeUndefined();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(error).not.toHaveBeenCalled();
   });
 });

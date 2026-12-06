@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { hasBuiltInDefinition } from './trigger-definitions.js';
 import { BUILT_IN_TRIGGERS, bindsWith } from './built-in-triggers.js';
 import { CLAIM_LEVELS } from './claims.js';
@@ -12,7 +12,11 @@ import {
   onTriggerDefined,
   resolveTrigger,
 } from './engine-entry.js';
-import type { Trigger, TriggerFacts } from './trigger.js';
+import {
+  onTriggerDefinedFirst,
+  type Trigger,
+  type TriggerFacts,
+} from './trigger.js';
 
 /** The registry of defined triggers, which `trigger.ts` keeps on `globalThis`. */
 const REGISTRY = Symbol.for('udixio.motion.triggers.preview.1');
@@ -327,5 +331,32 @@ describe('the options of a trigger', () => {
     expect(
       definedTriggers().filter((name) => name.startsWith('listed-')),
     ).toEqual(['listed-a', 'listed-b']);
+  });
+});
+
+describe("the engine's list of defined triggers", () => {
+  const stops: (() => void)[] = [];
+
+  afterEach(() => {
+    for (const stop of stops.splice(0)) stop();
+  });
+
+  const event = (): Trigger => ({ contract: 'event', watch: () => () => {} });
+
+  it("a listener of the engine's list is told before the public listeners, whatever the order they subscribed in", () => {
+    const order: string[] = [];
+    stops.push(onTriggerDefined(() => order.push('public')));
+    stops.push(onTriggerDefinedFirst(() => order.push('first')));
+    defineTrigger('engine-order-trigger', event());
+    expect(order).toEqual(['first', 'public']);
+  });
+
+  it('the function it returns unsubscribes', () => {
+    const heard: string[] = [];
+    const stop = onTriggerDefinedFirst((name) => heard.push(name));
+    defineTrigger('engine-unsubscribe-a', event());
+    stop();
+    defineTrigger('engine-unsubscribe-b', event());
+    expect(heard).toEqual(['engine-unsubscribe-a']);
   });
 });

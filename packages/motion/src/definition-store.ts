@@ -58,6 +58,9 @@ type Listener = (ref: MotionRef) => void;
 
 const DEFINITIONS = Symbol.for('udixio.motion.definitions.preview.1');
 const LISTENERS = Symbol.for('udixio.motion.definition-listeners.preview.1');
+const ENGINE_LISTENERS = Symbol.for(
+  'udixio.motion.definition-engine-listeners.preview.1',
+);
 const SPEC_KEYS: readonly string[] = [
   ...motionManifestBase.spec.required,
   ...motionManifestBase.spec.optional,
@@ -76,9 +79,28 @@ function definitions(): Map<string, MotionRef> {
   return shared[DEFINITIONS] as Map<string, MotionRef>;
 }
 
+/** The listeners kept under `key` on globalThis, made on first use: every copy of the package shares them. */
+function listenerSet(key: symbol): Set<Listener> {
+  shared[key] ??= new Set<Listener>();
+  return shared[key] as Set<Listener>;
+}
+
+/** The listeners of `onMotionDefined`, told after the engine's. */
 function listeners(): Set<Listener> {
-  shared[LISTENERS] ??= new Set<Listener>();
-  return shared[LISTENERS] as Set<Listener>;
+  return listenerSet(LISTENERS);
+}
+
+/** The listeners of `onMotionDefinedFirst`: the engine's own, told before the others. */
+function engineListeners(): Set<Listener> {
+  return listenerSet(ENGINE_LISTENERS);
+}
+
+/** Adds a listener to a list; returns the function that removes it. */
+function subscribe(set: Set<Listener>, listener: Listener): () => void {
+  set.add(listener);
+  return () => {
+    set.delete(listener);
+  };
 }
 
 /** Throw a `TypeError` when `name` is not kebab-case or is reserved; `what` names it in the message. */
@@ -240,7 +262,8 @@ export function register<N extends string>(
   }
   const ref = Object.freeze({ name, spec: validated });
   registry.set(name, ref);
-  for (const listener of [...listeners()]) {
+  // The engine's listeners first: the attachments that wait for this motion are bound before a page's listener is told.
+  for (const listener of [...engineListeners(), ...listeners()]) {
     try {
       listener(ref);
     } catch (error) {
@@ -286,9 +309,15 @@ export function definedMotions(): readonly string[] {
 
 /** Call `listener` for each newly defined motion; returns an unsubscribe function. */
 export function onMotionDefined(listener: Listener): () => void {
-  const set = listeners();
-  set.add(listener);
-  return () => {
-    set.delete(listener);
-  };
+  return subscribe(listeners(), listener);
+}
+
+/**
+ * Call `listener` for each newly defined motion, before the listeners of `onMotionDefined`. Only the engine subscribes to it, so that
+ * the attachments waiting for a motion are bound before any page's listener is told. No entry exports it.
+ * @param listener - Receives the reference of the motion.
+ * @returns The function that unsubscribes it.
+ */
+export function onMotionDefinedFirst(listener: Listener): () => void {
+  return subscribe(engineListeners(), listener);
 }
