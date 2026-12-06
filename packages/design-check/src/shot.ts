@@ -60,6 +60,9 @@ const FLAGS: FlagSet = {
   '--tabs': BOOLEAN,
 };
 
+// An image file name. With --tabs, --out names a directory: such a value is refused, not made into a directory.
+const IMAGE_FILE_NAME = /\.(png|jpe?g|webp)$/i;
+
 /** The options of the command line. */
 export interface ShotOptions {
   readonly target: TargetArgs;
@@ -77,13 +80,19 @@ export function parseShotArgs(argv: readonly string[]): ShotOptions {
   const args = parseFlags(argv, FLAGS, USAGE);
   const section = args.string('--section');
   const out = args.string('--out');
+  const tabs = args.has('--tabs');
+  if (tabs && out !== null && IMAGE_FILE_NAME.test(out))
+    throw new UsageError(
+      '--tabs writes one file per tab into a directory: --out takes a directory, not ' +
+        out,
+    );
   const target = readTargetArgs(args);
   return {
     target,
     width: args.integer('--width') ?? DEFAULT_WIDTH,
     dark: args.has('--dark'),
     section: section === null ? null : parseSectionSpec(section),
-    tabs: args.has('--tabs'),
+    tabs,
     // A relative --out is in the project, as every other file the tool writes: never in the working directory.
     out: out === null ? null : resolve(target.projectDir, out),
     scale: args.integer('--scale') ?? MIN_SCALE,

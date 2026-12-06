@@ -42,7 +42,7 @@ Other options:
 - `doctor`: `--project`, `--url`, `--write` (records `.udixio/design.json`, with the home page `/` and the `--url` given, when there is no such file yet), `--json` (the report as JSON).
 - `probe`: `--width <px>`, `--dark`, `--section <n|selector>`, `--motion`, `--filmstrip`, `--json` (the report as JSON). `--section` reads the contrast of the section's texts, in the scheme asked for; its overflow, first screen and focus order stay page-wide.
 - `look`: `--interact`, `--sections`, `--tabs`.
-- `shot`: `--width 1440`, `--dark`, `--section <n|selector>`, `--tabs`, `--out <file|dir>`, `--scale 1|2|3`. A relative `--out` is in the project (`--project`), not in the working directory, as every file the tool writes.
+- `shot`: `--width 1440`, `--dark`, `--section <n|selector>`, `--tabs`, `--out <file|dir>`, `--scale 1|2|3`. A relative `--out` is in the project (`--project`), not in the working directory, as every file the tool writes. With `--tabs`, `--out` is a directory: an image file name (`.png`, `.jpg`, `.jpeg`, `.webp`) is a usage error (exit 2).
 - `lint`: `--project <dir>` and `[paths...]`, folders or files relative to the project. Without paths, it reads the source folders: those of the `include` of `tsconfig.json`, else `src`.
 - `theme`: `--project <dir>`.
 - `docs <path>`: `--project <dir>`.

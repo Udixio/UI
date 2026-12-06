@@ -1,6 +1,6 @@
 // shot: the command line, then a capture against a real server and browser on small static pages.
 // Ported from the lab's shot.test.mjs.
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UsageError } from './args';
@@ -40,7 +40,7 @@ describe('parseShotArgs', () => {
         '2',
         '--tabs',
         '--out',
-        'a.png',
+        'panels',
         '--scale',
         '2',
         '--path',
@@ -52,7 +52,7 @@ describe('parseShotArgs', () => {
       dark: true,
       section: 2,
       tabs: true,
-      out: join(PROJECT, 'a.png'),
+      out: join(PROJECT, 'panels'),
       scale: 2,
     });
     expect(parseShotArgs(['--project', 'p'])).toEqual({
@@ -88,6 +88,30 @@ describe('parseShotArgs', () => {
     expect(
       parseShotArgs(['--project', 'p', '--out', resolve('elsewhere.png')]).out,
     ).toBe(resolve('elsewhere.png'));
+  });
+  it('refuses an image file name as --out with --tabs, which writes one file per tab into a directory', () => {
+    for (const name of [
+      'name.png',
+      'name.jpg',
+      'name.jpeg',
+      'name.webp',
+      'name.PNG',
+    ]) {
+      expect(() => parseShotArgs(['--tabs', '--out', name])).toThrow(
+        UsageError,
+      );
+      expect(() => parseShotArgs(['--tabs', '--out', name])).toThrow(
+        '--tabs writes one file per tab into a directory',
+      );
+    }
+    expect(() => parseShotArgs(['--tabs', '--out', 'panels'])).not.toThrow();
+    expect(() => parseShotArgs(['--tabs', '--out', 'panels.v2'])).not.toThrow();
+  });
+
+  it('still takes an image file name as --out when there are no tabs', () => {
+    expect(parseShotArgs(['--project', 'p', '--out', 'name.png']).out).toBe(
+      join(PROJECT, 'name.png'),
+    );
   });
 });
 
@@ -277,6 +301,25 @@ describe('shot as a command', () => {
     },
     TIMEOUT_MS,
   );
+
+  it('exits 2 and writes nothing when --tabs is given an image file name as --out', async () => {
+    project = await makeProject();
+    const io = recordIo();
+    expect(
+      await dispatch(
+        ['shot', '--project', project.dir, '--tabs', '--out', 'panels.png'],
+        { ...io },
+      ),
+    ).toBe(EXIT_USAGE);
+    expect(io.out).toEqual([]);
+    expect(io.err).toHaveLength(1);
+    expect(io.err[0]).toMatch(
+      /--tabs writes one file per tab into a directory/,
+    );
+    await expect(stat(join(project.dir, 'panels.png'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
 
   it('exits 3 when there is no server to read the page from', async () => {
     project = await makeProject({ 'package.json': '{}' });
