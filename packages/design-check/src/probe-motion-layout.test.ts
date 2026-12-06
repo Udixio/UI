@@ -42,15 +42,17 @@ const grows = (overrides: Partial<AnimationEntry> = {}): AnimationEntry => ({
   ...overrides,
 });
 
-// One shift the browser reported while the banner's animation ran: the element at a path was at `before` (page pixels).
+// One shift the browser reported while the banner's animation was in its active phase: the element at a path was at `before`
+// (page pixels), and the banner's element was in the flow of the layout, or not.
 const shifted = (
   at: number,
   path: string,
   before: [number, number],
   section: number | null = 1,
+  inFlow = true,
 ): LayoutShift => ({
   at,
-  running: [BANNER],
+  active: [{ path: BANNER, inFlow }],
   sources: [{ path, section, before }],
 });
 
@@ -169,7 +171,7 @@ describe('layoutShiftFindings: the layout-changing animations that push an unrel
     );
   });
 
-  it('counts only the shifts that happen while the animation runs', () => {
+  it('counts only the shifts that happen while the animation is in its active phase', () => {
     assert.deepEqual(
       layoutShiftFindings(
         report(
@@ -177,11 +179,42 @@ describe('layoutShiftFindings: the layout-changing animations that push an unrel
           [
             {
               at: 1100,
-              running: [],
+              active: [],
               sources: [{ path: TEXT, section: 1, before: [24, 300] }],
             },
           ],
           { [TEXT]: [24, 420] },
+        ),
+      ),
+      [],
+    );
+  });
+
+  it('gives nothing for an animation out of the flow of the layout, which moves no other element by its size', () => {
+    assert.deepEqual(
+      layoutShiftFindings(
+        report([grows()], [shifted(1100, TEXT, [24, 300], 1, false)], {
+          [TEXT]: [24, 420],
+        }),
+      ),
+      [],
+    );
+  });
+
+  it('gives nothing for an element that comes before the animated one in the document: only what follows moves with its size', () => {
+    const textGrows = grows({ path: TEXT, selector: 'p', name: 'reveal' });
+    assert.deepEqual(
+      layoutShiftFindings(
+        report(
+          [textGrows],
+          [
+            {
+              at: 1100,
+              active: [{ path: TEXT, inFlow: true }],
+              sources: [{ path: BANNER, section: 1, before: [24, 300] }],
+            },
+          ],
+          { [BANNER]: [24, 420] },
         ),
       ),
       [],

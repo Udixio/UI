@@ -1330,6 +1330,38 @@ describe('probe --motion warns about a motion that moves the layout', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'gives nothing for a late block that moves the text, beside a banner that is out of the flow',
+    async () => {
+      // The banner grows out of the flow for 3 s. At 1 s a timer, not an animation, makes the block above the text taller:
+      // only the text moves, and the banner that is out of the flow moves nothing by its size.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { position: relative; padding: 24px; box-sizing: border-box; height: 400px } .late { height: 0px } .banner { position: absolute; top: 0; left: 0; right: 0; background: #333; height: 0px; animation: grow 3000ms ease-out both } @keyframes grow { from { height: 0px } to { height: 120px } }</style></head><body>' +
+        '<section><div class="late"></div><div class="banner"></div><p>Text under the late block</p></section>' +
+        '<script>setTimeout(function () { document.querySelector(".late").style.height = "80px"; }, 1000);</script></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-layout-shift');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a late block that moves the text while a banner below it waits out its delay',
+    async () => {
+      // The banner starts to grow only after 10 s: at 1 s, when the block above it moves the banner and the text, it has
+      // not started to move anything.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 400px } .late { height: 0px } .banner { background: #333; height: 0px; animation: grow 600ms ease-out 10s both } @keyframes grow { from { height: 0px } to { height: 120px } }</style></head><body>' +
+        '<section><div class="late"></div><div class="banner"></div><p>Text under the late block</p></section>' +
+        '<script>setTimeout(function () { document.querySelector(".late").style.height = "80px"; }, 1000);</script></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-layout-shift');
+    },
+    TIMEOUT_MS,
+  );
 });
 
 // A card that fades up in the normal pass; under reduced motion the author removes the animation and forgets the reveal.

@@ -168,10 +168,16 @@ export interface ShiftSource {
   before: [number, number];
 }
 
-/** A layout shift the browser reported that no input caused: its time, the paths of the elements whose animations were running then, and what moved. */
+/** An animation in its active phase when a layout shift happened: the path of its element, and whether that element is in the flow of the layout. */
+export interface ActiveAnimation {
+  path: string;
+  inFlow: boolean;
+}
+
+/** A layout shift the browser reported that no input caused: its time, the animations in their active phase then, and what moved. */
 export interface LayoutShift {
   at: number;
-  running: string[];
+  active: ActiveAnimation[];
   sources: ShiftSource[];
 }
 
@@ -1023,15 +1029,28 @@ export function installProbe({
   // Layout Instability: the shifts the browser reports that no input caused, with the elements that moved and the
   // animations running at the time (see motionReport). Where the API is missing, there are none.
   const shifts: LayoutShift[] = [];
-  const runningPaths = (): string[] => {
-    const paths: string[] = [];
+  // The animations in their active phase at a time of the timeline, the time a layout shift was reported at: an animation
+  // still waiting out its delay, or one that has ended, moves nothing. Each says whether its element is in the flow of the
+  // layout: one out of it (absolute, fixed) moves no other element by its size.
+  const activeAt = (at: number): ActiveAnimation[] => {
+    const active: ActiveAnimation[] = [];
     for (const animation of document.getAnimations()) {
       const target = targetOf(animation);
-      if (target && animation.playState === 'running')
-        paths.push(pathOf(target));
+      if (!target || animation.startTime === null) continue;
+      const timing = (animation.effect as AnimationEffect).getComputedTiming();
+      const local = (at - Number(animation.startTime)) * animation.playbackRate;
+      const start = Number(timing.delay ?? 0);
+      const span = Number(timing.activeDuration ?? 0);
+      if (local < start || local >= start + span) continue;
+      const { position } = getComputedStyle(target);
+      active.push({
+        path: pathOf(target),
+        inFlow: position !== 'absolute' && position !== 'fixed',
+      });
     }
-    return paths;
+    return active;
   };
+
   if (
     typeof PerformanceObserver === 'function' &&
     PerformanceObserver.supportedEntryTypes?.includes('layout-shift')
@@ -1054,7 +1073,7 @@ export function installProbe({
         if (sources.length > 0)
           shifts.push({
             at: Math.round(entry.startTime),
-            running: runningPaths(),
+            active: activeAt(entry.startTime),
             sources,
           });
       }
