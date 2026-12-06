@@ -234,6 +234,9 @@ importers:
       '@nx/web':
         specifier: 23.1.0
         version: 23.1.0(a8289dab4e1c6dbf8664640b0fb177cb)
+      '@rollup/plugin-node-resolve':
+        specifier: 15.3.1
+        version: 15.3.1(rollup@4.62.2)
       '@schematics/angular':
         specifier: 21.2.19
         version: 21.2.19(chokidar@5.0.0)
@@ -285,6 +288,9 @@ importers:
       angular-eslint:
         specifier: 22.1.0
         version: 22.1.0(@angular/cli@21.2.19(@types/node@22.20.2)(chokidar@5.0.0)(supports-color@7.2.0))(chokidar@5.0.0)(eslint@9.39.5(jiti@2.4.2)(supports-color@7.2.0))(supports-color@7.2.0)(typescript-eslint@8.64.0(eslint@9.39.5(jiti@2.4.2)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3))(typescript@5.9.3)
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       eslint:
         specifier: ^9.8.0
         version: 9.39.5(jiti@2.4.2)(supports-color@7.2.0)
@@ -348,6 +354,9 @@ importers:
       postcss-url:
         specifier: ~10.1.3
         version: 10.1.4(postcss@8.5.28)
+      rolldown:
+        specifier: 1.1.5
+        version: 1.1.5
       rollup:
         specifier: 4.62.2
         version: 4.62.2
@@ -390,6 +399,9 @@ importers:
       vitest:
         specifier: ^4.0.0
         version: 4.1.11(@types/node@22.20.2)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@3.2.7)(@vitest/ui@3.2.7)(jsdom@22.1.0(supports-color@7.2.0))(vite@8.1.5(@types/node@22.20.2)(esbuild@0.28.2)(jiti@2.4.2)(less@4.9.1(supports-color@7.2.0))(sass-embedded@1.104.1)(sass@1.104.1)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.0))
+      webpack:
+        specifier: 5.105.2
+        version: 5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.23))(clean-css@5.3.3)(cssnano@7.1.9(postcss@8.5.28))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.28)(uglify-js@3.19.3)
       yargs:
         specifier: ^18.0.0
         version: 18.1.0
