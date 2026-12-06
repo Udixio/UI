@@ -34,178 +34,180 @@ import {
   imports: [Button, Card, Motion, Switch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @switch (figure()) {
-      @case ('A1') {
-        <udx-switch
-          aria-label="Shown"
-          [checked]="isShown()"
-          (checkedChange)="shown.set($event)"
-        />
-        @if (isShown()) {
+    <div class="flex flex-col gap-4">
+      @switch (figure()) {
+        @case ('A1') {
+          <udx-switch
+            aria-label="Shown"
+            [checked]="isShown()"
+            (checkedChange)="shown.set($event)"
+          />
+          @if (isShown()) {
+            <div
+              #card
+              data-step5-card="A1-angular"
+              [class]="cardClass"
+              [udxPresence]="rise"
+              [udxChange]="{ motion: pulse, watch: 0 }"
+              [udxInView]="lift"
+              [udxHover]="lift"
+              [udxFocus]="lift"
+              [udxPress]="lift"
+              [udxScroll]="lift"
+              [udxPointer]="{ motion: glide, axis: 'x' }"
+              [udxLoop]="{ motion: breathe, paused: false }"
+              udxLayout
+              [udxMotionStates]="{ open: lift }"
+              udxMotionState="open"
+            >
+              Card
+            </div>
+          }
+          <p data-readout [class]="readoutClass">{{ observed() }}</p>
+        }
+        @case ('A2') {
+          <udx-button label="Change" (click)="count.set(count() + 1)" />
           <div
             #card
-            data-step5-card="A1-angular"
+            data-step5-card="A2-angular"
+            [class]="cardClass"
+            [udxHover]="lift"
+            [udxChange]="{ motion: pulse, watch: count() }"
+          >
+            Card
+          </div>
+          <p data-readout [class]="readoutClass">{{ observed() }}</p>
+        }
+        @case ('A7') {
+          <udx-button label="Change" (click)="count.set(count() + 1)" />
+          <div
+            #card
+            data-step5-card="A7-angular"
+            [class]="cardClass"
+            [udxHover]="lift"
+            [udxChange]="{ motion: pulse, watch: count() }"
+            [udxLoop]="{ motion: breathe, paused: count() % 2 === 1 }"
+          >
+            Card
+          </div>
+          <p data-readout [class]="readoutClass">{{ observed() }}</p>
+        }
+        @case ('A3') {
+          <udx-switch
+            aria-label="Shown"
+            [checked]="isShown()"
+            (checkedChange)="shown.set($event)"
+          />
+          @for (item of isShown() ? items : noItems; track item) {
+            <div
+              [attr.data-step5-card]="'A3-angular-' + item"
+              [class]="cardClass"
+              [udxPresence]="rise"
+              udxMotionStagger="normal"
+            >
+              Card {{ item + 1 }}
+            </div>
+          }
+        }
+        @case ('A4') {
+          <udx-switch
+            aria-label="Shown"
+            [checked]="isShown()"
+            (checkedChange)="shown.set($event)"
+          />
+          <div
+            data-step5-card="A4-angular"
             [class]="cardClass"
             [udxPresence]="rise"
-            [udxChange]="{ motion: pulse, watch: 0 }"
-            [udxInView]="lift"
-            [udxHover]="lift"
-            [udxFocus]="lift"
-            [udxPress]="lift"
-            [udxScroll]="lift"
-            [udxPointer]="{ motion: glide, axis: 'x' }"
-            [udxLoop]="{ motion: breathe, paused: false }"
-            udxLayout
-            [udxMotionStates]="{ open: lift }"
-            udxMotionState="open"
+            [udxMotionPresent]="isShown()"
           >
             Card
           </div>
         }
-        <p data-readout [class]="readoutClass">{{ observed() }}</p>
-      }
-      @case ('A2') {
-        <udx-button label="Change" (click)="count.set(count() + 1)" />
-        <div
-          #card
-          data-step5-card="A2-angular"
-          [class]="cardClass"
-          [udxHover]="lift"
-          [udxChange]="{ motion: pulse, watch: count() }"
-        >
-          Card
-        </div>
-        <p data-readout [class]="readoutClass">{{ observed() }}</p>
-      }
-      @case ('A7') {
-        <udx-button label="Change" (click)="count.set(count() + 1)" />
-        <div
-          #card
-          data-step5-card="A7-angular"
-          [class]="cardClass"
-          [udxHover]="lift"
-          [udxChange]="{ motion: pulse, watch: count() }"
-          [udxLoop]="{ motion: breathe, paused: count() % 2 === 1 }"
-        >
-          Card
-        </div>
-        <p data-readout [class]="readoutClass">{{ observed() }}</p>
-      }
-      @case ('A3') {
-        <udx-switch
-          aria-label="Shown"
-          [checked]="isShown()"
-          (checkedChange)="shown.set($event)"
-        />
-        @for (item of isShown() ? items : noItems; track item) {
+        @case ('A5') {
+          <udx-switch
+            aria-label="Shown"
+            [checked]="isShown()"
+            (checkedChange)="shown.set($event)"
+          />
           <div
-            [attr.data-step5-card]="'A3-angular-' + item"
-            [class]="cardClass"
-            [udxPresence]="rise"
-            udxMotionStagger="normal"
-          >
-            Card {{ item + 1 }}
-          </div>
-        }
-      }
-      @case ('A4') {
-        <udx-switch
-          aria-label="Shown"
-          [checked]="isShown()"
-          (checkedChange)="shown.set($event)"
-        />
-        <div
-          data-step5-card="A4-angular"
-          [class]="cardClass"
-          [udxPresence]="rise"
-          [udxMotionPresent]="isShown()"
-        >
-          Card
-        </div>
-      }
-      @case ('A5') {
-        <div
-          data-step5-card="A5-angular-painted"
-          [class]="cardClass"
-          [udxPresence]="rise"
-        >
-          Painted
-        </div>
-        <udx-switch
-          aria-label="Shown"
-          [checked]="isShown()"
-          (checkedChange)="shown.set($event)"
-        />
-        @if (isShown()) {
-          <div
-            data-step5-card="A5-angular-late"
+            data-step5-card="A5-angular-painted"
             [class]="cardClass"
             [udxPresence]="rise"
           >
-            Inserted
+            Painted
           </div>
+          @if (isShown()) {
+            <div
+              data-step5-card="A5-angular-late"
+              [class]="cardClass"
+              [udxPresence]="rise"
+            >
+              Inserted
+            </div>
+          }
         }
-      }
-      @case ('A6') {
-        <udx-switch
-          aria-label="Shown"
-          [checked]="isShown()"
-          (checkedChange)="shown.set($event)"
-        />
-        @if (isShown()) {
+        @case ('A6') {
+          <udx-switch
+            aria-label="Shown"
+            [checked]="isShown()"
+            (checkedChange)="shown.set($event)"
+          />
+          @if (isShown()) {
+            <div
+              data-step5-card="A6-angular-late"
+              [class]="cardClass"
+              [udxPresence]="rise"
+            >
+              Inserted
+            </div>
+          }
+        }
+        @case ('A8') {
+          <udx-button label="Change" (click)="count.set(count() + 1)" />
           <div
-            data-step5-card="A6-angular-late"
+            data-step5-card="A8-angular"
             [class]="cardClass"
-            [udxPresence]="rise"
-          >
-            Inserted
-          </div>
-        }
-      }
-      @case ('A8') {
-        <udx-button label="Change" (click)="count.set(count() + 1)" />
-        <div
-          data-step5-card="A8-angular"
-          [class]="cardClass"
-          [udxChange]="{ motion: pulse, watch: count() }"
-          (udxMotionStart)="starts.update((value) => value + 1)"
-          (udxMotionEnd)="ends.update((value) => value + 1)"
-        >
-          <span
-            data-step5-card="A8-angular-child"
             [udxChange]="{ motion: pulse, watch: count() }"
-            >Child</span
+            (udxMotionStart)="starts.update((value) => value + 1)"
+            (udxMotionEnd)="ends.update((value) => value + 1)"
           >
-        </div>
-        <p data-readout [class]="readoutClass">{{ counts() }}</p>
+            <span
+              data-step5-card="A8-angular-child"
+              [udxChange]="{ motion: pulse, watch: count() }"
+              >Child</span
+            >
+          </div>
+          <p data-readout [class]="readoutClass">{{ counts() }}</p>
+        }
+        @case ('A9') {
+          <udx-button label="Replay" (click)="m.play({ trigger: 'change' })" />
+          <div
+            #card
+            #m="udxMotion"
+            data-step5-card="A9-angular"
+            [class]="cardClass"
+            [udxChange]="{ motion: pulse, watch: 0 }"
+          >
+            Card
+          </div>
+          <p data-readout [class]="readoutClass">{{ observed() }}</p>
+        }
+        @case ('A10') {
+          <udx-switch
+            aria-label="Shown"
+            [checked]="isShown()"
+            (checkedChange)="shown.set($event)"
+          />
+          <udx-card
+            data-step5-card="A10-angular"
+            [udxPresence]="rise"
+            [udxMotionPresent]="isShown()"
+            >Body</udx-card
+          >
+        }
       }
-      @case ('A9') {
-        <udx-button label="Replay" (click)="m.play({ trigger: 'change' })" />
-        <div
-          #card
-          #m="udxMotion"
-          data-step5-card="A9-angular"
-          [class]="cardClass"
-          [udxChange]="{ motion: pulse, watch: 0 }"
-        >
-          Card
-        </div>
-        <p data-readout [class]="readoutClass">{{ observed() }}</p>
-      }
-      @case ('A10') {
-        <udx-switch
-          aria-label="Shown"
-          [checked]="isShown()"
-          (checkedChange)="shown.set($event)"
-        />
-        <udx-card
-          data-step5-card="A10-angular"
-          [udxPresence]="rise"
-          [udxMotionPresent]="isShown()"
-          >Body</udx-card
-        >
-      }
-    }
+    </div>
   `,
 })
 export class MotionFixtureStep5AdaptersAngular {
