@@ -54,13 +54,13 @@ Write Purpose and Ideas in the log before any code. Read the section's entry in 
 
 ## 2. Ideas
 
-Write three **genuinely different** compositions in words, 3 or 4 lines each: what is largest, where the eye lands first, how the content is grouped, the section's shape beside its neighbours. Two ideas that would share a wireframe are one idea. None is a generic block (heading, lead and a grid of cards; a logo strip; three numbered steps; rows with an icon each): each starts from this content, so that what is shown is the proof itself. Pick one; write why it serves this content and this brand, and why it does not repeat the rhythm of the section above. Keep the runner-up as the fallback.
+Write three **genuinely different** compositions in words, 3 or 4 lines each: what is largest, where the eye lands first, how the content is grouped, the section's shape beside its neighbours. Two ideas that would share a wireframe are one idea. None is a generic block (heading, lead and a grid of cards; a logo strip; three numbered steps; rows with an icon each): each starts from this content, so that what is shown is the proof itself. In a section whose `Motion` line in `plan.md` says `led`, each idea also says what moves and what that explains. Pick one; write why it serves this content and this brand, and why it does not repeat the rhythm of the section above. Keep the runner-up as the fallback.
 
 **Exit.** Three ideas and a reasoned choice are in the log.
 
 ## 3. Wireframe
 
-Decide the layout at 390, 768, 1024 and 1440 in the log (columns, order, what shrinks), then build them together, phone and desktop at once, with the **real text** and real amounts of content. Product views and images are plain boxes at their real size and ratio, labelled. Neutral surfaces of the theme only: no brand colour, gradient, image, shadow, signature or motion. Text styles are the theme's type roles. Keep everything `plan.md` asks for: what collides is placed elsewhere, never removed.
+Decide the layout at 390, 768, 1024 and 1440 in the log (columns, order, what shrinks), then build them together, phone and desktop at once, with the **real text** and real amounts of content. Product views and images are plain boxes at their real size and ratio, labelled. Neutral surfaces of the theme only: no brand colour, gradient, image, shadow, signature or motion. The one exception is a section marked `led`: its planned motion is built now, on the plain boxes, because it decides the layout (the `motion` skill), and it is read with `probe --motion` before the loop. Text styles are the theme's type roles. Keep everything `plan.md` asks for: what collides is placed elsewhere, never removed.
 
 Probe `--width 1440` and `--width 390`, and fix what they report in one pass. Then the loop, judging only **hierarchy** (one thing dominates; heading, proof, action are read in that order), **rhythm** (spacing and scale group what belongs together; not a stack of equal blocks) and **balance with the neighbours** (captured with the sections above and below in frame). Two reverts in a row on hierarchy: the idea is wrong, go back to the runner-up once.
 
@@ -84,7 +84,7 @@ The loop, in this order:
 
 1. **Product views**: each looks like a real product, is large enough to read and shows the one benefit the heading claims, with concrete, varied data that agrees with the samples elsewhere on the page. Each tab shows its own case. The copy beside a view says what the buyer gains, never what the mock-up shows. New samples go in `SAMPLES.md`. Repeated sample marks (customers, logos, avatars) each carry their own lettering or mark: identical glyphs in one type read as one placeholder, not as a set of customers.
 2. **States**: hover, focus and pressed for every control, each named in the page's language. Read the probe for controls that are covered, cut or out of a pointer's reach. With tabs or panels, capture each with `shot --tabs`.
-3. **Motion**, last, and only if it explains something or carries the signature. Read the docs page of the motion feature first. Judge it with `probe --motion` and `--filmstrip`, never from a description or a still.
+3. **Motion**, last, in a section not marked `led`: only what its `Motion` line plans, and nothing when it says `none`. Follow the `motion` skill: read the docs page of the feature first, and judge with `probe --motion` and `--filmstrip`, never from a description or a still. In a `led` section, finish here the motion built at stage 3.
 
 **Exit.** The probe at each width you changed reports no FAIL. No box or placeholder remains, every control answers a pointer, and the section still reads in stage 3's order.
 

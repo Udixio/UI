@@ -9,7 +9,7 @@ One message, at most 7 short questions. Each is answerable in a line, comes with
 - Why them rather than a competitor: the one claim the page must prove. Offer three candidates drawn from what they sell and let them pick. Never state a superiority they did not confirm.
 - The one thing a visitor must do on the page.
 - The identity: the main colour, then the one colour that sets them apart; a typeface and a logo if they exist. Never ask for a palette or for any other colour: the theme engine computes them.
-- Sober or colourful, through examples (a site they like or dislike), never through adjectives.
+- Sober or colourful, and how much the page moves, in the same question and through examples, never through adjectives: a site they like or dislike, and one whose movement they like or that moves too much for them. Skipped for movement: the signature lives, sections arrive quietly, nothing else moves.
 - Real content they want on the page: figures, customers, prices, product captures.
 
 An identity element they describe and cannot show: ask where it sits, which colours it holds, how it moves, and its shape. Offer the shape as choices in plain words, or as two or three tiny sketches, and let them point at one. Once they agree to a form, keep their words.
@@ -30,8 +30,8 @@ Recommend one option per group and say why. With no answer: option 2 for illustr
 
 ## The gates
 
-- **The plan** (step 2): the user's yes to the section plan, the signature's description and the missing-facts choices.
+- **The plan** (step 2): the user's yes to the section plan, its `Motion` lines, the signature's description and the missing-facts choices. It is the only gate for motion: no question per animation follows it.
 - **The signature** (step 4): the user's yes to the first-screen stills they have been shown (1440, 1280, 1024 and 390 wide), recorded in `plan.md` as `Signature still: <path> (accepted <date>)`, one line per still, for files that exist. Words such as "accepted" do not count. Until the 1440 file exists, no section is built on the signature, even when the request says to work alone.
-- **A change of form** (step 5): a section built in another form than `plan.md` gives it (a strip turned into a table, a block dropped or added) waits for the user's yes. Until then the plan's form is built, also when working alone; the change you would make is named in the report as a question.
+- **A change of form** (step 5): a section built in another form than `plan.md` gives it (a strip turned into a table, a block dropped or added, a motion its `Motion` line does not list) waits for the user's yes. Until then the plan's form is built, also when working alone; the change you would make is named in the report as a question.
 
-At the plan gate, a yes with corrections is a yes to the corrected plan. At the signature gate it is not: apply the corrections, show the corrected stills, and record the lines only on a yes to them. Told to work alone, write what you assumed at the plan gate in `plan.md`, and name it in the report. The signature gate is never assumed.
+At the plan gate, a yes with corrections is a yes to the corrected plan. At the signature gate it is not: apply the corrections, show the corrected stills, and record the lines only on a yes to them. Told to work alone, write what you assumed at the plan gate in `plan.md`, the `Motion` lines included, and name it in the report. The signature gate is never assumed.

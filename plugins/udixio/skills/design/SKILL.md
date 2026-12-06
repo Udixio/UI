@@ -21,7 +21,7 @@ Seven steps, in order. Read [user-gates.md](references/user-gates.md) before ste
 - **Docs first.** Before first using a component, a theme option or a motion primitive, read its page: `design-check docs llms.txt` lists them, then `docs <path>` (`docs theme/colors`, `docs components/tabs.<framework>`, `docs <framework>/motion/loop`). What you had to guess or read elsewhere goes in the report's `Docs gaps:` line.
 - **Stack.** The project's own framework: React, Angular or Svelte. `@udixio/theme` and `@udixio/motion` are required. A `@udixio/ui-*` adapter is optional: installed, its controls are used from the start; absent, a control is built on the theme and motion tokens. Add no other UI or animation library. Material 3 is a guide, not a verdict.
 - **Honest facts.** Facts about the company (prices, certifications, legal status, performance, guarantees, dates) are never invented, rounded up or compared with a competitor. No real company is named or imitated.
-- **Motion.** `@udixio/motion` only. Before adding, restoring or replacing an animation, tell the user the mechanism you intend. Content is visible without motion.
+- **Motion.** `@udixio/motion` only, and content is visible without motion. Read the `motion` skill before planning or building any motion. The page's motions are agreed once, as the `Motion <n>:` lines of `plan.md` (step 2), never one question per animation; a motion those lines do not list is a change of form and waits for the user's yes.
 - **Judgement.** Beyond the steps and their exits, the design is yours. This file is not a form to fill.
 - **Working alone.** With a user present, steps 2 and 4 wait for their yes. Told to work alone, write each step 2 assumption in `plan.md` and go on. The step 4 gate is never assumed: it ends your turn.
 
@@ -50,15 +50,16 @@ One message to the user, then `plan.md`:
 - **The section plan**, in order. For each section: the visitor's question, the heading that answers it (a statement in the company's voice, never the question), the part of the claim it proves, what is shown (described concretely), its layout and scale in a few words. Also the site's page inventory in a line or two: it fixes the navigation and the footer.
 - **The main action**, and at most one secondary action.
 - **The signature**: the one visual idea that belongs to this brand, in the user's own words, shape included.
+- **The motion of each section**, one line per section in `plan.md`, in this exact form, which `probe --motion` reads: `Motion <n>: none`, or `Motion <n>: <verb>[, <verb>...][, led]: <what the motion explains>`. `<n>` is the section's number in page order, from 1; the verbs are `appear`, `disappear`, `emphasize`, `reveal`, `scrub`, `loop`, `layout`; what it explains is an arrival, a change of state, a link between two views or the life of the signature; `led` marks a section whose proof is carried by its motion. Example: `Motion 3: reveal, led: each product view rises as it comes into view.` How much moves follows the examples the user gave in step 1.
 - **Missing facts**, and the directions to propose when the user has no identity yet: as [user-gates.md](references/user-gates.md) describes.
 
 What to notice in your own plan: the hero states the claim as a result for the person who decides, assumed non-technical, and proof for specialists (code, integrations) gets one later section announced as theirs. The page varies in rhythm and scale: a plan that reads heading, lead, grid of cards, repeated, is a template whatever its colours. A colourful brand carries its colour through the whole page; a sober brand does not get a loud page.
 
-**Exit.** The user said yes to the plan, to the signature's description and to a choice for each group of missing facts. From here `plan.md` is a contract: a section you cannot build as agreed is a question to the user, never a silent cut.
+**Exit.** The user said yes to the plan with its `Motion` lines, to the signature's description and to a choice for each group of missing facts. From here `plan.md` is a contract: a section you cannot build as agreed is a question to the user, never a silent cut.
 
 ## 3. Brand
 
-Use the `brand` skill: it writes `theme.config.ts`, `DESIGN.md` and `design/components.md` from the user's answers. When the project already has them, read them and skip this step.
+Use the `brand` skill: it writes `theme.config.ts`, the brand's motion, `DESIGN.md` and `design/components.md` from the user's answers. When the project already has them, read them and skip this step.
 
 **Exit.** `design-check theme` is clean or each warning is answered, and captures show the user's colours and typefaces in light and dark.
 
@@ -77,7 +78,8 @@ Only with the step 4 gate open. Read [section-method.md](references/section-meth
 - One section at a time, never several. Its Purpose and Ideas are logged before any code.
 - Its stages in order, 1 to 6. A stage is made smaller (fewer tries), never skipped.
 - Read `probe`'s text before any image, after every try. Judge only by before/after pairs, at the same width and scheme.
-- The form `plan.md` gives a section is kept: another form (a strip turned into a table, a block dropped or added) waits for the user's yes (`user-gates.md`).
+- The form `plan.md` gives a section is kept: another form (a strip turned into a table, a block dropped or added, a motion its `Motion` line does not list) waits for the user's yes (`user-gates.md`).
+- A section whose `Motion` line says `led` gets its motion in its Ideas and its Wireframe; in the others motion comes last, in Detail, and a `none` section gets none.
 
 Sample content, where the user chose it: realistic and clearly fictional, marked once per section with a discreet note, recorded in `SAMPLES.md` (section, item, what real content replaces it). Never an empty slot, a skeleton or lorem where sample content can stand. An image is a free-licence file, read before use, with no recognisable person or trademark, credited on the page.
 
@@ -99,7 +101,7 @@ Before writing, diff the page against `plan.md` section by section, and `SAMPLES
 2. where to look first, starting with what they asked for, and how each of their corrections was applied;
 3. every deviation from `plan.md`: dropped, merged, added or changed, one line each with its reason;
 4. every sample item, by section, to replace before publishing, and the company facts left without a value;
-5. what they must provide next, and what you know is still weak, in the content and in the design;
+5. what they must provide next, what you know is still weak, in the content and in the design, and a line `Motion proposals:` naming each entry of `.udixio/motion-proposals.md` (`motion` skill), or `none`;
 6. the last `check` output with the widths it read as printed, and a mandatory line `Docs gaps:`: what you had to guess or read elsewhere, or `none`.
 
 Claim only what a tool measured, at the widths it read: "same height" only when `tab-height-jump` is silent at every width read.
