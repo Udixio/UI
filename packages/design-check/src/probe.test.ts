@@ -1537,6 +1537,58 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
   );
 
   it(
+    'fails an image that an animation reveals, left at opacity 0 under reduced motion: a picture is content, with no text',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.shot { animation: fadeUp 600ms ease-out both } @media (prefers-reduced-motion: reduce) { .shot { animation: none; opacity: 0 } } img { display: block; width: 160px; height: 90px }',
+          '<section><div class="shot"><img alt="Product screenshot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden div.shot (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'fails an icon button with no text, revealed by an animation and left at opacity 0 under reduced motion: a control is content',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.icon { width: 32px; height: 32px; animation: fadeUp 600ms ease-out both } @media (prefers-reduced-motion: reduce) { .icon { animation: none; opacity: 0 } }',
+          '<section><button class="icon" aria-label="Close"></button></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden button.icon (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a block of text in an aria-hidden element: it is decoration, so its loss is no content lost',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.deco { animation: fadeUp 600ms ease-out both } @media (prefers-reduced-motion: reduce) { .deco { animation: none; opacity: 0 } }',
+          '<section><div class="deco" aria-hidden="true">Big decorative word</div></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     'gives nothing for a decorative loop that a reduced motion rule hides',
     async () => {
       const html =

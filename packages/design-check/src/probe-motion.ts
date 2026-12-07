@@ -262,15 +262,27 @@ export function analyzeReducedMotion(
  * attribute is not compared: a reveal changes it, and a page script may change it in one of the passes only. An element with
  * no text has nothing else to tell it by, so its tag and the path both passes read it at are its identity.
  */
-export const sameElement = (a: ElementIdentity, b: ElementIdentity): boolean =>
-  a.tag === b.tag && a.text === b.text;
+export const sameElement = (
+  a: Pick<ElementIdentity, 'tag' | 'text'>,
+  b: Pick<ElementIdentity, 'tag' | 'text'>,
+): boolean => a.tag === b.tag && a.text === b.text;
+
+/**
+ * Whether an element holds content a reader would lose: text, an image or a control, in it or below it (see identityOf in
+ * probe-page.ts). An element in an aria-hidden subtree is decoration, and is not judged, unless a control is in it.
+ */
+export const holdsContent = (element: ElementIdentity): boolean => {
+  if (element.ariaHidden && !element.control) return false;
+  return element.text !== '' || element.image || element.control;
+};
 
 /**
  * The content lost under prefers-reduced-motion: an element that an animation changes is visible at the end of the normal
  * pass and hidden at the end of the reduced one (no box, visibility hidden, or opacity 0, on it or inherited): the reduced
  * form left it in its first frame. Both readings must be of the same element (see sameElement): a second load can put
  * another one at the path. A loop is left out, since one reading at one moment says nothing of its end state, and so is an
- * element with no text: a decoration loses no content. One finding per element, placed at its first animation.
+ * element that holds no content (see holdsContent): a decoration loses none. One finding per element, placed at its first
+ * animation.
  */
 export function analyzeReducedVisibility(
   visibility: Visibility,
@@ -301,7 +313,7 @@ export function analyzeReducedVisibility(
       revealed.hidden !== null ||
       reduced.hidden === null ||
       !sameElement(revealed.element, reduced.element) ||
-      revealed.element.text === ''
+      !holdsContent(revealed.element)
     )
       continue;
     reported.add(animation.path);

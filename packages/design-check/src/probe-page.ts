@@ -191,10 +191,19 @@ interface LayoutShiftEntry extends PerformanceEntry {
   }>;
 }
 
-/** Which element is at a path, as a second load can tell it: its tag and the start of its text. */
+/**
+ * Which element is at a path, as a second load can tell it: its tag, the start of its text, and what it holds as content
+ * (see identityOf in installProbe).
+ */
 export interface ElementIdentity {
   tag: string;
   text: string;
+  /** An image (img, picture, video, svg, canvas or role img) in it or below it, outside any aria-hidden subtree. */
+  image: boolean;
+  /** A control (a link, a button, a form field, a tabindex or a control role) in it or below it. */
+  control: boolean;
+  /** In an aria-hidden="true" subtree, itself included. */
+  ariaHidden: boolean;
 }
 
 /** What an element at a path is at a read: why it is hidden (null when it shows), and which element it is. */
@@ -1098,11 +1107,25 @@ export function installProbe({
     if (opacityOf(element) === 0) return 'opacity 0';
     return null;
   };
-  // Which element an element is, as a second load can tell it: its tag and the start of its text. The class attribute is left
-  // out: a reveal changes it.
+  // What an element can hold as content (see holdsContent in probe-motion.ts): an image, and a control.
+  const IMAGE_SELECTOR = 'img, picture, video, svg, canvas, [role="img"]';
+  const CONTROL_SELECTOR =
+    'a, button, input:not([type="hidden"]), select, textarea, [tabindex], [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="textbox"], [role="searchbox"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="menuitem"], [role="tab"]';
+  const inAriaHidden = (element: Element): boolean =>
+    element.closest('[aria-hidden="true"]') !== null;
+  // Which element an element is, as a second load can tell it: its tag, the start of its text, and what it holds, in it or below
+  // it: an image that is not in an aria-hidden subtree, and a control. Whether it is in an aria-hidden subtree tells decoration
+  // apart. The class attribute is left out: a reveal changes it.
   const identityOf = (element: Element): ElementIdentity => ({
     tag: element.tagName.toLowerCase(),
     text: clean(element.textContent ?? '').slice(0, IDENTITY_TEXT_CHARS),
+    image: [element, ...element.querySelectorAll(IMAGE_SELECTOR)].some(
+      (node) => node.matches(IMAGE_SELECTOR) && !inAriaHidden(node),
+    ),
+    control:
+      element.matches(CONTROL_SELECTOR) ||
+      element.querySelector(CONTROL_SELECTOR) !== null,
+    ariaHidden: inAriaHidden(element),
   });
   probe.visibilityOf = (paths) => {
     const readings: PathReadings = {};
