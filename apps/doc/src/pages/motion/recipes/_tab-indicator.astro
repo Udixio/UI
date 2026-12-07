@@ -35,10 +35,10 @@ import MotionRecipeTabsSvelte from '@/examples/svelte/motion-recipe-tabs.svelte'
     only the one of the selected tab: the indicator that appears travels from the box of the one that went.
   </p>
   <ForFramework>
-    <p slot="html">Put <code>data-motion="reflow"</code> and <code>data-motion-shared="tab-indicator"</code> on the indicator of each tab, and set <code>hidden</code> on all but the selected one.</p>
-    <p slot="react">Render <code>&lt;Motion name="reflow" shared="tab-indicator"&gt;</code> in the selected tab only.</p>
-    <p slot="angular">Put <code>udxMotion="reflow"</code> and <code>udxMotionShared="tab-indicator"</code> on the indicator of the selected tab only.</p>
-    <p slot="svelte">Attach <code>&#123;@attach motion('reflow', () =&gt; (&#123; shared: 'tab-indicator' &#125;))&#125;</code> to the indicator of the selected tab only.</p>
+    <p slot="html">Put <code>data-motion-layout</code> and <code>data-motion-shared="tab-indicator"</code> on the indicator of each tab, and set <code>hidden</code> on all but the selected one.</p>
+    <p slot="react">Render <code>&lt;Motion layout shared="tab-indicator"&gt;</code> in the selected tab only.</p>
+    <p slot="angular">Put <code>udxLayout</code> and <code>udxMotionShared="tab-indicator"</code> on the indicator of the selected tab only.</p>
+    <p slot="svelte">Attach <code>&#123;@attach motion(&#123; layout: true, shared: 'tab-indicator' &#125;)&#125;</code> to the indicator of the selected tab only.</p>
   </ForFramework>
 
   <h2 id="why-it-is-accessible">Why it is accessible</h2>
@@ -52,7 +52,7 @@ import MotionRecipeTabsSvelte from '@/examples/svelte/motion-recipe-tabs.svelte'
   <p>
     The Udixio indicator moves on <code>spring.default.spatial</code>; the new panel slides on
     <code>spring.default.spatial</code> and fades in on <code>spring.default.effects</code>. The shared indicator of the HTML
-    tab is a layout motion, <code>reflow</code>, on <code>spring.default.spatial</code>. See
+    tab is a layout trigger, <code>layout</code>, on <code>spring.default.spatial</code>. See
     <DocLink href="/motion/shared-elements">Shared elements</DocLink>.
   </p>
 </MotionPage>

@@ -3,29 +3,19 @@ import DocLink from '@/components/DocLink.astro';
 import MotionPage from '@/components/MotionPage.astro';
 import ForFramework from '@/components/ForFramework.astro';
 import ApiName from '@/components/ApiName.astro';
-import Code from '@/components/Code.astro';
 import Choices from '@/components/motion/Choices.astro';
 import Choice from '@/components/motion/Choice.astro';
 import Steps from '@/components/motion/Steps.astro';
 import Step from '@/components/motion/Step.astro';
 import GoodToKnow from '@/components/motion/GoodToKnow.astro';
 import Fact from '@/components/motion/Fact.astro';
-import HtmlExample from '@/components/motion/HtmlExample.astro';
 import MotionUsage from '@/components/motion/MotionUsage.astro';
 import MotionOptions from '@/components/motion/MotionOptions.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
-import { MotionSharedElementsReact } from '@/examples/react/motion-shared-elements.tsx';
-import { MotionSharedElementsAngular } from '@/examples/angular/motion-shared-elements.ts';
-import MotionSharedElementsSvelte from '@/examples/svelte/motion-shared-elements.svelte';
 import { MotionSharedElementReact } from '@/examples/react/motion-shared-element.tsx';
 import { MotionSharedElementAngular } from '@/examples/angular/motion-shared-element.ts';
 import MotionSharedElementSvelte from '@/examples/svelte/motion-shared-element.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
-
-const defineCoverMorph = `import { defineMotion, defineShared } from '@udixio/motion';
-
-// Each element bound to this motion holds the key 'cover', so the two elements that share it morph into each other.
-defineMotion('cover-morph', { verb: 'layout', shared: defineShared('cover') });`;
 ---
 <MotionPage
   slug="shared-elements"
@@ -52,39 +42,21 @@ defineMotion('cover-morph', { verb: 'layout', shared: defineShared('cover') });`
       <Fragment slot="because">each one plays its own entry or its own exit.</Fragment>
     </Choice>
     <Choice code={false} title="Tab indicator" when="Prefer it when" href="/motion/recipes/tab-indicator" link="Tab indicator">
-      <Fragment slot="when">an indicator slides from one tab to the next.</Fragment>
+      <Fragment slot="when">an indicator moves from one tab to the next.</Fragment>
       <Fragment slot="because">Tabs moves its own indicator on the default spatial spring, so you give the tabs no shared key.</Fragment>
     </Choice>
   </Choices>
 
   <h2 id="open-the-cover">Open the cover into its player</h2>
   <p>
-    The cover opens into the player, and the close button brings the cover back. Both carry the same key, so the cover
-    morphs into the player: the morph moves and resizes the element, and it does not cross-fade the two.
+    The cover opens into the player, and the close button brings the cover back. Both carry the layout trigger and the same key, so the
+    cover morphs into the player: the morph moves and resizes the element, and it does not cross-fade the two.
   </p>
   <ForFramework>
-    <p slot="html">Give the cover and the player the same <code>data-motion-shared</code> key, and show one of them while you hide the other, in the same change.</p>
-    <p slot="react">Render the cover, or the player, as a <code>&lt;Motion name="reflow" shared="cover"&gt;</code>: the state that picks one of them is the only change.</p>
-    <p slot="angular">Put <code>udxMotion="reflow"</code> and the same <code>udxMotionShared</code> key on the cover and on the player, and show one of them with <code>&#64;if</code>.</p>
-    <p slot="svelte">Pass the same <code>shared</code> key to <code>motion('reflow')</code> on the cover and on the player, and show one of them with <code>&#123;#if&#125;</code>.</p>
-  </ForFramework>
-  <MotionUsage name="motion-shared-elements" layout="split" previewHeight={[412, 384]}>
-    <HtmlExample slot="html" name="motion-shared-elements" />
-    <MotionSharedElementsReact slot="react" client:visible />
-    <MotionSharedElementsAngular slot="angular" client:visible />
-    <MotionSharedElementsSvelte slot="svelte" client:visible />
-  </MotionUsage>
-
-  <h2 id="with-the-layout-trigger">With the layout trigger</h2>
-  <p>
-    The same morph is written as two props of each element, with no name: <code>layout</code>, which is the trigger, and <code>shared</code>,
-    which is the key. Both elements carry the same key, and the one that appears starts from the place and size of the one that was shown.
-  </p>
-  <ForFramework>
-    <p slot="html">Put <code>data-motion-layout</code> and the same <code>data-motion-shared</code> key on the cover and on the player.</p>
-    <p slot="react">Pass <code>layout</code> and the same <code>shared</code> key to the cover and to the player.</p>
-    <p slot="angular">Put <code>udxLayout</code> and the same <code>udxMotionShared</code> key on the cover and on the player.</p>
-    <p slot="svelte">Pass <code>layout: true</code> and the same <code>shared</code> key to <code>motion()</code> on the cover and on the player.</p>
+    <p slot="html">Put <code>data-motion-layout</code> and the same <code>data-motion-shared</code> key on the cover and on the player, and show one of them while you hide the other, in the same change.</p>
+    <p slot="react">Pass <code>layout</code> and the same <code>shared</code> key to the cover and to the player, and render one of them at a time.</p>
+    <p slot="angular">Put <code>udxLayout</code> and the same <code>udxMotionShared</code> key on the cover and on the player, and show one of them with <code>&#64;if</code>.</p>
+    <p slot="svelte">Pass <code>layout: true</code> and the same <code>shared</code> key to <code>motion()</code> on the cover and on the player, and show one of them with <code>&#123;#if&#125;</code>.</p>
   </ForFramework>
   <MotionUsage name="motion-shared-element" layout="split" previewHeight={[412, 384]}>
     <HtmlExample slot="html" name="motion-shared-element" />
@@ -132,23 +104,12 @@ defineMotion('cover-morph', { verb: 'layout', shared: defineShared('cover') });`
     <p slot="html">Give it in the <code>data-motion-shared</code> attribute, such as <code>data-motion-shared="photo-1"</code>.</p>
     <p slot="react">Give it in the <code>shared</code> prop of <code>&lt;Motion&gt;</code>, such as <code>shared="photo-1"</code>.</p>
     <p slot="angular">Bind it with <code>[udxMotionShared]</code>, such as <code>[udxMotionShared]="'photo-' + id"</code>.</p>
-    <p slot="svelte">Give it in the <code>shared</code> option of <code>motion()</code>, such as <code>motion('reflow', () =&gt; (&#123; shared: 'photo-1' &#125;))</code>.</p>
+    <p slot="svelte">Give it in the <code>shared</code> option of <code>motion()</code>, such as <code>{'motion({ layout: true, shared: \'photo-1\' })'}</code>.</p>
   </ForFramework>
-
-  <h3 id="name-the-key-in-a-definition">Name the key in a definition</h3>
-  <p>
-    A layout definition can hold the key too. <code>defineShared()</code> returns the key as a typed name, and the definition
-    is the same in every framework:
-  </p>
-  <Code data-code={defineCoverMorph} data-language="ts" />
-  <p>
-    Then bind it by its name, as you would the preset:
-    <ApiName html={'data-motion="cover-morph"'} react={'name="cover-morph"'} angular={'udxMotion="cover-morph"'} svelte="motion('cover-morph')" />.
-  </p>
 
   <h2 id="options">Options</h2>
   <p>
-    The morph is a <DocLink href={glossaryHref('verb')}>verb</DocLink> <code>layout</code> motion: it takes the options of that verb, and
+    The morph is a <code>layout</code> trigger: it takes the options of <code>layout</code>, and
     <code>shared</code> is the key itself.
   </p>
   <MotionOptions verb="layout" />
@@ -163,8 +124,8 @@ defineMotion('cover-morph', { verb: 'layout', shared: defineShared('cover') });`
     </Fact>
     <Fact label="Timing">
       <p>
-        A morph moves on the <DocLink href={glossaryHref('spatial and effects springs')}>default spatial spring</DocLink>, unless the
-        definition of its layout gives it another timing.
+        A morph moves on the <DocLink href={glossaryHref('spatial and effects springs')}>default spatial spring</DocLink>, unless its
+        <code>layout</code> option gives it another <code>timing</code>.
       </p>
       <MotionTokens tokens={['spring.default.spatial']} />
     </Fact>

@@ -24,9 +24,9 @@ import MotionRecipeToastsSvelte from '@/examples/svelte/motion-recipe-toasts.sve
     seconds, or at once when you press Undo.
   </p>
   <ForFramework>
-    <p slot="html">Each toast is an <code>li</code> with <code>data-motion="slide reflow"</code>. <code>getMotion()</code> gives its presence, and <code>setPresent(false)</code> plays its exit, then the toast is removed.</p>
+    <p slot="html">Each toast is an <code>li</code> with <code>data-motion-presence="rise"</code> and <code>data-motion-layout</code>. Setting <code>hidden</code> plays its exit, and the script removes the toast once <code>motion-end</code> reports the exit as finished.</p>
     <p slot="react">Each toast is a <code>&lt;Motion&gt;</code> inside a <code>&lt;Presence&gt;</code>. Stop rendering a toast, and the Presence keeps it until its exit has played.</p>
-    <p slot="angular">Each toast is an element with <code>udxMotion</code> inside an <code>&#64;for</code>. Remove a toast from the list, and Angular keeps it until its exit has played, then removes it.</p>
+    <p slot="angular">Each toast is an element with <code>udxPresence</code> inside an <code>&#64;for</code>. Remove a toast from the list, and Angular keeps it until its exit has played, then removes it.</p>
     <p slot="svelte">Each toast is an element with <code>motion()</code> and <code>transition:presence</code> inside an <code>&#123;#each&#125;</code>. Remove a toast from the list, and Svelte keeps it until its exit has played, then removes it.</p>
   </ForFramework>
   <MotionUsage name="motion-recipe-toasts" layout="split" previewHeight={256}>
@@ -46,9 +46,9 @@ import MotionRecipeToastsSvelte from '@/examples/svelte/motion-recipe-toasts.sve
 
   <h2 id="motion-and-timing">Motion and timing</h2>
   <p>
-    Each toast plays the preset <code>slide</code>: it rises 24&nbsp;px as it fades in, and goes back down as it fades out. The
+    Each toast plays the preset <code>rise</code>: it rises 24&nbsp;px as it fades in, and goes back down as it fades out. The
     entry runs on <code>spring.default.spatial</code> and <code>spring.default.effects</code>, and the exit on
-    <code>spring.default.effects</code>. The list holds <code>reflow</code>: when a toast is removed, the others glide to their
+    <code>spring.default.effects</code>. Each toast also has the layout trigger, <code>layout</code>: when a toast is removed, the others glide to their
     new place on <code>spring.default.spatial</code>. A queue of items that enter together is a list: see
     <DocLink href="/motion/lists">Lists</DocLink>.
   </p>

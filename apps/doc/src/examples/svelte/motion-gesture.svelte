@@ -31,7 +31,7 @@
     {#each tracks as track (track)}
       <li
         class="cursor-grab rounded-2xl bg-surface-container-highest py-2.5 pl-4 pr-4 text-body-large text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface"
-        {@attach motion('reflow')}
+        {@attach motion({ layout: true })}
         {@attach motionGesture('reorder', () => ({
           onReorder,
         }))}

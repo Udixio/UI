@@ -32,7 +32,7 @@
   <ol aria-live="polite" aria-label="Notifications" class="relative flex w-full flex-col gap-2">
     {#each toasts as toast (toast)}
       <li
-        {@attach motion('slide reflow')}
+        {@attach motion({ presence: 'rise', layout: true })}
         transition:presence
         class="flex min-h-12 items-center gap-2 rounded bg-inverse-surface py-0.5 ps-4 pe-2 text-body-medium text-inverse-on-surface"
       >

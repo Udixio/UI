@@ -22,11 +22,11 @@
   }
 </script>
 
-<!-- reflow on each item: the items below glide to their new place as an answer opens or closes. -->
+<!-- layout on each item: the items below glide to their new place as an answer opens or closes. -->
 <ul class="flex min-h-70 w-full max-w-96 flex-col gap-2 max-sm:min-h-80">
   {#each QUESTIONS as { question, answer }, index (question)}
     {@const open = expanded === index}
-    <li {@attach motion('reflow')} class="rounded-2xl bg-surface-container">
+    <li {@attach motion({ layout: true })} class="rounded-2xl bg-surface-container">
       <h3>
         <Button
           id="{id}-q{index}"
@@ -48,7 +48,7 @@
         role="region"
         aria-labelledby="{id}-q{index}"
         hidden={!open}
-        {@attach motion('fade', () => ({ present: open }))}
+        {@attach motion({ presence: 'fade' }, () => ({ present: open }))}
         class="px-4 pb-4 text-body-medium text-on-surface-variant"
       >
         {answer}

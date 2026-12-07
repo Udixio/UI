@@ -3,23 +3,45 @@
   Setting hidden plays the exit first, removing it plays the entry, and the items below glide.
 -->
 <ul id="faq">
-  <li data-motion="reflow">
+  <li data-motion-layout>
     <h3>
-      <button type="button" id="q-returns" aria-expanded="false" aria-controls="a-returns">
+      <button
+        type="button"
+        id="q-returns"
+        aria-expanded="false"
+        aria-controls="a-returns"
+      >
         Can I return an order?
       </button>
     </h3>
-    <div id="a-returns" role="region" aria-labelledby="q-returns" data-motion="fade" hidden>
+    <div
+      id="a-returns"
+      role="region"
+      aria-labelledby="q-returns"
+      data-motion-presence="fade"
+      hidden
+    >
       Yes, within 30 days.
     </div>
   </li>
-  <li data-motion="reflow">
+  <li data-motion-layout>
     <h3>
-      <button type="button" id="q-delivery" aria-expanded="false" aria-controls="a-delivery">
+      <button
+        type="button"
+        id="q-delivery"
+        aria-expanded="false"
+        aria-controls="a-delivery"
+      >
         How long does delivery take?
       </button>
     </h3>
-    <div id="a-delivery" role="region" aria-labelledby="q-delivery" data-motion="fade" hidden>
+    <div
+      id="a-delivery"
+      role="region"
+      aria-labelledby="q-delivery"
+      data-motion-presence="fade"
+      hidden
+    >
       Two to four working days.
     </div>
   </li>
@@ -34,7 +56,8 @@
   const buttons = [...document.querySelectorAll('#faq [aria-controls]')];
 
   function setOpen(button, open) {
-    document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
+    document.getElementById(button.getAttribute('aria-controls')).hidden =
+      !open;
     button.setAttribute('aria-expanded', String(open));
   }
 

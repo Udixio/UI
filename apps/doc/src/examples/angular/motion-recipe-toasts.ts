@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { Button, Motion } from '@udixio/ui-angular';
 import '@udixio/motion/presets';
 
@@ -14,10 +20,15 @@ const MAX = 3;
     <div class="flex min-h-54 w-full max-w-80 flex-col items-start gap-4">
       <udx-button size="small" label="Save to library" (click)="save()" />
       <!-- One live region, there from the start: each toast added to it is announced. -->
-      <ol aria-live="polite" aria-label="Notifications" class="relative flex w-full flex-col gap-2">
+      <ol
+        aria-live="polite"
+        aria-label="Notifications"
+        class="relative flex w-full flex-col gap-2"
+      >
         @for (toast of toasts(); track toast.id) {
           <li
-            udxMotion="slide reflow"
+            udxPresence="rise"
+            udxLayout
             class="flex min-h-12 items-center gap-2 rounded bg-inverse-surface py-0.5 ps-4 pe-2 text-body-medium text-inverse-on-surface"
           >
             Saved to your library
@@ -49,7 +60,10 @@ export class MotionRecipeToastsAngular {
     const id = ++this.lastId;
     // Past three, the oldest leaves as the new one enters.
     this.toasts.update((list) => [...list, { id }].slice(-MAX));
-    this.timers.set(id, setTimeout(() => this.dismiss(id), LIFETIME));
+    this.timers.set(
+      id,
+      setTimeout(() => this.dismiss(id), LIFETIME),
+    );
   }
 
   protected dismiss(id: number): void {

@@ -6,11 +6,11 @@ import '@udixio/motion/presets';
   selector: 'docs-card',
   imports: [Motion],
   template: `
-    <!-- A layout motion does not observe the inline style. udxMotionState is the value that changes with it: each new
-      value plays the move, once the new width is applied. -->
+    <!-- A layout does not observe the inline style. udxLayoutWatch names the value that changes with it: each change of
+      the value moves the card, once the new width is applied. -->
     <div
-      udxMotion="reflow"
-      [udxMotionState]="wide()"
+      udxLayout
+      [udxLayoutWatch]="wide()"
       [style.width]="wide() ? '100%' : '50%'"
       class="h-16 rounded-2xl bg-primary"
       (click)="wide.set(!wide())"

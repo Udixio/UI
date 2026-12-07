@@ -11,8 +11,8 @@ import '@udixio/motion/presets';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul>
-      <li udxMotion="reflow">One</li>
-      <li udxMotion="reflow"><span>One</span></li>
+      <li udxLayout>One</li>
+      <li udxLayout><span>One</span></li>
     </ul>
   `,
 })

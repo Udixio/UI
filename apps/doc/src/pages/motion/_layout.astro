@@ -3,7 +3,6 @@ import DocLink from '@/components/DocLink.astro';
 import MotionPage from '@/components/MotionPage.astro';
 import ForFramework from '@/components/ForFramework.astro';
 import ApiName from '@/components/ApiName.astro';
-import Code from '@/components/Code.astro';
 import Choices from '@/components/motion/Choices.astro';
 import Choice from '@/components/motion/Choice.astro';
 import Steps from '@/components/motion/Steps.astro';
@@ -14,9 +13,6 @@ import HtmlExample from '@/components/motion/HtmlExample.astro';
 import MotionUsage from '@/components/motion/MotionUsage.astro';
 import MotionOptions from '@/components/motion/MotionOptions.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
-import { MotionLayoutReact } from '@/examples/react/motion-layout.tsx';
-import { MotionLayoutAngular } from '@/examples/angular/motion-layout.ts';
-import MotionLayoutSvelte from '@/examples/svelte/motion-layout.svelte';
 import { MotionLayoutTriggerReact } from '@/examples/react/motion-layout-trigger.tsx';
 import { MotionLayoutTriggerAngular } from '@/examples/angular/motion-layout-trigger.ts';
 import MotionLayoutTriggerSvelte from '@/examples/svelte/motion-layout-trigger.svelte';
@@ -24,16 +20,11 @@ import { MotionLayoutWatchReact } from '@/examples/react/motion-layout-watch.tsx
 import { MotionLayoutWatchAngular } from '@/examples/angular/motion-layout-watch.ts';
 import MotionLayoutWatchSvelte from '@/examples/svelte/motion-layout-watch.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
-
-const defineCardMove = `import { defineMotion } from '@udixio/motion';
-
-// A layout motion has no keyframes: the element moves from its old place and size to its new one.
-defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
 ---
 <MotionPage
   slug="layout"
   title="Motion: move to a new place"
-  description="An element with a layout motion moves to its new place and size when the layout around it changes; its content keeps its shape."
+  description="An element with a layout trigger moves to its new place and size when the layout around it changes; its content keeps its shape."
 >
   <Fragment slot="summary">
     An element that changes its place or its size travels to the new one, and its content keeps its shape.
@@ -42,8 +33,8 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
   <h2 id="when-to-use-it">When to use it</h2>
   <Choices size="compact">
     <Choice lead href="/motion/choosing-an-api#motion-or-animate-style" link="Compare in Choosing an API">
-      <Fragment slot="title"><ApiName html={'data-motion="reflow"'} react={'<Motion name="reflow">'} angular={'udxMotion="reflow"'} svelte="motion('reflow')" /></Fragment>
-      <Fragment slot="when">an element changes its place or its size and stays on the page: a mini-player that grows.</Fragment>
+      <Fragment slot="title"><ApiName html={'data-motion-layout'} react={'<Motion layout>'} angular={'udxLayout'} svelte={'motion({ layout: true })'} /></Fragment>
+      <Fragment slot="when">an element changes its place or its size and stays on the page: a card that opens and pushes its neighbour down.</Fragment>
       <Fragment slot="because">a <DocLink href={glossaryHref('layout motion')}>layout motion</DocLink> carries it from its old box to its new one, and its content keeps its shape.</Fragment>
     </Choice>
     <Choice code={false} title="Presence" when="Prefer it when" href="/motion/presence" link="Presence">
@@ -56,27 +47,9 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
     </Choice>
     <Choice code={false} title="Lists" when="Prefer it when" href="/motion/lists" link="Lists">
       <Fragment slot="when">several items enter and leave together: a queue.</Fragment>
-      <Fragment slot="because">they cascade in, and the others close the gap when one leaves.</Fragment>
+      <Fragment slot="because">they come in one after the other, and the others close the gap when one leaves.</Fragment>
     </Choice>
   </Choices>
-
-  <h2 id="open-the-mini-player">Open the mini-player</h2>
-  <p>
-    Press Open: the mini-player grows into the player, and the layout moves it from its old size to its new one. Nothing
-    calls <code>play()</code>, since the change of its class is observed.
-  </p>
-  <ForFramework>
-    <p slot="html">Put <code>data-motion="reflow"</code> on the player, inside a <code>data-motion-scope</code> container: a change of its attribute or of its classes moves it.</p>
-    <p slot="react">Render the player as a <code>&lt;Motion name="reflow"&gt;</code> inside a <code>data-motion-scope</code> container: a change of its class moves it.</p>
-    <p slot="angular">Put <code>udxMotion="reflow"</code> on the player, inside a <code>data-motion-scope</code> container: a change of its class moves it.</p>
-    <p slot="svelte">Attach <code>motion('reflow')</code> to the player, inside a <code>data-motion-scope</code> container: a change of its class moves it.</p>
-  </ForFramework>
-  <MotionUsage name="motion-layout" layout="split" previewHeight={[320, 296]}>
-    <HtmlExample slot="html" name="motion-layout" />
-    <MotionLayoutReact slot="react" client:visible />
-    <MotionLayoutAngular slot="angular" client:visible />
-    <MotionLayoutSvelte slot="svelte" client:visible />
-  </MotionUsage>
 
   <h2 id="the-layout-trigger">The layout trigger</h2>
   <p>
@@ -146,7 +119,7 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
       An element that appears or disappears does not animate itself: it has no earlier box to move from. Use a
       <DocLink href={glossaryHref('presence')}>presence</DocLink> for it, or a <DocLink href={glossaryHref('shared identity')}>shared key</DocLink> for a morph.
     </li>
-    <li>An inline style is not observed: give the element a state that changes with it, as the variant below does.</li>
+    <li>An inline style is not observed: give the layout a <code>watch</code> value that changes with it, as the section above does.</li>
     <li>
       The layout engine is asked for as soon as the first element with a layout trigger is attached. A change made while it
       downloads is shown with no flight; a page that cannot accept that calls <code>await loadLayoutEngine()</code>, from
@@ -158,32 +131,11 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
     </li>
   </ul>
 
-  <h2 id="variants">Variants</h2>
-  <h3 id="give-the-move-its-own-timing">Give the move its own timing</h3>
-  <p>To give a layout another timing, define it with <code>defineMotion()</code>. The definition is the same in every framework:</p>
-  <Code data-code={defineCardMove} data-language="ts" />
-  <p>
-    Then bind it by its name, as you would the preset:
-    <ApiName html={'data-motion="card-move"'} react={'name="card-move"'} angular={'udxMotion="card-move"'} svelte="motion('card-move')" />.
-  </p>
-
-  <h3 id="move-after-an-inline-style">Move after an inline style</h3>
-  <ForFramework>
-    <p slot="html">Set <code>data-motion-state</code> to a new value each time the inline style changes: the move plays once the new width is set.</p>
-    <p slot="react">Pass the value that changes as <code>state</code> to the <code>&lt;Motion&gt;</code>: each new value plays the move once the style is written.</p>
-    <p slot="angular">Bind the value that changes to <code>[udxMotionState]</code>: each new value plays the move once the style is set.</p>
-    <p slot="svelte">Pass the value that changes as <code>state</code> in the options of <code>motion()</code>: each new value plays the move once the style is set.</p>
-  </ForFramework>
-  <MotionUsage name="motion-layout-inline-style" live={false} />
-  <p>
-    From a control, <code>play('layout')</code> does the same:
-    <ApiName html="getMotion(card, 'layout')?.play()" react="motionRef.current?.play('layout')" angular="card.play('layout')" svelte="getMotion(card, 'layout')?.play()" />.
-  </p>
-
   <h2 id="options">Options</h2>
   <p>
     A layout takes the options below. <DocLink href={glossaryHref('interrupt')}>interrupt</DocLink> decides what a new move does during a
-    move, and <code>shared</code> is the key of a morph, see <DocLink href="/motion/shared-elements">Shared elements</DocLink>.
+    move, <code>watch</code> names the value that changes with an inline style, and <code>timing</code> gives the move its own spring. The key of a
+    morph is the element's <code>shared</code>, see <DocLink href="/motion/shared-elements">Shared elements</DocLink>.
   </p>
   <MotionOptions verb="layout" />
 
@@ -198,13 +150,13 @@ defineMotion('card-move', { verb: 'layout', timing: 'spring.slow.spatial' });`;
     <Fact label="Timing">
       <p>
         A layout moves on the <DocLink href={glossaryHref('spatial and effects springs')}>default spatial spring</DocLink>, unless its
-        definition gives it another timing, such as the slow spring of the definition above.
+        <code>timing</code> option gives it another spring, such as the slow one.
       </p>
       <MotionTokens tokens={['spring.default.spatial', 'spring.slow.spatial']} />
     </Fact>
     <Fact label="Limits">
       <ul>
-        <li>If a moving element holds content deeper than three levels, or more than 24 elements, the content beyond that does not follow the move: give each part that must keep its shape its own <code>reflow</code>.</li>
+        <li>If a moving element holds content deeper than three levels, or more than 24 elements, the content beyond that does not follow the move: give each part that must keep its shape its own <code>layout</code>.</li>
         <li>If you put text directly in a moving element, with no element around it, the text is stretched during the move: wrap it in a <code>span</code>.</li>
         <li>If a change happens outside the scope, the element is not animated: put the change and the element in one scope, with <code>data-motion-scope</code> on their common ancestor.</li>
         <li>If the element is an SVG element, binding a layout motion throws: wrap the SVG in an HTML element, since a layout motion needs a box.</li>
