@@ -240,6 +240,11 @@ getMotion(beat, 'loop')?.play();`;
         the three are written alike.
         <code>--udx-motion-scale</code> scales its duration, never a distance: <code>0</code> is its reduced form, and stops it.
       </p>
+      <p>
+        A slow drift around a closed path, over a cycle of many seconds, is a loop of keyframes whose cycle is written in
+        milliseconds. Its timing's easing eases the whole cycle as one curve. To ease each segment of the path, give a keyframe its own
+        <code>easing</code>: it applies to the segment that follows that keyframe, and it needs a curve timing.
+      </p>
       <MotionTokens tokens={['easing.standard']} />
     </Fact>
     <Fact label="Limits">
