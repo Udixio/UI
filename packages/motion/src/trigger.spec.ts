@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasBuiltInDefinition } from './trigger-definitions.js';
 import { BUILT_IN_TRIGGERS, bindsWith } from './built-in-triggers.js';
 import { CLAIM_LEVELS } from './claims.js';
@@ -369,5 +369,16 @@ describe("the engine's list of defined triggers", () => {
     expect(() => defineTrigger('engine-throw-trigger', event())).toThrow(
       'a listener of the page',
     );
+  });
+
+  it("two copies of the trigger store share the engine's list", async () => {
+    const first = await import('./trigger.js');
+    vi.resetModules();
+    const second = await import('./trigger.js');
+    const order: string[] = [];
+    stops.push(second.onTriggerDefinedFirst(() => order.push('first')));
+    stops.push(first.onTriggerDefined(() => order.push('public')));
+    first.defineTrigger('engine-copies-trigger', event());
+    expect(order).toEqual(['first', 'public']);
   });
 });
