@@ -92,7 +92,7 @@ const entry = (name: string, path: string, load: EntryLoad, needs: string[] = []
 
 /**
  * Every entry of the package that a page can name, in the order a reader meets them: the core, the entries the core loads
- * on first use (`packages/motion/src/feature-loader.ts` and `layout-loader.ts`), then those you import. The check below
+ * on first use (`packages/motion/src/feature-loader.ts`, `axis-split-loader.ts` and `layout-loader.ts`), then those you import. The check below
  * makes a new entry of `size-report.json` fail until it is listed here.
  */
 export const MOTION_ENTRIES: MotionEntry[] = [

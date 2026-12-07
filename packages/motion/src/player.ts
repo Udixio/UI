@@ -1,7 +1,7 @@
 import type { AxisBase } from './axis-base.js';
 import type { SplitProperty } from './axis-names.js';
 import { composeHandles, settledHandle } from './compose.js';
-import { axisSplitModule } from './feature-loader.js';
+import { axisSplitModule } from './axis-split-loader.js';
 import type { MotionElement, MotionHandle } from './contract.js';
 import {
   AUTO_SIZES,

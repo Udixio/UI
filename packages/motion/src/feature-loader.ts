@@ -2,17 +2,6 @@ import type {
   attributeNames,
   readTriggerAttributes,
 } from './html-attributes.js';
-import type { splitKeyframes } from './channel-split.js';
-import type {
-  reconcileSplits,
-  reconsiderSplits,
-  splitForClaim,
-} from './claims/split.js';
-import type {
-  refreshBridges,
-  shownAxisBase,
-  splitBaseOf,
-} from './claims/split-bridge.js';
 import type { createLoopBinding, createScrubBinding } from './continuous.js';
 import type { getGesture, gesture } from './gesture-binding.js';
 import type { press } from './press.js';
@@ -20,6 +9,7 @@ import type { getSequence, sequence } from './sequence.js';
 import type { applySplitFrame, playSplit, revertSplit } from './split-play.js';
 import type { getSplit, splitText } from './text.js';
 import type { getValue, value, valuesOf } from './value-binding.js';
+import { loader } from './loader.js';
 
 /** The functions that bind values, as the values module provides them once it has evaluated in this copy of the package. */
 export type ValueApi = {
@@ -66,17 +56,6 @@ export type AttributesApi = {
   readonly readTriggerAttributes: typeof readTriggerAttributes;
 };
 
-/** The functions of the split per axis, as the axis-split entry provides them once it has evaluated in this copy of the package. */
-export type AxisSplitApi = {
-  readonly splitForClaim: typeof splitForClaim;
-  readonly reconsiderSplits: typeof reconsiderSplits;
-  readonly reconcileSplits: typeof reconcileSplits;
-  readonly refreshBridges: typeof refreshBridges;
-  readonly splitBaseOf: typeof splitBaseOf;
-  readonly shownAxisBase: typeof shownAxisBase;
-  readonly splitKeyframes: typeof splitKeyframes;
-};
-
 let values: ValueApi | undefined;
 let sequences: SequenceApi | undefined;
 let gestures: GestureApi | undefined;
@@ -85,8 +64,6 @@ let continuous: ContinuousApi | undefined;
 let states: StatesApi | undefined;
 let drivers: DriversApi | undefined;
 let attributes: AttributesApi | undefined;
-let axisSplit: AxisSplitApi | undefined;
-const axisSplitWaiters = new Set<() => void>();
 
 /**
  * Called by the values module when it evaluates: a page that binds values from then on does it at once, with no wait
@@ -149,27 +126,6 @@ export function provideText(api: TextApi): void {
   texts = api;
 }
 
-/**
- * Called by the axis-split entry when it evaluates: the registry reaches the split through these functions from then on.
- */
-export function provideAxisSplit(api: AxisSplitApi): void {
-  axisSplit = api;
-  const runs = [...axisSplitWaiters];
-  axisSplitWaiters.clear();
-  // A run that throws does not stop the others: each registry that waited lands on its own, and its error is reported.
-  for (const run of runs) {
-    try {
-      run();
-    } catch (error) {
-      if (__MOTION_CHECKS__)
-        console.error(
-          '[@udixio/motion] A registry that waited for the axis-split entry did not land; the other registries land.',
-          error,
-        );
-    }
-  }
-}
-
 /** The functions that bind values, once the values module has evaluated in this copy of the package. */
 export function valuesModule(): ValueApi | undefined {
   return values;
@@ -208,59 +164,6 @@ export function driversModule(): DriversApi | undefined {
 /** The functions that read the trigger attributes, once the attributes entry has evaluated in this copy of the package. */
 export function attributesModule(): AttributesApi | undefined {
   return attributes;
-}
-
-/** The functions of the split per axis, once the axis-split entry has evaluated in this copy of the package. */
-export function axisSplitModule(): AxisSplitApi | undefined {
-  return axisSplit;
-}
-
-/**
- * Calls `run` once the axis-split entry is there: at once when it is, else when the entry evaluates, whichever load brings it in. A
- * failed load drops the calls that wait (see `loadAxisSplit`).
- * @param run - The call to make.
- * @returns The function that drops the call, when it has not been made yet.
- */
-export function whenAxisSplit(run: () => void): () => void {
-  if (axisSplit !== undefined) {
-    run();
-    return () => undefined;
-  }
-  axisSplitWaiters.add(run);
-  return () => {
-    axisSplitWaiters.delete(run);
-  };
-}
-
-/**
- * How long a failed load waits before it is tried again. A call inside the window rejects with the error of that load and makes no
- * request: a claim that may split asks for the axis-split entry in each frame of a scroll, and a lost network would be asked each time.
- * 2000 ms: a lost network is asked at most once every two seconds, and a network that comes back is asked again within two seconds.
- */
-export const LOAD_RETRY_MS = 2000;
-
-/**
- * A loader of a module: the module loads once, and a failed load rejects. A later call tries again once `LOAD_RETRY_MS` has passed
- * since the failure, and rejects with the error of the failure before that.
- */
-export function loader(load: () => Promise<unknown>): () => Promise<void> {
-  let loading: Promise<void> | undefined;
-  let failure: { readonly error: unknown; readonly at: number } | undefined;
-  return () => {
-    if (failure !== undefined && Date.now() - failure.at < LOAD_RETRY_MS)
-      return Promise.reject(failure.error);
-    loading ??= load().then(
-      () => {
-        failure = undefined;
-      },
-      (error) => {
-        loading = undefined;
-        failure = { error, at: Date.now() };
-        throw error;
-      },
-    );
-    return loading;
-  };
 }
 
 /**
@@ -324,17 +227,3 @@ export const loadDrivers = /* @__PURE__ */ loader(
 export const loadAttributes = /* @__PURE__ */ loader(
   () => import('./attributes-entry.js'),
 );
-
-const axisSplitLoader = /* @__PURE__ */ loader(
-  () => import('./axis-split-entry.js'),
-);
-
-/**
- * Load the axis-split entry, once. A failed load drops the calls that waited for it, and rejects; a later call tries again once
- * `LOAD_RETRY_MS` has passed.
- */
-export const loadAxisSplit = (): Promise<void> =>
-  axisSplitLoader().catch((error: unknown) => {
-    axisSplitWaiters.clear();
-    throw error;
-  });

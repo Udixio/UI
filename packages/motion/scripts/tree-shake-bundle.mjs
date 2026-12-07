@@ -61,6 +61,13 @@ export const SCENARIOS = {
   presets: `import '${PACKAGE}/presets';\n`,
 };
 
+/** The modules a bare import keeps at once: the floor of spec §3.1.1 E (ruling 23). Its axis-split loader has a module of its own, so the floor reaches no other loader. */
+export const RULING_23_FLOOR = [
+  'axis-split-loader',
+  'axis-split-request',
+  'definition-store',
+];
+
 /** The scenarios of the report (M1): the seven of the research. */
 export const MEASURED = [
   'bare',
@@ -152,12 +159,20 @@ function fromRollupLike(output, out) {
     chunks.map((chunk) => [join(out, chunk.fileName), chunk]),
   );
   const entry = chunks.find((chunk) => chunk.isEntry);
-  const initial = initialFilesOf(join(out, entry.fileName), (file) =>
+  const entryFile = join(out, entry.fileName);
+  const initial = initialFilesOf(entryFile, (file) =>
     (byFile.get(file)?.imports ?? []).map((name) => join(out, name)),
+  );
+  const loadable = initialFilesOf(entryFile, (file) =>
+    [
+      ...(byFile.get(file)?.imports ?? []),
+      ...(byFile.get(file)?.dynamicImports ?? []),
+    ].map((name) => join(out, name)),
   );
   return [...byFile].map(([file, chunk]) => ({
     file,
     initial: initial.has(file),
+    loadable: loadable.has(file),
     modules: Object.entries(chunk.modules)
       .filter(([, module]) => module.renderedLength > 0)
       .map(([id]) => id),
@@ -208,6 +223,7 @@ async function bundleWithWebpack({ dir, entry, out, conditions }) {
     all: false,
     chunks: true,
     chunkModules: true,
+    chunkRelations: true,
     modules: true,
     nestedModules: true,
     dependentModules: true,
@@ -228,6 +244,15 @@ async function bundleWithWebpack({ dir, entry, out, conditions }) {
       .flatMap((item) => flattenModules([placed.get(item.identifier) ?? item]))
       .map((module) => module.nameForCondition)
       .filter((path) => path !== undefined);
+  // The chunks the entry loads at once, and the chunks that those reach through an import() (the children of their chunk groups).
+  const chunkById = new Map(json.chunks.map((chunk) => [chunk.id, chunk]));
+  const loadableIds = new Set(
+    json.chunks
+      .filter((chunk) => chunk.initial)
+      .flatMap((chunk) => [
+        ...initialFilesOf(chunk.id, (id) => chunkById.get(id)?.children ?? []),
+      ]),
+  );
   return json.chunks
     .filter((chunk) => chunk.files.some((name) => name.endsWith('.js')))
     .map((chunk) => {
@@ -247,6 +272,7 @@ async function bundleWithWebpack({ dir, entry, out, conditions }) {
           chunk.files.find((name) => name.endsWith('.js')),
         ),
         initial: chunk.initial,
+        loadable: loadableIds.has(chunk.id),
         modules: namesOf(items),
         concatenated,
       };
@@ -283,14 +309,21 @@ async function bundleWithEsbuild({ dir, entry, out, conditions }) {
       output,
     ]),
   );
-  const initial = initialFilesOf(outputFileOf(outputs, dir, entry), (file) =>
+  const entryFile = outputFileOf(outputs, dir, entry);
+  const importsOf = (file, kinds) =>
     (outputs.get(file)?.imports ?? [])
-      .filter((item) => item.kind === 'import-statement')
-      .map((item) => resolve(dir, item.path)),
+      .filter((item) => kinds.includes(item.kind))
+      .map((item) => resolve(dir, item.path));
+  const initial = initialFilesOf(entryFile, (file) =>
+    importsOf(file, ['import-statement']),
+  );
+  const loadable = initialFilesOf(entryFile, (file) =>
+    importsOf(file, ['import-statement', 'dynamic-import']),
   );
   return [...outputs].map(([file, output]) => ({
     file,
     initial: initial.has(file),
+    loadable: loadable.has(file),
     modules: Object.entries(output.inputs)
       .filter(([, input]) => input.bytesInOutput > 0)
       .map(([path]) => resolve(dir, path)),
@@ -364,8 +397,8 @@ async function makeProject(development) {
  * @param {string} bundler - One of BUNDLERS.
  * @param {string} source - The module source, a scenario of SCENARIOS.
  * @param {{ development?: boolean }} [options] - `development` bundles dist/development/ with the development condition.
- * @returns {Promise<{ files: { name: string, code: string, initial: boolean, modules: string[] }[], keptAtOnce: string[], concatenatedAtOnce: string[], kept: string[], gzip: number, dir: string, dispose: () => Promise<void> }>}
- *   `keptAtOnce` and `kept` are module names of the files the entry loads at once, and of every file; `concatenatedAtOnce` are the names of those files' modules that the stats list only inside a concatenated module (webpack; empty for the other bundlers); `gzip` is the initial files,
+ * @returns {Promise<{ files: { name: string, code: string, initial: boolean, loadable: boolean, modules: string[] }[], keptAtOnce: string[], keptLoadable: string[], concatenatedAtOnce: string[], kept: string[], gzip: number, dir: string, dispose: () => Promise<void> }>}
+ *   `keptAtOnce` and `kept` are module names of the files the entry loads at once, and of every file; `keptLoadable` of the files it can load through static and dynamic imports (`keptAtOnce ⊆ keptLoadable ⊆ kept`); `concatenatedAtOnce` are the names of those files' modules that the stats list only inside a concatenated module (webpack; empty for the other bundlers); `gzip` is the initial files,
  *   each minified by esbuild, concatenated and gzipped at level 9.
  */
 export async function bundleScenario(
@@ -406,6 +439,7 @@ export async function bundleScenario(
       name: relative(out, chunk.file),
       code: readFileSync(chunk.file, 'utf8'),
       initial: chunk.initial,
+      loadable: chunk.loadable,
       modules: names(chunk.modules),
       concatenated: names(chunk.concatenated ?? []),
     }));
@@ -420,6 +454,9 @@ export async function bundleScenario(
     return {
       files,
       keptAtOnce: unique(initial.flatMap((file) => file.modules)),
+      keptLoadable: unique(
+        files.filter((file) => file.loadable).flatMap((file) => file.modules),
+      ),
       concatenatedAtOnce: unique(initial.flatMap((file) => file.concatenated)),
       kept: unique(files.flatMap((file) => file.modules)),
       gzip: gzipSync(Buffer.from(minified.join('')), { level: 9 }).length,

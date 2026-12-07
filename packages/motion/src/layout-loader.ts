@@ -1,5 +1,5 @@
 import type { MotionElement } from './contract.js';
-import { loader } from './feature-loader.js';
+import { loader } from './loader.js';
 import { isHtmlElement } from './html-element.js';
 
 export { isHtmlElement };

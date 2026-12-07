@@ -1,7 +1,7 @@
 // The request for the axis-split entry (spec §4.1, §4.3; §12, ruling 23): asked for at the moments when a split may become possible on an
 // element, which the notes of `claims/split-port.ts` and the definitions of `define-motion.ts` read. The entry is never waited for here.
 import type { MotionRef } from './define-motion.js';
-import { axisSplitModule, loadAxisSplit } from './feature-loader.js';
+import { axisSplitModule, loadAxisSplit } from './axis-split-loader.js';
 import { reportLoadFailure } from './load-report.js';
 
 /**

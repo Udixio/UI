@@ -6,7 +6,7 @@ import { animateStyle } from './animate.js';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
 import { defineMotion } from './define-motion.js';
-import { axisSplitModule } from './feature-loader.js';
+import { axisSplitModule } from './axis-split-loader.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import {
   expectNoJump,
