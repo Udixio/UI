@@ -346,7 +346,7 @@ function typeChecks() {
   );
   const bareLoop = <Motion looping="spin" />;
   const badLoop = (
-    // @ts-expect-error a loop is its motion, or its motion with paused: essential is refused
+    // @ts-expect-error a loop is its motion, or its motion with paused: the essential option is removed and refused
     <Motion looping={{ motion: 'spin', essential: 'shows the recording' }} />
   );
   // @ts-expect-error a stagger step is tight, normal or loose

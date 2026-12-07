@@ -1086,8 +1086,36 @@ describe('motion(what, live) with the real core', () => {
     expect(attachmentsOf(box)).toHaveLength(0);
   });
 
-  it('types the loop of the first argument in full, so that the word alone is refused', () => {
-    // @ts-expect-error a loop is written in full, `{ motion, paused }`: the word `spin` alone is not a loop
+  it('a bare loop attaches and plays, and a live paused change holds and plays it without a new binding', async () => {
+    // The fixture gives the loop its live `paused` at each run: a bare motion takes it as `{ motion, paused }`.
+    const { rerender } = render(Fixture, {
+      props: { triggers: { loop: 'spin' }, paused: false },
+    });
+    flushSync();
+    const box = boxOf();
+    await vi.waitFor(() => expect(getBinding(box, 'loop')).toBeDefined());
+    const loop = getBinding(box, 'loop');
+    const loopClaims = () =>
+      claimsOf(box)
+        .claims()
+        .filter((view) => view.source === 'loop');
+    expect(loop?.active).toBe(true);
+    expect(loopClaims()).not.toHaveLength(0);
+
+    // The pause alone: the binding and its claim stay through the pause and the resume (the pause itself is the core's).
+    await rerender({ triggers: { loop: 'spin' }, paused: true });
+    flushSync();
+    expect(getBinding(box, 'loop')).toBe(loop);
+    expect(loopClaims()).not.toHaveLength(0);
+
+    await rerender({ triggers: { loop: 'spin' }, paused: false });
+    flushSync();
+    expect(getBinding(box, 'loop')).toBe(loop);
+    expect(loop?.active).toBe(true);
+    expect(loopClaims()).not.toHaveLength(0);
+  });
+
+  it('types a loop as a bare motion, or in full with paused', () => {
     const attachment = motion({ loop: 'spin' });
 
     expect(attachment).toBeTypeOf('function');
