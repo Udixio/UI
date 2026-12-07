@@ -73,6 +73,20 @@ describe('attach alone', () => {
     expect(attachment.binding('alone-late-trigger')).toBeDefined();
   });
 
+  it('a trigger named constructor waits for its definition like any other name', async () => {
+    const attachment = attach(element(), {
+      triggers: { constructor: { keyframes: { scale: 1.1 } } },
+    });
+    made.push(attachment);
+    expect(attachment.binding('constructor')).toBeUndefined();
+    const { defineTrigger } = await import('./trigger.js');
+    defineTrigger('constructor', {
+      contract: 'event',
+      watch: () => () => undefined,
+    });
+    expect(attachment.binding('constructor')).toBeDefined();
+  });
+
   it('T6: a loop attached before the drivers entry binds and takes its kind once the entry is imported', async () => {
     const { takenKinds } = await import('./kind-bindings.js');
     const el = element();
