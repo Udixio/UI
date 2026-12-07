@@ -368,26 +368,18 @@ second) are loops:
 <span data-motion="rotate" class="spinner"></span>
 ```
 
-WCAG 2.2.2 asks that moving, blinking or scrolling content which starts by itself, lasts more
-than five seconds and runs beside other content can be paused, stopped or hidden, unless it is
-essential. A loop never ends, so each loop states in its definition how it is paused:
+WCAG 2.2.2 asks that moving, blinking or scrolling content which starts by itself, lasts more than five seconds and runs beside other
+content can be paused, stopped or hidden. A loop that moves that way needs a way for the visitor to stop it, from a control that the page
+already has.
 
-- `pause: 'control'`: the page offers a control that pauses the loop; it stays in the DOM and
-  focusable, and may be faint until hover or keyboard focus. The presets `rotate`, `breathe` and
-  `blink` use it.
-- `pause: 'essential'` with a `reason`: the loop is the content itself, such as an indeterminate
-  progress indicator, and the page does not offer to pause it. The validator requires the
-  `reason`, and refuses it on a `control` loop.
+The page holds a loop on demand:
 
-The page pauses a loop on demand:
-
-- From script, `getMotion(element, 'loop')?.pause()` pauses the loop, and `play()` resumes it.
-  `play()` clears the pause, but the loop still waits while its element is out of view.
-- With the attribute `data-motion-paused`, the loop pauses while the attribute is present, and
-  plays again when it is removed.
-- In the frameworks, with the option `paused`: React `useMotion('rotate', { paused })`, Angular
-  `<span udxMotion="rotate" [udxMotionPaused]="paused">`, and Svelte
-  `{@attach motion('rotate', () => ({ paused }))}`.
+- `paused` is a live option: `looping={{ motion, paused }}` in React, `[udxLoop]="{ motion, paused }"` in Angular, `{ loop: { motion, paused } }`
+  in Svelte's `motion()`, and `data-motion-loop-paused` in HTML. The loop holds while `paused` is `true`, and plays again when it is `false`.
+- From script, `getBinding(element, 'loop')?.handle` has `pause()`, which holds the loop where it is, and `play()`, which runs it again.
+  The handle and `paused` set one state: a call of the handle holds or plays the loop until `paused` changes, and that change then applies.
+  The binding is `undefined` until the engine has bound the loop, and the handle is `null` for a loop with no motion: until then, hold the loop
+  with `paused`. A handle kept across a rebind, such as after a change of the motion, is stale and does nothing: read the binding again.
 
 Under reduced motion, or with `--udx-motion: none`, a loop does not play: the element keeps its
 stylesheet state. `--udx-motion-scale` scales its duration, never the distances of its keyframes, and 0 stops it. Its `timing` is a
@@ -402,7 +394,6 @@ import { defineMotion } from '@udixio/motion';
 defineMotion('spin', {
   verb: 'loop',
   keyframes: [{ rotate: 0 }, { rotate: 360 }],
-  pause: 'control',
 });
 ```
 
@@ -1145,9 +1136,8 @@ The markup gives each trigger an attribute: `data-motion-<trigger>` holds the mo
 | `data-motion-pointer`                                  | the motion driven by the place of the pointer over the area                                                         |
 | `data-motion-pointer-area`                             | a selector, or the word `window`: the area the pointer moves over, the element by default                           |
 | `data-motion-pointer-axis`                             | `x` or `y`: the axis the place of the pointer is read along                                                         |
-| `data-motion-loop`                                     | the motion that repeats while the loop runs; a loop needs `data-motion-loop-paused` or `data-motion-loop-essential` |
-| `data-motion-loop-paused`                              | `true` or `false`: a live flag that holds the loop while it is `true` (WCAG 2.2.2)                                  |
-| `data-motion-loop-essential`                           | the reason the loop cannot be paused (WCAG 2.2.2), used when `data-motion-loop-paused` is absent                    |
+| `data-motion-loop`                                     | the motion that repeats while the loop runs, alone or with `data-motion-loop-paused`                                |
+| `data-motion-loop-paused`                              | `true` or `false`: a live flag that holds the loop while it is `true`                                               |
 | `data-motion-layout`                                   | bare or `true`: the flight of the element when its box moves                                                        |
 | `data-motion-layout-watch`                             | a value whose change re-plans the flight: a live option                                                             |
 | `data-motion-layout-timing`                            | a spring of the manifest, for example `spring.slow.spatial`                                                         |
@@ -1286,8 +1276,8 @@ all of it. An element taller or wider than the view reaches at most the fraction
 element. Under reduced motion, show the resting state (the first slide) rather than freezing on the current one: `state.reduced`
 tells this case from the others.
 
-`watchActive` does not know about the visitor: pause too while the pointer or keyboard focus is on the element, and offer a
-visible pause control (WCAG 2.2.2) for content that moves for more than five seconds. An element that moves inside a box that
+`watchActive` does not know about the visitor: pause too while the pointer or keyboard focus is on the element, and offer the visitor
+a way to stop content that moves for more than five seconds. An element that moves inside a box that
 clips it (`overflow: hidden`) can watch that box instead: `viewedBox(element)` from `@udixio/motion` gives it, as a loop does.
 
 ### Motion per breakpoint

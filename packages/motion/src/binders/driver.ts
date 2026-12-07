@@ -7,20 +7,19 @@ import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 import { showOf, once, startWatch } from './shared.js';
 
 /**
- * The binding of a driver with no motion to drive: it makes no timeline, starts no watch and holds no lease. It is active, unless it
- * binds nothing (an unattached loop, which is not active).
+ * The binding of a driver with no motion to drive: it makes no timeline, starts no watch and holds no lease. It is active, and it
+ * drives nothing.
  * @param name - The trigger.
- * @param active - Whether the binding is active.
  * @returns The binding.
  */
-export function inertDriver(name: string, active = true): TriggerBinding {
+export function inertDriver(name: string): TriggerBinding {
   const nothing = (): void => undefined;
   return {
     binding: {
       trigger: name,
       contract: 'driver',
       handle: null,
-      active,
+      active: true,
       detach: nothing,
     },
     update: nothing,

@@ -2,7 +2,7 @@
 /**
  * The specimen of one preset in the presets wall: the element that carries the preset in `data-motion`, sized and coloured
  * for its tile. `press`, `shake` and `reflow` read their state from the specimen (`data-motion-state`, the row's `data-end`); the
- * loops are marked `data-preset-loop`, so that Pause loops can hold them. The parallax drifts in a window, behind a ground
+ * loops are plain presets that run by themselves. The parallax drifts in a window, behind a ground
  * that stays still, so that the drift reads against something fixed.
  */
 
@@ -46,7 +46,7 @@ const { name } = Astro.props;
   </span>
 )}
 {name === 'rotate' && (
-  <span class="block size-10 rounded-full border-4 border-primary border-t-transparent" data-motion="rotate" data-preset-loop aria-hidden="true"></span>
+  <span class="block size-10 rounded-full border-4 border-primary border-t-transparent" data-motion="rotate" aria-hidden="true"></span>
 )}
-{name === 'breathe' && <span class="block size-10 rounded-full bg-tertiary" data-motion="breathe" data-preset-loop aria-hidden="true"></span>}
-{name === 'blink' && <span class="block size-4 rounded-full bg-error" data-motion="blink" data-preset-loop aria-hidden="true"></span>}
+{name === 'breathe' && <span class="block size-10 rounded-full bg-tertiary" data-motion="breathe" aria-hidden="true"></span>}
+{name === 'blink' && <span class="block size-4 rounded-full bg-error" data-motion="blink" aria-hidden="true"></span>}

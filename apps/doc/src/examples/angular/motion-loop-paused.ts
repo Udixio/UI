@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  signal,
+} from '@angular/core';
 import { Button, Motion } from '@udixio/ui-angular';
 import '@udixio/motion/presets';
 
@@ -8,33 +13,31 @@ import '@udixio/motion/presets';
   imports: [Button, Motion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="group/loop flex flex-col items-start gap-6">
-      <!-- The spinner turns on the preset spin, and the button holds it: paused states how the loop is held. -->
+    <udx-button aria-label="Save" (click)="save()">
+      <!-- The loop holds while no save runs, and the spinner is hidden then. -->
       <span
-        [udxLoop]="{ motion: 'spin', paused: paused() }"
-        class="block h-10 w-10 rounded-full border-4 border-primary border-t-transparent"
+        [udxLoop]="spin()"
+        [class.inline-block]="loading()"
+        [class.hidden]="!loading()"
+        class="mr-2 h-4 w-4 rounded-full border-2 border-current border-t-transparent align-middle"
       ></span>
-      <!--
-        Faint at rest: it shows on hover of the
-        spinner, on keyboard focus, and on a device
-        without hover.
-      -->
-      <udx-button
-        size="small"
-        class="opacity-0 transition-opacity
-          duration-[var(--udx-motion-duration-short3)]
-          ease-[var(--udx-motion-easing-standard)]
-          group-hover/loop:opacity-100
-          group-has-[:focus-visible]/loop:opacity-100
-          [@media(hover:none)]:opacity-100
-          motion-reduce:hidden"
-                [label]="paused() ? 'Play' : 'Pause'"
-        (click)="paused.update((value) => !value)"
-      />
-    </div>
+      Save
+    </udx-button>
   `,
 })
 export class MotionLoopPausedAngular {
-  // The loop holds while this is true.
-  protected readonly paused = signal(false);
+  protected readonly loading = signal(false);
+
+  // The spinner turns while a save runs, and is hidden otherwise.
+  protected readonly spin = computed(() => ({
+    motion: 'spin',
+    paused: !this.loading(),
+  }));
+
+  // The save runs for two seconds: the spinner
+  // shows and turns while it does, then is hidden.
+  protected save(): void {
+    this.loading.set(true);
+    setTimeout(() => this.loading.set(false), 2000);
+  }
 }

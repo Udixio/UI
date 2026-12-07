@@ -216,8 +216,7 @@ const hasTriggers = (triggers: Attached): boolean =>
  *   detail that share `'pic-' + id` morph into each other, as in
  *   `<img udxMotion="reflow" [udxMotionShared]="'pic-' + id">`.
  * - A loop pauses by itself out of view. `[udxMotionPaused]` holds it for the
- *   author too, as in `<span udxMotion="rotate" [udxMotionPaused]="!loading()">`;
- *   a `pause: 'control'` loop needs a visible control that sets it.
+ *   author too, as in `<span udxMotion="rotate" [udxMotionPaused]="!loading()">`.
  * - On a Udixio component (`<udx-card udxMotion="fade" [udxMotionPresent]="open()">`),
  *   the host carries the state and the component's root the pixels: `hidden`,
  *   the presence mark and `inert` go on the host, the motion moves its root. The
@@ -278,7 +277,7 @@ export class Motion implements OnInit, OnDestroy {
   readonly shared = input<string | undefined>(undefined, {
     alias: 'udxMotionShared',
   });
-  /** Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the author too (WCAG 2.2.2). Ignored without a loop. */
+  /** Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the author too. Ignored without a loop. */
   readonly paused = input(false, {
     alias: 'udxMotionPaused',
     transform: booleanAttribute,
@@ -380,7 +379,7 @@ export class Motion implements OnInit, OnDestroy {
    * @param trigger - The name of the trigger, such as `change`.
    * @returns The binding of the trigger.
    */
-  binding(trigger: string): Binding | undefined {
+  binding<K extends string>(trigger: K): Binding<K> | undefined {
     return this.attachment?.binding(trigger);
   }
 

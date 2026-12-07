@@ -1,7 +1,7 @@
 ---
 /**
  * The markup of the "Reduced motion" scene (`policy.ts`): a card that enters and leaves (a presence, with its focus sent to
- * the toggle), a pill that moves along its row (a layout), and a breathing dot (a loop, with a pause). The readout states
+ * the toggle), a pill that moves along its row (a layout), and a breathing dot (a loop, which runs by itself). The readout states
  * what the policy changes at this moment; the scene writes it.
  */
 ---
@@ -22,7 +22,7 @@
     <span class="block size-6 rounded-full bg-primary" data-motion="reflow" data-policy-pill></span>
   </div>
   <div class="flex items-center gap-3">
-    <span class="block size-8 flex-none rounded-full bg-tertiary" data-motion="breathe" data-loop-pausable data-policy-loop aria-hidden="true"></span>
+    <span class="block size-8 flex-none rounded-full bg-tertiary" data-motion="breathe" aria-hidden="true"></span>
     <span class="text-label-large text-on-surface-variant">Loop · breathe</span>
   </div>
   <p class="text-body-medium text-on-surface" data-policy-readout>Reduced motion is off: the card slides, the pill glides, the dot breathes.</p>

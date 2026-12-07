@@ -763,7 +763,7 @@ test(`${name}: tiles follow the scroll, or stay still without support`, async ()
   } finally { await browser.close(); }
 });
 
-test(`${name}: loops run, pause on demand and resume`, async () => {
+test(`${name}: the three bars of the equalizer run by themselves, with no control`, async () => {
   const browser = await browserType.launch();
   try {
     const context = await browser.newContext({ javaScriptEnabled: true, reducedMotion: 'no-preference' });
@@ -771,7 +771,7 @@ test(`${name}: loops run, pause on demand and resume`, async () => {
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto(base + motionUrl('loop'));
-    // The demo is the React tab of the loop example (the page holds others): its three bars are the loops, and its button holds them.
+    // The demo is the React tab of the loop example (the page holds others): its three bars are the loops.
     const demo = '.motion-usage[data-example="motion-loop"] [data-example-panel][data-framework="react"][data-view="preview"]';
     const loops = `${demo} span.origin-bottom`;
     await bringScene(page, demo, loops);
@@ -781,13 +781,8 @@ test(`${name}: loops run, pause on demand and resume`, async () => {
     // Review 7, Q2: the beats are slow cycles, 800, 1100 and 1400 ms (before the motion scale, 1 here).
     const durations = await page.evaluate(selector => [...document.querySelectorAll(selector)].map(el => el.getAnimations()[0].effect.getTiming().duration), loops);
     assert.deepEqual(durations, [800, 1100, 1400]);
-    const toggle = page.locator(demo).getByRole('button', { name: /^(Pause|Play)$/ });
-    await toggle.click();
-    await page.waitForFunction(selector => [...document.querySelectorAll(selector)].every(el => el.getAnimations()[0]?.playState === 'paused'), loops);
-    assert.deepEqual(await playStates(), [['paused'], ['paused'], ['paused']]);
-    await toggle.click();
-    await page.waitForFunction(selector => [...document.querySelectorAll(selector)].every(el => el.getAnimations()[0]?.playState === 'running'), loops);
-    assert.deepEqual(await playStates(), [['running'], ['running'], ['running']]);
+    // The bars carry no control: they play by themselves.
+    assert.equal(await page.locator(demo).getByRole('button').count(), 0);
     assert.deepEqual(pageErrors, []);
   } finally { await browser.close(); }
 });

@@ -630,3 +630,29 @@ describe('A11: A trigger that fails to start throws nothing; the others play', (
     ).toHaveLength(1);
   });
 });
+
+describe('a bare loop: it attaches and plays, and a live paused change holds and plays it', () => {
+  it('a bare loop attaches, and a live paused change keeps its binding and its claim', async () => {
+    const view = (looping: NonNullable<Written['looping']>) => (
+      <Motion as="div" data-testid="el" looping={looping} />
+    );
+    const { rerender } = render(view('parity-lift'));
+    const element = screen.getByTestId('el');
+    await waitFor(() => expect(getBinding(element, 'loop')).toBeDefined());
+    const loop = getBinding(element, 'loop');
+    const loopClaims = () =>
+      claimsOf(element)
+        .claims()
+        .filter((claim) => claim.source === 'loop');
+    expect(loop?.active).toBe(true);
+    expect(loopClaims()).not.toHaveLength(0);
+
+    rerender(view({ motion: 'parity-lift', paused: true }));
+    expect(getBinding(element, 'loop')).toBe(loop);
+    expect(loopClaims()).not.toHaveLength(0);
+
+    rerender(view({ motion: 'parity-lift', paused: false }));
+    expect(getBinding(element, 'loop')).toBe(loop);
+    expect(loop?.active).toBe(true);
+  });
+});

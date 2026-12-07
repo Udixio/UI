@@ -229,7 +229,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'loop',
     aliases: ['loops'],
     definition:
-      "A motion of the verb `loop`. It plays forever from the moment it is bound, and pauses by itself while its element is out of view or its tab is hidden. Its definition says how the page lets people pause it: `pause: 'control'` or `pause: 'essential'` with a `reason`.",
+      'A motion of the verb `loop`. It plays forever from the moment it is bound, and pauses by itself while its element is out of view or its tab is hidden. A page holds it with the `paused` option, or with the `pause()` of its handle.',
     see: { label: 'Loop', href: '/motion/loop' },
   },
   {

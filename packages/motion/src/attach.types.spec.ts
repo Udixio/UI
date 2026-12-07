@@ -8,17 +8,16 @@ import {
   type BuiltInTrigger,
 } from './built-in-triggers.js';
 
-it('types the loop: a motion with paused or essential, never a bare motion', () => {
+it('types the loop: a bare motion, or a motion with paused, and refuses the other options', () => {
   const typed = (): void => {
     const el = document.createElement('span');
+    attach(el, { loop: 'spin' });
+    attach(el, { loop: { motion: 'spin' } });
     attach(el, { loop: { motion: 'spin', paused: false } });
     attach(el, {
+      // @ts-expect-error a loop takes paused, not a reason: essential is refused
       loop: { motion: 'spin', essential: 'shows that the recording runs' },
     });
-    // @ts-expect-error a loop is paused or essential: a bare motion is refused
-    attach(el, { loop: 'spin' });
-    // @ts-expect-error a loop that is neither paused nor essential is refused
-    attach(el, { loop: { motion: 'spin' } });
   };
   void typed;
 });

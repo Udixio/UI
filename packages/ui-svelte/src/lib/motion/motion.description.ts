@@ -52,6 +52,13 @@ const isChangeObject = (
   change: NonNullable<Triggers['change']>,
 ): change is ChangeObject => typeof change === 'object' && 'motion' in change;
 
+/** The object form of the loop trigger: its `motion`, with its `paused`. */
+type LoopObject = Exclude<NonNullable<Triggers['loop']>, MotionSource>;
+
+const isLoopObject = (
+  loop: NonNullable<Triggers['loop']>,
+): loop is LoopObject => typeof loop === 'object' && 'motion' in loop;
+
 /** Copies the entries of a value that are defined: an `undefined` from the getter leaves the first argument's value as it is. */
 function definedOf<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(
@@ -101,13 +108,16 @@ function layoutOf(
   return { ...(layout === true ? {} : layout), ...definedOf(live) };
 }
 
-/** The loop trigger as `attach` takes it: the getter's `paused` is set on the loop the first argument gives. */
+/** The loop trigger as `attach` takes it: a motion alone becomes its object form, and the getter's `paused` is set on it. */
 function loopOf(
   loop: Triggers['loop'],
   live: MotionLive['loop'],
 ): Triggers['loop'] {
   if (isAbsent(loop) || live === undefined) return loop;
-  return { ...loop, ...definedOf(live) };
+  return {
+    ...(isLoopObject(loop) ? loop : { motion: loop }),
+    ...definedOf(live),
+  };
 }
 
 /**

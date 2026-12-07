@@ -420,12 +420,12 @@ describe('reveal, scrub and loop motions', () => {
     ).toMatchObject({ timing: { duration: 'duration.medium2', easing: 'easing.standard' } });
   });
 
-  it('refuses exit, shared, interrupt, range and pause on a reveal at their own paths', () => {
+  it('refuses exit, shared, interrupt and range on a reveal at their own paths', () => {
     expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], exit: 'in-place' } as never)).toThrow('/spec/exit: unsupported');
     expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], shared: 'card' } as never)).toThrow('/spec/shared: unsupported');
     expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], interrupt: 'carry' } as never)).toThrow('/spec/interrupt: unsupported');
     expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], range: 'cross' } as never)).toThrow('/spec/range: unsupported');
-    expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], pause: 'control' } as never)).toThrow('/spec/pause: unsupported');
+    expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], pause: 'control' } as never)).toThrow('/spec/pause: unknown_field');
   });
 
   it('rejects a repeat outside its domain at /spec/repeat', () => {
@@ -453,7 +453,7 @@ describe('reveal, scrub and loop motions', () => {
 
   it('refuses reduced on a scrub, a loop and a layout, which follow reduced motion their own way', () => {
     expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], reduced: 'neutral' } as never)).toThrow('/spec/reduced: unsupported');
-    expect(() => validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control', reduced: 'frozen' } as never)).toThrow('/spec/reduced: unsupported');
+    expect(() => validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], reduced: 'frozen' } as never)).toThrow('/spec/reduced: unsupported');
     expect(() => validateMotionSpec({ verb: 'layout', reduced: 'instant' } as never)).toThrow('/spec/reduced: unsupported');
     expect(() => defineMotion('scrub-refused-reduced', { verb: 'scrub', keyframes: [{ y: 1 }], reduced: 'neutral' } as never)).toThrow('/spec/reduced: unsupported');
     expect(resolveMotion('scrub-refused-reduced')).toBeUndefined();
@@ -472,54 +472,27 @@ describe('reveal, scrub and loop motions', () => {
     expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], axis: 'diagonal' } as never)).toThrow('/spec/axis: invalid_value');
   });
 
-  it('accepts a loop that the user can pause, with a curve timing', () => {
+  it('accepts a loop with a curve timing, and needs no pause', () => {
     expect(
       validateMotionSpec({
         verb: 'loop',
         keyframes: [{ rotate: 0 }, { rotate: 360 }],
         timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
-        pause: 'control',
       }),
-    ).toMatchObject({ pause: 'control', timing: { duration: 'duration.extraLong4', easing: 'easing.linear' } });
+    ).toMatchObject({ timing: { duration: 'duration.extraLong4', easing: 'easing.linear' } });
   });
 
-  it('accepts an essential loop that gives its reason', () => {
-    expect(
-      validateMotionSpec({
-        verb: 'loop',
-        keyframes: [{ scale: 1 }, { scale: 1.04 }, { scale: 1 }],
-        pause: 'essential',
-        reason: 'The pulse shows that an upload is still running.',
-      }),
-    ).toMatchObject({ pause: 'essential', reason: 'The pulse shows that an upload is still running.' });
-  });
-
-  it('requires pause on a loop, at /spec/pause', () => {
-    expect(() => validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }] } as never)).toThrow('/spec/pause: required');
-  });
-
-  it('requires a reason for an essential loop, at /spec/reason', () => {
-    expect(() => validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'essential' } as never)).toThrow('/spec/reason: required');
-  });
-
-  it('refuses a reason on a control loop at /spec/reason, an empty reason and a pause outside its domain', () => {
-    expect(() =>
-      validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control', reason: 'Not needed.' } as never),
-    ).toThrow('/spec/reason: conflict');
-    expect(() =>
-      validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'essential', reason: '   ' } as never),
-    ).toThrow('/spec/reason: empty');
-    expect(() => validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'sometimes' } as never)).toThrow(
-      '/spec/pause: invalid_value',
-    );
+  it('refuses a pause or a reason on a loop, at its own path: the trigger holds the loop', () => {
+    expect(() => validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control' } as never)).toThrow('/spec/pause: unknown_field');
+    expect(() => validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], reason: 'Not needed.' } as never)).toThrow('/spec/reason: unknown_field');
   });
 
   it('refuses a spring timing on a loop, and pause on a reveal', () => {
     expect(() =>
-      validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control', timing: 'spring.default.spatial' } as never),
+      validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], timing: 'spring.default.spatial' } as never),
     ).toThrow('/spec/timing: unsupported');
     expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], pause: 'control' } as never)).toThrow(
-      '/spec/pause: unsupported',
+      '/spec/pause: unknown_field',
     );
   });
 

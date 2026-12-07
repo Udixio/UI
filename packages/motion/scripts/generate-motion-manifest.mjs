@@ -54,7 +54,7 @@ async function entries() {
 /** Option names of each verb, derived from the lists the validator reads. */
 function verbTable(manifest) {
   const { spec, domains } = manifest;
-  const options = ['timing', 'reduced', 'interrupt', 'stagger', 'origin', 'split', 'exit', 'shared', 'repeat', 'axis', 'range', 'pause', 'reason'];
+  const options = ['timing', 'reduced', 'interrupt', 'stagger', 'origin', 'split', 'exit', 'shared', 'repeat', 'axis', 'range'];
   const takes = (verb, option) => {
     if (option === 'timing') return !spec.untimedVerbs.includes(verb);
     if (option === 'reduced') return Object.hasOwn(spec.reducedValues, verb);
@@ -66,8 +66,6 @@ function verbTable(manifest) {
     if (option === 'repeat') return spec.repeatVerbs.includes(verb);
     if (option === 'axis') return spec.axisVerbs.includes(verb);
     if (option === 'range') return spec.rangeVerbs.includes(verb);
-    if (option === 'pause') return spec.pauseVerbs.includes(verb);
-    if (option === 'reason') return spec.reasonVerbs.includes(verb);
     return false;
   };
   return Object.fromEntries(domains.supportedVerbs.map(verb => [verb, {

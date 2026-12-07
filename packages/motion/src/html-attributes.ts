@@ -117,7 +117,7 @@ export function readTriggerAttributes(
     change: motionOf(element, 'change', report),
     inView: motionOf(element, 'in-view', report),
     pointer: motionOf(element, 'pointer', report),
-    loop: loopOf(element, report),
+    loop: motionOf(element, 'loop', report),
     layout: layoutOf(element, report),
     triggers: definedOf(element, resolve, report),
     stagger: staggerOf(element, report),
@@ -207,6 +207,9 @@ function optionRows(): Partial<
       area: { key: 'area', read: areaOf },
       axis: { key: 'axis', read: choice(POINTER_AXES) },
     },
+    loop: {
+      paused: { key: 'paused', read: flagOf },
+    },
   };
 }
 
@@ -234,25 +237,6 @@ function motionOf(
     if (value !== undefined) own[row.key] = value;
   }
   return Object.keys(own).length === 0 ? motion : { motion, ...own };
-}
-
-/**
- * The loop of an element: its motion, with `paused` (a live flag, WCAG 2.2.2) or `essential` (its reason). `paused` wins when both are
- * given, and the other is reported. A loop with neither is read as its motion alone: the binder refuses it, and reports it.
- */
-function loopOf(element: Element, report: Report): unknown {
-  const motion = wordOf(element, 'loop');
-  if (motion === undefined) return undefined;
-  const paused = flagOf(element, 'loop-paused', report);
-  const essential = wordOf(element, 'loop-essential');
-  if (paused !== undefined && essential !== undefined)
-    report(
-      note(
-        `${PREFIX}loop-essential is ignored: ${PREFIX}loop-paused is given, and a loop takes one of them.`,
-      ),
-    );
-  if (paused !== undefined) return { motion, paused };
-  return essential === undefined ? { motion } : { motion, essential };
 }
 
 /**

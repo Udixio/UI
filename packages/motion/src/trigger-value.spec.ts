@@ -50,8 +50,8 @@ describe('keyOf: the comparison key of a layout value', () => {
 });
 
 describe('keyOf: the comparison key of a loop value', () => {
-  it('changes when the loop starts to bind, which is when paused is given', () => {
-    expect(keyOf('loop', { motion: 'spin' })).not.toBe(
+  it('does not change when paused is given, since paused is live: a bare loop and a paused one share a key', () => {
+    expect(keyOf('loop', { motion: 'spin' })).toBe(
       keyOf('loop', { motion: 'spin', paused: false }),
     );
   });

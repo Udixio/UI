@@ -65,8 +65,6 @@ export type MotionDocument = {
               repeat?: never;
               axis?: never;
               range?: never;
-              pause?: never;
-              reason?: never;
             }
           | {
               verb: Extract<Domain<'supportedVerbs'>, 'appear' | 'disappear'>;
@@ -80,8 +78,6 @@ export type MotionDocument = {
               repeat?: never;
               axis?: never;
               range?: never;
-              pause?: never;
-              reason?: never;
             }
           | {
               verb: Extract<Domain<'supportedVerbs'>, 'reveal'>;
@@ -95,8 +91,6 @@ export type MotionDocument = {
               repeat?: Domain<'repeat'>;
               axis?: Domain<'axis'>;
               range?: never;
-              pause?: never;
-              reason?: never;
             }
         ))
     | (Omit<Common, 'timing'> &
@@ -113,8 +107,6 @@ export type MotionDocument = {
           repeat?: never;
           axis?: Domain<'axis'>;
           range?: Domain<'range'>;
-          pause?: never;
-          reason?: never;
         })
     | (Omit<Common, 'timing'> &
         Keyed & {
@@ -130,10 +122,7 @@ export type MotionDocument = {
           repeat?: never;
           axis?: never;
           range?: never;
-        } & (
-          | { pause: 'control'; reason?: never }
-          | { pause: 'essential'; reason: string }
-        ))
+        })
     | (Common & {
         verb: Extract<Domain<'supportedVerbs'>, 'layout'>;
         keyframes?: readonly [];
@@ -147,8 +136,6 @@ export type MotionDocument = {
         repeat?: never;
         axis?: never;
         range?: never;
-        pause?: never;
-        reason?: never;
       });
 };
 export type MotionValidationCode =
@@ -412,29 +399,17 @@ export function validateMotionDocument(input: unknown): MotionValidationResult {
           else if (typeof spec.shared !== 'string') add('/spec/shared', 'type');
           else if (!NAME_PATTERN.test(spec.shared)) add('/spec/shared', 'invalid_value');
         }
-        // The split, view, scroll and loop fields: each one is refused by the verbs that do not list it.
+        // The split, repeat, axis and range fields: each one is refused by the verbs that do not list it.
         for (const [key, verbs, values] of [
           ['split', motionManifestBase.spec.splitVerbs, motionManifestBase.domains.split],
           ['repeat', motionManifestBase.spec.repeatVerbs, motionManifestBase.domains.repeat],
           ['axis', motionManifestBase.spec.axisVerbs, motionManifestBase.domains.axis],
           ['range', motionManifestBase.spec.rangeVerbs, motionManifestBase.domains.range],
-          ['pause', motionManifestBase.spec.pauseVerbs, motionManifestBase.domains.pause],
         ] as const)
           if (has(spec, key)) {
             if (verbIsNot(verbs)) add(`/spec/${key}`, 'unsupported');
             else domain(spec[key], `/spec/${key}`, values);
           }
-        // A loop says whether it may be paused: every loop has a pause, and an essential one gives its reason.
-        if (verbIs(motionManifestBase.spec.pauseVerbs)) {
-          required(spec, '/spec', ['pause']);
-          if (spec.pause === 'essential') required(spec, '/spec', ['reason']);
-        }
-        if (has(spec, 'reason')) {
-          if (verbIsNot(motionManifestBase.spec.reasonVerbs)) add('/spec/reason', 'unsupported');
-          else if (spec.pause === 'control') add('/spec/reason', 'conflict');
-          else if (typeof spec.reason !== 'string') add('/spec/reason', 'type');
-          else if (spec.reason.trim() === '') add('/spec/reason', 'empty');
-        }
       }
     }
   }

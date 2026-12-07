@@ -1,6 +1,6 @@
 <script lang="ts">
   import { defineMotion } from '@udixio/motion';
-  import { Button, motion } from '@udixio/ui-svelte';
+  import { motion } from '@udixio/ui-svelte';
 
   const logos = [
     'Atlas',
@@ -15,53 +15,45 @@
     'Sable',
   ];
 
-  // A loop verb: x is a percentage, which a verb takes as a length. One cycle lasts 20 s, on a linear curve.
+  // A loop verb. x is a percentage, which a verb
+  // takes as a length. One cycle lasts 20 s, on
+  // a linear curve.
   defineMotion('logo-band', {
     verb: 'loop',
     keyframes: [{ x: '0%' }, { x: '-50%' }],
-    timing: { duration: 20000, easing: 'easing.linear' },
-    pause: 'control',
+    timing: {
+      duration: 20000,
+      easing: 'easing.linear',
+    },
   });
-
-  // The loop holds while paused is true.
-  let paused = $state(false);
 </script>
 
-<div class="group/loop flex w-full flex-col items-start gap-6">
-  <div class="w-full overflow-hidden rounded-2xl bg-surface-container-low py-4">
-    <!-- The track is as wide as its two strips: -50% of it is one strip. -->
-    <div {@attach motion('logo-band', () => ({ paused }))} class="flex w-max">
+<div class="flex w-full flex-col items-start gap-6">
+  <div
+    class="w-full overflow-hidden rounded-2xl
+      bg-surface-container-low py-4"
+  >
+    <!-- The track is as wide as its two strips:
+         -50% of it is one strip. -->
+    <div
+      {@attach motion({ loop: 'logo-band' })}
+      class="flex w-max"
+    >
       {#each [false, true] as copy (copy)}
-        <!-- The copy is decoration: hidden, and out of the focus order. -->
+        <!-- The copy is decoration: hidden, and
+             out of the focus order. -->
         <div
           aria-hidden={copy ? 'true' : undefined}
           inert={copy}
-          class="flex shrink-0 items-center gap-12 pr-12"
+          class="flex shrink-0 items-center gap-12
+            pr-12 whitespace-nowrap text-title-medium
+            text-on-surface"
         >
           {#each logos as logo (logo)}
-            <span class="whitespace-nowrap text-title-medium text-on-surface">{logo}</span>
+            <span>{logo}</span>
           {/each}
         </div>
       {/each}
     </div>
   </div>
-  <!--
-    Faint at rest: it shows on hover of the band,
-    on keyboard focus, and on a device without
-    hover. Under reduced motion the band holds,
-    so its button is hidden there, out of the
-    focus order.
-  -->
-  <Button
-    class="opacity-0 transition-opacity
-      duration-[var(--udx-motion-duration-short3)]
-      ease-[var(--udx-motion-easing-standard)]
-      group-hover/loop:opacity-100
-      group-has-[:focus-visible]/loop:opacity-100
-      [@media(hover:none)]:opacity-100
-      motion-reduce:hidden"
-        size="small"
-    label={paused ? 'Play' : 'Pause'}
-    onclick={() => (paused = !paused)}
-  />
 </div>

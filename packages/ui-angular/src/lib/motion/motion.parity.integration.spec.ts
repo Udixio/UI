@@ -1099,3 +1099,29 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     fixture.destroy();
   });
 });
+
+describe('a bare loop: it attaches and plays, and a live paused change holds and plays it', () => {
+  it('a bare loop attaches, and a live paused change keeps its binding and its attachment', async () => {
+    const fixture = TestBed.createComponent(TriggersHost);
+    const host = fixture.componentInstance;
+    host.loop.set('parity-lift');
+    renderNow(fixture);
+    const element = elementOf(fixture);
+    await waitFor(() => getBinding(element, 'loop') !== undefined);
+    const [attachment] = attachmentsOf(element);
+    const loop = getBinding(element, 'loop');
+    expect(loop?.active).toBe(true);
+
+    host.loop.set({ motion: 'parity-lift', paused: true });
+    renderNow(fixture);
+    expect(attachmentsOf(element)[0]).toBe(attachment);
+    expect(getBinding(element, 'loop')).toBe(loop);
+    expect(loop?.active).toBe(true);
+
+    host.loop.set({ motion: 'parity-lift', paused: false });
+    renderNow(fixture);
+    expect(attachmentsOf(element)[0]).toBe(attachment);
+    expect(getBinding(element, 'loop')).toBe(loop);
+    fixture.destroy();
+  });
+});

@@ -3,7 +3,11 @@
 // an attachment in the call that makes it.
 import { claimsOf, expectAxes } from './claims.js';
 import { timesAxesApart } from './axis-split-request.js';
-import type { MotionElement, MotionHandle } from './contract.js';
+import {
+  isMotionHandle,
+  type MotionElement,
+  type MotionHandle,
+} from './contract.js';
 import type { MotionReading, MotionSource } from './define-motion.js';
 import { onMotionDefined, onMotionDefinedFirst } from './definition-store.js';
 import { reducedCauseOf } from './manual-play.js';
@@ -568,7 +572,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     releasedBuiltIn(slot);
     runContained(slot, () => bound.trigger.release());
     const handle = bound.trigger.binding.handle;
-    if (handle === null) return;
+    if (handle === null || !isMotionHandle(handle)) return;
     returning.add(handle);
     void handle.finished.then(() => returning.delete(handle));
   }
@@ -834,8 +838,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const bound: BoundAttachment = {
     update,
     setPresent,
-    binding: (trigger) =>
-      slots.get(trigger)?.bound?.binding ?? apps?.binding(trigger),
+    binding: <K extends string>(trigger: K) =>
+      (slots.get(trigger)?.bound?.binding ?? apps?.binding(trigger)) as
+        Binding<K> | undefined,
     play,
     detach,
   };

@@ -2,7 +2,11 @@
 // state bound by `bindState`, so that it holds, returns and reduces as a defined state does. Its order is its index in `state`; a name
 // whose index changes is released and bound again in the same call, so that the new hold starts from the value shown.
 import { expectAxes, type ClaimRegistry } from '../claims.js';
-import type { MotionElement, MotionHandle } from '../contract.js';
+import {
+  isMotionHandle,
+  type MotionElement,
+  type MotionHandle,
+} from '../contract.js';
 import {
   onMotionDefined,
   type MotionReading,
@@ -181,7 +185,7 @@ export function bindAppStates(
   function retire(trigger: TriggerBinding): void {
     trigger.release();
     const handle = trigger.binding.handle;
-    if (handle === null) return;
+    if (handle === null || !isMotionHandle(handle)) return;
     returning.add(handle);
     void handle.finished.then(() => returning.delete(handle));
   }

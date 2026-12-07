@@ -69,27 +69,6 @@ function waitForPlayState(page, selector, playState) {
   );
 }
 
-/** Whether the band's pause control shows: a control under a hidden ancestor has no box. */
-function controlShows(page, framework) {
-  return page.evaluate((scope) => {
-    const control = [
-      ...document.querySelector(scope).querySelectorAll('button'),
-    ].find((button) => /^(Pause|Play)$/.test(button.textContent.trim()));
-    return control !== undefined && control.getClientRects().length > 0;
-  }, preview(framework));
-}
-
-/** Clicks the band's control that has this label, in one framework's preview. */
-function clickControl(page, framework, label) {
-  return page.evaluate(
-    ({ scope, label }) =>
-      [...document.querySelector(scope).querySelectorAll('button')]
-        .find((button) => button.textContent.trim() === label)
-        .click(),
-    { scope: preview(framework), label },
-  );
-}
-
 /** The band as the page draws it, its loop held by the test: read at its start, a quarter of its cycle and its end. */
 function measureBand({ selector, cycle }) {
   const track = document.querySelector(selector);
@@ -182,7 +161,7 @@ for (const name of browsers) {
       }
     });
 
-    test(`${name}: the band in ${framework} is one running loop, its pause control holds it, and its play control turns it again`, async () => {
+    test(`${name}: the band in ${framework} is one running loop, with no control: it plays by itself`, async () => {
       const browser = await browserType.launch();
       try {
         const page = await browser.newPage({ viewport: VIEWPORT });
@@ -190,27 +169,22 @@ for (const name of browsers) {
           waitUntil: 'load',
         });
         await bringBand(page, framework);
-        const selector = track(framework);
         assert.deepEqual(
-          await loopState(page, selector),
+          await loopState(page, track(framework)),
           { playState: 'running', animations: 1 },
-          'the band is not one running loop before Pause',
+          'the band is not one running loop',
         );
         assert.equal(
-          await controlShows(page, framework),
-          true,
-          'the pause control is hidden under the default motion',
+          await page.locator(preview(framework)).getByRole('button').count(),
+          0,
+          'the band has a button',
         );
-        await clickControl(page, framework, 'Pause');
-        await waitForPlayState(page, selector, 'paused');
-        await clickControl(page, framework, 'Play');
-        await waitForPlayState(page, selector, 'running');
       } finally {
         await browser.close();
       }
     });
 
-    test(`${name}: the band in ${framework} under reduced motion has no loop, stays at its start, and its pause control is hidden`, async () => {
+    test(`${name}: the band in ${framework} under reduced motion has no loop, stays at its start, and has no control`, async () => {
       const browser = await browserType.launch();
       try {
         const context = await browser.newContext({
@@ -246,16 +220,16 @@ for (const name of browsers) {
           'the band is transformed under reduced motion',
         );
         assert.equal(
-          await controlShows(page, framework),
-          false,
-          'the pause control shows under reduced motion',
+          await page.locator(preview(framework)).getByRole('button').count(),
+          0,
+          'the band has a control under reduced motion',
         );
       } finally {
         await browser.close();
       }
     });
 
-    test(`${name}: the band in ${framework} under the page reduce policy stops its loop, and its pause control is hidden`, async () => {
+    test(`${name}: the band in ${framework} under the page reduce policy stops its loop`, async () => {
       const browser = await browserType.launch();
       try {
         const context = await browser.newContext({
@@ -270,11 +244,6 @@ for (const name of browsers) {
         await page.waitForSelector(track(framework));
         await page.waitForLoadState('networkidle');
         await waitForPlayState(page, track(framework), 'running');
-        assert.equal(
-          await controlShows(page, framework),
-          true,
-          'the pause control does not show before the page sets its policy',
-        );
         await page.evaluate(() =>
           document.documentElement.setAttribute('data-motion-policy', 'reduce'),
         );
@@ -282,11 +251,6 @@ for (const name of browsers) {
           (selector) =>
             document.querySelector(selector)?.getAnimations().length === 0,
           track(framework),
-        );
-        assert.equal(
-          await controlShows(page, framework),
-          false,
-          'the pause control shows under the page reduce policy',
         );
       } finally {
         await browser.close();

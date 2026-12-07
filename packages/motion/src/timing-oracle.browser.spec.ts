@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { animateStyle } from './animate.js';
 import { attach, getBinding, type Attachment } from './attach.js';
-import type { MotionHandle } from './contract.js';
+import { isMotionHandle, MotionHandle } from './contract.js';
 import { defineMotion } from './define-motion.js';
 import { driversModule } from './feature-loader.js';
 import './engine-entry.js';
@@ -104,10 +104,10 @@ const playing = (el: Element, name: string): Promise<boolean> =>
 
 /** The handle of the trigger of `name` on the element. Throws when there is none: a test reads it once `playing` has resolved true. */
 function handleOf(el: Element, name: string): MotionHandle {
-  const binding = getBinding(el, name);
-  if (binding === undefined || binding.handle === null)
+  const handle = getBinding(el, name)?.handle;
+  if (handle === undefined || handle === null || !isMotionHandle(handle))
     throw new Error(`The trigger ${name} has no play on the element`);
-  return binding.handle;
+  return handle;
 }
 
 /** The instants of a case: the shares of a duration, in milliseconds of the animation's own time. */

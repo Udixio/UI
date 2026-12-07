@@ -98,10 +98,6 @@
       "exit",
       "contain"
     ],
-    "pause": [
-      "control",
-      "essential"
-    ],
     "visualFields": [
       "opacity",
       "x",
@@ -159,9 +155,7 @@
       "shared",
       "repeat",
       "axis",
-      "range",
-      "pause",
-      "reason"
+      "range"
     ],
     "deferred": [
       "direction",
@@ -200,12 +194,6 @@
     ],
     "rangeVerbs": [
       "scrub"
-    ],
-    "pauseVerbs": [
-      "loop"
-    ],
-    "reasonVerbs": [
-      "loop"
     ],
     "untimedVerbs": [
       "scrub"
@@ -324,8 +312,7 @@
       "curve": {
         "duration": "duration.extraLong4",
         "easing": "easing.linear"
-      },
-      "pause": "required"
+      }
     },
     "layout": {
       "trigger": "state",
@@ -463,8 +450,7 @@
       "contract": "driver",
       "level": 3,
       "options": [
-        "paused",
-        "essential"
+        "paused"
       ],
       "reduced": "none"
     },
@@ -642,9 +628,7 @@
       "keyframes": "required",
       "timing": "curve",
       "options": [
-        "timing",
-        "pause",
-        "reason"
+        "timing"
       ]
     },
     "layout": {
@@ -741,8 +725,7 @@
       "timing": {
         "duration": "duration.extraLong4",
         "easing": "easing.standard"
-      },
-      "pause": "control"
+      }
     },
     "breathe": {
       "verb": "loop",
@@ -760,8 +743,7 @@
       "timing": {
         "duration": "duration.extraLong4",
         "easing": "easing.standard"
-      },
-      "pause": "control"
+      }
     },
     "cascade": {
       "verb": "appear",
@@ -875,8 +857,7 @@
       "timing": {
         "duration": "duration.extraLong4",
         "easing": "easing.linear"
-      },
-      "pause": "control"
+      }
     },
     "scale": {
       "verb": "appear",
@@ -1180,6 +1161,7 @@
         "LegacyPlay",
         "LegacySpec",
         "Live",
+        "LoopHandle",
         "LoopOptions",
         "MOTION_BOX",
         "ManualPlayOptions",

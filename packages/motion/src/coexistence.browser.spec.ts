@@ -101,7 +101,6 @@ defineMotion('co-quick', {
 defineMotion('co-loop', {
   verb: 'loop',
   keyframes: [{ scale: 1 }, { scale: 1.1 }, { scale: 1 }],
-  pause: 'control',
 });
 defineMotion('co-glow', { keyframes: { opacity: 0.5 } });
 

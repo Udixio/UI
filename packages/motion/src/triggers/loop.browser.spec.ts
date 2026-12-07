@@ -1,7 +1,7 @@
 /**
  * The `loop` trigger of the engine (spec §3.8, cases L1 to L4): a motion that repeats for ever, as a driver over its period, on the
  * registry of claims. It rests while it is out of view, while the tab is hidden and while `paused`; it shows nothing under reduced
- * motion, under `--udx-motion: none` and at a scale of 0; it is not attached without `paused` or `essential`; and it reports an opacity
+ * motion, under `--udx-motion: none` and at a scale of 0; a bare loop plays, its handle pauses and plays it; and it reports an opacity
  * that flashes more than three times a second (WCAG 2.3.1).
  */
 import {
@@ -16,6 +16,7 @@ import {
 import { userEvent } from 'vitest/browser';
 import {
   attach,
+  getBinding,
   type Attached,
   type AttachOptions,
   type Attachment,
@@ -402,65 +403,69 @@ describe('the loop trigger, on the registry of claims', () => {
     expect(timingOf(el).duration).toBeCloseTo(924, 0);
   });
 
-  it('L3: a loop with neither paused nor essential is not attached, and is reported once in development', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('a bare loop plays: its motion alone attaches it, and it runs', async () => {
     const el = element();
-    const what = { loop: { motion: spin } } as unknown as Attached;
-    const attachment = attached(el, what, { development: true });
-    await twoFrames();
-    expect(el.getAnimations()).toHaveLength(0);
-    attachment.update(what);
-    expect(loopReports(warn)).toHaveLength(1);
-  });
-
-  it('L3: with development off, a loop with neither paused nor essential throws nothing and reports nothing', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const el = element();
-    expect(() =>
-      attached(el, { loop: { motion: spin } } as unknown as Attached, {
-        development: false,
-      }),
-    ).not.toThrow();
-    await twoFrames();
-    expect(el.getAnimations()).toHaveLength(0);
-    expect(loopReports(warn)).toHaveLength(0);
-  });
-
-  it('L3: an unattached loop binds nothing: its binding is inactive, and nothing plays', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const el = element();
-    const attachment = attached(
-      el,
-      { loop: { motion: spin } } as unknown as Attached,
-      { development: true },
-    );
-    await twoFrames();
-    expect(attachment.binding('loop')?.active).toBe(false);
-    expect(el.getAnimations()).toHaveLength(0);
-    expect(loopReports(warn)).toHaveLength(1);
-  });
-
-  it('L3: an unattached loop takes no kind: a legacy loop of the element keeps playing', async () => {
-    const el = element();
-    legacy.push(motion(el, 'rotate'));
-    await twoFrames();
-    expect(el.getAnimations()).toHaveLength(1);
-    attached(el, { loop: { motion: spin } } as unknown as Attached);
-    expect(getMotion(el, 'loop')).toBeDefined();
-    await twoFrames();
-    expect(el.getAnimations()).toHaveLength(1);
-  });
-
-  it('L3: an unattached loop holds no name, so a loop attached after it plays', async () => {
-    const el = element();
-    attached(el, { loop: { motion: spin } } as unknown as Attached);
-    const attachment = attached(el, { loop: { motion: spin, paused: false } });
-    expect(attachment.binding('loop')?.active).toBe(true);
+    attached(el, { loop: spin });
     await twoFrames();
     expect(playStateOf(el)).toBe('running');
   });
 
-  it('L3 from HTML: data-motion-loop="spin" alone is not attached, is reported once, and does not throw', async () => {
+  it('a loop given paused is held while paused is true, and runs when it is false', async () => {
+    const el = element();
+    const attachment = attached(el, { loop: { motion: spin, paused: true } });
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    attachment.update({ loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+  });
+
+  it('the handle of the loop pauses it, and plays it again', async () => {
+    const el = element();
+    attached(el, { loop: { motion: spin } });
+    const handle = getBinding(el, 'loop')!.handle!;
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+    handle.pause();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    handle.play();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+  });
+
+  it('a change of paused after a call of the handle wins, and a read of the same value does not undo the call', async () => {
+    const el = element();
+    const attachment = attached(el, { loop: { motion: spin, paused: true } });
+    const handle = getBinding(el, 'loop')!.handle!;
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    handle.play();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+    // The same value, read again at a render, leaves the call of the handle in place.
+    attachment.update({ loop: { motion: spin, paused: true } });
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+    handle.pause();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    // A change of the option applies after the call of the handle.
+    attachment.update({ loop: { motion: spin, paused: false } });
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+  });
+
+  it('under reduced motion the handle plays nothing: the loop shows nothing', async () => {
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    const el = element();
+    attached(el, { loop: spin });
+    getBinding(el, 'loop')!.handle!.play();
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('from HTML: data-motion-loop="spin" alone plays the loop, and reports nothing', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const host = document.createElement('div');
     document.body.append(host);
@@ -469,9 +474,9 @@ describe('the loop trigger, on the registry of claims', () => {
       const el = document.createElement('span');
       el.setAttribute('data-motion-loop', 'spin');
       host.append(el);
-      await twoFrames();
-      expect(el.getAnimations()).toHaveLength(0);
-      expect(loopReports(warn)).toHaveLength(1);
+      // The view comes from an observer that reports a frame or more later: wait for the state, not for a count of frames.
+      expect(await until(() => playStateOf(el) === 'running')).toBe(true);
+      expect(loopReports(warn)).toHaveLength(0);
     } finally {
       disconnect();
       host.remove();
@@ -523,21 +528,10 @@ describe('the loop trigger, on the registry of claims', () => {
     expect(flashReports(warn)).toHaveLength(0);
   });
 
-  it('an essential loop runs without paused', async () => {
-    const el = element();
-    attached(el, {
-      loop: { motion: spin, essential: 'shows that the recording runs' },
-    });
-    await twoFrames();
-    expect(playStateOf(el)).toBe('running');
-  });
-
-  it('an essential loop shows nothing under reduced motion: essential names the reason it cannot be paused, and changes no reduced form', async () => {
+  it('a loop shows nothing under reduced motion, whether or not it is paused, and changes no reduced form', async () => {
     document.documentElement.dataset.motionPolicy = 'reduce';
     const el = element();
-    attached(el, {
-      loop: { motion: spin, essential: 'shows that the recording runs' },
-    });
+    attached(el, { loop: spin });
     await twoFrames();
     expect(el.getAnimations()).toHaveLength(0);
     expect(getComputedStyle(el).rotate).toBe('none');
@@ -599,25 +593,30 @@ describe('the loop trigger: a loop that joins a view', () => {
   });
 });
 
-describe('the loop trigger: a loop that starts to bind', () => {
-  it('a loop attached bare starts when it is updated with paused, and stops when paused is taken away', async () => {
-    const el = element();
-    const attachment = attached(el, {
-      loop: { motion: spin },
-    } as unknown as Attached);
-    await twoFrames();
-    expect(el.getAnimations()).toHaveLength(0);
+// A slower spin than `spin`: a test changes the motion of a loop to it, which rebinds the loop.
+const slowSpin = defineMotion('loop-slow-spin', {
+  verb: 'loop',
+  keyframes: [{ rotate: 0 }, { rotate: 360 }],
+  timing: { duration: 2000, easing: 'linear' },
+});
 
-    attachment.update({ loop: { motion: spin, paused: false } });
+describe('the loop trigger: paused set and unset after the attach', () => {
+  it('a loop attached bare plays, is held when an update gives paused, and plays again when paused is taken away', async () => {
+    const el = element();
+    const attachment = attached(el, { loop: spin });
     await twoFrames();
     expect(playStateOf(el)).toBe('running');
 
-    attachment.update({ loop: { motion: spin } } as unknown as Attached);
+    attachment.update({ loop: { motion: spin, paused: true } });
     await twoFrames();
-    expect(el.getAnimations()).toHaveLength(0);
+    expect(playStateOf(el)).toBe('paused');
+
+    attachment.update({ loop: spin });
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
   });
 
-  it('from HTML, data-motion-loop-paused given to a bare loop starts it', async () => {
+  it('from HTML, data-motion-loop-paused holds a bare loop while it is "true", and runs it when it is "false"', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const host = document.createElement('div');
     document.body.append(host);
@@ -625,9 +624,10 @@ describe('the loop trigger: a loop that starts to bind', () => {
     try {
       const el = document.createElement('span');
       el.setAttribute('data-motion-loop', 'spin');
+      el.setAttribute('data-motion-loop-paused', 'true');
       host.append(el);
       await twoFrames();
-      expect(el.getAnimations()).toHaveLength(0);
+      expect(playStateOf(el)).toBe('paused');
 
       el.setAttribute('data-motion-loop-paused', 'false');
       await twoFrames();
@@ -636,5 +636,80 @@ describe('the loop trigger: a loop that starts to bind', () => {
       disconnect();
       host.remove();
     }
+  });
+});
+
+describe('the loop trigger: its handle, out of view, reduced motion and detach', () => {
+  it('before the loop is bound there is no binding to pause, and a bare loop has a handle at once', () => {
+    const el = element();
+    expect(getBinding(el, 'loop')).toBeUndefined();
+    attached(el, { loop: spin });
+    expect(getBinding(el, 'loop')?.handle).toBeTruthy();
+  });
+
+  it('a handle kept across a rebind is stale and does nothing: the binding read again holds the loop', async () => {
+    const el = element();
+    const attachment = attached(el, { loop: spin });
+    await twoFrames();
+    const stale = getBinding(el, 'loop')!.handle!;
+    attachment.update({ loop: slowSpin });
+    await twoFrames();
+    const current = getBinding(el, 'loop')!.handle!;
+    expect(current).not.toBe(stale);
+    stale.pause();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+    current.pause();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+  });
+
+  it('pause and play while out of view keep the loop resting there, and it plays once it is in view', async () => {
+    const el = belowView();
+    attached(el, { loop: spin });
+    const handle = getBinding(el, 'loop')!.handle!;
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    handle.play();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    scrollToTop(el);
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+    handle.pause();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+  });
+
+  it('a pause under reduced motion still holds the loop when the reduction is lifted', async () => {
+    const el = element();
+    attached(el, { loop: spin });
+    const handle = getBinding(el, 'loop')!.handle!;
+    await twoFrames();
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    await twoFrames();
+    handle.pause();
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+    delete document.documentElement.dataset.motionPolicy;
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    handle.play();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+  });
+
+  it('pause and play after detach do nothing and throw nothing', async () => {
+    const el = element();
+    const attachment = attached(el, { loop: spin });
+    const handle = getBinding(el, 'loop')!.handle!;
+    await twoFrames();
+    attachment.detach();
+    expect(() => {
+      handle.pause();
+      handle.play();
+    }).not.toThrow();
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
   });
 });

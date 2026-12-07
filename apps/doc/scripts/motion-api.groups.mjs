@@ -199,6 +199,7 @@ export const GROUPS = [
           ChangeOptions: 'emphasis',
           InViewOptions: 'reveal',
           LoopOptions: 'loop',
+          LoopHandle: 'loop',
           LayoutOptions: 'layout',
           pointerTrigger: 'scrub',
           PointerOptions: 'scrub',

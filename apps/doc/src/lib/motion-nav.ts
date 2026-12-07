@@ -244,14 +244,14 @@ export const MOTION_NEEDS: MotionNeed[] = [
   {
     slug: 'loop',
     label: 'Loop',
-    need: 'Loop, and pause it',
+    need: 'Repeat a motion',
     section: 'Triggers',
     href: '/motion/loop',
     perFramework: true,
     tabs: ['guide'],
     hints: ['defineMotion · loop'],
     summary:
-      'Plays forever, rests off-screen, and always comes with a way to pause it.',
+      'Plays forever, and rests while it is off-screen or its tab is hidden.',
     related: ['accessibility', 'svg', 'emphasis'],
     scene: 'loop',
   },

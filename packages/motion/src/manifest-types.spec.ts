@@ -39,19 +39,16 @@ it('derives public domains and visual fields from the manifest', () => {
 it('types the reveal, scrub and loop specs and refuses what their verbs do not take', () => {
   const reveal: MotionDocument = { version: 1, spec: { verb: 'reveal', keyframes: [{ opacity: 0 }], repeat: 'once', axis: 'block', stagger: 'normal', timing: { duration: 'duration.medium2', easing: 'easing.standard' } } };
   const scrub: MotionDocument = { version: 1, spec: { verb: 'scrub', keyframes: [{ y: 48 }, { y: -48 }], range: 'cross', axis: 'inline' } };
-  const control: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ rotate: 0 }, { rotate: 360 }], pause: 'control' } };
-  const essential: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ scale: 1 }], pause: 'essential', reason: 'Signals activity.' } };
-  void [reveal, scrub, control, essential];
+  const loop: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ rotate: 0 }, { rotate: 360 }] } };
+  void [reveal, scrub, loop];
   // @ts-expect-error scrub takes no timing
   const scrubTimed: MotionDocument = { version: 1, spec: { verb: 'scrub', keyframes: [{ y: 1 }], timing: 'spring.default.spatial' } };
-  // @ts-expect-error loop requires pause
-  const loopWithoutPause: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }] } };
-  // @ts-expect-error a control loop takes no reason
-  const controlReason: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control', reason: 'x' } };
-  // @ts-expect-error an essential loop requires its reason
-  const essentialWithoutReason: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'essential' } };
+  // @ts-expect-error a loop takes no pause: the trigger holds it
+  const loopPause: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control' } };
+  // @ts-expect-error a loop takes no reason
+  const loopReason: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], reason: 'x' } };
   // @ts-expect-error loop takes only a curve timing
-  const loopSpring: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control', timing: 'spring.default.spatial' } };
+  const loopSpring: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], timing: 'spring.default.spatial' } };
   // @ts-expect-error range is a scrub option
   const revealRange: MotionDocument = { version: 1, spec: { verb: 'reveal', keyframes: [{ opacity: 0 }], range: 'cross' } };
   // @ts-expect-error exit belongs to appear and disappear
@@ -61,7 +58,7 @@ it('types the reveal, scrub and loop specs and refuses what their verbs do not t
   // @ts-expect-error split takes a letter, word or line domain
   const revealSplitValue: MotionDocument = { version: 1, spec: { verb: 'reveal', keyframes: [{ opacity: 0 }], split: 'sentences' } };
   const revealSplit: MotionDocument = { version: 1, spec: { verb: 'reveal', keyframes: [{ opacity: 0 }], split: 'chars' } };
-  void [scrubTimed, loopWithoutPause, controlReason, essentialWithoutReason, loopSpring, revealRange, revealExit, scrubSplit, revealSplitValue, revealSplit];
+  void [scrubTimed, loopPause, loopReason, loopSpring, revealRange, revealExit, scrubSplit, revealSplitValue, revealSplit];
 });
 it('types the reduced render of each verb that takes one, and refuses it on the verbs that follow reduced motion their own way', () => {
   const appearInstant: MotionDocument = { version: 1, spec: { verb: 'appear', keyframes: [{ opacity: 0 }], reduced: 'instant' } };
@@ -74,7 +71,7 @@ it('types the reduced render of each verb that takes one, and refuses it on the 
   // @ts-expect-error a scrub stays where it is under reduced motion: it takes no reduced option
   const scrubReduced: MotionDocument = { version: 1, spec: { verb: 'scrub', keyframes: [{ y: 1 }], reduced: 'neutral' } };
   // @ts-expect-error a loop does not play under reduced motion: it takes no reduced option
-  const loopReduced: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control', reduced: 'frozen' } };
+  const loopReduced: MotionDocument = { version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], reduced: 'frozen' } };
   // @ts-expect-error a layout applies at once under reduced motion: it takes no reduced option
   const layoutReduced: MotionDocument = { version: 1, spec: { verb: 'layout', reduced: 'instant' } };
   void [appearStatic, emphasizeInstant, scrubReduced, loopReduced, layoutReduced];

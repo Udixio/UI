@@ -24,8 +24,8 @@ defineMotion('tier-reveal', {
   ],
 });
 defineMotion('tier-reveal-fade', { verb: 'reveal', keyframes: [{ opacity: 0 }, { opacity: 1 }] });
-defineMotion('tier-breathe', { verb: 'loop', keyframes: [{ scale: 1 }, { scale: 1.1 }, { scale: 1 }], pause: 'control' });
-defineMotion('tier-wobble', { verb: 'loop', keyframes: [{ rotate: -3 }, { rotate: 3 }, { rotate: -3 }], pause: 'control' });
+defineMotion('tier-breathe', { verb: 'loop', keyframes: [{ scale: 1 }, { scale: 1.1 }, { scale: 1 }] });
+defineMotion('tier-wobble', { verb: 'loop', keyframes: [{ rotate: -3 }, { rotate: 3 }, { rotate: -3 }] });
 
 const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 /** The fields the WAAPI animations on an element write, in sorted order. */

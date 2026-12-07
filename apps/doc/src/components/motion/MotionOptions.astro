@@ -40,7 +40,6 @@ const DOMAIN: Record<string, string> = {
   repeat: 'repeat',
   axis: 'axis',
   range: 'range',
-  pause: 'pause',
 };
 /** The values of `timing`, by the kind of timing the manifest gives its verb (`verbs[verb].timing`). */
 const TIMING_VALUES: Record<string, string> = {
@@ -103,19 +102,17 @@ const VERB_ROWS: Record<string, Record<string, { default?: string; description?:
       description:
         'A curve, { duration, easing }, for every field of the motion: a loop has no spring. Its duration is a token or milliseconds. Without it, the loop runs on its default curve.',
     },
-    pause: { description: `${optionDocs.pause} Every loop states one: there is no default.` },
   },
 };
 
 /** The values of the options that take something else than a domain value. */
 const OTHER_VALUES: Record<string, string> = {
   shared: 'a key, as a string',
-  reason: 'a sentence',
 };
 
 /**
  * The default of an option, as the Default column shows it: the manifest's own, the curve of a loop for its timing (a loop has
- * no spring), the runtime's where the manifest does not list it, and none where the option is `required` (pause).
+ * no spring), the runtime's where the manifest does not list it, and none where the option is `required`.
  */
 function defaultOf(verb: string, name: string): string | undefined {
   const value = defaults[verb]?.[name];

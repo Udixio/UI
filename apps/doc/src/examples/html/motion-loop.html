@@ -1,33 +1,22 @@
-<div
-  id="equalizer"
-  class="group/loop flex flex-col items-start gap-6"
->
-  <div
-    class="flex h-16 items-end gap-2 *:block *:h-full
-      *:w-3 *:origin-bottom *:rounded-full
-      *:bg-primary"
-  >
-    <span data-motion="beat-low"></span>
-    <span data-motion="beat-mid"></span>
-    <span data-motion="beat-high"></span>
-  </div>
-  <!-- Faint at rest: it shows on hover, on keyboard
-       focus, and on a device without hover. -->
-  <button
-    type="button"
-    id="toggle"
-    class="h-10 rounded-full px-4
-      text-label-large text-primary
-      opacity-0 transition-opacity
-      duration-[var(--udx-motion-duration-short3)]
-      ease-[var(--udx-motion-easing-standard)]
-      group-hover/loop:opacity-100
-      group-has-[:focus-visible]/loop:opacity-100
-      [@media(hover:none)]:opacity-100
-      motion-reduce:hidden"
-  >
-    Pause
-  </button>
+<!-- Three bars of an equalizer, each on its own
+     beat. Each bar is a loop: it plays while it
+     is in view. -->
+<div class="flex h-16 items-end gap-2">
+  <span
+    data-motion-loop="beat-low"
+    class="block h-full w-3 origin-bottom
+      rounded-full bg-primary"
+  ></span>
+  <span
+    data-motion-loop="beat-mid"
+    class="block h-full w-3 origin-bottom
+      rounded-full bg-primary"
+  ></span>
+  <span
+    data-motion-loop="beat-high"
+    class="block h-full w-3 origin-bottom
+      rounded-full bg-primary"
+  ></span>
 </div>
 
 <script type="module">
@@ -36,38 +25,25 @@
     defineMotion,
   } from '@udixio/motion';
 
-  // One definition, three beats: only the cycle
-  // changes. A loop restarts from its first
-  // keyframe, so the last one returns to it.
-  const beat = (duration) => ({
-    verb: 'loop',
-    keyframes: [
-      { scaleY: 0.3 },
-      { scaleY: 1 },
-      { scaleY: 0.3 },
-    ],
-    timing: { duration, easing: 'easing.standard' },
-    pause: 'control',
-  });
-  defineMotion('beat-low', beat(800));
-  defineMotion('beat-mid', beat(1100));
-  defineMotion('beat-high', beat(1400));
-  connectMotion();
+  // Each beat's cycle, in milliseconds.
+  const beats = [
+    { name: 'beat-low', duration: 800 },
+    { name: 'beat-mid', duration: 1100 },
+    { name: 'beat-high', duration: 1400 },
+  ];
 
-  // The button sets data-motion-paused on each bar:
-  // the loops hold, and play again once it is gone.
-  const root = document.getElementById('equalizer');
-  const bars = root.querySelectorAll('span');
-  const toggle = document.getElementById('toggle');
-  let paused = false;
-  toggle.addEventListener('click', () => {
-    paused = !paused;
-    for (const bar of bars) {
-      bar.toggleAttribute(
-        'data-motion-paused',
-        paused,
-      );
-    }
-    toggle.textContent = paused ? 'Play' : 'Pause';
-  });
+  // One definition, three beats. A loop restarts
+  // from its first keyframe: the last returns to it.
+  for (const { name, duration } of beats) {
+    defineMotion(name, {
+      verb: 'loop',
+      keyframes: [
+        { scaleY: 0.3 },
+        { scaleY: 1 },
+        { scaleY: 0.3 },
+      ],
+      timing: { duration, easing: 'easing.standard' },
+    });
+  }
+  connectMotion();
 </script>
