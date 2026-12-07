@@ -1506,11 +1506,15 @@ test('the attributes entry imports only shared chunks, never the main entry, and
 });
 
 test('the attributes line bundles its entry once, as the lazy lines do: the other lazy entries are left out', async () => {
-  const limits = (await import(new URL('.size-limit.mjs', root))).default;
+  const { default: limits, LAZY_ENTRIES } = await import(
+    new URL('.size-limit.mjs', root)
+  );
   const line = limits.find(({ name }) => name === 'attributes');
   assert.equal(line.path, 'dist/attributes-entry.js');
-  assert.ok(line.ignore.includes('./value-entry.js'));
-  assert.ok(!line.ignore.includes('./attributes-entry.js'));
+  assert.deepEqual(
+    line.ignore,
+    LAZY_ENTRIES.filter((entry) => entry !== './attributes-entry.js'),
+  );
 });
 
 /** The most lines a file of src/claims has, and the file of the one cycle of the registry, with its own cap (spec §2.1). */

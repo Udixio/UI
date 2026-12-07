@@ -313,6 +313,11 @@ async function runPage(engine, bundle, scenario) {
       true,
       'T5: the waiting change is bound when a listener of onMotionDefined is told',
     );
+    assert.equal(
+      result.presetDefined,
+      true,
+      'RF3: a preset is defined once the presets entry is imported',
+    );
     await tab
       .waitForFunction(
         () =>
