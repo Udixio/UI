@@ -12626,7 +12626,7 @@
         "type": "MotionReading | UnreadMotion | undefined",
         "description": "The reading, the unread motion, or undefined for a name that is not defined yet."
       },
-      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. A spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid\none is unread, with its issues, and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only,\nand is unread when its verb is `disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is\nan `UnreadMotion`, whole.",
+      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. A spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid\none is unread, with its issues, and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only,\nand is unread when its verb is refused (`disappear`). A motion left with nothing to play (a layout, or a keyframe that holds no property) is\nan `UnreadMotion`, whole.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -13744,7 +13744,7 @@
         "type": "(keyof VisualFrame)[]",
         "description": ""
       },
-      "description": "The fields of a frame that rest at their neutral value, which the stylesheet supplies instead of an inline value: opacity\n1, x and y 0, scale 1, rotate 0, a drawn shape (draw 1). A property is released only when every field that writes it is\nneutral: x and y share `translate`, and `scale` shares its property with `scaleX` and `scaleY`. `along` is never neutral.",
+      "description": "The fields of a frame that rest at their neutral value, which the stylesheet supplies instead of an inline value: opacity\n1, x and y zero, scale 1, rotate 0, a drawn shape (draw 1). A property is released only when every field that writes it is\nneutral: x and y share `translate`, and `scale` shares its property with `scaleX` and `scaleY`. `along` is never neutral.",
       "tags": {},
       "examples": [],
       "group": "play",
@@ -18192,11 +18192,11 @@
         },
         {
           "name": "reason",
-          "type": "'no-keyframes' | 'empty-keyframe' | 'disappear' | 'invalid'",
+          "type": "'no-keyframes' | 'empty-keyframe' | 'invalid' | RefusedVerb",
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "`no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.\n`disappear`: the old verb `disappear`, which the new model does not play. `invalid`: an inline spec that its validator refuses."
+          "description": "`no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.\nA refused verb, such as `disappear`: the old verb, which the new model does not play; the reason is that verb. `invalid`: an inline spec that its validator refuses."
         },
         {
           "name": "issues",
