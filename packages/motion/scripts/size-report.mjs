@@ -13,10 +13,15 @@
  *   external, gzipped at level 9. They are measured on the TypeScript source: Angular's decorators and Svelte's runes are
  *   not compiled by their own compilers, so an application's bundle can differ from these figures.
  *
+ * - Tree-shaking (treeShaking, plainPage): the seven scenarios of scripts/tree-shake-bundle.mjs bundled by each of the four
+ *   bundlers from the default build, each gzipped, and the plain page: the files its three mapped entries load at once, as
+ *   requests, bytes and gzipped bytes. The scenarios are the measure of spec §7.6; they are read here and gate nothing.
+ *
  * Usage (after `vite build`, or `npx nx build @udixio/motion --skip-sync` from the root):
  *   node scripts/size-report.mjs           writes size-report.json
  *   node scripts/size-report.mjs --check   fails when the committed size-report.json is stale
- * The node test scripts/size-report.test.mjs runs the same comparison.
+ * The node test scripts/size-report.test.mjs runs the same comparison. With the 28 bundles of the tree-shaking scenarios it takes
+ * about 19 seconds.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -25,6 +30,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { gzipSync } from 'node:zlib';
+import { measureScenarios, plainPageLoad } from './tree-shake-bundle.mjs';
 
 const require = createRequire(import.meta.url);
 const packageDir = fileURLToPath(new URL('..', import.meta.url));
@@ -116,7 +122,7 @@ async function measureAdapter(framework) {
   return gzipSync(result.outputFiles[0].contents, { level: 9 }).length;
 }
 
-/** Measures every entry and every adapter. The result is what size-report.json holds. */
+/** Measures every entry, every adapter, the tree-shaking scenarios and the plain page. The result is what size-report.json holds. */
 export async function measure() {
   const adapters = {};
   for (const framework of Object.keys(ADAPTER_FILES))
@@ -126,6 +132,8 @@ export async function measure() {
     node: process.version,
     entries: measureEntries(),
     adapters,
+    treeShaking: await measureScenarios(),
+    plainPage: plainPageLoad(),
   };
 }
 
@@ -155,11 +163,40 @@ function sameSizes(committed, measured) {
   return names.every((name) => sameSize(committed[name], measured[name]));
 }
 
+/** The scenario sizes of every bundler as one table, named `bundler/scenario`, in the order of the report. */
+function flatTreeShaking(treeShaking) {
+  return Object.fromEntries(
+    Object.entries(treeShaking).flatMap(([bundler, scenarios]) =>
+      Object.entries(scenarios).map(([scenario, bytes]) => [
+        `${bundler}/${scenario}`,
+        bytes,
+      ]),
+    ),
+  );
+}
+
+/** The plain page: its request count must match exactly, its sizes count as the other sizes do. */
+function samePlainPage(committed, measured) {
+  return (
+    committed.requests === measured.requests &&
+    sameSize(committed.bytes, measured.bytes) &&
+    sameSize(committed.gzipBytes, measured.gzipBytes)
+  );
+}
+
 export function isStale(committedText, report) {
   const committed = JSON.parse(committedText);
+  // A file written before the tree-shaking keys existed has no figures to compare: it is stale.
+  if (committed.treeShaking === undefined || committed.plainPage === undefined)
+    return true;
   return (
     !sameSizes(committed.entries, report.entries) ||
-    !sameSizes(committed.adapters, report.adapters)
+    !sameSizes(committed.adapters, report.adapters) ||
+    !sameSizes(
+      flatTreeShaking(committed.treeShaking),
+      flatTreeShaking(report.treeShaking),
+    ) ||
+    !samePlainPage(committed.plainPage, report.plainPage)
   );
 }
 
@@ -181,11 +218,18 @@ async function main() {
       `adapter ${name}`,
       bytes,
     ]),
+    ...Object.entries(flatTreeShaking(report.treeShaking)).map(
+      ([name, bytes]) => [`tree ${name}`, bytes],
+    ),
+    ['plain page (bytes)', report.plainPage.bytes],
+    ['plain page (gzip)', report.plainPage.gzipBytes],
   ];
+  const width = Math.max(...rows.map(([name]) => name.length));
   for (const [name, bytes] of rows)
     console.log(
-      `${name.padEnd(20)} ${(bytes / 1000).toFixed(2).padStart(7)} kB`,
+      `${name.padEnd(width)} ${(bytes / 1000).toFixed(2).padStart(7)} kB`,
     );
+  console.log(`plain page requests ${report.plainPage.requests}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();
