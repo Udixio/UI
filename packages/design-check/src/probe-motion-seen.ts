@@ -18,7 +18,8 @@ export function seenAfterLoad(
   );
 }
 
-// What tells one animation apart across two reads of the sampler: when it was first seen, what it targets and what it is.
+// What tells one animation apart across two reads of the sampler: when it was first seen, what it targets and what it is
+// (its keyframes too, so that two animations of one element with the same timing are told apart).
 const identityOf = (animation: AnimationEntry): string =>
   JSON.stringify([
     animation.firstSeen,
@@ -28,6 +29,7 @@ const identityOf = (animation: AnimationEntry): string =>
     animation.name,
     animation.duration,
     animation.iterations,
+    animation.keyframes,
   ]);
 
 /**

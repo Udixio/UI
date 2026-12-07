@@ -84,6 +84,26 @@ describe('laterReading: the reading of an animation in a later report', () => {
     expect(laterReading(at, later)).toEqual(later.animations[0]);
   });
 
+  it('tells two animations of one element apart by their keyframes', () => {
+    const entry = loop({ keyframes: ['transform 0deg -> 360deg'] });
+    const later = report(
+      [
+        loop({
+          keyframes: ['opacity 0 -> 1'],
+          state: 'running',
+          inView: [[6100, 6400]],
+        }),
+        loop({
+          keyframes: ['transform 0deg -> 360deg'],
+          state: 'running',
+          inView: [],
+        }),
+      ],
+      7000,
+    );
+    expect(laterReading(entry, later)).toBe(later.animations[1]);
+  });
+
   it('finds nothing when the later report does not hold the animation', () => {
     expect(
       laterReading(loop(), report([animation({ selector: 'div.x' })], 7000)),

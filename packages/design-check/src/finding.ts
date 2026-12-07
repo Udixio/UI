@@ -25,3 +25,6 @@ export function createFinding(
 export function formatFinding({ level, kind, message }: Finding): string {
   return `${level} ${kind} ${message}`;
 }
+
+/** The kind of the INFO finding that says the planned verbs the probe sees (see seenPlannedMotion). */
+export const PLANNED_SEEN_KIND = 'motion-planned-seen';

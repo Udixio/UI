@@ -171,7 +171,10 @@ export function formatMeasures(
         'animations seen while the page scrolled (' +
           scrolled.length +
           '), the earliest first seen at ' +
-          Math.min(...scrolled.map((animation) => animation.firstSeen)) +
+          scrolled.reduce(
+            (earliest, animation) => Math.min(earliest, animation.firstSeen),
+            scrolled[0].firstSeen,
+          ) +
           ' ms:',
       );
       lines.push(

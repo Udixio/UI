@@ -866,6 +866,16 @@ describe('probe --motion against the motion plan of plan.md', () => {
       expect(stdout).not.toMatch(
         /motion-planned-missing section \d+: the plan says reveal/,
       );
+      // The seen lines name each verb with its own count, and the scroll only for the verb the scroll showed.
+      expect(stdout).toMatch(
+        /^INFO motion-planned-seen section 1: the plan says loop, appear: loop seen on 1 element; appear seen on 1 element$/m,
+      );
+      expect(stdout).toMatch(
+        /^INFO motion-planned-seen section 2: the plan says reveal: seen on 1 element, with the scroll$/m,
+      );
+      expect(stdout).toMatch(
+        /^WARN motion-planned-missing section 2: the plan says scrub, none seen$/m,
+      );
       expect(stdout).toMatch(
         /^WARN motion-unplanned section 3: rise 600ms on div\.tick \(1 animation\) is not in the plan: it counts as an appear or a reveal, it started when the page was scrolled \(Motion 3: none\)$/m,
       );
@@ -1776,7 +1786,7 @@ describe('probe --motion says what the scroll pass saw', () => {
         /^ {2}div\.card\.in \(section 2\) \| CSSAnimation rise \| 600ms \| ease-out \| x1 \| normal \| fill:both \| (finished|running)$/m,
       );
       expect(stdout).toMatch(
-        /^INFO motion-planned-seen section 2: the plan says reveal seen: 1 element, with the scroll$/m,
+        /^INFO motion-planned-seen section 2: the plan says reveal: seen on 1 element, with the scroll$/m,
       );
       expect(stdout).not.toMatch(/motion-planned-missing section 2/);
     },

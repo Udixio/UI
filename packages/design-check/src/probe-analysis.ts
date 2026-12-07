@@ -16,7 +16,7 @@ import type {
 import type { SkippedState } from './probe-states';
 import { analyzeTabHeights, type TabHeightRecord } from './tab-heights';
 import { ACCEPTED_KIND } from './accept';
-import { PLANNED_SEEN_KIND } from './probe-motion-plan';
+import { PLANNED_SEEN_KIND } from './finding';
 
 // The smallest target of a control, in CSS pixels, and on a phone.
 export const MIN_TARGET = 24;
