@@ -720,3 +720,423 @@ is unchanged, and case E1 stays as it is.
 For the gate 2/3 section, when it is written: group T comes after that gate and before group I; its tests are the
 spec's §7.6; the weights it changes (`core`, `core-new`, and the lines that name files of `dist/`) are a change of
 the build and of the measure, to be explained in the commit that rewrites `size-report.json`.
+
+## Group T: the tree-shakable main entry
+
+Gate commit: `d8dd1f19`, the head of `feat/anime` for Steps 4 (re-runs) to 8. Steps 1 to 3 ran at `abd09f22`, and again at `6526360e` after the Angular fix. Base of the group: `42d8da0a` (spec §3.1.1 holding, before group T). Spec: `docs/superpowers/specs/2026-12-03-motion-step5-design.md` (§3.1.1 and §7.6, amended 2026-12-06 and 2026-12-07). Plan: `docs/superpowers/plans/2026-12-06-motion-step5-group-t.md`, Task 10 (the gate). The gate log, the task reports and reviews, and the run logs are in the maintainer's checkout (`.superpowers/sdd/2026-12-07-motion-group-t/`) and in the session scratchpad, not in the repository. The figures are copied from them. A figure that the sources do not give is marked "(not in the sources)".
+
+**Status.** §7.6 holds on the gate commit, as the gate log records it, and P2 holds apart from the anchor fix of the Angular package, which is outside group T. Two points stay open and are listed for the maintainer: the esbuild limit (six to-do tests, ruled by Task 8b, section 17), and the measure of the engine line (sections 7.3 and 8, carried to group 5c). One deviation of the plan's rules is recorded in section 1 (an install in the gate worktree at the freeze).
+
+### Merges into feat/anime, oldest first
+
+| SHA        | Branch                                | What it brings                                                                                                                                                    |
+| ---------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `862f19b2` | `docs/motion-group-t-plan`            | The plan of group T, and spec §7.6 (how webpack is read).                                                                                                         |
+| `40d3a8e4` | `chore/motion-t-00-bundlers`          | Task 0: the four bundlers declared (lockfile, section 15).                                                                                                        |
+| `945e264c` | `docs/motion-group-t-plan-esbuild`    | Docs; the merge message gives no description.                                                                                                                     |
+| `7a41a487` | `test/motion-t-05-top-level-reader`   | Task 5: the reader of what a module does at its top level.                                                                                                        |
+| `d08c05f2` | `test/motion-t-01-harness`            | Task 1: the bundling harness, and the measure before the group (`m1-before.json`).                                                                                |
+| `dc1d1da5` | `refactor/motion-t-02-binder-table`   | Task 2: the four binders of the engine are a table.                                                                                                               |
+| `4f1acd63` | `refactor/motion-t-03-retry-first`    | Task 3: the retry subscribes at the first wait, and is told first.                                                                                                |
+| `d60760da` | `chore/motion-manifest-regen`         | The motion manifest regenerated (`e67c2ec8`, section 13).                                                                                                         |
+| `6ba24f28` | `refactor/motion-t-04-record-kinds`   | Task 4: the kinds of an attachment are refreshed through its record.                                                                                              |
+| `70f9ee3e` | `refactor/motion-t-06b-pure-features` | Task 6, lane B: no call at the top level of the lazy features.                                                                                                    |
+| `f4583e38` | `refactor/motion-t-06a-pure-core`     | Task 6, lane A: no call at the top level of the core.                                                                                                             |
+| `cdadea02` | `chore/motion-t-07c-weights`          | Tasks 7a to 7c: the `sideEffects` list, one file per module, the names of `dist/`, the weights.                                                                   |
+| `4f6ac79d` | `docs/motion-t-08-ruling`             | The ruling on the tree-shaking findings of Task 8.                                                                                                                |
+| `8cc83492` | `refactor/motion-t-08b-axis-loader`   | Tasks 8 and 8b: the package bundled by four bundlers (`6e744608`), the axis-split loader in a module of its own (`3e8e17ed`), the S1 to S3 readings (`09b66ec9`). |
+| `abd09f22` | `docs/motion-t-09-measures`           | Task 9: the tree-shaking measures in the size report, and the doc's facts. Gate freeze (Step 1).                                                                  |
+| `6526360e` | `fix/ui-angular-anchor-mounted`       | Gate fix `5d522807`: the Angular anchor positioner's mount signal is readable by its template.                                                                    |
+| `5cc7d39c` | `fix/motion-t-final-review`           | Gate fixes of the final review (Step 9).                                                                                                                          |
+| `d8dd1f19` | `fix/motion-app-states-webkit`        | Gate fix `a4736e69`: the WebKit app-states test reads its twin once. Gate commit of Steps 4 (re-runs) to 8.                                                       |
+
+### Tasks and reviews
+
+| Task | Commits                                                    | Report                                                 | Review                                                             |
+| ---- | ---------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------ |
+| 0    | `868de034`, merged as `40d3a8e4`                           | none in the sources                                    | none in the sources                                                |
+| 1    | `b2c087e5`, `c7938c17`, `c5d19639`                         | `task-1-report.md`, DONE_WITH_CONCERNS                 | `task-1-review.md`                                                 |
+| 2    | `222a3c60`                                                 | `task-2-report.md`, DONE                               | `task-2-review.md`                                                 |
+| 3    | `4b589bbd`, `9dd880cb`, `fa8413f9`, `04a546bc`, `4b6d31df` | `task-3-report.md`, DONE_WITH_CONCERNS                 | `task-3-review.md`                                                 |
+| 4    | `cd03c88d`                                                 | `task-4-report.md`, DONE                               | `task-4-review.md`                                                 |
+| 5    | `22ef4255`                                                 | `task-5-report.md`, DONE_WITH_CONCERNS                 | `task-5-review.md`                                                 |
+| 6a   | `eaad1e71`                                                 | `task-6a-report.md`, DONE_WITH_CONCERNS                | `task-6a-review.md`, approved                                      |
+| 6b   | `28fcdd67`                                                 | `task-6b-report.md`, DONE_WITH_CONCERNS                | `task-6b-review.md`                                                |
+| 7a   | `848bf646`, `0764881b`                                     | `task-7a-report.md`, DONE                              | `task-7a-review.md`, approved                                      |
+| 7b   | `96b86cbd`, `94e07c34`, `048a83b8`, `2f0c0c72`, `dc5017dc` | `task-7b-report.md`, DONE_WITH_CONCERNS                | `task-7b-review.md`; its I1 fixed in `dc5017dc`                    |
+| 7c   | `e2552e6b`                                                 | `task-7c-report.md`, DONE                              | `task-7c-review.md`; its I-1 fixed by `9be18a12` before the freeze |
+| 8    | `6e744608`                                                 | `task-8-report.md`, DONE_WITH_CONCERNS (red by design) | `task-8-review.md` (covers 8 and 8b)                               |
+| 8b   | `3e8e17ed`, `09b66ec9`                                     | `task-8b-report.md`, DONE_WITH_CONCERNS                | `task-8-review.md` (covers 8 and 8b)                               |
+| 9    | `8c09d9d2`, `b7ba921b`, `499b46cf`, `45558973`             | `task-9-report.md`, DONE_WITH_CONCERNS                 | `task-9-review.md`; its I1 and I2 fixed by `45558973`              |
+
+### 1. Freeze
+
+| Check                                | Result                                                                                                                                                                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Freeze SHA                           | `abd09f22` (`Merge branch 'docs/motion-t-09-measures'`), the head with Tasks 0 to 9 merged.                                                                                                                                |
+| Worktrees                            | The merged task worktrees are absent from the freeze list of the log (`git worktree list`).                                                                                                                                |
+| Maintainer's checkout (`git status`) | Untracked entries only, six of them: `.claude/settings.local.json.bak-2026-11-04`, two `2026-11-05-…` text files, `apps/doc/apps-doc@0.0.1`, `apps/doc/astro` and `codex-session-01a1abeb-c621-7ea3-84f5-2d02fc6b3ec3.md`. |
+| Disk (`df -h .`)                     | 234 GB, 212 GB used, 9.3 GB free, 96 % used.                                                                                                                                                                               |
+| Inodes (`df -i /tmp`)                | 1,048,576 inodes, 82,354 used, 8 %.                                                                                                                                                                                        |
+| Memory (`free -g`)                   | 27 GB total, 10 GB used, 16 GB available.                                                                                                                                                                                  |
+| Install                              | `pnpm install --offline` ran in the gate worktree (5.7 s), as the log records. Spec §9, rule 6, forbids a install in a worktree during a gate: this is a deviation, recorded here.                                         |
+
+### 2. Build
+
+`--parallel=1`, one build at a time. The commands are those of the plan's Step 2, with `<project>` for the project name.
+
+| Project          | Command                                                                                                                                                                                    | At `abd09f22`                                                                                                       | At `6526360e` |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------- |
+| @udixio/motion   | `npx nx build @udixio/motion --skip-sync`                                                                                                                                                  | exit 0 (11 s)                                                                                                       | not re-run    |
+| @udixio/core     | `npx nx build <project> --skip-sync`                                                                                                                                                       | exit 0 (4 s)                                                                                                        | not re-run    |
+| @udixio/theme    | as above                                                                                                                                                                                   | exit 0 (1 s)                                                                                                        | not re-run    |
+| @udixio/tailwind | as above                                                                                                                                                                                   | exit 0 (6 s)                                                                                                        | not re-run    |
+| @udixio/ui-react | as above                                                                                                                                                                                   | exit 130 (24 s): the failed task is `ui-angular:build:production`. With `--exclude-task-dependencies`: exit 0.      | not re-run    |
+| ui-svelte        | the log's first try used the name `@udixio/ui-svelte`, which is not an Nx project: exit 1 (1 s). `ui-svelte` exited 130 on its re-run, and 0 with `--exclude-task-dependencies` in Step 3. | exit 0 (Step 3)                                                                                                     | exit 0        |
+| ui-angular       | `npx nx build ui-angular --skip-sync --exclude-task-dependencies`                                                                                                                          | exit 1 (6 s): `anchor-positioner.ts:48`, TS2341, `mounted` is private and the template reads it. Fixed, section 10. | exit 0        |
+| @udixio/mcp      | `npx nx build <project> --skip-sync`                                                                                                                                                       | exit 0 (4 s)                                                                                                        | not re-run    |
+
+The ui-angular failure predates group T: the fix that introduced the private member is `e891d2ea`, merged by `02c006b9`. Jest compiles templates in JIT and did not catch it.
+
+### 3. Unit, types and scripts
+
+| Check                    | Command                                                                        | At `abd09f22`                                              | Later                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Motion unit              | `npx vitest run --project unit` in `packages/motion`                           | 75 files, 1,140 tests, all pass                            | 75 files, 1,141 tests, all pass, at `d8dd1f19`                                               |
+| Motion types             | `npx tsc --noEmit -p tsconfig.spec.json`                                       | exit 0                                                     | not recorded                                                                                 |
+| Motion scripts, Chromium | `MOTION_BROWSERS=chromium node --test --test-concurrency=1 scripts/*.test.mjs` | 186 tests, 180 pass, 0 fail, 6 todo                        | at `d8dd1f19`, the tree-shake and package-exports files: 138 tests, 132 pass, 0 fail, 6 todo |
+| Motion scripts, Firefox  | as above, `MOTION_BROWSERS=firefox`                                            | 186 tests, 180 pass, 0 fail, 6 todo                        | not recorded                                                                                 |
+| Motion scripts, WebKit   | as above, `MOTION_BROWSERS=webkit`                                             | 186 tests, 180 pass, 0 fail, 6 todo                        | at `d8dd1f19`, the same two files: 138 tests, 132 pass, 0 fail, 6 todo, in each engine       |
+| Core unit (P2)           | `npx vitest run --project unit` in `packages/core`                             | 49 files, 396 tests, all pass (P2 run, see the note below) | not recorded                                                                                 |
+| ui-react unit (P2)       | `npx vitest run --project unit` in `packages/ui-react`                         | 60 files, 621 tests, all pass (P2 run)                     | not recorded                                                                                 |
+| ui-angular unit (P2)     | `npx jest -c jest.config.cjs` in `packages/ui-angular`                         | 45 suites, 513 tests, all pass (P2 run)                    | not recorded                                                                                 |
+| ui-svelte unit (P2)      | `npx vitest run --config vite.config.ts` in `packages/ui-svelte`               | 55 files, 433 tests, all pass (P2 run)                     | not recorded                                                                                 |
+
+The P2 unit runs are logged after the Angular fix, so they ran on `6526360e`; the motion unit and script figures above are from `abd09f22`, and the fix changes no motion file.
+
+**P2, the diff.** `git diff --stat 42d8da0a..HEAD -- packages/core packages/ui-react packages/ui-angular packages/ui-svelte` is not empty: one file, one insertion and one deletion, the anchor fix `5d522807` (ui-angular), which is outside group T. The specifiers of `@udixio/motion` outside `packages/motion` did not change (the log gives an empty result).
+
+The rules of §7.6 that the scripts hold (G1, G2, P1, P3, M1, S1 to S6, RF2, RF3 and "public spring resolver …") are named with their results in section 11, from the gate's script output in the three engines (`scripts-chromium.tap`, `-firefox.tap`, `-webkit.tap`).
+
+### 4. Browser, motion
+
+`MOTION_BROWSERS=<engine> npx vitest run --project browser <file>`, one file and one engine at a time, the engines in series. The first run of Step 4 ran on the gate worktree after the Angular fix (`6526360e`):
+
+| Engine   | Files | Passed | Failed | Skipped |
+| -------- | ----: | -----: | -----: | ------: |
+| Chromium |   114 |  1,282 |      0 |       1 |
+| Firefox  |   112 |  1,725 |      0 |      27 |
+| WebKit   |   112 |  1,750 |      1 |       1 |
+
+The first Chromium loop was cut off after `attach.alone`. Twenty Chromium files were recorded without a run; they were run afterwards, and each passed (the log gives each count). Compositor (Chromium only): 9 of 9.
+
+#### 4.1 The failure of the first run
+
+| Test                                                                                                     | Engine | Cause                                                                                                                                                                                                                                                                                                                                                                             | Fix                                                       |
+| -------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `triggers/app-states.browser.spec.ts`, the scale after the state `['open', 'busy']` → `'open'` (1 of 17) | WebKit | The test read the same animation twice. WebKit reads a running animation at the live time, so the read that ended the wait saw a spring near its target, and the read it returned, a moment later, did not. Pre-existing: 2 of 15 runs failed at `42d8da0a` and 4 of 15 at the head before the fix. Alone, 1 of 5 runs failed (2 tests) at the gate. The cause was found by Opus. | `a4736e69` (test only). Then 15 of 15 WebKit runs passed. |
+
+#### 4.2 Re-runs
+
+Rule 4 of §9: each fix is followed by a logged re-run of its file in the three engines. At `d8dd1f19`:
+
+| File                                                   | Chromium |  Firefox |   WebKit |
+| ------------------------------------------------------ | -------: | -------: | -------: |
+| `attach.alone.browser.spec.ts`                         |   8 of 8 |   8 of 8 |   8 of 8 |
+| `attach.listeners.browser.spec.ts` (new in `5cc7d39c`) |   2 of 2 |   2 of 2 |   2 of 2 |
+| `attach.browser.spec.ts`                               | 62 of 62 | 62 of 62 | 62 of 62 |
+| `triggers/app-states.browser.spec.ts`                  | 17 of 17 | 17 of 17 | 17 of 17 |
+
+The motion unit suite was re-run at `d8dd1f19` (75 files, 1,141 tests), and the scripts as in section 3.
+
+#### 4.3 Tests that failed under load (rule 5)
+
+| Test                                                  | Where it was recorded   | Outcome                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| WebKit `app-states` (4.1)                             | Gate, Step 4            | A cause was found and fixed by `a4736e69`, then re-run. Not re-run until green.                                                                                                                                                                                                                  |
+| Firefox S5, the request order of the axis-split chunk | Task 8, before the gate | 2, 4 and 2 of 6 passed in three runs. The cause: Firefox's clock moves in steps of 1 ms, so a request made in the step of the mark starts at the mark's time. Fixed in Task 8b (the page waits until the clock passes the mark; the comparison stays strict). Then 6 of 6 in each of three runs. |
+
+### 5. Browser, core and React
+
+`CORE_BROWSERS=<engine> npx vitest run --project browser <file>`, one file at a time: 29 files and 404 tests in each engine, none failing (Step 5, at `d8dd1f19`). The React browser project in Chromium: 1 file, 6 of 6 tests.
+
+### 6. The doc
+
+Build at `d8dd1f19`, once: `cd apps/doc && npm run docgen && npm run docgen:check && node scripts/motion-api.mjs --check && npx astro build`.
+
+- `docgen`: exit 0, "Generated 39 component API document(s)".
+- `docgen:check`: exit 0, "Checked 39 component API document(s)".
+- `motion-api --check`: exit 0, "Checked apps/doc/src/data/motion-api.json".
+- `astro build`: exit 0, "Server built in 2m 3s", "Complete!". The log records the load average at its end: 9.69, 5.55, 4.19. It does not say whether the build waited for a load below 4, as the plan's Step 6 asks (not in the sources).
+
+The site was served once on port 4322 (static), and each file ran in one engine at a time: `MOTION_DOC_URL=http://localhost:4322 node --test --test-concurrency=1 tests/<file>`.
+
+| Browser file                             | Chromium |            Firefox |             WebKit |
+| ---------------------------------------- | -------: | -----------------: | -----------------: |
+| `animation.browser.test.mjs`             |  52 pass |            52 pass |            52 pass |
+| `motion-page-claims.browser.test.mjs`    |   6 pass |             6 pass |             6 pass |
+| `motion-step3-demo.browser.test.mjs`     |  41 pass | 40 pass, 1 skipped | 40 pass, 1 skipped |
+| `motion-step3-react.browser.test.mjs`    |   8 pass |             8 pass |             8 pass |
+| `motion-step4.browser.test.mjs`          |   4 pass |             4 pass |             4 pass |
+| `motion-step5-adapters.browser.test.mjs` |  42 pass |            42 pass |            42 pass |
+| `motion-step5.browser.test.mjs`          |  32 pass |            32 pass |            32 pass |
+| `motion-trace.browser.test.mjs`          |  11 pass |            11 pass |            11 pass |
+| `motion.browser.test.mjs`                |  24 pass |            24 pass |            24 pass |
+| `pages.browser.test.mjs`                 |  36 pass |            36 pass |            36 pass |
+| `recipes.browser.test.mjs`               |   5 pass |             5 pass |             5 pass |
+| `sequences-hydration.browser.test.mjs`   |   1 pass |             1 pass |             1 pass |
+
+The node files (no engine) all pass with 0 failures: `built-site` 16, `motion-examples` 22, `motion-home` 7, `motion-markdown-routes` 11, `motion-markdown` 16, `motion-nav` 5, `motion-no-disappear` 1, `motion-step5-followups` 5, `motion-step5-sentences` 4.
+
+The grep of the doc pages for `main entry`, `engine is`, `importmap` and `dist/` matches the text that Task 9 wrote (the log's note).
+
+**The dev site** (`npx astro dev`, port 4331, Chromium, once; Vite serves the linked package as it is built):
+
+- `/motion/getting-started`: cold load 24.0 s (Vite optimises its dependencies), warm 0.51 s; 245 requests the first time and 126 the second under `/@fs/…/packages/motion/`.
+- `/motion/fixtures/step5-triggers`: 0.95 s, then 0.47 s; 146 requests.
+- No page error and no failed request, except a 504 on Astro's dev toolbar entry ("outdated optimize dep", from Vite's optimiser, not from motion).
+- A presence play (Save to library): `Element.animate` called once cold and 11 times warm. A pointer sweep (hover) on `pointer-react`: 4 calls.
+
+### 7. The measures
+
+Reported, not judged (spec §7.5: weight is an alert, not a limit).
+
+**Commands, at `d8dd1f19`:** `node scripts/size-report.mjs --check`, exit 0 (the committed `size-report.json` is not stale); `npx size-limit --json`, exit 0 (`size-limit.json` in the scratchpad); `node scripts/page-weight.mjs`, exit 0.
+
+#### 7.1 M1 per bundler, before and after (kB, gzip, the files the entry loads at once)
+
+"Before" is `m1-before.json` (Task 1, at `d08c05f2`). "After" is `packages/motion/size-report.json` at the gate, the same figures as the gate log's M1 table. The measure is K10: the files the entry loads at once, each minified by esbuild, concatenated and gzipped at level 9. Figures are bytes divided by 1,000.
+
+| Bundler  | bare        | RUNTIME_KEY | resolveCurve | defineMotion | attach      | motion      | connectMotion |
+| -------- | ----------- | ----------- | ------------ | ------------ | ----------- | ----------- | ------------- |
+| rollup   | 32.3 → 0.8  | 32.3 → 0.9  | 32.3 → 3.7   | 35.0 → 10.1  | 42.3 → 42.4 | 41.8 → 35.5 | 53.3 → 53.7   |
+| rolldown | 40.5 → 2.9  | 40.5 → 2.9  | 40.5 → 6.1   | 40.7 → 10.5  | 48.5 → 44.6 | 44.2 → 38.0 | 55.9 → 55.7   |
+| webpack  | 60.0 → 1.9  | 60.0 → 2.0  | 60.0 → 5.4   | 60.0 → 11.0  | 60.0 → 50.5 | 60.0 → 43.8 | 60.2 → 63.2   |
+| esbuild  | 42.0 → 34.3 | 42.0 → 34.3 | 42.0 → 34.3  | 42.1 → 34.5  | 49.2 → 48.9 | 45.3 → 39.4 | 56.2 → 55.9   |
+
+Each cell is "before → after". The plain page is in section 7.4.
+
+#### 7.2 M1 against the spec's expectation
+
+The spec (§3.1.1, "Expected, to be measured again and reported, never a limit"): `attach` alone about 42 to 44 kB, `defineMotion` alone about 10 to 11 kB, a bare import 1 to 3 kB. For esbuild with code splitting, the amendment of E says about 34 kB for a bare import and for `defineMotion`, and about 49 kB for `attach`.
+
+| Bundler  | bare (1 to 3 kB) | defineMotion (10 to 11 kB) | attach (42 to 44 kB) | Difference and its cause                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------- | ---------------: | -------------------------: | -------------------: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| rollup   |      0.8 (849 B) |                       10.1 |                 42.4 | bare: below the band. Rollup keeps only the floor (2 files, 850 B in the Task 8b measure). The band is an estimate.                                                                                                                                                                                                                                                                                                                                       |
+| rolldown |              2.9 |                       10.5 |                 44.6 | attach: 0.6 kB above the band. Not attributed in the sources. The harness counts the static imports of the entry chunk; the files rolldown writes that nothing imports are not in that count, so the reading on `keptLoadable` (Task 8b) does not change these bytes.                                                                                                                                                                                     |
+| webpack  |              1.9 |                       11.0 |                 50.5 | attach: 6.5 kB above the band. Not attributed per file in the sources. The harness counts webpack's initial chunks only (`chunk.initial`). Its lazy chunks, written for each `import()` of a kept module, are not initial and are not in M1. The initial chunks of a bare import are the entry, the axis-split chunk and the layout chunk (Task 8b: 3 files, 1,935 B). So "webpack's lazy files" does not explain this figure under the measure as coded. |
+| esbuild  |             34.3 |                       34.5 |                 48.9 | The esbuild limit (Task 8b, §3.1.1 E, K11): with code splitting, esbuild loads at once the modules that the lazy entries share with the main entry. The three figures are the amended expectation (about 34, 34 and 49 kB).                                                                                                                                                                                                                               |
+
+`defineMotion` in webpack (11.0) is at the top of its band.
+
+#### 7.3 The changed and the shaken lines
+
+The gate log's cause for the summed lines: each file of the closure is gzipped alone and the sizes are summed (`copiedAsIs` in `.size-limit.mjs`). With one file per module, the sum grows while the bundled core does not (gate log, Step 8). The file counts at the gate: `engine-entry.js` 90, `state-entry.js` 94, `driver-entry.js` 96, `axis-split-entry.js` 52. `continuous` and `scope` are summed the same way in `.size-limit.mjs`, though the gate log does not list them (not in the sources: their file counts).
+
+#### 7.4 The entries of `size-report.json`
+
+Bytes gzipped. Before: `size-report-before.json` (`d08c05f2`). After: `packages/motion/size-report.json` at the gate. Adapters: React 4,458, Angular 3,581, Svelte 2,326, unchanged in both.
+
+| Entry      | Before |  After | Difference | Marked as                      |
+| ---------- | -----: | -----: | ---------: | ------------------------------ |
+| core       | 54,237 | 54,576 |       +339 | the code is shaken             |
+| engine     | 59,860 | 81,497 |    +21,637 | the measure changed            |
+| states     |  3,253 |  4,054 |       +801 | the measure changed            |
+| drivers    |  4,410 |  5,681 |     +1,271 | the measure changed            |
+| attributes |  4,681 |  3,987 |       −694 | the code is shaken             |
+| axis-split |  5,940 |  9,567 |     +3,627 | the measure changed            |
+| core-new   | 40,236 | 40,235 |         −1 | the code is shaken             |
+| inserted   |    467 |    467 |          0 | unchanged                      |
+| layout     | 17,108 | 15,798 |     −1,310 | the code is shaken             |
+| value      | 11,679 | 10,902 |       −777 | the code is shaken             |
+| sequence   | 18,816 | 18,209 |       −607 | the code is shaken             |
+| gesture    | 13,643 | 12,865 |       −778 | the code is shaken             |
+| text       | 13,346 | 12,828 |       −518 | the code is shaken             |
+| svg        | 20,773 | 20,803 |        +30 | the code is shaken             |
+| animate    | 27,201 | 26,956 |       −245 | the code is shaken             |
+| continuous |  2,255 |  2,768 |       +513 | the measure changed            |
+| presets    |  2,691 |  2,752 |        +61 | the code is shaken             |
+| policy     |    870 |    870 |          0 | unchanged                      |
+| active     |  1,160 |  1,159 |         −1 | the code is shaken             |
+| manifest   |  4,029 |  3,951 |        −78 | the code is shaken             |
+| motion-css |  2,280 |  2,280 |          0 | a stylesheet, gzipped as it is |
+| waapi      |  1,112 |  1,112 |          0 | unchanged                      |
+| animejs    | 14,191 | 14,202 |        +11 | the code is shaken             |
+| testing    |  1,542 |  1,542 |          0 | unchanged                      |
+| scope      |  1,313 |  1,280 |        −33 | the measure changed            |
+
+- **The measure changed:** `engine` (+21,637) is the summed closure of 90 files; `axis-split` (+3,627) of 52; `drivers` and `states` of 96 and 94. The increase is the split into files, not the code: the gate log says so, and the bundled code of the same modules went down (below).
+- **The code is shaken:** `layout` −1,310, `gesture` −778, `value` −777, `sequence` −607, `text` −518, `animate` −245. `core` +339 (54.2 → 54.6 kB, gate log).
+- `attributes` summed its three files, each bundled alone, and so counted their shared code twice. Its line bundles `dist/attributes-entry.js` once, with the other lazy entries left out, from `9be18a12` (before the freeze). The figure is 3,987 bytes; the summed figure of the same files was 8,082.
+
+#### 7.5 The pages, and the plain page
+
+After the first animation, React external, gzip (`page-weight.mjs` at the gate; the sum of the chunks gzipped one by one in brackets): `react-presence-hover` 58.96 kB (66.18 kB); `plain-attach-states` 51.06 kB (57.49 kB). The before figures of this base are not in the sources.
+
+**The plain page** (`plainPageLoad`: the files that `dist/index.js`, `dist/presets.js` and `dist/layout.js` load at once):
+
+|            | Before (`m1-before.json`) | After (`size-report.json`) |
+| ---------- | ------------------------: | -------------------------: |
+| Requests   |                        40 |                        118 |
+| Bytes      |                   264,348 |                    299,214 |
+| Gzip bytes |                    89,612 |                    120,157 |
+
+The spec (§3.1.1 D) predicted this: one file per module the main entry reaches, where a dozen chunks were loaded. It gates nothing. A bundled build for such pages is the maintainer's to ask for (spec §3.1.1 D); it is not built here.
+
+### 8. The look
+
+Step 8 at `d8dd1f19`, Chromium, the built site on static port 4322, at 1280 and 375 px, in light, in dark and with reduced motion: 30 captures of `step5-triggers`, `step5-adapters`, `components`, `loading-and-weight` and the HTML reading of `getting-started`. No page error, no console error and no failed request.
+
+- Against the gate 2/3 captures, `components` and `step5-adapters` differ only by Astro's dev toolbar and, at 375 px, the width of the Angular snackbar (the F3 fix merged after those captures). Against the captures after F3: 0 px differ.
+- Read by eye: `step5-triggers` (1280 light, 375 dark), `loading-and-weight` (1280 dark) and the HTML of `getting-started` (375 light): layout, theme and the Task 9 text as intended.
+- **Finding carried to 5c** (a measure, not a behaviour): `loading-and-weight` shows the engine at 81.5 kB beside `@udixio/motion` at 54.6 kB, which holds the engine. The summed lines of section 7.3 explain it. Whether these lines are bundled like the core, with the plain-page figure given apart, is a decision of spec §6.5 for the maintainer.
+
+### 9. The final review
+
+Step 9: a final review by Sonnet of `42d8da0a..6526360e`, against spec §3.1.1 and §7.6 and the plan's Review Focus. Verdict: approved, no Critical finding. Two Important findings:
+
+- **I1.** The T5 `beforeAll` of `attach.alone.browser.spec.ts` made the file's page import `define-motion` and `trigger` before `attach`, so T1 and T2 no longer ran on a page where only `./attach.js` was imported. Fixed in `5cc7d39c`: T5 moved to `attach.listeners.browser.spec.ts`.
+- **I2.** Spec §3.1.1 A.1 still named `attachment.ts` for the table of the four binders. Fixed in `5cc7d39c` (the spec line now names `trigger-definitions.ts`, deviation K1).
+
+Eight minor findings. Minors 1, 3, 4, 5 and 8 were fixed on `fix/motion-t-final-review`, merged as `5cc7d39c`: the trigger store's two-copies test (RF1), the T5 of the S5 page moved to run first, before any attachment waits (its label kept), the runtime read of a preset in the S5 page (RF3), the attributes line asserted with its whole rule, and a test of `constructor` at the attach level (RF4). Minors 2 and 6 are narrowings recorded in section 11; minor 7 is formatting noise (section 13).
+
+### 10. The fixes made during the gate
+
+| SHA        | Merge      | What                                                                                                                                                                                                                                                       | Re-run                                                                  |
+| ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `5d522807` | `6526360e` | `ui-angular`, the anchor positioner's `mounted` signal: private to protected, because the template reads it (the production build, strict template checking, failed with TS2341). No other private member read by a template (the commit says so).         | `ui-angular` build exit 0 and jest 45 suites, 513 tests, at `6526360e`. |
+| `a4736e69` | `d8dd1f19` | Test only: the WebKit app-states test reads its twin once, and waits for every animation to finish before a held scale.                                                                                                                                    | 15 of 15 WebKit runs; Chromium and Firefox 17 of 17 (section 4.2).      |
+| `5cc7d39c` | `5cc7d39c` | The final-review fixes of section 9 (I1, I2, minors 1, 3, 4, 5, 8). Seven files: the spec line, `package-exports.test.mjs`, `tree-shake.test.mjs`, `tree-shake/page.js`, the two attach specs (`attach.listeners.browser.spec.ts` new), `trigger.spec.ts`. | §4.2 and the unit suite.                                                |
+
+The Step 8 finding is carried to group 5c; it is not fixed in this group (section 7.4).
+
+### 11. The tests of §7.6 and the Review Focus, met or not
+
+| Case | Where                                                                                                                                                                                                                                                                                                        | Result at the gate                                                                                                                          | Met                                            |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| T1   | `attach.alone.browser.spec.ts`, "T1: presence, change, in-view and layout are bound in the statement after attach"                                                                                                                                                                                           | 8 of 8 in each engine (§4.2)                                                                                                                | Yes                                            |
+| T2   | same file, "T2: a present element plays its entry in the task of the attach"                                                                                                                                                                                                                                 | as T1                                                                                                                                       | Yes                                            |
+| T3   | same file, "T3: … binds in the statement after its definition"                                                                                                                                                                                                                                               | as T1                                                                                                                                       | Yes                                            |
+| T4   | same file, "T4: a trigger defined later binds in the statement after its definition"                                                                                                                                                                                                                         | as T1                                                                                                                                       | Yes                                            |
+| T5   | `attach.listeners.browser.spec.ts`, two tests (moved from `attach.alone` by `5cc7d39c`)                                                                                                                                                                                                                      | 2 of 2 in each engine. In Task 3, with the retry subscribed to the public lists, both fail (the mutation check).                            | Yes                                            |
+| T6   | `attach.alone`, "T6: a loop attached before the drivers entry binds and takes its kind once the entry is imported"                                                                                                                                                                                           | as T1                                                                                                                                       | Yes                                            |
+| T7   | `connect.alone.browser.spec.ts`, "T7: …"                                                                                                                                                                                                                                                                     | 1 of 1 in Chromium (Step 4, after the cut-off, §4). No failure recorded in Firefox or WebKit (not in the sources: their individual counts). | Yes                                            |
+| R2   | The existing suites: `attach.browser.spec.ts` 62 of 62 in each engine; the other suites named in §7.6 pass in the Step 4 runs. Three tests of the describe "a built-in listener that fails" rewritten against the record (Task 4). One narrowed, below. Four specs changed their import path only (Task 8b). | Yes, with the rewritten tests listed                                                                                                        | Yes                                            |
+| S1   | `tree-shake.test.mjs`, default and development builds. Rollup, rolldown and webpack: all pass. esbuild: the floor is kept at once and passes; the nothing-of-the-engine reading is a to-do test (section 17).                                                                                                | Met in three bundlers; the esbuild half is not met, by ruling K11                                                                           | Yes, with the esbuild limit                    |
+| S2   | same, the `RUNTIME_KEY`, `resolveCurve` and `isMotionDevelopment` scenarios                                                                                                                                                                                                                                  | as S1                                                                                                                                       | Yes, with the esbuild limit                    |
+| S3   | same, `defineMotion`                                                                                                                                                                                                                                                                                         | as S1                                                                                                                                       | Yes, with the esbuild limit                    |
+| S4   | `attach` keeps the six engine modules and loads no lazy entry at once, in four bundlers and two builds                                                                                                                                                                                                       | 8 of 8 pass                                                                                                                                 | Yes                                            |
+| S5   | The page of `scripts/tree-shake/page.js` (T5, T1, T3, RF2, RF3), bundled by rolldown, webpack and esbuild, served in each engine                                                                                                                                                                             | 6 of 6 in Chromium, Firefox and WebKit                                                                                                      | Yes                                            |
+| S6   | The S1 to S5 cases from `dist/development/` (the rows marked development)                                                                                                                                                                                                                                    | as above                                                                                                                                    | Yes                                            |
+| G1   | `side-effects.test.mjs`, on the source and on the build                                                                                                                                                                                                                                                      | both pass                                                                                                                                   | Yes, with the reader's `var` rule (section 13) |
+| G2   | same file: the list holds the twelve modules, four paths each, and the files exist                                                                                                                                                                                                                           | pass                                                                                                                                        | Yes                                            |
+| P1   | `package-exports.test.mjs`: every target of both maps is a file, no file of `dist/` has a hash in its name, `./animate` resolves to `animate-entry`                                                                                                                                                          | pass (the gate's output: "✔ P1: every target …"; 86 of 86 at Task 7b)                                                                       | Yes                                            |
+| P2   | The other packages: the unit suites of core and the three adapters (section 3); no specifier of `@udixio/motion` changed outside `packages/motion`                                                                                                                                                           | Yes, except `5d522807`, which is outside group T (section 3)                                                                                | Yes                                            |
+| P3   | `plain-page.test.mjs`, unedited, with its import map                                                                                                                                                                                                                                                         | 1 of 1 in each engine, in the gate's script output                                                                                          | Yes                                            |
+| M1   | `size-report.test.mjs` and `size-report.json`: the seven scenarios of four bundlers and the plain page                                                                                                                                                                                                       | Reported, sections 7.1 to 7.5                                                                                                               | Reported                                       |
+| RF1  | `definition-store.spec.ts` and `trigger.spec.ts`: "two copies of the … store share the engine's list"                                                                                                                                                                                                        | pass (the trigger test was added by `5cc7d39c`)                                                                                             | Yes                                            |
+| RF2  | The S5 page: hover and loop bind once their lazy entries are loaded                                                                                                                                                                                                                                          | pass                                                                                                                                        | Yes                                            |
+| RF3  | A bare import of `@udixio/motion/presets` keeps the presets in each bundler; the S5 page resolves a preset at run time                                                                                                                                                                                       | pass                                                                                                                                        | Yes                                            |
+| RF4  | `trigger-definitions.spec.ts`, "a name that Object.prototype has resolves to nothing"; `attach.alone`, "a trigger named constructor waits for its definition like any other name"                                                                                                                            | pass                                                                                                                                        | Yes                                            |
+| RF5  | `attach.alone`, "a listener that attaches and defines while it is told leaves every waiting trigger bound"                                                                                                                                                                                                   | pass                                                                                                                                        | Yes                                            |
+| RF6  | `attach.alone`, "an attachment detached while it waits binds nothing when its motion lands"                                                                                                                                                                                                                  | pass; the assertions have two guards (final-review minor 2, not changed)                                                                    | Yes                                            |
+
+**The narrowing of R2.** The test "a trigger that a listener fails on takes no kind: a legacy parallax binds beside it, and no report names the parallax" is rewritten against the record, and no longer shows the kind: a record given by hand claims none, and the test pins the order only (the failure is recorded before the release is told). The fact of the kind is held by the facade's tests `coexistence.browser.spec.ts` and `attach.browser.spec.ts` (final-review minor 6, not changed).
+
+**The narrowing of RF6.** The assertions pass if either the detach removes the slot or the attempt returns on "detached": two guards, so removing one does not fail the test (final-review minor 2, not changed).
+
+### 12. Deviation K1: the table is in trigger-definitions.ts
+
+Spec §3.1.1 A.1 placed the engine's four binders (`presence`, `change`, `in-view`, `layout`) in one literal table in `attachment.ts`. The table is in `packages/motion/src/trigger-definitions.ts` (`ENGINE_BINDERS`), beside the lookup `binderOf` that reads it. In `attachment.ts` it would form an import cycle. The orchestrator ruled it (plan decision K1); the spec line of 2026-12-07 says so, and `5cc7d39c` corrected the line that still named `attachment.ts` (final-review I2). The cells are declared functions, as A.1 asks. The lookup reads the run-time registrations first, then the table with `Object.hasOwn`, so a name of `Object.prototype` resolves to nothing (RF4).
+
+### 13. Other deviations and their reasons
+
+1. **The reader accepts `var` as `const` and `let`** (Task 7a, `848bf646`). The value decides, as spec G1 says; Task 5 had refused `var`. Still refused: a `var` with a call, destructuring, `using` and `await using` (the last has no test row; 7a review M2). Stricter than the brief in Task 5: a class with a decorator, a computed member name, a static block, or a non-data static initialiser or heritage is refused. The flagged set is the 53 modules of the plan, 113 statements.
+2. **The harness copies `dist/`** (`048a83b8`, Task 7b), where K8 says "a link to dist/". Through a link, rollup's node-resolve read the `sideEffects` patterns from the link's location and kept nothing for a bare import; with a copy it keeps 50 modules, as with `sideEffects: true`. An install writes a copy, so the copy is the faithful harness.
+3. **`preserveModulesRoot` is absolute** (`0764881b`, Task 7a): `path.join(import.meta.dirname, 'src')` rather than `'src'`. A relative root depends on the working directory.
+4. **Ruling 23 and the floor.** Spec §3.1.1 E, amended 2026-12-07: the floor is `definition-store`, `axis-split-request` and `axis-split-loader`. The axis-split loader has a module of its own (`axis-split-loader.ts`, and `loader.ts` for the factory), so that the floor reaches no other lazy loader (Task 8b). The bare-scenario test of the harness (Task 7b, ruled by the orchestrator) takes as its floor `index`, `definition-store` and `axis-split-request` in the four bundlers, and `listener-list` for webpack.
+5. **K9 is replaced by K11 for S1 to S3** (Task 8b, 2026-12-07). What webpack writes for a bare import, under K9 (with `feature-loader` in the floor): the lazy files are in `kept` and none in `keptAtOnce`, but the engine is in 4 of its 15 files (3,617 B at once, Task 8b table). After the move, a bare import is 3 files, 1,935 B at once, with no engine module in any file, and S1 to S3 are read on every file in rollup and in webpack. The plan's Step 10 asks for the K9 sentence; it describes the reading that the ruling replaced.
+6. **The esbuild limit** (K11): six to-do tests, section 17.
+7. **Prettier churn.** The five lane-B files of `28fcdd67` were formatted whole: `play.ts` (about 250 changed lines for one mark), `layout/measure.ts` (181), `gesture.ts`, `ease.ts` and `anchor.ts`. The commit is 638 insertions and 217 deletions, mostly formatting (Task 6b report). Lane A (`eaad1e71`) formatted only the statements it changed. Final-review minor 7: the reviewer read the `-w` diff of all 39 modules, and no logic hides in the noise. The seven files that fail `prettier --check` (`box.ts`, `policy.ts`, `runtime.ts`, `slots.ts`, `tokens.ts`, the package README and `motion-facts.ts`) failed at `42d8da0a` too, and were not reformatted.
+8. **The motion manifest was stale** and is regenerated: `generate-motion-manifest.mjs --check` failed at `4f1acd63` and in Tasks 6a and 6b. Six exports were missing from `motion-manifest.json` (`PresenceMarkTaking`, `TriggerReplay`, `presenceMarkTaking`, `pointerTrigger`, `LayoutFlight`, `LayoutMeasure`), all exported at baseline. `e67c2ec8` regenerated it (6 insertions, no deletion), merged by `d60760da` before Task 4. No value changed.
+9. **`apps/doc/src/data/motion-api.json` regenerated** (`3e8e17ed`, Task 8b): 8 lines. Three are the `source` of `loadAxisSplit`, `axisSplitModule` and `AxisSplitApi`, now in `axis-split-loader.ts`. Five were stale since earlier group-T tasks (the printed type of `DEFINED_TRIGGER_FACTS`, a parameter type of `playMotion`, the TSDoc of `registerBuiltInBinder`); the same commit includes them. No parameter, name, kind or optionality changed.
+10. **`npx` does not resolve inside a worktree.** The root's pinned vitest, tsc and prettier were run by absolute path (Tasks 2, 4, 6b and 8b). No effect on the code.
+11. **Rolldown runs with `tsconfig: false`** in the harness (Task 1): the project-reference tsconfig of `packages/motion` mapped the imports of `dist/` back to `src/`.
+12. **An install in the gate worktree** at the freeze (section 1).
+13. **The first Chromium run of Step 4 was cut off** after `attach.alone`; twenty files were run afterwards (section 4).
+
+### 14. Decisions K1 to K11 and the Task 8b ruling
+
+| Decision | Subject                                 | State at the gate                                                                                                                                                                                                                                                                                                                                                                                           |
+| -------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| K1       | The file of the table                   | A deviation, section 12.                                                                                                                                                                                                                                                                                                                                                                                    |
+| K2       | The engine's list in the two stores     | Applied. Two lists on `globalThis` under `Symbol.for('udixio.motion.definition-engine-listeners.preview.1')` and `…trigger-engine-listeners.preview.1`, subscribed through `onMotionDefinedFirst` and `onTriggerDefinedFirst`; no entry exports them (`engine-entry.spec.ts`).                                                                                                                              |
+| K3       | The record's function                   | Applied: `AttachmentRecord.refreshKinds` (Task 4).                                                                                                                                                                                                                                                                                                                                                          |
+| K4       | The reading of "a literal" in G1        | Applied as written; the reader's further refusals are in section 13.                                                                                                                                                                                                                                                                                                                                        |
+| K5       | The form of a part-B value              | Applied, with deviations. Four values the appendix gives form P took F (`AXIS_CHANNEL_BY_NAME`, `motionManifestBase`, `motionManifest`, `springRefs`): a mark on a call does not cover a spread, a map or a split in its arguments (Task 6a review). `spatialProperties` and `cubic` took F (Task 6b). `EXPIRY_MARGIN` is a literal constant read where it is used, a form that K5 does not name (Task 6b). |
+| K6       | The `sideEffects` list                  | Applied: the twelve modules, four paths each, then the two stylesheet patterns. G2 holds it.                                                                                                                                                                                                                                                                                                                |
+| K7       | The four bundlers                       | Applied: root devDependencies at the lockfile's versions, esbuild 0.28.2 (section 15).                                                                                                                                                                                                                                                                                                                      |
+| K8       | How a scenario finds the package        | Applied with a deviation: a copy of `dist/` (section 13, item 2).                                                                                                                                                                                                                                                                                                                                           |
+| K9       | "Kept", per bundler                     | Replaced for S1 to S3 by K11 (2026-12-07), section 13, item 5. The rest stands.                                                                                                                                                                                                                                                                                                                             |
+| K10      | M1's figure                             | Applied (section 7.1).                                                                                                                                                                                                                                                                                                                                                                                      |
+| K11      | How S1 to S3 are read, and the red test | Applied as ruled by Task 8b: the readings of section 11, the to-do tests of section 17, and the red test of section 16.                                                                                                                                                                                                                                                                                     |
+
+Task 8b's ruling, in short (its table, measured on the build of `6e744608` before the move): the move of the axis-split loader, not of the eight other loaders; `layout-loader.ts` not split; S1 to S3 read as K11 says; the esbuild limit recorded; and the S5 page lets its clock move between the mark and the definition.
+
+### 15. Task 0: the lockfile
+
+`git show --stat` of a merge shows nothing by default. The first-parent diff of the Task 0 merge (`40d3a8e4`) is `git diff --stat 862f19b2 40d3a8e4 -- pnpm-lock.yaml`: one file, 12 insertions, 0 deletions. Four root devDependencies, three lines each (specifier and version): `@rollup/plugin-node-resolve` 15.3.1 (version `15.3.1(rollup@4.62.2)`), `esbuild` 0.28.2, `rolldown` 1.1.5 and `webpack` 5.105.2. `rollup` (4.62.2) was already there. The esbuild version is the one the root's peers already resolve; 0.25.12 would have moved the peers of vite, webpack and the loaders (K7).
+
+### 16. The test that turned "public spring resolver import excludes animation providers and engines" green
+
+K11 records the test as red at `42d8da0a` (rollup keeps the whole entry, so `resolver.code.length > control.code.length`) and expects Task 6 (lanes A and B) to make it green. The sources hold no run of it in the red state. The first run in the sources where it passes is the package-exports run on the base of Task 7a, `f4583e38`, after both lanes (`t7a-base-exports.tap`: test 10 "ok"). The gate's script output passes it in Chromium and Firefox (the TAP lines), and in WebKit (the same TAP line in its run). So the task is Task 6, as K11 predicted.
+
+### 17. The esbuild limit, and what the scripts print
+
+The six to-do tests, the same in Chromium, Firefox and WebKit. Each prints its message after its line, with the reason `esbuild's code splitting loads at once the modules that the lazy entries share with the main entry (spec §7.6, 2026-12-07)`:
+
+| To-do test (esbuild)                  | Modules the message prints as kept at once                                        |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| S1, a bare import, default build      | `attachment, bind, feature-loader, define-motion` (`kept at once by bare`, 4 ≠ 0) |
+| S1, a bare import, development build  | the same                                                                          |
+| S2, `RUNTIME_KEY`, default build      | `attachment, bind, feature-loader, define-motion` (`kept at once by RUNTIME_KEY`) |
+| S2, `RUNTIME_KEY`, development build  | the same                                                                          |
+| S3, `defineMotion`, default build     | `attachment, bind, feature-loader` (`kept at once by defineMotion`, 3 ≠ 0)        |
+| S3, `defineMotion`, development build | the same                                                                          |
+
+The to-do tests are run and reported, and do not fail the run (`ℹ todo 6` in each engine). They are the S1 to S3 "nothing of the engine" readings in esbuild. The assertions that what must be kept is kept pass in esbuild.
+
+**Rolldown.** The scripts TAP does not print the number of files rolldown writes that nothing imports for a bare import. Task 8b's ruling table (measured before the gate on the build of `6e744608`) gives 42 files, 21 reached by an import and 21 that nothing imports, with no engine module among the 21 reached (not in the gate's output).
+
+### 18. What is left for group I
+
+The plan names no items of group I beyond spec §9: the docs and examples move off the old writing, and the tests carry over with their tables. From the sources, group T leaves these to it:
+
+- The doc pages that group T changed (Task 9): `apps/doc/src/pages/motion/loading-and-weight.astro` (the engine paragraph, the floor, the esbuild exception), `_getting-started.astro` (the "No bundler?" paragraph: one request per module), the `animejs/svg` line of `packages/motion/README.md`, the comment of `apps/doc/src/lib/motion-facts.ts`, and the regenerated `motion-api.json`.
+- The esbuild limit, in the same words in the spec, the size report, the doc page and this report. The to-do tests stay until esbuild loads only what a page uses; the day they pass, their mark goes.
+- The plain page: 40 to 118 requests. A bundled build for such pages is the maintainer's to ask for (spec §3.1.1 D).
+- The engine line and the summed lines (sections 7.3 and 7.4): a decision of spec §6.5 for the maintainer.
+- The two narrowings of section 11 (R2's "takes no kind" test, RF6's two guards): group I's carried-over tests cover no more than those.
+
+### 19. Figures the sources do not give, and the verdict
+
+Measured by the orchestrator after the section was drafted, on `d8dd1f19`:
+
+- `connect.alone` (T7): 1 test passed in Firefox and 1 in WebKit, as in Chromium.
+- The summed lines of `continuous` and `scope`: `continuous-entry` reaches 76 files, 4 of them outside the core;
+  `scope-entry` reaches 103 files, 1 outside the core. These lines sum what is outside the core, so their figures move
+  little; the four lines that sum whole closures (`engine` 90 files, `states` 94, `drivers` 96, `axis-split` 52) are the
+  ones the file count inflates.
+- Step 6's build did not wait for a load below 4: it ran after Step 5 at once, and the load was 9.7 at its end. The
+  served tests started only once the load was below 4.
+
+Still not given: the page-weight figures at `d08c05f2`; the per-file breakdown of webpack's 50.5 kB and rolldown's 44.6 kB
+for `attach`; rolldown's count of files nothing imports in the gate's own output (Task 8b's 21 of 42 stands); a Task 0
+report (the lockfile is read from git).
+
+**Verdict: the gate of group T is green.** §7.6 holds on the gate's commit (Steps 3 and 4, with the re-runs of 4.2), P2
+holds (Steps 2, 3, 5 and 6), and Steps 8 and 9 leave no finding open on behaviour: the final review's findings are fixed
+(5cc7d39c), the two failures met during the gate had their cause found and fixed (`5d522807`, `a4736e69`), and both
+predate group T. One finding on a measure goes to 5c for the maintainer: the loading page shows `/engine` at 81.5 kB
+beside the core's 54.6 kB, which holds the engine, because the summed lines gzip each of about ninety files alone
+(spec §6.5 defines them so; whether they are bundled like the core is the maintainer's decision).
