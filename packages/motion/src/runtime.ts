@@ -3,7 +3,9 @@ import type { SharedRegistry } from './shared-registry.js';
 
 // Preview revisions have distinct keys: incompatible revisions do not coordinate
 // their schedulers. The stable v1 key is reserved for the complete contract.
-const FRAME_RUNTIME_KEY = Symbol.for('udixio.motion.frame-runtime.preview.7');
+const FRAME_RUNTIME_KEY = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.frame-runtime.preview.7',
+);
 
 /** The page-wide runtime shared by every copy of the package (preview: its shape may still change before 1.0). */
 export interface MotionRuntime {

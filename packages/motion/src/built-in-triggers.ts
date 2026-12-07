@@ -51,7 +51,9 @@ export const MARKUP_OPTIONS = {
 export type MarkupTrigger = keyof typeof MARKUP_OPTIONS;
 
 /** The built-in triggers that `data-motion-<name>` starts in the markup, in the order of `MARKUP_OPTIONS`. */
-export const MARKUP_TRIGGERS = Object.keys(MARKUP_OPTIONS) as MarkupTrigger[];
+export const MARKUP_TRIGGERS = /* @__PURE__ */ Object.keys(
+  MARKUP_OPTIONS,
+) as MarkupTrigger[];
 
 /**
  * The options of the facts that the markup reads somewhere else, so that they are not in `MARKUP_OPTIONS`: `enter` is the value of
@@ -156,136 +158,153 @@ export type TriggerFacts = TriggerFactsCommon &
  * The facts of the built-in triggers of the markup and the engine: one row each, where a new trigger adds a row and no branch. A row
  * requires its `key`: the type test of `attach.types.spec.ts` checks the keys against `BuiltInKey`.
  */
-const TRIGGER_FACTS = {
-  presence: {
-    key: 'presence',
-    contract: 'event',
-    level: CLAIM_LEVELS.presence,
-    options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus'],
-    reduced: 'fade',
-    module: 'core',
-    kind: 'presence',
-    holdsAbsent: true,
-    enterAndExit: true,
-    keepsBinding: true,
-  },
-  hover: {
-    key: 'hover',
-    contract: 'state',
-    level: CLAIM_LEVELS.hover,
-    options: ['hold'],
-    reduced: 'end',
-    module: 'states',
-  },
-  press: {
-    key: 'press',
-    contract: 'state',
-    level: CLAIM_LEVELS.press,
-    options: ['hold'],
-    reduced: 'end',
-    module: 'states',
-  },
-  focus: {
-    key: 'focus',
-    contract: 'state',
-    level: CLAIM_LEVELS.focus,
-    options: ['within', 'hold'],
-    reduced: 'end',
-    module: 'states',
-  },
-  scroll: {
-    key: 'scroll',
-    contract: 'driver',
-    level: CLAIM_LEVELS.driver,
-    options: ['track', 'container', 'range', 'axis'],
-    reduced: 'none',
-    module: 'drivers',
-    kind: 'view',
-  },
-  change: {
-    key: 'change',
-    contract: 'event',
-    level: CLAIM_LEVELS.event,
-    options: ['watch', 'interrupt', 'atEnd'],
-    live: ['watch'],
-    reduced: 'none',
-    module: 'core',
-    kind: 'emphasis',
-  },
-  'in-view': {
-    key: 'inView',
-    contract: 'event',
-    level: CLAIM_LEVELS.event,
-    options: [
-      'once',
-      'root',
-      'margin',
-      'amount',
-      'axis',
-      'playWhenVisible',
-      'atEnd',
-    ],
-    reduced: 'end',
-    module: 'core',
-    kind: 'view',
-  },
-  pointer: {
-    key: 'pointer',
-    contract: 'driver',
-    level: CLAIM_LEVELS.driver,
-    options: ['area', 'axis'],
-    reduced: 'none',
-    module: 'drivers',
-  },
-  loop: {
-    key: 'loop',
-    contract: 'driver',
-    level: CLAIM_LEVELS.driver,
-    options: ['paused', 'essential'],
-    live: ['paused'],
-    requiresOneOf: ['paused', 'essential'],
-    reduced: 'none',
-    module: 'drivers',
-    kind: 'loop',
-  },
-  layout: {
-    key: 'layout',
-    contract: 'event',
-    // A flight is apart: it claims no channel, so it has no level (spec §3.9).
-    apart: true,
-    level: undefined,
-    options: ['timing', 'watch', 'interrupt'],
-    live: ['watch'],
-    reduced: 'none',
-    module: 'core',
-    kind: 'layout',
-  },
-} as const satisfies Readonly<
-  Record<BuiltInTrigger, TriggerFacts & { readonly key: BuiltInKey }>
->;
+const TRIGGER_FACTS = /* @__PURE__ */ triggerFacts();
+
+/** The rows of `TRIGGER_FACTS`: one per built-in trigger of the markup and of the engine. */
+function triggerFacts() {
+  return {
+    presence: {
+      key: 'presence',
+      contract: 'event',
+      level: CLAIM_LEVELS.presence,
+      options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus'],
+      reduced: 'fade',
+      module: 'core',
+      kind: 'presence',
+      holdsAbsent: true,
+      enterAndExit: true,
+      keepsBinding: true,
+    },
+    hover: {
+      key: 'hover',
+      contract: 'state',
+      level: CLAIM_LEVELS.hover,
+      options: ['hold'],
+      reduced: 'end',
+      module: 'states',
+    },
+    press: {
+      key: 'press',
+      contract: 'state',
+      level: CLAIM_LEVELS.press,
+      options: ['hold'],
+      reduced: 'end',
+      module: 'states',
+    },
+    focus: {
+      key: 'focus',
+      contract: 'state',
+      level: CLAIM_LEVELS.focus,
+      options: ['within', 'hold'],
+      reduced: 'end',
+      module: 'states',
+    },
+    scroll: {
+      key: 'scroll',
+      contract: 'driver',
+      level: CLAIM_LEVELS.driver,
+      options: ['track', 'container', 'range', 'axis'],
+      reduced: 'none',
+      module: 'drivers',
+      kind: 'view',
+    },
+    change: {
+      key: 'change',
+      contract: 'event',
+      level: CLAIM_LEVELS.event,
+      options: ['watch', 'interrupt', 'atEnd'],
+      live: ['watch'],
+      reduced: 'none',
+      module: 'core',
+      kind: 'emphasis',
+    },
+    'in-view': {
+      key: 'inView',
+      contract: 'event',
+      level: CLAIM_LEVELS.event,
+      options: [
+        'once',
+        'root',
+        'margin',
+        'amount',
+        'axis',
+        'playWhenVisible',
+        'atEnd',
+      ],
+      reduced: 'end',
+      module: 'core',
+      kind: 'view',
+    },
+    pointer: {
+      key: 'pointer',
+      contract: 'driver',
+      level: CLAIM_LEVELS.driver,
+      options: ['area', 'axis'],
+      reduced: 'none',
+      module: 'drivers',
+    },
+    loop: {
+      key: 'loop',
+      contract: 'driver',
+      level: CLAIM_LEVELS.driver,
+      options: ['paused', 'essential'],
+      live: ['paused'],
+      requiresOneOf: ['paused', 'essential'],
+      reduced: 'none',
+      module: 'drivers',
+      kind: 'loop',
+    },
+    layout: {
+      key: 'layout',
+      contract: 'event',
+      // A flight is apart: it claims no channel, so it has no level (spec §3.9).
+      apart: true,
+      level: undefined,
+      options: ['timing', 'watch', 'interrupt'],
+      live: ['watch'],
+      reduced: 'none',
+      module: 'core',
+      kind: 'layout',
+    },
+  } as const satisfies Readonly<
+    Record<BuiltInTrigger, TriggerFacts & { readonly key: BuiltInKey }>
+  >;
+}
 
 /** The built-in triggers, `manual` included, with their facts: `manual` is a play of `attach`, which is no property, so it has no key. */
-export const BUILT_IN_FACTS = {
-  ...TRIGGER_FACTS,
-  manual: {
-    contract: 'event',
-    level: CLAIM_LEVELS.event,
-    options: ['atEnd'],
-    reduced: 'end',
-    module: 'core',
-  },
-} as const satisfies Readonly<Record<BuiltInTrigger | 'manual', TriggerFacts>>;
+export const BUILT_IN_FACTS = /* @__PURE__ */ builtInFacts();
+
+/** The rows of `BUILT_IN_FACTS`: those of `TRIGGER_FACTS`, and `manual`. */
+function builtInFacts() {
+  return {
+    ...TRIGGER_FACTS,
+    manual: {
+      contract: 'event',
+      level: CLAIM_LEVELS.event,
+      options: ['atEnd'],
+      reduced: 'end',
+      module: 'core',
+    },
+  } as const satisfies Readonly<
+    Record<BuiltInTrigger | 'manual', TriggerFacts>
+  >;
+}
 
 /** The facts of an app state, one name of `states`: the level of the states, and their reduced form. */
-export const APP_STATE_FACTS: {
+export const APP_STATE_FACTS = /* @__PURE__ */ appStateFacts();
+
+/** The facts of an app state, one name of `states`. */
+function appStateFacts(): {
   readonly level: number;
   readonly reduced: ReducedForm;
   readonly module: 'states';
-} = {
-  level: CLAIM_LEVELS.state,
-  reduced: 'end',
-  module: 'states',
-};
+} {
+  return {
+    level: CLAIM_LEVELS.state,
+    reduced: 'end',
+    module: 'states',
+  };
+}
 
 /** The prefix of an app state's trigger name: an app state `open` is the trigger `state-open`, in the events and in `binding`. */
 export const APP_STATE_PREFIX = 'state-';

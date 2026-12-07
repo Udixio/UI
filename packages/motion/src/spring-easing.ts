@@ -22,7 +22,9 @@ export interface SpringEasing {
   readonly easing: string;
 }
 
-const easings = boundedCache<string, SpringEasing>(SPRING_EASING_CACHE);
+const easings = /* @__PURE__ */ boundedCache<string, SpringEasing>(
+  SPRING_EASING_CACHE,
+);
 
 /** The decimals of a stop's value, and of its position in percent: enough for the tolerance, and short in the string. */
 const VALUE_DIGITS = 6;

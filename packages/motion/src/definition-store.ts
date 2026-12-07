@@ -57,20 +57,39 @@ export interface MotionRef<
 
 type Listener = (ref: MotionRef) => void;
 
-const DEFINITIONS = Symbol.for('udixio.motion.definitions.preview.1');
-const LISTENERS = Symbol.for('udixio.motion.definition-listeners.preview.1');
-const ENGINE_LISTENERS = Symbol.for(
+const DEFINITIONS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.definitions.preview.1',
+);
+const LISTENERS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.definition-listeners.preview.1',
+);
+const ENGINE_LISTENERS = /* @__PURE__ */ Symbol.for(
   'udixio.motion.definition-engine-listeners.preview.1',
 );
-const SPEC_KEYS: readonly string[] = [
-  ...motionManifestBase.spec.required,
-  ...motionManifestBase.spec.optional,
-];
-const reservedNames: readonly string[] = motionManifestBase.reserved.names;
-const reservedMotionNames: readonly string[] =
-  motionManifestBase.reserved.motionNames;
-const reservedPrefixes: readonly string[] =
-  motionManifestBase.reserved.prefixes;
+const SPEC_KEYS = /* @__PURE__ */ specKeys();
+
+/** The keys a spec may hold: its required and its optional ones, in the manifest order. */
+function specKeys(): readonly string[] {
+  return [
+    ...motionManifestBase.spec.required,
+    ...motionManifestBase.spec.optional,
+  ];
+}
+
+/** The motion names the manifest reserves. */
+function reservedNames(): readonly string[] {
+  return motionManifestBase.reserved.names;
+}
+
+/** The names a motion may not take, per the manifest. */
+function reservedMotionNames(): readonly string[] {
+  return motionManifestBase.reserved.motionNames;
+}
+
+/** The prefixes a motion name may not start with, per the manifest. */
+function reservedPrefixes(): readonly string[] {
+  return motionManifestBase.reserved.prefixes;
+}
 
 /** Registries live on globalThis so that every copy of the package shares them. */
 const shared = globalThis as unknown as Record<symbol, unknown>;
@@ -95,8 +114,8 @@ export function assertName(name: string, what = 'Motion name'): void {
   if (!NAME_PATTERN.test(name))
     throw new TypeError(`${what} "${name}" must be kebab-case`);
   if (
-    reservedNames.includes(name) ||
-    reservedPrefixes.some((prefix) => name.startsWith(prefix))
+    reservedNames().includes(name) ||
+    reservedPrefixes().some((prefix) => name.startsWith(prefix))
   )
     throw new TypeError(`${what} "${name}" is reserved`);
 }
@@ -108,7 +127,7 @@ export function assertName(name: string, what = 'Motion name'): void {
  */
 export function assertMotionName(name: string): void {
   assertName(name);
-  if (reservedMotionNames.includes(name))
+  if (reservedMotionNames().includes(name))
     throw new TypeError(`Motion name "${name}" is reserved`);
 }
 

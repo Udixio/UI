@@ -44,12 +44,17 @@ export const AXIS_PROPERTIES: Readonly<Record<AxisChannel, AxisProperty>> = {
   },
 };
 
-const AXIS_CHANNEL_BY_NAME: ReadonlyMap<string, AxisChannel> = new Map(
-  (Object.keys(AXIS_PROPERTIES) as AxisChannel[]).map((channel) => [
-    AXIS_PROPERTIES[channel].name,
-    channel,
-  ]),
-);
+const AXIS_CHANNEL_BY_NAME = /* @__PURE__ */ axisChannelByName();
+
+/** The axis channel of each property name in `AXIS_PROPERTIES`. */
+function axisChannelByName(): ReadonlyMap<string, AxisChannel> {
+  return new Map(
+    (Object.keys(AXIS_PROPERTIES) as AxisChannel[]).map((channel) => [
+      AXIS_PROPERTIES[channel].name,
+      channel,
+    ]),
+  );
+}
 
 /** The axis a registered custom property carries, or undefined for any other name. Pure. */
 export function axisChannelOf(name: string): AxisChannel | undefined {

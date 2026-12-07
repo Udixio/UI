@@ -19,8 +19,8 @@ export const PHASE_OF_OLD_MARK: Readonly<
 };
 
 /** The values of the old presence mark, as keys of `PHASE_OF_OLD_MARK`. */
-export const OLD_PRESENCE_MARKS: ReadonlySet<string> = new Set(
-  Object.keys(PHASE_OF_OLD_MARK),
+export const OLD_PRESENCE_MARKS: ReadonlySet<string> = /* @__PURE__ */ new Set(
+  /* @__PURE__ */ Object.keys(PHASE_OF_OLD_MARK),
 );
 
 /** Whether a value of `data-motion-presence` is one of the old marks. */
