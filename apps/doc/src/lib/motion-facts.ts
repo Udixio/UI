@@ -59,8 +59,9 @@ type SizeReport = {
 const report = sizeReport as SizeReport;
 
 /**
- * What a page without a bundler loads: the files its three mapped entries load at once, one file per module, as requests,
- * raw bytes and gzipped bytes. These are not a bundle's figures: the loading page says why.
+ * What a page without a bundler loads on the reference page of the measure, which maps the main entry, presets and layout: the
+ * files those entries load at once, one file per module, as requests, raw bytes and gzipped bytes. These are not a bundle's
+ * figures, and a page that maps fewer entries loads fewer files: the loading page says why.
  */
 export const PLAIN_PAGE: SizeReport['plainPage'] = report.plainPage;
 

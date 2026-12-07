@@ -25,8 +25,9 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
     <h3 id="no-bundler" class="m-0 text-title-small text-on-surface">A page with no bundler</h3>
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
       A page with no bundler loads {PLAIN_PAGE.requests} files, {formatKb(PLAIN_PAGE.bytes)} raw and {formatKb(PLAIN_PAGE.gzipBytes)} gzipped. These are
-      the files that its three mapped entries (<code class={CODE}>@udixio/motion</code>, <code class={CODE}>@udixio/motion/presets</code> and
-      <code class={CODE}>@udixio/motion/layout</code>) load at once, one per module; they are not comparable with a bundle.
+      the figures of a reference page that maps the main entry (<code class={CODE}>@udixio/motion</code>), <code class={CODE}>@udixio/motion/presets</code> and
+      <code class={CODE}>@udixio/motion/layout</code>: the files they load at once, one per module. A page that maps fewer entries, such as the one in
+      Getting started, loads fewer files. The figures are not comparable with a bundle.
     </p>
   </div>
   <div class="not-prose mt-4 grid gap-3">
