@@ -289,8 +289,8 @@ function isAcceptedStatement(node, sf) {
     return !node.isExportEquals && isAcceptedValue(node.expression, sf);
   }
   if (ts.isVariableStatement(node)) {
-    const flags = node.declarationList.flags;
-    if (!(flags & (ts.NodeFlags.Const | ts.NodeFlags.Let))) return false;
+    // var, let and const alike: the value decides. A using declaration disposes its value when the module ends.
+    if (node.declarationList.flags & ts.NodeFlags.Using) return false;
     return node.declarationList.declarations.every(
       (declaration) =>
         ts.isIdentifier(declaration.name) &&

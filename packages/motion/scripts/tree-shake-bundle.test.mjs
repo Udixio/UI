@@ -97,29 +97,38 @@ test('the plain page loads the closure of its three mapped files', () => {
 });
 
 test(
-  'the bare scenario: each bundler keeps at once every module that rollup keeps at once',
+  'the bare scenario: each bundler keeps at once the floor of ruling 23, and webpack reads the modules it concatenates',
   { timeout: TIMEOUT },
   async () => {
-    // Not every module of the closure has code in the bundle: rollup and rolldown drop the ones nothing uses. What rollup keeps at
-    // once is the floor for the others, since rollup is the bundler that drops the most.
-    const reference = await bundleScenario('rollup', SCENARIOS.bare);
-    const floor = reference.keptAtOnce;
-    await reference.dispose();
-    assert.ok(floor.length > 0, 'rollup keeps nothing at once');
+    // Spec §7.6 S1: a bare import keeps the main entry's listener (ruling 23), so index, definition-store and axis-split-request are
+    // kept at once in every bundler.
+    const RULING_23_FLOOR = ['index', 'definition-store', 'axis-split-request'];
     for (const bundler of BUNDLERS) {
       const bundle = await bundleScenario(bundler, SCENARIOS.bare);
       try {
-        const missing = floor.filter(
+        const missing = RULING_23_FLOOR.filter(
           (name) => !bundle.keptAtOnce.includes(name),
         );
         assert.deepEqual(
           missing,
           [],
-          `${bundler} keeps ${bundle.keptAtOnce.length} modules at once, and not ${missing.length} that rollup keeps`,
+          `${bundler} does not keep at once ${missing.join(', ')}`,
         );
       } finally {
         await bundle.dispose();
       }
+    }
+    // webpack concatenates some modules into another, and its stats list those under the module they are concatenated into
+    // (dependentModules). Which modules it concatenates is webpack's choice and can change with its version, so the check names none:
+    // it only requires that the harness reads at least one of them as kept at once.
+    const webpackBundle = await bundleScenario('webpack', SCENARIOS.bare);
+    try {
+      assert.ok(
+        webpackBundle.concatenatedAtOnce.length > 0,
+        'webpack keeps no concatenated module at once: the modules nested under a concatenation are not read',
+      );
+    } finally {
+      await webpackBundle.dispose();
     }
   },
 );

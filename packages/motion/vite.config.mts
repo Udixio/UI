@@ -137,26 +137,28 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: false,
       reportCompressedSize: true,
       lib: {
+        // Each entry is named by the path of its module under src (`value-entry`, not `value`): with one file per module, a file
+        // has one name whichever way a bundler reaches it, and the export map names it so.
         entry: {
           index: 'src/index.ts',
-          engine: 'src/engine-entry.ts',
-          'axis-split': 'src/axis-split-entry.ts',
-          states: 'src/state-entry.ts',
-          drivers: 'src/driver-entry.ts',
+          'engine-entry': 'src/engine-entry.ts',
+          'axis-split-entry': 'src/axis-split-entry.ts',
+          'state-entry': 'src/state-entry.ts',
+          'driver-entry': 'src/driver-entry.ts',
           policy: 'src/policy.ts',
           active: 'src/active.ts',
           presets: 'src/presets.ts',
           layout: 'src/layout.ts',
-          value: 'src/value-entry.ts',
-          sequence: 'src/sequence-entry.ts',
-          gesture: 'src/gesture-entry.ts',
-          text: 'src/text-entry.ts',
-          svg: 'src/svg-entry.ts',
-          animate: 'src/animate-entry.ts',
-          continuous: 'src/continuous-entry.ts',
-          scope: 'src/scope-entry.ts',
+          'value-entry': 'src/value-entry.ts',
+          'sequence-entry': 'src/sequence-entry.ts',
+          'gesture-entry': 'src/gesture-entry.ts',
+          'text-entry': 'src/text-entry.ts',
+          'svg-entry': 'src/svg-entry.ts',
+          'animate-entry': 'src/animate-entry.ts',
+          'continuous-entry': 'src/continuous-entry.ts',
+          'scope-entry': 'src/scope-entry.ts',
           inserted: 'src/inserted.ts',
-          attributes: 'src/attributes-entry.ts',
+          'attributes-entry': 'src/attributes-entry.ts',
           manifest: 'src/manifest.ts',
           'providers/waapi': 'src/providers/waapi.ts',
           'providers/animejs': 'src/providers/animejs.ts',
@@ -170,6 +172,12 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         // animejs is the only JS animation engine: a dependency of this package, installed with it, which the bundle does not inline.
         external: ['animejs', 'animejs/svg'],
+        output: {
+          // One file per module of src, named by its path under src: the sideEffects list of package.json names these files.
+          // The root is absolute, so that the names do not depend on the working directory.
+          preserveModules: true,
+          preserveModulesRoot: path.join(import.meta.dirname, 'src'),
+        },
       },
     },
     test: {

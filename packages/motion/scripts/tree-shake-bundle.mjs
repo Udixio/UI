@@ -4,8 +4,9 @@
  * the build it kept. The bundlers read `sideEffects` from packages/motion/package.json themselves: nothing here gives them a flag.
  *
  * A scenario is bundled in a temporary project: its `node_modules/@udixio/motion` holds a copy of the package.json with `exports`
- * replaced by `publishConfig.exports`, which is what resolves the entries, and a link to dist/. The link is followed, so the
- * `sideEffects` read by the bundlers is the one of packages/motion/package.json. A module is named by its path under dist/,
+ * replaced by `publishConfig.exports`, which is what resolves the entries, and a copy of dist/, as an install writes it. A link to
+ * dist/ is not used: the bundlers would resolve the modules outside the package, and rollup then ignores the `sideEffects` of the
+ * package's own package.json (the list is the one of packages/motion/package.json, copied with the manifest). A module is named by its path under dist/,
  * without its extension and without the `development/` folder, so that both builds name a module alike: `attach`,
  * `binders/change`, and `ease-BLJOxyqm` for a shared file that the development build imports from dist/.
  *
@@ -14,7 +15,7 @@
  * The node test scripts/tree-shake-bundle.test.mjs bundles the same scenarios.
  */
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -222,21 +223,34 @@ async function bundleWithWebpack({ dir, entry, out, conditions }) {
     }
   };
   index(json.modules.filter((group) => group.orphan !== true));
-  const pathsOf = (items) =>
+  const namesOf = (items) =>
     flattenModules(items)
       .flatMap((item) => flattenModules([placed.get(item.identifier) ?? item]))
       .map((module) => module.nameForCondition)
       .filter((path) => path !== undefined);
   return json.chunks
     .filter((chunk) => chunk.files.some((name) => name.endsWith('.js')))
-    .map((chunk) => ({
-      file: join(
-        out,
-        chunk.files.find((name) => name.endsWith('.js')),
-      ),
-      initial: chunk.initial,
-      modules: pathsOf(chunk.modules ?? []),
-    }));
+    .map((chunk) => {
+      const items = chunk.modules ?? [];
+      // The modules a concatenation holds are nested under the module it is concatenated into, in the stats of dependentModules: those
+      // that the chunk does not list on its own are the concatenated ones.
+      const listedOnTheirOwn = items
+        .map((item) => placed.get(item.identifier) ?? item)
+        .map((module) => module.nameForCondition)
+        .filter((path) => path !== undefined);
+      const concatenated = namesOf(
+        items.flatMap((item) => item.modules ?? []),
+      ).filter((path) => !listedOnTheirOwn.includes(path));
+      return {
+        file: join(
+          out,
+          chunk.files.find((name) => name.endsWith('.js')),
+        ),
+        initial: chunk.initial,
+        modules: namesOf(items),
+        concatenated,
+      };
+    });
 }
 
 /** The stats modules and the modules nested in them (a concatenated module lists the modules it holds). */
@@ -335,7 +349,9 @@ async function makeProject(development) {
         2,
       ),
     );
-    await symlink(join(packageDir, 'dist'), join(packageFolder, 'dist'), 'dir');
+    await cp(join(packageDir, 'dist'), join(packageFolder, 'dist'), {
+      recursive: true,
+    });
     return dir;
   } catch (error) {
     await rm(dir, { recursive: true, force: true });
@@ -348,8 +364,8 @@ async function makeProject(development) {
  * @param {string} bundler - One of BUNDLERS.
  * @param {string} source - The module source, a scenario of SCENARIOS.
  * @param {{ development?: boolean }} [options] - `development` bundles dist/development/ with the development condition.
- * @returns {Promise<{ files: { name: string, code: string, initial: boolean, modules: string[] }[], keptAtOnce: string[], kept: string[], gzip: number, dir: string, dispose: () => Promise<void> }>}
- *   `keptAtOnce` and `kept` are module names of the files the entry loads at once, and of every file; `gzip` is the initial files,
+ * @returns {Promise<{ files: { name: string, code: string, initial: boolean, modules: string[] }[], keptAtOnce: string[], concatenatedAtOnce: string[], kept: string[], gzip: number, dir: string, dispose: () => Promise<void> }>}
+ *   `keptAtOnce` and `kept` are module names of the files the entry loads at once, and of every file; `concatenatedAtOnce` are the names of those files' modules that the stats list only inside a concatenated module (webpack; empty for the other bundlers); `gzip` is the initial files,
  *   each minified by esbuild, concatenated and gzipped at level 9.
  */
 export async function bundleScenario(
@@ -371,7 +387,9 @@ export async function bundleScenario(
       out,
       conditions: development ? DEVELOPMENT_CONDITIONS : DEFAULT_CONDITIONS,
     });
-    const distFolder = realpathSync(join(packageDir, 'dist'));
+    const distFolder = realpathSync(
+      join(dir, 'node_modules', ...PACKAGE.split('/'), 'dist'),
+    );
     const names = (ids) =>
       unique(
         ids.flatMap((id) => {
@@ -389,6 +407,7 @@ export async function bundleScenario(
       code: readFileSync(chunk.file, 'utf8'),
       initial: chunk.initial,
       modules: names(chunk.modules),
+      concatenated: names(chunk.concatenated ?? []),
     }));
     const initial = files.filter((file) => file.initial);
     const minified = await Promise.all(
@@ -401,6 +420,7 @@ export async function bundleScenario(
     return {
       files,
       keptAtOnce: unique(initial.flatMap((file) => file.modules)),
+      concatenatedAtOnce: unique(initial.flatMap((file) => file.concatenated)),
       kept: unique(files.flatMap((file) => file.modules)),
       gzip: gzipSync(Buffer.from(minified.join('')), { level: 9 }).length,
       dir,
