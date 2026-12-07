@@ -593,6 +593,13 @@ describe('the loop trigger: a loop that joins a view', () => {
   });
 });
 
+// A slower spin than `spin`: a test changes the motion of a loop to it, which rebinds the loop.
+const slowSpin = defineMotion('loop-slow-spin', {
+  verb: 'loop',
+  keyframes: [{ rotate: 0 }, { rotate: 360 }],
+  timing: { duration: 2000, easing: 'linear' },
+});
+
 describe('the loop trigger: paused set and unset after the attach', () => {
   it('a loop attached bare plays, is held when an update gives paused, and plays again when paused is taken away', async () => {
     const el = element();
@@ -629,5 +636,80 @@ describe('the loop trigger: paused set and unset after the attach', () => {
       disconnect();
       host.remove();
     }
+  });
+});
+
+describe('the loop trigger: its handle, out of view, reduced motion and detach', () => {
+  it('before the loop is bound there is no binding to pause, and a bare loop has a handle at once', () => {
+    const el = element();
+    expect(getBinding(el, 'loop')).toBeUndefined();
+    attached(el, { loop: spin });
+    expect(getBinding(el, 'loop')?.handle).toBeTruthy();
+  });
+
+  it('a handle kept across a rebind is stale and does nothing: the binding read again holds the loop', async () => {
+    const el = element();
+    const attachment = attached(el, { loop: spin });
+    await twoFrames();
+    const stale = getBinding(el, 'loop')!.handle!;
+    attachment.update({ loop: slowSpin });
+    await twoFrames();
+    const current = getBinding(el, 'loop')!.handle!;
+    expect(current).not.toBe(stale);
+    stale.pause();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+    current.pause();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+  });
+
+  it('pause and play while out of view keep the loop resting there, and it plays once it is in view', async () => {
+    const el = belowView();
+    attached(el, { loop: spin });
+    const handle = getBinding(el, 'loop')!.handle!;
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    handle.play();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    scrollToTop(el);
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+    handle.pause();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+  });
+
+  it('a pause under reduced motion still holds the loop when the reduction is lifted', async () => {
+    const el = element();
+    attached(el, { loop: spin });
+    const handle = getBinding(el, 'loop')!.handle!;
+    await twoFrames();
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    await twoFrames();
+    handle.pause();
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
+    delete document.documentElement.dataset.motionPolicy;
+    await twoFrames();
+    expect(playStateOf(el)).toBe('paused');
+    handle.play();
+    await twoFrames();
+    expect(playStateOf(el)).toBe('running');
+  });
+
+  it('pause and play after detach do nothing and throw nothing', async () => {
+    const el = element();
+    const attachment = attached(el, { loop: spin });
+    const handle = getBinding(el, 'loop')!.handle!;
+    await twoFrames();
+    attachment.detach();
+    expect(() => {
+      handle.pause();
+      handle.play();
+    }).not.toThrow();
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(0);
   });
 });
