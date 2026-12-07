@@ -198,6 +198,73 @@ it('analyzeMotion counts the finished animations held with fill forwards', () =>
   );
 });
 
+it('analyzeMotion does not count a hold: a zero-duration animation that fills forwards', () => {
+  const hold = animation({
+    state: 'finished',
+    live: true,
+    fill: 'forwards',
+    duration: 0,
+    selector: 'button.hold',
+  });
+  const findings = analyzeMotion(report({ animations: [hold] }));
+  assert.equal(
+    findings.filter((finding) => finding.kind === 'fill-forwards').length,
+    0,
+  );
+});
+
+it('analyzeMotion counts and lists the held animations that are not holds', () => {
+  const hold = animation({
+    state: 'finished',
+    live: true,
+    fill: 'forwards',
+    duration: 0,
+    selector: 'button.hold',
+  });
+  const held = animation({ state: 'finished', live: true, fill: 'forwards' });
+  const both = animation({
+    state: 'finished',
+    live: true,
+    fill: 'both',
+    selector: 'a.cta',
+  });
+  const forwards = analyzeMotion(
+    report({ animations: [hold, held, both] }),
+  ).filter((finding) => finding.kind === 'fill-forwards');
+  assert.equal(forwards.length, 1);
+  assert.match(
+    forwards[0].message,
+    /^div\.card \(section 2\), a\.cta \(section 2\): 2 finished animations held with fill forwards/,
+  );
+});
+
+it('analyzeMotion still reports a held animation with an automatic or absent duration', () => {
+  const auto = animation({
+    state: 'finished',
+    live: true,
+    fill: 'forwards',
+    duration: 'auto',
+    selector: 'p.auto',
+  });
+  const absent = {
+    ...animation({
+      state: 'finished',
+      live: true,
+      fill: 'forwards',
+      selector: 'p.absent',
+    }),
+    duration: undefined,
+  } as unknown as AnimationEntry;
+  const forwards = analyzeMotion(report({ animations: [auto, absent] })).filter(
+    (finding) => finding.kind === 'fill-forwards',
+  );
+  assert.equal(forwards.length, 1);
+  assert.match(
+    forwards[0].message,
+    /^p\.auto \(section 2\), p\.absent \(section 2\): 2 finished animations held with fill forwards/,
+  );
+});
+
 it('analyzeReducedMotion fails a running animation that moves and warns on one that fades', () => {
   const moving = animation({ state: 'running', properties: ['translate'] });
   const fading = animation({

@@ -126,6 +126,10 @@ export function describeAnimation(
   return name + ' ' + duration;
 }
 
+// A zero-duration animation that fills forwards is a hold: how a state is held on purpose, not a leftover to report.
+const isHold = (animation: Pick<AnimationEntry, 'duration'>): boolean =>
+  animation.duration === 0;
+
 /** The findings of one load's motion report. */
 export function analyzeMotion(report: MotionReport): Finding[] {
   const findings: Finding[] = [];
@@ -195,7 +199,8 @@ export function analyzeMotion(report: MotionReport): Finding[] {
     (animation) =>
       animation.state === 'finished' &&
       animation.live &&
-      ['forwards', 'both'].includes(animation.fill ?? ''),
+      ['forwards', 'both'].includes(animation.fill ?? '') &&
+      !isHold(animation),
   );
   if (held.length > 0)
     findings.push(
