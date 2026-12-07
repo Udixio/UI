@@ -1,14 +1,16 @@
 // The page of S5 (spec §7.6, group T). The tree-shake test bundles this file with each bundler, serves the bundle, and loads it in a
-// browser. The steps run in the order that the test reads: T1, T3 and T5 of the attach suite, then RF2, then the mark that orders the
-// requests for the axis-split chunk, which is asked for once the clock has moved past the mark. The results go to window.result,
-// window.done is set at the end, and a thrown error goes to window.failure. window.axisSplitModule lets the test wait for the entry.
+// browser. The steps run in the order that the test reads: T1 and T3 of the attach suite, then RF2, then RF3 (a preset is defined once its
+// entry is imported), then the mark that orders the requests for the axis-split chunk, which is asked for once the clock has moved past
+// the mark. The results go to window.result, window.done is set at the end, and a thrown error goes to window.failure.
+// window.axisSplitModule lets the test wait for the entry.
 import {
   attach,
   axisSplitModule,
   defineMotion,
   getBinding,
-  onMotionDefined,
+  resolveMotion,
 } from '@udixio/motion';
+import { fade } from '@udixio/motion/presets';
 
 const element = () => {
   const el = document.createElement('div');
@@ -56,20 +58,6 @@ try {
   defineMotion('page-late', { keyframes: { scale: 1.1 } });
   const t3 = { before: t3Before, after: bound(t3Attachment, 'change') };
 
-  // T5: a listener of onMotionDefined is told after the change that waits for the motion is bound.
-  let t5Attachment;
-  const t5Seen = [];
-  const stopListening = onMotionDefined((ref) => {
-    if (ref.name === 'page-later')
-      t5Seen.push(t5Attachment !== undefined && bound(t5Attachment, 'change'));
-  });
-  t5Attachment = attach(element(), {
-    change: { motion: 'page-later', watch: 0 },
-  });
-  defineMotion('page-later', { keyframes: { scale: 1.1 } });
-  stopListening();
-  const t5 = t5Seen.length === 1 && t5Seen[0] === true;
-
   // RF2: hover and loop bind once their lazy entries are loaded.
   const hoverEl = element();
   const loopEl = element();
@@ -85,6 +73,9 @@ try {
   window.getBinding = getBinding;
   window.axisSplitModule = axisSplitModule;
 
+  // RF3: the presets are defined by their entry, which the page imports before it runs.
+  const presetDefined = resolveMotion(fade.name) !== undefined;
+
   // The mark that orders the requests: the axis-split chunk is asked for after it. The page defines its motion once the clock reads
   // later than the mark, so that the request starts after the mark in every engine.
   window.beforeAxis = true;
@@ -95,7 +86,7 @@ try {
         keyframes: { x: 10, y: 10 },
         timingBy: { x: 'spring.fast.spatial' },
       });
-      window.result = { t1, t3, t5 };
+      window.result = { t1, t3, presetDefined };
       window.done = true;
     })
     .catch(fail);
