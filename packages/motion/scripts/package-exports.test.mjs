@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { rollup } from 'rollup';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -1680,4 +1681,60 @@ test('the split per axis is in the axis-split entry and in no entry a page loads
     registered,
     'the axis-split entry does not register the axis properties',
   );
+});
+
+/** Every target of an export map, at any depth of its conditions. */
+const targetsOf = (value) =>
+  typeof value === 'string' ? [value] : Object.values(value).flatMap(targetsOf);
+
+test('P1: every target of both export maps is a file of the build, and every file of the build is a module of src', async () => {
+  const built = [
+    ...targetsOf(pkg.exports),
+    ...targetsOf(pkg.publishConfig.exports),
+  ].filter((target) => target.startsWith('./dist/'));
+  assert.ok(built.length > 0);
+  for (const target of built)
+    assert.ok(
+      existsSync(new URL(target, root)),
+      `${target} is not a file of the build`,
+    );
+  // The development build holds the modules of the default one in its own folder: a file there is the module of the same path.
+  const files = (
+    await readdir(new URL('dist/', root), { recursive: true })
+  ).filter((name) => /\.c?js$/.test(name));
+  assert.ok(files.length > 0);
+  for (const name of files) {
+    const module = name.replace(/^development\//, '').replace(/\.c?js$/, '');
+    assert.ok(
+      existsSync(new URL(`src/${module}.ts`, root)),
+      `dist/${name} is not a module of src`,
+    );
+  }
+  assert.equal(pkg.exports['./animate'].import, './dist/animate-entry.js');
+  assert.equal(
+    pkg.publishConfig.exports['./animate'].import,
+    './dist/animate-entry.js',
+  );
+  for (const name of ['index.js', 'presets.js', 'layout.js'])
+    assert.ok(
+      existsSync(new URL(`dist/${name}`, root)),
+      `dist/${name} is missing`,
+    );
+});
+
+test('the build has one file per module of src', () => {
+  for (const name of [
+    'attach',
+    'attachment',
+    'triggers/presence',
+    'binders/change',
+    'binders/in-view',
+    'binders/layout',
+  ])
+    for (const file of [
+      `dist/${name}.js`,
+      `dist/${name}.cjs`,
+      `dist/development/${name}.js`,
+    ])
+      assert.ok(existsSync(new URL(file, root)), `${file} is missing`);
 });

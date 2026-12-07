@@ -110,145 +110,145 @@
       "./value": {
         "types": "./dist/value-entry.d.ts",
         "development": {
-          "import": "./dist/development/value.js",
-          "require": "./dist/development/value.cjs",
-          "default": "./dist/development/value.js"
+          "import": "./dist/development/value-entry.js",
+          "require": "./dist/development/value-entry.cjs",
+          "default": "./dist/development/value-entry.js"
         },
-        "import": "./dist/value.js",
-        "require": "./dist/value.cjs",
-        "default": "./dist/value.js"
+        "import": "./dist/value-entry.js",
+        "require": "./dist/value-entry.cjs",
+        "default": "./dist/value-entry.js"
       },
       "./sequence": {
         "types": "./dist/sequence-entry.d.ts",
         "development": {
-          "import": "./dist/development/sequence.js",
-          "require": "./dist/development/sequence.cjs",
-          "default": "./dist/development/sequence.js"
+          "import": "./dist/development/sequence-entry.js",
+          "require": "./dist/development/sequence-entry.cjs",
+          "default": "./dist/development/sequence-entry.js"
         },
-        "import": "./dist/sequence.js",
-        "require": "./dist/sequence.cjs",
-        "default": "./dist/sequence.js"
+        "import": "./dist/sequence-entry.js",
+        "require": "./dist/sequence-entry.cjs",
+        "default": "./dist/sequence-entry.js"
       },
       "./gesture": {
         "types": "./dist/gesture-entry.d.ts",
         "development": {
-          "import": "./dist/development/gesture.js",
-          "require": "./dist/development/gesture.cjs",
-          "default": "./dist/development/gesture.js"
+          "import": "./dist/development/gesture-entry.js",
+          "require": "./dist/development/gesture-entry.cjs",
+          "default": "./dist/development/gesture-entry.js"
         },
-        "import": "./dist/gesture.js",
-        "require": "./dist/gesture.cjs",
-        "default": "./dist/gesture.js"
+        "import": "./dist/gesture-entry.js",
+        "require": "./dist/gesture-entry.cjs",
+        "default": "./dist/gesture-entry.js"
       },
       "./text": {
         "types": "./dist/text-entry.d.ts",
         "development": {
-          "import": "./dist/development/text.js",
-          "require": "./dist/development/text.cjs",
-          "default": "./dist/development/text.js"
+          "import": "./dist/development/text-entry.js",
+          "require": "./dist/development/text-entry.cjs",
+          "default": "./dist/development/text-entry.js"
         },
-        "import": "./dist/text.js",
-        "require": "./dist/text.cjs",
-        "default": "./dist/text.js"
+        "import": "./dist/text-entry.js",
+        "require": "./dist/text-entry.cjs",
+        "default": "./dist/text-entry.js"
       },
       "./svg": {
         "types": "./dist/svg-entry.d.ts",
         "development": {
-          "import": "./dist/development/svg.js",
-          "require": "./dist/development/svg.cjs",
-          "default": "./dist/development/svg.js"
+          "import": "./dist/development/svg-entry.js",
+          "require": "./dist/development/svg-entry.cjs",
+          "default": "./dist/development/svg-entry.js"
         },
-        "import": "./dist/svg.js",
-        "require": "./dist/svg.cjs",
-        "default": "./dist/svg.js"
+        "import": "./dist/svg-entry.js",
+        "require": "./dist/svg-entry.cjs",
+        "default": "./dist/svg-entry.js"
       },
       "./animate": {
         "types": "./dist/animate-entry.d.ts",
         "development": {
-          "import": "./dist/development/animate.js",
-          "require": "./dist/development/animate.cjs",
-          "default": "./dist/development/animate.js"
+          "import": "./dist/development/animate-entry.js",
+          "require": "./dist/development/animate-entry.cjs",
+          "default": "./dist/development/animate-entry.js"
         },
-        "import": "./dist/animate.js",
-        "require": "./dist/animate.cjs",
-        "default": "./dist/animate.js"
+        "import": "./dist/animate-entry.js",
+        "require": "./dist/animate-entry.cjs",
+        "default": "./dist/animate-entry.js"
       },
       "./continuous": {
         "types": "./dist/continuous-entry.d.ts",
         "development": {
-          "import": "./dist/development/continuous.js",
-          "require": "./dist/development/continuous.cjs",
-          "default": "./dist/development/continuous.js"
+          "import": "./dist/development/continuous-entry.js",
+          "require": "./dist/development/continuous-entry.cjs",
+          "default": "./dist/development/continuous-entry.js"
         },
-        "import": "./dist/continuous.js",
-        "require": "./dist/continuous.cjs",
-        "default": "./dist/continuous.js"
+        "import": "./dist/continuous-entry.js",
+        "require": "./dist/continuous-entry.cjs",
+        "default": "./dist/continuous-entry.js"
       },
       "./scope": {
         "types": "./dist/scope-entry.d.ts",
         "development": {
-          "import": "./dist/development/scope.js",
-          "require": "./dist/development/scope.cjs",
-          "default": "./dist/development/scope.js"
+          "import": "./dist/development/scope-entry.js",
+          "require": "./dist/development/scope-entry.cjs",
+          "default": "./dist/development/scope-entry.js"
         },
-        "import": "./dist/scope.js",
-        "require": "./dist/scope.cjs",
-        "default": "./dist/scope.js"
+        "import": "./dist/scope-entry.js",
+        "require": "./dist/scope-entry.cjs",
+        "default": "./dist/scope-entry.js"
       },
       "./states": {
         "types": "./dist/state-entry.d.ts",
         "development": {
-          "import": "./dist/development/states.js",
-          "require": "./dist/development/states.cjs",
-          "default": "./dist/development/states.js"
+          "import": "./dist/development/state-entry.js",
+          "require": "./dist/development/state-entry.cjs",
+          "default": "./dist/development/state-entry.js"
         },
-        "import": "./dist/states.js",
-        "require": "./dist/states.cjs",
-        "default": "./dist/states.js"
+        "import": "./dist/state-entry.js",
+        "require": "./dist/state-entry.cjs",
+        "default": "./dist/state-entry.js"
       },
       "./drivers": {
         "types": "./dist/driver-entry.d.ts",
         "development": {
-          "import": "./dist/development/drivers.js",
-          "require": "./dist/development/drivers.cjs",
-          "default": "./dist/development/drivers.js"
+          "import": "./dist/development/driver-entry.js",
+          "require": "./dist/development/driver-entry.cjs",
+          "default": "./dist/development/driver-entry.js"
         },
-        "import": "./dist/drivers.js",
-        "require": "./dist/drivers.cjs",
-        "default": "./dist/drivers.js"
+        "import": "./dist/driver-entry.js",
+        "require": "./dist/driver-entry.cjs",
+        "default": "./dist/driver-entry.js"
       },
       "./engine": {
         "types": "./dist/engine-entry.d.ts",
         "development": {
-          "import": "./dist/development/engine.js",
-          "require": "./dist/development/engine.cjs",
-          "default": "./dist/development/engine.js"
+          "import": "./dist/development/engine-entry.js",
+          "require": "./dist/development/engine-entry.cjs",
+          "default": "./dist/development/engine-entry.js"
         },
-        "import": "./dist/engine.js",
-        "require": "./dist/engine.cjs",
-        "default": "./dist/engine.js"
+        "import": "./dist/engine-entry.js",
+        "require": "./dist/engine-entry.cjs",
+        "default": "./dist/engine-entry.js"
       },
       "./axis-split": {
         "types": "./dist/axis-split-entry.d.ts",
         "development": {
-          "import": "./dist/development/axis-split.js",
-          "require": "./dist/development/axis-split.cjs",
-          "default": "./dist/development/axis-split.js"
+          "import": "./dist/development/axis-split-entry.js",
+          "require": "./dist/development/axis-split-entry.cjs",
+          "default": "./dist/development/axis-split-entry.js"
         },
-        "import": "./dist/axis-split.js",
-        "require": "./dist/axis-split.cjs",
-        "default": "./dist/axis-split.js"
+        "import": "./dist/axis-split-entry.js",
+        "require": "./dist/axis-split-entry.cjs",
+        "default": "./dist/axis-split-entry.js"
       },
       "./attributes": {
         "types": "./dist/attributes-entry.d.ts",
         "development": {
-          "import": "./dist/development/attributes.js",
-          "require": "./dist/development/attributes.cjs",
-          "default": "./dist/development/attributes.js"
+          "import": "./dist/development/attributes-entry.js",
+          "require": "./dist/development/attributes-entry.cjs",
+          "default": "./dist/development/attributes-entry.js"
         },
-        "import": "./dist/attributes.js",
-        "require": "./dist/attributes.cjs",
-        "default": "./dist/attributes.js"
+        "import": "./dist/attributes-entry.js",
+        "require": "./dist/attributes-entry.cjs",
+        "default": "./dist/attributes-entry.js"
       },
       "./inserted": {
         "types": "./dist/inserted.d.ts",
@@ -276,6 +276,58 @@
     "!src/**/*.test.ts",
     "!src/test-utils/**",
     "public/*.css"
+  ],
+  "sideEffects": [
+    "./src/index.ts",
+    "./dist/index.js",
+    "./dist/index.cjs",
+    "./dist/development/index.*",
+    "./src/presets.ts",
+    "./dist/presets.js",
+    "./dist/presets.cjs",
+    "./dist/development/presets.*",
+    "./src/state-entry.ts",
+    "./dist/state-entry.js",
+    "./dist/state-entry.cjs",
+    "./dist/development/state-entry.*",
+    "./src/driver-entry.ts",
+    "./dist/driver-entry.js",
+    "./dist/driver-entry.cjs",
+    "./dist/development/driver-entry.*",
+    "./src/attributes-entry.ts",
+    "./dist/attributes-entry.js",
+    "./dist/attributes-entry.cjs",
+    "./dist/development/attributes-entry.*",
+    "./src/axis-split-entry.ts",
+    "./dist/axis-split-entry.js",
+    "./dist/axis-split-entry.cjs",
+    "./dist/development/axis-split-entry.*",
+    "./src/text-entry.ts",
+    "./dist/text-entry.js",
+    "./dist/text-entry.cjs",
+    "./dist/development/text-entry.*",
+    "./src/continuous-entry.ts",
+    "./dist/continuous-entry.js",
+    "./dist/continuous-entry.cjs",
+    "./dist/development/continuous-entry.*",
+    "./src/scope-entry.ts",
+    "./dist/scope-entry.js",
+    "./dist/scope-entry.cjs",
+    "./dist/development/scope-entry.*",
+    "./src/value-binding.ts",
+    "./dist/value-binding.js",
+    "./dist/value-binding.cjs",
+    "./dist/development/value-binding.*",
+    "./src/gesture-binding.ts",
+    "./dist/gesture-binding.js",
+    "./dist/gesture-binding.cjs",
+    "./dist/development/gesture-binding.*",
+    "./src/sequence.ts",
+    "./dist/sequence.js",
+    "./dist/sequence.cjs",
+    "./dist/development/sequence.*",
+    "./dist/*.css",
+    "./public/*.css"
   ],
   "scripts": {
     "size": "node --test scripts/package-exports.test.mjs scripts/size-report.test.mjs && size-limit",
@@ -358,93 +410,93 @@
     "./value": {
       "development": "./src/value-entry.ts",
       "types": "./dist/value-entry.d.ts",
-      "import": "./dist/value.js",
-      "require": "./dist/value.cjs",
-      "default": "./dist/value.js"
+      "import": "./dist/value-entry.js",
+      "require": "./dist/value-entry.cjs",
+      "default": "./dist/value-entry.js"
     },
     "./sequence": {
       "development": "./src/sequence-entry.ts",
       "types": "./dist/sequence-entry.d.ts",
-      "import": "./dist/sequence.js",
-      "require": "./dist/sequence.cjs",
-      "default": "./dist/sequence.js"
+      "import": "./dist/sequence-entry.js",
+      "require": "./dist/sequence-entry.cjs",
+      "default": "./dist/sequence-entry.js"
     },
     "./gesture": {
       "development": "./src/gesture-entry.ts",
       "types": "./dist/gesture-entry.d.ts",
-      "import": "./dist/gesture.js",
-      "require": "./dist/gesture.cjs",
-      "default": "./dist/gesture.js"
+      "import": "./dist/gesture-entry.js",
+      "require": "./dist/gesture-entry.cjs",
+      "default": "./dist/gesture-entry.js"
     },
     "./text": {
       "development": "./src/text-entry.ts",
       "types": "./dist/text-entry.d.ts",
-      "import": "./dist/text.js",
-      "require": "./dist/text.cjs",
-      "default": "./dist/text.js"
+      "import": "./dist/text-entry.js",
+      "require": "./dist/text-entry.cjs",
+      "default": "./dist/text-entry.js"
     },
     "./svg": {
       "development": "./src/svg-entry.ts",
       "types": "./dist/svg-entry.d.ts",
-      "import": "./dist/svg.js",
-      "require": "./dist/svg.cjs",
-      "default": "./dist/svg.js"
+      "import": "./dist/svg-entry.js",
+      "require": "./dist/svg-entry.cjs",
+      "default": "./dist/svg-entry.js"
     },
     "./animate": {
       "development": "./src/animate-entry.ts",
       "types": "./dist/animate-entry.d.ts",
-      "import": "./dist/animate.js",
-      "require": "./dist/animate.cjs",
-      "default": "./dist/animate.js"
+      "import": "./dist/animate-entry.js",
+      "require": "./dist/animate-entry.cjs",
+      "default": "./dist/animate-entry.js"
     },
     "./continuous": {
       "development": "./src/continuous-entry.ts",
       "types": "./dist/continuous-entry.d.ts",
-      "import": "./dist/continuous.js",
-      "require": "./dist/continuous.cjs",
-      "default": "./dist/continuous.js"
+      "import": "./dist/continuous-entry.js",
+      "require": "./dist/continuous-entry.cjs",
+      "default": "./dist/continuous-entry.js"
     },
     "./scope": {
       "development": "./src/scope-entry.ts",
       "types": "./dist/scope-entry.d.ts",
-      "import": "./dist/scope.js",
-      "require": "./dist/scope.cjs",
-      "default": "./dist/scope.js"
+      "import": "./dist/scope-entry.js",
+      "require": "./dist/scope-entry.cjs",
+      "default": "./dist/scope-entry.js"
     },
     "./states": {
       "development": "./src/state-entry.ts",
       "types": "./dist/state-entry.d.ts",
-      "import": "./dist/states.js",
-      "require": "./dist/states.cjs",
-      "default": "./dist/states.js"
+      "import": "./dist/state-entry.js",
+      "require": "./dist/state-entry.cjs",
+      "default": "./dist/state-entry.js"
     },
     "./drivers": {
       "development": "./src/driver-entry.ts",
       "types": "./dist/driver-entry.d.ts",
-      "import": "./dist/drivers.js",
-      "require": "./dist/drivers.cjs",
-      "default": "./dist/drivers.js"
+      "import": "./dist/driver-entry.js",
+      "require": "./dist/driver-entry.cjs",
+      "default": "./dist/driver-entry.js"
     },
     "./engine": {
       "development": "./src/engine-entry.ts",
       "types": "./dist/engine-entry.d.ts",
-      "import": "./dist/engine.js",
-      "require": "./dist/engine.cjs",
-      "default": "./dist/engine.js"
+      "import": "./dist/engine-entry.js",
+      "require": "./dist/engine-entry.cjs",
+      "default": "./dist/engine-entry.js"
     },
     "./axis-split": {
       "development": "./src/axis-split-entry.ts",
       "types": "./dist/axis-split-entry.d.ts",
-      "import": "./dist/axis-split.js",
-      "require": "./dist/axis-split.cjs",
-      "default": "./dist/axis-split.js"
+      "import": "./dist/axis-split-entry.js",
+      "require": "./dist/axis-split-entry.cjs",
+      "default": "./dist/axis-split-entry.js"
     },
     "./attributes": {
       "development": "./src/attributes-entry.ts",
       "types": "./dist/attributes-entry.d.ts",
-      "import": "./dist/attributes.js",
-      "require": "./dist/attributes.cjs",
-      "default": "./dist/attributes.js"
+      "import": "./dist/attributes-entry.js",
+      "require": "./dist/attributes-entry.cjs",
+      "default": "./dist/attributes-entry.js"
     },
     "./inserted": {
       "development": "./src/inserted.ts",
@@ -487,7 +539,7 @@
         ],
         "options": {
           "cwd": "packages/motion",
-          "command": "tsc --noEmit --project tsconfig.spec.json && node scripts/generate-curves.mjs --check && node scripts/generate-motion-manifest.mjs --check && node scripts/generate-springs.mjs --check && vitest run && node --test scripts/motion-policy-css.test.mjs scripts/spring-css.test.mjs scripts/curve-generation.test.mjs scripts/plain-page.test.mjs scripts/motion-variables.test.mjs scripts/parity-table.test.mjs"
+          "command": "tsc --noEmit --project tsconfig.spec.json && node scripts/generate-curves.mjs --check && node scripts/generate-motion-manifest.mjs --check && node scripts/generate-springs.mjs --check && vitest run && node --test scripts/motion-policy-css.test.mjs scripts/spring-css.test.mjs scripts/curve-generation.test.mjs scripts/plain-page.test.mjs scripts/motion-variables.test.mjs scripts/parity-table.test.mjs scripts/side-effects.test.mjs"
         }
       }
     },
