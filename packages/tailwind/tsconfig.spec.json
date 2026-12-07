@@ -28,6 +28,7 @@
     "src/**/*.spec.jsx",
     "src/**/*.d.ts",
     "src/test-support/compile-plugin.ts",
+    "src/test-support/bundle-controller.ts",
     "src/test-support/motion-browsers.d.mts"
   ],
   "references": [
