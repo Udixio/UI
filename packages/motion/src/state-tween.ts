@@ -33,13 +33,9 @@ interface PropertyRule {
   readonly live: boolean;
 }
 
-/**
- * The properties a spring tween moves (spec §9.2, point 1). A missing component is zero for translate, `y` is `x` and `z` is 1 for scale, and
- * the rotation and the opacity have one component. A live end is played for translate, scale and their axes (point 4, spec §4.4), and each
- * axis has one component, with the unit of its syntax.
- */
-export const SPRING_PROPERTIES: Readonly<Record<SpringProperty, PropertyRule>> =
-  {
+/** The rules of the spring properties: the components, unit and rest value of each, and whether a live end is played. */
+function springProperties(): Readonly<Record<SpringProperty, PropertyRule>> {
+  return {
     translate: { components: 3, unit: 'px', none: 0, live: true },
     scale: { components: 3, unit: '', none: 1, live: true },
     rotate: { components: 1, unit: 'deg', none: 0, live: false },
@@ -49,18 +45,32 @@ export const SPRING_PROPERTIES: Readonly<Record<SpringProperty, PropertyRule>> =
     [AXIS_PROPERTIES.scaleX.name]: { components: 1, unit: '', live: true },
     [AXIS_PROPERTIES.scaleY.name]: { components: 1, unit: '', live: true },
   };
+}
+
+/**
+ * The properties a spring tween moves (spec §9.2, point 1). A missing component is zero for translate, `y` is `x` and `z` is 1 for scale, and
+ * the rotation and the opacity have one component. A live end is played for translate, scale and their axes (point 4, spec §4.4), and each
+ * axis has one component, with the unit of its syntax.
+ */
+export const SPRING_PROPERTIES: Readonly<Record<SpringProperty, PropertyRule>> =
+  /* @__PURE__ */ springProperties();
+
+/** The spring properties in the order their components are read. */
+function springKeys(): readonly SpringProperty[] {
+  return [
+    'translate',
+    'scale',
+    'rotate',
+    'opacity',
+    AXIS_PROPERTIES.x.name,
+    AXIS_PROPERTIES.y.name,
+    AXIS_PROPERTIES.scaleX.name,
+    AXIS_PROPERTIES.scaleY.name,
+  ];
+}
 
 /** The properties in the order their components are read, and the velocity of a handle starts with. */
-const KEYS: readonly SpringProperty[] = [
-  'translate',
-  'scale',
-  'rotate',
-  'opacity',
-  AXIS_PROPERTIES.x.name,
-  AXIS_PROPERTIES.y.name,
-  AXIS_PROPERTIES.scaleX.name,
-  AXIS_PROPERTIES.scaleY.name,
-];
+const KEYS: readonly SpringProperty[] = /* @__PURE__ */ springKeys();
 
 /** The distance from its target, per unit, at which a spring is read to have settled: the two the layout flight uses, and the angle. */
 export const SPRING_TOLERANCES: Readonly<Record<string, number>> = {
@@ -245,16 +255,23 @@ export function springEndsOf(
   return ends;
 }
 
+/** The axis properties of each property that has two of them. */
+function axesOf(): Readonly<
+  Partial<Record<SpringProperty, readonly AxisSpringProperty[]>>
+> {
+  return {
+    translate: [AXIS_PROPERTIES.x.name, AXIS_PROPERTIES.y.name],
+    scale: [AXIS_PROPERTIES.scaleX.name, AXIS_PROPERTIES.scaleY.name],
+  };
+}
+
 /**
  * The axis properties of a whole property, by component: `translate` is its two axes, `scale` its two scale axes. A split writes each
  * axis as a property of its own, so the velocity of a component is read from either of them (spec §4.4).
  */
 const AXES_OF: Readonly<
   Partial<Record<SpringProperty, readonly AxisSpringProperty[]>>
-> = {
-  translate: [AXIS_PROPERTIES.x.name, AXIS_PROPERTIES.y.name],
-  scale: [AXIS_PROPERTIES.scaleX.name, AXIS_PROPERTIES.scaleY.name],
-};
+> = /* @__PURE__ */ axesOf();
 
 /**
  * The velocity of a component of a property, per second of its own spring time, read from the components an interrupted transition

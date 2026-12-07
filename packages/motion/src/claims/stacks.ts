@@ -65,7 +65,9 @@ export function endChannelsOn(
 }
 
 /** The channels that move an axis of a layout flight: their keyframes are written from the axis base of the element. */
-export const AXIS: ReadonlySet<Channel> = new Set<Channel>(AXIS_CHANNELS);
+export const AXIS: ReadonlySet<Channel> = /* @__PURE__ */ new Set<Channel>(
+  AXIS_CHANNELS,
+);
 
 /** The channels of a property: the two axes of `translate` and of `scale`, and the property itself for the others. */
 export function channelsOfProperty(property: string): readonly Channel[] {

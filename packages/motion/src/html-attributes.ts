@@ -54,7 +54,7 @@ const AT_END = ['release', 'keep'] as const;
 const POINTER_AXES = ['x', 'y'] as const;
 
 /** The targets: an element whose only attributes are targets has no trigger, and reads as nothing (spec §3.10). */
-const TARGET_KEYS: ReadonlySet<string> = new Set([
+const TARGET_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   'stagger',
   'split',
   'shared',
@@ -175,39 +175,47 @@ const amountOf: OptionReader = (element, suffix, report) => {
   return read;
 };
 
+/** The options that a built-in trigger of the markup takes, by trigger and suffix. */
+function optionRows(): Partial<
+  Record<MarkupTrigger, Record<string, OptionRow>>
+> {
+  return {
+    hover: { hold: { key: 'hold', read: flagOf } },
+    press: { hold: { key: 'hold', read: flagOf } },
+    focus: {
+      within: { key: 'within', read: flagOf },
+      hold: { key: 'hold', read: flagOf },
+    },
+    change: {
+      watch: { key: 'watch', read: rawOf },
+      interrupt: {
+        key: 'interrupt',
+        read: choice(motionManifestBase.domains.interrupt),
+      },
+      'at-end': { key: 'atEnd', read: choice(AT_END) },
+    },
+    'in-view': {
+      once: { key: 'once', read: flagOf },
+      root: { key: 'root', read: elementOf },
+      margin: { key: 'margin', read: wordOf },
+      amount: { key: 'amount', read: amountOf },
+      axis: { key: 'axis', read: choice(motionManifestBase.domains.axis) },
+      'play-when-visible': { key: 'playWhenVisible', read: flagOf },
+      'at-end': { key: 'atEnd', read: choice(AT_END) },
+    },
+    pointer: {
+      area: { key: 'area', read: areaOf },
+      axis: { key: 'axis', read: choice(POINTER_AXES) },
+    },
+  };
+}
+
 /**
  * The options that a built-in trigger takes in HTML, by their suffix, each with the property it fills. Presence, scroll, loop and layout
  * read theirs in their own functions, since their options are not all the same shape.
  */
-const OPTION_ROWS: Partial<Record<MarkupTrigger, Record<string, OptionRow>>> = {
-  hover: { hold: { key: 'hold', read: flagOf } },
-  press: { hold: { key: 'hold', read: flagOf } },
-  focus: {
-    within: { key: 'within', read: flagOf },
-    hold: { key: 'hold', read: flagOf },
-  },
-  change: {
-    watch: { key: 'watch', read: rawOf },
-    interrupt: {
-      key: 'interrupt',
-      read: choice(motionManifestBase.domains.interrupt),
-    },
-    'at-end': { key: 'atEnd', read: choice(AT_END) },
-  },
-  'in-view': {
-    once: { key: 'once', read: flagOf },
-    root: { key: 'root', read: elementOf },
-    margin: { key: 'margin', read: wordOf },
-    amount: { key: 'amount', read: amountOf },
-    axis: { key: 'axis', read: choice(motionManifestBase.domains.axis) },
-    'play-when-visible': { key: 'playWhenVisible', read: flagOf },
-    'at-end': { key: 'atEnd', read: choice(AT_END) },
-  },
-  pointer: {
-    area: { key: 'area', read: areaOf },
-    axis: { key: 'axis', read: choice(POINTER_AXES) },
-  },
-};
+const OPTION_ROWS: Partial<Record<MarkupTrigger, Record<string, OptionRow>>> =
+  /* @__PURE__ */ optionRows();
 
 /**
  * A built-in trigger of the markup that takes a motion: its motion alone, or with the options it gives. Without its attribute it reads

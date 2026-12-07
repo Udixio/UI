@@ -35,8 +35,10 @@ import {
   type Velocity,
 } from './types.js';
 
-const DEFAULT_TIMING = motionManifestBase.defaults.layout
-  .timing[0] as SpringRef;
+/** The timing of a layout flight whose item gives none: the first spring of the layout defaults. */
+function defaultTiming(): SpringRef {
+  return motionManifestBase.defaults.layout.timing[0] as SpringRef;
+}
 
 /** The velocity of the spring flight of an item at its current instant; null when no spring is in flight. */
 export function velocityOf({ flight, handle }: Item): Velocity | null {
@@ -246,7 +248,7 @@ export function playbackOf(
   { element, item, frames, velocity, scale, content, radii }: PlannedMove,
   scheme: MotionScheme,
 ): Playback | null {
-  const timing = item.spec.timing ?? DEFAULT_TIMING;
+  const timing = item.spec.timing ?? defaultTiming();
   const resolved = resolveWaapiTiming(element, timing, scheme);
   if (!resolved) return null;
   const base = resolved.duration / 1000;
