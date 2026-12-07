@@ -130,8 +130,9 @@ Separate from the generator, and added in CSS:
 @plugin "@udixio/tailwind";
 ```
 
-The generated stylesheet already includes this line. It provides the state
-layer and motion utilities the component libraries rely on.
+The static stylesheet (`outFile`, `generateStaticThemeCss`) already includes
+this line. It provides the state layer and motion utilities the component
+libraries rely on.
 
 ### Motion per breakpoint
 
@@ -158,8 +159,18 @@ when `<html data-motion-policy="reduce">` is set. Any other value, or no
 attribute, leaves the system in charge. `not-motion-reduce:` and
 `not-motion-safe:` are the same two rules, each the negation of the other.
 
-Without the plugin, these are Tailwind's own variants and follow the system
-setting alone.
+The plugin registers the `not-` forms, so Tailwind sorts them after every other
+variant, `md:` and `dark:` included. Tailwind's own `not-` variants sort before
+them. Where a `not-` form and an `md:` or `dark:` utility set the same property
+with the same specificity, and both apply, the `not-` form wins. A state variant
+such as `hover:` has more specificity and still wins.
+
+To replace them, redefine all four, or none: a `@custom-variant` of one name
+leaves the other three on the policy.
+
+In a stylesheet that does not load `@plugin "@udixio/tailwind"`, such as the SSR
+stylesheet from `generateThemeCss()` or one you write yourself, they are
+Tailwind's own variants and follow the system setting alone.
 
 ## Node and browser
 

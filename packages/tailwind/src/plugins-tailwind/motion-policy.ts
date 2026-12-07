@@ -39,6 +39,10 @@ const notReduced = () => ({
  * compiles to an equivalent but convoluted double negation. So both are
  * registered here, each as the negation of the other: a registered name is
  * tried before the `not-` prefix, and the other `not-` variants are unchanged.
+ *
+ * Being registered, they sort after every other variant, so they win a tie with
+ * `md:` or `dark:` on the same property, the reverse of Tailwind's own `not-`
+ * variants, which sort before them.
  */
 export const motionPolicy = plugin(({ addVariant }: PluginAPI) => {
   addVariant('motion-reduce', reduced());
