@@ -98,7 +98,7 @@ export function unlistOn(
 }
 
 /** Channels whose values are unit-less, with 1 as their neutral value; the other channels are lengths and angles, neutral at 0. */
-const UNITLESS_CHANNELS: ReadonlySet<Channel> = new Set([
+const UNITLESS_CHANNELS: ReadonlySet<Channel> = /* @__PURE__ */ new Set([
   'opacity',
   'scale',
   'scaleX',

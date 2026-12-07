@@ -1,5 +1,8 @@
 import { NAME_PATTERN } from './manifest-contract.js';
-import { timingIssues, type MotionValidationCode } from './manifest-validation.js';
+import {
+  timingIssues,
+  type MotionValidationCode,
+} from './manifest-validation.js';
 import type { SpringRef } from './motion-spec.js';
 import { gestureDefinitions, gestureListeners } from './registries.js';
 import { isRecord } from './record.js';
@@ -17,9 +20,26 @@ export type GestureType = 'drag' | 'swipe' | 'reorder';
  * DOM, out of assistive technology's sight, and `remove` takes it out of the DOM once it has flown out.
  */
 export type GestureSpec =
-  | { type: 'drag'; axis?: 'x' | 'y' | 'both'; bounds?: 'parent' | 'none'; timing?: SpringRef; alternative?: 'arrows' }
-  | { type: 'swipe'; axis?: 'x' | 'y'; timing?: SpringRef; alternative?: 'action'; afterFlyOut?: 'hide' | 'remove' }
-  | { type: 'reorder'; axis?: 'x' | 'y'; timing?: SpringRef; alternative?: 'grab' };
+  | {
+      type: 'drag';
+      axis?: 'x' | 'y' | 'both';
+      bounds?: 'parent' | 'none';
+      timing?: SpringRef;
+      alternative?: 'arrows';
+    }
+  | {
+      type: 'swipe';
+      axis?: 'x' | 'y';
+      timing?: SpringRef;
+      alternative?: 'action';
+      afterFlyOut?: 'hide' | 'remove';
+    }
+  | {
+      type: 'reorder';
+      axis?: 'x' | 'y';
+      timing?: SpringRef;
+      alternative?: 'grab';
+    };
 
 /** Named, validated gesture definition. */
 export interface GestureRef<N extends string = string> {
@@ -32,23 +52,41 @@ export interface GestureRef<N extends string = string> {
 type Issue = { path: string; code: MotionValidationCode };
 
 /** The keyboard alternative, the axes and the default axis of each type. */
-const TYPES: Readonly<Record<GestureType, { alternative: string; axes: readonly string[]; axis: 'x' | 'y' | 'both' }>> = {
+const TYPES: Readonly<
+  Record<
+    GestureType,
+    { alternative: string; axes: readonly string[]; axis: 'x' | 'y' | 'both' }
+  >
+> = {
   drag: { alternative: 'arrows', axes: ['x', 'y', 'both'], axis: 'both' },
   swipe: { alternative: 'action', axes: ['x', 'y'], axis: 'x' },
   reorder: { alternative: 'grab', axes: ['x', 'y'], axis: 'y' },
 };
-const TYPE_NAMES: readonly string[] = Object.keys(TYPES);
+const TYPE_NAMES: readonly string[] = /* @__PURE__ */ Object.keys(TYPES);
 const BOUNDS: readonly string[] = ['parent', 'none'];
-const FIELDS: readonly string[] = ['type', 'axis', 'bounds', 'afterFlyOut', 'timing', 'alternative'];
+const FIELDS: readonly string[] = [
+  'type',
+  'axis',
+  'bounds',
+  'afterFlyOut',
+  'timing',
+  'alternative',
+];
 const AFTER_FLY_OUT: readonly string[] = ['hide', 'remove'];
 /** The default timing of a release is the spatial spring of the default speed, like a value's. */
 export const DEFAULT_GESTURE_TIMING: SpringRef = 'spring.default.spatial';
+/** The axis each gesture type moves along by default, read from its entry in `TYPES`. */
+function defaultAxis(): Readonly<Record<GestureType, 'x' | 'y' | 'both'>> {
+  return {
+    drag: TYPES.drag.axis,
+    swipe: TYPES.swipe.axis,
+    reorder: TYPES.reorder.axis,
+  };
+}
+
 /** The axis a gesture moves along when its spec names none: both for drag, x for swipe, y for reorder. */
-export const DEFAULT_AXIS: Readonly<Record<GestureType, 'x' | 'y' | 'both'>> = {
-  drag: TYPES.drag.axis,
-  swipe: TYPES.swipe.axis,
-  reorder: TYPES.reorder.axis,
-};
+export const DEFAULT_AXIS: Readonly<Record<GestureType, 'x' | 'y' | 'both'>> =
+  /* @__PURE__ */ defaultAxis();
 
 function oneOf(values: readonly string[], value: unknown): boolean {
   return typeof value === 'string' && values.includes(value);
@@ -57,12 +95,14 @@ function oneOf(values: readonly string[], value: unknown): boolean {
 /** The issues of a gesture spec, sorted by path then code, as the value validator sorts them. */
 function issuesOf(input: unknown): Issue[] {
   const issues: Issue[] = [];
-  const add = (path: string, code: MotionValidationCode) => issues.push({ path, code });
+  const add = (path: string, code: MotionValidationCode) =>
+    issues.push({ path, code });
   if (!isRecord(input)) {
     add('', 'type');
     return issues;
   }
-  for (const key of Object.keys(input)) if (!FIELDS.includes(key)) add(`/${key}`, 'unknown_field');
+  for (const key of Object.keys(input))
+    if (!FIELDS.includes(key)) add(`/${key}`, 'unknown_field');
 
   if (!('type' in input)) add('/type', 'required');
   else if (typeof input.type !== 'string') add('/type', 'type');
@@ -72,13 +112,16 @@ function issuesOf(input: unknown): Issue[] {
     const { alternative, axes } = TYPES[type];
     if ('alternative' in input && input.alternative !== undefined) {
       if (typeof input.alternative !== 'string') add('/alternative', 'type');
-      else if (input.alternative !== alternative) add('/alternative', 'invalid_value');
+      else if (input.alternative !== alternative)
+        add('/alternative', 'invalid_value');
     }
 
     if ('afterFlyOut' in input) {
       if (type !== 'swipe') add('/afterFlyOut', 'unsupported');
-      else if (typeof input.afterFlyOut !== 'string') add('/afterFlyOut', 'type');
-      else if (!oneOf(AFTER_FLY_OUT, input.afterFlyOut)) add('/afterFlyOut', 'invalid_value');
+      else if (typeof input.afterFlyOut !== 'string')
+        add('/afterFlyOut', 'type');
+      else if (!oneOf(AFTER_FLY_OUT, input.afterFlyOut))
+        add('/afterFlyOut', 'invalid_value');
     }
 
     if ('axis' in input) {
@@ -93,17 +136,30 @@ function issuesOf(input: unknown): Issue[] {
     }
 
     // The release keeps the velocity of the pointer: a spring only.
-    if ('timing' in input) for (const issue of timingIssues(input.timing, ['spring'])) add(`/timing${issue.path}`, issue.code);
+    if ('timing' in input)
+      for (const issue of timingIssues(input.timing, ['spring']))
+        add(`/timing${issue.path}`, issue.code);
   }
 
   return issues.sort((a, b) =>
-    a.path < b.path ? -1 : a.path > b.path ? 1 : a.code < b.code ? -1 : a.code > b.code ? 1 : 0,
+    a.path < b.path
+      ? -1
+      : a.path > b.path
+        ? 1
+        : a.code < b.code
+          ? -1
+          : a.code > b.code
+            ? 1
+            : 0,
   );
 }
 
 /** The spec with its defaults filled in, in a fixed key order, frozen. */
 function canonicalGestureSpec(spec: GestureSpec): Readonly<GestureSpec> {
-  const copy: Record<string, unknown> = { type: spec.type, axis: spec.axis ?? TYPES[spec.type]?.axis };
+  const copy: Record<string, unknown> = {
+    type: spec.type,
+    axis: spec.axis ?? TYPES[spec.type]?.axis,
+  };
   if (spec.type === 'drag') copy.bounds = spec.bounds ?? 'parent';
   if (spec.type === 'swipe') copy.afterFlyOut = spec.afterFlyOut ?? 'hide';
   copy.timing = spec.timing ?? DEFAULT_GESTURE_TIMING;
@@ -131,14 +187,21 @@ export function validateGestureSpec(spec: unknown): Readonly<GestureSpec> {
  * @param spec - The type (drag, swipe or reorder), its axis, bounds and timing.
  * @returns The reference of the definition.
  */
-export function defineGesture<N extends string>(name: N, spec: GestureSpec): GestureRef<N> {
-  if (!NAME_PATTERN.test(name)) throw new TypeError(`Gesture name "${name}" must be kebab-case`);
+export function defineGesture<N extends string>(
+  name: N,
+  spec: GestureSpec,
+): GestureRef<N> {
+  if (!NAME_PATTERN.test(name))
+    throw new TypeError(`Gesture name "${name}" must be kebab-case`);
   const validated = validateGestureSpec(spec);
   const registry = gestureDefinitions();
   const existing = registry.get(name);
   if (existing) {
-    if (JSON.stringify(existing.spec) === JSON.stringify(validated)) return existing as GestureRef<N>;
-    throw new Error(`Gesture "${name}" is already defined with a different spec`);
+    if (JSON.stringify(existing.spec) === JSON.stringify(validated))
+      return existing as GestureRef<N>;
+    throw new Error(
+      `Gesture "${name}" is already defined with a different spec`,
+    );
   }
   const ref = Object.freeze({ name, spec: validated });
   registry.set(name, ref);

@@ -108,7 +108,7 @@ export type Change = [
 export type ReferenceRects = Map<HTMLElement, DOMRect>;
 
 /** Mutations of these attributes never move anything: the library writes them itself. */
-export const IGNORED_ATTRIBUTES = new Set([
+export const IGNORED_ATTRIBUTES = /* @__PURE__ */ new Set([
   'style',
   'data-motion-presence',
   'data-motion-phase',
