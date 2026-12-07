@@ -27,7 +27,7 @@ export const optionDocs: Record<string, string> = {
   range:
     'The part of the scroll the keyframes span: enter, cross (the default), exit, or contain.',
   pause:
-    'control: the page offers a visible control that pauses the loop. essential: the loop is the content itself, and the page offers none.',
+    'control: the page offers a control that pauses the loop; it stays in the DOM and focusable, and may be faint until hover or keyboard focus. essential: the loop is the content itself, and the page offers none.',
   reason:
     'Why an essential loop cannot be paused, in a sentence. Required with pause essential, and refused on a control loop.',
   shared:

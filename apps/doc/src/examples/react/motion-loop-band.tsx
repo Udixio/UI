@@ -47,7 +47,7 @@ export function MotionLoopBandReact() {
   const [paused, setPaused] = useState(false);
 
   return (
-    <div className="flex w-full flex-col items-start gap-6">
+    <div className="group/loop flex w-full flex-col items-start gap-6">
       <div className="w-full overflow-hidden rounded-2xl bg-surface-container-low py-4">
         {/* The track is as wide as its two strips: -50% of it is one strip. */}
         <Motion
@@ -60,11 +60,23 @@ export function MotionLoopBandReact() {
           <Strip copy />
         </Motion>
       </div>
-      {/* Under reduced motion the band holds, so its control is hidden there, out of the focus order. */}
+      {/*
+        Faint at rest: it shows on hover of the band,
+        on keyboard focus, and on a device without
+        hover. Under reduced motion the band holds,
+        so its button is hidden there, out of the
+        focus order.
+      */}
       <Button
         size="small"
         label={paused ? 'Play' : 'Pause'}
-        className="motion-reduce:hidden"
+        className="opacity-0 transition-opacity
+          duration-[var(--udx-motion-duration-short3)]
+          ease-[var(--udx-motion-easing-standard)]
+          group-hover/loop:opacity-100
+          group-has-[:focus-visible]/loop:opacity-100
+          [@media(hover:none)]:opacity-100
+          motion-reduce:hidden"
         onClick={() => setPaused((value) => !value)}
       />
     </div>

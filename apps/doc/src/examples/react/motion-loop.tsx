@@ -28,7 +28,10 @@ export function MotionLoopReact() {
   const [paused, setPaused] = useState(false);
 
   return (
-    <div className="flex flex-col items-start gap-6">
+    <div
+      className="group/loop flex flex-col
+        items-start gap-6"
+    >
       {/* A bar per beat; the button holds them. */}
       <div className="flex h-16 items-end gap-2">
         {beats.map(({ name }) => (
@@ -42,9 +45,20 @@ export function MotionLoopReact() {
           />
         ))}
       </div>
+      {/*
+        Faint at rest: it shows on hover, on keyboard
+        focus, and on a device without hover.
+      */}
       <Button
         size="small"
         label={paused ? 'Play' : 'Pause'}
+        className="opacity-0 transition-opacity
+          duration-[var(--udx-motion-duration-short3)]
+          ease-[var(--udx-motion-easing-standard)]
+          group-hover/loop:opacity-100
+          group-has-[:focus-visible]/loop:opacity-100
+          [@media(hover:none)]:opacity-100
+          motion-reduce:hidden"
         onClick={() => setPaused((value) => !value)}
       />
     </div>

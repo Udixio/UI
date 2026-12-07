@@ -372,8 +372,9 @@ WCAG 2.2.2 asks that moving, blinking or scrolling content which starts by itsel
 than five seconds and runs beside other content can be paused, stopped or hidden, unless it is
 essential. A loop never ends, so each loop states in its definition how it is paused:
 
-- `pause: 'control'`: the page offers a visible control that pauses the loop. The presets
-  `rotate`, `breathe` and `blink` use it.
+- `pause: 'control'`: the page offers a control that pauses the loop; it stays in the DOM and
+  focusable, and may be faint until hover or keyboard focus. The presets `rotate`, `breathe` and
+  `blink` use it.
 - `pause: 'essential'` with a `reason`: the loop is the content itself, such as an indeterminate
   progress indicator, and the page does not offer to pause it. The validator requires the
   `reason`, and refuses it on a `control` loop.
