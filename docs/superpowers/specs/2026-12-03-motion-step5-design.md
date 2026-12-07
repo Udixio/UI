@@ -853,6 +853,8 @@ The removal is several tasks in one sub-step, in the order that keeps every comm
 - **The greps of the model's §7.3** are run over `apps/doc`, the READMEs, `docs/motion` and the MCP's bundled copy,
   and return nothing but the lines allowed in a committed list (the roadmap's history, this spec).
 
+- Dated 2026-12-07 (the pause ruling of that day; the plan of 5c, D1): the loop trigger carries `paused`, an optional live flag, and nothing else about pausing, and the handle of its binding has `pause()` and `play()`. No `pause`, `reason` or `essential` field exists, so 5c removes none. In the table above, `data-motion-paused`, React's top `paused`, Angular's `udxMotionPaused` and `getMotion(el, 'loop')` are replaced by the loop trigger's `paused` and by `getBinding(el, 'loop')?.handle`.
+
 ### 5.3 `reserveMotion` by channel
 
 What a component author writes (the core is the only place; it has no syntax per framework):
@@ -1128,6 +1130,8 @@ after 5c, the main entry against the sum of `core` and `engine` of today, with w
 cases K1 to K6 are run again after 5c, since the loops and three controllers change the property they animate. No
 figure gates anything (the model, §3.9).
 
+Dated 2026-12-07 (the plan of 5c, D2 and D3; the maintainer delegated the choice): every line of an entry is a bundle. `engine` is bundled as `core` is, and `states`, `drivers`, `axis-split`, `continuous` and `scope` are their entry bundled with the files the core loads left out, what a bundled page adds; none is a sum of files gzipped one by one, which grew with the number of files when the build began to write one file per module (§3.1.1 D). The plain page's requests and bytes are given apart, not beside a bundle. The `engine` and `continuous` lines go with their entries; the engine is then read on the `attach` scenario of §7.6's M1, and "the main entry against the sum of `core` and `engine` of today" is read as the main entry against the `core` of the base of 5c, which has held the engine since 5a.
+
 ### 7.6 Tree-shaking (added 2026-12-06; §3.1.1, group T)
 
 "Engine" below is these six modules: `attach`, `attachment`, `triggers/presence`, `binders/change`,
@@ -1245,6 +1249,8 @@ suites in series after each group (`AGENTS.md`).
 - **The step 3/8 and 4/8 tests that change their expectation are named**: none in 5a and 5b (R1); in 5c, the tests of
   the "two sources" report are deleted with it, `reserve.browser.spec.ts` and `reserved-kinds.browser.spec.ts` are
   rewritten for channels, and `attach.cold`, `coexistence.cold` and the engine's loader tests go with the loader.
+
+Dated 2026-12-07 (the plan of 5c, D4 and D11): inside J and K the order follows what compiles. The badge and the ten presets move in group J, before the old entry points and the types go, since they call them; `slots.ts`, the kinds a component reserves and the "two sources" report stay through J and go in K with the reservation. The fixture `step5-components` is written in group I, so that the components are read before any of them changes.
 
 **How a gate runs**, from what broke at step 4/8 [Doc: the report, "Gate 2/2" and groups C to E]:
 
