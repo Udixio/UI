@@ -20,10 +20,10 @@ Seven steps, in order. Read [user-gates.md](references/user-gates.md) before ste
 - **Files.** Everything a command or a step writes stays in the project: captures, logs and undo copies (`keep/`) under `.udixio/`; `shot --out` takes a path relative to the project.
 - **Docs first.** Before first using a component, a theme option or a motion primitive, read its page: `design-check docs llms.txt` lists them, then `docs <path>` (`docs theme/colors`, `docs components/tabs.<framework>`, `docs <framework>/motion/loop`). What you had to guess or read elsewhere goes in the report's `Docs gaps:` line.
 - **Stack.** The project's own framework: React, Angular or Svelte. `@udixio/theme` and `@udixio/motion` are required. A `@udixio/ui-*` adapter is optional: installed, its controls are used from the start; absent, a control is built on the theme and motion tokens. Add no other UI or animation library. Material 3 is a guide, not a verdict.
-- **Honest facts.** Facts about the company (prices, certifications, legal status, performance, guarantees, dates) are never invented, rounded up or compared with a competitor. No real company is named or imitated.
+- **Honest facts.** Facts about the company (prices, certifications, legal status, performance, guarantees, dates) are never invented, rounded up or compared with a competitor. One the user did not give gets no candidate and no `assumed` value: it goes to the missing-facts choices (`user-gates.md`). No real company is named or imitated.
 - **Motion.** `@udixio/motion` only, and content is visible without motion. Read the `motion` skill before planning or building any motion. The page's motions are agreed once, as the `Motion <n>:` lines of `plan.md` (step 2), never one question per animation; a motion those lines do not list is a change of form and waits for the user's yes.
-- **Judgement.** Beyond the steps and their exits, the design is yours. This file is not a form to fill.
-- **Working alone.** With a user present, steps 2 and 4 wait for their yes. Told to work alone, write each step 2 assumption in `plan.md` and go on. The step 4 gate is never assumed: it ends your turn.
+- **Judgement.** Beyond the steps and their exits, the design is yours; the facts of the user's business are not: they are asked (step 1). This file is not a form to fill.
+- **Working alone.** With a user present, steps 2 and 4 wait for their yes. Told to work alone, an exit or a gate that needs the user's words holds with labelled items, written in `plan.md` in steps 1 and 2: `assumed`, your stand-in for a fact about the buyers; `chosen for you`, a choice you made for them. Then go on. A fact about the company the request does not give takes neither: it is written `none yet`, the missing-facts defaults apply, and it never keeps a step open. The one thing a visitor must do on the page is a choice: not named, you choose it from what the request says, `chosen for you`; the steps by which customers start stay `none yet`. The step 4 gate is never assumed: it ends your turn.
 
 ## Start
 
@@ -34,26 +34,34 @@ Seven steps, in order. Read [user-gates.md](references/user-gates.md) before ste
 
 ## 1. Understand
 
-**Goal.** Know enough to design for this business and this visitor, and hold everything the user already has.
+**Goal.** Hold what only the user knows about their business and its buyers, their pick on each choice you put to them, and everything they already have. You lead: the user expects the right questions and the advice.
 
-Ask one message of short questions as [user-gates.md](references/user-gates.md) describes; write the user's facts and wording to `plan.md` as they come. When they give a link, read the site and capture it.
+Ask in rounds as [user-gates.md](references/user-gates.md) describes: a precise question for each fact only the business knows, candidates with your recommendation, put once, for each choice they expect advice on. Write the user's facts and wording to `plan.md` as they come. When they give a link, read the site and capture it. Read the answers against the exit: what is thin is asked again once, in a second round.
 
-**Exit.** You can state what they sell, to whom, the one claim the page must prove and the one thing a visitor must do, in the user's own words; every reference they named is in your hands as a link, a capture or a chosen shape.
+**Exit.** `plan.md` holds each item below, in the user's words or picks, or under a label as `user-gates.md` defines it:
+
+- for each kind of buyer, their problem and what changes for them;
+- for each thing sold, the outcome for the buyer;
+- the visitor's first two doubts and the proof held for each, or `none yet`;
+- the claim and the headline, and the words to avoid, if any;
+- the steps by which a customer starts, and the one a visitor must take on the page.
+
+A fact keeps the step open only when the user is there and it was neither answered nor `asked, not answered`. A choice never does: left to you, it is `chosen for you`. Every reference they named is in your hands as a link, a capture or a chosen shape.
 
 ## 2. Shape
 
 **Goal.** Agree on what the page says and shows before anything is drawn.
 
-One message to the user, then `plan.md`:
+One message to the user, then `plan.md`. The message opens, in a few lines, with what the user must know or decide (`user-gates.md`, the plan gate); then the plan:
 
 - **Benchmark first.** List the kinds of section that established players of this market put on such a page (kinds of company and of section, no names). Each one the plan lacks is added or gets a line saying why not. The page is about as long as theirs.
-- **The section plan**, in order. For each section: the visitor's question, the heading that answers it (a statement in the company's voice, never the question), the part of the claim it proves, what is shown (described concretely), its layout and scale in a few words. A section with several products, features or arguments shows them all on the page, as blocks one after the other or as a grid of unequal cells: behind tabs, an accordion or a carousel, a visitor who scrolls sees only the first, and a robot that reads the page reads less of it. Those forms are for alternative views of one same thing, or for content the visitor may skip. Also the site's page inventory in a line or two: it fixes the navigation and the footer.
+- **The section plan**, in the order of the visitor's doubts (step 1), checked against the benchmark. For each section: the buyer's problem or the visitor's doubt it answers, the heading that answers it (a statement in the voice they picked, never the question), the part of the claim it proves, what is shown (described concretely), its layout and scale in a few words. A section that presents several things sold titles each by what the buyer gains, the product's name second. What you wrote for the user carries its label (`assumed`, `chosen for you`). A section with several products, features or arguments shows them all on the page, as blocks one after the other or as a grid of unequal cells: behind tabs, an accordion or a carousel, a visitor who scrolls sees only the first, and a robot that reads the page reads less of it. Those forms are for alternative views of one same thing, or for content the visitor may skip. Also the site's page inventory in a line or two: it fixes the navigation and the footer.
 - **The main action**, and at most one secondary action.
 - **The signature**: the one visual idea that belongs to this brand, in the user's own words, shape included.
 - **The motion of each section**, one line per section in `plan.md`, in this exact form, which `probe --motion` reads: `Motion <n>: none`, or `Motion <n>: <verb>[, <verb>...][, led]: <what the motion explains>`. `<n>` is the number `probe` gives the section: it numbers the page's top-level `header`, `section` and `footer` elements from 1, so a header that stands alone is section 1 and the footer is the last, and both get their line. After the first build, read the numbers `probe` prints and correct the lines: `motion-plan-missing` names a section left without one. The verbs are `appear`, `disappear`, `emphasize`, `reveal`, `scrub`, `loop`, `layout`; what it explains is an arrival, a change of state, a link between two views or the life of the signature; `led` marks a section whose proof is carried by its motion. The lines plan what moves by itself, on arrival or with the scroll. The states of a control (hover, focus, press) are not planned in them: every section keeps them, a `none` section too. Example: `Motion 3: reveal, led: each product view rises as it comes into view.` How much moves follows the examples the user gave in step 1.
 - **Missing facts**, and the directions to propose when the user has no identity yet: as [user-gates.md](references/user-gates.md) describes.
 
-What to notice in your own plan: the hero states the claim as a result for the person who decides, assumed non-technical, and proof for specialists (code, integrations) gets one later section announced as theirs. The page varies in rhythm and scale: a plan that reads heading, lead, grid of cards, repeated, is a template whatever its colours. A colourful brand carries its colour through the whole page; a sober brand does not get a loud page.
+What to notice in your own plan: the hero states the claim as what changes for the buyer who decides, as step 1 named them (non-technical unless the user said otherwise), and proof for specialists (code, integrations) gets one later section announced as theirs. The page varies in rhythm and scale: a plan that reads heading, lead, grid of cards, repeated, is a template whatever its colours. A colourful brand carries its colour through the whole page; a sober brand does not get a loud page.
 
 **Exit.** The user said yes to the plan with its `Motion` lines, to the signature's description and to a choice for each group of missing facts. From here `plan.md` is a contract: a section you cannot build as agreed is a question to the user, never a silent cut.
 
@@ -101,8 +109,9 @@ Before writing, diff the page against `plan.md` section by section, and `SAMPLES
 2. where to look first, starting with what they asked for, and how each of their corrections was applied;
 3. every deviation from `plan.md`: dropped, merged, added or changed, one line each with its reason;
 4. every sample item, by section, to replace before publishing, and the company facts left without a value;
-5. what they must provide next, what you know is still weak, in the content and in the design, and a line `Motion proposals:` naming each entry of `.udixio/motion-proposals.md` (`motion` skill), or `none`;
-6. the last `check` output with the widths it read as printed, every entry of the `accept` list with its reason and, for a place on the page, the path of its capture, and a mandatory line `Docs gaps:`: what you had to guess or read elsewhere, or `none`.
+5. each of the visitor's first doubts the page leaves unanswered, and every item labelled `asked, not answered`, `assumed` or `chosen for you`; when you worked alone, that the page's argument rests on assumed facts;
+6. what they must provide next, what you know is still weak, in the content and in the design, and a line `Motion proposals:` naming each entry of `.udixio/motion-proposals.md` (`motion` skill), or `none`;
+7. the last `check` output with the widths it read as printed, every entry of the `accept` list with its reason and, for a place on the page, the path of its capture, and a mandatory line `Docs gaps:`: what you had to guess or read elsewhere, or `none`.
 
 Claim only what a tool measured, at the widths it read: "same height" only when `tab-height-jump` is silent at every width read.
 

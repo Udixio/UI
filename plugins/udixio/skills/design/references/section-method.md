@@ -46,7 +46,7 @@ Keep `.udixio/sections/<n>/log.md`, in English, written as you go; shots go in `
 
 Write Purpose and Ideas in the log before any code. Read the section's entry in `plan.md`, its items in `SAMPLES.md`, and `DESIGN.md`; probe `--width 1440` without `--section` to see its neighbours. Log:
 
-- the visitor's question and **the one part of the claim it proves**, in a sentence a deciding, non-technical visitor would say;
+- the buyer's problem or the visitor's doubt it answers, as `plan.md` names it, and **the one part of the claim it proves**, in a sentence the buyer who decides would say;
 - its real content, counted (heading, texts, figures, product views, sample items); nothing invented;
 - what the section above just said and looked like, and what the one below needs.
 
