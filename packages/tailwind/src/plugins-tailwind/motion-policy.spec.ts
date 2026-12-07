@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildCss as build } from '../test-support/compile-plugin';
 
@@ -115,5 +117,77 @@ describe('not-motion-reduce and not-motion-safe', () => {
   it('leaves the other not- variants as Tailwind compiles them', async () => {
     const candidates = ['not-hover:block', 'not-dark:block', 'not-md:block'];
     expect(await build(candidates)).toBe(await build(candidates, PLUGIN_OFF));
+  });
+});
+
+describe('the not- forms sort after the other variants', () => {
+  it('sorts not-motion-reduce after md:, so the not- form wins a tie', async () => {
+    const css = await build(['not-motion-reduce:p-1', 'md:p-2']);
+    expect(css.indexOf('.not-motion-reduce\\:p-1')).toBeGreaterThan(
+      css.indexOf('.md\\:p-2'),
+    );
+  });
+
+  it('sorts not-motion-reduce after dark: and forced-colors: too', async () => {
+    const css = await build([
+      'not-motion-reduce:p-1',
+      'dark:p-2',
+      'forced-colors:p-3',
+    ]);
+    const notReduce = css.indexOf('.not-motion-reduce\\:p-1');
+    expect(notReduce).toBeGreaterThan(css.indexOf('.dark\\:p-2'));
+    expect(notReduce).toBeGreaterThan(css.indexOf('.forced-colors\\:p-3'));
+  });
+
+  it("keeps Tailwind's own not- variants before md:", async () => {
+    const css = await build(['not-dark:p-1', 'md:p-2'], PLUGIN_OFF);
+    expect(css.indexOf('.not-dark\\:p-1')).toBeLessThan(
+      css.indexOf('.md\\:p-2'),
+    );
+  });
+});
+
+describe('redefining one of the four names', () => {
+  it('leaves the other three on the policy', async () => {
+    const css = await build(
+      [
+        'motion-safe:hidden',
+        'not-motion-reduce:block',
+        'not-motion-safe:block',
+      ],
+      '@import "tailwindcss";\n@custom-variant motion-reduce (&:where(.user-reduce, .user-reduce *));\n@plugin "@udixio/tailwind";',
+    );
+    expect(css).toContain(
+      '.motion-safe\\:hidden:not(:where(html[data-motion-policy=reduce], html[data-motion-policy=reduce] *))',
+    );
+    expect(css).toContain(
+      '.not-motion-reduce\\:block:not(:where(html[data-motion-policy=reduce], html[data-motion-policy=reduce] *))',
+    );
+    expect(css).toContain(
+      '.not-motion-safe\\:block:where(html[data-motion-policy=reduce], html[data-motion-policy=reduce] *)',
+    );
+  });
+});
+
+describe('the policy attribute is the one motion.css reads', () => {
+  it('names the attribute and value that the stylesheet of @udixio/motion selects', async () => {
+    const css = await build(['motion-reduce:hidden']);
+    const plugin = new Set(
+      [...css.matchAll(/\[data-motion-policy=[^\]]+\]/g)].map(
+        ([selector]) => selector,
+      ),
+    );
+    const stylesheet = readFileSync(
+      fileURLToPath(
+        new URL('../../../motion/public/motion.css', import.meta.url),
+      ),
+      'utf8',
+    );
+    const read = new Set(
+      [
+        ...stylesheet.matchAll(/\[data-motion-policy=(['"]?)([^\]'"]+)\1\]/g),
+      ].map(([, , value]) => '[data-motion-policy=' + value + ']'),
+    );
+    expect([...read].sort()).toEqual([...plugin].sort());
   });
 });

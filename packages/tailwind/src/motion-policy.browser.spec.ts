@@ -13,6 +13,8 @@ const CANDIDATES = [
   'hidden',
   'motion-reduce:hidden',
   'motion-safe:block',
+  'not-motion-reduce:block',
+  'not-motion-safe:hidden',
   '[color:black]',
   'motion-reduce:[color:red]',
 ];
@@ -23,6 +25,8 @@ const markup = (css: string) => `<!doctype html>
 <body>
   <div id="hidden-when-reduced" class="motion-reduce:hidden"></div>
   <div id="shown-when-safe" class="hidden motion-safe:block"></div>
+  <div id="shown-when-not-reduced" class="hidden not-motion-reduce:block"></div>
+  <div id="hidden-when-not-safe" class="not-motion-safe:hidden"></div>
 </body>
 </html>`;
 
@@ -70,6 +74,12 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
           expect(await displayOf(page, '#shown-when-safe')).toBe(
             reduced ? 'none' : 'block',
           );
+          expect(await displayOf(page, '#shown-when-not-reduced')).toBe(
+            reduced ? 'none' : 'block',
+          );
+          expect(await displayOf(page, '#hidden-when-not-safe')).toBe(
+            reduced ? 'none' : 'block',
+          );
           expect(await colorOfRoot(page)).toBe(
             reduced ? 'rgb(255, 0, 0)' : 'rgb(0, 0, 0)',
           );
@@ -84,15 +94,21 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
       try {
         await page.setContent(markup(css));
         expect(await displayOf(page, '#shown-when-safe')).toBe('block');
+        expect(await displayOf(page, '#shown-when-not-reduced')).toBe('block');
+        expect(await displayOf(page, '#hidden-when-not-safe')).toBe('block');
         await page.evaluate(() =>
           document.documentElement.setAttribute('data-motion-policy', 'reduce'),
         );
         expect(await displayOf(page, '#shown-when-safe')).toBe('none');
+        expect(await displayOf(page, '#shown-when-not-reduced')).toBe('none');
+        expect(await displayOf(page, '#hidden-when-not-safe')).toBe('none');
         expect(await colorOfRoot(page)).toBe('rgb(255, 0, 0)');
         await page.evaluate(() =>
           document.documentElement.removeAttribute('data-motion-policy'),
         );
         expect(await displayOf(page, '#shown-when-safe')).toBe('block');
+        expect(await displayOf(page, '#shown-when-not-reduced')).toBe('block');
+        expect(await displayOf(page, '#hidden-when-not-safe')).toBe('block');
         expect(await colorOfRoot(page)).toBe('rgb(0, 0, 0)');
       } finally {
         await page.close();
@@ -100,14 +116,17 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
     });
 
     it('does not force motion on: another value follows the system', async () => {
-      const page = await browser.newPage({ reducedMotion: 'reduce' });
+      const page = await browser.newPage({ reducedMotion: 'no-preference' });
       try {
         await page.setContent(markup(css));
         await page.evaluate(() =>
           document.documentElement.setAttribute('data-motion-policy', 'auto'),
         );
-        expect(await displayOf(page, '#shown-when-safe')).toBe('none');
-        expect(await colorOfRoot(page)).toBe('rgb(255, 0, 0)');
+        expect(await displayOf(page, '#hidden-when-reduced')).toBe('block');
+        expect(await displayOf(page, '#shown-when-safe')).toBe('block');
+        expect(await displayOf(page, '#shown-when-not-reduced')).toBe('block');
+        expect(await displayOf(page, '#hidden-when-not-safe')).toBe('block');
+        expect(await colorOfRoot(page)).toBe('rgb(0, 0, 0)');
       } finally {
         await page.close();
       }
