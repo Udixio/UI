@@ -253,8 +253,23 @@ would help esbuild alone and would change when the axis-split entry is asked for
 the list of C, and the floor of what any import of the main entry carries: the definition store, the request and the
 loader (about 1 to 3 kB gzipped [Test]).
 
+**Amended 2026-12-07, after the tree-shaking tests of group T measured the four bundlers** (plan of group T, Task 8b).
+The floor is three modules and reaches one loader: `definition-store.ts`, `axis-split-request.ts` and
+`axis-split-loader.ts`, which holds the axis-split entry's provider, reader, waiters and loader (with the loader
+factory, `loader.ts`). The loaders of the eight other lazy entries stay in `feature-loader.ts`, which the floor no
+longer imports: with them in the floor's module, webpack wrote the lazy entries and the engine for a bare import, and
+every file rolldown wrote could be reached from the entry. No function changes and the main entry exports the same
+names. "Moving it would help esbuild alone" is narrower than written [Test]: it would help esbuild for a bare import
+only. With code splitting, esbuild makes an entry point of every `import()` it scans and makes the page's entry load,
+for their effects, the shared files that the entry's static imports reach; the main entry re-exports `attach`,
+`motion` and `connectMotion`, so a page that imports anything from it, one constant included, loads at once the
+modules the lazy entries share with it (about 34 kB gzipped, where the three other bundlers load 1 to 3 kB). No move of
+the sources changes it while the main entry re-exports the engine and the lazy entries are loaded by `import()`, and
+both stand. It is a known limit, measured and reported (§7.6), not a goal given up for the three other bundlers.
+
 Expected, to be measured again and reported, never a limit (§7.5): `attach` alone about 42 to 44 kB gzipped,
-`defineMotion` alone about 10 to 11 kB, a bare import 1 to 3 kB.
+`defineMotion` alone about 10 to 11 kB, a bare import 1 to 3 kB (in esbuild with code splitting, about 34 kB for a
+bare import and for `defineMotion`, and about 49 kB for `attach`: the amendment of E).
 
 ### 3.2 `focus`
 
@@ -1146,7 +1161,9 @@ esbuild. The bundlers read `sideEffects` from `packages/motion/package.json` the
 | S5  | `import { attach, defineMotion }`, served to a browser (rolldown, webpack, esbuild) | The page of T1, T3 and T5 passes on the bundle; defining a motion whose `timingBy` names `x` makes one request for the axis-split chunk.                                     |
 | S6  | The same five, from `dist/development/`                                             | The same.                                                                                                                                                                    |
 
-**Amended 2026-12-07, with the plan of group T (its review, C1).** In webpack, S1 to S3 are read on the files the entry loads at once, not on every file of the bundle. Webpack writes the chunk of every `import()` it finds in a module it keeps, called or not: a bare import keeps `feature-loader` for ruling 23, so webpack writes the lazy entries, and the engine that `state-entry` and `driver-entry` reach, as files that no page asks for. What §3.1.1 protects is what a page loads, and that reading holds in the four bundlers; rollup, rolldown and esbuild drop the unused loaders and are read on every file as well. S4 already reads the first chunk. Untangling the loaders so that webpack writes none of those files (the axis-split chunk reaches `layout-loader`, whose chunk reaches `define-motion` and `feature-loader` again) was weighed and not taken: three loaders moved for files that are never requested.
+**Amended 2026-12-07, with the plan of group T (its review, C1); replaced the same day by the paragraph after it.** In webpack, S1 to S3 are read on the files the entry loads at once, not on every file of the bundle. Webpack writes the chunk of every `import()` it finds in a module it keeps, called or not: a bare import keeps `feature-loader` for ruling 23, so webpack writes the lazy entries, and the engine that `state-entry` and `driver-entry` reach, as files that no page asks for. What §3.1.1 protects is what a page loads, and that reading holds in the four bundlers; rollup, rolldown and esbuild drop the unused loaders and are read on every file as well. S4 already reads the first chunk. Untangling the loaders so that webpack writes none of those files (the axis-split chunk reaches `layout-loader`, whose chunk reaches `define-motion` and `feature-loader` again) was weighed and not taken: three loaders moved for files that are never requested.
+
+**Amended 2026-12-07, with the ruling on the findings of the tests (plan of group T, Task 8b); it replaces the paragraph above.** The axis-split entry's loader has a module of its own (§3.1.1 E), so the floor reaches no other loader, and S1 to S3 are read as follows. What must be kept (`axis-split-loader`, `axis-split-request`, `definition-store`; `define-motion` in S3) is read on the files the entry loads at once, in the four bundlers. What must not be kept, to which `feature-loader` is added, is read on every file of the bundle in rollup and in webpack: webpack no longer writes a file that holds the engine. In rolldown it is read on the files a page can come to load, those the entry reaches through static and dynamic imports: rolldown writes, for an `import()` found in a module it dropped, files that no file of the bundle imports, and a page cannot ask for them. In esbuild it does not hold (§3.1.1 E): the test asserts what must be kept, and keeps the other assertions in a test marked as a to-do, which is run and reported and does not fail the run, so that the limit is seen at each run and its end is seen the day it comes. For a bare import, webpack and rolldown still write the `layout` chunk, which the axis-split chunk's `layout-loader` names; it holds no engine module and nothing asks for it. S4 and S5 are read as written, in the four bundlers. In S5 the page lets its clock move between its mark and the definition, since an engine whose clock moves in steps gives a request made in the step of the mark the time of the mark; the comparison stays strict.
 
 **The source and the package, in node.**
 
