@@ -1,6 +1,7 @@
 import { composeHandles, settledHandle, splitFrames } from './compose.js';
 import type { MotionElement, MotionHandle, VisualFrame } from './contract.js';
 import { kindOf, type LegacySpec } from './define-motion.js';
+import { isZeroLength, lengthOf } from './length.js';
 import {
   motionManifestBase,
   type ManifestVerb,
@@ -51,7 +52,7 @@ export function paintFrame(
 ): void {
   if (frame.opacity !== undefined) target.style.opacity = String(frame.opacity);
   if (frame.x !== undefined || frame.y !== undefined)
-    target.style.translate = `${frame.x ?? 0}px ${frame.y ?? 0}px`;
+    target.style.translate = `${lengthOf(frame.x ?? 0)} ${lengthOf(frame.y ?? 0)}`;
   if (frame.scale !== undefined) target.style.scale = String(frame.scale);
   else if (frame.scaleX !== undefined || frame.scaleY !== undefined)
     target.style.scale = `${frame.scaleX ?? 1} ${frame.scaleY ?? 1}`;
@@ -95,7 +96,7 @@ export function releaseFrame(
 
 /**
  * The fields of a frame that rest at their neutral value, which the stylesheet supplies instead of an inline value: opacity
- * 1, x and y 0, scale 1, rotate 0, a drawn shape (draw 1). A property is released only when every field that writes it is
+ * 1, x and y zero, scale 1, rotate 0, a drawn shape (draw 1). A property is released only when every field that writes it is
  * neutral: x and y share `translate`, and `scale` shares its property with `scaleX` and `scaleY`. `along` is never neutral.
  */
 export function restingFields(frame: VisualFrame): (keyof VisualFrame)[] {
@@ -103,8 +104,8 @@ export function restingFields(frame: VisualFrame): (keyof VisualFrame)[] {
   if (frame.opacity === 1) fields.push('opacity');
   if (
     (frame.x !== undefined || frame.y !== undefined) &&
-    (frame.x ?? 0) === 0 &&
-    (frame.y ?? 0) === 0
+    isZeroLength(frame.x ?? 0) &&
+    isZeroLength(frame.y ?? 0)
   )
     fields.push('x', 'y');
   const scaled =

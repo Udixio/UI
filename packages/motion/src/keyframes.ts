@@ -1,4 +1,5 @@
 import { parseAxisBase, type AxisBase } from './axis-base.js';
+import { lengthOf } from './length.js';
 import { easingValue, type EasingToken } from './tokens.js';
 
 /**
@@ -229,10 +230,6 @@ export function clearedChannelsOf(frame: StyleKeyframe): ReadonlySet<Channel> {
 export function propertyOf(channel: Channel): string {
   return PROPERTY_BY_CHANNEL.get(channel) ?? channel;
 }
-
-/** A length of a frame's x or y: a number is in px, a string is taken as written. The one rule of every writer of a frame. */
-export const lengthOf = (value: string | number): string =>
-  typeof value === 'number' ? `${value}px` : value;
 
 /** An angle: a number is in degrees, a string is taken as written. */
 const angle = (value: string | number): string =>

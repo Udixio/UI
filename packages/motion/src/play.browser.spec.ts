@@ -349,3 +349,25 @@ it('shakes to its 6 px peaks: four 80 ms linear segments of a 400 ms curve, then
   expect(await handle.finished).toBe('finished');
   expect(translateOf(target)).toEqual([0, 0]);
 });
+
+it('lands an appear on a resting frame whose x is a percentage, which it paints inline', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const spec = validateMotionSpec({ verb: 'appear', keyframes: [{ opacity: 0, x: '0%' }, { opacity: 1, x: '-50%' }] });
+  Object.defineProperty(target, 'animate', { value: () => { throw new Error('creation failed'); } });
+  const handle = playMotion(target, spec, forward);
+  // The browser reads a zero y back away: -50% 0px is -50% in its serialization.
+  expect(target.style.translate).toBe('-50%');
+  expect(await handle.finished).toBe('finished');
+  // The browser reads a zero y back away: -50% 0px is -50% in its serialization.
+  expect(target.style.translate).toBe('-50%');
+});
+
+it('releases the resting frame of an appear whose x is a zero percentage', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const spec = validateMotionSpec({ verb: 'appear', keyframes: [{ opacity: 0, x: '-50%' }, { opacity: 1, x: '0%' }] });
+  Object.defineProperty(target, 'animate', { value: () => { throw new Error('creation failed'); } });
+  const handle = playMotion(target, spec, forward);
+  expect(target.style.translate).toBe('');
+  expect(translateOf(target)).toEqual([0, 0]);
+  expect(await handle.finished).toBe('finished');
+});
