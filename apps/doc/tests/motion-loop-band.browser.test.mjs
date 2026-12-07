@@ -1,0 +1,209 @@
+// Run against a built site: MOTION_BROWSERS=chromium MOTION_DOC_URL=http://localhost:4340 node --test tests/motion-loop-band.browser.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, firefox, webkit } from 'playwright';
+import { motionUrl } from './motion-url.mjs';
+
+const base = process.env.MOTION_DOC_URL ?? 'http://localhost:4322';
+const browserTypes = { chromium, firefox, webkit };
+const browsers = (process.env.MOTION_BROWSERS ?? 'chromium')
+  .split(',')
+  .map((name) => name.trim());
+const FRAMEWORKS = ['react', 'angular', 'svelte', 'html'];
+/** The cycle of the band in milliseconds: its timing in the examples. */
+const CYCLE = 20000;
+
+/** Two frames: the code after them has seen the page painted once. */
+const frames = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+
+/** The preview of the band in one framework, on the loop page. */
+const preview = (framework) =>
+  `.motion-usage[data-example="motion-loop-band"] [data-example-panel][data-framework="${framework}"][data-view="preview"]`;
+
+/** The track of the band: the element as wide as its two strips. */
+const track = (framework) => `${preview(framework)} .w-max`;
+
+/** Brings the band to the view, and waits until its loop runs: the loop starts once the component is mounted. */
+async function bringBand(page, framework) {
+  await page.locator(preview(framework)).first().scrollIntoViewIfNeeded();
+  await page.waitForFunction(
+    (selector) =>
+      (document.querySelector(selector)?.getAnimations().length ?? 0) > 0,
+    track(framework),
+  );
+  await page.waitForLoadState('networkidle');
+  await frames(page);
+}
+
+/** The band as the page draws it, its loop held by the test: read at its start, a quarter of its cycle and its end. */
+function measureBand({ selector, cycle }) {
+  const track = document.querySelector(selector);
+  const [strip, copy] = track.children;
+  const animation = track
+    .getAnimations()
+    .find((item) => item.effect.getTiming().iterations === Infinity);
+  if (animation === undefined) return null;
+  animation.pause();
+  const first = strip.querySelector('span');
+  const copyFirst = copy.querySelector('span');
+  const seek = (time) => {
+    animation.currentTime = time;
+    return {
+      first: first.getBoundingClientRect().left,
+      copyFirst: copyFirst.getBoundingClientRect().left,
+    };
+  };
+  const start = seek(0);
+  const quarter = seek(cycle * 0.25);
+  const end = seek(cycle - 1);
+  return {
+    duration: animation.effect.getTiming().duration,
+    width: track.getBoundingClientRect().width,
+    stripWidth: strip.getBoundingClientRect().width,
+    copyWidth: copy.getBoundingClientRect().width,
+    start,
+    quarter,
+    end,
+    copyAria: copy.getAttribute('aria-hidden'),
+    copyInert: copy.inert,
+    stripAria: strip.getAttribute('aria-hidden'),
+    stripInert: strip.inert,
+  };
+}
+
+/** Clicks the React preview's button that has this label. */
+function clickPreviewButton(page, label) {
+  return page.evaluate(
+    ({ scope, label }) =>
+      [...document.querySelector(scope).querySelectorAll('button')]
+        .find((button) => button.textContent.trim() === label)
+        .click(),
+    { scope: preview('react'), label },
+  );
+}
+
+for (const name of browsers) {
+  if (!Object.hasOwn(browserTypes, name))
+    throw new Error(`Unknown MOTION_BROWSERS entry: ${name}`);
+  const browserType = browserTypes[name];
+
+  for (const framework of FRAMEWORKS) {
+    test(`${name}: the band in ${framework} travels one strip over its cycle, joins at its seam, and its copy is hidden and inert`, async () => {
+      const browser = await browserType.launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 900 },
+        });
+        await page.goto(base + motionUrl('loop', framework), {
+          waitUntil: 'load',
+        });
+        await bringBand(page, framework);
+        const band = await page.evaluate(measureBand, {
+          selector: track(framework),
+          cycle: CYCLE,
+        });
+        assert.ok(band !== null, 'the band has no loop animation');
+        assert.equal(band.duration, CYCLE, 'the cycle is not the band timing');
+        // The track is two strips wide: the copy starts one strip after the first, and the loop moves the track by half its width.
+        assert.ok(
+          Math.abs(band.copyWidth - band.stripWidth) < 1,
+          'the copy is not as wide as the strip',
+        );
+        assert.ok(
+          Math.abs(band.start.copyFirst - band.start.first - band.stripWidth) <
+            1,
+          'the copy does not follow the strip',
+        );
+        assert.ok(
+          Math.abs(band.quarter.first - band.start.first + band.width / 8) < 1,
+          'after a quarter of the cycle the band has not moved a quarter of its travel',
+        );
+        assert.ok(
+          Math.abs(band.end.first - band.start.first + band.width / 2) < 1,
+          'the band does not reach -50% of its track',
+        );
+        assert.ok(
+          Math.abs(band.end.copyFirst - band.start.first) < 1,
+          'the band jumps at its seam',
+        );
+        assert.equal(band.copyAria, 'true', 'the copy is not aria-hidden');
+        assert.equal(band.copyInert, true, 'the copy is not inert');
+        assert.equal(band.stripAria, null, 'the first strip is hidden');
+        assert.equal(band.stripInert, false, 'the first strip is inert');
+      } finally {
+        await browser.close();
+      }
+    });
+  }
+
+  test(`${name}: the pause button holds the band in React, and the play button turns it again`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      await page.goto(base + motionUrl('loop', 'react'), { waitUntil: 'load' });
+      await bringBand(page, 'react');
+      const loopState = { selector: track('react') };
+      await clickPreviewButton(page, 'Pause');
+      await page.waitForFunction(
+        ({ selector, state }) =>
+          document
+            .querySelector(selector)
+            ?.getAnimations()
+            .find((item) => item.effect.getTiming().iterations === Infinity)
+            ?.playState === state,
+        { ...loopState, state: 'paused' },
+      );
+      await clickPreviewButton(page, 'Play');
+      await page.waitForFunction(
+        ({ selector, state }) =>
+          document
+            .querySelector(selector)
+            ?.getAnimations()
+            .find((item) => item.effect.getTiming().iterations === Infinity)
+            ?.playState === state,
+        { ...loopState, state: 'running' },
+      );
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: reduced motion: the band stays at its start and no loop plays`, async () => {
+    const browser = await browserType.launch();
+    try {
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+        reducedMotion: 'reduce',
+      });
+      const page = await context.newPage();
+      await page.goto(base + motionUrl('loop', 'react'), { waitUntil: 'load' });
+      await page.locator(preview('react')).first().scrollIntoViewIfNeeded();
+      await page.waitForSelector(track('react'));
+      await page.waitForLoadState('networkidle');
+      await frames(page);
+      const still = await page.evaluate((selector) => {
+        const element = document.querySelector(selector);
+        return {
+          animations: element.getAnimations().length,
+          transform: getComputedStyle(element).transform,
+        };
+      }, track('react'));
+      assert.equal(still.animations, 0, 'a loop plays under reduced motion');
+      assert.equal(
+        still.transform,
+        'none',
+        'the band is moved under reduced motion',
+      );
+    } finally {
+      await browser.close();
+    }
+  });
+}

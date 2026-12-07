@@ -1,0 +1,84 @@
+<!-- The track holds two strips: the loop moves it from 0 % to -50 %, one strip. The copy is decoration: hidden, and inert. -->
+<div id="band-demo" class="flex w-full flex-col items-start gap-6">
+  <div class="w-full overflow-hidden rounded-2xl bg-surface-container-low py-4">
+    <div
+      data-motion-loop="logo-band"
+      data-motion-loop-paused="false"
+      class="flex w-max"
+    >
+      <div class="flex shrink-0 items-center gap-12 pr-12">
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Atlas</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Northwind</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Kelp</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Orbit</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Mistral</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Fjord</span
+        >
+      </div>
+      <div
+        aria-hidden="true"
+        inert
+        class="flex shrink-0 items-center gap-12 pr-12"
+      >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Atlas</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Northwind</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Kelp</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Orbit</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Mistral</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Fjord</span
+        >
+      </div>
+    </div>
+  </div>
+  <button
+    type="button"
+    class="h-10 rounded-full px-4 text-label-large text-primary"
+  >
+    Pause
+  </button>
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // No verb here: x is a percentage, and a verb takes numbers. One cycle lasts 20 s, on a linear curve.
+  defineMotion('logo-band', {
+    keyframes: [{ x: '0%' }, { x: '-50%' }],
+    timing: { duration: 20000, easing: 'easing.linear' },
+  });
+  connectMotion();
+
+  // The script finds its elements from its own root: the page has other examples.
+  const root = document.getElementById('band-demo');
+  const track = root.querySelector('[data-motion-loop]');
+  const toggle = root.querySelector('button');
+  let paused = false;
+  toggle.addEventListener('click', () => {
+    paused = !paused;
+    // The flag is live: the loop holds while it is "true", and turns again at "false".
+    track.dataset.motionLoopPaused = String(paused);
+    toggle.textContent = paused ? 'Play' : 'Pause';
+  });
+</script>

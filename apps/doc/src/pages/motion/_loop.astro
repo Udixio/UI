@@ -22,6 +22,9 @@ import { MotionLoopEssentialAngular } from '@/examples/angular/motion-loop-essen
 import MotionLoopEssentialSvelte from '@/examples/svelte/motion-loop-essential.svelte';
 import { MotionLoopAngular } from '@/examples/angular/motion-loop.ts';
 import MotionLoopSvelte from '@/examples/svelte/motion-loop.svelte';
+import { MotionLoopBandReact } from '@/examples/react/motion-loop-band.tsx';
+import { MotionLoopBandAngular } from '@/examples/angular/motion-loop-band.ts';
+import MotionLoopBandSvelte from '@/examples/svelte/motion-loop-band.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineSpin = `import { defineMotion } from '@udixio/motion';
@@ -135,6 +138,27 @@ getMotion(beat, 'loop')?.play();`;
     <MotionLoopEssentialAngular slot="angular" client:visible />
     <MotionLoopEssentialSvelte slot="svelte" client:visible />
   </MotionUsage>
+
+  <h2 id="scroll-a-band-of-logos">Scroll a band of logos</h2>
+  <p>
+    A band of logos is a loop that travels one strip of its own. The track holds the strip twice, side by side, and the loop moves the
+    track from <code>x: '0%'</code> to <code>x: '-50%'</code>. A percentage is a share of the track itself, which is two strips wide, so
+    the travel is exactly one strip, whatever the size of its logos or its font. The band has no <code>verb</code>: a verb takes
+    numbers, and this travel is a percentage.
+  </p>
+  <MotionUsage name="motion-loop-band" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-loop-band" />
+    <MotionLoopBandReact slot="react" client:visible />
+    <MotionLoopBandAngular slot="angular" client:visible />
+    <MotionLoopBandSvelte slot="svelte" client:visible />
+  </MotionUsage>
+  <p>
+    The second strip is a copy of the first, for the seam: it carries <code>aria-hidden="true"</code> and <code>inert</code>, so a screen
+    reader and the keyboard pass over it. The track sits in a box with <code>overflow: hidden</code>, and the loop watches that box, as
+    the note on clipping boxes in How it behaves says. The cycle lasts 20&nbsp;000 ms, past the top duration token, so it is written in
+    milliseconds. The button holds the band with the <code>paused</code> flag, as the spinner does. Under reduced motion the band does
+    not move: it stays at its start, and the button has nothing to hold.
+  </p>
 
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>

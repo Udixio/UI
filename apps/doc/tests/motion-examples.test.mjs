@@ -699,3 +699,47 @@ test('Per breakpoint: the four readings name inView and the two utilities, and n
   assert.doesNotMatch(page, /same kind/);
   assert.match(page, /still serves the old writing/);
 });
+
+test('Loop band: each reading is one strip of logos looping from 0% to -50%, its copy hidden and inert, and gives no verb', () => {
+  const readings = Object.fromEntries(
+    FOUR_READINGS.map((framework) => [
+      framework,
+      read(FILES[framework]('motion-loop-band')),
+    ]),
+  );
+  for (const [framework, source] of Object.entries(readings)) {
+    assert.match(
+      source,
+      /logo-band/,
+      `${framework}: the band is not the logo-band motion`,
+    );
+    assert.match(
+      source,
+      /x: '-50%'/,
+      `${framework}: the band does not travel -50%`,
+    );
+    assert.doesNotMatch(
+      source,
+      /verb:|data-motion="/,
+      `${framework}: the band gives a verb`,
+    );
+  }
+  assert.match(readings.html, /data-motion-loop="logo-band"/);
+  assert.match(readings.html, /aria-hidden="true"\s+inert/);
+  assert.match(readings.react, /looping=\{\{ motion: 'logo-band', paused \}\}/);
+  assert.match(readings.react, /aria-hidden=\{copy \? 'true' : undefined\}/);
+  assert.match(
+    readings.angular,
+    /\[udxLoop\]="\{ motion: 'logo-band', paused: paused\(\) \}"/,
+  );
+  assert.match(readings.angular, /\[attr\.inert\]="copy \? '' : null"/);
+  assert.match(
+    readings.svelte,
+    /loop: \{ motion: 'logo-band', paused: false \}/,
+  );
+  assert.match(readings.svelte, /inert=\{copy\}/);
+  assert.match(
+    read('pages/motion/_loop.astro'),
+    /<MotionUsage name="motion-loop-band"/,
+  );
+});
