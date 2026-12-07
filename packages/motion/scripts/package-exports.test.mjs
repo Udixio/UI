@@ -727,10 +727,13 @@ test('the svg entry imports anime.js and its svg subpath, and the main entry hol
     loaded.some((code) => /from ["']animejs\/svg["']/.test(code)),
     'the svg entry does not import animejs/svg',
   );
-  for (const code of loaded)
-    assert.doesNotMatch(code, /Can't morph a|function morphTo/);
+  // The morph module holds the error text of the morph: the svg entry reaches it, and the main entry never does.
+  assert.ok(
+    loaded.some((code) => /morph needs the path/.test(code)),
+    'the svg entry does not hold the morph code',
+  );
   for (const code of await staticClosure('dist/index.js'))
-    assert.doesNotMatch(code, /morphTo|scratchPath/);
+    assert.doesNotMatch(code, /morph needs the path|morphTo|scratchPath/);
 });
 
 test('every types path of both export maps names a declaration file of the build', async () => {
