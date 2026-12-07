@@ -196,7 +196,8 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
     The scroll trigger links an element to its place in the view: its motion plays forward as the element crosses the viewport,
     and backward when the page scrolls back. Its range is the part of the view the motion spans: one of the six view ranges
     (<code>cover</code>, <code>contain</code>, <code>entry</code>, <code>exit</code>, <code>entry-crossing</code>,
-    <code>exit-crossing</code>), or two offsets, such as <code>entry 0%, cover 50%</code>.
+    <code>exit-crossing</code>), or two offsets, such as <code>entry 0%, cover 50%</code>. The scrub's words differ: where a scrub says <code>cross</code> and <code>enter</code>, this trigger says
+    <code>cover</code> and <code>entry</code>, and it refuses the scrub's words.
   </p>
   <ForFramework>
     <Fragment slot="html">
@@ -215,8 +216,8 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
   <p>
     A container's scroll has its own ranges: <code>data-motion-scroll-track="container"</code> with <code>scroll</code>, the whole
     scroll of the container, or two offsets along it, such as <code>0%, 50%</code>. In HTML the container is a selector, looked up
-    when the trigger is attached. Where the browser has no view timeline, the page measures the scroll position itself, with the
-    same range names. The view timeline comes with {firstRelease}.
+    when the trigger is attached. Where the browser has no view timeline, the trigger measures the scroll position itself, with the
+    same view range names. A scrub does not: it keeps its stylesheet state, as its limits say. The view timeline comes with {firstRelease}.
   </p>
 
   <h2 id="the-pointer-trigger">The pointer trigger</h2>
