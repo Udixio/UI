@@ -320,7 +320,7 @@ describe('analyzeReducedVisibility: the content lost under prefers-reduced-motio
   // What the page reads at a path: the element there, with the start of its text, and why it is hidden (null when it shows).
   const reading = (hidden: string | null, text = 'Card'): PathReading => ({
     hidden,
-    element: { tag: 'div', classes: 'card', text },
+    element: { tag: 'div', text },
   });
 
   it('fails an element that an animation changes, visible at the end of the normal pass and hidden at the end of the reduced one', () => {
@@ -432,17 +432,21 @@ describe('analyzeReducedVisibility: the content lost under prefers-reduced-motio
     );
   });
 
-  it('takes two readings for the same element when the tag, the classes and the start of the text agree', () => {
-    const element = { tag: 'div', classes: 'card', text: 'Card' };
+  it('takes two readings for the same element when the tag and the start of the text agree, an element with no text by its tag', () => {
+    const element = { tag: 'div', text: 'Card' };
     assert.equal(sameElement(element, { ...element }), true);
     assert.equal(
       sameElement(element, { ...element, text: 'Other card' }),
       false,
     );
+    assert.equal(sameElement(element, { ...element, tag: 'p' }), false);
     assert.equal(
-      sameElement(element, { ...element, classes: 'card in' }),
+      sameElement({ tag: 'div', text: '' }, { tag: 'div', text: '' }),
+      true,
+    );
+    assert.equal(
+      sameElement({ tag: 'div', text: '' }, { tag: 'p', text: '' }),
       false,
     );
-    assert.equal(sameElement(element, { ...element, tag: 'p' }), false);
   });
 });

@@ -257,9 +257,13 @@ export function analyzeReducedMotion(
   });
 }
 
-/** Whether two readings are of the same element: the same tag, class attribute and start of text (see identityOf in probe-page.ts). */
+/**
+ * Whether two readings are of the same element: the same tag and start of text (see identityOf in probe-page.ts). The class
+ * attribute is not compared: a reveal changes it, and a page script may change it in one of the passes only. An element with
+ * no text has nothing else to tell it by, so its tag and the path both passes read it at are its identity.
+ */
 export const sameElement = (a: ElementIdentity, b: ElementIdentity): boolean =>
-  a.tag === b.tag && a.classes === b.classes && a.text === b.text;
+  a.tag === b.tag && a.text === b.text;
 
 /**
  * The content lost under prefers-reduced-motion: an element that an animation changes is visible at the end of the normal

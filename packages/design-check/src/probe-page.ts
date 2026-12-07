@@ -191,10 +191,9 @@ interface LayoutShiftEntry extends PerformanceEntry {
   }>;
 }
 
-/** Which element is at a path, as a second load can tell it: its tag, its class attribute and the start of its text. */
+/** Which element is at a path, as a second load can tell it: its tag and the start of its text. */
 export interface ElementIdentity {
   tag: string;
-  classes: string;
   text: string;
 }
 
@@ -1099,10 +1098,10 @@ export function installProbe({
     if (opacityOf(element) === 0) return 'opacity 0';
     return null;
   };
-  // Which element an element is, as a second load can tell it: its tag, its class attribute and the start of its text.
+  // Which element an element is, as a second load can tell it: its tag and the start of its text. The class attribute is left
+  // out: a reveal changes it.
   const identityOf = (element: Element): ElementIdentity => ({
     tag: element.tagName.toLowerCase(),
-    classes: element.getAttribute('class') ?? '',
     text: clean(element.textContent ?? '').slice(0, IDENTITY_TEXT_CHARS),
   });
   probe.visibilityOf = (paths) => {
