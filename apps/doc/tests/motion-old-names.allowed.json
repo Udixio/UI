@@ -1,0 +1,1027 @@
+{
+  "permanent": [
+    {
+      "file": "apps/doc/src/pages/motion/roadmap.astro",
+      "id": "old-preset",
+      "reason": "the history of the steps: the roadmap names the old names it replaced"
+    },
+    {
+      "file": "apps/doc/src/examples/angular/motion-sequences-intro.ts",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/angular/motion-sequences-timeline.ts",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-intro.html",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-timeline.html",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/react/motion-sequences-intro.tsx",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/react/motion-sequences-timeline.tsx",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-intro.svelte",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "data-motion",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "settled",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "spec-field",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "old-preset",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "old-api",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "old-css",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    }
+  ],
+  "pending": {
+    "apps/doc/src/components/ApiName.astro": ["old-api"],
+    "apps/doc/src/components/FrameworkTabs.tsx": ["old-api"],
+    "apps/doc/src/components/Sidebar.tsx": ["old-preset"],
+    "apps/doc/src/components/motion/ElementTrace.tsx": ["settled"],
+    "apps/doc/src/components/motion/MotionOptions.astro": [
+      "old-preset",
+      "spec-field"
+    ],
+    "apps/doc/src/components/motion/root/Facts.astro": ["data-motion"],
+    "apps/doc/src/components/motion/root/Gallery.astro": ["data-motion"],
+    "apps/doc/src/components/motion/root/HomeBlock.astro": ["data-motion"],
+    "apps/doc/src/components/motion/root/Principle.astro": ["data-motion"],
+    "apps/doc/src/components/motion/root/previews.ts": ["old-preset"],
+    "apps/doc/src/components/motion/scenes/Inspect.astro": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/components/motion/scenes/Player.astro": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/components/motion/scenes/PlayerControls.tsx": ["data-motion"],
+    "apps/doc/src/components/motion/scenes/PlayerOpen.tsx": ["name-prop"],
+    "apps/doc/src/components/motion/scenes/Policy.astro": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/components/motion/scenes/PresetSpecimen.astro": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/components/motion/scenes/Presets.astro": [
+      "old-preset",
+      "verb"
+    ],
+    "apps/doc/src/components/motion/scenes/player.ts": [
+      "old-preset",
+      "settled"
+    ],
+    "apps/doc/src/components/motion/scenes/presets.ts": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "apps/doc/src/components/motion/step5-figures.ts": ["old-preset"],
+    "apps/doc/src/components/motion/traceGeometry.ts": ["settled"],
+    "apps/doc/src/components/preview/CarouselScene.tsx": ["old-preset"],
+    "apps/doc/src/components/theme/ColorPicker.tsx": ["settled"],
+    "apps/doc/src/components/theme/TokenGallery.tsx": ["old-preset", "verb"],
+    "apps/doc/src/data/api/carousel-item.json": ["old-preset"],
+    "apps/doc/src/data/api/carousel.json": ["old-preset"],
+    "apps/doc/src/data/api/switch.json": ["old-preset"],
+    "apps/doc/src/data/components/navigation-rail.overview.mdx": ["old-preset"],
+    "apps/doc/src/data/components/switch.overview.mdx": ["old-preset"],
+    "apps/doc/src/data/pages/theme/sub-themes.mdx": ["old-preset"],
+    "apps/doc/src/examples/angular/carousel-gallery.ts": ["old-preset"],
+    "apps/doc/src/examples/angular/carousel-navigation.ts": ["old-preset"],
+    "apps/doc/src/examples/angular/motion-choosing-component.ts": [
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-choosing-presence.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-choosing-replay.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-emphasis-shake.ts": ["udx-motion"],
+    "apps/doc/src/examples/angular/motion-emphasis.ts": ["udx-motion"],
+    "apps/doc/src/examples/angular/motion-fixture-components.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-gesture.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-gestures-dismiss.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-getting-started.ts": ["udx-motion"],
+    "apps/doc/src/examples/angular/motion-how-it-works-model.ts": [
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/examples/angular/motion-layout-inline-style.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-layout.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-lists.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-loop-band.ts": ["verb"],
+    "apps/doc/src/examples/angular/motion-loop.ts": ["verb"],
+    "apps/doc/src/examples/angular/motion-policy.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-presence-flag.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-presence-focus.ts": ["udx-motion"],
+    "apps/doc/src/examples/angular/motion-presence.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-presets.ts": ["udx-motion"],
+    "apps/doc/src/examples/angular/motion-principle.ts": ["udx-motion"],
+    "apps/doc/src/examples/angular/motion-recipe-accordion.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-recipe-dialog.ts": ["udx-motion"],
+    "apps/doc/src/examples/angular/motion-recipe-tabs.ts": ["old-preset"],
+    "apps/doc/src/examples/angular/motion-recipe-toasts.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-reveal.ts": ["udx-motion"],
+    "apps/doc/src/examples/angular/motion-scrub.ts": ["udx-motion"],
+    "apps/doc/src/examples/angular/motion-shared-elements.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-svg.ts": ["udx-motion", "verb"],
+    "apps/doc/src/examples/angular/motion-text.ts": ["udx-motion", "verb"],
+    "apps/doc/src/examples/angular/motion-toast.ts": ["verb"],
+    "apps/doc/src/examples/angular/motion-tokens.ts": ["udx-motion", "verb"],
+    "apps/doc/src/examples/angular/motion-troubleshooting-layout.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-troubleshooting-presence-child.ts": [
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/angular/motion-troubleshooting-stretched.ts": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/examples/html/motion-choosing-component.html": [
+      "data-motion"
+    ],
+    "apps/doc/src/examples/html/motion-choosing-presence.html": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-choosing-replay.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-emphasis-shake.html": ["data-motion"],
+    "apps/doc/src/examples/html/motion-emphasis.html": ["data-motion"],
+    "apps/doc/src/examples/html/motion-fixture-step3.html": ["old-api"],
+    "apps/doc/src/examples/html/motion-gesture.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-gestures-dismiss.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-getting-started.html": [
+      "data-motion",
+      "verb"
+    ],
+    "apps/doc/src/examples/html/motion-how-it-works-model.html": [
+      "data-motion",
+      "verb"
+    ],
+    "apps/doc/src/examples/html/motion-layout-inline-style.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-layout.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-lists.html": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-loop-band.html": ["verb"],
+    "apps/doc/src/examples/html/motion-loop.html": ["verb"],
+    "apps/doc/src/examples/html/motion-policy.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-presence-flag.html": [
+      "old-preset",
+      "settled"
+    ],
+    "apps/doc/src/examples/html/motion-presence-focus.html": ["data-motion"],
+    "apps/doc/src/examples/html/motion-presence.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-presets.html": ["data-motion"],
+    "apps/doc/src/examples/html/motion-principle.html": ["data-motion"],
+    "apps/doc/src/examples/html/motion-recipe-accordion.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-recipe-dialog.html": ["data-motion"],
+    "apps/doc/src/examples/html/motion-recipe-nav.html": ["data-motion"],
+    "apps/doc/src/examples/html/motion-recipe-tabs.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-recipe-toasts.html": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-reveal.html": ["data-motion"],
+    "apps/doc/src/examples/html/motion-scrub.html": ["data-motion"],
+    "apps/doc/src/examples/html/motion-sequences-intro.html": ["data-motion"],
+    "apps/doc/src/examples/html/motion-sequences-timeline.html": [
+      "data-motion"
+    ],
+    "apps/doc/src/examples/html/motion-shared-elements.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
+    "apps/doc/src/examples/html/motion-svg.html": ["data-motion", "verb"],
+    "apps/doc/src/examples/html/motion-text.html": ["data-motion", "verb"],
+    "apps/doc/src/examples/html/motion-tokens.html": ["data-motion", "verb"],
+    "apps/doc/src/examples/html/motion-troubleshooting-layout.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/html/motion-troubleshooting-presence-child.html": [
+      "data-motion"
+    ],
+    "apps/doc/src/examples/html/motion-troubleshooting-stretched.html": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/carousel-gallery.tsx": ["old-preset"],
+    "apps/doc/src/examples/react/motion-choosing-component.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-choosing-presence.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-choosing-replay.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-emphasis-shake.tsx": ["name-prop"],
+    "apps/doc/src/examples/react/motion-emphasis.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-fixture-components.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-fixture-step3-react.tsx": [
+      "name-prop",
+      "old-api"
+    ],
+    "apps/doc/src/examples/react/motion-fixture-step3-scale.tsx": ["verb"],
+    "apps/doc/src/examples/react/motion-fixture-step3-spring.tsx": [
+      "old-api",
+      "settled"
+    ],
+    "apps/doc/src/examples/react/motion-fixture-step3-tweens.ts": ["settled"],
+    "apps/doc/src/examples/react/motion-fixture-step3-writing.tsx": [
+      "data-motion",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-fixture-step3.tsx": ["old-api"],
+    "apps/doc/src/examples/react/motion-fixture-step5-adapters.tsx": [
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-gesture.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-gestures-dismiss.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-getting-started.tsx": ["name-prop"],
+    "apps/doc/src/examples/react/motion-how-it-works-model.tsx": [
+      "name-prop",
+      "verb"
+    ],
+    "apps/doc/src/examples/react/motion-layout-inline-style.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-layout.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-lists.tsx": ["name-prop", "old-preset"],
+    "apps/doc/src/examples/react/motion-loop-band.tsx": ["verb"],
+    "apps/doc/src/examples/react/motion-loop.tsx": ["verb"],
+    "apps/doc/src/examples/react/motion-policy.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-presence-flag.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-presence-focus.tsx": ["name-prop"],
+    "apps/doc/src/examples/react/motion-presence.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-presets.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-principle.tsx": ["name-prop"],
+    "apps/doc/src/examples/react/motion-recipe-accordion.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-recipe-dialog.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-recipe-tabs.tsx": ["old-preset"],
+    "apps/doc/src/examples/react/motion-recipe-toasts.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-reveal.tsx": ["name-prop"],
+    "apps/doc/src/examples/react/motion-scrub.tsx": ["name-prop"],
+    "apps/doc/src/examples/react/motion-shared-elements.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-svg.tsx": ["name-prop", "verb"],
+    "apps/doc/src/examples/react/motion-text.tsx": ["name-prop", "verb"],
+    "apps/doc/src/examples/react/motion-toast.ts": ["verb"],
+    "apps/doc/src/examples/react/motion-tokens.tsx": ["name-prop", "verb"],
+    "apps/doc/src/examples/react/motion-troubleshooting-layout.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-troubleshooting-presence-child.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/react/motion-troubleshooting-stretched.tsx": [
+      "name-prop",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/carousel-gallery.svelte": ["old-preset"],
+    "apps/doc/src/examples/svelte/carousel-navigation.svelte": ["old-preset"],
+    "apps/doc/src/examples/svelte/motion-choosing-component.svelte": [
+      "motion-string",
+      "old-api"
+    ],
+    "apps/doc/src/examples/svelte/motion-choosing-presence.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-choosing-replay.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-emphasis-shake.svelte": [
+      "motion-string"
+    ],
+    "apps/doc/src/examples/svelte/motion-emphasis.svelte": ["motion-string"],
+    "apps/doc/src/examples/svelte/motion-fixture-components.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-gesture.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-gestures-dismiss.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-getting-started.svelte": [
+      "motion-string"
+    ],
+    "apps/doc/src/examples/svelte/motion-how-it-works-model.svelte": [
+      "motion-string",
+      "verb"
+    ],
+    "apps/doc/src/examples/svelte/motion-layout-inline-style.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-layout.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-lists.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-loop-band.svelte": ["verb"],
+    "apps/doc/src/examples/svelte/motion-loop.svelte": ["verb"],
+    "apps/doc/src/examples/svelte/motion-policy.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-presence-flag.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-presence-focus.svelte": [
+      "motion-string"
+    ],
+    "apps/doc/src/examples/svelte/motion-presence.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-presets.svelte": ["motion-string"],
+    "apps/doc/src/examples/svelte/motion-principle.svelte": ["motion-string"],
+    "apps/doc/src/examples/svelte/motion-recipe-accordion.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-recipe-dialog.svelte": [
+      "motion-string"
+    ],
+    "apps/doc/src/examples/svelte/motion-recipe-tabs.svelte": ["old-preset"],
+    "apps/doc/src/examples/svelte/motion-recipe-toasts.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-reveal.svelte": ["motion-string"],
+    "apps/doc/src/examples/svelte/motion-scrub.svelte": ["motion-string"],
+    "apps/doc/src/examples/svelte/motion-sequences-intro.svelte": ["settled"],
+    "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte": [
+      "settled"
+    ],
+    "apps/doc/src/examples/svelte/motion-shared-elements.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-svg.svelte": ["motion-string", "verb"],
+    "apps/doc/src/examples/svelte/motion-text.svelte": [
+      "motion-string",
+      "verb"
+    ],
+    "apps/doc/src/examples/svelte/motion-toast.ts": ["verb"],
+    "apps/doc/src/examples/svelte/motion-tokens.svelte": [
+      "motion-string",
+      "verb"
+    ],
+    "apps/doc/src/examples/svelte/motion-troubleshooting-layout.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/examples/svelte/motion-troubleshooting-presence-child.svelte": [
+      "motion-string"
+    ],
+    "apps/doc/src/examples/svelte/motion-troubleshooting-stretched.svelte": [
+      "motion-string",
+      "old-preset"
+    ],
+    "apps/doc/src/lib/motion-facts.ts": ["old-api"],
+    "apps/doc/src/lib/motion-glossary.ts": ["old-api", "old-preset", "settled"],
+    "apps/doc/src/lib/motion-nav.ts": ["old-preset"],
+    "apps/doc/src/lib/motionDocs.ts": ["old-preset", "spec-field"],
+    "apps/doc/src/pages/motion/_accessibility.astro": [
+      "spec-field",
+      "udx-motion"
+    ],
+    "apps/doc/src/pages/motion/_animate.astro": ["old-preset"],
+    "apps/doc/src/pages/motion/_choosing-an-api.astro": [
+      "data-motion",
+      "motion-string",
+      "old-api",
+      "old-preset",
+      "spec-field",
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_emphasis.astro": [
+      "data-motion",
+      "motion-string",
+      "name-prop",
+      "old-api",
+      "old-preset",
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_gestures.astro": ["udx-motion"],
+    "apps/doc/src/pages/motion/_getting-started.astro": [
+      "data-motion",
+      "motion-string",
+      "udx-motion"
+    ],
+    "apps/doc/src/pages/motion/_how-it-works.astro": [
+      "data-motion",
+      "motion-string",
+      "name-prop",
+      "old-api",
+      "old-preset",
+      "spec-field",
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_layout.astro": [
+      "data-motion",
+      "motion-string",
+      "name-prop",
+      "old-api",
+      "old-preset",
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_lists.astro": [
+      "data-motion",
+      "motion-string",
+      "name-prop",
+      "old-preset",
+      "spec-field",
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_loop.astro": ["verb"],
+    "apps/doc/src/pages/motion/_per-breakpoint.astro": ["old-css"],
+    "apps/doc/src/pages/motion/_presence.astro": [
+      "data-motion",
+      "motion-string",
+      "old-mark",
+      "old-preset",
+      "settled",
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_presets.astro": [
+      "data-motion",
+      "motion-string",
+      "name-prop",
+      "old-preset",
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_reveal.astro": [
+      "data-motion",
+      "motion-string",
+      "name-prop",
+      "old-api",
+      "old-preset",
+      "spec-field",
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_scrub.astro": [
+      "data-motion",
+      "motion-string",
+      "old-api",
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_sequences.astro": ["old-preset", "settled"],
+    "apps/doc/src/pages/motion/_shared-elements.astro": [
+      "data-motion",
+      "motion-string",
+      "old-preset",
+      "udx-motion",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_svg.astro": ["data-motion", "old-api", "verb"],
+    "apps/doc/src/pages/motion/_text.astro": [
+      "data-motion",
+      "old-api",
+      "old-preset",
+      "verb"
+    ],
+    "apps/doc/src/pages/motion/_tokens.astro": [
+      "data-motion",
+      "motion-string",
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/pages/motion/_troubleshooting.astro": [
+      "motion-string",
+      "old-mark",
+      "old-preset",
+      "settled",
+      "udx-motion"
+    ],
+    "apps/doc/src/pages/motion/limits.astro": ["old-api", "old-preset"],
+    "apps/doc/src/pages/motion/loading-and-weight.astro": ["old-api"],
+    "apps/doc/src/pages/motion/recipes/_accordion.astro": [
+      "data-motion",
+      "motion-string",
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/pages/motion/recipes/_dialog.astro": ["udx-motion"],
+    "apps/doc/src/pages/motion/recipes/_navigation-menu.astro": ["data-motion"],
+    "apps/doc/src/pages/motion/recipes/_tab-indicator.astro": [
+      "data-motion",
+      "motion-string",
+      "old-preset",
+      "udx-motion"
+    ],
+    "apps/doc/src/pages/motion/recipes/_toasts.astro": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/E1-internal-inventory.md": [
+      "old-api",
+      "old-preset",
+      "spec-field"
+    ],
+    "docs/motion/research/E3-docs-inventory.md": ["old-preset"],
+    "docs/motion/research/R1-native-support.md": ["old-api", "old-preset"],
+    "docs/motion/research/R10-choix/00-cadre.md": ["old-api"],
+    "docs/motion/research/R10-choix/M3-choix.md": ["old-api"],
+    "docs/motion/research/R10-choix/M5-choix.md": ["data-motion"],
+    "docs/motion/research/R10-choix/registre.md": ["data-motion", "old-api"],
+    "docs/motion/research/R11-surface/M1-annotations.md": ["old-preset"],
+    "docs/motion/research/R11-surface/M1-choix.md": ["old-api"],
+    "docs/motion/research/R11-surface/M2-annotations.md": [
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R11-surface/M3-annotations.md": ["old-api"],
+    "docs/motion/research/R11-surface/M3-choix.md": [
+      "old-api",
+      "old-css",
+      "old-preset"
+    ],
+    "docs/motion/research/R11-surface/M4-annotations.md": ["old-preset"],
+    "docs/motion/research/R11-surface/M4-choix.md": [
+      "data-motion",
+      "motion-string",
+      "old-css",
+      "udx-motion"
+    ],
+    "docs/motion/research/R11-surface/M5-annotations.md": ["old-preset"],
+    "docs/motion/research/R11-surface/registre.md": [
+      "data-motion",
+      "motion-string",
+      "old-api",
+      "old-css",
+      "old-preset",
+      "udx-motion"
+    ],
+    "docs/motion/research/R12-vocabulaire/00-cadre.md": ["old-preset"],
+    "docs/motion/research/R12-vocabulaire/M1-annotations.md": [
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/M1-choix.md": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/M2-annotations.md": [
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/M2-choix.md": [
+      "data-motion",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/M3-annotations.md": [
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/M3-choix.md": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/M4-annotations.md": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/M4-choix.md": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/M5-annotations.md": [
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/M5-choix.md": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/registre.md": [
+      "data-motion",
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/votes/M1-notes.md": ["old-api"],
+    "docs/motion/research/R12-vocabulaire/votes/M1-top10.md": [
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/votes/M2-notes.md": ["old-api"],
+    "docs/motion/research/R12-vocabulaire/votes/M2-top10.md": ["old-api"],
+    "docs/motion/research/R12-vocabulaire/votes/M3-notes.md": [
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/votes/M3-top10.md": ["old-api"],
+    "docs/motion/research/R12-vocabulaire/votes/M4-notes.md": ["old-api"],
+    "docs/motion/research/R12-vocabulaire/votes/M4-top10.md": ["old-api"],
+    "docs/motion/research/R12-vocabulaire/votes/M5-notes.md": [
+      "old-api",
+      "old-preset"
+    ],
+    "docs/motion/research/R12-vocabulaire/votes/M5-top10.md": ["old-api"],
+    "docs/motion/research/R13-etats-layout/M1-annotations.md": [
+      "data-motion",
+      "old-api"
+    ],
+    "docs/motion/research/R13-etats-layout/M1-choix.md": [
+      "data-motion",
+      "old-api"
+    ],
+    "docs/motion/research/R13-etats-layout/M2-choix.md": ["data-motion"],
+    "docs/motion/research/R13-etats-layout/M3-annotations.md": [
+      "data-motion",
+      "verb"
+    ],
+    "docs/motion/research/R13-etats-layout/M3-choix.md": ["old-mark"],
+    "docs/motion/research/R13-etats-layout/M4-annotations.md": ["data-motion"],
+    "docs/motion/research/R13-etats-layout/M4-choix.md": [
+      "data-motion",
+      "old-api"
+    ],
+    "docs/motion/research/R13-etats-layout/M5-annotations.md": ["data-motion"],
+    "docs/motion/research/R13-etats-layout/M5-choix.md": [
+      "data-motion",
+      "motion-string",
+      "old-api",
+      "udx-motion",
+      "verb"
+    ],
+    "docs/motion/research/R13-etats-layout/registre.md": [
+      "data-motion",
+      "motion-string",
+      "old-api",
+      "old-mark",
+      "udx-motion",
+      "verb"
+    ],
+    "docs/motion/research/R13-etats-layout/votes/M2-vote.md": ["old-api"],
+    "docs/motion/research/R13-etats-layout/votes/M3-vote.md": ["old-api"],
+    "docs/motion/research/R13-etats-layout/votes/M4-vote.md": ["data-motion"],
+    "docs/motion/research/R13-etats-layout/votes/M5-vote.md": ["old-api"],
+    "docs/motion/research/R14-reste/00-cadre.md": ["old-preset"],
+    "docs/motion/research/R14-reste/M1-annotations.md": ["old-preset"],
+    "docs/motion/research/R14-reste/M1-choix.md": ["data-motion", "old-preset"],
+    "docs/motion/research/R14-reste/M2-annotations.md": ["old-preset"],
+    "docs/motion/research/R14-reste/M2-choix.md": ["data-motion", "old-preset"],
+    "docs/motion/research/R14-reste/M3-annotations.md": ["old-preset"],
+    "docs/motion/research/R14-reste/M3-choix.md": ["old-preset"],
+    "docs/motion/research/R14-reste/M4-annotations.md": ["old-preset"],
+    "docs/motion/research/R14-reste/M4-choix.md": ["old-preset"],
+    "docs/motion/research/R14-reste/M5-annotations.md": [
+      "data-motion",
+      "old-preset"
+    ],
+    "docs/motion/research/R14-reste/M5-choix.md": ["data-motion", "old-preset"],
+    "docs/motion/research/R14-reste/registre.md": ["data-motion", "old-preset"],
+    "docs/motion/research/R14-reste/votes/M1-vote.md": ["old-preset"],
+    "docs/motion/research/R14-reste/votes/M2-vote.md": ["old-preset"],
+    "docs/motion/research/R14-reste/votes/M5-vote.md": ["old-preset"],
+    "docs/motion/research/R15-coherence/01-audit.md": [
+      "data-motion",
+      "old-api",
+      "old-mark",
+      "old-preset"
+    ],
+    "docs/motion/research/R15-coherence/votes/M1.md": ["old-api", "old-preset"],
+    "docs/motion/research/R15-coherence/votes/M2.md": ["old-api", "old-preset"],
+    "docs/motion/research/R15-coherence/votes/M3.md": [
+      "data-motion",
+      "old-preset"
+    ],
+    "docs/motion/research/R15-coherence/votes/M4.md": ["old-preset"],
+    "docs/motion/research/R15-coherence/votes/M5.md": ["old-api", "old-preset"],
+    "docs/motion/research/R18-calibrage/00-cadre.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/06-synthese.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/07-decision-proposee.md": [
+      "old-preset"
+    ],
+    "docs/motion/research/R18-calibrage/08-modele-proposition.md": [
+      "old-preset"
+    ],
+    "docs/motion/research/R18-calibrage/13-css-provider-plan.md": [
+      "old-preset"
+    ],
+    "docs/motion/research/R18-calibrage/14-linear-css-plan.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/17-spring-resolver.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/18-curve-tokens.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/19-timing-routing.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/22-f2-search.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/24-switch-policy-plan.md": [
+      "old-preset"
+    ],
+    "docs/motion/research/R18-calibrage/26-slider-policy-plan.md": [
+      "old-preset"
+    ],
+    "docs/motion/research/R18-calibrage/M2-gestures.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/M3-runtime.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/M4-frameworks.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/M5-api.md": ["old-preset"],
+    "docs/motion/research/R18-calibrage/banc.html": ["old-preset"],
+    "docs/motion/research/R2-syntaxes.md": ["old-css", "old-preset"],
+    "docs/motion/research/R3-scroll-timeline-semantics.md": ["old-api"],
+    "docs/motion/research/R4-fallback-fidelity.md": ["old-preset"],
+    "docs/motion/research/R8-api-debat/00-contexte.md": [
+      "motion-string",
+      "udx-motion"
+    ],
+    "docs/motion/research/R8-api-debat/P1-tour1.md": [
+      "old-preset",
+      "udx-motion"
+    ],
+    "docs/motion/research/R8-api-debat/P1-tour2.md": ["old-css"],
+    "docs/motion/research/R8-api-debat/P2-tour1.md": [
+      "motion-string",
+      "old-preset",
+      "udx-motion"
+    ],
+    "docs/motion/research/R8-api-debat/P2-tour2.md": [
+      "motion-string",
+      "udx-motion"
+    ],
+    "docs/motion/research/R8-api-debat/P3-consensus.md": [
+      "motion-string",
+      "old-css",
+      "udx-motion"
+    ],
+    "docs/motion/research/R8-api-debat/R8-synthese.md": [
+      "motion-string",
+      "old-css",
+      "udx-motion"
+    ],
+    "docs/motion/research/R9-tournoi/01-personae.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/J1-etape1-these.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/J1-etape2-solution.md": [
+      "data-motion",
+      "old-preset"
+    ],
+    "docs/motion/research/R9-tournoi/J1-etape3-solution.md": ["data-motion"],
+    "docs/motion/research/R9-tournoi/J1-etape4-solution.md": [
+      "data-motion",
+      "udx-motion"
+    ],
+    "docs/motion/research/R9-tournoi/J2-etape1-these.md": [
+      "data-motion",
+      "udx-motion"
+    ],
+    "docs/motion/research/R9-tournoi/J2-etape2-solution.md": [
+      "data-motion",
+      "old-preset"
+    ],
+    "docs/motion/research/R9-tournoi/J2-etape3-solution.md": [
+      "data-motion",
+      "old-preset"
+    ],
+    "docs/motion/research/R9-tournoi/J2-etape4-solution.md": [
+      "data-motion",
+      "old-preset",
+      "udx-motion",
+      "verb"
+    ],
+    "docs/motion/research/R9-tournoi/J2-finale-solution.md": [
+      "data-motion",
+      "old-preset",
+      "udx-motion",
+      "verb"
+    ],
+    "docs/motion/research/R9-tournoi/J3-etape2-solution.md": ["data-motion"],
+    "docs/motion/research/R9-tournoi/J4-etape2-solution.md": [
+      "data-motion",
+      "udx-motion"
+    ],
+    "docs/motion/research/R9-tournoi/J4-etape3-solution.md": [
+      "data-motion",
+      "udx-motion"
+    ],
+    "docs/motion/research/R9-tournoi/J4-etape4-solution.md": [
+      "data-motion",
+      "old-preset",
+      "udx-motion"
+    ],
+    "docs/motion/research/R9-tournoi/J4-finale-solution.md": [
+      "data-motion",
+      "old-preset",
+      "udx-motion"
+    ],
+    "docs/motion/research/R9-tournoi/J5-etape1-these.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/J5-etape2-solution.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/J5-etape3-solution.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour1-J1.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour1-J2.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour1-J3.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour1-J4.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour1-J5.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour2-J1.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour2-J5.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour3-J1.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour3-J3.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour3-J4.md": ["old-preset"],
+    "docs/motion/research/R9-tournoi/votes/tour3-J5.md": ["old-preset"],
+    "docs/motion/research/S1-spike-rapport.md": ["old-api", "old-preset"],
+    "docs/motion/research/S2-spike-rapport.md": ["old-api", "old-preset"],
+    "packages/motion/README.md": [
+      "data-motion",
+      "motion-string",
+      "name-prop",
+      "old-api",
+      "old-css",
+      "old-mark",
+      "old-preset",
+      "settled",
+      "spec-field",
+      "step-prop",
+      "udx-motion",
+      "verb"
+    ],
+    "packages/tailwind/README.md": ["data-motion", "old-css", "old-preset"],
+    "packages/ui-svelte/README.md": ["motion-string", "old-preset"]
+  }
+}
