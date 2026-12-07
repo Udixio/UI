@@ -380,13 +380,15 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     <code>html[data-motion-policy=reduce] &amp;</code>, does not cross a shadow boundary. A custom property does: the scale
     inherits into the shadow root, so the motion there is reduced too, unless a declaration inside the shadow root sets
     <code>--udx-motion-scale</code> again. Without the document stylesheet, the attribute alone does not reduce a CSS motion
-    inside a shadow root.
+    inside a shadow root. The attribute branch of <code>motion-reduce:</code> and <code>motion-safe:</code> is a selector from
+    <code>html</code> too, so it stops at the boundary; their media branch does not.
   </p>
   <p>
     <strong>Fix.</strong> Load the stylesheet, <code>@udixio/motion/motion.css</code>, in the document, and leave
     <code>--udx-motion-scale</code> alone inside the shadow root. For the system setting, a media query works inside a shadow
-    root with or without the stylesheet: Tailwind's <code>motion-reduce:</code> variant, or
-    <code>@media (prefers-reduced-motion: reduce)</code> in the styles of the shadow root.
+    root with or without the stylesheet: <code>motion-reduce:</code> and <code>motion-safe:</code> do too, with the plugin, or
+    <code>@media (prefers-reduced-motion: reduce)</code> in the styles of the shadow root. Without the plugin's module, as in a browser engine
+    that does not load it from <code>plugin.tailwind</code>, <code>motion-reduce:</code> is Tailwind's own variant and follows the system setting alone.
   </p>
   <ForFramework>
     <p slot="html">In HTML, <code>connectMotion()</code> scans the document, not the shadow roots in it, and its <code>root</code> option takes a Document or an Element: bind the elements of a shadow root yourself with <code>motion(element, 'fade')</code>.</p>

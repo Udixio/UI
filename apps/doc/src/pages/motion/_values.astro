@@ -128,7 +128,7 @@ bar.destroy();`;
   <h3 id="tilt-a-card-with-the-pointer">Tilt a card with the pointer</h3>
   <p>
     The cover of the demo is turned by two variables. The vertical channel is negated, so the card sinks under the pointer on both
-    axes. Keep <code>perspective()</code> in the transform, or the turn looks flat. The cover stops turning with
+    axes. Keep <code>perspective()</code> in the transform, or the turn looks flat. The cover stops turning under the reduced-motion policy, with
     <code>motion-reduce:[transform:none]</code>: keep that class on your own tilted element.
   </p>
   <Code data-code={tiltCss} data-language="css" />
