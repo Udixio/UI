@@ -23,8 +23,9 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
   <WeightTable />
   <div class="not-prose mt-4 grid gap-3">
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
-      The engine is part of the core: the registry, the player and the triggers are in the main entry, so <code class={CODE}>attach</code> binds
-      in the calling task, and no chunk is waited for. The new model adds three entries that load on first use:
+      The engine is part of the core: the modules it needs are reached by the static imports of <code class={CODE}>attach</code> (and of <code class={CODE}>connectMotion</code>), so <code class={CODE}>attach</code> binds in the calling task, and no chunk is waited for.
+      A bundler drops the engine from a page that calls neither <code class={CODE}>attach</code> nor <code class={CODE}>connectMotion</code>. Any import of the main entry carries the definition store and the request and loader of the axis-split entry.
+      The exception is esbuild with code splitting (its <code class={CODE}>splitting</code> option): a page that imports anything from the main entry loads at once the modules that the lazy entries share with it, engine modules among them, whatever it uses. Rollup, rolldown and webpack load only that floor. The new model adds three entries that load on first use:
       <code class={CODE}>states</code> holds <code class={CODE}>hover</code> and <code class={CODE}>press</code>, <code class={CODE}>drivers</code>
       holds <code class={CODE}>scroll</code>, and <code class={CODE}>attributes</code> reads the trigger attributes of the markup, which the scanner
       loads the first time it meets one. <code class={CODE}>@udixio/motion/engine</code> re-exports the engine's functions for a page that imports
