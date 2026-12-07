@@ -197,36 +197,6 @@ export function registerBuiltInBinder(
   retryWaiting();
 }
 
-/** The listeners told each time a built-in trigger binds on an attachment: the element, and the attachment that owns the trigger. */
-const builtInBoundListeners = new Set<
-  (element: MotionElement, owner: Attachment) => void
->();
-const builtInReleasedListeners = new Set<
-  (element: MotionElement, owner: Attachment) => void
->();
-
-/**
- * Calls `listener` each time a built-in trigger binds on an attachment: a binder that lands after the attachment was made takes its kind
- * then, and a trigger whose binder is not registered takes none (spec §5.1).
- * @param listener - Told the element and the attachment.
- */
-export function onBuiltInBound(
-  listener: (element: MotionElement, owner: Attachment) => void,
-): void {
-  builtInBoundListeners.add(listener);
-}
-
-/**
- * Calls `listener` each time a built-in trigger of an attachment stops being taken on the element: it was detached, released or failed,
- * bound or still waiting. The kind it took is given back then (spec §5.1).
- * @param listener - Told the element and the attachment.
- */
-export function onBuiltInReleased(
-  listener: (element: MotionElement, owner: Attachment) => void,
-): void {
-  builtInReleasedListeners.add(listener);
-}
-
 /**
  * Binds an attachment: the trigger of each name it gives, now, or when the definition it waits for lands. A trigger whose name an
  * attachment of the element already holds is not bound, and is reported once in development.
@@ -389,7 +359,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         detachSlot(slot);
       },
     };
-    // The started trigger is recorded before the engine's listeners are told of it: a listener that throws releases it, below.
+    // The started trigger is recorded before its kind is refreshed: a refresh that throws releases it, below.
     slot.bound = { trigger, binding };
     // A driver that binds nothing (inactive: an unattached loop) holds no name and takes no kind, so that another attachment can bind it.
     if (trigger.binding.contract !== 'driver' || trigger.binding.active) {
@@ -397,10 +367,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       holdersOf(element).set(slot.name, owner);
       if (builtInFactsOf(slot.name) !== undefined) {
         try {
-          for (const listener of builtInBoundListeners)
-            listener(element, owner);
+          record.refreshKinds();
         } catch (error) {
-          // A listener that throws leaves the trigger unbound, as a binder does: it is stopped, and its name and its kind are given back.
+          // A refresh that throws leaves the trigger unbound, as a binder does: it is stopped, and its name and its kind are given back.
           // Its failure is reported once, and the other slots still bind (spec §4.1).
           failSlot(slot, error);
           return;
@@ -558,10 +527,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     arrival?.('cancelled');
   }
 
-  /** Tells the released listeners that a built-in trigger of the attachment no longer holds its name or takes its kind: the kind is given back. */
+  /** Refreshes the kinds of the attachment once a built-in trigger of it no longer holds its name or takes its kind: the kind is given back. */
   function releasedBuiltIn(slot: Slot): void {
     if (builtInFactsOf(slot.name) === undefined) return;
-    for (const listener of builtInReleasedListeners) listener(element, owner);
+    record.refreshKinds();
   }
 
   /** Stops a slot's trigger at once: its claims end, its name is freed, and the kind it takes is given back, bound or still waiting. */

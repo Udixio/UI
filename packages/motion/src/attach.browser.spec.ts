@@ -12,13 +12,19 @@ import {
   attachmentsOf,
   getBinding,
   triggerNamesOf,
+  type Attached,
   type Attachment,
+  type BoundAttachment,
+  type ManualPlayOptions,
+  type TriggerReplay,
 } from './attach.js';
 import { getMotion, motion } from './bind.js';
-import { onBuiltInBound } from './attachment.js';
+import { bindAttachment } from './attachment.js';
+import { failedNamesOf } from './attachment-failures.js';
+import { cancelledHandle } from './compose.js';
 import { parallax } from './presets.js';
 import { claimsOf } from './claims.js';
-import { defineMotion } from './define-motion.js';
+import { defineMotion, type MotionSource } from './define-motion.js';
 import { defineTrigger, type StateTrigger } from './trigger.js';
 import { resolveWaapiTiming } from './timing-plan.js';
 import {
@@ -1630,18 +1636,60 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
   });
 });
 
-/** The error the engine's built-in listener throws, once, for the element a test arms it on. */
+/** The error a record's function throws in the tests of a failing listener: the trigger it fails on is reported with it as the cause. */
 const listenerFailure = new Error('the built-in listener failed');
-/** The element whose next built-in binding the engine's listener fails on: a test arms it, and the listener disarms it as it throws. */
-let failingBinding: Element | undefined;
-// The listener is registered once for this file: it throws only where a test has armed it. No public path makes the built-in listener
-// throw (it writes a claim and destroys a legacy binding of a valid value), so the seam is the one way to reach the containment of a listener
-// that fails.
-onBuiltInBound((bound) => {
-  if (bound !== failingBinding) return;
-  failingBinding = undefined;
-  throw listenerFailure;
-});
+// No public path makes the engine's refresh of the kinds throw (it writes a claim and destroys a legacy binding of a valid value), so the
+// record given by hand is the seam to reach the containment of a refresh that fails (spec §4.1).
+
+/**
+ * A record's function that throws `listenerFailure` on its first call, and returns on the next ones: the engine calls it when a built-in
+ * trigger binds, where the throw fails the trigger, and again when the trigger is released.
+ * @returns The function, to give to `boundWith`.
+ */
+function failsOnce(): (owner: Attachment) => void {
+  let calls = 0;
+  return () => {
+    calls += 1;
+    if (calls === 1) throw listenerFailure;
+  };
+}
+
+/**
+ * Binds an attachment through the engine, as `attach` does, with a record given by hand. `refreshKinds` is the record's function: it is
+ * given the owner of the attachment, so that it can read the failures the attachment has. The owner forwards its calls to the bound
+ * attachment, and it is detached after the test.
+ * @param el - The element.
+ * @param what - The triggers.
+ * @param refreshKinds - The record's function, given the owner.
+ * @returns The bound attachment.
+ */
+function boundWith(
+  el: HTMLElement,
+  what: Attached,
+  refreshKinds: (owner: Attachment) => void,
+): BoundAttachment {
+  let bound: BoundAttachment | undefined;
+  const owner: Attachment = {
+    update: (next) => bound?.update(next),
+    setPresent: (present) =>
+      bound?.setPresent(present) ?? Promise.resolve('cancelled'),
+    play: (
+      request: MotionSource | TriggerReplay,
+      options?: ManualPlayOptions,
+    ) => bound?.play(request, options) ?? cancelledHandle(),
+    binding: (trigger) => bound?.binding(trigger),
+    detach: () => bound?.detach(),
+  };
+  made.push(owner);
+  bound = bindAttachment({
+    element: el,
+    owner,
+    description: what,
+    options: { development: true },
+    refreshKinds: () => refreshKinds(owner),
+  });
+  return bound;
+}
 
 /**
  * Records, for each intersection observer of the page, the elements it observes until it unobserves them or disconnects: what a view
@@ -1707,27 +1755,20 @@ describe('a built-in listener that fails: the trigger it was told of is released
     const watched = recordObservations();
     const el = element();
     let thrown: unknown;
-    failingBinding = el;
+    let bound: BoundAttachment | undefined;
     try {
-      attached(
-        attach(
-          el,
-          {
-            inView: 'attach-pulse',
-            triggers: { 'attach-ping': 'attach-pulse' },
-          },
-          { development: true },
-        ),
+      bound = boundWith(
+        el,
+        { inView: 'attach-pulse', triggers: { 'attach-ping': 'attach-pulse' } },
+        failsOnce(),
       );
     } catch (failure) {
       thrown = failure;
-    } finally {
-      failingBinding = undefined;
     }
     expect(thrown).toBeUndefined();
-    expect(getBinding(el, 'in-view')).toBeUndefined();
+    expect(bound?.binding('in-view')).toBeUndefined();
     expect(isObserved(watched, el)).toBe(false);
-    expect(getBinding(el, 'attach-ping')?.contract).toBe('event');
+    expect(bound?.binding('attach-ping')?.contract).toBe('event');
     const reports = reportsOf(error, 'in-view');
     expect(reports).toHaveLength(1);
     expect((reports[0]?.[0] as Error).cause).toBe(listenerFailure);
@@ -1735,11 +1776,17 @@ describe('a built-in listener that fails: the trigger it was told of is released
 
   it('a trigger that a listener fails on takes no kind: a legacy parallax binds beside it, and no report names the parallax', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // Given by hand, the record claims no kind, so this test pins one order only: the failure is recorded before the release is told, which
+    // keeps a claim made at the release from taking the kind again. The facade's tests of a failed trigger hold the kind itself.
     const el = element();
-    failingBinding = el;
-    attached(attach(el, { inView: 'attach-pulse' }, { development: true }));
-    failingBinding = undefined;
-    expect(getBinding(el, 'in-view')).toBeUndefined();
+    const seen: string[][] = [];
+    const bound = boundWith(el, { inView: 'attach-pulse' }, (owner) => {
+      seen.push(failedNamesOf(el, owner));
+      if (seen.length === 1) throw listenerFailure;
+    });
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toContain('in-view');
+    expect(bound.binding('in-view')).toBeUndefined();
     const scrub = motion(el, parallax);
     expect(getMotion(el, 'view')).toBe(scrub);
     expect(reportsOf(error, 'parallax')).toEqual([]);
@@ -1750,30 +1797,25 @@ describe('a built-in listener that fails: the trigger it was told of is released
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const watched = recordObservations();
     const el = element();
-    attached(
-      attach(
-        el,
-        {
-          inView: 'attach-late-view',
-          triggers: { 'attach-ping': 'attach-pulse' },
-        },
-        { development: true },
-      ),
+    const bound = boundWith(
+      el,
+      {
+        inView: 'attach-late-view',
+        triggers: { 'attach-ping': 'attach-pulse' },
+      },
+      failsOnce(),
     );
-    expect(getBinding(el, 'in-view')).toBeUndefined();
+    expect(bound.binding('in-view')).toBeUndefined();
     let thrown: unknown;
-    failingBinding = el;
     try {
       defineMotion('attach-late-view', { keyframes: { scale: 1.3 } });
     } catch (failure) {
       thrown = failure;
-    } finally {
-      failingBinding = undefined;
     }
     expect(thrown).toBeUndefined();
-    expect(getBinding(el, 'in-view')).toBeUndefined();
+    expect(bound.binding('in-view')).toBeUndefined();
     expect(isObserved(watched, el)).toBe(false);
-    expect(getBinding(el, 'attach-ping')?.contract).toBe('event');
+    expect(bound.binding('attach-ping')?.contract).toBe('event');
     const reports = reportsOf(error, 'in-view');
     expect(reports).toHaveLength(1);
     expect((reports[0]?.[0] as Error).cause).toBe(listenerFailure);
