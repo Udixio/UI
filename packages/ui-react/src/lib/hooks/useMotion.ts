@@ -53,8 +53,8 @@ export interface UseMotionOptions {
    */
   shared?: string;
   /**
-   * Pauses a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the
-   * author too (WCAG 2.2.2), so a `pause: 'control'` loop needs a visible control that sets it. Ignored without a loop.
+   * Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the
+   * author too. Ignored without a loop.
    */
   paused?: boolean;
   /**
@@ -99,7 +99,7 @@ export interface MotionControls {
    */
   getBinding: (kind?: MotionKind) => MotionBinding | undefined;
   /** The binding of a trigger of the element (`presence`, `hover`, `press`, `scroll` or a defined one), once its trigger is bound, which may be after its entry has loaded; undefined until then. */
-  binding: (trigger: string) => Binding | undefined;
+  binding: <K extends string>(trigger: K) => Binding<K> | undefined;
 }
 
 /** What `useMotion` returns: the ref of the animated element, whether to render it, and the controls of its motions. */
@@ -677,7 +677,7 @@ function useMotionTriggers<T extends MotionElement>(
   );
 
   const binding = useCallback(
-    (trigger: string) => attached.current?.binding(trigger),
+    <K extends string>(trigger: K) => attached.current?.binding(trigger),
     [],
   );
 

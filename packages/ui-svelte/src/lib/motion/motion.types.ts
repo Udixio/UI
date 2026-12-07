@@ -52,8 +52,8 @@ export interface MotionAttachmentOptions {
    */
   shared?: string;
   /**
-   * Pauses a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the
-   * author too (WCAG 2.2.2), so a `pause: 'control'` loop needs a visible control that sets it. Ignored without a loop.
+   * Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the
+   * author too. Ignored without a loop.
    *
    * @example
    * ```svelte
@@ -98,7 +98,7 @@ export interface MotionLive extends Live {
    */
   layout?: { watch?: unknown };
   /**
-   * Pauses a loop while true and plays it again when false (WCAG 2.2.2). A live option.
+   * Holds a loop while true and plays it again when false. A live option.
    *
    * @example
    * ```svelte

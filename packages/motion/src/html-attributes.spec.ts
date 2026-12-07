@@ -77,7 +77,6 @@ describe('attributeNames', () => {
       'data-motion-pointer-axis',
       'data-motion-loop',
       'data-motion-loop-paused',
-      'data-motion-loop-essential',
       'data-motion-layout',
       'data-motion-layout-watch',
       'data-motion-layout-timing',
@@ -486,7 +485,7 @@ describe('the built-in triggers the markup reads', () => {
     expect((read?.pointer as { area?: unknown }).area).toBe(stage);
   });
 
-  it('reads loop with paused, or with essential as its reason', () => {
+  it('reads loop with paused, or as its motion alone, which the binder plays', () => {
     expect(
       readTriggerAttributes(
         markup({
@@ -498,19 +497,10 @@ describe('the built-in triggers the markup reads', () => {
     ).toEqual({ loop: { motion: 'trig-spin', paused: false } });
     expect(
       readTriggerAttributes(
-        markup({
-          'data-motion-loop': 'trig-spin',
-          'data-motion-loop-essential': 'Loading',
-        }),
+        markup({ 'data-motion-loop': 'trig-spin' }),
         nothing,
       ),
-    ).toEqual({ loop: { motion: 'trig-spin', essential: 'Loading' } });
-  });
-
-  it('reads a loop with neither option as its motion alone, which the binder refuses', () => {
-    expect(
-      readTriggerAttributes(markup({ 'data-motion-loop': 'spin' }), nothing),
-    ).toEqual({ loop: { motion: 'spin' } });
+    ).toEqual({ loop: 'trig-spin' });
   });
 
   it('reads layout as true when it is bare, and with its options when it has some', () => {

@@ -450,8 +450,7 @@
       "contract": "driver",
       "level": 3,
       "options": [
-        "paused",
-        "essential"
+        "paused"
       ],
       "reduced": "none"
     },
@@ -1162,6 +1161,7 @@
         "LegacyPlay",
         "LegacySpec",
         "Live",
+        "LoopHandle",
         "LoopOptions",
         "MOTION_BOX",
         "ManualPlayOptions",

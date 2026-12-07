@@ -109,8 +109,8 @@ export interface MotionOwnProps {
   /** The motion driven by the place of the pointer over an area: `pointer={{ motion, area, axis }}`. */
   pointer?: Triggers['pointer'];
   /**
-   * A motion that repeats for ever while the loop runs: `looping={{ motion, paused }}`, or `{ motion, essential }`. Named `looping`,
-   * not `loop`, which is a native attribute of media elements.
+   * A motion that repeats for ever while the loop runs: `looping="spin"`, or `looping={{ motion, paused }}` to hold it. Named
+   * `looping`, not `loop`, which is a native attribute of media elements.
    */
   looping?: Triggers['loop'];
   /** The flight of the element when its box moves: `true`, or with its `timing`, `watch` and `interrupt`. */
@@ -129,7 +129,10 @@ export interface MotionOwnProps {
   settled?: boolean;
   /** The shared identity of the element: a layout motion morphs from the place of another element that held the same key. */
   shared?: string;
-  /** Pauses a loop while true, and plays it again when false. Ignored without a loop. */
+  /**
+   * Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the
+   * author too. Ignored without a loop.
+   */
   paused?: boolean;
   /**
    * Where focus goes when an exit starts, or a swipe of `gesture` flies out, with focus inside the element (WCAG 2.4.3): an

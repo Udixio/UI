@@ -3,6 +3,7 @@
 // tab holds it. Its guards are those of the legacy loop of `continuous.ts`, read one by one.
 import { playedMotion } from '../played-motion.js';
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
+import type { LoopHandle } from '../contract.js';
 import { inertDriver } from '../binders/driver.js';
 import { once, reportOnce, type BuiltInBinder } from '../binders/shared.js';
 import { CLAIM_LEVELS, type DrivenClaim } from '../claims.js';
@@ -85,33 +86,21 @@ function reportFlashes(
 
 /**
  * The `loop` binder of the engine: the motion of the loop plays for ever, as a driver over its period, on the claims of the box. It
- * rests while the box that decides its view is out of view, while the tab is hidden and while the author pauses it (`paused`, a live
- * option, WCAG 2.2.2). Under reduced motion, under `--udx-motion: none` and at a scale of 0 it shows nothing, essential or not (its
- * reduced form is `none`, spec §3.3). A loop with neither `paused` nor `essential` is not attached: it is reported once in development,
- * and binds nothing: its binding is inactive, and it takes no kind.
+ * rests while the box that decides its view is out of view, while the tab is hidden and while the author holds it: by its `paused`
+ * option (a live option, WCAG 2.2.2) or by its handle's `pause()`. Under reduced motion, under `--udx-motion: none` and at a scale of 0 it
+ * shows nothing (its reduced form is `none`, spec §3.3). A loop with no motion binds nothing, and takes no kind.
  * @param first - The runtime the trigger is bound with.
  * @returns The trigger.
  */
 export const loopBinder: BuiltInBinder = (first) => {
-  if (
-    first.option('paused') === undefined &&
-    first.option('essential') === undefined
-  ) {
-    reportOnce(
-      first.element,
-      first.development,
-      'loop:unbound',
-      '[@udixio/motion] A loop needs "paused" or "essential": without one of them it is not attached, so nothing plays.',
-    );
-    return inertDriver(first.name, false);
-  }
   const bound = first.motion;
   if (bound === undefined) return inertDriver(first.name);
   return bindLoop(first, bound);
 };
 
 /**
- * Binds a loop of a motion that is attached: see `loopBinder`.
+ * Binds a loop of a motion that is attached: see `loopBinder`. Its handle pauses and plays it. A change of the `paused` option applies
+ * after a call of the handle; a read of the same value, which an update makes at each render, leaves that call in place.
  * @param first - The runtime the trigger is bound with.
  * @param bound - The motion the loop is bound with: its variable may name another one, read when the loop starts.
  * @returns The trigger.
@@ -120,7 +109,9 @@ function bindLoop(first: TriggerRuntime, bound: MotionReading): TriggerBinding {
   const { element, development } = first;
   const doc = element.ownerDocument;
   let runtime = first;
-  let authorPaused = first.option<boolean>('paused') === true;
+  // The `paused` option as the trigger last read it: a change of it applies, and the same value read again does not.
+  let pausedOption = first.option<boolean>('paused');
+  let authorPaused = pausedOption === true;
   let inView = true;
   let hidden = doc.visibilityState === 'hidden';
   let driven: DrivenClaim | undefined;
@@ -180,6 +171,16 @@ function bindLoop(first: TriggerRuntime, bound: MotionReading): TriggerBinding {
     stopPolicy();
     stop();
   });
+  const handle: LoopHandle = {
+    pause() {
+      authorPaused = true;
+      apply();
+    },
+    play() {
+      authorPaused = false;
+      apply();
+    },
+  };
   try {
     sync();
   } catch (error) {
@@ -190,13 +191,17 @@ function bindLoop(first: TriggerRuntime, bound: MotionReading): TriggerBinding {
     binding: {
       trigger: first.name,
       contract: 'driver',
-      handle: null,
+      handle,
       active: true,
       detach: dispose,
     },
     update(next) {
       runtime = next;
-      authorPaused = next.option<boolean>('paused') === true;
+      const paused = next.option<boolean>('paused');
+      if (paused !== pausedOption) {
+        pausedOption = paused;
+        authorPaused = paused === true;
+      }
       apply();
     },
     release: dispose,

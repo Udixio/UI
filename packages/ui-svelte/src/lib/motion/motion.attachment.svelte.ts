@@ -161,8 +161,8 @@ function bindTriggers(
 /**
  * Binds the triggers of an element: each trigger plays its motion as its contract says, and the target (`stagger`, `split`, `shared`)
  * shapes them. The first argument is the core's `Triggers & Target`, written as it is: `presence`, `hover`, `press`, `focus`, `states`,
- * `scroll`, `change`, `inView`, `pointer`, `loop` and `layout`, and the defined triggers under `triggers`. A loop is written in full, with
- * its `motion` and its `paused`: `loop: 'spin'` alone is refused by the types, as the core refuses it.
+ * `scroll`, `change`, `inView`, `pointer`, `loop` and `layout`, and the defined triggers under `triggers`.
+ * A loop is its motion (`loop: 'spin'`), or its `motion` with its `paused`: `loop: { motion: 'spin', paused: false }`.
  *
  * The second argument is a getter for what changes apart from the triggers, read in place: `present` and `state` at the top (the core's
  * `Live`), `change: { watch }`, `layout: { watch }`, `loop: { paused }`, and `onStart` and `onEnd`. So an element that has both a `change`

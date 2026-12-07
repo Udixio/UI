@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasBuiltInDefinition } from './trigger-definitions.js';
-import { BUILT_IN_TRIGGERS, bindsWith } from './built-in-triggers.js';
+import { BUILT_IN_TRIGGERS } from './built-in-triggers.js';
 import { CLAIM_LEVELS } from './claims.js';
 import {
   BUILT_IN_FACTS,
@@ -110,13 +110,9 @@ describe('defineTrigger', () => {
 });
 
 describe('the built-in triggers', () => {
-  it('bindsWith: a loop binds with paused or essential, and a trigger that needs no option binds with any value', () => {
-    expect(bindsWith('loop', { motion: 'spin', paused: false })).toBe(true);
-    expect(
-      bindsWith('loop', { motion: 'spin', essential: 'shows the recording' }),
-    ).toBe(true);
-    expect(bindsWith('loop', { motion: 'spin' })).toBe(false);
-    expect(bindsWith('hover', {})).toBe(true);
+  it('a loop takes paused as its one option: a bare motion binds it, with no option to give', () => {
+    expect(BUILT_IN_FACTS.loop.options).toEqual(['paused']);
+    expect(BUILT_IN_FACTS.loop).not.toHaveProperty('requiresOneOf');
   });
 
   it('BUILT_IN_FACTS has the facts of the spec table', () => {
@@ -205,9 +201,8 @@ describe('the built-in triggers', () => {
         key: 'loop',
         contract: 'driver',
         level: 3,
-        options: ['paused', 'essential'],
+        options: ['paused'],
         live: ['paused'],
-        requiresOneOf: ['paused', 'essential'],
         reduced: 'none',
         module: 'drivers',
         kind: 'loop',

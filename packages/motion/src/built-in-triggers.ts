@@ -43,7 +43,7 @@ export const MARKUP_OPTIONS = {
     'at-end',
   ],
   pointer: ['area', 'axis'],
-  loop: ['paused', 'essential'],
+  loop: ['paused'],
   layout: ['watch', 'timing', 'interrupt'],
 } as const satisfies Record<BuiltInTrigger, readonly string[]>;
 
@@ -128,8 +128,6 @@ interface TriggerFactsCommon {
   readonly options: readonly string[];
   /** The options that are live: a change of one of them updates the trigger, and attaches nothing again. They are left out of its comparison key. */
   readonly live?: readonly string[];
-  /** The options one of which the trigger needs to bind: without one of them it binds nothing, and takes no kind (a loop: `paused` or `essential`). */
-  readonly requiresOneOf?: readonly string[];
   /** The reduced form used when the author gives none. */
   readonly reduced: ReducedForm;
   /** The module that holds it: `core`, or an entry loaded on first use. */
@@ -247,9 +245,8 @@ function triggerFacts() {
       key: 'loop',
       contract: 'driver',
       level: CLAIM_LEVELS.driver,
-      options: ['paused', 'essential'],
+      options: ['paused'],
       live: ['paused'],
-      requiresOneOf: ['paused', 'essential'],
       reduced: 'none',
       module: 'drivers',
       kind: 'loop',
@@ -318,20 +315,4 @@ export function builtInFactsOf(name: string): TriggerFacts | undefined {
   return Object.hasOwn(BUILT_IN_FACTS, name)
     ? BUILT_IN_FACTS[name as keyof typeof BUILT_IN_FACTS]
     : undefined;
-}
-
-/**
- * Whether a trigger's value binds it. A trigger with `requiresOneOf` binds only when its value gives one of those options: without one of
- * them it binds nothing, and takes no kind (spec §3.10).
- * @param name - The built-in trigger.
- * @param value - Its value in the description of an attachment.
- * @returns Whether the trigger binds with this value.
- */
-export function bindsWith(name: string, value: unknown): boolean {
-  const needed = builtInFactsOf(name)?.requiresOneOf;
-  if (needed === undefined) return true;
-  if (typeof value !== 'object' || value === null) return false;
-  return needed.some(
-    (option) => (value as Record<string, unknown>)[option] !== undefined,
-  );
 }

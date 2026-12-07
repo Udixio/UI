@@ -2,7 +2,7 @@
 // binding is made in that call, by the engine (`attachment.ts`), which the main entry holds (spec §3.1).
 import type { ClaimRegistry } from './claims.js';
 import { cancelledHandle } from './compose.js';
-import type { MotionElement, MotionHandle } from './contract.js';
+import type { LoopHandle, MotionElement, MotionHandle } from './contract.js';
 import type {
   MotionKind,
   MotionReading,
@@ -37,7 +37,6 @@ import {
   APP_STATE_PREFIX,
   BUILT_IN_TRIGGERS,
   type BuiltInTrigger,
-  bindsWith,
   builtInFactsOf,
 } from './built-in-triggers.js';
 import type { SplitBy } from './text.js';
@@ -128,14 +127,11 @@ export interface PointerOptions {
 
 /**
  * The options of the `loop` trigger: its motion repeats for ever while the loop runs, so the `iterations` and the `alternate` of the
- * motion are not read. The loop needs `paused`, a live flag that holds the loop while it is `true` (WCAG 2.2.2), or `essential`, the
- * reason it cannot be paused, which WCAG 2.2.2 allows for an essential motion; `essential` changes nothing else. A loop with neither is
- * not attached: it binds nothing and takes no kind. It rests while it is out of view and while the tab is hidden. Under reduced motion,
- * under `--udx-motion: none` and at a scale of 0 it shows nothing, essential or not: its reduced form is `none` (spec §3.3).
+ * motion are not read. A loop takes its motion alone (`loop: 'spin'`), or with `paused`, a live flag that holds the loop while it is
+ * `true` (WCAG 2.2.2). It rests while it is out of view and while the tab is hidden. Under reduced motion, under `--udx-motion: none`
+ * and at a scale of 0 it shows nothing: its reduced form is `none` (spec §3.3).
  */
-export type LoopOptions = { motion: MotionSource } & (
-  { paused: boolean } | { essential: string }
-);
+export type LoopOptions = Of<{ paused?: boolean }>;
 
 /** The options of the `layout` trigger: the flight of the element when its box moves. */
 export interface LayoutOptions {
@@ -186,7 +182,7 @@ export interface Triggers {
   inView?: Of<InViewOptions>;
   /** The place of the pointer over an area drives the motion. */
   pointer?: Of<PointerOptions>;
-  /** The motion repeats for ever while the loop runs: it needs `paused` or `essential`, see `LoopOptions`. */
+  /** The motion repeats for ever while the loop runs: `loop: 'spin'`, or `{ motion, paused }`, see `LoopOptions`. */
   loop?: LoopOptions;
   /** The flight of the element when its box moves: `true`, or with its options. */
   layout?: true | LayoutOptions;
@@ -213,15 +209,25 @@ export interface AttachOptions {
   boxless?: boolean;
 }
 
+/**
+ * The handle a binding of the trigger `K` exposes: a loop's pause and play for `loop`, a motion's handle for the other triggers. A name
+ * that is not a literal (`string`) may be any of them, so the handle is either.
+ */
+export type BindingHandle<K extends string> = string extends K
+  ? MotionHandle | LoopHandle
+  : K extends 'loop'
+    ? LoopHandle
+    : MotionHandle;
+
 /** A binding of one trigger of an attachment: its contract, what played last, and whether it is active. */
-export interface Binding {
+export interface Binding<K extends string = string> {
   /** The name of the trigger. */
-  readonly trigger: string;
+  readonly trigger: K;
   /** The contract the trigger is written on. */
   readonly contract: 'event' | 'state' | 'driver';
-  /** The handle of what plays or played last; null before the first play, and always for a driver. */
-  readonly handle: MotionHandle | null;
-  /** A state: whether it is active. A presence: whether the element is present. A driver: true, unless it binds nothing (an unattached loop). An event: whether its play runs. */
+  /** The handle of what plays or played last: a motion's, or a loop's pause and play; null before the first play, and for a driver with none. */
+  readonly handle: BindingHandle<K> | null;
+  /** A state: whether it is active. A presence: whether the element is present. A driver: true. An event: whether its play runs. */
   readonly active: boolean;
   /** Removes this trigger from its attachment: its claims end, and its watchers stop. */
   detach(): void;
@@ -256,7 +262,7 @@ export interface Attachment {
    */
   play(what: TriggerReplay): MotionHandle;
   /** The binding of a trigger of this attachment: undefined when it holds no such trigger, and while the trigger waits for its motion or its entry. */
-  binding(trigger: string): Binding | undefined;
+  binding<K extends string>(trigger: K): Binding<K> | undefined;
   /** Detaches every trigger of this attachment: its claims end, and nothing is left on the element. */
   detach(): void;
 }
@@ -331,7 +337,7 @@ export interface AttachmentRecord {
 export interface BoundAttachment {
   update(what: Attached): void;
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
-  binding(trigger: string): Binding | undefined;
+  binding<K extends string>(trigger: K): Binding<K> | undefined;
   play(
     what: MotionSource | TriggerReplay,
     options?: ManualPlayOptions,
@@ -512,10 +518,10 @@ export function triggerNamesOf(attachment: Attachment): readonly string[] {
  * @param trigger - The name of the trigger: a built-in one, or a defined one.
  * @returns The binding, or undefined when no attachment of the element attaches that trigger.
  */
-export function getBinding(
+export function getBinding<K extends string>(
   element: Element,
-  trigger: string,
-): Binding | undefined {
+  trigger: K,
+): Binding<K> | undefined {
   for (const attachment of byElement.get(element) ?? []) {
     const binding = attachment.binding(trigger);
     if (binding !== undefined) return binding;
@@ -596,12 +602,7 @@ function claimKinds(
   for (const name of BUILT_IN_TRIGGERS) {
     if (failed.includes(name)) continue;
     const value = builtInValueOf(what, name);
-    if (
-      value === undefined ||
-      !hasBuiltInDefinition(name) ||
-      !bindsWith(name, value)
-    )
-      continue;
+    if (value === undefined || !hasBuiltInDefinition(name)) continue;
     const taken = takenKindOf(name, what, owner);
     if (taken === undefined) continue;
     const [kind, record] = taken;
@@ -648,12 +649,7 @@ export function markupKinds(
   const kinds = releaseKinds(element, undefined);
   for (const name of BUILT_IN_TRIGGERS) {
     const value = builtInValueOf(starting, name);
-    if (
-      value === undefined ||
-      !hasBuiltInDefinition(name) ||
-      !bindsWith(name, value)
-    )
-      continue;
+    if (value === undefined || !hasBuiltInDefinition(name)) continue;
     const taken = takenKindOf(name, starting, undefined);
     if (taken === undefined) continue;
     const [kind, record] = taken;

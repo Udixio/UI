@@ -344,8 +344,11 @@ function typeChecks() {
   const targeted = (
     <Motion stagger={{ step: 'tight', origin: 'center' }} split="words" />
   );
-  // @ts-expect-error a loop is an object: its motion, and paused or essential
-  const badLoop = <Motion looping="spin" />;
+  const bareLoop = <Motion looping="spin" />;
+  const badLoop = (
+    // @ts-expect-error a loop is its motion, or its motion with paused: essential is refused
+    <Motion looping={{ motion: 'spin', essential: 'shows the recording' }} />
+  );
   // @ts-expect-error a stagger step is tight, normal or loose
   const badStep = <Motion stagger="slow" />;
   // @ts-expect-error a split is by chars, words or lines
@@ -416,6 +419,7 @@ function typeChecks() {
     flight,
     stateful,
     targeted,
+    bareLoop,
     badLoop,
     badStep,
     badSplit,
