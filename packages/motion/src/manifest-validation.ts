@@ -3,18 +3,49 @@
 import type { CurveTiming } from './tokens.js';
 import {
   type Domain,
+  type ManifestLength,
+  type ManifestLengthField,
   type ManifestSpringRef,
   type ManifestVisualField,
   motionManifestBase,
   NAME_PATTERN,
 } from './manifest-contract.js';
 
+type FrameValues = {
+  [K in ManifestVisualField]: K extends ManifestLengthField
+    ? number | ManifestLength
+    : number;
+};
 type Frame = {
-  [K in ManifestVisualField]: Required<
-    Pick<Record<ManifestVisualField, number>, K>
-  > &
-    Partial<Record<Exclude<ManifestVisualField, K>, number>>;
+  [K in ManifestVisualField]: Required<Pick<FrameValues, K>> &
+    Partial<Pick<FrameValues, Exclude<ManifestVisualField, K>>>;
 }[ManifestVisualField];
+
+/** A length after its number: one of the units of the contract, and no calc(). */
+const LENGTH = new RegExp(
+  '^[+-]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][+-]?[0-9]+)?(' +
+    motionManifestBase.domains.lengthUnits.join('|') +
+    ')$',
+);
+
+/** What a length field takes, as a refusal names it: a number (px), or a number and one of the units of the contract. */
+export function lengthHint(field: string): string {
+  return (
+    field +
+    ' takes a number (px), or a number and one of the units ' +
+    motionManifestBase.domains.lengthUnits.join(', ')
+  );
+}
+
+/** The issue of a length field's value, or undefined when it is one: a finite number, or a string of a number and a unit. */
+export function lengthIssueOf(
+  value: unknown,
+): MotionValidationCode | undefined {
+  if (typeof value === 'number')
+    return Number.isFinite(value) ? undefined : 'invalid_value';
+  if (typeof value !== 'string') return 'type';
+  return LENGTH.test(value) ? undefined : 'invalid_value';
+}
 type Common = {
   timing?: ManifestSpringRef | CurveTiming;
 };
@@ -139,6 +170,8 @@ export type MotionValidationError = {
   path: string;
   code: MotionValidationCode;
   message: string;
+  /** What a refused value takes, for the fields that name it (`lengthHint`). */
+  hint?: string;
 };
 export type MotionValidationResult =
   | { valid: true; value: MotionDocument }
@@ -214,11 +247,14 @@ function checks(add: (path: string, code: MotionValidationCode) => void) {
 /** Validate a parsed JSON value without mutation or default injection. */
 export function validateMotionDocument(input: unknown): MotionValidationResult {
   const errors: MotionValidationError[] = [];
-  const add = (path: string, code: MotionValidationCode) =>
+  const add = (path: string, code: MotionValidationCode, hint?: string) =>
     errors.push({
       path,
       code,
-      message: `Motion manifest v${motionManifestBase.version}: ${code}`,
+      message:
+        `Motion manifest v${motionManifestBase.version}: ${code}` +
+        (hint === undefined ? '' : ': ' + hint),
+      ...(hint === undefined ? {} : { hint }),
     });
   const { fields, required, domain } = checks(add);
   if (!object(input)) add('', 'type');
@@ -291,7 +327,16 @@ export function validateMotionDocument(input: unknown): MotionValidationResult {
                   add(path, 'conflict');
                 for (const key of keys)
                   if (contains(motionManifestBase.domains.visualFields, key)) {
-                    if (typeof frame[key] !== 'number')
+                    if (
+                      contains(
+                        motionManifestBase.constraints.lengthVisualFields,
+                        key,
+                      )
+                    ) {
+                      const issue = lengthIssueOf(frame[key]);
+                      if (issue !== undefined)
+                        add(pointer(path, key), issue, lengthHint(key));
+                    } else if (typeof frame[key] !== 'number')
                       add(pointer(path, key), 'type');
                     else if (
                       motionManifestBase.constraints.finiteVisualValues &&

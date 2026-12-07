@@ -1,4 +1,4 @@
-import type { VisualFrame } from './contract.js';
+import type { NumericVisualFrame } from './contract.js';
 
 /** A box: centre and size, relative to its reference. */
 export interface Box {
@@ -62,7 +62,7 @@ export function flipFrames(
   before: Box,
   after: Box,
   rest: OwnTransform,
-): [VisualFrame, VisualFrame] | null {
+): [NumericVisualFrame, NumericVisualFrame] | null {
   if (before.w === 0 || before.h === 0 || after.w === 0 || after.h === 0)
     return null;
   if (sameBox(before, after)) return null;

@@ -1,4 +1,4 @@
-import type { VisualFrame } from './contract.js';
+import type { NumericVisualFrame } from './contract.js';
 import type { Box, OwnTransform } from './flip.js';
 
 /** Scale of a parent relative to its natural size, per axis. */
@@ -122,10 +122,21 @@ export function sampleContent(
   parentStretchAt: (i: number) => Stretch,
   progressAt: (i: number) => AxisProgress,
   steps: number,
-): Array<{ element: HTMLElement; keyframes: VisualFrame[]; styles?: Array<Record<string, string>> }> {
-  const samples: Array<{ element: HTMLElement; keyframes: VisualFrame[]; styles?: Array<Record<string, string>> }> = [];
-  const visit = (plan: ContentPlan, stretchAt: (i: number) => Stretch): void => {
-    const keyframes: VisualFrame[] = [];
+): Array<{
+  element: HTMLElement;
+  keyframes: NumericVisualFrame[];
+  styles?: Array<Record<string, string>>;
+}> {
+  const samples: Array<{
+    element: HTMLElement;
+    keyframes: NumericVisualFrame[];
+    styles?: Array<Record<string, string>>;
+  }> = [];
+  const visit = (
+    plan: ContentPlan,
+    stretchAt: (i: number) => Stretch,
+  ): void => {
+    const keyframes: NumericVisualFrame[] = [];
     const desired: Box[] = [];
     for (let i = 0; i <= steps; i++) {
       const box = lerpBox(plan.before, plan.after, progressAt(i));

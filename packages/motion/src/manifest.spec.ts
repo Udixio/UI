@@ -502,3 +502,66 @@ describe('the manifest of the new model', () => {
     expect(Object.isFrozen(BUILT_IN_FACTS.presence.options)).toBe(false);
   });
 });
+
+describe('a length for x and y', () => {
+  const withX = (x: unknown, verb = 'appear') => ({
+    version: 1,
+    spec: { verb, keyframes: [{ x }] },
+  });
+  it('takes a number, or a number with one of the units of the contract', () => {
+    for (const x of [
+      0,
+      -12.5,
+      '-50%',
+      '10px',
+      '1.5rem',
+      '.5em',
+      '2e1vw',
+      '+3ch',
+    ])
+      expect(validateMotionDocument(withX(x)).valid, String(x)).toBe(true);
+  });
+  it('refuses any other value, and says what x takes', () => {
+    for (const [x, code] of [
+      ['50', 'invalid_value'],
+      ['10 px', 'invalid_value'],
+      ['calc(50% + 2px)', 'invalid_value'],
+      ['auto', 'invalid_value'],
+      ['10foo', 'invalid_value'],
+      [NaN, 'invalid_value'],
+      [true, 'type'],
+      [null, 'type'],
+    ] as const) {
+      const result = validateMotionDocument(withX(x));
+      expect(result.valid, String(x)).toBe(false);
+      if (result.valid) continue;
+      expect(result.errors.map(({ path, code }) => [path, code])).toEqual([
+        ['/spec/keyframes/0/x', code],
+      ]);
+      expect(result.errors[0].message).toContain(
+        'x takes a number (px), or a number and one of the units px, %, em',
+      );
+    }
+  });
+  it('takes a percentage on a loop, with a curve and its pause control', () => {
+    expect(
+      validateMotionDocument({
+        version: 1,
+        spec: {
+          verb: 'loop',
+          keyframes: [{ x: '0%' }, { x: '-50%' }],
+          timing: { duration: 20000, easing: 'easing.linear' },
+          pause: 'control',
+        },
+      }),
+    ).toEqual({ valid: true, value: expect.anything() });
+  });
+  it('gives a verbless spec the same rule, with the same words', () => {
+    expect(
+      validateVerblessSpec({ keyframes: [{ x: '-50%' }, { x: 0 }] }),
+    ).toEqual([]);
+    expect(validateVerblessSpec({ keyframes: [{ x: 'calc(10px)' }] })).toEqual([
+      '/spec/keyframes/0/x: invalid_value: x takes a number (px), or a number and one of the units px, %, em, rem, vw, vh, vmin, vmax, svw, svh, lvw, lvh, dvw, dvh, ch',
+    ]);
+  });
+});

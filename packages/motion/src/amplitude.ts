@@ -1,4 +1,4 @@
-import type { VisualFrame } from './contract.js';
+import type { NumericVisualFrame } from './contract.js';
 
 /**
  * The keyframe at `amplitude` of its distance: `x`, `y` and `rotate` are multiplied by it, and a scale keeps its distance
@@ -7,9 +7,12 @@ import type { VisualFrame } from './contract.js';
  *
  * No longer called; removed at the end of step 5/8.
  */
-export function amplitudeOf(frame: VisualFrame, amplitude: number): VisualFrame {
+export function amplitudeOf(
+  frame: NumericVisualFrame,
+  amplitude: number,
+): NumericVisualFrame {
   if (amplitude === 1) return frame;
-  const scaled: VisualFrame = { ...frame };
+  const scaled: NumericVisualFrame = { ...frame };
   if (scaled.x !== undefined) scaled.x *= amplitude;
   if (scaled.y !== undefined) scaled.y *= amplitude;
   if (scaled.rotate !== undefined) scaled.rotate *= amplitude;

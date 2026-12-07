@@ -230,8 +230,8 @@ export function propertyOf(channel: Channel): string {
   return PROPERTY_BY_CHANNEL.get(channel) ?? channel;
 }
 
-/** A length: a number is in px, a string is taken as written. */
-const length = (value: string | number): string =>
+/** A length of a frame's x or y: a number is in px, a string is taken as written. The one rule of every writer of a frame. */
+export const lengthOf = (value: string | number): string =>
   typeof value === 'number' ? `${value}px` : value;
 
 /** An angle: a number is in degrees, a string is taken as written. */
@@ -300,7 +300,7 @@ export function toWaapiKeyframes(
     for (const [key, value] of written) {
       if (key === 'x' || key === 'y' || key === 'scaleX' || key === 'scaleY')
         continue;
-      if (key === 'translate') keyframe.translate = length(value);
+      if (key === 'translate') keyframe.translate = lengthOf(value);
       else if (key === 'scale') keyframe.scale = String(value);
       else if (key === 'rotate') keyframe.rotate = angle(value);
       else if (key === 'draw') {
@@ -315,8 +315,8 @@ export function toWaapiKeyframes(
     }
     if (values.has('x') || values.has('y')) {
       const parts = [
-        axisOr(values, 'x', base.x, length),
-        axisOr(values, 'y', base.y, length),
+        axisOr(values, 'x', base.x, lengthOf),
+        axisOr(values, 'y', base.y, lengthOf),
       ];
       if (base.z !== undefined) parts.push(base.z);
       keyframe.translate = parts.join(' ');
