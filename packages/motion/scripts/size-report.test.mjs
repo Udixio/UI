@@ -48,6 +48,13 @@ test('the report holds the seven scenarios of each bundler and the plain page', 
     );
 });
 
+test('a committed report without the tree-shaking keys is stale, not an error', () => {
+  const older = { ...committed };
+  delete older.treeShaking;
+  delete older.plainPage;
+  assert.equal(isStale(JSON.stringify(older), committed), true);
+});
+
 test('a report whose plain page asks for another number of files is stale', () => {
   const other = JSON.parse(committedText);
   other.plainPage.requests += 1;

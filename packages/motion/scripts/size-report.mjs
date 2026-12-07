@@ -21,7 +21,7 @@
  *   node scripts/size-report.mjs           writes size-report.json
  *   node scripts/size-report.mjs --check   fails when the committed size-report.json is stale
  * The node test scripts/size-report.test.mjs runs the same comparison. With the 28 bundles of the tree-shaking scenarios it takes
- * about 19 seconds (measured on 2026-12-07 on the build of Task 9).
+ * about 19 seconds.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -186,6 +186,9 @@ function samePlainPage(committed, measured) {
 
 export function isStale(committedText, report) {
   const committed = JSON.parse(committedText);
+  // A file written before the tree-shaking keys existed has no figures to compare: it is stale.
+  if (committed.treeShaking === undefined || committed.plainPage === undefined)
+    return true;
   return (
     !sameSizes(committed.entries, report.entries) ||
     !sameSizes(committed.adapters, report.adapters) ||
@@ -221,9 +224,10 @@ async function main() {
     ['plain page (bytes)', report.plainPage.bytes],
     ['plain page (gzip)', report.plainPage.gzipBytes],
   ];
+  const width = Math.max(...rows.map(([name]) => name.length));
   for (const [name, bytes] of rows)
     console.log(
-      `${name.padEnd(20)} ${(bytes / 1000).toFixed(2).padStart(7)} kB`,
+      `${name.padEnd(width)} ${(bytes / 1000).toFixed(2).padStart(7)} kB`,
     );
   console.log(`plain page requests ${report.plainPage.requests}`);
 }
