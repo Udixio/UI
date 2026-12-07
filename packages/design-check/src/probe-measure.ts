@@ -55,6 +55,8 @@ export const FOCUS_STOPS = 15;
 // so that both passes read the page at the same time. The visibility is read once the finite animations of the changed
 // elements have ended, for at most VISIBILITY_SETTLE_MS: a finite animation longer than that is read as it is.
 export const MOTION_WINDOW_MS = 6000;
+// The most the visibility waits past the window for finite animations to end: the window's own length, so that a page that
+// still plays after it costs at most one more window per pass. An animation still running at the cap is read as it is.
 export const VISIBILITY_SETTLE_MS = MOTION_WINDOW_MS;
 // The wait at each position of the scroll pass: what a reveal starts there, and the frames after the scroll.
 export const REVEAL_WAIT_MS = 800;

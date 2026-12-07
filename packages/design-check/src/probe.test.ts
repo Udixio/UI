@@ -1589,6 +1589,61 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
   );
 
   it(
+    'gives nothing for a block that a script reveals late in the window, when the reduced pass reads it at the same time',
+    async () => {
+      // The script adds "in" at 5 s of the load, in both passes. The reduced pass reads at the end of the same window, so it
+      // sees the reveal too: a reduced window that ends before 5 s finds the block still hidden.
+      const { stdout, io } = await probe(
+        cardPage(
+          '.late { opacity: 0 } .late.in { animation: fadeUp 300ms ease-out both }',
+          '<section><div class="late">Late text</div></section><script>setTimeout(() => document.querySelector(".late").classList.add("in"), 5000);</script>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'fails an appear that ends after the window and that the reduced form leaves hidden: the normal pass waits for it to end',
+    async () => {
+      // The appear starts at 7 s, after the window. Read at the window, the normal pass finds the block at opacity 0; once the
+      // appear has ended it is visible, and the reduced form, with no animation, leaves it hidden.
+      const { stdout, io } = await probe(
+        cardPage(
+          '.appear { opacity: 0; animation: appear 1000ms linear 7s both } @keyframes appear { from { opacity: 0 } to { opacity: 1 } } @media (prefers-reduced-motion: reduce) { .appear { animation: none } }',
+          '<section><div class="appear">Appears late</div></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden div.appear (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for an appear that ends after the window in both passes: the reduced pass waits for it too',
+    async () => {
+      // The same appear in both passes, ending at 8 s. A reduced pass that read at the window would find the block hidden.
+      const { stdout, io } = await probe(
+        cardPage(
+          '.appear { opacity: 0; animation: appear 1000ms linear 7s both } @keyframes appear { from { opacity: 0 } to { opacity: 1 } }',
+          '<section><div class="appear">Appears late</div></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     'gives nothing for a decorative loop that a reduced motion rule hides',
     async () => {
       const html =
