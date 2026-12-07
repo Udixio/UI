@@ -149,6 +149,20 @@ describe('copy on a page', () => {
   );
 
   it(
+    'reads a heading that a line break splits as a heading, line by line',
+    async () => {
+      const { code, stdout } = await copy(
+        main(
+          '<section id="hero"><h2>Un établissement de paiement agréé,<br>disponible toute l\'année.</h2><p>Un établissement de paiement agréé, disponible toute l\'année, pour chaque virement.</p></section>',
+        ),
+      );
+      expect(code, stdout).toBe(EXIT_OK);
+      expect(stdout).toMatch(/\(e\) WARN repeated in section.*: 2/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     'counts the figure of a heading inside a call to action on both sides',
     async () => {
       const { code, stdout } = await copy(

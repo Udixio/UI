@@ -58,12 +58,12 @@ const GENERIC_HEADING = /^(nos|notre|vos|votre|à propos|a propos)\b/i;
 
 // A figure: a number, with its unit sign (%, €, $, £) after it when it has one. The number is an integer, a decimal (a
 // comma or a point), an integer grouped by thousands with spaces (a space, a no-break or a narrow no-break space, as in
-// French: "1 000,5"), or a dotted thousands group with a comma decimal ("1.234,56"). An English thousands comma is read
-// as a decimal: "1,400" is 1.4. A number with a letter, a hyphen, a colon or a slash beside it, or in a dotted or comma
-// chain that is none of those forms, is no figure: "F-2026-1182", "14:00", "24/7", "2.0.1", "192.168.1.1" and
-// "1,234,567" hold none.
+// French: "1 000,5", "1 240.00"), or a dotted thousands group with a comma decimal ("1.234,56"). An English thousands
+// comma is read as a decimal: "1,400" is 1.4. A number with a letter, a hyphen, a colon or a slash beside it, or in a
+// dotted or comma chain that is none of those forms, is no figure: "F-2026-1182", "14:00", "24/7", "2.0.1",
+// "192.168.1.1" and "1,234,567" hold none. A unit sign may be followed by a slash or a colon: "49 €/mois" holds 49 €.
 const FIGURE =
-  /(?<![\p{L}\p{N}:\/.,-])((?:\d{1,3}(?:[ \u{a0}\u{202f}]\d{3})+(?:,\d+)?|\d{1,3}(?:\.\d{3})+,\d+|\d+(?:[,.]\d+)?))(?:[ \u{a0}\u{202f}]?([%€$£]))?(?![\p{L}\p{N}:\/-]|[,.]\d)/gu;
+  /(?<![\p{L}\p{N}:\/.,-])((?:\d{1,3}(?:[ \u{a0}\u{202f}]\d{3})+(?:[,.]\d+)?|\d{1,3}(?:\.\d{3})+,\d+|\d+(?:[,.]\d+)?))(?:[ \u{a0}\u{202f}]?([%€$£])(?![\p{L}\p{N}-]|[,.]\d)|(?![\p{L}\p{N}:\/-]|[,.]\d))/gu;
 const SEPARATORS = /[ \u{a0}\u{202f}]/gu;
 
 // A section of the page, as readSections reads it: its name, its tag, its text, the text of its calls to action and
@@ -200,23 +200,31 @@ const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
 const compared = (sections: readonly PageSection[]): PageSection[] =>
   sections.filter((section) => !COMPARED_EXCLUDED_TAGS.has(section.tag));
 
-// The headings of a section, as segments in the form flat gives them.
+// The segments a heading shows, in the form flat gives them: the heading as a whole, each of its lines (a line break
+// splits it) and each of its sentences.
 function headingKeys(section: PageSection): Set<string> {
   return new Set(
-    section.headings.flatMap((heading) => segments(flat(heading))).map(flat),
+    section.headings
+      .flatMap((heading) => [
+        flat(heading),
+        ...heading.split('\n').map(flat),
+        ...segments(flat(heading)),
+      ])
+      .filter(Boolean),
   );
 }
 
-// The segments of a section that are read: its text without its calls to action and code. A heading is read even when
-// it sits in a call to action, since it is what the page says.
+// The segments of a section that are read: its text without its calls to action and code. With keepLinkedHeadings, a
+// heading that sits in a call to action is read too, since it is what the page says; across sections it is not.
 function readSegments(
   section: PageSection,
-  headings: ReadonlySet<string>,
+  keepLinkedHeadings: boolean,
 ): string[] {
+  const headings = headingKeys(section);
   const skipped = new Set((section.skip ?? []).flatMap(segments).map(flat));
   return segments(section.text).filter((segment) => {
     const key = flat(segment);
-    return !skipped.has(key) || headings.has(key);
+    return !skipped.has(key) || (keepLinkedHeadings && headings.has(key));
   });
 }
 
@@ -228,9 +236,12 @@ interface ClaimEntry {
 }
 
 // The segments of a section that are claims: those of four words or more (a button label or a link is not one).
-function claimEntries(section: PageSection): ClaimEntry[] {
+function claimEntries(
+  section: PageSection,
+  keepLinkedHeadings: boolean,
+): ClaimEntry[] {
   const headings = headingKeys(section);
-  return readSegments(section, headings).flatMap((text) => {
+  return readSegments(section, keepLinkedHeadings).flatMap((text) => {
     const list = words(text);
     return list.length < MIN_CLAIM_WORDS
       ? []
@@ -266,7 +277,9 @@ const byOverlap = <T extends { overlap: number; shared: number }>(x: T, y: T) =>
 export function repeatedClaims(
   sections: readonly PageSection[],
 ): RepeatedClaim[] {
-  const entries = compared(sections).flatMap(claimEntries);
+  const entries = compared(sections).flatMap((section) =>
+    claimEntries(section, false),
+  );
   const pairs: RepeatedClaim[] = [];
   for (let first = 0; first < entries.length; first++) {
     for (let second = first + 1; second < entries.length; second++) {
@@ -293,7 +306,7 @@ export function repeatedInSection(
   sections: readonly PageSection[],
 ): RepeatedInSection[] {
   return compared(sections).flatMap((section) => {
-    const entries = claimEntries(section);
+    const entries = claimEntries(section, true);
     const found: RepeatedInSection[] = [];
     for (let first = 0; first < entries.length; first++) {
       for (let second = first + 1; second < entries.length; second++) {
@@ -429,10 +442,13 @@ export function repeatedFigures(
   sections: readonly PageSection[],
 ): RepeatedFigure[] {
   return compared(sections).flatMap((section) => {
-    const text = readSegments(section, headingKeys(section)).join('\n');
+    const text = readSegments(section, true).join('\n');
     const inText = countKeys(figures(text));
     const headed = section.headings.flatMap((heading) =>
-      figures(heading).map((figure) => ({ ...figure, heading })),
+      figures(flat(heading)).map((figure) => ({
+        ...figure,
+        heading: flat(heading),
+      })),
     );
     const inHeadings = countKeys(headed);
     const reported = new Set<string>();
@@ -452,7 +468,10 @@ export function repeatedFigures(
 // being the text of calls to action and code, which is left out of the claims.
 export function analyze(sections: readonly PageSection[]): CopyAnalysis {
   const headings = sections.flatMap((section) =>
-    section.headings.map((text) => ({ section: section.name, text })),
+    section.headings.map((text) => ({
+      section: section.name,
+      text: flat(text),
+    })),
   );
   return {
     claims: repeatedClaims(sections),
@@ -524,7 +543,13 @@ export function readSections({
           }))
           .filter((block) => block.text),
         headings: [...element.querySelectorAll<HTMLElement>(headingSelector)]
-          .map((heading) => heading.innerText.trim().replace(/\s+/g, ' '))
+          .map((heading) =>
+            heading.innerText
+              .split('\n')
+              .map((line) => line.replace(/\s+/g, ' ').trim())
+              .filter(Boolean)
+              .join('\n'),
+          )
           .filter(Boolean),
       },
     ];

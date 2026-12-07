@@ -7,6 +7,7 @@ import {
   formatReport,
   judgeRemarks,
   metaCopy,
+  figures,
   repeatedClaims,
   repeatedFigures,
   repeatedInSection,
@@ -64,6 +65,55 @@ it('different claims and short labels are not reported', () => {
       section('close', 'Ouvrir un compte'),
     ]),
     [],
+  );
+});
+
+it('a heading inside a short link is not compared across sections, as before: a link card gives no repeated claim', () => {
+  const title = 'Encaissez partout, suivez tout';
+  assert.deepEqual(
+    repeatedClaims([
+      section('card', title + '\nUn compte', {
+        headings: [title],
+        skip: [title],
+      }),
+      section('plans', title + '\nDes tarifs lisibles pour chaque équipe.', {
+        headings: [title],
+      }),
+    ]),
+    [],
+  );
+});
+
+it('a heading inside a short link is kept within its section: a paragraph that restates it is reported', () => {
+  const title = 'Encaissez partout, suivez tout';
+  const found = repeatedInSection([
+    section('card', title + '\nEncaissez partout, suivez tout le temps', {
+      headings: [title],
+      skip: [title],
+    }),
+  ]);
+  assert.deepEqual(
+    found.map((restated) => [restated.heading, restated.other]),
+    [[title, 'Encaissez partout, suivez tout le temps']],
+  );
+});
+
+it('a two-line heading is a heading line by line: a paragraph that restates its lines is reported', () => {
+  const line1 = 'Un établissement de paiement agréé,';
+  const line2 = "disponible toute l'année.";
+  const paragraph =
+    "Un établissement de paiement agréé, disponible toute l'année, pour chaque virement.";
+  const found = repeatedInSection([
+    section('hero', [line1, line2, paragraph].join('\n'), {
+      headings: [line1 + '\n' + line2],
+    }),
+  ]);
+  assert.deepEqual(
+    found.map((restated) => [restated.heading, restated.other]),
+    [
+      [line1, paragraph],
+      [line2, paragraph],
+    ],
   );
 });
 
@@ -465,6 +515,49 @@ describe('repeatedFigures: a figure of a heading written again in its section', 
     assert.deepEqual(repeats('Frais de 5 %', 'Frais de 5 €'), []);
     assert.deepEqual(repeats('Un taux de 99,98 %', 'soit 99,98'), []);
     assert.equal(repeats('Frais de 5 %', 'Soit 5 %').length, 1);
+  });
+
+  it('a unit sign may be followed by a slash or a colon, which the figure ends before', () => {
+    for (const [heading, body] of [
+      ['À partir de 49 €/mois', 'Soit 49 € par mois'],
+      ['0,25 €/transaction', 'Soit 0,25 € par transaction'],
+      ['12 000 €/an', 'Soit 12 000 € par an'],
+      ['20 %/an', 'Soit 20 % par an'],
+      ['99,98 %: record', 'Soit 99,98 % de disponibilité'],
+    ]) {
+      assert.equal(repeats(heading, body).length, 1, heading);
+    }
+    assert.deepEqual(
+      figures('À partir de 49 €/mois').map((figure) => figure.key),
+      ['49€'],
+    );
+    assert.deepEqual(
+      figures('0,25 €/transaction').map((figure) => figure.key),
+      ['0.25€'],
+    );
+    assert.deepEqual(
+      figures('12 000 €/an').map((figure) => figure.key),
+      ['12000€'],
+    );
+    assert.deepEqual(
+      figures('20 %/an').map((figure) => figure.key),
+      ['20%'],
+    );
+    assert.deepEqual(
+      figures('99,98 %: record').map((figure) => figure.key),
+      ['99.98%'],
+    );
+  });
+
+  it('a space-grouped number takes a point decimal', () => {
+    assert.deepEqual(
+      figures('Soit 1 240.00 € par an').map((figure) => figure.key),
+      ['1240.00€'],
+    );
+    assert.deepEqual(
+      figures('1 000.5').map((figure) => figure.key),
+      ['1000.5'],
+    );
   });
 
   it('times, dates, versions and references are no figure, so their repeat is not reported', () => {
