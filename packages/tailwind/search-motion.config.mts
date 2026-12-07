@@ -16,6 +16,7 @@ export default defineConfig({
       'src/progress-motion.browser.spec.ts',
       'src/switch-motion.browser.spec.ts',
       'src/slider-motion.browser.spec.ts',
+      'src/motion-policy.browser.spec.ts',
       'tests/slider-adapters.browser.spec.ts',
       'tests/slider-hydration.browser.spec.tsx',
       'tests/slider-svelte-hydration.browser.spec.ts',

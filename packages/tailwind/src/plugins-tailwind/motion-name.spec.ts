@@ -1,47 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { compile } from 'tailwindcss';
 import { describe, expect, it } from 'vitest';
-import { main } from '../main';
+import { buildCss as build } from '../test-support/compile-plugin';
 import { MOTION_VARIABLE_WORDS } from './motion-name';
-
-const tailwindDir = dirname(
-  createRequire(import.meta.url).resolve('tailwindcss/index.css'),
-);
-
-/**
- * Compiles `@plugin "@udixio/tailwind"` with the source plugin, not the built
- * dist, so the spec sees the utilities as they are written, and returns the CSS
- * for the candidates.
- */
-async function build(candidates: string[]): Promise<string> {
-  const compiled = await compile(
-    '@import "tailwindcss";\n@plugin "@udixio/tailwind";',
-    {
-      base: tailwindDir,
-      loadStylesheet: async (id, base) => {
-        const path =
-          id === 'tailwindcss'
-            ? join(tailwindDir, 'index.css')
-            : id.startsWith('.')
-              ? join(base, id)
-              : join(tailwindDir, id.replace(/^tailwindcss\//, ''));
-        return {
-          path,
-          base: dirname(path),
-          content: readFileSync(path, 'utf8'),
-        };
-      },
-      loadModule: async (id, base) => {
-        if (id !== '@udixio/tailwind')
-          throw new Error(`Unexpected plugin ${id}`);
-        return { path: id, base, module: main };
-      },
-    },
-  );
-  return compiled.build(candidates);
-}
 
 describe('motion-<trigger>-[name] and motion-<trigger>-none', () => {
   it.each(MOTION_VARIABLE_WORDS)(
@@ -125,14 +84,8 @@ describe('motion-[name] and motion-none', () => {
     expect(css).not.toContain('--udx-motion');
   });
 
-  it('leaves motion-reduce and motion-safe to Tailwind variants', async () => {
-    const css = await build([
-      'motion-reduce:transition-none',
-      'motion-safe:transition-none',
-      'motion-reduce',
-    ]);
-    expect(css).toContain('prefers-reduced-motion: reduce');
-    expect(css).toContain('prefers-reduced-motion: no-preference');
+  it('takes no name from motion-reduce or motion-safe, which are variants', async () => {
+    const css = await build(['motion-reduce', 'motion-safe']);
     expect(css).not.toContain('--udx-motion');
   });
 });

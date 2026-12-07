@@ -130,8 +130,9 @@ Separate from the generator, and added in CSS:
 @plugin "@udixio/tailwind";
 ```
 
-The generated stylesheet already includes this line. It provides the state
-layer and motion utilities the component libraries rely on.
+The static stylesheet (`outFile`, `generateStaticThemeCss`) already includes
+this line. It provides the state layer and motion utilities the component
+libraries rely on.
 
 ### Motion per breakpoint
 
@@ -149,6 +150,27 @@ still works and means the same. A name that `@udixio/motion` does not define
 as a motion of the same kind is ignored, and the element keeps its own motion: a reveal such as `rise` cannot become a presence such as `fade`.
 
 To change one trigger only, use `motion-<trigger>-[name]` or `motion-<trigger>-none`, where the trigger is `enter`, `exit`, `change`, `in-view`, `hover`, `focus`, `press`, `scroll`, `pointer` or `loop`. They set `--udx-motion-<trigger>`, so `md:motion-in-view-none` turns the in-view motion off from `md` up. `motion-layout-none` turns the layout motion off.
+
+### Reduced motion
+
+`motion-reduce:` and `motion-safe:` follow the page's motion policy, as
+`@udixio/motion` reads it: motion is reduced when the system asks for it, or
+when `<html data-motion-policy="reduce">` is set. Any other value, or no
+attribute, leaves the system in charge. `not-motion-reduce:` and
+`not-motion-safe:` are the same two rules, each the negation of the other.
+
+The plugin registers the `not-` forms, so Tailwind sorts them after every other
+variant, `md:` and `dark:` included. Tailwind's own `not-` variants sort before
+them. Where a `not-` form and an `md:` or `dark:` utility set the same property
+with the same specificity, and both apply, the `not-` form wins. A state variant
+such as `hover:` has more specificity and still wins.
+
+To replace them, redefine all four, or none: a `@custom-variant` of one name
+leaves the other three on the policy.
+
+In a stylesheet that does not load `@plugin "@udixio/tailwind"`, such as the SSR
+stylesheet from `generateThemeCss()` or one you write yourself, they are
+Tailwind's own variants and follow the system setting alone.
 
 ## Node and browser
 
