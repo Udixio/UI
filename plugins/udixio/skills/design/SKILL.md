@@ -23,7 +23,7 @@ Seven steps, in order. Read [user-gates.md](references/user-gates.md) before ste
 - **Honest facts.** Facts about the company (prices, certifications, legal status, performance, guarantees, dates) are never invented, rounded up or compared with a competitor. One the user did not give gets no candidate and no `assumed` value: it goes to the missing-facts choices (`user-gates.md`). No real company is named or imitated.
 - **Motion.** `@udixio/motion` only, and content is visible without motion. Read the `motion` skill before planning or building any motion. The page's motions are agreed once, as the `Motion <n>:` lines of `plan.md` (step 2), never one question per animation; a motion those lines do not list is a change of form and waits for the user's yes.
 - **Judgement.** Beyond the steps and their exits, the design is yours; the facts of the user's business are not: they are asked (step 1). This file is not a form to fill.
-- **Working alone.** With a user present, steps 2 and 4 wait for their yes. Told to work alone, an exit or a gate that needs the user's words holds with labelled items, written in `plan.md` in steps 1 and 2: `assumed`, your stand-in for a fact about the buyers; `chosen for you`, a choice you made for them. Then go on. A fact about the company takes neither: the missing-facts defaults apply. The step 4 gate is never assumed: it ends your turn.
+- **Working alone.** With a user present, steps 2 and 4 wait for their yes. Told to work alone, an exit or a gate that needs the user's words holds with labelled items, written in `plan.md` in steps 1 and 2: `assumed`, your stand-in for a fact about the buyers; `chosen for you`, a choice you made for them. Then go on. A fact about the company the request does not give takes neither: it is written `none yet`, the missing-facts defaults apply, and it never keeps a step open. The one thing a visitor must do on the page is a choice: not named, you choose it from what the request says, `chosen for you`; the steps by which customers start stay `none yet`. The step 4 gate is never assumed: it ends your turn.
 
 ## Start
 
@@ -46,7 +46,7 @@ Ask in rounds as [user-gates.md](references/user-gates.md) describes: a precise 
 - the claim and the headline, and the words to avoid, if any;
 - the steps by which a customer starts, and the one a visitor must take on the page.
 
-A fact neither answered nor `asked, not answered` keeps the step open. A choice never does: left to you, it is `chosen for you`. Every reference they named is in your hands as a link, a capture or a chosen shape.
+A fact keeps the step open only when the user is there and it was neither answered nor `asked, not answered`. A choice never does: left to you, it is `chosen for you`. Every reference they named is in your hands as a link, a capture or a chosen shape.
 
 ## 2. Shape
 
