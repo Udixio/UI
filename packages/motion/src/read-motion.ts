@@ -12,6 +12,7 @@ import {
   type MotionSpec,
 } from './define-motion.js';
 import { isRecord } from './record.js';
+import { motionManifestBase } from './manifest-contract.js';
 import {
   isMotionFrames,
   keyframeList,
@@ -157,7 +158,12 @@ function readSpec(
 ): MotionReading | UnreadMotion {
   const key = contentKeyOf(spec);
   const named = { ...(name !== undefined && { name }), key };
-  if (!isVerbless(spec) && spec.verb === 'disappear')
+  if (
+    !isVerbless(spec) &&
+    (motionManifestBase.domains.refusedVerbs as readonly string[]).includes(
+      spec.verb,
+    )
+  )
     return unread(named, 'disappear');
   const frames = framesOf(spec.keyframes);
   if (frames.length === 0) return unread(named, 'no-keyframes');

@@ -19,6 +19,9 @@
       "loop",
       "layout"
     ],
+    "refusedVerbs": [
+      "disappear"
+    ],
     "springs": [
       "spring.fast.spatial",
       "spring.fast.effects",

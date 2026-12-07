@@ -315,6 +315,7 @@ describe('reveal, scrub and loop in the validator', () => {
   });
 
   it('documents the new verbs, domains and defaults in the manifest', () => {
+    expect(motionManifest.domains.refusedVerbs).toEqual(['disappear']);
     expect(motionManifest.domains.supportedVerbs).toEqual([
       'appear',
       'disappear',

@@ -43,6 +43,8 @@ function buildManifestBase() {
         'loop',
         'layout',
       ],
+      // The old verbs the new model refuses: a motion that takes one is unread, with the reason of its verb (read-motion.ts).
+      refusedVerbs: ['disappear'],
       springs: [
         'spring.fast.spatial',
         'spring.fast.effects',
