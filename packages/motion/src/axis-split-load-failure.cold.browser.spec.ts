@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Attachment } from './attach.js';
 import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
-import { axisSplitModule } from './feature-loader.js';
+import { axisSplitModule } from './axis-split-loader.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import {
   afterLoadCooldown,

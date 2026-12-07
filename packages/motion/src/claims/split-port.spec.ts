@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TimingPlan } from '../timing-plan.js';
-import type { AxisSplitApi } from '../feature-loader.js';
+import type { AxisSplitApi } from '../axis-split-loader.js';
 import type { MotionElement } from '../contract.js';
 import type { RegistryState } from './state.js';
 import type { ClaimSource } from './types.js';
@@ -98,7 +98,7 @@ describe('on a server, a claim that may split does not wait for the entry', () =
   it('the entry, when it lands, reconciles no registry that a claim left waiting', async () => {
     vi.resetModules();
     const port = await import('./split-port.js');
-    const loader = await import('../feature-loader.js');
+    const loader = await import('../axis-split-loader.js');
     const el = elementOf();
     const state = {
       element: el,

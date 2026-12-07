@@ -230,8 +230,6 @@ export {
   driversModule,
   loadAttributes,
   attributesModule,
-  loadAxisSplit,
-  axisSplitModule,
 } from './feature-loader.js';
 export type {
   ValueApi,
@@ -242,8 +240,9 @@ export type {
   StatesApi,
   DriversApi,
   AttributesApi,
-  AxisSplitApi,
 } from './feature-loader.js';
+export { loadAxisSplit, axisSplitModule } from './axis-split-loader.js';
+export type { AxisSplitApi } from './axis-split-loader.js';
 export { press } from './press.js';
 export type { PressOptions, PressStart } from './press.js';
 export { resolveGesture, onGestureDefined } from './registries.js';

@@ -7,7 +7,7 @@ import type { AxisChannel, SplitProperty } from '../axis-names.js';
 import { AXIS_CHANNELS } from '../axes.js';
 import { awaitsAxisSplit, requestAxisSplit } from '../axis-split-request.js';
 import type { MotionElement } from '../contract.js';
-import { axisSplitModule, whenAxisSplit } from '../feature-loader.js';
+import { axisSplitModule, whenAxisSplit } from '../axis-split-loader.js';
 import { propertyOf, type Channel, type StyleKeyframe } from '../keyframes.js';
 import type { TimingPlan } from '../timing-plan.js';
 import { working, type RegistryState } from './state.js';

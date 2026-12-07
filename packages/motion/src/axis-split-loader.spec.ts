@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AxisSplitApi } from './feature-loader.js';
+import type { AxisSplitApi } from './axis-split-loader.js';
 
 // The module keeps the axis-split entry it was given, so each case loads a fresh copy of it.
 
 describe('whenAxisSplit', () => {
   it('calls a run that waits for the axis-split entry once the entry is provided', async () => {
     vi.resetModules();
-    const loader = await import('./feature-loader.js');
+    const loader = await import('./axis-split-loader.js');
     const run = vi.fn();
     loader.whenAxisSplit(run);
     expect(run).not.toHaveBeenCalled();
@@ -16,7 +16,7 @@ describe('whenAxisSplit', () => {
 
   it('drops a waiting run whose unsubscribe is called before the axis-split entry is provided', async () => {
     vi.resetModules();
-    const loader = await import('./feature-loader.js');
+    const loader = await import('./axis-split-loader.js');
     const kept = vi.fn();
     const dropped = vi.fn();
     loader.whenAxisSplit(kept);
@@ -29,7 +29,7 @@ describe('whenAxisSplit', () => {
 
   it('calls a run at once when the axis-split entry is there, and its unsubscribe does nothing', async () => {
     vi.resetModules();
-    const loader = await import('./feature-loader.js');
+    const loader = await import('./axis-split-loader.js');
     loader.provideAxisSplit({} as AxisSplitApi);
     const run = vi.fn();
     const stop = loader.whenAxisSplit(run);
@@ -41,7 +41,7 @@ describe('whenAxisSplit', () => {
 describe('provideAxisSplit', () => {
   it('a waiting run that throws does not stop the others: they land, and the error is reported in development', async () => {
     vi.resetModules();
-    const loader = await import('./feature-loader.js');
+    const loader = await import('./axis-split-loader.js');
     const failure = new Error('animate');
     const landed = vi.fn();
     const error = vi

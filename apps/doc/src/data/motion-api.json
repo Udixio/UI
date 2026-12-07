@@ -3376,7 +3376,7 @@
         "@udixio/motion"
       ],
       "name": "AxisSplitApi",
-      "source": "packages/motion/src/feature-loader.ts",
+      "source": "packages/motion/src/axis-split-loader.ts",
       "kind": "type",
       "signatures": [
         "type AxisSplitApi = { … }"
@@ -3454,7 +3454,7 @@
         "@udixio/motion"
       ],
       "name": "axisSplitModule",
-      "source": "packages/motion/src/feature-loader.ts",
+      "source": "packages/motion/src/axis-split-loader.ts",
       "kind": "function",
       "signatures": [
         "axisSplitModule(): AxisSplitApi | undefined"
@@ -5169,9 +5169,9 @@
       "source": "packages/motion/src/trigger.ts",
       "kind": "constant",
       "signatures": [
-        "const DEFINED_TRIGGER_FACTS: Readonly<Record<Trigger['contract'], { level: number; reduced: ReducedForm }>>"
+        "const DEFINED_TRIGGER_FACTS: Readonly<Record<\"event\" | \"state\" | \"driver\", { level: number; reduced: ReducedForm; }>>"
       ],
-      "type": "Readonly<Record<Trigger['contract'], { level: number; reduced: ReducedForm }>>",
+      "type": "Readonly<Record<\"event\" | \"state\" | \"driver\", { level: number; reduced: ReducedForm; }>>",
       "description": "The level and the default reduced form of a defined trigger, by its contract.",
       "tags": {},
       "examples": [],
@@ -8268,7 +8268,7 @@
         "@udixio/motion"
       ],
       "name": "loadAxisSplit",
-      "source": "packages/motion/src/feature-loader.ts",
+      "source": "packages/motion/src/axis-split-loader.ts",
       "kind": "function",
       "signatures": [
         "loadAxisSplit(): Promise<void>"
@@ -11584,7 +11584,7 @@
       "source": "packages/motion/src/play.ts",
       "kind": "function",
       "signatures": [
-        "playMotion(target: MotionElement, spec: Readonly<LegacySpec>, options: { direction: Direction; carry: boolean; runtime: MotionRuntime; scheme?: MotionScheme; development?: boolean; delay?: number }): MotionHandle"
+        "playMotion(target: MotionElement, spec: Readonly<LegacySpec>, options: { direction: Direction; carry: boolean; runtime: MotionRuntime; scheme?: MotionScheme; development?: boolean; delay?: number; }): MotionHandle"
       ],
       "params": [
         {
@@ -11603,7 +11603,7 @@
         },
         {
           "name": "options",
-          "type": "{ direction: Direction; carry: boolean; runtime: MotionRuntime; scheme?: MotionScheme; development?: boolean; delay?: number }",
+          "type": "{ direction: Direction; carry: boolean; runtime: MotionRuntime; scheme?: MotionScheme; development?: boolean; delay?: number; }",
           "optional": false,
           "default": null,
           "description": "",
@@ -13073,7 +13073,7 @@
         "type": "void",
         "description": ""
       },
-      "description": "Registers the binder of a built-in trigger that the engine binds itself, such as the presence. The binder is given the runtime of the\npresence, which carries what the presence reads (`present`, `enterOnAttach`). An attachment that names the trigger binds once it is\nregistered, and the attachments waiting for it bind now.",
+      "description": "Registers the binder of a built-in trigger of a lazy entry, such as `loop` from the drivers entry. A registration made here is found before\nthe engine's own table of binders (`trigger-definitions.ts`), and the last registration of a name wins. An attachment that names the\ntrigger binds once it is registered, and the attachments waiting for it bind now.",
       "tags": {},
       "examples": [],
       "group": "triggers",

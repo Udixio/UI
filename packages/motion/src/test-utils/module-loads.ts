@@ -1,5 +1,5 @@
 import { commands } from 'vitest/browser';
-import { LOAD_RETRY_MS } from '../feature-loader.js';
+import { LOAD_RETRY_MS } from '../loader.js';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
