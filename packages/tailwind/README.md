@@ -150,6 +150,17 @@ as a motion of the same kind is ignored, and the element keeps its own motion: a
 
 To change one trigger only, use `motion-<trigger>-[name]` or `motion-<trigger>-none`, where the trigger is `enter`, `exit`, `change`, `in-view`, `hover`, `focus`, `press`, `scroll`, `pointer` or `loop`. They set `--udx-motion-<trigger>`, so `md:motion-in-view-none` turns the in-view motion off from `md` up. `motion-layout-none` turns the layout motion off.
 
+### Reduced motion
+
+`motion-reduce:` and `motion-safe:` follow the page's motion policy, as
+`@udixio/motion` reads it: motion is reduced when the system asks for it, or
+when `<html data-motion-policy="reduce">` is set. Any other value, or no
+attribute, leaves the system in charge. `not-motion-reduce:` and
+`not-motion-safe:` are the same two rules, each the negation of the other.
+
+Without the plugin, these are Tailwind's own variants and follow the system
+setting alone.
+
 ## Node and browser
 
 Two entry points. The node build writes `outFile` to disk; the browser build

@@ -15,6 +15,7 @@ const motionFiles = [
   'progress-svelte-hydration.browser.spec.ts',
   'slider-motion.browser.spec.ts',
   'switch-motion.browser.spec.ts',
+  'motion-policy.browser.spec.ts',
   'slider-adapters.browser.spec.ts',
   'switch-adapters.browser.spec.ts',
   'slider-hydration.browser.spec.tsx',

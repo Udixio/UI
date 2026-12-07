@@ -111,6 +111,7 @@ export default defineConfig(() => ({
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     exclude: [
       '**/{progress,search,slider,switch}-motion.browser.spec.ts',
+      '**/motion-policy.browser.spec.ts',
       '**/{slider,switch}-adapters.browser.spec.ts',
       '**/search-{angular,react,svelte}.browser.spec.ts',
       '**/slider-hydration.browser.spec.tsx',
