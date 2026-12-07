@@ -1,8 +1,7 @@
 import { chromium, firefox, webkit } from 'playwright';
-import { build } from 'vite';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { motionBrowsers } from './test-support/motion-browsers.mjs';
+import { bundleController, installController } from './test-support/bundle-controller';
 
 /**
  * Geometry of the circular progress loop 500 ms into its cycle, measured from
@@ -20,23 +19,16 @@ const MOTION_LOOP_BASELINE = {
   circleDash: 0.285295,
 } as const;
 
-async function bundle() {
-  const result = await build({ configFile: false, logLevel: 'error', define: { 'process.env.NODE_ENV': JSON.stringify('production') }, resolve: { conditions: ['development'] }, build: { write: false, minify: false, lib: { entry: resolve(__dirname, './test-support/progress-controller-entry.ts'), name: 'ProgressControllers', formats: ['iife'] } } });
-  const chunk = (Array.isArray(result) ? result[0] : result).output.find(item => item.type === 'chunk');
-  if (!chunk || chunk.type !== 'chunk') throw new Error('progress bundle missing');
-  return chunk.code;
-}
-
 for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
   const engine = { chromium, firefox, webkit }[name as 'chromium' | 'firefox' | 'webkit'];
   describe(`Progress motion in ${name}`, () => {
     it('starts reduced, resumes, stops during motion and preserves external changes on destroy', async () => {
-      const script = await bundle();
+      const script = await bundleController('progress');
       const browser = await engine.launch();
       try {
         const page = await browser.newPage({ reducedMotion: 'reduce' });
         await page.setContent('<div role="progressbar" aria-label="Loading"><div id="leading" style="width: 31%"></div><div id="gap"></div><div id="trailing"></div></div><svg role="progressbar" aria-label="Loading circle" id="svg"><circle id="circle" pathLength="2" /></svg>');
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(() => {
           const api = (window as any).ProgressControllers;
           (window as any).cleanups = [api.createLinearIndeterminateController({ leadingBar: document.querySelector('#leading'), gapTrack: document.querySelector('#gap'), trailingBar: document.querySelector('#trailing') }), api.createCircularProgressController({ svg: document.querySelector('#svg'), circle: document.querySelector('#circle') })];
@@ -72,12 +64,12 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
     });
 
     it('preserves external styles written during animation when destroyed', async () => {
-      const script = await bundle();
+      const script = await bundleController('progress');
       const browser = await engine.launch();
       try {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="leading"></div><div id="gap"></div><div id="trailing"></div><svg id="svg"><circle id="circle" /></svg>');
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(() => {
           const api = (window as any).ProgressControllers;
           (window as any).cleanups = [api.createLinearIndeterminateController({ leadingBar: document.querySelector('#leading'), gapTrack: document.querySelector('#gap'), trailingBar: document.querySelector('#trailing') }), api.createCircularProgressController({ svg: document.querySelector('#svg'), circle: document.querySelector('#circle') })];
@@ -95,12 +87,12 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
     });
 
     it('restores original styles when destroyed during active animation', async () => {
-      const script = await bundle();
+      const script = await bundleController('progress');
       const browser = await engine.launch();
       try {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="leading" style="width:31% !important"></div><div id="gap" style="width:11%"></div><div id="trailing"></div><svg id="svg" style="transform:rotate(12deg)"><circle id="circle" pathLength="2" /></svg>');
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(() => {
           const api = (window as any).ProgressControllers;
           (window as any).cleanups = [api.createLinearIndeterminateController({ leadingBar: document.querySelector('#leading'), gapTrack: document.querySelector('#gap'), trailingBar: document.querySelector('#trailing') }), api.createCircularProgressController({ svg: document.querySelector('#svg'), circle: document.querySelector('#circle') })];
@@ -119,12 +111,12 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
     });
 
     it('restores an external write after animation resumes and policy reduces', async () => {
-      const script = await bundle();
+      const script = await bundleController('progress');
       const browser = await engine.launch();
       try {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="leading" style="width:31%"></div><div id="gap"></div><div id="trailing"></div>');
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(() => {
           const api = (window as any).ProgressControllers;
           (window as any).cleanup = api.createLinearIndeterminateController({ leadingBar: document.querySelector('#leading'), gapTrack: document.querySelector('#gap'), trailingBar: document.querySelector('#trailing') });
@@ -145,12 +137,12 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
     });
 
     it('matches the geometry measured from Motion before the migration at the baseline phase', async () => {
-      const script = await bundle();
+      const script = await bundleController('progress');
       const browser = await engine.launch();
       try {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<svg id="svg" viewBox="0 0 48 48" width="48" height="48"><circle id="circle" cx="24" cy="24" r="20" /></svg>');
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(() => {
           const api = (window as any).ProgressControllers;
           (window as any).cleanup = api.createCircularProgressController({ svg: document.querySelector('#svg'), circle: document.querySelector('#circle') });
@@ -190,12 +182,12 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
     });
 
     it('restores original styles after document reduction and destroy', async () => {
-      const script = await bundle();
+      const script = await bundleController('progress');
       const browser = await engine.launch();
       try {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="leading" style="width:31%"></div><div id="gap" style="width:11%"></div><div id="trailing"></div><svg id="svg" style="transform:rotate(12deg)"><circle id="circle" pathLength="2" /></svg>');
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(() => {
           document.documentElement.setAttribute('data-motion-policy', 'reduce');
           const api = (window as any).ProgressControllers;
@@ -211,7 +203,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
     });
 
     it('keeps completion visible until its delay and cancels a pending hide', async () => {
-      const script = await bundle();
+      const script = await bundleController('progress');
       const browser = await engine.launch();
       try {
         const page = await browser.newPage();
@@ -219,7 +211,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         const now = new Date('2026-01-01T00:00:00Z');
         await page.clock.install({ time: now });
         await page.clock.pauseAt(now);
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(() => {
           const api = (window as any).ProgressControllers;
           const el = document.querySelector('#progress') as HTMLElement;

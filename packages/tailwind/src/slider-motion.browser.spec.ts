@@ -1,6 +1,6 @@
 import { compile } from '@tailwindcss/node';
 import { chromium, firefox, webkit } from 'playwright';
-import { bundleController } from './test-support/bundle-controller';
+import { bundleController, installController } from './test-support/bundle-controller';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { motionBrowsers } from './test-support/motion-browsers.mjs';
@@ -17,7 +17,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
       try {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="root"><div id="indicator" style="scale:0"></div></div>');
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(() => {
           (window as any).controller = (window as any).SliderController.createSliderIndicatorController({ root: document.querySelector('#root'), indicator: document.querySelector('#indicator') });
           (window as any).controller.setVisible(true);
@@ -56,7 +56,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
       try {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="root"><div id="indicator" style="scale:0"></div></div>');
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(() => {
           (window as any).controller = (window as any).SliderController.createSliderIndicatorController({ root: document.querySelector('#root'), indicator: document.querySelector('#indicator') });
           (window as any).controller.setVisible(true);
@@ -82,7 +82,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
       try {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="one"></div><div id="two"></div>');
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(({ css, idle }) => {
           const api = (window as any).SliderController;
           (window as any).controllers = ['one', 'two'].map(id => {

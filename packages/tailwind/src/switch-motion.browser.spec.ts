@@ -1,6 +1,6 @@
 import { compile } from '@tailwindcss/node';
 import { chromium, firefox, webkit } from 'playwright';
-import { bundleController } from './test-support/bundle-controller';
+import { bundleController, installController } from './test-support/bundle-controller';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -18,7 +18,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
       try {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="a" style="translate: 0px"></div><div id="b" style="translate: 0px"></div>');
-        await page.addScriptTag({ content: result });
+        await installController(page, result);
         await page.evaluate(() => {
           const factory = (window as unknown as { SwitchController: { createSwitchThumbController: (options: { root: HTMLElement }) => { update: (from: number, to: number) => void; destroy: () => void } } }).SwitchController;
           const a = factory.createSwitchThumbController({ root: document.querySelector('#a')! });
@@ -62,7 +62,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
       try {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="host"></div>');
-        await page.addScriptTag({ content: script });
+        await installController(page, script);
         await page.evaluate(({ css, cls }) => {
           const shadow = document.querySelector('#host')!.attachShadow({ mode: 'open' });
           shadow.innerHTML = `<style>${css}</style><div id="container"><div id="handle" class="${cls}" style="--udx-motion-scale:10"></div></div>`;
