@@ -31,6 +31,20 @@ export interface TimingOverlay {
   readonly timingBy?: Readonly<Record<string, Timing>>;
 }
 
+/** A verb the new model refuses, as the manifest names it (`domains.refusedVerbs`): the reason of an unread motion of that verb is the verb. */
+type RefusedVerb = (typeof motionManifestBase.domains.refusedVerbs)[number];
+
+/** Whether a verb is one the new model refuses. */
+function isRefusedVerb(verb: string): verb is RefusedVerb {
+  return (motionManifestBase.domains.refusedVerbs as readonly string[]).includes(verb);
+}
+
+/** What an unread motion of a refused verb says: the new model refuses each one, and names what to write instead. */
+const REFUSED_VERB_REASON: Readonly<Record<RefusedVerb, string>> = {
+  disappear:
+    'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.',
+};
+
 /** A defined motion that the new model cannot play: it has no frames, and `reason` says why. */
 export interface UnreadMotion {
   /** The name the motion is defined with; absent for a spec given inline. */
@@ -41,9 +55,9 @@ export interface UnreadMotion {
   readonly frames: null;
   /**
    * `no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.
-   * `disappear`: the old verb `disappear`, which the new model does not play. `invalid`: an inline spec that its validator refuses.
+   * A refused verb, such as `disappear`: the old verb, which the new model does not play; the reason is that verb. `invalid`: an inline spec that its validator refuses.
    */
-  readonly reason: 'no-keyframes' | 'empty-keyframe' | 'disappear' | 'invalid';
+  readonly reason: 'no-keyframes' | 'empty-keyframe' | 'invalid' | RefusedVerb;
   /** The issues of an invalid spec, as `path: code`: present for the reason `invalid` only. */
   readonly issues?: readonly string[];
 }
@@ -101,9 +115,8 @@ export function unreadSubjectOf(read: UnreadMotion): string {
  * @returns The reason, as a sentence in lower case.
  */
 export function unreadReasonOf(read: UnreadMotion): string {
+  if (isRefusedVerb(read.reason)) return REFUSED_VERB_REASON[read.reason];
   switch (read.reason) {
-    case 'disappear':
-      return 'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.';
     case 'invalid':
       return `it is invalid (${(read.issues ?? []).join('; ')}).`;
     case 'no-keyframes':
@@ -158,13 +171,8 @@ function readSpec(
 ): MotionReading | UnreadMotion {
   const key = contentKeyOf(spec);
   const named = { ...(name !== undefined && { name }), key };
-  if (
-    !isVerbless(spec) &&
-    (motionManifestBase.domains.refusedVerbs as readonly string[]).includes(
-      spec.verb,
-    )
-  )
-    return unread(named, 'disappear');
+  if (!isVerbless(spec) && isRefusedVerb(spec.verb))
+    return unread(named, spec.verb);
   const frames = framesOf(spec.keyframes);
   if (frames.length === 0) return unread(named, 'no-keyframes');
   if (!isMotionFrames(frames)) return unread(named, 'empty-keyframe');
@@ -212,7 +220,7 @@ export function readNamedMotion(
  * Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a
  * spec of either shape. A spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid
  * one is unread, with its issues, and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only,
- * and is unread when its verb is `disappear`. A motion left with nothing to play (a layout, or a keyframe that holds no property) is
+ * and is unread when its verb is refused (`disappear`). A motion left with nothing to play (a layout, or a keyframe that holds no property) is
  * an `UnreadMotion`, whole.
  * @param source - The motion to read.
  * @param overlay - The timing of the call, which joins the spec before it is validated and read.
