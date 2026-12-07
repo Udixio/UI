@@ -325,7 +325,9 @@ export const loadAttributes = /* @__PURE__ */ loader(
   () => import('./attributes-entry.js'),
 );
 
-const axisSplitLoader = loader(() => import('./axis-split-entry.js'));
+const axisSplitLoader = /* @__PURE__ */ loader(
+  () => import('./axis-split-entry.js'),
+);
 
 /**
  * Load the axis-split entry, once. A failed load drops the calls that waited for it, and rejects; a later call tries again once

@@ -109,7 +109,12 @@ type Owned = { name: string; binding: MotionBinding };
  * The triggers whose attribute starts one on a scan: the built-in ones that the markup reads (`MARKUP_TRIGGERS`, the names of the options
  * the attributes entry reads), then `presence-exit`, which alone is a presence (spec §3.10).
  */
-export const STARTING_TRIGGERS = [...MARKUP_TRIGGERS, 'presence-exit'] as const;
+export const STARTING_TRIGGERS = /* @__PURE__ */ startingTriggers();
+
+/** The built-in triggers that a scan starts, and the presence exit. */
+function startingTriggers() {
+  return [...MARKUP_TRIGGERS, 'presence-exit'] as const;
+}
 
 /** The attributes the observer watches for the legacy bindings: `data-motion` and its lists, and `hidden`. */
 export const LEGACY_ATTRIBUTES = [

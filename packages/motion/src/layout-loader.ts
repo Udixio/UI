@@ -12,7 +12,7 @@ type LayoutEngine = typeof import('./layout.js');
 
 let engine: LayoutEngine | undefined;
 
-const loadModule = loader(() =>
+const loadModule = /* @__PURE__ */ loader(() =>
   import('./layout.js').then((module) => {
     engine = module;
   }),

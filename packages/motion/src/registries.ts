@@ -8,12 +8,24 @@ type Listener<R> = (ref: R) => void;
 // package shares them. They sit here, apart from the modules that bind them, so that the scanner can read them without
 // loading those modules.
 const shared = globalThis as unknown as Record<symbol, unknown>;
-const VALUE_DEFINITIONS = Symbol.for('udixio.motion.values.preview.1');
-const VALUE_LISTENERS = Symbol.for('udixio.motion.value-listeners.preview.1');
-const SEQUENCE_DEFINITIONS = Symbol.for('udixio.motion.sequences.preview.1');
-const SEQUENCE_LISTENERS = Symbol.for('udixio.motion.sequence-listeners.preview.1');
-const GESTURE_DEFINITIONS = Symbol.for('udixio.motion.gestures.preview.1');
-const GESTURE_LISTENERS = Symbol.for('udixio.motion.gesture-listeners.preview.1');
+const VALUE_DEFINITIONS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.values.preview.1',
+);
+const VALUE_LISTENERS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.value-listeners.preview.1',
+);
+const SEQUENCE_DEFINITIONS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.sequences.preview.1',
+);
+const SEQUENCE_LISTENERS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.sequence-listeners.preview.1',
+);
+const GESTURE_DEFINITIONS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.gestures.preview.1',
+);
+const GESTURE_LISTENERS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.gesture-listeners.preview.1',
+);
 
 function registry<T>(key: symbol, create: () => T): T {
   shared[key] ??= create();

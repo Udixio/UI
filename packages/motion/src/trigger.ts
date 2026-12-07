@@ -72,58 +72,79 @@ export type Trigger = EventTrigger | StateTrigger | DriverTrigger;
 export { BUILT_IN_FACTS, type TriggerFacts } from './built-in-triggers.js';
 
 /** The level and the default reduced form of a defined trigger, by its contract. */
-export const DEFINED_TRIGGER_FACTS: Readonly<
+export const DEFINED_TRIGGER_FACTS = /* @__PURE__ */ definedTriggerFacts();
+
+/** The level and the reduced form of each defined trigger contract. */
+function definedTriggerFacts(): Readonly<
   Record<Trigger['contract'], { level: number; reduced: ReducedForm }>
-> = {
-  event: { level: CLAIM_LEVELS.event, reduced: 'none' },
-  state: { level: CLAIM_LEVELS.state, reduced: 'end' },
-  driver: { level: CLAIM_LEVELS.driver, reduced: 'none' },
-};
+> {
+  return {
+    event: { level: CLAIM_LEVELS.event, reduced: 'none' },
+    state: { level: CLAIM_LEVELS.state, reduced: 'end' },
+    driver: { level: CLAIM_LEVELS.driver, reduced: 'none' },
+  };
+}
 
 /** The built-in trigger names: those of the markup, which `BUILT_IN_TRIGGERS` lists, and `manual`, the play of `attach`. All are reserved. */
-const BUILT_IN_NAMES = [...BUILT_IN_TRIGGERS, 'manual'] as const;
+const BUILT_IN_NAMES = /* @__PURE__ */ builtInNames();
+
+/** The built-in trigger names: those of the markup, then `manual`. */
+function builtInNames() {
+  return [...BUILT_IN_TRIGGERS, 'manual'] as const;
+}
 
 /** The words a trigger name may not be: the built-in names, the words the package writes after `data-motion-`, and the words of its CSS variables. */
-export const RESERVED_TRIGGER_WORDS: readonly string[] = [
-  ...BUILT_IN_NAMES,
-  'value',
-  'gesture',
-  'step',
-  'box',
-  'phase',
-  'policy',
-  'scope',
-  'shared',
-  'stagger',
-  'split',
-  'state',
-  'states',
-  'restore-focus',
-  'dragging',
-  'scale',
-  'enter',
-  'exit',
-  'paused',
-];
+export const RESERVED_TRIGGER_WORDS = /* @__PURE__ */ reservedTriggerWords();
+
+/** The words a trigger name may not be. */
+function reservedTriggerWords(): readonly string[] {
+  return [
+    ...BUILT_IN_NAMES,
+    'value',
+    'gesture',
+    'step',
+    'box',
+    'phase',
+    'policy',
+    'scope',
+    'shared',
+    'stagger',
+    'split',
+    'state',
+    'states',
+    'restore-focus',
+    'dragging',
+    'scale',
+    'enter',
+    'exit',
+    'paused',
+  ];
+}
 
 /** The prefixes a trigger name may not start with: each built-in name and `-` (the space of its options), the state names, and the prefixes of the CSS variables. */
-export const RESERVED_TRIGGER_PREFIXES: readonly string[] = [
-  ...BUILT_IN_NAMES.map((name) => `${name}-`),
-  'state-',
-  'axis-',
-  'duration-',
-  'easing-',
-  'spring-',
-  'distance-',
-  'stagger-',
-  'value-',
-];
+export const RESERVED_TRIGGER_PREFIXES =
+  /* @__PURE__ */ reservedTriggerPrefixes();
 
-const TRIGGERS = Symbol.for('udixio.motion.triggers.preview.1');
-const TRIGGER_LISTENERS = Symbol.for(
+/** The prefixes a trigger name may not start with. */
+function reservedTriggerPrefixes(): readonly string[] {
+  return [
+    ...BUILT_IN_NAMES.map((name) => `${name}-`),
+    'state-',
+    'axis-',
+    'duration-',
+    'easing-',
+    'spring-',
+    'distance-',
+    'stagger-',
+    'value-',
+  ];
+}
+
+const TRIGGERS = /* @__PURE__ */ Symbol.for('udixio.motion.triggers.preview.1');
+const TRIGGER_LISTENERS = /* @__PURE__ */ Symbol.for(
   'udixio.motion.trigger-listeners.preview.1',
 );
-const TRIGGER_ENGINE_LISTENERS = Symbol.for(
+const TRIGGER_ENGINE_LISTENERS = /* @__PURE__ */ Symbol.for(
   'udixio.motion.trigger-engine-listeners.preview.1',
 );
 const CONTRACTS: readonly string[] = ['event', 'state', 'driver'];
