@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { trackedFiles } from './tracked-files.mjs';
 
 const DOC = fileURLToPath(new URL('../', import.meta.url));
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -49,12 +50,11 @@ const packageReadmes = () =>
     .map((name) => join(REPO, 'packages', name, 'README.md'))
     .filter((path) => existsSync(path));
 
+// Tracked files only: a build output (dist/bundled) may be stale, and src/bundled is git-ignored.
 const mcpBundled = () =>
-  [
-    join(REPO, 'packages/mcp/src/bundled'),
-    join(REPO, 'packages/mcp/dist/bundled'),
-    join(REPO, 'packages/mcp/src/lib/bundled'),
-  ].flatMap(walk);
+  trackedFiles('packages/mcp/src/bundled', 'packages/mcp/src/lib/bundled').map(
+    (path) => join(REPO, path),
+  );
 
 test('no page, component, README or bundled MCP copy holds a sentence of the preview', () => {
   const files = [
