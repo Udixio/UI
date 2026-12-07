@@ -28,10 +28,10 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         });
         await page.waitForTimeout(40);
         await page.evaluate(() => document.documentElement.setAttribute('data-motion-policy', 'reduce'));
-        await expect.poll(() => page.locator('#a').evaluate(el => (el as HTMLElement).style.translate)).toBe('20px');
-        expect(await page.locator('#b').evaluate(el => (el as HTMLElement).style.translate)).toBe('30px');
+        await expect.poll(() => page.locator('#a').evaluate(el => getComputedStyle(el).translate)).toBe('20px');
+        expect(await page.locator('#b').evaluate(el => getComputedStyle(el).translate)).toBe('30px');
         await page.waitForTimeout(200);
-        expect(await page.locator('#a').evaluate(el => (el as HTMLElement).style.translate)).toBe('20px');
+        expect(await page.locator('#a').evaluate(el => getComputedStyle(el).translate)).toBe('20px');
         await page.evaluate(() => document.documentElement.removeAttribute('data-motion-policy'));
         await page.waitForTimeout(20);
         await page.evaluate(() => {
@@ -42,15 +42,15 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         });
         await page.waitForTimeout(30);
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        await expect.poll(() => page.locator('#a').evaluate(el => (el as HTMLElement).style.translate)).toBe('0px');
+        await expect.poll(() => page.locator('#a').evaluate(el => getComputedStyle(el).translate)).toBe('0px');
         await page.waitForTimeout(200);
-        expect(await page.locator('#a').evaluate(el => (el as HTMLElement).style.translate)).toBe('0px');
+        expect(await page.locator('#a').evaluate(el => getComputedStyle(el).translate)).toBe('0px');
         await page.evaluate(() => {
           const controllers = (window as unknown as { controllers: { update: (from: number, to: number) => void; destroy: () => void }[] }).controllers;
           controllers[1].update(30, 0);
           for (const controller of controllers) controller.destroy();
         });
-        expect(await page.locator('#b').evaluate(el => (el as HTMLElement).style.translate)).toBe('0px');
+        expect(await page.locator('#b').evaluate(el => getComputedStyle(el).translate)).toBe('0px');
       } finally { await browser.close(); }
     });
 

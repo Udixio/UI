@@ -1,6 +1,6 @@
 import { compile } from '@tailwindcss/node';
 import { chromium, firefox, webkit } from 'playwright';
-import { bundleController, installController } from './test-support/bundle-controller';
+import { bundleController, installAnimatedStyle, installController } from './test-support/bundle-controller';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { motionBrowsers } from './test-support/motion-browsers.mjs';
@@ -57,6 +57,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="root"><div id="indicator" style="scale:0"></div></div>');
         await installController(page, script);
+        await installAnimatedStyle(page);
         await page.evaluate(() => {
           (window as any).controller = (window as any).SliderController.createSliderIndicatorController({ root: document.querySelector('#root'), indicator: document.querySelector('#indicator') });
           (window as any).controller.setVisible(true);
@@ -68,8 +69,18 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         });
         await expect.poll(() => page.locator('#root').evaluate(el => el.hasAttribute('data-udx-slider-motion-reduce'))).toBe(true);
         await page.waitForTimeout(700);
-        expect(await page.locator('#indicator').evaluate(el => (el as HTMLElement).style.scale)).toBe('0');
-        expect(await page.locator('#indicator').evaluate(el => el.getAnimations().length)).toBe(0);
+        const indicator = page.locator('#indicator');
+        expect(await indicator.evaluate(el => getComputedStyle(el).scale)).toBe('0');
+        // No motion runs: the one kept frame that writes the scale is the state's (spec §6.3).
+        expect(await indicator.evaluate(el => {
+          const { motionsOf, keptFramesOf, writersOf } = (window as any).AnimatedStyle;
+          const scaled = writersOf(el, 'scale');
+          return {
+            motions: motionsOf(el).length,
+            keptScale: keptFramesOf(el).filter((frame: Animation) => scaled.includes(frame)).length,
+            keptTotal: keptFramesOf(el).length,
+          };
+        })).toEqual({ motions: 0, keptScale: 1, keptTotal: 1 });
         await page.evaluate(() => (window as any).controller.destroy());
       } finally { await browser.close(); }
     });
@@ -83,6 +94,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         const page = await browser.newPage({ reducedMotion: 'no-preference' });
         await page.setContent('<div id="one"></div><div id="two"></div>');
         await installController(page, script);
+        await installAnimatedStyle(page);
         await page.evaluate(({ css, idle }) => {
           const api = (window as any).SliderController;
           (window as any).controllers = ['one', 'two'].map(id => {
@@ -109,9 +121,9 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         expect(await handle.evaluate(el => getComputedStyle(el).transitionProperty)).toBe('none');
         expect(await active.evaluate(el => el.getAnimations().length)).toBe(0);
         expect(await handle.evaluate(el => el.getAnimations().length)).toBe(0);
-        expect(await page.locator('#one').locator('#indicator').evaluate(el => (el as HTMLElement).style.scale)).toBe('1');
+        expect(await page.locator('#one').locator('#indicator').evaluate(el => getComputedStyle(el).scale)).toBe('1');
         await page.waitForTimeout(150);
-        expect(await page.locator('#one').locator('#indicator').evaluate(el => (el as HTMLElement).style.scale)).toBe('1');
+        expect(await page.locator('#one').locator('#indicator').evaluate(el => getComputedStyle(el).scale)).toBe('1');
         expect(await page.locator('#two').locator('#root').evaluate(el => el.hasAttribute('data-udx-slider-motion-reduce'))).toBe(true);
         await page.evaluate(() => document.documentElement.removeAttribute('data-motion-policy'));
         await expect.poll(() => root.evaluate(el => el.hasAttribute('data-udx-slider-motion-reduce'))).toBe(false);
@@ -123,9 +135,9 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         await page.waitForTimeout(20);
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await expect.poll(() => root.evaluate(el => el.hasAttribute('data-udx-slider-motion-reduce'))).toBe(true);
-        expect(await page.locator('#one').locator('#indicator').evaluate(el => (el as HTMLElement).style.scale)).toBe('0');
+        expect(await page.locator('#one').locator('#indicator').evaluate(el => getComputedStyle(el).scale)).toBe('0');
         await page.waitForTimeout(700);
-        expect(await page.locator('#one').locator('#indicator').evaluate(el => (el as HTMLElement).style.scale)).toBe('0');
+        expect(await page.locator('#one').locator('#indicator').evaluate(el => getComputedStyle(el).scale)).toBe('0');
         await page.evaluate(() => (window as any).controllers[0].destroy());
         expect(await root.evaluate(el => el.hasAttribute('data-udx-slider-motion-reduce'))).toBe(false);
         expect(await page.locator('#two').locator('#root').evaluate(el => el.hasAttribute('data-udx-slider-motion-reduce'))).toBe(true);

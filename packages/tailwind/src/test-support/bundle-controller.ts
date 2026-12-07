@@ -78,6 +78,39 @@ export async function bundleController(
 }
 
 /**
+ * Put the readings of `dom/testing/animated-style.ts` on `window.AnimatedStyle` (spec §6.3): the page reads the motions and
+ * the kept frames of an element through the same functions the core specs use. The module is bundled as a classic script.
+ */
+export async function installAnimatedStyle(page: Page): Promise<void> {
+  const result = await build({
+    configFile: false,
+    logLevel: 'error',
+    build: {
+      write: false,
+      minify: false,
+      lib: {
+        entry: resolve(
+          __dirname,
+          '../../../core/src/lib/dom/testing/animated-style.ts',
+        ),
+        formats: ['iife'],
+        name: 'AnimatedStyle',
+        fileName: 'animated-style',
+      },
+    },
+  });
+  const output = Array.isArray(result) ? result[0] : result;
+  if (!('output' in output))
+    throw new Error('animated-style bundle is a watcher');
+  for (const item of output.output) {
+    if (item.type !== 'chunk') continue;
+    await page.addScriptTag({ content: item.code });
+    return;
+  }
+  throw new Error('animated-style bundle missing');
+}
+
+/**
  * Load a bundled controller into a page: its chunks are served on a fixture origin, and the exports of its entry are on
  * `window[bundle.global]` when this resolves.
  */
