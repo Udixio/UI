@@ -45,7 +45,7 @@ export const OLD_NAMES = [
   {
     id: 'spec-field',
     pattern:
-      /(?<![\w-])repeat:|\{(?=[^{}]*(?<![\w-])verb:)[^{}]*(?<![\w-])range:|(?<![\w-])exit:\s*'|(?<![\w-])pause:\s*'|source:\s*'(?:time|state)'/,
+      /(?<![\w-])repeat:|\{(?=[^{}]*(?<![\w-])verb:)[^{}]*(?<![\w-])range:|(?<![\w-])exit:\s*'(?:out-of-flow|in-place)'|(?<![\w-])pause:\s*'|source:\s*'time'/,
     replacedBy:
       'the spec of the model §3.1: inView, scroll, loop, change or layout, with their own fields',
   },
@@ -59,7 +59,7 @@ export const OLD_NAMES = [
   {
     id: 'old-api',
     pattern:
-      /\b(?:kindOf|motionWhenDefined|motionsWhenDefined|scrollTo|connectAstroTransitions|amplitudeOf|distanceScaleOf)\b|\bgetMotions?\(|\bnavigate\(|@udixio\/motion\/(?:engine|continuous)\b/,
+      /\b(?:kindOf|motionWhenDefined|motionsWhenDefined|connectAstroTransitions|amplitudeOf|distanceScaleOf)\b|(?<![.\w])scrollTo\b|\bgetMotions?\(|\bnavigate\(|@udixio\/motion\/(?:engine|continuous)\b/,
     replacedBy:
       'the new entry points: attach, getBinding, attachmentsOf, and the main entry',
   },

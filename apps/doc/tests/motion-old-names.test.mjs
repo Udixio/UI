@@ -2,7 +2,8 @@
 // motion documentation or of the MCP's bundled copy holds an old name outside the two lists of
 // motion-old-names.allowed.json: "permanent" (a line kept for ever, with its reason) and "pending" (a file still to
 // clean, with the ids it holds). A cleaned file leaves "pending"; a listed file that no longer holds its ids fails,
-// so the lists only shrink.
+// so the lists only shrink. A file in "pending" stays listed while it holds one of its ids, even a new use of it: the
+// cleaning task removes the file once it holds none.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -24,13 +25,8 @@ const ALLOWED = JSON.parse(
 );
 
 // The directories the ratchet reads, tracked files only. The MCP's bundled copy is read where git tracks it
-// (src/lib/bundled): src/bundled is a build output, ignored by git. motion-api.json is generated and is not read.
-const WALKED = [
-  'apps/doc/src',
-  'docs/motion',
-  'packages/mcp/src/bundled',
-  'packages/mcp/src/lib/bundled',
-];
+// (src/lib/bundled); src/bundled is ignored by git and is not read. motion-api.json is generated and is not read.
+const WALKED = ['apps/doc/src', 'docs/motion', 'packages/mcp/src/lib/bundled'];
 const GENERATED = new Set(['apps/doc/src/data/motion-api.json']);
 
 const readmes = () =>
@@ -115,12 +111,9 @@ test('an untracked file of a walked directory is not listed', () => {
   const probe = 'apps/doc/src/tracked-files-probe.txt';
   writeFileSync(join(REPO, probe), 'probe\n');
   try {
-    assert.ok(
-      trackedFiles('apps/doc/src').includes(
-        'apps/doc/src/pages/motion/roadmap.astro',
-      ),
-    );
-    assert.ok(!trackedFiles('apps/doc/src').includes(probe));
+    const tracked = trackedFiles('apps/doc/src');
+    assert.ok(tracked.length > 0);
+    assert.ok(!tracked.includes(probe));
   } finally {
     rmSync(join(REPO, probe), { force: true });
   }
@@ -153,6 +146,14 @@ test('the patterns read the old writing and not the new one', () => {
     ['udxMotion="fade"', ['udx-motion']],
     ['[udxPresence]="\'fade\'"', []],
     ['data-motion="fade"', ['data-motion']],
+    ["presence: { enter: 'rise', exit: 'fade' }", []],
+    ["presence={{ exit: 'fade-out' }}", []],
+    ['[udxPresence]="{ exit: \'x\' }"', []],
+    ["{ exit: 'out-of-flow' }", ['spec-field']],
+    ["defineValue('x', { source: 'state', range: [0, 1] })", []],
+    ["defineValue('t', { source: 'time', range: [0, 1] })", ['spec-field']],
+    ['window.scrollTo({ top: 0 })', []],
+    ['scrollTo(el)', ['old-api']],
     ['background-repeat: no-repeat', []],
   ];
   for (const [text, expected] of cases) {

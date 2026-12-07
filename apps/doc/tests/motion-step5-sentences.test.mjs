@@ -52,9 +52,7 @@ const packageReadmes = () =>
 
 // Tracked files only: a build output (dist/bundled) may be stale, and src/bundled is git-ignored.
 const mcpBundled = () =>
-  trackedFiles('packages/mcp/src/bundled', 'packages/mcp/src/lib/bundled').map(
-    (path) => join(REPO, path),
-  );
+  trackedFiles('packages/mcp/src/lib/bundled').map((path) => join(REPO, path));
 
 test('no page, component, README or bundled MCP copy holds a sentence of the preview', () => {
   const files = [

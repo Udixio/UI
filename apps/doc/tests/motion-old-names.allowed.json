@@ -79,7 +79,7 @@
   "pending": {
     "apps/doc/src/components/ApiName.astro": ["old-api"],
     "apps/doc/src/components/FrameworkTabs.tsx": ["old-api"],
-    "apps/doc/src/components/Sidebar.tsx": ["old-api", "old-preset"],
+    "apps/doc/src/components/Sidebar.tsx": ["old-preset"],
     "apps/doc/src/components/motion/ElementTrace.tsx": ["settled"],
     "apps/doc/src/components/motion/MotionOptions.astro": [
       "old-preset",
@@ -145,7 +145,6 @@
       "old-preset",
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-counters-plays.ts": ["spec-field"],
     "apps/doc/src/examples/angular/motion-emphasis-shake.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-emphasis.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-fixture-components.ts": [
@@ -183,7 +182,6 @@
       "old-preset",
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-presence-exit.ts": ["spec-field"],
     "apps/doc/src/examples/angular/motion-presence-flag.ts": [
       "old-preset",
       "udx-motion"
@@ -226,7 +224,6 @@
       "old-preset",
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-values-progress.ts": ["spec-field"],
     "apps/doc/src/examples/html/motion-choosing-component.html": [
       "data-motion"
     ],
@@ -239,7 +236,6 @@
       "data-motion",
       "old-preset"
     ],
-    "apps/doc/src/examples/html/motion-counters-plays.html": ["spec-field"],
     "apps/doc/src/examples/html/motion-emphasis-shake.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-emphasis.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-fixture-step3.html": ["old-api"],
@@ -329,7 +325,6 @@
       "data-motion",
       "old-preset"
     ],
-    "apps/doc/src/examples/html/motion-values-progress.html": ["spec-field"],
     "apps/doc/src/examples/react/carousel-gallery.tsx": ["old-preset"],
     "apps/doc/src/examples/react/motion-choosing-component.tsx": [
       "name-prop",
@@ -343,7 +338,6 @@
       "name-prop",
       "old-preset"
     ],
-    "apps/doc/src/examples/react/motion-counters-plays.tsx": ["spec-field"],
     "apps/doc/src/examples/react/motion-emphasis-shake.tsx": ["name-prop"],
     "apps/doc/src/examples/react/motion-emphasis.tsx": [
       "name-prop",
@@ -367,10 +361,7 @@
       "data-motion",
       "old-preset"
     ],
-    "apps/doc/src/examples/react/motion-fixture-step3.tsx": [
-      "old-api",
-      "spec-field"
-    ],
+    "apps/doc/src/examples/react/motion-fixture-step3.tsx": ["old-api"],
     "apps/doc/src/examples/react/motion-fixture-step5-adapters.tsx": [
       "old-preset"
     ],
@@ -402,7 +393,6 @@
       "name-prop",
       "old-preset"
     ],
-    "apps/doc/src/examples/react/motion-presence-exit.tsx": ["spec-field"],
     "apps/doc/src/examples/react/motion-presence-flag.tsx": [
       "name-prop",
       "old-preset"
@@ -452,7 +442,6 @@
       "name-prop",
       "old-preset"
     ],
-    "apps/doc/src/examples/react/motion-values-progress.tsx": ["spec-field"],
     "apps/doc/src/examples/svelte/carousel-gallery.svelte": ["old-preset"],
     "apps/doc/src/examples/svelte/carousel-navigation.svelte": ["old-preset"],
     "apps/doc/src/examples/svelte/motion-choosing-component.svelte": [
@@ -467,7 +456,6 @@
       "motion-string",
       "old-preset"
     ],
-    "apps/doc/src/examples/svelte/motion-counters-plays.svelte": ["spec-field"],
     "apps/doc/src/examples/svelte/motion-emphasis-shake.svelte": [
       "motion-string"
     ],
@@ -509,7 +497,6 @@
       "motion-string",
       "old-preset"
     ],
-    "apps/doc/src/examples/svelte/motion-presence-exit.svelte": ["spec-field"],
     "apps/doc/src/examples/svelte/motion-presence-flag.svelte": [
       "motion-string",
       "old-preset"
@@ -566,14 +553,10 @@
       "motion-string",
       "old-preset"
     ],
-    "apps/doc/src/examples/svelte/motion-values-progress.svelte": [
-      "spec-field"
-    ],
     "apps/doc/src/lib/motion-facts.ts": ["old-api"],
     "apps/doc/src/lib/motion-glossary.ts": ["old-api", "old-preset", "settled"],
     "apps/doc/src/lib/motion-nav.ts": ["old-preset"],
     "apps/doc/src/lib/motionDocs.ts": ["old-preset", "spec-field"],
-    "apps/doc/src/lib/reading-position.ts": ["old-api"],
     "apps/doc/src/pages/motion/_accessibility.astro": [
       "spec-field",
       "udx-motion"
@@ -639,7 +622,6 @@
       "old-mark",
       "old-preset",
       "settled",
-      "spec-field",
       "udx-motion",
       "verb"
     ],
@@ -696,7 +678,6 @@
       "settled",
       "udx-motion"
     ],
-    "apps/doc/src/pages/motion/_values.astro": ["spec-field"],
     "apps/doc/src/pages/motion/limits.astro": ["old-api", "old-preset"],
     "apps/doc/src/pages/motion/loading-and-weight.astro": ["old-api"],
     "apps/doc/src/pages/motion/recipes/_accordion.astro": [
