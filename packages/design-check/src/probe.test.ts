@@ -13,6 +13,7 @@ import {
   EXIT_USAGE,
 } from './exit-codes';
 import { defaultProbeWidths, parseProbeArgs, runProbe } from './probe';
+import { MOTION_WINDOW_MS, VISIBILITY_SETTLE_MS } from './probe-measure';
 import { startTestServer, type TestServer } from './test-support/page-server';
 import { recordIo, type RecordedIo } from './test-support/command-io';
 import { launchBrowser } from './test-support/browser';
@@ -1625,14 +1626,20 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
     TIMEOUT_MS,
   );
 
+  // The two settle pins start their appear half way from the window to the end of the settle's cap (see probe-measure.ts), and
+  // let it last a second. A pass that does not settle reads at the window plus its scroll pass, about a second on this page: the
+  // appear is still ahead of that read by a couple of seconds, which a slower machine does not eat, and it ends inside the cap.
+  const APPEAR_START_MS = MOTION_WINDOW_MS + VISIBILITY_SETTLE_MS / 2;
+  const APPEAR_MS = 1000;
+
   it(
     'fails an appear that ends after the window and that the reduced form leaves hidden: the normal pass waits for it to end',
     async () => {
-      // The appear starts at 7 s, after the window. Read at the window, the normal pass finds the block at opacity 0; once the
-      // appear has ended it is visible, and the reduced form, with no animation, leaves it hidden.
+      // The appear starts after the window. Read at the window, the normal pass finds the block at opacity 0; once the appear has
+      // ended it is visible, and the reduced form, with no animation, leaves it hidden.
       const { stdout, io } = await probe(
         cardPage(
-          '.appear { opacity: 0; animation: appear 1000ms linear 7s both } @keyframes appear { from { opacity: 0 } to { opacity: 1 } } @media (prefers-reduced-motion: reduce) { .appear { animation: none } }',
+          `.appear { opacity: 0; animation: appear ${APPEAR_MS}ms linear ${APPEAR_START_MS}ms both } @keyframes appear { from { opacity: 0 } to { opacity: 1 } } @media (prefers-reduced-motion: reduce) { .appear { animation: none } }`,
           '<section><div class="appear">Appears late</div></section>',
         ),
         ['--motion', '--width', '1440'],
@@ -1648,10 +1655,10 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
   it(
     'gives nothing for an appear that ends after the window in both passes: the reduced pass waits for it too',
     async () => {
-      // The same appear in both passes, ending at 8 s. A reduced pass that read at the window would find the block hidden.
+      // The same appear in both passes, ending after the window. A reduced pass that read at the window would find the block hidden.
       const { stdout, io } = await probe(
         cardPage(
-          '.appear { opacity: 0; animation: appear 1000ms linear 7s both } @keyframes appear { from { opacity: 0 } to { opacity: 1 } }',
+          `.appear { opacity: 0; animation: appear ${APPEAR_MS}ms linear ${APPEAR_START_MS}ms both } @keyframes appear { from { opacity: 0 } to { opacity: 1 } }`,
           '<section><div class="appear">Appears late</div></section>',
         ),
         ['--motion', '--width', '1440'],
