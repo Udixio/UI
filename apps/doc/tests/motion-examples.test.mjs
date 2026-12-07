@@ -733,11 +733,6 @@ test('Loop band: each reading is one strip of logos looping from 0% to -50% as a
       /motion-reduce:hidden/,
       `${framework}: the pause control is not hidden under reduced motion`,
     );
-    assert.match(
-      source,
-      /\[html\[data-motion-policy=reduce\]_&\]:hidden/,
-      `${framework}: the control does not hide under the page reduce policy`,
-    );
     assert.doesNotMatch(
       source,
       /looping=|udxLoop|data-motion-loop|No verb here/,
@@ -749,27 +744,18 @@ test('Loop band: each reading is one strip of logos looping from 0% to -50% as a
   assert.match(readings.html, /aria-hidden="true"\s+inert/);
   assert.match(readings.react, /name="logo-band"/);
   assert.match(readings.react, /paused=\{paused\}/);
-  assert.match(
-    readings.react,
-    /className="motion-reduce:hidden \[html\[data-motion-policy=reduce\]_&\]:hidden"/,
-  );
+  assert.match(readings.react, /className="motion-reduce:hidden"/);
   assert.match(readings.react, /aria-hidden=\{copy \? 'true' : undefined\}/);
   assert.match(readings.angular, /udxMotion="logo-band"/);
   assert.match(readings.angular, /\[udxMotionPaused\]="paused\(\)"/);
   assert.match(readings.angular, /\[attr\.inert\]="copy \? '' : null"/);
-  assert.match(
-    readings.angular,
-    /<udx-button\s+class="motion-reduce:hidden \[html\[data-motion-policy=reduce\]_&\]:hidden"/,
-  );
+  assert.match(readings.angular, /<udx-button\s+class="motion-reduce:hidden"/);
   assert.match(
     readings.svelte,
     /motion\('logo-band', \(\) => \(\{ paused \}\)\)/,
   );
   assert.match(readings.svelte, /inert=\{copy\}/);
-  assert.match(
-    readings.svelte,
-    /<Button\s+class="motion-reduce:hidden \[html\[data-motion-policy=reduce\]_&\]:hidden"/,
-  );
+  assert.match(readings.svelte, /<Button\s+class="motion-reduce:hidden"/);
   const loopPage = read('pages/motion/_loop.astro');
   assert.match(loopPage, /<MotionUsage name="motion-loop-band"/);
   assert.doesNotMatch(loopPage, /takes numbers/);

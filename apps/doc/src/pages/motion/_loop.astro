@@ -158,11 +158,10 @@ getMotion(beat, 'loop')?.play();`;
     reader and the keyboard pass over it. The track sits in a box with <code>overflow: hidden</code>, which clips the strips to the band.
     The cycle lasts 20&nbsp;000 ms, past the top duration token of 1000&nbsp;ms, so it is written in milliseconds. The button holds the band
     with the pause flag, as the spinner does: <code>paused</code> in React, Angular and Svelte, <code>data-motion-paused</code> in HTML.
-    Under reduced motion the band does not move, so its control, which would pause nothing, is hidden there:
-    <code>motion-reduce:hidden</code> hides it for the system's setting, and <code>[html[data-motion-policy=reduce]_&amp;]:hidden</code>
-    for the attribute that a page sets, which the site's Reduce motion choice writes too. Both take it out of the focus order with
-    <code>display: none</code>, and the pair is the one the components use. <code>@udixio/tailwind</code> makes
-    <code>motion-reduce:</code> follow the attribute as well, so a stylesheet that loads it needs only the first class.
+    Under reduced motion the band does not move, so its control, which would pause nothing, is hidden there by
+    <code>motion-reduce:hidden</code>, which takes it out of the focus order with <code>display: none</code>.
+    <code>motion-reduce:</code> follows the page's policy, <code>data-motion-policy</code>, as well as the system's setting:
+    see <DocLink href="/motion/accessibility">Accessibility</DocLink>.
   </p>
 
   <h2 id="how-it-behaves">How it behaves</h2>

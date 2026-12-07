@@ -64,7 +64,7 @@ export function MotionLoopBandReact() {
       <Button
         size="small"
         label={paused ? 'Play' : 'Pause'}
-        className="motion-reduce:hidden [html[data-motion-policy=reduce]_&]:hidden"
+        className="motion-reduce:hidden"
         onClick={() => setPaused((value) => !value)}
       />
     </div>

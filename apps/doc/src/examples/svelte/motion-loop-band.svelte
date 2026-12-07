@@ -47,7 +47,7 @@
   </div>
   <!-- Under reduced motion the band holds, so its control is hidden there, out of the focus order. -->
   <Button
-    class="motion-reduce:hidden [html[data-motion-policy=reduce]_&]:hidden"
+    class="motion-reduce:hidden"
     size="small"
     label={paused ? 'Play' : 'Pause'}
     onclick={() => (paused = !paused)}
