@@ -1,9 +1,10 @@
 // The page of S5 (spec §7.6, group T). The tree-shake test bundles this file with each bundler, serves the bundle, and loads it in a
 // browser. The steps run in the order that the test reads: T1, T3 and T5 of the attach suite, then RF2, then the mark that orders the
-// requests for the axis-split chunk. The results go to window.result, window.done is set at the end, and a thrown error goes to
-// window.failure.
+// requests for the axis-split chunk, which is asked for once the clock has moved past the mark. The results go to window.result,
+// window.done is set at the end, and a thrown error goes to window.failure. window.axisSplitModule lets the test wait for the entry.
 import {
   attach,
+  axisSplitModule,
   defineMotion,
   getBinding,
   onMotionDefined,
@@ -15,6 +16,25 @@ const element = () => {
   return el;
 };
 const bound = (attachment, name) => attachment.binding(name) !== undefined;
+
+/**
+ * Resolves once `performance.now()` reads later than `time`. A clock that moves in steps (Firefox: 1 ms) reads the time of a mark for a
+ * while after it, so a request made in that step would start at the time of the mark, and the test would count it as before the mark.
+ * @param {number} time
+ * @returns {Promise<void>}
+ */
+const clockPast = (time) =>
+  new Promise((resolve) => {
+    const check = () => {
+      if (performance.now() > time) resolve();
+      else setTimeout(check, 0);
+    };
+    check();
+  });
+
+const fail = (error) => {
+  window.failure = String(error?.message ?? error);
+};
 
 try {
   // T1: the four bindings of one attach are defined in the statement after it.
@@ -63,17 +83,22 @@ try {
   window.hoverEl = hoverEl;
   window.loopEl = loopEl;
   window.getBinding = getBinding;
+  window.axisSplitModule = axisSplitModule;
 
-  // The mark that orders the requests: the axis-split chunk is asked for after it.
+  // The mark that orders the requests: the axis-split chunk is asked for after it. The page defines its motion once the clock reads
+  // later than the mark, so that the request starts after the mark in every engine.
   window.beforeAxis = true;
-  performance.mark('beforeAxis');
-  defineMotion('page-axes', {
-    keyframes: { x: 10, y: 10 },
-    timingBy: { x: 'spring.fast.spatial' },
-  });
-
-  window.result = { t1, t3, t5 };
-  window.done = true;
+  const mark = performance.mark('beforeAxis');
+  clockPast(mark.startTime)
+    .then(() => {
+      defineMotion('page-axes', {
+        keyframes: { x: 10, y: 10 },
+        timingBy: { x: 'spring.fast.spatial' },
+      });
+      window.result = { t1, t3, t5 };
+      window.done = true;
+    })
+    .catch(fail);
 } catch (error) {
-  window.failure = String(error?.message ?? error);
+  fail(error);
 }

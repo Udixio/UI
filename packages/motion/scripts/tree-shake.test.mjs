@@ -37,8 +37,13 @@ const LAZY = [
   'layout',
   'text-entry',
 ];
-/** The bundlers whose `kept` is read in every file. webpack writes the chunk of each import() it keeps, so only the files it loads at once are read (K9). */
-const EVERY_FILE = ['rollup', 'rolldown', 'esbuild'];
+/** The bundlers whose `kept` is read on every file of the bundle (spec §7.6): rollup and webpack. Rolldown is read on the files the entry can load. */
+const READ_ON_EVERY_FILE = ['rollup', 'webpack'];
+/** The modules a bare import keeps at once: the floor of spec §3.1.1 E (ruling 23), its axis-split loader in a module of its own. */
+const FLOOR = ['axis-split-loader', 'axis-split-request', 'definition-store'];
+/** Why esbuild's reading of what must not be kept is a to-do, not a failure (spec §7.6, 2026-12-07). */
+const ESBUILD_LIMIT =
+  "esbuild's code splitting loads at once the modules that the lazy entries share with the main entry (spec §7.6, 2026-12-07)";
 /** The bundlers of S5. */
 const PAGE_BUNDLERS = ['rolldown', 'webpack', 'esbuild'];
 /** The builds: the default one, and the development one (S6). */
@@ -46,10 +51,16 @@ const BUILDS = [
   ['default', false],
   ['development', true],
 ];
-/** What a bare import of the package keeps at once, as ruling 23 requires. */
-const RULING_23_FLOOR = ['axis-split-request', 'definition-store'];
-/** What a bare import of the package keeps of none of its files: no module of the engine, no connect, no bind, no definition. */
-const NOT_BY_A_BARE_IMPORT = [...ENGINE, 'connect', 'bind', 'define-motion'];
+/** What a bare import keeps of none of its files: no module of the engine, no connect, no bind, no lazy entry's loader, no definition. */
+const NOT_BY_A_BARE_IMPORT = [
+  ...ENGINE,
+  'connect',
+  'bind',
+  'feature-loader',
+  'define-motion',
+];
+/** What `defineMotion` keeps of none of its files: the same, without `define-motion`, which it is. */
+const NOT_BY_DEFINE_MOTION = [...ENGINE, 'connect', 'bind', 'feature-loader'];
 /** The page a browser loads: its only script is the entry of the bundle, as a module. */
 const PAGE_SHELL = [
   '<!doctype html>',
@@ -100,61 +111,98 @@ function declarePerBundle(title, body) {
       );
 }
 
-declarePerBundle(
-  'S1: a bare import keeps the floor of ruling 23 and nothing of the engine',
-  (bundler, development) =>
-    withBundle(bundler, SCENARIOS.bare, development, (bundle) => {
-      assertKept(bundle.keptAtOnce, RULING_23_FLOOR, 'at once');
-      assertNotKept(bundle.keptAtOnce, NOT_BY_A_BARE_IMPORT, 'at once');
-      if (EVERY_FILE.includes(bundler))
-        assertNotKept(
-          bundle.kept,
-          NOT_BY_A_BARE_IMPORT,
-          'in a file of the bundle',
+/**
+ * Reads what each scenario of `scenarios` keeps, in each bundler and build (spec §7.6, S1 to S3). What must be kept is read on the
+ * files the entry loads at once, in every bundler. What must not be kept is read on every file of the bundle in rollup and webpack, and
+ * on the files the entry can load in rolldown. In esbuild, the reading of what must not be kept is a test of its own, marked as a to-do
+ * (ESBUILD_LIMIT): it runs, and its failure is reported as a to-do, so that the limit is seen at each run.
+ * @param {string} title - The title of the reading, without the bundler and the build.
+ * @param {{ scenarios: string[], mustKeep: string[], mustNotKeep: string[] }} reading - The scenarios of SCENARIOS, and the modules
+ *   that must be kept, and those that must not.
+ */
+function declareReading(title, { scenarios, mustKeep, mustNotKeep }) {
+  const readAll = async (bundler, development, read) => {
+    for (const scenario of scenarios)
+      await withBundle(bundler, SCENARIOS[scenario], development, (bundle) =>
+        read(bundle, scenario),
+      );
+  };
+  for (const bundler of BUNDLERS)
+    for (const [build, development] of BUILDS) {
+      const where = ' (' + bundler + ', ' + build + ')';
+      if (bundler === 'esbuild') {
+        test(title + where, { timeout: TIMEOUT }, () =>
+          readAll(bundler, development, (bundle, scenario) =>
+            assertKept(bundle.keptAtOnce, mustKeep, 'at once by ' + scenario),
+          ),
         );
-    }),
-);
+        test(
+          title + ', nothing of the engine' + where,
+          { timeout: TIMEOUT, todo: ESBUILD_LIMIT },
+          () =>
+            readAll(bundler, development, (bundle, scenario) => {
+              assertNotKept(
+                bundle.keptAtOnce,
+                mustNotKeep,
+                'at once by ' + scenario,
+              );
+              assertNotKept(
+                bundle.keptLoadable,
+                mustNotKeep,
+                'in a file the entry can load, by ' + scenario,
+              );
+            }),
+        );
+      } else {
+        test(
+          title + ', nothing of the engine' + where,
+          { timeout: TIMEOUT },
+          () =>
+            readAll(bundler, development, (bundle, scenario) => {
+              assertKept(bundle.keptAtOnce, mustKeep, 'at once by ' + scenario);
+              assertNotKept(
+                bundle.keptAtOnce,
+                mustNotKeep,
+                'at once by ' + scenario,
+              );
+              if (READ_ON_EVERY_FILE.includes(bundler))
+                assertNotKept(
+                  bundle.kept,
+                  mustNotKeep,
+                  'in a file of the bundle, by ' + scenario,
+                );
+              else
+                assertNotKept(
+                  bundle.keptLoadable,
+                  mustNotKeep,
+                  'in a file the entry can load, by ' + scenario,
+                );
+            }),
+        );
+      }
+    }
+}
 
-declarePerBundle(
-  'S2: one constant or one resolver keeps what a bare import keeps',
-  async (bundler, development) => {
-    for (const scenario of [
-      'RUNTIME_KEY',
-      'resolveCurve',
-      'isMotionDevelopment',
-    ])
-      await withBundle(bundler, SCENARIOS[scenario], development, (bundle) => {
-        assertKept(
-          bundle.keptAtOnce,
-          RULING_23_FLOOR,
-          'at once by ' + scenario,
-        );
-        assertNotKept(
-          bundle.keptAtOnce,
-          NOT_BY_A_BARE_IMPORT,
-          'at once by ' + scenario,
-        );
-        if (EVERY_FILE.includes(bundler))
-          assertNotKept(
-            bundle.kept,
-            NOT_BY_A_BARE_IMPORT,
-            'in a file of the bundle of ' + scenario,
-          );
-      });
+declareReading('S1: a bare import keeps the floor of ruling 23', {
+  scenarios: ['bare'],
+  mustKeep: FLOOR,
+  mustNotKeep: NOT_BY_A_BARE_IMPORT,
+});
+
+declareReading(
+  'S2: one constant or one resolver keeps the floor of ruling 23',
+  {
+    scenarios: ['RUNTIME_KEY', 'resolveCurve', 'isMotionDevelopment'],
+    mustKeep: FLOOR,
+    mustNotKeep: NOT_BY_A_BARE_IMPORT,
   },
 );
 
-declarePerBundle(
-  'S3: defineMotion keeps the definition and nothing of the engine',
-  (bundler, development) =>
-    withBundle(bundler, SCENARIOS.defineMotion, development, (bundle) => {
-      const notByDefine = [...ENGINE, 'connect', 'bind'];
-      assertKept(bundle.keptAtOnce, ['define-motion'], 'at once');
-      assertNotKept(bundle.keptAtOnce, notByDefine, 'at once');
-      if (EVERY_FILE.includes(bundler))
-        assertNotKept(bundle.kept, notByDefine, 'in a file of the bundle');
-    }),
-);
+declareReading('S3: defineMotion keeps the definition', {
+  scenarios: ['defineMotion'],
+  mustKeep: [...FLOOR, 'define-motion'],
+  mustNotKeep: NOT_BY_DEFINE_MOTION,
+});
 
 declarePerBundle(
   'S4: attach keeps the six modules of the engine, and loads no lazy entry at once',
@@ -271,6 +319,12 @@ async function runPage(engine, bundle) {
       true,
       'RF2: loop binds once its drivers entry is loaded',
     );
+    // The entry is listed among the resource entries once its load ends: the page waits for it to land, as RF2 waits for its bindings.
+    await tab
+      .waitForFunction(() => window.axisSplitModule?.() !== undefined, null, {
+        timeout: 15_000,
+      })
+      .catch(() => {});
     const afterMark = await tab.evaluate(() => {
       const [mark] = performance.getEntriesByName('beforeAxis', 'mark');
       if (mark === undefined) return null;

@@ -37,6 +37,20 @@ test(
             bundle.kept.includes(name),
             `${bundler}: ${name} is kept at once but not kept`,
           );
+        for (const name of bundle.keptAtOnce)
+          assert.ok(
+            bundle.keptLoadable.includes(name),
+            `${bundler}: ${name} is kept at once but not by a file the entry can load`,
+          );
+        for (const name of bundle.keptLoadable)
+          assert.ok(
+            bundle.kept.includes(name),
+            `${bundler}: ${name} is kept by a file the entry can load, but not kept`,
+          );
+        assert.ok(
+          bundle.files.some((file) => file.loadable && !file.initial),
+          `${bundler}: no file the entry can load later`,
+        );
         assert.ok(bundle.gzip > 0, `${bundler}: gzip ${bundle.gzip}`);
         for (const name of bundle.kept) {
           assert.ok(
