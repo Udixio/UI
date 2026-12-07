@@ -4,8 +4,10 @@
 //
 // - `core`: the main entry, bundled as a page loads it, with the lazy entries left out. The engine is in it (spec §3.1).
 // - `engine`: the engine entry alone, `@udixio/motion/engine`: its files, gzipped one by one and summed (spec §6.5). The main entry holds these files too.
-// - `states`, `drivers`, `attributes`, `axis-split`, `continuous` and `scope`: what each adds to a page that has the core: the files the core
+// - `states`, `drivers`, `axis-split`, `continuous` and `scope`: what each adds to a page that has the core: the files the core
 //   loads are left out.
+// - `attributes` and the lazy entries below it are bundled alone, as a page loads them: one entry, the other lazy entries left out.
+//   A line never sums files it bundles one by one: a bundle of each would count the code they share twice.
 // - `core-new`: the main entry as `attach`, `defineMotion` and `getBinding`: what the new model weighs, bundled as a page loads it.
 import { fileURLToPath } from 'node:url';
 import { staticClosure } from './scripts/dist-closure.mjs';
@@ -76,7 +78,8 @@ export default [
   },
   {
     name: 'attributes',
-    path: addedTo('attributes-entry.js', coreFiles),
+    path: 'dist/attributes-entry.js',
+    import: '*',
     gzip: true,
     ignore: leftOut('attributes-entry'),
   },

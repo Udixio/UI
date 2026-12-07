@@ -1460,17 +1460,12 @@ test('the attributes entry imports only shared chunks, never the main entry, and
   );
 });
 
-test('the attributes line counts the files the attributes entry adds to the core, and no file the core loads', async () => {
+test('the attributes line bundles its entry once, as the lazy lines do: the other lazy entries are left out', async () => {
   const limits = (await import(new URL('.size-limit.mjs', root))).default;
-  const { path: files } = limits.find(({ name }) => name === 'attributes');
-  const dist = fileURLToPath(new URL('dist/', root));
-  const loaded = closureOf(dist, 'index.js');
-  assert.ok(files.includes('dist/attributes-entry.js'));
-  for (const file of files)
-    assert.ok(
-      !loaded.includes(file.slice('dist/'.length)),
-      `${file} is loaded by the core`,
-    );
+  const line = limits.find(({ name }) => name === 'attributes');
+  assert.equal(line.path, 'dist/attributes-entry.js');
+  assert.ok(line.ignore.includes('./value-entry.js'));
+  assert.ok(!line.ignore.includes('./attributes-entry.js'));
 });
 
 /** The most lines a file of src/claims has, and the file of the one cycle of the registry, with its own cap (spec §2.1). */
