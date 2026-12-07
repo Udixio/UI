@@ -1730,7 +1730,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-loop-paused turns its spinner while Save runs, and holds it otherwise, in the four readings`, async () => {
+  test(`${name}: the preview of motion-loop-paused shows and turns its spinner while Save runs, and hides it otherwise, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1744,7 +1744,8 @@ for (const name of browsers) {
         const panel = await previewOf(page, 'motion-loop-paused', framework);
         const spinner = page.locator(`${panel} .border-t-transparent`);
         const handle = await spinner.elementHandle();
-        // Nothing is saving at first: the spinner holds still.
+        // Nothing is saving at first: the spinner is hidden, and holds still.
+        assert.equal(await spinner.isVisible(), false, `${framework}: the idle spinner is hidden`);
         await page.waitForFunction(
           (element) => {
             const animations = element.getAnimations();
@@ -1768,7 +1769,8 @@ for (const name of browsers) {
           handle,
           { timeout: 5000 },
         );
-        // The save ends after two seconds: the spinner holds still again.
+        assert.equal(await spinner.isVisible(), true, `${framework}: the spinner shows while Save runs`);
+        // The save ends after two seconds: the spinner is hidden and holds still again.
         await page.waitForFunction(
           (element) =>
             element
@@ -1777,6 +1779,7 @@ for (const name of browsers) {
           handle,
           { timeout: 6000 },
         );
+        assert.equal(await spinner.isVisible(), false, `${framework}: the spinner is hidden again`);
       }
       assert.deepEqual(await errors(), []);
     } finally {

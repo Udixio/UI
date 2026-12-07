@@ -538,6 +538,12 @@ test('In view, Pointer, Loop: the HTML readings keep their options as attributes
   );
 });
 
+test('Loop: the spinner of motion-loop-paused is hidden while nothing loads, in the four readings', () => {
+  for (const framework of FOUR_READINGS) {
+    assert.match(read(FILES[framework]('motion-loop-paused')), /hidden/, framework);
+  }
+});
+
 test('The four pages name their new examples, each in its own block, with the Angular and Svelte readings', () => {
   const pages = {
     _emphasis: ['motion-change', 'motion-change-replay'],

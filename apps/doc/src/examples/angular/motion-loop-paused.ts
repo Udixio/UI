@@ -14,12 +14,12 @@ import '@udixio/motion/presets';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <udx-button aria-label="Save" (click)="save()">
-      <!-- The loop holds while no save runs. -->
+      <!-- The loop holds while no save runs, and the spinner is hidden then. -->
       <span
         [udxLoop]="spin()"
-        class="mr-2 inline-block h-4 w-4
-          rounded-full border-2 border-current
-          border-t-transparent align-middle"
+        [class.inline-block]="loading()"
+        [class.hidden]="!loading()"
+        class="mr-2 h-4 w-4 rounded-full border-2 border-current border-t-transparent align-middle"
       ></span>
       Save
     </udx-button>
@@ -28,14 +28,14 @@ import '@udixio/motion/presets';
 export class MotionLoopPausedAngular {
   protected readonly loading = signal(false);
 
-  // The spinner turns while a save runs.
+  // The spinner turns while a save runs, and is hidden otherwise.
   protected readonly spin = computed(() => ({
     motion: 'spin',
     paused: !this.loading(),
   }));
 
   // The save runs for two seconds: the spinner
-  // turns while it does, then holds still.
+  // shows and turns while it does, then is hidden.
   protected save(): void {
     this.loading.set(true);
     setTimeout(() => this.loading.set(false), 2000);

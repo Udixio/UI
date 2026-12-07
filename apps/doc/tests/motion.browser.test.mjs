@@ -763,7 +763,7 @@ test(`${name}: tiles follow the scroll, or stay still without support`, async ()
   } finally { await browser.close(); }
 });
 
-test(`${name}: loops run, pause on demand and resume`, async () => {
+test(`${name}: the three bars of the equalizer run by themselves, with no control`, async () => {
   const browser = await browserType.launch();
   try {
     const context = await browser.newContext({ javaScriptEnabled: true, reducedMotion: 'no-preference' });

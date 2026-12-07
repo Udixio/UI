@@ -104,8 +104,8 @@ getBinding(beat, 'loop')?.handle?.play();`;
   </ForFramework>
   <h3 id="turn-a-spinner">Turn a spinner while the work runs</h3>
   <p>
-    A spinner sits in a Save button. It turns while the work runs, and holds still otherwise: its loop is paused while nothing is loading
-    (<code>paused: !loading</code>).
+    A spinner sits in a Save button. It shows and turns while the work runs. While nothing loads, it is hidden and its loop is paused
+    (<code>paused: !loading</code>), so that it does not run unseen.
   </p>
   <MotionUsage name="motion-loop-paused" layout="split" previewHeight={120}>
     <HtmlExample slot="html" name="motion-loop-paused" />
@@ -173,7 +173,10 @@ getBinding(beat, 'loop')?.handle?.play();`;
   <h3 id="rules">Rules</h3>
   <ul>
     <li>A loop has a curve, not a spring: its timing is a curve, and its duration is a token or milliseconds.</li>
-    <li>The handle's <code>pause()</code> and <code>play()</code> set the state that <code>paused</code> sets too: whichever comes last applies.</li>
+    <li>
+      A call of the handle's <code>pause()</code> or <code>play()</code> holds or runs the loop until <code>paused</code> changes. A change
+      of <code>paused</code> then applies; a value read again without a change does not undo the call.
+    </li>
   </ul>
 
   <h2 id="variants">Variants</h2>
@@ -188,6 +191,11 @@ getBinding(beat, 'loop')?.handle?.play();`;
     From script, in any framework, <code>getBinding(element, 'loop')</code>, from <code>@udixio/motion</code>, returns the binding of the loop.
     Its <code>handle</code> has <code>pause()</code>, which holds the loop where it is, and <code>play()</code>, which runs it again. The handle and
     <code>paused</code> set one state: a call of the handle holds or plays the loop until <code>paused</code> changes, and that change then applies.
+  </p>
+  <p>
+    Two limits. <code>getBinding(element, 'loop')</code> is <code>undefined</code> until the engine has bound the loop, and its
+    <code>handle</code> is <code>null</code> for a loop with no motion: until then, hold the loop with <code>paused</code>. A handle kept
+    across a rebind, such as after a change of the motion, is stale and does nothing: read the binding again.
   </p>
   <Code data-code={pauseFromScript} data-language="ts" />
 
