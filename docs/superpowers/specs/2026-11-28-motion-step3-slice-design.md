@@ -1992,6 +1992,8 @@ One task is added before Task 11/35, and the tasks after it follow this table. "
 **Its caps, its sum and its levers are retired by §6.6**, which also says what comes back to the core. What it says of
 how a lazy line is measured, and of how an entry reaches the engine, stands.
 
+**Amended 2026-12-07 (the plan of step 5c, decision D2; the maintainer delegated the choice):** a lazy line is no longer a sum of files gzipped one by one. Since the build writes one file per module (the step 5/8 spec, §3.1.1 D), that sum grew with the number of files and not with the code: `engine` went from 59.9 to 81.5 kB while the bundled code of the same modules went down. Each line is a bundle: `engine` as `core` is, and `states`, `drivers`, `axis-split`, `continuous` and `scope` as their entry bundled with the files the core loads left out, which is what a bundled page adds. The requests and the bytes of a page with no bundler are given apart. What (b) says below of a sum of files is superseded; what it says of what a line measures stands.
+
 Reported after `f0d1fbc9`: `core` 24.85 kB, `engine` 18.72 kB, `core-new` 33.41 kB. Read on the build of 2026-11-28
 23:08 [Test: the import closure of each entry in `dist/`, each file gzipped]:
 
