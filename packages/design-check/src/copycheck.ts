@@ -6,9 +6,11 @@
 //       question;
 //   (c) meta copy: a heading or a list item that describes the mock-up instead of the buyer's gain ("exemple",
 //       "ci-contre", "cette maquette", "illustr...", "démonstration"), the small print of a sample-data note aside;
-//   (d) repeated claims: sentences and headings of one section whose word 3-grams overlap strongly with
-//       those of another section (header and footer excluded: they repeat the navigation on purpose).
-// Exits 1 when a repeated claim is found, 0 otherwise (a, b and c are advice), 2 on usage and 3 when the page
+//   (d) repeated figures: a figure (a number, with its separators, decimal sign and unit sign) that a heading writes
+//       and its section writes again;
+//   (e) repeated claims: sentences and headings whose word 3-grams overlap strongly with those of another section, or
+//       with another segment of their own section (header and footer excluded: they repeat the navigation on purpose).
+// Exits 1 when a repeated claim is found, 0 otherwise (a, b, c and d are advice), 2 on usage and 3 when the page
 // could not be rendered.
 
 import { ACCEPTED_KIND, acceptHintLine, applyAccepted } from './accept';
@@ -52,6 +54,13 @@ export const STOPWORDS = new Set(
 
 const GENERIC_HEADING = /^(nos|notre|vos|votre|à propos|a propos)\b/i;
 
+// A figure: a number with an optional thousands separator (a space, a no-break or a narrow no-break space), an optional
+// decimal part (a comma or a point) and an optional unit sign (%, €, $, £) after it. A number inside a longer token,
+// with a letter or a hyphen beside it, is no figure: "F-2026-1182" holds none.
+const FIGURE =
+  /(?<![\p{L}\p{N}-])((?:\d{1,3}(?:[ \u{a0}\u{202f}]\d{3})+|\d+)(?:[,.]\d+)?)(?:[ \u{a0}\u{202f}]?([%€$£]))?(?![\p{L}\p{N}-]|[,.]\d)/gu;
+const SEPARATORS = /[ \u{a0}\u{202f}]/gu;
+
 // A section of the page, as readSections reads it: its name, its tag, its text, the text of its calls to action and
 // code (skip), its headings and its blocks (the headings and list items that meta copy is read from).
 export interface PageBlock {
@@ -86,12 +95,19 @@ export interface ClaimSource {
   readonly text: string;
 }
 
-/** Two segments of two sections that say the same thing. overlap is the share of the shorter one's 3-grams. */
+/** Two segments that say the same thing, in two sections or in one. overlap is the share of the shorter one's 3-grams. */
 export interface RepeatedClaim {
   readonly a: ClaimSource;
   readonly b: ClaimSource;
   readonly overlap: number;
   readonly shared: number;
+}
+
+/** A figure that a heading of its section writes and the section writes again: the figure as the heading writes it, and the heading. */
+export interface RepeatedFigure {
+  readonly section: string;
+  readonly figure: string;
+  readonly heading: string;
 }
 
 /** A word or a pair of words that several headings hold, and how many headings do. */
@@ -132,6 +148,7 @@ export interface CopyAnalysis {
   readonly headingWords: RepeatedHeadingWords;
   readonly weakHeadings: readonly WeakHeading[];
   readonly metaCopy: readonly MetaCopy[];
+  readonly repeatedFigures: readonly RepeatedFigure[];
 }
 
 // Lowercase words without punctuation, with the apostrophes folded ("l’équipe" is "l" and "équipe").
@@ -162,7 +179,7 @@ export function segments(text: string): string[] {
     .filter(Boolean);
 }
 
-// The sentences and headings that look alike across sections. sections is a list of { name, tag, text }.
+// The sentences and headings that look alike across sections, or within one section. sections is a list of { name, tag, text }.
 // Resolves pairs { a: { section, text }, b: { section, text }, overlap, shared } sorted by overlap.
 export function repeatedClaims(
   sections: readonly PageSection[],
@@ -186,7 +203,6 @@ export function repeatedClaims(
     for (let second = first + 1; second < entries.length; second++) {
       const a = entries[first];
       const b = entries[second];
-      if (a.section === b.section) continue;
       let shared = 0;
       for (const gram of a.grams) if (b.grams.has(gram)) shared++;
       const overlap = shared / Math.min(a.grams.size, b.grams.size);
@@ -278,6 +294,58 @@ export function metaCopy(sections: readonly PageSection[]): MetaCopy[] {
   );
 }
 
+// A figure of a text: the figure as written, and its key (the number without its separators, a point for the decimal sign).
+export interface Figure {
+  readonly key: string;
+  readonly written: string;
+}
+
+// The figures of a text. A single digit with no unit is not one: it is too common to mean a repeat.
+export function figures(text: string): Figure[] {
+  return [...text.matchAll(FIGURE)].flatMap(([written, number, unit]) =>
+    unit === undefined && /^\d$/.test(number)
+      ? []
+      : [{ key: number.replace(SEPARATORS, '').replace(',', '.'), written }],
+  );
+}
+
+function countKeys(list: readonly Figure[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { key } of list) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return counts;
+}
+
+// The figures that a heading of a section writes and the section writes again: its text, without its calls to action
+// and code, holds the figure more times than its headings do. A figure is reported once, under the first heading that
+// writes it. Header and footer are not read, as for the claims.
+export function repeatedFigures(
+  sections: readonly PageSection[],
+): RepeatedFigure[] {
+  return sections
+    .filter((section) => !COMPARED_EXCLUDED_TAGS.has(section.tag))
+    .flatMap((section) => {
+      const skipped = new Set((section.skip ?? []).flatMap(segments));
+      const text = segments(section.text)
+        .filter((segment) => !skipped.has(segment))
+        .join('\n');
+      const inText = countKeys(figures(text));
+      const headed = section.headings.flatMap((heading) =>
+        figures(heading).map((figure) => ({ ...figure, heading })),
+      );
+      const inHeadings = countKeys(headed);
+      const reported = new Set<string>();
+      return headed.flatMap(({ key, written, heading }) => {
+        if (
+          reported.has(key) ||
+          (inText.get(key) ?? 0) <= (inHeadings.get(key) ?? 0)
+        )
+          return [];
+        reported.add(key);
+        return [{ section: section.name, figure: written, heading }];
+      });
+    });
+}
+
 // The whole analysis of a page: sections is a list of { name, tag, text, headings: [text], skip: [text] }, skip
 // being the text of calls to action and code, which is left out of the claims.
 export function analyze(sections: readonly PageSection[]): CopyAnalysis {
@@ -289,6 +357,7 @@ export function analyze(sections: readonly PageSection[]): CopyAnalysis {
     headingWords: repeatedHeadingWords(headings),
     weakHeadings: weakHeadings(headings),
     metaCopy: metaCopy(sections),
+    repeatedFigures: repeatedFigures(sections),
   };
 }
 
@@ -362,9 +431,18 @@ export function readSections({
 // The kinds of the remarks the report prints: the accept list names them (see judgeRemarks).
 const WEAK_HEADING = 'weak-heading';
 const META_COPY = 'meta-copy';
+const REPEATED_FIGURE = 'repeated-figure';
+
+// The place and the detail of a repeated figure, as the report and the finding print them.
+const figureWhere = ({ section, figure }: RepeatedFigure): string =>
+  '[' + section + '] "' + figure + '"';
+const figureDetail = ({ heading }: RepeatedFigure): string =>
+  'in the heading "' +
+  heading +
+  '" and again in the section: give it once, where it proves most';
 
 // The report, as lines of text. The sections read the least severe first: the most repeated words, the accepted remarks
-// (INFO), the weak headings and the meta copy (WARN), and the repeated claims last (FAIL), so that a reader that keeps
+// (INFO), the weak headings, the meta copy and the repeated figures (WARN), and the repeated claims last (FAIL), so that a reader that keeps
 // the end of the output keeps the failures.
 export function formatReport(
   sections: readonly PageSection[],
@@ -428,7 +506,16 @@ export function formatReport(
     );
   if (result.metaCopy.length > 0) lines.push(acceptHintLine(META_COPY));
   lines.push('');
-  lines.push('(d) repeated claims: ' + result.claims.length);
+  lines.push(
+    '(d) WARN repeated figures, given in a heading and again in its section: ' +
+      result.repeatedFigures.length,
+  );
+  for (const figure of result.repeatedFigures)
+    lines.push('  ' + figureWhere(figure) + ': ' + figureDetail(figure));
+  if (result.repeatedFigures.length > 0)
+    lines.push(acceptHintLine(REPEATED_FIGURE));
+  lines.push('');
+  lines.push('(e) repeated claims: ' + result.claims.length);
   for (const pair of result.claims.slice(0, REPORT_LIMIT))
     lines.push(
       '  ' +
@@ -465,7 +552,9 @@ export function claimFindings(claims: readonly RepeatedClaim[]): Finding[] {
         b.text +
         '" (' +
         Math.round(overlap * 100) +
-        '% overlap)',
+        '% overlap' +
+        (a.section === b.section ? ', same section' : '') +
+        ')',
     ),
   );
 }
@@ -473,7 +562,7 @@ export function claimFindings(claims: readonly RepeatedClaim[]): Finding[] {
 /**
  * The remarks of an analysis judged by the accept list of the project: a weak heading or a meta copy that an entry
  * accepts is taken out of the remarks and listed in accepted, as an INFO accepted finding (see accept.ts). The remarks
- * are WARN findings of the kinds weak-heading and meta-copy, one for each heading or block, in the order of the analysis;
+ * are WARN findings of the kinds weak-heading, meta-copy and repeated-figure, one for each heading, block or figure, in the order of the analysis;
  * findings holds them all, the accepted ones included, as the report prints them.
  */
 export function judgeRemarks(
@@ -500,13 +589,24 @@ export function judgeRemarks(
       'says "' + word + '"',
     ),
   );
-  const judged = applyAccepted([...weak, ...meta], accept);
+  const figured = result.repeatedFigures.map((figure) =>
+    createFinding(
+      'WARN',
+      REPEATED_FIGURE,
+      figureWhere(figure),
+      figureDetail(figure),
+    ),
+  );
+  const judged = applyAccepted([...weak, ...meta, ...figured], accept);
   const kept = (index: number): boolean => judged[index].kind !== ACCEPTED_KIND;
   return {
     result: {
       ...result,
       weakHeadings: result.weakHeadings.filter((_, index) => kept(index)),
       metaCopy: result.metaCopy.filter((_, index) => kept(weak.length + index)),
+      repeatedFigures: result.repeatedFigures.filter((_, index) =>
+        kept(weak.length + meta.length + index),
+      ),
     },
     accepted: judged.filter((finding) => finding.kind === ACCEPTED_KIND),
     findings: judged,
