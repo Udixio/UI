@@ -144,6 +144,8 @@ kind, the first listed" is replaced by "one binding per trigger, and arbitration
 | 15  | `reduced`                                        | Five words, two that no verb lets one choose                            | Four forms, all choosable under every trigger: `fade`, `end` (was `instant`), `none` (was `static`, `neutral`, `frozen`: the element keeps its rest), `start`, or a keyframe (as `animateStyle` takes today).                                                                               |
 | 16  | `pause: 'control'`                               | A declaration, not a behaviour                                          | Removed as a word. A loop must be given `paused` (a boolean: the behaviour itself) or `essential: '<reason>'` (the WCAG 2.2.2 exception); a loop with neither is refused (§3.10).                                                                                                           |
 
+Dated 2026-12-07 (the pause ruling): row 16 is reversed. The loop verb has no pause declaration: `pause` and `reason` are refused as `unknown_field`, and `essential` goes with the pause field. A loop takes `paused` or nothing, and a bare `loop: 'spin'` attaches and plays.
+
 Also settled here: `step` (React) becomes `sequenceStep`, as the syntax spec already fixed.
 
 ### 2.5 The ten presets, written out
@@ -412,6 +414,8 @@ function defineTrigger<N extends string>(
 | manual     | event               | `animateStyle(element, motion)`, or `play(motion)` on an adapter's controls.                                                                                                                  | those of `animateStyle`                                                              | `end`                |
 | `layout`   | apart               | The element's box changes; or `watch` changes; or a neighbour's presence changes the flow.                                                                                                    | `timing`, `watch`, `interrupt`                                                       | `end`                |
 
+Dated 2026-12-07 (the pause ruling): the `paused` or `essential` requirement of the loop row is reversed; nothing is required, and `essential` is removed.
+
 Every trigger value is a motion (a name, a reference, an inline spec), or an object `{ motion, …options }`; the loop
 only takes the object (below).
 
@@ -492,6 +496,8 @@ only takes the object (below).
   compare the box now (the second and third senses of today's `state`). The linked pair is the element's `shared`
   (§3.4), written in one place only.
 - **`atEnd`** (`'release'` or `'keep'`) says what an event leaves when it ends: §3.5.
+
+Dated 2026-12-07 (the pause ruling): reversed. A loop takes a bare motion or the object form with `paused`; `loop: 'spin'` compiles, attaches and plays in the four syntaxes. `essential` is removed.
 
 ### 3.4 The target
 
@@ -790,6 +796,8 @@ drop zones and no move between lists: the docs say so.
 | `inspect()` and `revert()`                                                        | They list the bindings per trigger and the claims per channel. Amended 2026-11-30 (the step spec, §3.3): `inspect` lists every attachment that is made, with `bound: false` and its trigger names for one the engine has not bound yet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `--udx-motion: none`                                                              | The switch that turns every trigger of an element off (its reduced form). It no longer names a motion (§5.6).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
+Dated 2026-12-07 (the pause ruling): the row is reversed. A loop has no pause to guarantee: it rests out of view and in a hidden tab by itself, and its `paused` option or its handle's `pause()` holds it.
+
 ### 3.11 Removals
 
 Already decided by the maintainer; listed so that nothing is forgotten.
@@ -880,6 +888,8 @@ animateStyle(element, keyframes | MotionSource, options?): MotionHandle;   // si
 // (false by default). carry, delay, iterations and reduced keep their names and their defaults; timing keeps its name.
 ```
 
+Dated 2026-12-07 (the pause ruling): the type above is reversed. A loop is a bare motion or `{ motion, paused? }`, with no `essential`.
+
 - An inline spec is known by its content, not its identity: `update` with a spec of equal content attaches nothing
   again (§3.1 for how, without a cache). Kept from the syntax spec.
 - A name that is not defined yet waits for its definition, without touching the element, as `motionWhenDefined` does.
@@ -946,6 +956,8 @@ and may proceed. Its §3 (syntax) and §4 (home) are replaced by this section an
 <Motion layout={{ watch: wide }} shared="cover" style={{ width }} />
 <Motion presence="fade" present={open} onMotionEnd={(event) => done(event.detail)} />
 ```
+
+Dated 2026-12-07 (the pause ruling): reversed. `looping` takes a bare motion or the object form with an optional `paused`; `essential` is removed, and `looping="spin"` compiles.
 
 - Props: `presence`, `change`, `inView`, `hover`, `focus`, `press`, `scroll`, `pointer`, `looping`, `layout`;
   `states`, `state`; `stagger`, `split`, `shared`; `present`; `triggers`; `sequenceStep`; `motionRef`;
@@ -1052,6 +1064,8 @@ value, so that each is read, observed and searched alone].
 <svg data-motion-state-open="half-turn" data-motion-state="open"></svg>
 ```
 
+Dated 2026-12-07 (the pause ruling): `data-motion-loop-paused` is optional. `data-motion-loop="spin"` alone attaches and plays; `data-motion-loop-essential` is removed.
+
 Rules of the writing:
 
 - **A motion is always a name** in HTML (defined with `defineMotion`); an inline spec is a JavaScript thing.
@@ -1083,6 +1097,8 @@ Rules of the writing:
 - Events: `motion-start` and `motion-end` on the element (§3.6).
 - Unchanged: `data-motion-shared`, `data-motion-step`, `data-motion-value`, `data-motion-gesture`,
   `data-motion-restore-focus`, `data-motion-box`, `data-motion-policy`, `data-motion-scope`, `data-motion-dragging`.
+
+Dated 2026-12-07 (the pause ruling): reversed. A loop carries `data-motion-loop-paused` only when it is held; there is no `data-motion-loop-essential`.
 
 ### 5.6 Per breakpoint, in the four syntaxes
 
@@ -1461,6 +1477,8 @@ What is left for him (questions 1 to 3 were answered at step 3/8; recorded 2026-
   `data-motion-phase` (`enter`, `rest`, `exit`); the typing per kind of the syntax spec is dropped.
 - Home in six blocks and a ten-section menu, with today's pages; two pages go, two are split out, none merges.
 
+Dated 2026-12-07 (the pause ruling): reversed. A loop is attached whatever its syntax, with or without `paused`; no refusal to attach remains.
+
 ### 9.1 Changed by step 3/8
 
 Recorded on 2026-11-30. The reasons are in the step spec, at the section named.
@@ -1540,6 +1558,8 @@ it is accepted.
 | The doc's Angular islands                    | Hydrate the server render (`useAngularHydration`): what the server painted plays no entry.                                                    | §7.6        | §4.2, "The server"                  |
 | The engine, again (2026-12-06)               | Reached by the imports of `attach`, never loaded for an effect: the main entry can be tree-shaken, and an attach still binds in its call.     | §3.9        | §1.3, deviation 11; §3.1.1; §7.6    |
 
+Dated 2026-12-07 (the pause ruling): this case no longer exists. A loop with no `paused` attaches and plays, and nothing is reported or ignored for it.
+
 The rows "Weight" and "An attach before the engine" of §9.1 said "until the end of step 5/8": the first row above
 replaces that date. Deviations 3 to 6, 8 and 9 of the step 5/8 spec's §1.3 are made by sub-step 5c, and are not
 recorded yet. Point N10 of the plan changes nothing: an Angular element brought back during its exit leaves one
@@ -1576,6 +1596,8 @@ element, at rest, so row A3 of the parity table ("coming back cancels it") is ke
 | M11      | `bounds` keeps its name (§3.7, §3.8).                                                                                                                                                                            |
 | M12      | §8 no longer says the words may be refused "before step 3/8".                                                                                                                                                    |
 | M13      | `inView`'s default margin per axis, and `viewedBox` stays (§3.3).                                                                                                                                                |
+
+Dated 2026-12-07 (the pause ruling): reversed. The loop takes a bare motion or `{ motion, paused? }`; no `essential`, and no refusal to attach.
 
 After review 11 (no blocker): the provenance of the delegation and of the showcase answer (header, §8); Recipes and
 Presets said provisional (§6.2); the reserved trigger names cover the CSS variables (§3.2); `verb`, "channel" and

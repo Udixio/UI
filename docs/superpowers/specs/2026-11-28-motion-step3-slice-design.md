@@ -202,6 +202,8 @@ type MotionSource = MotionName | MotionRef | MotionSpec;
     designs how a trigger names a sequence, that step decides whether sequence names take the motion list.
 - `MotionRegistry` gains `grow` and `dip`.
 
+Dated 2026-12-07 (the pause ruling): the loop verb no longer takes `pause` or `reason` at all; the validator refuses them as `unknown_field`. The line above is the step 3 decision, kept as it was.
+
 #### The reader
 
 ```ts
