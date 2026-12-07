@@ -136,12 +136,14 @@ test('G1: outside the sideEffects list, no module of src does anything at its to
 
 test('G1: the build keeps the marks: outside the list, no built module does anything at its top level', () => {
   const refused = [];
+  let read = 0;
   for (const name of modulesOutsideTheList()) {
     const module = name.slice(0, -'.ts'.length);
     for (const folder of ['dist', 'dist/development']) {
       const file = join(packageDir, folder, `${module}.js`);
       // A module of types alone writes no file.
       if (!existsSync(file)) continue;
+      read += 1;
       for (const { line, text } of topLevelEffects(
         readFileSync(file, 'utf8'),
         `${module}.js`,
@@ -149,6 +151,8 @@ test('G1: the build keeps the marks: outside the list, no built module does anyt
         refused.push(`${folder}/${module}.js:${line}: ${oneLine(text)}`);
     }
   }
+  // Without this guard the test passes when no built file is found.
+  assert.ok(read > 0, 'no built module of dist is read: run the build');
   assert.deepEqual(refused, []);
 });
 
@@ -167,7 +171,10 @@ test('G2: the sideEffects list holds nothing it need not, and names files that e
   );
   for (const name of modules) {
     assert.notDeepEqual(
-      topLevelEffects(readFileSync(join(srcDir, `${name}.ts`), 'utf8'), name),
+      topLevelEffects(
+        readFileSync(join(srcDir, `${name}.ts`), 'utf8'),
+        `${name}.ts`,
+      ),
       [],
       `src/${name}.ts does nothing at its top level: it need not be listed`,
     );

@@ -52,3 +52,20 @@ test('a chunk two files import is listed once, and a dynamic import is not follo
     'shared.js',
   ]);
 });
+
+test('a CommonJS build: its top-level requires are followed, and a require in an arrow function is not', (t) => {
+  // The chunks of a CommonJS build are loaded by `require`, as an ES build loads them by `import`; a dynamic load is an arrow's.
+  const dir = build({
+    'index.cjs':
+      'const a = require("./a.cjs");\nconst lazy = () => require("./lazy.cjs");\nexports.x = a;\n',
+    'a.cjs': 'const b = require("./shared.cjs");\nexports.a = b;\n',
+    'shared.cjs': 'exports.s = 1;\n',
+    'lazy.cjs': 'exports.l = 1;\n',
+  });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  assert.deepEqual(staticClosure(dir, 'index.cjs'), [
+    'index.cjs',
+    'a.cjs',
+    'shared.cjs',
+  ]);
+});

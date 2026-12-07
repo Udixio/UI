@@ -1,10 +1,11 @@
 // The files of a build that an entry loads at once, read from the static imports of its chunks. The weight lines of
-// `.size-limit.mjs` and their tests use it: a lazy entry is not followed, and the hashed chunk names are read, not written.
+// `.size-limit.mjs` and their tests use it: a lazy entry is not followed, and the chunks are read under the names the build writes.
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 /**
- * The relative specifiers a built ES module loads at once: its static imports and its re-exports.
+ * The relative specifiers a built module loads at once: its static imports and its re-exports, and in a CommonJS build its
+ * top-level `require`s. A `require` in an arrow function is a dynamic load, as an `import()` is, and is not read.
  * @param {string} code - The source of the module.
  * @returns {string[]} The specifiers, as written.
  */
@@ -13,7 +14,10 @@ export function staticSpecifiers(code) {
   const reexports = [
     ...code.matchAll(/^export\b[^;]*?\bfrom\s*["'](\.[^"']+)["']/gm),
   ];
-  return [...imports, ...reexports].map((match) => match[1]);
+  const requires = [
+    ...code.matchAll(/(?:^|[=,;])\s*require\(["'](\.[^"']+)["']\)/gm),
+  ];
+  return [...imports, ...reexports, ...requires].map((match) => match[1]);
 }
 
 /**
