@@ -1118,15 +1118,25 @@ The plan names no items of group I beyond spec §9: the docs and examples move o
 - The engine line and the summed lines (sections 7.3 and 7.4): a decision of spec §6.5 for the maintainer.
 - The two narrowings of section 11 (R2's "takes no kind" test, RF6's two guards): group I's carried-over tests cover no more than those.
 
-### 19. Figures the sources do not give
+### 19. Figures the sources do not give, and the verdict
 
-Marked here, not estimated:
+Measured by the orchestrator after the section was drafted, on `d8dd1f19`:
 
-- The page-weight figures of `react-presence-hover` and `plain-attach-states` at `d08c05f2` (the sources give them at other bases only).
-- The per-file breakdown of webpack's 50.5 kB and rolldown's 44.6 kB for `attach` (section 7.2).
-- The file counts of `continuous-entry` and `scope-entry` in the summed lines (the gate log gives four counts).
-- The number of files rolldown writes that nothing imports for a bare import, in the gate's own output (not printed; section 17 gives the Task 8b count).
-- The individual counts of `connect.alone` in Firefox and WebKit (no failure recorded).
-- Whether Step 6's build waited for a load below 4 (the log gives the load after the build).
-- A verdict line of the gate (the log has none).
-- A Task 0 report (no report file in the sources; the lockfile is read from git).
+- `connect.alone` (T7): 1 test passed in Firefox and 1 in WebKit, as in Chromium.
+- The summed lines of `continuous` and `scope`: `continuous-entry` reaches 76 files, 4 of them outside the core;
+  `scope-entry` reaches 103 files, 1 outside the core. These lines sum what is outside the core, so their figures move
+  little; the four lines that sum whole closures (`engine` 90 files, `states` 94, `drivers` 96, `axis-split` 52) are the
+  ones the file count inflates.
+- Step 6's build did not wait for a load below 4: it ran after Step 5 at once, and the load was 9.7 at its end. The
+  served tests started only once the load was below 4.
+
+Still not given: the page-weight figures at `d08c05f2`; the per-file breakdown of webpack's 50.5 kB and rolldown's 44.6 kB
+for `attach`; rolldown's count of files nothing imports in the gate's own output (Task 8b's 21 of 42 stands); a Task 0
+report (the lockfile is read from git).
+
+**Verdict: the gate of group T is green.** §7.6 holds on the gate's commit (Steps 3 and 4, with the re-runs of 4.2), P2
+holds (Steps 2, 3, 5 and 6), and Steps 8 and 9 leave no finding open on behaviour: the final review's findings are fixed
+(5cc7d39c), the two failures met during the gate had their cause found and fixed (`5d522807`, `a4736e69`), and both
+predate group T. One finding on a measure goes to 5c for the maintainer: the loading page shows `/engine` at 81.5 kB
+beside the core's 54.6 kB, which holds the engine, because the summed lines gzip each of about ninety files alone
+(spec §6.5 defines them so; whether they are bundled like the core is the maintainer's decision).
