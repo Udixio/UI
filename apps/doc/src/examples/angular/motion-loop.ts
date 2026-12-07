@@ -33,7 +33,10 @@ for (const { name, duration } of beats) {
   imports: [Button, Motion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col items-start gap-6">
+    <div
+      class="group/loop flex flex-col
+        items-start gap-6"
+    >
       <!-- A bar per beat; the button holds them. -->
       <div class="flex h-16 items-end gap-2">
         @for (beat of beats; track beat.name) {
@@ -45,9 +48,20 @@ for (const { name, duration } of beats) {
           ></span>
         }
       </div>
+      <!--
+        Faint at rest: it shows on hover, on keyboard
+        focus, and on a device without hover.
+      -->
       <udx-button
         size="small"
-        [label]="paused() ? 'Play' : 'Pause'"
+        class="opacity-0 transition-opacity
+          duration-[var(--udx-motion-duration-short3)]
+          ease-[var(--udx-motion-easing-standard)]
+          group-hover/loop:opacity-100
+          group-has-[:focus-visible]/loop:opacity-100
+          [@media(hover:none)]:opacity-100
+          motion-reduce:hidden"
+                [label]="paused() ? 'Play' : 'Pause'"
         (click)="paused.update((value) => !value)"
       />
     </div>

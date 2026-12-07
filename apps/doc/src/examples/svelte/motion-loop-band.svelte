@@ -27,7 +27,7 @@
   let paused = $state(false);
 </script>
 
-<div class="flex w-full flex-col items-start gap-6">
+<div class="group/loop flex w-full flex-col items-start gap-6">
   <div class="w-full overflow-hidden rounded-2xl bg-surface-container-low py-4">
     <!-- The track is as wide as its two strips: -50% of it is one strip. -->
     <div {@attach motion('logo-band', () => ({ paused }))} class="flex w-max">
@@ -45,10 +45,22 @@
       {/each}
     </div>
   </div>
-  <!-- Under reduced motion the band holds, so its control is hidden there, out of the focus order. -->
+  <!--
+    Faint at rest: it shows on hover of the band,
+    on keyboard focus, and on a device without
+    hover. Under reduced motion the band holds,
+    so its button is hidden there, out of the
+    focus order.
+  -->
   <Button
-    class="motion-reduce:hidden"
-    size="small"
+    class="opacity-0 transition-opacity
+      duration-[var(--udx-motion-duration-short3)]
+      ease-[var(--udx-motion-easing-standard)]
+      group-hover/loop:opacity-100
+      group-has-[:focus-visible]/loop:opacity-100
+      [@media(hover:none)]:opacity-100
+      motion-reduce:hidden"
+        size="small"
     label={paused ? 'Play' : 'Pause'}
     onclick={() => (paused = !paused)}
   />

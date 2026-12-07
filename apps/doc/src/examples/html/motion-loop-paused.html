@@ -1,13 +1,24 @@
 <!-- The spinner turns on the preset spin; the button sets data-motion-loop-paused, which holds it. -->
-<div id="spin-demo" class="flex flex-col items-start gap-6">
+<div id="spin-demo" class="group/loop flex flex-col items-start gap-6">
   <span
     data-motion-loop="spin"
     data-motion-loop-paused="false"
     class="block h-10 w-10 rounded-full border-4 border-primary border-t-transparent"
   ></span>
+  <!-- Faint at rest: it shows on hover of the
+       spinner, on keyboard focus, and on a device
+       without hover. -->
   <button
     type="button"
-    class="h-10 rounded-full px-4 text-label-large text-primary"
+    class="h-10 rounded-full px-4
+      text-label-large text-primary
+      opacity-0 transition-opacity
+      duration-[var(--udx-motion-duration-short3)]
+      ease-[var(--udx-motion-easing-standard)]
+      group-hover/loop:opacity-100
+      group-has-[:focus-visible]/loop:opacity-100
+      [@media(hover:none)]:opacity-100
+      motion-reduce:hidden"
   >
     Pause
   </button>

@@ -86,7 +86,8 @@ getMotion(beat, 'loop')?.play();`;
   <h2 id="show-an-equalizer-and-pause-it">Show an equalizer, and pause it</h2>
   <p>
     Three bars of the player's equalizer, each on its own beat. Each beat is a <DocLink href={glossaryHref('loop')}>loop</DocLink> of its own,
-    because a loop has one curve: one definition, called for each beat with its duration. The button holds all three.
+    because a loop has one curve: one definition, called for each beat with its duration. The button holds all three. At rest the
+    button is faint: it shows when the pointer is over the bars, when it has keyboard focus, and on a device without hover.
   </p>
   <ForFramework>
     <p slot="html">
@@ -119,7 +120,8 @@ getMotion(beat, 'loop')?.play();`;
   <h3 id="hold-a-spinner">Hold a spinner</h3>
   <p>
     The preset <code>spin</code> turns its element for ever, on a linear curve. Its button sets <code>paused</code>, and the spinner
-    holds on its frame until the button sets it back.
+    holds on its frame until the button sets it back. Like the equalizer's, its button is faint until the pointer is over the spinner
+    or the button has keyboard focus.
   </p>
   <MotionUsage name="motion-loop-paused" layout="split" previewHeight={200}>
     <HtmlExample slot="html" name="motion-loop-paused" />
@@ -158,7 +160,8 @@ getMotion(beat, 'loop')?.play();`;
     reader and the keyboard pass over it. The track sits in a box with <code>overflow: hidden</code>, which clips the strips to the band.
     The cycle lasts 20&nbsp;000 ms, past the top duration token of 1000&nbsp;ms, so it is written in milliseconds. The button holds the band
     with the pause flag, as the spinner does: <code>paused</code> in React, Angular and Svelte, <code>data-motion-paused</code> in HTML.
-    Under reduced motion the band does not move, so its control, which would pause nothing, is hidden there by
+    Like the other two, its button is faint at rest, and shows on hover of the band, on keyboard focus, and on a device
+    without hover. Under reduced motion the band does not move, so its control, which would pause nothing, is hidden there by
     <code>motion-reduce:hidden</code>, which takes it out of the focus order with <code>display: none</code>.
     <code>motion-reduce:</code> follows the page's policy, <code>data-motion-policy</code>, as well as the system's setting:
     see <DocLink href="/motion/accessibility">Accessibility</DocLink>.
@@ -207,7 +210,9 @@ getMotion(beat, 'loop')?.play();`;
   <Code data-code={defineSpin} data-language="ts" />
   <ul>
     <li>
-      <code>pause: 'control'</code>: the page offers a visible control that pauses the loop. Use it for decoration, as the presets do.
+      <code>pause: 'control'</code>: the page offers a control that pauses the loop. It meets WCAG 2.2.2 while it stays in the DOM,
+      focusable and shown on keyboard focus; at rest it may be faint, and it shows on hover of the moving area and stays visible on a
+      device without hover. Use it for decoration, as the presets do.
     </li>
     <li>
       <code>pause: 'essential'</code> with a <code>reason</code>: the loop is the content itself, such as an indeterminate progress
@@ -232,7 +237,8 @@ getMotion(beat, 'loop')?.play();`;
     <Fact label="Reduced motion">
       <p>
         Under reduced motion (the <DocLink href={glossaryHref('policy')}>policy</DocLink>), or with <code>--udx-motion: none</code>, a loop does
-        not play: the element keeps its stylesheet state. When reduced motion is turned off, the loop starts again, paused if the
+        not play: the element keeps its stylesheet state. Under reduced motion its pause control is hidden with
+        <code>motion-reduce:hidden</code>, since it would pause nothing. When reduced motion is turned off, the loop starts again, paused if the
         page has paused it. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
       </p>
     </Fact>
@@ -257,22 +263,26 @@ getMotion(beat, 'loop')?.play();`;
       <ul>
         <ForFramework as="li">
           <Fragment slot="html">
-            If you define a loop with <code>pause: 'control'</code>, add a visible control that sets <code>data-motion-paused</code>
+            If you define a loop with <code>pause: 'control'</code>, add a control that sets <code>data-motion-paused</code>
             on it, or calls <code>pause()</code> on its binding. Without one, the visitor cannot stop the loop.
           </Fragment>
           <Fragment slot="react">
-            If you define a loop with <code>pause: 'control'</code>, add a visible control that sets <code>paused</code> on its
+            If you define a loop with <code>pause: 'control'</code>, add a control that sets <code>paused</code> on its
             <code>&lt;Motion&gt;</code>. Without one, the visitor cannot stop the loop.
           </Fragment>
           <Fragment slot="angular">
-            If you define a loop with <code>pause: 'control'</code>, add a visible control bound to <code>[udxMotionPaused]</code>.
+            If you define a loop with <code>pause: 'control'</code>, add a control bound to <code>[udxMotionPaused]</code>.
             Without one, the visitor cannot stop the loop.
           </Fragment>
           <Fragment slot="svelte">
-            If you define a loop with <code>pause: 'control'</code>, add a visible control that sets <code>paused</code> in the
+            If you define a loop with <code>pause: 'control'</code>, add a control that sets <code>paused</code> in the
             options of <code>motion()</code>. Without one, the visitor cannot stop the loop.
           </Fragment>
         </ForFramework>
+        <li>
+          A control that is faint at rest stays in the DOM and focusable: only a control whose loop reduced motion leaves still is
+          hidden, with <code>motion-reduce:hidden</code>, since <code>display: none</code> takes it out of the focus order.
+        </li>
         <li>
           If a loop varies its opacity, keep it at three cycles a second or fewer (a duration of 333 ms or more, after the motion
           scale): WCAG 2.3.1 forbids content that flashes more often. In development, the console reports a loop that does.

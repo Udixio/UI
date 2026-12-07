@@ -96,7 +96,8 @@ import { glossaryHref } from '@/lib/motion-glossary';
   <h2 id="pause-a-loop">Pause a loop</h2>
   <p>
     A loop never ends, so its definition says how it is paused. Use <code>pause: 'control'</code> when the page offers a control that
-    pauses it. Use <code>pause: 'essential'</code>, with a <code>reason</code>, when the loop is the content itself. See
+    pauses it: the control satisfies WCAG 2.2.2 while it is in the DOM, focusable and shown on keyboard focus, even when it is
+    faint at rest. Use <code>pause: 'essential'</code>, with a <code>reason</code>, when the loop is the content itself. See
     <DocLink href="/motion/loop">Loop</DocLink>.
   </p>
   <ForFramework>
