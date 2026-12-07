@@ -8,9 +8,11 @@
 //       "ci-contre", "cette maquette", "illustr...", "démonstration"), the small print of a sample-data note aside;
 //   (d) repeated figures: a figure (a number, with its separators, decimal sign and unit sign) that a heading writes
 //       and its section writes again;
-//   (e) repeated claims: sentences and headings whose word 3-grams overlap strongly with those of another section, or
-//       with another segment of their own section (header and footer excluded: they repeat the navigation on purpose).
-// Exits 1 when a repeated claim is found, 0 otherwise (a, b, c and d are advice), 2 on usage and 3 when the page
+//   (e) repeated in section: a segment of a section that restates one of its headings. Two other segments of one section
+//       are never compared: a list's or a view's parallel items are not a repeat;
+//   (f) repeated claims: sentences and headings whose word 3-grams overlap strongly with those of another section (header
+//       and footer excluded: they repeat the navigation on purpose).
+// Exits 1 when a repeated claim is found, 0 otherwise (a to e are advice), 2 on usage and 3 when the page
 // could not be rendered.
 
 import { ACCEPTED_KIND, acceptHintLine, applyAccepted } from './accept';
@@ -54,11 +56,14 @@ export const STOPWORDS = new Set(
 
 const GENERIC_HEADING = /^(nos|notre|vos|votre|à propos|a propos)\b/i;
 
-// A figure: a number with an optional thousands separator (a space, a no-break or a narrow no-break space), an optional
-// decimal part (a comma or a point) and an optional unit sign (%, €, $, £) after it. A number inside a longer token,
-// with a letter or a hyphen beside it, is no figure: "F-2026-1182" holds none.
+// A figure: a number, with its unit sign (%, €, $, £) after it when it has one. The number is an integer, a decimal (a
+// comma or a point), an integer grouped by thousands with spaces (a space, a no-break or a narrow no-break space, as in
+// French: "1 000,5"), or a dotted thousands group with a comma decimal ("1.234,56"). An English thousands comma is read
+// as a decimal: "1,400" is 1.4. A number with a letter, a hyphen, a colon or a slash beside it, or in a dotted or comma
+// chain that is none of those forms, is no figure: "F-2026-1182", "14:00", "24/7", "2.0.1", "192.168.1.1" and
+// "1,234,567" hold none.
 const FIGURE =
-  /(?<![\p{L}\p{N}-])((?:\d{1,3}(?:[ \u{a0}\u{202f}]\d{3})+|\d+)(?:[,.]\d+)?)(?:[ \u{a0}\u{202f}]?([%€$£]))?(?![\p{L}\p{N}-]|[,.]\d)/gu;
+  /(?<![\p{L}\p{N}:\/.,-])((?:\d{1,3}(?:[ \u{a0}\u{202f}]\d{3})+(?:,\d+)?|\d{1,3}(?:\.\d{3})+,\d+|\d+(?:[,.]\d+)?))(?:[ \u{a0}\u{202f}]?([%€$£]))?(?![\p{L}\p{N}:\/-]|[,.]\d)/gu;
 const SEPARATORS = /[ \u{a0}\u{202f}]/gu;
 
 // A section of the page, as readSections reads it: its name, its tag, its text, the text of its calls to action and
@@ -95,10 +100,19 @@ export interface ClaimSource {
   readonly text: string;
 }
 
-/** Two segments that say the same thing, in two sections or in one. overlap is the share of the shorter one's 3-grams. */
+/** Two segments of two sections that say the same thing. overlap is the share of the shorter one's 3-grams. */
 export interface RepeatedClaim {
   readonly a: ClaimSource;
   readonly b: ClaimSource;
+  readonly overlap: number;
+  readonly shared: number;
+}
+
+/** A segment of a section that restates one of its headings: the heading, the other segment, and their overlap. */
+export interface RepeatedInSection {
+  readonly section: string;
+  readonly heading: string;
+  readonly other: string;
   readonly overlap: number;
   readonly shared: number;
 }
@@ -149,6 +163,7 @@ export interface CopyAnalysis {
   readonly weakHeadings: readonly WeakHeading[];
   readonly metaCopy: readonly MetaCopy[];
   readonly repeatedFigures: readonly RepeatedFigure[];
+  readonly repeatedInSection: readonly RepeatedInSection[];
 }
 
 // Lowercase words without punctuation, with the apostrophes folded ("l’équipe" is "l" and "équipe").
@@ -179,46 +194,125 @@ export function segments(text: string): string[] {
     .filter(Boolean);
 }
 
-// The sentences and headings that look alike across sections, or within one section. sections is a list of { name, tag, text }.
-// Resolves pairs { a: { section, text }, b: { section, text }, overlap, shared } sorted by overlap.
+// The text of a segment with its spaces folded: the form a heading and a segment are compared in.
+const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+const compared = (sections: readonly PageSection[]): PageSection[] =>
+  sections.filter((section) => !COMPARED_EXCLUDED_TAGS.has(section.tag));
+
+// The headings of a section, as segments in the form flat gives them.
+function headingKeys(section: PageSection): Set<string> {
+  return new Set(
+    section.headings.flatMap((heading) => segments(flat(heading))).map(flat),
+  );
+}
+
+// The segments of a section that are read: its text without its calls to action and code. A heading is read even when
+// it sits in a call to action, since it is what the page says.
+function readSegments(
+  section: PageSection,
+  headings: ReadonlySet<string>,
+): string[] {
+  const skipped = new Set((section.skip ?? []).flatMap(segments).map(flat));
+  return segments(section.text).filter((segment) => {
+    const key = flat(segment);
+    return !skipped.has(key) || headings.has(key);
+  });
+}
+
+interface ClaimEntry {
+  readonly section: string;
+  readonly text: string;
+  readonly grams: Set<string>;
+  readonly heading: boolean;
+}
+
+// The segments of a section that are claims: those of four words or more (a button label or a link is not one).
+function claimEntries(section: PageSection): ClaimEntry[] {
+  const headings = headingKeys(section);
+  return readSegments(section, headings).flatMap((text) => {
+    const list = words(text);
+    return list.length < MIN_CLAIM_WORDS
+      ? []
+      : [
+          {
+            section: section.name,
+            text,
+            grams: trigrams(list),
+            heading: headings.has(flat(text)),
+          },
+        ];
+  });
+}
+
+// The overlap of two claims, when they overlap strongly enough: the share of the shorter one's 3-grams that the other holds.
+function overlapOf(
+  a: ClaimEntry,
+  b: ClaimEntry,
+): { overlap: number; shared: number } | undefined {
+  let shared = 0;
+  for (const gram of a.grams) if (b.grams.has(gram)) shared++;
+  const overlap = shared / Math.min(a.grams.size, b.grams.size);
+  return shared > 0 && overlap >= OVERLAP_THRESHOLD
+    ? { overlap: Math.round(overlap * 100) / 100, shared }
+    : undefined;
+}
+
+const byOverlap = <T extends { overlap: number; shared: number }>(x: T, y: T) =>
+  y.overlap - x.overlap || y.shared - x.shared;
+
+// The claims of one section that look like those of another section, sorted by overlap. Two segments of one section
+// are compared by repeatedInSection, not here.
 export function repeatedClaims(
   sections: readonly PageSection[],
 ): RepeatedClaim[] {
-  const compared = sections.filter(
-    (section) => !COMPARED_EXCLUDED_TAGS.has(section.tag),
-  );
-  const entries = compared.flatMap((section) =>
-    segments(section.text).flatMap((text) => {
-      // A button label or a line of code is not a claim.
-      const skipped = new Set((section.skip ?? []).flatMap(segments));
-      if (skipped.has(text)) return [];
-      const list = words(text);
-      return list.length < MIN_CLAIM_WORDS
-        ? []
-        : [{ section: section.name, text, grams: trigrams(list) }];
-    }),
-  );
+  const entries = compared(sections).flatMap(claimEntries);
   const pairs: RepeatedClaim[] = [];
   for (let first = 0; first < entries.length; first++) {
     for (let second = first + 1; second < entries.length; second++) {
       const a = entries[first];
       const b = entries[second];
-      // A segment repeated as it is in its own section is a value of a list or a view (a status on three rows), not a
-      // claim said again in other words.
-      if (a.section === b.section && a.text === b.text) continue;
-      let shared = 0;
-      for (const gram of a.grams) if (b.grams.has(gram)) shared++;
-      const overlap = shared / Math.min(a.grams.size, b.grams.size);
-      if (shared > 0 && overlap >= OVERLAP_THRESHOLD)
+      if (a.section === b.section) continue;
+      const found = overlapOf(a, b);
+      if (found)
         pairs.push({
           a: { section: a.section, text: a.text },
           b: { section: b.section, text: b.text },
-          overlap: Math.round(overlap * 100) / 100,
-          shared,
+          ...found,
         });
     }
   }
-  return pairs.sort((x, y) => y.overlap - x.overlap || y.shared - x.shared);
+  return pairs.sort(byOverlap);
+}
+
+// The segments of a section that restate one of its headings: a pair of two segments of one section where at least one
+// is a heading. The heading is the first of the two that is one; the other is the segment that restates it. Two
+// segments that are not headings are never compared: parallel items, tab-joined rows and a status that a list repeats
+// are not a claim said again.
+export function repeatedInSection(
+  sections: readonly PageSection[],
+): RepeatedInSection[] {
+  return compared(sections).flatMap((section) => {
+    const entries = claimEntries(section);
+    const found: RepeatedInSection[] = [];
+    for (let first = 0; first < entries.length; first++) {
+      for (let second = first + 1; second < entries.length; second++) {
+        const a = entries[first];
+        const b = entries[second];
+        if (!a.heading && !b.heading) continue;
+        const overlap = overlapOf(a, b);
+        if (!overlap) continue;
+        const [heading, other] = a.heading ? [a, b] : [b, a];
+        found.push({
+          section: section.name,
+          heading: heading.text,
+          other: other.text,
+          ...overlap,
+        });
+      }
+    }
+    return found.sort(byOverlap);
+  });
 }
 
 const isContentWord = (word: string): boolean =>
@@ -309,13 +403,17 @@ export function figures(text: string): Figure[] {
   return [...text.matchAll(FIGURE)].flatMap(([written, number, unit = '']) =>
     unit === '' && /^\d$/.test(number)
       ? []
-      : [
-          {
-            key: number.replace(SEPARATORS, '').replace(',', '.') + unit,
-            written,
-          },
-        ],
+      : [{ key: figureKey(number, unit), written }],
   );
+}
+
+// The number without its separators, with a point for a comma decimal, and its unit sign: "1 000,5 €" is "1000.5€".
+function figureKey(number: string, unit: string): string {
+  const digits = number.replace(SEPARATORS, '');
+  const decimal = digits.includes(',')
+    ? digits.replace(/\./g, '').replace(',', '.')
+    : digits;
+  return decimal + unit;
 }
 
 function countKeys(list: readonly Figure[]): Map<string, number> {
@@ -330,29 +428,24 @@ function countKeys(list: readonly Figure[]): Map<string, number> {
 export function repeatedFigures(
   sections: readonly PageSection[],
 ): RepeatedFigure[] {
-  return sections
-    .filter((section) => !COMPARED_EXCLUDED_TAGS.has(section.tag))
-    .flatMap((section) => {
-      const skipped = new Set((section.skip ?? []).flatMap(segments));
-      const text = segments(section.text)
-        .filter((segment) => !skipped.has(segment))
-        .join('\n');
-      const inText = countKeys(figures(text));
-      const headed = section.headings.flatMap((heading) =>
-        figures(heading).map((figure) => ({ ...figure, heading })),
-      );
-      const inHeadings = countKeys(headed);
-      const reported = new Set<string>();
-      return headed.flatMap(({ key, written, heading }) => {
-        if (
-          reported.has(key) ||
-          (inText.get(key) ?? 0) <= (inHeadings.get(key) ?? 0)
-        )
-          return [];
-        reported.add(key);
-        return [{ section: section.name, figure: written, heading }];
-      });
+  return compared(sections).flatMap((section) => {
+    const text = readSegments(section, headingKeys(section)).join('\n');
+    const inText = countKeys(figures(text));
+    const headed = section.headings.flatMap((heading) =>
+      figures(heading).map((figure) => ({ ...figure, heading })),
+    );
+    const inHeadings = countKeys(headed);
+    const reported = new Set<string>();
+    return headed.flatMap(({ key, written, heading }) => {
+      if (
+        reported.has(key) ||
+        (inText.get(key) ?? 0) <= (inHeadings.get(key) ?? 0)
+      )
+        return [];
+      reported.add(key);
+      return [{ section: section.name, figure: written, heading }];
     });
+  });
 }
 
 // The whole analysis of a page: sections is a list of { name, tag, text, headings: [text], skip: [text] }, skip
@@ -367,6 +460,7 @@ export function analyze(sections: readonly PageSection[]): CopyAnalysis {
     weakHeadings: weakHeadings(headings),
     metaCopy: metaCopy(sections),
     repeatedFigures: repeatedFigures(sections),
+    repeatedInSection: repeatedInSection(sections),
   };
 }
 
@@ -441,17 +535,24 @@ export function readSections({
 const WEAK_HEADING = 'weak-heading';
 const META_COPY = 'meta-copy';
 const REPEATED_FIGURE = 'repeated-figure';
+const REPEATED_IN_SECTION = 'repeated-in-section';
 
 // The place and the detail of a repeated figure, as the report and the finding print them.
 const figureWhere = ({ section, figure }: RepeatedFigure): string =>
   '[' + section + '] "' + figure + '"';
+const inSectionWhere = ({ section, other }: RepeatedInSection): string =>
+  '[' + section + '] "' + other + '"';
+const inSectionDetail = ({ heading }: RepeatedInSection): string =>
+  'restates the heading "' +
+  heading +
+  '": the second should add to the heading, not restate it';
 const figureDetail = ({ heading }: RepeatedFigure): string =>
   'in the heading "' +
   heading +
   '" and again in the section: give it once, where it proves most';
 
 // The report, as lines of text. The sections read the least severe first: the most repeated words, the accepted remarks
-// (INFO), the weak headings, the meta copy and the repeated figures (WARN), and the repeated claims last (FAIL), so that a reader that keeps
+// (INFO), the weak headings, the meta copy, the repeated figures and the repeated segments of a section (WARN), and the repeated claims last (FAIL), so that a reader that keeps
 // the end of the output keeps the failures.
 export function formatReport(
   sections: readonly PageSection[],
@@ -524,7 +625,18 @@ export function formatReport(
   if (result.repeatedFigures.length > 0)
     lines.push(acceptHintLine(REPEATED_FIGURE));
   lines.push('');
-  lines.push('(e) repeated claims: ' + result.claims.length);
+  lines.push(
+    '(e) WARN repeated in section, a segment that restates one of its headings: ' +
+      result.repeatedInSection.length,
+  );
+  for (const restated of result.repeatedInSection)
+    lines.push(
+      '  ' + inSectionWhere(restated) + ': ' + inSectionDetail(restated),
+    );
+  if (result.repeatedInSection.length > 0)
+    lines.push(acceptHintLine(REPEATED_IN_SECTION));
+  lines.push('');
+  lines.push('(f) repeated claims: ' + result.claims.length);
   for (const pair of result.claims.slice(0, REPORT_LIMIT))
     lines.push(
       '  ' +
@@ -561,9 +673,7 @@ export function claimFindings(claims: readonly RepeatedClaim[]): Finding[] {
         b.text +
         '" (' +
         Math.round(overlap * 100) +
-        '% overlap' +
-        (a.section === b.section ? ', same section' : '') +
-        ')',
+        '% overlap)',
     ),
   );
 }
@@ -571,7 +681,7 @@ export function claimFindings(claims: readonly RepeatedClaim[]): Finding[] {
 /**
  * The remarks of an analysis judged by the accept list of the project: a weak heading or a meta copy that an entry
  * accepts is taken out of the remarks and listed in accepted, as an INFO accepted finding (see accept.ts). The remarks
- * are WARN findings of the kinds weak-heading, meta-copy and repeated-figure, one for each heading, block or figure, in the order of the analysis;
+ * are WARN findings of the kinds weak-heading, meta-copy, repeated-figure and repeated-in-section, one for each heading, block, figure or restated segment, in the order of the analysis;
  * findings holds them all, the accepted ones included, as the report prints them.
  */
 export function judgeRemarks(
@@ -606,7 +716,18 @@ export function judgeRemarks(
       figureDetail(figure),
     ),
   );
-  const judged = applyAccepted([...weak, ...meta, ...figured], accept);
+  const restated = result.repeatedInSection.map((segment) =>
+    createFinding(
+      'WARN',
+      REPEATED_IN_SECTION,
+      inSectionWhere(segment),
+      inSectionDetail(segment),
+    ),
+  );
+  const judged = applyAccepted(
+    [...weak, ...meta, ...figured, ...restated],
+    accept,
+  );
   const kept = (index: number): boolean => judged[index].kind !== ACCEPTED_KIND;
   return {
     result: {
@@ -615,6 +736,9 @@ export function judgeRemarks(
       metaCopy: result.metaCopy.filter((_, index) => kept(weak.length + index)),
       repeatedFigures: result.repeatedFigures.filter((_, index) =>
         kept(weak.length + meta.length + index),
+      ),
+      repeatedInSection: result.repeatedInSection.filter((_, index) =>
+        kept(weak.length + meta.length + figured.length + index),
       ),
     },
     accepted: judged.filter((finding) => finding.kind === ACCEPTED_KIND),

@@ -9,6 +9,7 @@ import {
   metaCopy,
   repeatedClaims,
   repeatedFigures,
+  repeatedInSection,
   weakHeadings,
   words,
   type PageSection,
@@ -66,31 +67,74 @@ it('different claims and short labels are not reported', () => {
   );
 });
 
-it('a claim said twice in one section is reported, with that section on both sides', () => {
-  const pairs = repeatedClaims([
-    section(
-      'hero',
-      'Tout votre argent au même endroit, enfin.\nTout votre argent au même endroit pour les équipes.',
-    ),
+it('a heading restated by a paragraph of its section is a WARN of its own, not a repeated claim', () => {
+  const heading = 'Tout votre argent au même endroit, enfin.';
+  const paragraph = 'Tout votre argent au même endroit pour les équipes.';
+  const sections = [
+    section('hero', heading + '\n' + paragraph, { headings: [heading] }),
+  ];
+  assert.deepEqual(repeatedClaims(sections), []);
+  assert.deepEqual(repeatedInSection(sections), [
+    { section: 'hero', heading, other: paragraph, overlap: 0.8, shared: 4 },
   ]);
-  assert.equal(pairs.length, 1);
-  assert.equal(pairs[0].a.section, 'hero');
-  assert.equal(pairs[0].b.section, 'hero');
-  assert.ok(pairs[0].overlap >= 0.5);
 });
 
-it('a segment repeated as it is in one section is a list value, not a claim said again', () => {
-  const status = 'Prévu le 8 déc.';
-  const restatement = 'Établissement de paiement agréé';
+it('parallel items, tab-joined rows and a status repeated on three rows of one section give nothing', () => {
+  const sections = [
+    section(
+      'plans',
+      [
+        'Inclut 5 utilisateurs et support par email',
+        'Inclut 20 utilisateurs et support par email',
+        'Virement reçu de Pavexa SAS le 3 mars',
+        'Virement reçu de Dupont SAS le 3 mars',
+        'Pavexa SAS\t3 mars\t120 €',
+        'Dupont SAS\t3 mars\t120 €',
+        'Prévu le 8 déc.',
+        'Prévu le 8 déc.',
+        'Prévu le 8 déc.',
+      ].join('\n'),
+    ),
+  ];
+  assert.deepEqual(repeatedClaims(sections), []);
+  assert.deepEqual(repeatedInSection(sections), []);
+});
+
+it('a heading restated by a row title, and a row title restated by its text, are reported', () => {
   const heading =
     "Un établissement de paiement agréé, disponible toute l'année.";
-  const pairs = repeatedClaims([
-    section('view', [heading, status, status, status, restatement].join('\n')),
+  const title = 'Établissement de paiement agréé';
+  const row = "Pavexa détient l'agrément d'établissement de paiement.";
+  const byTitle = repeatedInSection([
+    section('hero', heading + '\n' + title, { headings: [heading, title] }),
   ]);
-  assert.equal(pairs.length, 1);
   assert.deepEqual(
-    [pairs[0].a.text, pairs[0].b.text].sort(),
-    [heading, restatement].sort(),
+    byTitle.map(({ heading, other }) => [heading, other]),
+    [[heading, title]],
+  );
+  const byText = repeatedInSection([
+    section('plans', title + '\n' + row, { headings: [title] }),
+  ]);
+  assert.deepEqual(
+    byText.map(({ heading, other }) => [heading, other]),
+    [[title, row]],
+  );
+  const textFirst = repeatedInSection([
+    section('plans', row + '\n' + title, { headings: [title] }),
+  ]);
+  assert.deepEqual(
+    textFirst.map(({ heading, other }) => [heading, other]),
+    [[title, row]],
+  );
+});
+
+it('a heading repeated word for word as a paragraph is reported', () => {
+  const heading = 'Vos virements arrivent le jour même';
+  assert.equal(
+    repeatedInSection([
+      section('hero', heading + '\n' + heading, { headings: [heading] }),
+    ]).length,
+    1,
   );
 });
 
@@ -265,22 +309,6 @@ describe('claimFindings', () => {
   });
 });
 
-describe('claimFindings: a claim said in one section', () => {
-  it('says that both sides are in the same section', () => {
-    const [finding] = claimFindings([
-      {
-        a: { section: 'hero', text: 'Gagnez du temps' },
-        b: { section: 'hero', text: 'Gagnez du temps chaque jour' },
-        overlap: 0.8,
-        shared: 3,
-      },
-    ]);
-    expect(formatFinding(finding)).toBe(
-      'FAIL repeated-claim [hero] "Gagnez du temps": repeats [hero] "Gagnez du temps chaque jour" (80% overlap, same section)',
-    );
-  });
-});
-
 describe('formatReport: the least severe first, the repeated claims last', () => {
   it('prints the accepted lines, then the weak headings, then the meta copy, then the repeated claims', () => {
     const lines = formatReport(
@@ -309,6 +337,15 @@ describe('formatReport: the least severe first, the repeated claims last', () =>
         repeatedFigures: [
           { section: 'hero', figure: '99,98 %', heading: 'Disponible 99,98 %' },
         ],
+        repeatedInSection: [
+          {
+            section: 'plans',
+            heading: 'Gagnez du temps',
+            other: 'Gagnez du temps chaque jour',
+            overlap: 0.8,
+            shared: 3,
+          },
+        ],
       },
       [createFinding('INFO', 'accepted', '[hero] "Intro"', 'the lead')],
     );
@@ -323,7 +360,10 @@ describe('formatReport: the least severe first, the repeated claims last', () =>
       at('(d) WARN repeated figures'),
     );
     expect(at('(d) WARN repeated figures')).toBeLessThan(
-      at('(e) repeated claims: 1'),
+      at('(e) WARN repeated in section'),
+    );
+    expect(at('(e) WARN repeated in section')).toBeLessThan(
+      at('(f) repeated claims: 1'),
     );
     expect(lines.at(-1)).toMatch(/Gagnez du temps chaque jour/);
   });
@@ -427,6 +467,32 @@ describe('repeatedFigures: a figure of a heading written again in its section', 
     assert.equal(repeats('Frais de 5 %', 'Soit 5 %').length, 1);
   });
 
+  it('times, dates, versions and references are no figure, so their repeat is not reported', () => {
+    for (const token of [
+      '14:00',
+      '12/03/2026',
+      '24/7',
+      '2.0.1',
+      '192.168.1.1',
+      '1,234,567',
+    ]) {
+      assert.deepEqual(repeats('Disponible ' + token, token), [], token);
+    }
+  });
+
+  it('a heading inside a call to action is still a heading: its figure counts on both sides', () => {
+    const heading = '99,98 % de disponibilité';
+    assert.deepEqual(
+      repeatedFigures([
+        section('hero', heading + '\nSoit 99,98 % l’an dernier.', {
+          headings: [heading],
+          skip: [heading],
+        }),
+      ]),
+      [{ section: 'hero', figure: '99,98 %', heading }],
+    );
+  });
+
   it('does not take a single digit, a reference or a figure inside a word', () => {
     assert.deepEqual(
       repeats('Vos 2 comptes', 'Vos 2 comptes, ouverts en dix minutes.'),
@@ -491,6 +557,38 @@ describe('judgeRemarks: a repeated figure', () => {
     expect(accepted.result.repeatedFigures).toEqual([]);
     expect(accepted.accepted.map((finding) => formatFinding(finding))).toEqual([
       'INFO accepted repeated-figure [hero] "99,98 %": the rate is the subject of the page',
+    ]);
+  });
+});
+
+describe('judgeRemarks: a repeated segment in its section', () => {
+  const heading =
+    "Un établissement de paiement agréé, disponible toute l'année.";
+  const title = 'Établissement de paiement agréé';
+  const sections: PageSection[] = [
+    section('hero', heading + '\n' + title, { headings: [heading, title] }),
+  ];
+
+  it('is a WARN of the kind repeated-in-section, and an accept entry takes it out of the remarks', () => {
+    expect(
+      judgeRemarks(analyze(sections), []).findings.map((finding) =>
+        formatFinding(finding),
+      ),
+    ).toEqual([
+      'WARN repeated-in-section [hero] "Établissement de paiement agréé": restates the heading "' +
+        heading +
+        '": the second should add to the heading, not restate it',
+    ]);
+    const accepted = judgeRemarks(analyze(sections), [
+      {
+        kind: 'repeated-in-section',
+        where: '[hero] "Établissement de paiement agréé"',
+        reason: 'the title names the licence',
+      },
+    ]);
+    expect(accepted.result.repeatedInSection).toEqual([]);
+    expect(accepted.accepted.map((finding) => formatFinding(finding))).toEqual([
+      'INFO accepted repeated-in-section [hero] "Établissement de paiement agréé": the title names the licence',
     ]);
   });
 });
