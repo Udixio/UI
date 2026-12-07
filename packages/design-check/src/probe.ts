@@ -56,7 +56,7 @@ import {
   motionCrowdedFindings,
 } from './probe-motion-loops';
 import { layoutShiftFindings } from './probe-motion-layout';
-import { comparePlannedMotion } from './probe-motion-plan';
+import { comparePlannedMotion, seenPlannedMotion } from './probe-motion-plan';
 import { traceReport } from './probe-trace';
 import {
   acceptedProbe,
@@ -199,6 +199,16 @@ async function readWidth(
     },
   );
   const measures: Measures = value;
+  const planObservation =
+    plan !== null && measures.motion && measures.reveal
+      ? {
+          plan,
+          sections: measures.sections,
+          viewportHeight: measures.size.viewportHeight,
+          load: measures.motion,
+          revealed: measures.reveal,
+        }
+      : null;
   const findings = [
     ...pageFindings,
     ...analyzePage({ ...measures, width }),
@@ -214,15 +224,8 @@ async function readWidth(
     ...(measures.reveal ? loopOffscreenFindings(measures.reveal) : []),
     ...(measures.reveal ? motionCrowdedFindings(measures.reveal) : []),
     ...(measures.reveal ? layoutShiftFindings(measures.reveal) : []),
-    ...(plan !== null && measures.motion && measures.reveal
-      ? comparePlannedMotion({
-          plan,
-          sections: measures.sections,
-          viewportHeight: measures.size.viewportHeight,
-          load: measures.motion,
-          revealed: measures.reveal,
-        })
-      : []),
+    ...(planObservation ? comparePlannedMotion(planObservation) : []),
+    ...(planObservation ? seenPlannedMotion(planObservation) : []),
   ];
   return {
     options: {

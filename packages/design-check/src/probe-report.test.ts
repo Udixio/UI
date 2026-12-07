@@ -3,7 +3,7 @@ import { createFinding, formatFinding, type Finding } from './finding';
 import type { FocusStop, ProbeFinding } from './probe-analysis';
 import type { LayoutFindings } from './layout-checks';
 import type { Measures } from './probe-measure';
-import type { SectionInfo } from './probe-page';
+import type { AnimationEntry, SectionInfo } from './probe-page';
 import { traceReport } from './probe-trace';
 import {
   acceptedProbe,
@@ -284,5 +284,131 @@ describe('formatReport: the moving elements of the load window', () => {
 
   it('prints no moving elements without --motion', () => {
     expect(formatReport(run(1440))).not.toMatch(/moving elements/);
+  });
+});
+
+describe('formatReport: the animations the scroll pass saw, and the loops that ran in view', () => {
+  // A finite fade of the first section, the element at p.card; the fields a line of the report reads.
+  const animationAt = (overrides: Partial<AnimationEntry>): AnimationEntry => ({
+    type: 'CSSAnimation',
+    name: 'fadeUp',
+    selector: 'div.card',
+    section: 1,
+    duration: 600,
+    delay: 0,
+    iterations: 1,
+    direction: 'normal',
+    fill: 'both',
+    easing: 'linear',
+    properties: ['opacity'],
+    keyframes: [],
+    firstSeen: 300,
+    state: 'finished',
+    live: true,
+    remaining: 0,
+    timeline: 'document',
+    changes: true,
+    seenRunning: true,
+    path: 'p.card',
+    inView: [],
+    offscreen: [],
+    ...overrides,
+  });
+
+  // The probe at 1440 pixels: the load window read at 6000 ms, the scroll pass read at 8000 ms.
+  const probeWith = (
+    load: AnimationEntry[],
+    revealed: AnimationEntry[],
+  ): WidthProbe => ({
+    ...run(1440),
+    measures: {
+      ...measuresOf([section(1)], [stop]),
+      motion: {
+        animations: load,
+        tracks: [],
+        now: 6000,
+        scrolledAt: null,
+        layoutShifts: [],
+        shiftedAt: {},
+      },
+      reveal: {
+        animations: revealed,
+        tracks: [],
+        now: 8000,
+        scrolledAt: 6200,
+        layoutShifts: [],
+        shiftedAt: {},
+      },
+    },
+  });
+
+  it('lists, after the load list, the animations first seen while the page scrolled, under the earliest time', () => {
+    const early = animationAt({
+      selector: 'h1.title',
+      path: 'p.title',
+      firstSeen: 300,
+    });
+    const late = animationAt({
+      selector: 'div.card',
+      path: 'p.late',
+      firstSeen: 7875,
+    });
+    const lines = formatReport(probeWith([early], [early, late])).split('\n');
+    const header =
+      'animations seen while the page scrolled (1), the earliest first seen at 7875 ms:';
+    expect(lines).toContain(header);
+    const at = lines.indexOf(header);
+    expect(lines[at + 1]).toBe(
+      '  div.card (section 1) | CSSAnimation fadeUp | 600ms | linear | x1 | normal | fill:both | finished',
+    );
+    expect(at).toBeGreaterThan(
+      lines.indexOf(
+        '  h1.title (section 1) | CSSAnimation fadeUp | 600ms | linear | x1 | normal | fill:both | finished',
+      ),
+    );
+    expect(at).toBeLessThan(
+      lines.indexOf('motion sampled on 0 animated elements every 50 ms'),
+    );
+  });
+
+  it('prints nothing of the scroll when the scroll pass added no animation', () => {
+    const early = animationAt({ firstSeen: 300 });
+    expect(formatReport(probeWith([early], [early]))).not.toMatch(
+      /animations seen while the page scrolled/,
+    );
+  });
+
+  it('says a loop listed as paused ran in view when the scroll pass saw it in view', () => {
+    const pulse = animationAt({
+      name: 'pulse',
+      selector: 'span.dot',
+      path: 'p.dot',
+      duration: 1200,
+      iterations: 'infinite',
+      state: 'paused',
+      seenRunning: false,
+    });
+    const later = {
+      ...pulse,
+      seenRunning: true,
+      inView: [[6100, 6400] as [number, number]],
+    };
+    expect(formatReport(probeWith([pulse], [later]))).toMatch(
+      /^ {2}span\.dot \(section 1\) \| CSSAnimation pulse \| 1200ms \| linear \| xinfinite \| normal \| fill:both \| paused \| ran in view$/m,
+    );
+  });
+
+  it('does not say a paused loop ran in view when the scroll pass never saw it in view', () => {
+    const pulse = animationAt({
+      name: 'pulse',
+      selector: 'span.dot',
+      path: 'p.dot',
+      duration: 1200,
+      iterations: 'infinite',
+      state: 'paused',
+    });
+    expect(formatReport(probeWith([pulse], [pulse]))).not.toMatch(
+      /ran in view/,
+    );
   });
 });
