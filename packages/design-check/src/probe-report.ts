@@ -9,9 +9,10 @@ import {
 } from './probe-analysis';
 import { FOCUS_STOPS, MOTION_WINDOW_MS, type Measures } from './probe-measure';
 import { animationLine } from './probe-motion';
+import { laterReading, notesOf, seenAfterLoad } from './probe-motion-seen';
 import type { FirstScreen } from './first-screen-checks';
 import type { SectionSpec } from './page-session';
-import type { SectionInfo } from './probe-page';
+import type { AnimationEntry, SectionInfo } from './probe-page';
 import { applyAccepted } from './accept';
 import { traceLine, type TraceReport } from './probe-trace';
 import type { AcceptEntry } from './design-config';
@@ -154,15 +155,29 @@ export function formatMeasures(
         measures.motion.animations.length +
         '):',
     );
-    // Animations that read the same (the library gives each button the same ones) are one line, counted.
-    const counted = new Map<string, number>();
-    for (const animation of measures.motion.animations) {
-      const line = animationLine(animation);
-      counted.set(line, (counted.get(line) ?? 0) + 1);
-    }
-    for (const [line, count] of counted)
-      lines.push('  ' + (count > 1 ? count + ' x ' : '') + line);
+    // A loop of the load list says how it ran when the scroll pass read it (see notesOf).
+    lines.push(
+      ...animationLines(measures.motion.animations, (animation) =>
+        notesOf(animation, laterReading(animation, measures.reveal)),
+      ),
+    );
     if (measures.motion.animations.length === 0) lines.push('  (none)');
+    // The animations the load's list does not hold: what the scroll pass saw, under the time the first of them was seen.
+    const scrolled = measures.reveal
+      ? seenAfterLoad(measures.motion, measures.reveal)
+      : [];
+    if (scrolled.length > 0) {
+      lines.push(
+        'animations seen while the page scrolled (' +
+          scrolled.length +
+          '), the earliest first seen at ' +
+          Math.min(...scrolled.map((animation) => animation.firstSeen)) +
+          ' ms:',
+      );
+      lines.push(
+        ...animationLines(scrolled, (animation) => notesOf(animation)),
+      );
+    }
     const moving = measures.motion.tracks.length;
     lines.push(
       'motion sampled on ' +
@@ -196,6 +211,22 @@ export function formatMeasures(
   }
   if (filmstrip) lines.push('filmstrip: ' + filmstrip);
   return lines;
+}
+
+// The lines of animations, one per animation (see animationLine). Animations that read the same (the library gives each
+// button the same ones) are one line, counted; notesFor gives the notes each animation's line carries.
+function animationLines(
+  animations: readonly AnimationEntry[],
+  notesFor: (animation: AnimationEntry) => string[],
+): string[] {
+  const counted = new Map<string, number>();
+  for (const animation of animations) {
+    const line = animationLine(animation, notesFor(animation));
+    counted.set(line, (counted.get(line) ?? 0) + 1);
+  }
+  return [...counted].map(
+    ([line, count]) => '  ' + (count > 1 ? count + ' x ' : '') + line,
+  );
 }
 
 // The sections of one probe: each with its box and background, then its headings with their size and weight.

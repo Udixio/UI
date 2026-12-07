@@ -4,6 +4,7 @@ import { formatFinding } from './finding';
 import { parseMotionPlan } from './motion-plan';
 import {
   comparePlannedMotion,
+  seenPlannedMotion,
   type PlanObservation,
 } from './probe-motion-plan';
 import type { AnimationEntry, MotionReport, SectionInfo } from './probe-page';
@@ -405,5 +406,125 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
         sections: [section(2, 1200)],
       }),
     ).toEqual([]);
+  });
+});
+
+describe('seenPlannedMotion: the planned verbs the probe sees', () => {
+  // The lines the probe prints for a plan, the sections of the probe and what it saw, as the text of the report reads them.
+  function seenLines(
+    planText: string,
+    { sections = [section(1, 0)], load = [], revealed = load }: Seen = {},
+  ): string[] {
+    const observation: PlanObservation = {
+      plan: parseMotionPlan(planText),
+      sections,
+      viewportHeight: VIEWPORT_HEIGHT,
+      load: report(load, LOAD_END_MS),
+      revealed: report(revealed, REVEAL_END_MS),
+    };
+    return seenPlannedMotion(observation).map(formatFinding);
+  }
+
+  it('says the planned verbs that the section shows, with the number of elements they move', () => {
+    expect(
+      seenLines('Motion 1: loop, appear: the card fades.', {
+        load: [
+          animation({
+            name: 'pulse',
+            selector: 'span.dot',
+            path: 'p.dot',
+            duration: 1200,
+            iterations: 'infinite',
+            state: 'running',
+            firstSeen: 300,
+          }),
+          animation({ path: 'p.title', firstSeen: 300 }),
+        ],
+      }),
+    ).toEqual([
+      'INFO motion-planned-seen section 1: the plan says loop and appear seen: 2 elements',
+    ]);
+  });
+
+  it('says whether the scroll showed the verb: a reveal that starts on scroll is seen with the scroll', () => {
+    expect(
+      seenLines('Motion 2: reveal: each card rises.', {
+        sections: [section(2, 1200)],
+        revealed: [animation({ section: 2, path: 'p.card', firstSeen: 6400 })],
+      }),
+    ).toEqual([
+      'INFO motion-planned-seen section 2: the plan says reveal seen: 1 element, with the scroll',
+    ]);
+  });
+
+  it('counts an element once, however many of its animations the verb shows', () => {
+    expect(
+      seenLines('Motion 2: reveal: each card rises.', {
+        sections: [section(2, 1200)],
+        revealed: [
+          animation({ section: 2, path: 'p.card', firstSeen: 6400 }),
+          animation({
+            section: 2,
+            path: 'p.card',
+            firstSeen: 6400,
+            name: 'fade',
+          }),
+        ],
+      }),
+    ).toEqual([
+      'INFO motion-planned-seen section 2: the plan says reveal seen: 1 element, with the scroll',
+    ]);
+  });
+
+  it('says a scrub is seen with the scroll, whenever it started', () => {
+    expect(
+      seenLines('Motion 1: scrub: the bar grows.', {
+        load: [
+          animation({
+            name: 'grow',
+            selector: 'div.bar',
+            path: 'p.bar',
+            timeline: 'scroll',
+            duration: 'auto',
+            iterations: 1,
+            firstSeen: 300,
+          }),
+        ],
+      }),
+    ).toEqual([
+      'INFO motion-planned-seen section 1: the plan says scrub seen: 1 element, with the scroll',
+    ]);
+  });
+
+  it('says nothing for a section whose planned verbs are not seen, nor for a verb the probe does not check', () => {
+    expect(seenLines('Motion 1: loop, appear: the card fades.')).toEqual([]);
+    expect(seenLines('Motion 1: emphasize: the card grows.')).toEqual([]);
+  });
+
+  it('says nothing for an animation the plan does not list: that is an unplanned finding, not a seen verb', () => {
+    expect(
+      seenLines('Motion 1: none', {
+        load: [animation({ path: 'p.title', firstSeen: 300 })],
+      }),
+    ).toEqual([]);
+  });
+
+  it('leaves the findings of the comparison as they are', () => {
+    const observation: PlanObservation = {
+      plan: parseMotionPlan('Motion 1: loop, appear: the card fades.'),
+      sections: [section(1, 0)],
+      viewportHeight: VIEWPORT_HEIGHT,
+      load: report(
+        [animation({ path: 'p.title', firstSeen: 300 })],
+        LOAD_END_MS,
+      ),
+      revealed: report(
+        [animation({ path: 'p.title', firstSeen: 300 })],
+        REVEAL_END_MS,
+      ),
+    };
+    expect(comparePlannedMotion(observation).map(formatFinding)).toEqual([
+      'WARN motion-planned-missing section 1: the plan says loop, none seen',
+    ]);
   });
 });

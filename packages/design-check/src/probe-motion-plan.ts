@@ -221,3 +221,68 @@ export function comparePlannedMotion(observation: PlanObservation): Finding[] {
     ];
   });
 }
+
+/** The kind of the INFO finding that says a planned verb was seen (see seenPlannedMotion). */
+export const PLANNED_SEEN_KIND = 'motion-planned-seen';
+
+// The animations that show each verb the plan lists, in a section: the ones judgeSection counts as that verb.
+function verbsSeen(
+  planned: readonly MotionVerb[],
+  seen: SectionSeen,
+): Map<MotionVerb, readonly AnimationEntry[]> {
+  const found = new Map<MotionVerb, readonly AnimationEntry[]>();
+  const add = (
+    verb: MotionVerb,
+    animations: readonly AnimationEntry[],
+  ): void => {
+    if (planned.includes(verb) && animations.length > 0)
+      found.set(verb, animations);
+  };
+  add('loop', seen.loops);
+  // Below the first viewport, what starts on scroll is an appear as well as a reveal (see judgeSection).
+  add('appear', seen.below ? seen.started : seen.loaded);
+  add('reveal', seen.started);
+  add('scrub', seen.scrubs);
+  return found;
+}
+
+/**
+ * The planned verbs the probe sees, section by section: one INFO motion-planned-seen per section whose line plans a verb
+ * that the section shows. It names the verbs, the number of elements that show them, and whether the scroll showed them
+ * (an animation first seen after the load window, or a scrub). It is separate from comparePlannedMotion, which judges
+ * what is missing or not planned: a section that shows nothing it plans gets no line here.
+ */
+export function seenPlannedMotion(observation: PlanObservation): Finding[] {
+  const { plan, sections } = observation;
+  return sections.flatMap((section) => {
+    const planned = plan.sections.get(section.index);
+    if (planned === undefined) return [];
+    const seen = seenIn(section, observation);
+    const found = verbsSeen(planned, seen);
+    if (found.size === 0) return [];
+    const animations = [...found.values()].flat();
+    const elements = new Set(
+      animations.map((animation) =>
+        animation.path !== '' ? animation.path : animation.selector,
+      ),
+    ).size;
+    const scrolled = animations.some(
+      (animation) =>
+        animation.firstSeen > seen.loadEnd ||
+        SCRUB_TIMELINES.includes(animation.timeline),
+    );
+    return [
+      createFinding(
+        'INFO',
+        PLANNED_SEEN_KIND,
+        'section ' + section.index,
+        'the plan says ' +
+          joinWords([...found.keys()]) +
+          ' seen: ' +
+          elements +
+          (elements === 1 ? ' element' : ' elements') +
+          (scrolled ? ', with the scroll' : ''),
+      ),
+    ];
+  });
+}

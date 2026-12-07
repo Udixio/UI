@@ -863,7 +863,9 @@ describe('probe --motion against the motion plan of plan.md', () => {
       );
       // The loop, the appear and the reveal are seen where the plan puts them.
       expect(stdout).not.toMatch(/motion-planned-missing section 1/);
-      expect(stdout).not.toMatch(/the plan says reveal/);
+      expect(stdout).not.toMatch(
+        /motion-planned-missing section \d+: the plan says reveal/,
+      );
       expect(stdout).toMatch(
         /^WARN motion-unplanned section 3: rise 600ms on div\.tick \(1 animation\) is not in the plan: it counts as an appear or a reveal, it started when the page was scrolled \(Motion 3: none\)$/m,
       );
@@ -1752,3 +1754,106 @@ describe('probe focus order on a page that reveals on scroll', () => {
     TIMEOUT_MS,
   );
 });
+
+describe('probe --motion says what the scroll pass saw', () => {
+  it(
+    'lists the animations the scroll pass first saw, and the planned verb they show',
+    async () => {
+      const { stdout, io } = await probe(
+        REVEAL_BELOW_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: none\nMotion 2: reveal: the card rises.',
+        },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).toMatch(
+        /^animations seen while the page scrolled \(1\), the earliest first seen at \d+ ms:$/m,
+      );
+      expect(stdout).toMatch(
+        /^ {2}div\.card\.in \(section 2\) \| CSSAnimation rise \| 600ms \| ease-out \| x1 \| normal \| fill:both \| (finished|running)$/m,
+      );
+      expect(stdout).toMatch(
+        /^INFO motion-planned-seen section 2: the plan says reveal seen: 1 element, with the scroll$/m,
+      );
+      expect(stdout).not.toMatch(/motion-planned-missing section 2/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'says a loop listed as paused ran in view when the scroll pass saw it in view',
+    async () => {
+      const { stdout, io } = await probe(LOOP_RESTING_PAGE, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).toMatch(
+        /^ {2}span\.dot \(section 2\) \| CSSAnimation pulse \| 1200ms \| linear \| xinfinite \| normal \| fill:none \| paused \| ran in view$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'prints no block of the scroll pass when nothing lies below the first screen',
+    async () => {
+      const { stdout, io } = await probe(FIRST_SCREEN_ONLY_PAGE, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).not.toMatch(/animations seen while the page scrolled/);
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// A card below the first screen that rises when it comes into view: the scroll pass brings it in view and the reveal starts.
+const REVEAL_BELOW_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { position: relative; height: 1000px }
+  section.tall { height: 1200px }
+  .card { width: 200px; height: 80px; background: #333; opacity: 0 }
+  .card.in { animation: rise 600ms ease-out both }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px) } to { opacity: 1; transform: none } }
+</style></head><body><section></section><section class="tall"><div class="card"></div></section>
+<script>
+  new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add('in');
+  }).observe(document.querySelector('.card'));
+</script></body></html>`;
+
+// A dot that loops below the first screen and rests paused out of view, as an IntersectionObserver of a page does: the
+// scroll pass brings it into view, where it runs, then it rests again.
+const LOOP_RESTING_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { position: relative; height: 1000px }
+  section.tall { height: 1200px }
+  .dot { display: block; width: 40px; height: 40px; background: #333; border-radius: 50%; animation: pulse 1200ms linear infinite }
+  @keyframes pulse { from { transform: translateX(0) } to { transform: translateX(200px) } }
+</style></head><body><section></section><section class="tall"><span class="dot"></span></section>
+<script>
+  new IntersectionObserver((entries) => {
+    for (const entry of entries)
+      for (const animation of entry.target.getAnimations())
+        entry.isIntersecting ? animation.play() : animation.pause();
+  }).observe(document.querySelector('.dot'));
+</script></body></html>`;
+
+// A fade in the first screen only: nothing lies below it, so the scroll pass has nothing to show.
+const FIRST_SCREEN_ONLY_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 300px }
+  .fade { width: 100px; height: 40px; background: #333; animation: fade 500ms linear both }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+</style></head><body><section><div class="fade"></div></section></body></html>`;
