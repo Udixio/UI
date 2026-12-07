@@ -309,6 +309,11 @@ async function runPage(engine, bundle, scenario) {
       'T3: the change binds in the statement after its motion is defined',
     );
     assert.equal(
+      result.t5,
+      true,
+      'T5: the waiting change is bound when a listener of onMotionDefined is told',
+    );
+    assert.equal(
       result.presetDefined,
       true,
       'RF3: a preset is defined once the presets entry is imported',

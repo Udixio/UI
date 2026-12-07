@@ -1,13 +1,14 @@
 // The page of S5 (spec §7.6, group T). The tree-shake test bundles this file with each bundler, serves the bundle, and loads it in a
-// browser. The steps run in the order that the test reads: T1 and T3 of the attach suite, then RF2, then RF3 (a preset is defined once its
-// entry is imported), then the mark that orders the requests for the axis-split chunk, which is asked for once the clock has moved past
-// the mark. The results go to window.result, window.done is set at the end, and a thrown error goes to window.failure.
-// window.axisSplitModule lets the test wait for the entry.
+// browser. The steps run in the order that the test reads: T5 first, so that its listener subscribes before the first attachment waits,
+// then T1 and T3 of the attach suite, then RF2, then RF3 (a preset is defined once its entry is imported), then the mark that orders the
+// requests for the axis-split chunk, which is asked for once the clock has moved past the mark. The results go to window.result,
+// window.done is set at the end, and a thrown error goes to window.failure. window.axisSplitModule lets the test wait for the entry.
 import {
   attach,
   axisSplitModule,
   defineMotion,
   getBinding,
+  onMotionDefined,
   resolveMotion,
 } from '@udixio/motion';
 import { fade } from '@udixio/motion/presets';
@@ -39,6 +40,21 @@ const fail = (error) => {
 };
 
 try {
+  // T5: a listener of onMotionDefined is told after the change that waits for the motion is bound. It runs first, so that the listener
+  // subscribes before any attachment of the page waits.
+  let t5Attachment;
+  const t5Seen = [];
+  const stopListening = onMotionDefined((ref) => {
+    if (ref.name === 'page-later')
+      t5Seen.push(t5Attachment !== undefined && bound(t5Attachment, 'change'));
+  });
+  t5Attachment = attach(element(), {
+    change: { motion: 'page-later', watch: 0 },
+  });
+  defineMotion('page-later', { keyframes: { scale: 1.1 } });
+  stopListening();
+  const t5 = t5Seen.length === 1 && t5Seen[0] === true;
+
   // T1: the four bindings of one attach are defined in the statement after it.
   const t1Attachment = attach(element(), {
     presence: { keyframes: [{ opacity: 0 }, { opacity: 1 }] },
@@ -86,7 +102,7 @@ try {
         keyframes: { x: 10, y: 10 },
         timingBy: { x: 'spring.fast.spatial' },
       });
-      window.result = { t1, t3, presetDefined };
+      window.result = { t5, t1, t3, presetDefined };
       window.done = true;
     })
     .catch(fail);
