@@ -1774,10 +1774,10 @@ describe('a built-in listener that fails: the trigger it was told of is released
     expect((reports[0]?.[0] as Error).cause).toBe(listenerFailure);
   });
 
+  // Given by hand, the record claims no kind, so this test pins one order only: the failure is recorded before the release is told, which
+  // keeps a claim made at the release from taking the kind again. The facade's tests of a failed trigger hold the kind itself.
   it('a trigger that a listener fails on takes no kind: a legacy parallax binds beside it, and no report names the parallax', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    // Given by hand, the record claims no kind, so this test pins one order only: the failure is recorded before the release is told, which
-    // keeps a claim made at the release from taking the kind again. The facade's tests of a failed trigger hold the kind itself.
     const el = element();
     const seen: string[][] = [];
     const bound = boundWith(el, { inView: 'attach-pulse' }, (owner) => {

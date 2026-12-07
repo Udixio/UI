@@ -547,9 +547,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   }
 
   /**
-   * Fails a slot whose trigger did not start, or whose listener or late revision threw: it is stopped, and it keeps no name, no listener
-   * and no kind until its value changes or it is given again (spec §4.1). The failure is recorded before the release is told, so that the
-   * kind is not taken again, and it is reported once.
+   * Fails a slot whose binder threw as it started, whose record's kind refresh threw once it was bound, or whose attempt threw when its
+   * definition landed: it is stopped, and it keeps no name and no kind until its value changes or it is given again (spec §4.1). The
+   * failure is recorded before the release is told, so that the kind is not taken again, and it is reported once.
    */
   function failSlot(slot: Slot, error: unknown): void {
     slot.failed = true;
