@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   BUNDLERS,
+  RULING_23_FLOOR,
   SCENARIOS,
   bundleScenario,
   plainPageLoad,
@@ -114,13 +115,12 @@ test(
   'the bare scenario: each bundler keeps at once the floor of ruling 23, and webpack reads the modules it concatenates',
   { timeout: TIMEOUT },
   async () => {
-    // Spec §7.6 S1: a bare import keeps the main entry's listener (ruling 23), so index, definition-store and axis-split-request are
-    // kept at once in every bundler.
-    const RULING_23_FLOOR = ['index', 'definition-store', 'axis-split-request'];
+    // Spec §7.6 S1: a bare import keeps at once the floor of ruling 23 (spec §3.1.1 E), and the main entry it loads.
+    const mustBeKeptAtOnce = ['index', ...RULING_23_FLOOR];
     for (const bundler of BUNDLERS) {
       const bundle = await bundleScenario(bundler, SCENARIOS.bare);
       try {
-        const missing = RULING_23_FLOOR.filter(
+        const missing = mustBeKeptAtOnce.filter(
           (name) => !bundle.keptAtOnce.includes(name),
         );
         assert.deepEqual(

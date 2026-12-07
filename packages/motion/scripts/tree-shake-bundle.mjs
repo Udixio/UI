@@ -61,6 +61,13 @@ export const SCENARIOS = {
   presets: `import '${PACKAGE}/presets';\n`,
 };
 
+/** The modules a bare import keeps at once: the floor of spec §3.1.1 E (ruling 23). Its axis-split loader has a module of its own, so the floor reaches no other loader. */
+export const RULING_23_FLOOR = [
+  'axis-split-loader',
+  'axis-split-request',
+  'definition-store',
+];
+
 /** The scenarios of the report (M1): the seven of the research. */
 export const MEASURED = [
   'bare',

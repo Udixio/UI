@@ -5,7 +5,12 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { chromium, firefox, webkit } from 'playwright';
-import { BUNDLERS, SCENARIOS, bundleScenario } from './tree-shake-bundle.mjs';
+import {
+  BUNDLERS,
+  RULING_23_FLOOR,
+  SCENARIOS,
+  bundleScenario,
+} from './tree-shake-bundle.mjs';
 
 // The built package, bundled by four bundlers (spec §7.6, group T). S1 to S4 and RF3 read what each bundler keeps of a module that
 // imports from the package. S5 bundles a page that attaches and defines motions, serves it, and runs it in each engine of
@@ -39,8 +44,6 @@ const LAZY = [
 ];
 /** The bundlers whose `kept` is read on every file of the bundle (spec §7.6): rollup and webpack. Rolldown is read on the files the entry can load. */
 const READ_ON_EVERY_FILE = ['rollup', 'webpack'];
-/** The modules a bare import keeps at once: the floor of spec §3.1.1 E (ruling 23), its axis-split loader in a module of its own. */
-const FLOOR = ['axis-split-loader', 'axis-split-request', 'definition-store'];
 /** Why esbuild's reading of what must not be kept is a to-do, not a failure (spec §7.6, 2026-12-07). */
 const ESBUILD_LIMIT =
   "esbuild's code splitting loads at once the modules that the lazy entries share with the main entry (spec §7.6, 2026-12-07)";
@@ -116,11 +119,11 @@ function declarePerBundle(title, body) {
  * files the entry loads at once, in every bundler. What must not be kept is read on every file of the bundle in rollup and webpack, and
  * on the files the entry can load in rolldown. In esbuild, the reading of what must not be kept is a test of its own, marked as a to-do
  * (ESBUILD_LIMIT): it runs, and its failure is reported as a to-do, so that the limit is seen at each run.
- * @param {string} title - The title of the reading, without the bundler and the build.
- * @param {{ scenarios: string[], mustKeep: string[], mustNotKeep: string[] }} reading - The scenarios of SCENARIOS, and the modules
- *   that must be kept, and those that must not.
+ * @param {string} title - The start of the title, the scenario: the bundler and the build are added to it.
+ * @param {{ keeps: string, scenarios: string[], mustKeep: string[], mustNotKeep: string[] }} reading - `keeps` completes the title
+ *   with what must be kept, read at once; the scenarios of SCENARIOS; the modules that must be kept, and those that must not.
  */
-function declareReading(title, { scenarios, mustKeep, mustNotKeep }) {
+function declareReading(title, { keeps, scenarios, mustKeep, mustNotKeep }) {
   const readAll = async (bundler, development, read) => {
     for (const scenario of scenarios)
       await withBundle(bundler, SCENARIOS[scenario], development, (bundle) =>
@@ -130,14 +133,17 @@ function declareReading(title, { scenarios, mustKeep, mustNotKeep }) {
   for (const bundler of BUNDLERS)
     for (const [build, development] of BUILDS) {
       const where = ' (' + bundler + ', ' + build + ')';
+      const reads = READ_ON_EVERY_FILE.includes(bundler)
+        ? 'any file of the bundle'
+        : 'any file the entry can load';
       if (bundler === 'esbuild') {
-        test(title + where, { timeout: TIMEOUT }, () =>
+        test(title + ' ' + keeps + where, { timeout: TIMEOUT }, () =>
           readAll(bundler, development, (bundle, scenario) =>
             assertKept(bundle.keptAtOnce, mustKeep, 'at once by ' + scenario),
           ),
         );
         test(
-          title + ', nothing of the engine' + where,
+          title + ' keeps nothing of the engine in ' + reads + where,
           { timeout: TIMEOUT, todo: ESBUILD_LIMIT },
           () =>
             readAll(bundler, development, (bundle, scenario) => {
@@ -155,7 +161,12 @@ function declareReading(title, { scenarios, mustKeep, mustNotKeep }) {
         );
       } else {
         test(
-          title + ', nothing of the engine' + where,
+          title +
+            ' ' +
+            keeps +
+            ', and keeps nothing of the engine in ' +
+            reads +
+            where,
           { timeout: TIMEOUT },
           () =>
             readAll(bundler, development, (bundle, scenario) => {
@@ -183,24 +194,24 @@ function declareReading(title, { scenarios, mustKeep, mustNotKeep }) {
     }
 }
 
-declareReading('S1: a bare import keeps the floor of ruling 23', {
+declareReading('S1: a bare import', {
+  keeps: 'keeps the floor of ruling 23 at once',
   scenarios: ['bare'],
-  mustKeep: FLOOR,
+  mustKeep: RULING_23_FLOOR,
   mustNotKeep: NOT_BY_A_BARE_IMPORT,
 });
 
-declareReading(
-  'S2: one constant or one resolver keeps the floor of ruling 23',
-  {
-    scenarios: ['RUNTIME_KEY', 'resolveCurve', 'isMotionDevelopment'],
-    mustKeep: FLOOR,
-    mustNotKeep: NOT_BY_A_BARE_IMPORT,
-  },
-);
+declareReading('S2: one constant or one resolver', {
+  keeps: 'keeps what a bare import keeps at once',
+  scenarios: ['RUNTIME_KEY', 'resolveCurve', 'isMotionDevelopment'],
+  mustKeep: RULING_23_FLOOR,
+  mustNotKeep: NOT_BY_A_BARE_IMPORT,
+});
 
-declareReading('S3: defineMotion keeps the definition', {
+declareReading('S3: defineMotion', {
+  keeps: 'keeps the definition and the floor of ruling 23 at once',
   scenarios: ['defineMotion'],
-  mustKeep: [...FLOOR, 'define-motion'],
+  mustKeep: [...RULING_23_FLOOR, 'define-motion'],
   mustNotKeep: NOT_BY_DEFINE_MOTION,
 });
 
@@ -254,8 +265,9 @@ function serve(folder, asked) {
  * Runs the page on a bundle of it in one engine, and checks what it binds, in which statement, and when it asks for the axis-split chunk.
  * @param {string} engine - One of MOTION_BROWSERS.
  * @param {{ dir: string, files: { name: string, modules: string[] }[] }} bundle
+ * @param {string} scenario - The scenario, as its test titles it: the messages name it.
  */
-async function runPage(engine, bundle) {
+async function runPage(engine, bundle, scenario) {
   const asked = [];
   const server = await serve(join(bundle.dir, 'out'), asked);
   const browser = await engines[engine].launch();
@@ -280,6 +292,11 @@ async function runPage(engine, bundle) {
       'the page runs to its end',
     );
     assert.deepEqual(errors, [], 'no page error and no console error');
+    assert.equal(
+      await tab.evaluate(() => window.done === true),
+      true,
+      scenario + ': the page did not finish, so it has no result',
+    );
     const result = await tab.evaluate(() => window.result);
     assert.deepEqual(
       result.t1,
@@ -382,7 +399,11 @@ for (const bundler of PAGE_BUNDLERS)
               ),
               'the bundle has its entry, loaded at once',
             );
-            await runPage(engine, bundle);
+            await runPage(
+              engine,
+              bundle,
+              'S5 (' + engine + ', ' + bundler + ', ' + build + ')',
+            );
           } finally {
             await bundle.dispose();
           }
