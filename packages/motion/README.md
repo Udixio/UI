@@ -861,7 +861,7 @@ package), and map the specifiers of the entries you import in an import map:
 
 - The other files of `dist/` are imported by the entries, relative to their own URL: they need no mapping.
 - anime.js is needed only by the entries that animate with it (`svg`, `providers/animejs`); map `animejs`
-  (and `animejs/svg`, a file of the anime.js package, not of `dist/`) when you import them.
+  (and `animejs/svg`, which an import map maps to `dist/modules/svg/index.js`, a file of the anime.js package) when you import them.
 - A page has no `process`, so the development checks (the reports, and the warnings of the build-time checks) are off
   there, as in a production build. The refusals are not among them: a definition throws on a page too, and a spec given inline
   to `attach`, to `play` or to an adapter plays nothing, in every build. A development build of a bundler keeps the reports on,
