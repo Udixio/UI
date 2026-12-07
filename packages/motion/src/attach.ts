@@ -17,11 +17,7 @@ import {
   type TakenKind,
 } from './kind-bindings.js';
 import { isMotionDevelopment } from './development.js';
-import {
-  bindAttachment,
-  onBuiltInBound,
-  onBuiltInReleased,
-} from './attachment.js';
+import { bindAttachment } from './attachment.js';
 import { builtInValueOf } from './attachment-description.js';
 import { failedNamesOf } from './attachment-failures.js';
 import { hasBuiltInDefinition } from './trigger-definitions.js';
@@ -321,12 +317,14 @@ export interface TriggerBinding {
   detach(): void;
 }
 
-/** What the facade gives the engine to bind an attachment: its element, the attachment that owns its claims, and what it was given. */
+/** What the facade gives the engine to bind an attachment: its element, the attachment that owns its claims, what it was given, and how its kinds are refreshed. */
 export interface AttachmentRecord {
   readonly element: MotionElement;
   readonly owner: Attachment;
   readonly description: Attached;
   readonly options: AttachOptions;
+  /** Takes the attachment's kinds again from its description: the engine calls it when one of its built-in triggers binds, is released or fails. */
+  readonly refreshKinds: () => void;
 }
 
 /** An attachment the engine has bound: the facade forwards its calls to it. */
@@ -356,11 +354,6 @@ const byElement = new WeakMap<Element, Attachment[]>();
 
 /** The record of each attachment made, by the attachment: `triggerNamesOf` reads what it was asked for from it. */
 const madeOf = new WeakMap<Attachment, Made>();
-
-// A built-in trigger takes its kind while it is not failed, and gives it back when it fails, is released or detaches (spec §5.1). A
-// binder registered after the attachment takes its kind when it binds.
-onBuiltInBound(refreshKindsOf);
-onBuiltInReleased(refreshKindsOf);
 
 /**
  * Attach the triggers of an element: each trigger plays its motion as its contract says. The attachment binds in the call that makes it,
@@ -448,6 +441,7 @@ export function attach(
       owner,
       description: given,
       options,
+      refreshKinds: () => refreshKindsOf(element, owner),
     });
   } catch (error) {
     // A throw leaves no attachment: the owner, which a trigger may still hold, does nothing from now on.

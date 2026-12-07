@@ -159,6 +159,23 @@ describe('attach alone', () => {
     expect(attachment.binding('alone-late-trigger')).toBeDefined();
   });
 
+  it('T6: a loop attached before the drivers entry binds and takes its kind once the entry is imported', async () => {
+    const { takenKinds } = await import('./kind-bindings.js');
+    const el = element();
+    const attachment = attach(el, {
+      loop: {
+        motion: { keyframes: [{ rotate: 0 }, { rotate: 360 }] },
+        paused: false,
+      },
+    });
+    made.push(attachment);
+    expect(attachment.binding('loop')).toBeUndefined();
+    expect(takenKinds.get(el)?.get('loop')).toBeUndefined();
+    await import('./driver-entry.js');
+    expect(attachment.binding('loop')).toBeDefined();
+    expect(takenKinds.get(el)?.get('loop')?.owner).toBe(attachment);
+  });
+
   it('a listener that attaches and defines while it is told leaves every waiting trigger bound', async () => {
     const { defineMotion, onMotionDefined } =
       await import('./define-motion.js');
