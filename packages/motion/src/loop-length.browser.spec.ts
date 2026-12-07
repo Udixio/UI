@@ -11,7 +11,6 @@ const looping = defineMotion('loop-length-band', {
   verb: 'loop',
   keyframes: [{ x: '0%' }, { x: '-50%' }],
   timing: { duration: CYCLE, easing: 'easing.linear' },
-  pause: 'control',
 });
 
 // The continuous module loads on the first bind of a loop: these tests run with it loaded.

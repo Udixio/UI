@@ -98,10 +98,6 @@
       "exit",
       "contain"
     ],
-    "pause": [
-      "control",
-      "essential"
-    ],
     "visualFields": [
       "opacity",
       "x",
@@ -159,9 +155,7 @@
       "shared",
       "repeat",
       "axis",
-      "range",
-      "pause",
-      "reason"
+      "range"
     ],
     "deferred": [
       "direction",
@@ -200,12 +194,6 @@
     ],
     "rangeVerbs": [
       "scrub"
-    ],
-    "pauseVerbs": [
-      "loop"
-    ],
-    "reasonVerbs": [
-      "loop"
     ],
     "untimedVerbs": [
       "scrub"
@@ -324,8 +312,7 @@
       "curve": {
         "duration": "duration.extraLong4",
         "easing": "easing.linear"
-      },
-      "pause": "required"
+      }
     },
     "layout": {
       "trigger": "state",
@@ -642,9 +629,7 @@
       "keyframes": "required",
       "timing": "curve",
       "options": [
-        "timing",
-        "pause",
-        "reason"
+        "timing"
       ]
     },
     "layout": {
@@ -741,8 +726,7 @@
       "timing": {
         "duration": "duration.extraLong4",
         "easing": "easing.standard"
-      },
-      "pause": "control"
+      }
     },
     "breathe": {
       "verb": "loop",
@@ -760,8 +744,7 @@
       "timing": {
         "duration": "duration.extraLong4",
         "easing": "easing.standard"
-      },
-      "pause": "control"
+      }
     },
     "cascade": {
       "verb": "appear",
@@ -875,8 +858,7 @@
       "timing": {
         "duration": "duration.extraLong4",
         "easing": "easing.linear"
-      },
-      "pause": "control"
+      }
     },
     "scale": {
       "verb": "appear",

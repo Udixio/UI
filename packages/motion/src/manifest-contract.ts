@@ -68,7 +68,6 @@ function buildManifestBase() {
       repeat: ['once', 'always'],
       axis: ['block', 'inline'],
       range: ['enter', 'cross', 'exit', 'contain'],
-      pause: ['control', 'essential'],
       visualFields: [
         'opacity',
         'x',
@@ -115,8 +114,6 @@ function buildManifestBase() {
         'repeat',
         'axis',
         'range',
-        'pause',
-        'reason',
       ],
       deferred: ['direction', 'distance'],
       interruptVerbs: ['emphasize', 'layout'],
@@ -129,8 +126,6 @@ function buildManifestBase() {
       repeatVerbs: ['reveal'],
       axisVerbs: ['reveal', 'scrub'],
       rangeVerbs: ['scrub'],
-      pauseVerbs: ['loop'],
-      reasonVerbs: ['loop'],
       untimedVerbs: ['scrub'],
       curveTimingVerbs: ['loop'],
       // The renders under reduced motion that a verb takes as its `reduced` option, each one a rendering the runtime gives it.
@@ -210,7 +205,6 @@ function buildManifestBase() {
         // A loop has no spring: its default is the curve, held apart from the spring lists the other verbs read.
         timing: [],
         curve: { duration: 'duration.extraLong4', easing: 'easing.linear' },
-        pause: 'required',
       },
       layout: {
         trigger: 'state',

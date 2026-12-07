@@ -28,7 +28,7 @@ defineMotion('connect-exit-reflow', { verb: 'layout' });
 defineMotion('connect-exit-out', { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }], exit: 'out-of-flow' });
 defineMotion('connect-shared-move', { verb: 'layout' });
 defineMotion('connect-rise', { verb: 'reveal', keyframes: [{ opacity: 0 }, { opacity: 1 }] });
-defineMotion('connect-loop', { verb: 'loop', keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }], pause: 'control' });
+defineMotion('connect-loop', { verb: 'loop', keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }] });
 // The inbox of the Animation docs: its items cascade in from above, leave out of the flow, and their neighbours reflow.
 defineMotion('connect-inbox', {
   verb: 'appear',

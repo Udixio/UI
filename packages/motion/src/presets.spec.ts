@@ -108,9 +108,8 @@ describe('presets', () => {
     });
   });
 
-  it('makes each loop preset pausable by its user', () => {
-    for (const ref of [rotate, breathe, blink])
-      expect(ref.spec.pause).toBe('control');
+  it('gives each loop preset no pause: the loop trigger holds it, not the definition', () => {
+    for (const ref of [rotate, breathe, blink]) expect(ref.spec).not.toHaveProperty('pause');
   });
 });
 

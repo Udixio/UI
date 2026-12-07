@@ -19,7 +19,6 @@ import { loadContinuous } from './feature-loader.js';
 defineMotion('co-loop', {
   verb: 'loop',
   keyframes: [{ scale: 1 }, { scale: 1.1 }, { scale: 1 }],
-  pause: 'control',
 });
 
 let root: HTMLElement;

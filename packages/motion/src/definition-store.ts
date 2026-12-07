@@ -37,8 +37,6 @@ export interface VerblessSpec {
   repeat?: never;
   axis?: never;
   range?: never;
-  pause?: never;
-  reason?: never;
 }
 
 /** A motion spec: with a verb (`LegacySpec`), or without one (`VerblessSpec`). */

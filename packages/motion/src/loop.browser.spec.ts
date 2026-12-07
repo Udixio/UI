@@ -229,7 +229,6 @@ const slowSpin = defineMotion('loop-ms-spin', {
   verb: 'loop',
   keyframes: [{ rotate: 0 }, { rotate: 360 }],
   timing: { duration: 3000, easing: 'easing.linear' },
-  pause: 'control',
 });
 
 it('takes a duration in milliseconds, which the motion scale multiplies as it multiplies a token', () => {
@@ -245,7 +244,7 @@ it('takes a duration in milliseconds, which the motion scale multiplies as it mu
 /** A loop of `duration` ms whose keyframes are `keyframes`, bound in development; the warnings it gave. */
 function warningsOf(name: string, keyframes: { opacity?: number; rotate?: number }[], duration: number, scale?: string) {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const source = defineMotion(name, { verb: 'loop', keyframes: keyframes as [{ opacity: number }], timing: { duration, easing: 'easing.linear' }, pause: 'control' });
+  const source = defineMotion(name, { verb: 'loop', keyframes: keyframes as [{ opacity: number }], timing: { duration, easing: 'easing.linear' } });
   const [item] = layout(1, false);
   if (scale) item.style.setProperty('--udx-motion-scale', scale);
   bindings.push(motion(item, source, { development: true }));
@@ -273,8 +272,6 @@ const clippedThumb = defineMotion('loop-clipped-thumb', {
   verb: 'loop',
   keyframes: [{ x: 0 }, { x: 240 }],
   timing: { duration: 'duration.extraLong1', easing: 'easing.linear' },
-  pause: 'essential',
-  reason: 'The test thumb moves across its track.',
 });
 
 /**

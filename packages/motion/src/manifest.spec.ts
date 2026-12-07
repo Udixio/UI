@@ -54,10 +54,7 @@ describe('experimental motion manifest validator', () => {
       ['/spec/keyframes/0/surprise', 'unknown_field'],
     ]);
     expect(motionManifest.deferredDomains).not.toHaveProperty('trigger');
-    expect(motionManifest.domains.pause).toEqual([
-      'control',
-      'essential',
-    ]);
+    expect(motionManifest.domains).not.toHaveProperty('pause');
   });
   it('accepts each supported verb and spring without injecting defaults', () => {
     for (const verb of ['appear', 'disappear', 'emphasize'])
@@ -151,7 +148,7 @@ describe('split in the validator', () => {
       ['/spec/split', 'unsupported'],
     ]);
     expect(
-      errors({ version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control', split: 'words' } }),
+      errors({ version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], split: 'words' } }),
     ).toEqual([['/spec/split', 'unsupported']]);
     expect(errors({ version: 1, spec: { verb: 'layout', split: 'words' } })).toEqual([['/spec/split', 'unsupported']]);
   });
@@ -210,9 +207,9 @@ describe('reveal, scrub and loop in the validator', () => {
         spec: { verb: 'scrub', keyframes: [{ y: 1 }], timing: { duration: 'duration.long2', easing: 'easing.standard' } },
       }),
     ).toEqual([['/spec/timing', 'unsupported']]);
-    expect(errors(loop({ pause: 'control', timing: 'spring.default.spatial' }))).toEqual([['/spec/timing', 'unsupported']]);
+    expect(errors(loop({ timing: 'spring.default.spatial' }))).toEqual([['/spec/timing', 'unsupported']]);
     expect(
-      errors(loop({ pause: 'control', timing: { duration: 'duration.extraLong4', easing: 'easing.linear' } })),
+      errors(loop({ timing: { duration: 'duration.extraLong4', easing: 'easing.linear' } })),
     ).toEqual([]);
   });
 
@@ -223,40 +220,38 @@ describe('reveal, scrub and loop in the validator', () => {
       { duration: 450, easing: 'ease-out' },
     ]) {
       expect(errors({ version: 1, spec: { verb: 'appear', keyframes: [{ opacity: 1 }], timing } })).toEqual([]);
-      expect(errors(loop({ pause: 'control', timing }))).toEqual([]);
+      expect(errors(loop({ timing }))).toEqual([]);
     }
-    expect(errors(loop({ pause: 'control', timing: { duration: 0, easing: 'easing.linear' } }))).toEqual([['/spec/timing/duration', 'invalid_value']]);
-    expect(errors(loop({ pause: 'control', timing: { duration: -1, easing: 'easing.linear' } }))).toEqual([['/spec/timing/duration', 'invalid_value']]);
-    expect(errors(loop({ pause: 'control', timing: { duration: '3000', easing: 'easing.linear' } }))).toEqual([['/spec/timing/duration', 'invalid_value']]);
-    expect(errors(loop({ pause: 'control', timing: { duration: true, easing: 'easing.linear' } }))).toEqual([['/spec/timing/duration', 'type']]);
-    expect(errors(loop({ pause: 'control', timing: { duration: 3000, easing: '' } }))).toEqual([['/spec/timing/easing', 'invalid_value']]);
-    expect(errors(loop({ pause: 'control', timing: { duration: 3000, easing: 'easing.bounce' } }))).toEqual([['/spec/timing/easing', 'invalid_value']]);
-    expect(errors(loop({ pause: 'control', timing: { duration: 3000, easing: 1 } }))).toEqual([['/spec/timing/easing', 'type']]);
+    expect(errors(loop({ timing: { duration: 0, easing: 'easing.linear' } }))).toEqual([['/spec/timing/duration', 'invalid_value']]);
+    expect(errors(loop({ timing: { duration: -1, easing: 'easing.linear' } }))).toEqual([['/spec/timing/duration', 'invalid_value']]);
+    expect(errors(loop({ timing: { duration: '3000', easing: 'easing.linear' } }))).toEqual([['/spec/timing/duration', 'invalid_value']]);
+    expect(errors(loop({ timing: { duration: true, easing: 'easing.linear' } }))).toEqual([['/spec/timing/duration', 'type']]);
+    expect(errors(loop({ timing: { duration: 3000, easing: '' } }))).toEqual([['/spec/timing/easing', 'invalid_value']]);
+    expect(errors(loop({ timing: { duration: 3000, easing: 'easing.bounce' } }))).toEqual([['/spec/timing/easing', 'invalid_value']]);
+    expect(errors(loop({ timing: { duration: 3000, easing: 1 } }))).toEqual([['/spec/timing/easing', 'type']]);
   });
 
-  it('checks the pause and reason matrix of a loop', () => {
-    expect(errors(loop({ pause: 'control' }))).toEqual([]);
-    expect(errors(loop({ pause: 'control', reason: 'Not needed.' }))).toEqual([['/spec/reason', 'conflict']]);
-    expect(errors(loop({ pause: 'essential', reason: 'Shows that the feed is live.' }))).toEqual([]);
-    expect(errors(loop({ pause: 'essential' }))).toEqual([['/spec/reason', 'required']]);
-    expect(errors(loop({ pause: 'essential', reason: '' }))).toEqual([['/spec/reason', 'empty']]);
-    expect(errors(loop({ pause: 'essential', reason: '  ' }))).toEqual([['/spec/reason', 'empty']]);
-    expect(errors(loop({ pause: 'essential', reason: 3 }))).toEqual([['/spec/reason', 'type']]);
-    expect(errors(loop({}))).toEqual([['/spec/pause', 'required']]);
-    expect(errors(loop({ pause: 'sometimes' }))).toEqual([['/spec/pause', 'invalid_value']]);
+  it('takes no pause and no reason: the trigger holds a loop, not its definition', () => {
+    expect(errors(loop({}))).toEqual([]);
+    expect(errors(loop({ pause: 'control' }))).toEqual([['/spec/pause', 'unknown_field']]);
+    expect(errors(loop({ pause: 'essential', reason: 'Shows that the feed is live.' }))).toEqual([
+      ['/spec/pause', 'unknown_field'],
+      ['/spec/reason', 'unknown_field'],
+    ]);
+    expect(errors(loop({ reason: 'Not needed.' }))).toEqual([['/spec/reason', 'unknown_field']]);
   });
 
-  it('refuses pause, range and repeat where their verb does not take them', () => {
+  it('refuses range and repeat where their verb does not take them, and a pause on every verb', () => {
     expect(errors({ version: 1, spec: { verb: 'reveal', keyframes: [{ opacity: 0 }], pause: 'control' } })).toEqual([
-      ['/spec/pause', 'unsupported'],
+      ['/spec/pause', 'unknown_field'],
     ]);
     expect(errors({ version: 1, spec: { verb: 'scrub', keyframes: [{ y: 1 }], pause: 'control' } })).toEqual([
-      ['/spec/pause', 'unsupported'],
+      ['/spec/pause', 'unknown_field'],
     ]);
     expect(errors({ version: 1, spec: { verb: 'appear', keyframes: [{ opacity: 0 }], range: 'cross' } })).toEqual([
       ['/spec/range', 'unsupported'],
     ]);
-    expect(errors(loop({ pause: 'control', repeat: 'once', axis: 'block' }))).toEqual([
+    expect(errors(loop({ repeat: 'once', axis: 'block' }))).toEqual([
       ['/spec/axis', 'unsupported'],
       ['/spec/repeat', 'unsupported'],
     ]);
@@ -265,14 +260,11 @@ describe('reveal, scrub and loop in the validator', () => {
   it('reports the keyframes of a reveal, a scrub and a loop as required or empty', () => {
     expect(errors({ version: 1, spec: { verb: 'reveal' } })).toEqual([['/spec/keyframes', 'required']]);
     expect(errors({ version: 1, spec: { verb: 'scrub', keyframes: [] } })).toEqual([['/spec/keyframes', 'empty']]);
-    expect(errors({ version: 1, spec: { verb: 'loop', pause: 'control' } })).toEqual([['/spec/keyframes', 'required']]);
+    expect(errors({ version: 1, spec: { verb: 'loop' } })).toEqual([['/spec/keyframes', 'required']]);
   });
 
-  it('reports an empty keyframes list and a missing pause on a loop, not an unsupported verb', () => {
-    expect(errors({ version: 1, spec: { verb: 'loop', keyframes: [] } })).toEqual([
-      ['/spec/keyframes', 'empty'],
-      ['/spec/pause', 'required'],
-    ]);
+  it('reports an empty keyframes list on a loop, not an unsupported verb', () => {
+    expect(errors({ version: 1, spec: { verb: 'loop', keyframes: [] } })).toEqual([['/spec/keyframes', 'empty']]);
   });
 
   it('requires keyframes on every verb but layout, which takes none: it may omit them or give an empty list', () => {
@@ -329,7 +321,7 @@ describe('reveal, scrub and loop in the validator', () => {
     expect(motionManifest.domains.repeat).toEqual(['once', 'always']);
     expect(motionManifest.domains.axis).toEqual(['block', 'inline']);
     expect(motionManifest.domains.range).toEqual(['enter', 'cross', 'exit', 'contain']);
-    expect(motionManifest.domains.pause).toEqual(['control', 'essential']);
+    expect(motionManifest.domains).not.toHaveProperty('pause');
     expect(motionManifest.spec.deferred).toEqual(['direction', 'distance']);
     expect(motionManifest.defaults.loop.timing).toEqual([]);
     expect(motionManifest.defaults.loop.curve).toEqual({
@@ -354,7 +346,7 @@ describe('reduced in the validator', () => {
 
   it('refuses reduced at /spec/reduced on a scrub, a loop and a layout, which render as their default under reduced motion', () => {
     expect(errors({ version: 1, spec: { verb: 'scrub', keyframes: [{ y: 1 }], reduced: 'neutral' } })).toEqual([['/spec/reduced', 'unsupported']]);
-    expect(errors({ version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control', reduced: 'frozen' } })).toEqual([['/spec/reduced', 'unsupported']]);
+    expect(errors({ version: 1, spec: { verb: 'loop', keyframes: [{ opacity: 1 }], reduced: 'frozen' } })).toEqual([['/spec/reduced', 'unsupported']]);
     expect(errors({ version: 1, spec: { verb: 'layout', reduced: 'instant' } })).toEqual([['/spec/reduced', 'unsupported']]);
   });
 
@@ -552,7 +544,7 @@ describe('a length for x and y', () => {
     for (const unit of motionManifestBase.domains.lengthUnits)
       expect(validateMotionDocument(withX(`-2.5${unit}`)).valid, unit).toBe(true);
   });
-  it('takes a percentage on a loop, with a curve and its pause control', () => {
+  it('takes a percentage on a loop, with a curve', () => {
     expect(
       validateMotionDocument({
         version: 1,
@@ -560,7 +552,6 @@ describe('a length for x and y', () => {
           verb: 'loop',
           keyframes: [{ x: '0%' }, { x: '-50%' }],
           timing: { duration: 20000, easing: 'easing.linear' },
-          pause: 'control',
         },
       }),
     ).toEqual({ valid: true, value: expect.anything() });

@@ -3623,7 +3623,7 @@
         "const blink: MotionRef<'blink', LegacySpec>"
       ],
       "type": "MotionRef<'blink', LegacySpec>",
-      "description": "Looping: one dim flash per second, under the three flashes a second of WCAG 2.3.1; the user can pause it.",
+      "description": "Looping: one dim flash per second, under the three flashes a second of WCAG 2.3.1.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -3697,7 +3697,7 @@
         "const breathe: MotionRef<'breathe', LegacySpec>"
       ],
       "type": "MotionRef<'breathe', LegacySpec>",
-      "description": "Looping: swells to 104% and back in one second; the user can pause it (WCAG 2.2.2).",
+      "description": "Looping: swells to 104% and back in one second.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -14004,7 +14004,7 @@
         "const rotate: MotionRef<'rotate', LegacySpec>"
       ],
       "type": "MotionRef<'rotate', LegacySpec>",
-      "description": "Looping: turns a full turn in one second; the user can pause it (WCAG 2.2.2).",
+      "description": "Looping: turns a full turn in one second.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -18927,22 +18927,6 @@
         },
         {
           "name": "range",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "pause",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "reason",
           "type": "never",
           "optional": true,
           "readonly": false,

@@ -100,14 +100,13 @@ export const parallax: MotionRef<'parallax', LegacySpec> = registerPreset(
   },
 );
 
-/** Looping: turns a full turn in one second; the user can pause it (WCAG 2.2.2). */
+/** Looping: turns a full turn in one second. */
 export const rotate: MotionRef<'rotate', LegacySpec> = registerPreset(
   'rotate',
   {
     verb: 'loop',
     keyframes: [{ rotate: 0 }, { rotate: 360 }],
     timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
-    pause: 'control',
   },
 );
 
@@ -117,23 +116,21 @@ export const spin: MotionRef<'spin', VerblessSpec> = registerPreset('spin', {
   timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
 });
 
-/** Looping: swells to 104% and back in one second; the user can pause it (WCAG 2.2.2). */
+/** Looping: swells to 104% and back in one second. */
 export const breathe: MotionRef<'breathe', LegacySpec> = registerPreset(
   'breathe',
   {
     verb: 'loop',
     keyframes: [{ scale: 1 }, { scale: 1.04 }, { scale: 1 }],
     timing: { duration: 'duration.extraLong4', easing: 'easing.standard' },
-    pause: 'control',
   },
 );
 
-/** Looping: one dim flash per second, under the three flashes a second of WCAG 2.3.1; the user can pause it. */
+/** Looping: one dim flash per second, under the three flashes a second of WCAG 2.3.1. */
 export const blink: MotionRef<'blink', LegacySpec> = registerPreset('blink', {
   verb: 'loop',
   keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }],
   timing: { duration: 'duration.extraLong4', easing: 'easing.standard' },
-  pause: 'control',
 });
 
 /** Emphasis: shakes sideways by 6px, then settles, to signal a refused action. */
