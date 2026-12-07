@@ -500,3 +500,51 @@ it('stripHtml has one labelled tile per frame', () => {
   assert.match(html, /510 ms/);
   assert.match(html, /repeat\(4,400px\)/);
 });
+
+// A page with two boxes: one holds a value through a zero-duration animation that fills forwards (how the library holds a
+// state), the other fades over 300 ms and holds its end with fill forwards.
+const HOLD_PAGE = `<!doctype html><style>
+  body { margin: 0 }
+  .box { position: absolute; width: 40px; height: 40px; background: #333 }
+  #held { top: 0 }
+  #faded { top: 100px }
+</style><div class="box" id="held"></div><div class="box" id="faded"></div>`;
+
+it('fill-forwards names the animation held for real, not the zero-duration hold of a state', async () => {
+  const { motion, findings } = await withHtml(HOLD_PAGE, async (page) => {
+    await page.evaluate(() => {
+      document
+        .getElementById('held')
+        ?.animate({ opacity: 0.5 }, { duration: 0, fill: 'forwards' });
+      document
+        .getElementById('faded')
+        ?.animate({ opacity: [0, 1] }, { duration: 300, fill: 'forwards' });
+    });
+    await page.waitForFunction(() => performance.now() >= 1000, null, {
+      polling: 100,
+    });
+    const motion = await page.evaluate(() =>
+      (window as ProbeWindow).__probe!.motionReport(null),
+    );
+    return {
+      motion,
+      findings: analyzeMotion(motion).filter(
+        (finding) => finding.kind === 'fill-forwards',
+      ),
+    };
+  });
+  // The hold is still in the list of the animations: only the finding leaves it out.
+  assert.deepEqual(
+    motion.animations
+      .filter((animation) => animation.fill === 'forwards')
+      .map((animation) => [animation.selector, animation.duration]),
+    [
+      ['div#held.box', 0],
+      ['div#faded.box', 300],
+    ],
+  );
+  assert.deepEqual(
+    findings.map((finding) => finding.message),
+    ['div#faded.box (section 2): 1 finished animation held with fill forwards'],
+  );
+});
