@@ -79,6 +79,29 @@ it('a claim said twice in one section is reported, with that section on both sid
   assert.ok(pairs[0].overlap >= 0.5);
 });
 
+it('a segment repeated as it is in one section is a list value, not a claim said again', () => {
+  const status = 'Prévu le 8 déc.';
+  const restatement = 'Établissement de paiement agréé';
+  const heading =
+    "Un établissement de paiement agréé, disponible toute l'année.";
+  const pairs = repeatedClaims([
+    section('view', [heading, status, status, status, restatement].join('\n')),
+  ]);
+  assert.equal(pairs.length, 1);
+  assert.deepEqual(
+    [pairs[0].a.text, pairs[0].b.text].sort(),
+    [heading, restatement].sort(),
+  );
+});
+
+it('an identical segment in two sections is still a repeated claim', () => {
+  const pairs = repeatedClaims([
+    section('hero', 'Prévu le 8 déc.'),
+    section('plans', 'Prévu le 8 déc.'),
+  ]);
+  assert.equal(pairs.length, 1);
+});
+
 it('the header and the footer are not compared, and skipped text is not a claim', () => {
   const claim = 'Contactez notre équipe commerciale dès aujourd’hui';
   assert.deepEqual(
@@ -396,6 +419,12 @@ describe('repeatedFigures: a figure of a heading written again in its section', 
       ]),
       [],
     );
+  });
+
+  it('a figure with a unit sign and one without are two figures, and so are two units', () => {
+    assert.deepEqual(repeats('Frais de 5 %', 'Frais de 5 €'), []);
+    assert.deepEqual(repeats('Un taux de 99,98 %', 'soit 99,98'), []);
+    assert.equal(repeats('Frais de 5 %', 'Soit 5 %').length, 1);
   });
 
   it('does not take a single digit, a reference or a figure inside a word', () => {

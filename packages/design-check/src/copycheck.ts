@@ -203,6 +203,9 @@ export function repeatedClaims(
     for (let second = first + 1; second < entries.length; second++) {
       const a = entries[first];
       const b = entries[second];
+      // A segment repeated as it is in its own section is a value of a list or a view (a status on three rows), not a
+      // claim said again in other words.
+      if (a.section === b.section && a.text === b.text) continue;
       let shared = 0;
       for (const gram of a.grams) if (b.grams.has(gram)) shared++;
       const overlap = shared / Math.min(a.grams.size, b.grams.size);
@@ -294,7 +297,8 @@ export function metaCopy(sections: readonly PageSection[]): MetaCopy[] {
   );
 }
 
-// A figure of a text: the figure as written, and its key (the number without its separators, a point for the decimal sign).
+// A figure of a text: the figure as written, and its key (the number without its separators, a point for the decimal sign,
+// and the unit sign: "5 %" and "5 €" are two figures, "99,98" and "99,98 %" too).
 export interface Figure {
   readonly key: string;
   readonly written: string;
@@ -302,10 +306,15 @@ export interface Figure {
 
 // The figures of a text. A single digit with no unit is not one: it is too common to mean a repeat.
 export function figures(text: string): Figure[] {
-  return [...text.matchAll(FIGURE)].flatMap(([written, number, unit]) =>
-    unit === undefined && /^\d$/.test(number)
+  return [...text.matchAll(FIGURE)].flatMap(([written, number, unit = '']) =>
+    unit === '' && /^\d$/.test(number)
       ? []
-      : [{ key: number.replace(SEPARATORS, '').replace(',', '.'), written }],
+      : [
+          {
+            key: number.replace(SEPARATORS, '').replace(',', '.') + unit,
+            written,
+          },
+        ],
   );
 }
 
