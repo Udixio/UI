@@ -63,9 +63,9 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
   <p>
     The Tailwind variants <code>motion-reduce:</code> and <code>motion-safe:</code> follow the same policy, with the plugin
-    <code>@plugin "@udixio/tailwind"</code>, which the generated stylesheet includes: <code>motion-reduce:</code> applies whenever motion is reduced,
-    by the system or by the attribute, and <code>motion-safe:</code> only when it is not. Without the plugin's module, as in a browser engine that
-    does not load it, they are Tailwind's own variants and follow the system setting alone.
+    <code>@plugin "@udixio/tailwind"</code>, which the static stylesheet includes: <code>motion-reduce:</code> applies whenever motion is reduced,
+    by the system or by the attribute, and <code>motion-safe:</code> only when it is not. The <code>not-</code> forms sort after every other variant, so where both apply to one property with the same specificity, they override <code>md:</code> and <code>dark:</code> rather than yield to them.
+    In a stylesheet that does not load <code>@plugin "@udixio/tailwind"</code>, such as the SSR stylesheet from <code>generateThemeCss()</code> or one you write yourself, they are Tailwind's own variants and follow the system setting alone.
   </p>
 
   <h2 id="keep-an-element-still">Keep an element still</h2>
