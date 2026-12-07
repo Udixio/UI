@@ -1537,6 +1537,25 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
   );
 
   it(
+    'fails a textless image block whose class a page script adds in the normal pass only: with no text, the image tells it apart',
+    async () => {
+      // The script adds "in" when the block enters the view, and does nothing under the preference: the reduced pass reads the
+      // same block, hidden, with another class list. Its image is in both passes, so it is the same element.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } .shot { opacity: 0 } .shot.in { animation: fadeUp 600ms ease-out both } img { display: block; width: 160px; height: 90px } @keyframes fadeUp { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }</style></head><body>' +
+        '<section><div class="shot"><img alt="Product screenshot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></section><section><p>Second</p></section>' +
+        '<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { const io = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add("in"); }); document.querySelectorAll(".shot").forEach((el) => io.observe(el)); }</script>' +
+        '</body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden div.shot.in (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     'fails an image that an animation reveals, left at opacity 0 under reduced motion: a picture is content, with no text',
     async () => {
       const { stdout, io } = await probe(

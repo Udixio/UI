@@ -514,21 +514,47 @@ describe('analyzeReducedVisibility: the content lost under prefers-reduced-motio
     );
   });
 
-  it('takes two readings for the same element when the tag and the start of the text agree, an element with no text by its tag', () => {
-    const element = { tag: 'div', text: 'Card' };
+  it('gives nothing for a path whose textless element holds an image in one pass and nothing in the other: another element', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null, '', { image: true }) },
+          reduced: { [CARD]: reading('opacity 0', '', { image: false }) },
+        },
+        [card],
+      ),
+      [],
+    );
+  });
+
+  it('fails a textless element that holds an image in both passes: the same element, hidden under the preference', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null, '', { image: true }) },
+          reduced: { [CARD]: reading('opacity 0', '', { image: true }) },
+        },
+        [card],
+      ).map((finding) => [finding.level, finding.kind]),
+      [['FAIL', 'reduced-motion-hidden']],
+    );
+  });
+
+  it('takes two readings for the same element when the tag and the start of the text agree, and, with no text, the same image and control', () => {
+    const element = { tag: 'div', text: 'Card', image: false, control: false };
     assert.equal(sameElement(element, { ...element }), true);
     assert.equal(
       sameElement(element, { ...element, text: 'Other card' }),
       false,
     );
     assert.equal(sameElement(element, { ...element, tag: 'p' }), false);
-    assert.equal(
-      sameElement({ tag: 'div', text: '' }, { tag: 'div', text: '' }),
-      true,
-    );
-    assert.equal(
-      sameElement({ tag: 'div', text: '' }, { tag: 'p', text: '' }),
-      false,
-    );
+    // With no text, what the element holds tells it apart from a neighbour of the same tag at the same path.
+    const empty = { tag: 'div', text: '', image: false, control: false };
+    assert.equal(sameElement(empty, { ...empty }), true);
+    assert.equal(sameElement(empty, { ...empty, image: true }), false);
+    assert.equal(sameElement(empty, { ...empty, control: true }), false);
+    assert.equal(sameElement(empty, { ...empty, tag: 'p' }), false);
   });
 });

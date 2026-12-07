@@ -257,15 +257,18 @@ export function analyzeReducedMotion(
   });
 }
 
+// What tells two readings of an element apart: its tag, the start of its text, and, when it has no text, what it holds.
+type Telltale = Pick<ElementIdentity, 'tag' | 'text' | 'image' | 'control'>;
+
 /**
- * Whether two readings are of the same element: the same tag and start of text (see identityOf in probe-page.ts). The class
- * attribute is not compared: a reveal changes it, and a page script may change it in one of the passes only. An element with
- * no text has nothing else to tell it by, so its tag and the path both passes read it at are its identity.
+ * Whether two readings are of the same element (see identityOf in probe-page.ts): the same tag and start of text, and, when the
+ * element has no text, the same image and control too, since nothing else tells it from a neighbour of its tag. The class
+ * attribute is not compared: a reveal changes it, and a page script may change it in one of the passes only.
  */
-export const sameElement = (
-  a: Pick<ElementIdentity, 'tag' | 'text'>,
-  b: Pick<ElementIdentity, 'tag' | 'text'>,
-): boolean => a.tag === b.tag && a.text === b.text;
+export const sameElement = (a: Telltale, b: Telltale): boolean =>
+  a.tag === b.tag &&
+  a.text === b.text &&
+  (a.text !== '' || (a.image === b.image && a.control === b.control));
 
 /**
  * Whether an element holds content a reader would lose: text, an image or a control, in it or below it (see identityOf in
