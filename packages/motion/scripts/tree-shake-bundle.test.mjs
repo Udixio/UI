@@ -118,13 +118,14 @@ test(
         await bundle.dispose();
       }
     }
-    // webpack concatenates listener-list into definition-store: the stats list it under that module, not in the chunk's own list.
-    // Reading it proves that the harness reads the modules a concatenation holds (dependentModules is the stats option that lists them).
+    // webpack concatenates some modules into another, and its stats list those under the module they are concatenated into
+    // (dependentModules). Which modules it concatenates is webpack's choice and can change with its version, so the check names none:
+    // it only requires that the harness reads at least one of them as kept at once.
     const webpackBundle = await bundleScenario('webpack', SCENARIOS.bare);
     try {
       assert.ok(
-        webpackBundle.keptAtOnce.includes('listener-list'),
-        'webpack keeps no concatenated module at once: listener-list is not read',
+        webpackBundle.concatenatedAtOnce.length > 0,
+        'webpack keeps no concatenated module at once: the modules nested under a concatenation are not read',
       );
     } finally {
       await webpackBundle.dispose();

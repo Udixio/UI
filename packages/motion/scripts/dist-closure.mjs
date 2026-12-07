@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 /**
- * The relative specifiers a built module loads at once: its static imports and its re-exports, and in a CommonJS build its
- * top-level `require`s. A `require` in an arrow function is a dynamic load, as an `import()` is, and is not read.
+ * The relative specifiers a built module loads at once: its static imports and its re-exports, and in a CommonJS build the `require`s
+ * that a statement assigns or sequences (`= require("./a.cjs")`, `, require(...)`), at any depth. A `require` that an arrow
+ * function returns is a dynamic load, as an `import()` is, and is not read.
  * @param {string} code - The source of the module.
  * @returns {string[]} The specifiers, as written.
  */
