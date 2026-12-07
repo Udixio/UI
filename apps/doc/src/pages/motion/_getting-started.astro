@@ -70,7 +70,8 @@ const card =
         No bundler? Serve the <code>dist/</code> folder of the package with your page, and map
         <code>@udixio/motion</code> in an import map, before the module script of step 3. The other files of
         <code>dist/</code> load relative to their own URL: they need no mapping. The build keeps one file per
-        module, so such a page makes one request per module it reaches.
+        module, so such a page makes one request per module it reaches. What such a page loads, and what it weighs:
+        <DocLink href="/motion/loading-and-weight#no-bundler">Loading and weight</DocLink>.
       </p>
       <Code data-code={importMap} data-language="html" />
     </Fragment>

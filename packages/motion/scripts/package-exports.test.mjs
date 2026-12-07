@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { rollup } from 'rollup';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { staticClosure as closureOf } from './dist-closure.mjs';
 
@@ -1238,18 +1238,13 @@ test('the core-new line is the main entry as attach, defineMotion and getBinding
     assert.ok(name in main, `the main entry does not export ${name}`);
 });
 
-test('the engine line counts the files of the engine entry alone, and the main entry holds every one of them', async () => {
+test('the engine line bundles its entry as the core line does: the same lazy entries left out', async () => {
   const limits = (await import(new URL('.size-limit.mjs', root))).default;
-  const { path: files } = limits.find(({ name }) => name === 'engine');
-  const dist = fileURLToPath(new URL('dist/', root));
-  const core = closureOf(dist, 'index.js');
-  assert.ok(files.includes('dist/engine-entry.js'));
-  for (const file of files.filter((file) => file !== 'dist/engine-entry.js')) {
-    assert.ok(
-      core.includes(file.slice('dist/'.length)),
-      `${file} is not in the static closure of the main entry`,
-    );
-  }
+  const core = limits.find(({ name }) => name === 'core');
+  const engine = limits.find(({ name }) => name === 'engine');
+  assert.equal(engine.path, 'dist/engine-entry.js');
+  assert.equal(engine.import, '*');
+  assert.deepEqual(engine.ignore, core.ignore);
 });
 
 test('states entry point is public in both export maps', () => {
@@ -1316,19 +1311,6 @@ test('the states entry imports only shared chunks, never the main entry, and pre
   assert.equal('press' in entry, false);
 });
 
-test('the states line counts the files the states entry adds to the core, and no file the core loads', async () => {
-  const limits = (await import(new URL('.size-limit.mjs', root))).default;
-  const { path: files } = limits.find(({ name }) => name === 'states');
-  const dist = fileURLToPath(new URL('dist/', root));
-  const loaded = closureOf(dist, 'index.js');
-  assert.ok(files.includes('dist/state-entry.js'));
-  for (const file of files)
-    assert.ok(
-      !loaded.includes(file.slice('dist/'.length)),
-      `${file} is loaded by the core`,
-    );
-});
-
 test('drivers entry point is public in both export maps', () => {
   assert.deepEqual(pkg.exports['./drivers'], {
     development: './src/driver-entry.ts',
@@ -1391,17 +1373,59 @@ test('the drivers entry imports only shared chunks, never the main entry, and ma
   assert.notEqual((await import('@udixio/motion')).driversModule(), undefined);
 });
 
-test('the drivers line counts the files the drivers entry adds to the core, and no file the core loads', async () => {
+/** The lines that add to the core: each bundles its entry with the files the core loads left out. */
+const ADDING_LINES = ['states', 'drivers', 'axis-split', 'continuous', 'scope'];
+
+test('the lines that add to the core leave out every file the core loads: bundled with a metafile, no file of the core has bytes in the output, and the entry has', async () => {
   const limits = (await import(new URL('.size-limit.mjs', root))).default;
-  const { path: files } = limits.find(({ name }) => name === 'drivers');
-  const dist = fileURLToPath(new URL('dist/', root));
-  const loaded = closureOf(dist, 'index.js');
-  assert.ok(files.includes('dist/driver-entry.js'));
-  for (const file of files)
-    assert.ok(
-      !loaded.includes(file.slice('dist/'.length)),
-      `${file} is loaded by the core`,
+  const { build } = await import('esbuild');
+  const packageDir = fileURLToPath(root).replace(/\/$/, '');
+  // esbuild names an input by the real path of its file: a dist/ that is a symbolic link is read where it points.
+  const dist = realpathSync(fileURLToPath(new URL('dist/', root)));
+  const core = closureOf(dist, 'index.js');
+  for (const name of ADDING_LINES) {
+    const line = limits.find((item) => item.name === name);
+    const { metafile } = await build(
+      line.modifyEsbuildConfig({
+        entryPoints: [line.path],
+        bundle: true,
+        format: 'esm',
+        platform: 'browser',
+        minify: true,
+        write: false,
+        metafile: true,
+        absWorkingDir: packageDir,
+        external: line.ignore,
+      }),
     );
+    const kept = Object.values(metafile.outputs).flatMap((output) =>
+      Object.entries(output.inputs)
+        .filter(([, { bytesInOutput }]) => bytesInOutput > 0)
+        .map(([file]) => resolve(packageDir, file)),
+    );
+    for (const file of core)
+      assert.ok(
+        !kept.includes(join(dist, file)),
+        `${name} bundles ${file}, which the core loads`,
+      );
+    assert.ok(
+      kept.includes(join(dist, line.path.slice('dist/'.length))),
+      `${name} does not bundle its entry`,
+    );
+  }
+});
+
+test('no line gzips files one by one: every line but the stylesheet has `import` and a `path` that is one file', async () => {
+  const limits = (await import(new URL('.size-limit.mjs', root))).default;
+  for (const line of limits) {
+    if (line.name === 'motion-css') continue;
+    assert.notEqual(line.import, undefined, `${line.name} has no import`);
+    assert.equal(
+      [line.path].flat().length,
+      1,
+      `${line.name} measures more than one file`,
+    );
+  }
 });
 
 test('inserted entry point is public in both export maps', () => {

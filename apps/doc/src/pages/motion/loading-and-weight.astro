@@ -3,7 +3,7 @@
 // feature the package falls back from. Moved here from Getting started and the facts of the root page, which link to it.
 import MotionPage from '@/components/MotionPage.astro';
 import WeightTable from '@/components/motion/WeightTable.astro';
-import { FEATURES, MINIMUM_BROWSERS } from '@/lib/motion-facts';
+import { FEATURES, MINIMUM_BROWSERS, PLAIN_PAGE, formatKb } from '@/lib/motion-facts';
 
 const CELL = 'py-1.5 pr-3 align-top';
 const CODE = 'font-mono text-[0.92em]';
@@ -21,6 +21,14 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
     sets no size budget: a change of weight is reported, not refused.
   </p>
   <WeightTable />
+  <div class="not-prose mt-6 grid gap-2">
+    <h3 id="no-bundler" class="m-0 text-title-small text-on-surface">A page with no bundler</h3>
+    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
+      A page with no bundler loads {PLAIN_PAGE.requests} files, {formatKb(PLAIN_PAGE.bytes)} raw and {formatKb(PLAIN_PAGE.gzipBytes)} gzipped. These are
+      the files that its three mapped entries (<code class={CODE}>@udixio/motion</code>, <code class={CODE}>@udixio/motion/presets</code> and
+      <code class={CODE}>@udixio/motion/layout</code>) load at once, one per module; they are not comparable with a bundle.
+    </p>
+  </div>
   <div class="not-prose mt-4 grid gap-3">
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
       The engine is part of the core: the modules it needs are reached by the static imports of <code class={CODE}>attach</code>
@@ -34,8 +42,9 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
       <code class={CODE}>states</code> holds <code class={CODE}>hover</code> and <code class={CODE}>press</code>, <code class={CODE}>drivers</code>
       holds <code class={CODE}>scroll</code>, and <code class={CODE}>attributes</code> reads the trigger attributes of the markup, which the scanner
       loads the first time it meets one. <code class={CODE}>@udixio/motion/engine</code> re-exports the engine's functions for a page that imports
-      them by name. The weights are increments: <code class={CODE}>states</code>, <code class={CODE}>drivers</code> and <code class={CODE}>attributes</code>
-      add to the core; the other rows are standalone bundles.
+      them by name. Every row is a bundle of its entry. <code class={CODE}>states</code>, <code class={CODE}>drivers</code>, <code class={CODE}>axis-split</code>,
+      <code class={CODE}>continuous</code> and <code class={CODE}>scope</code> leave out the files the core loads, so each row is what it adds to a
+      page that has the core; the other rows are standalone bundles.
     </p>
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
       A page with a Udixio component that animates loads the registry with <code class={CODE}>@udixio/motion/animate</code>, the entry the components of

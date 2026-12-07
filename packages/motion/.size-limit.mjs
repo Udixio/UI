@@ -2,17 +2,23 @@
 // every entry and fails none. `size-report.json` records the same lines, measured by `node scripts/size-report.mjs`, and is the alert
 // (spec §6.6): a change of weight shows in its diff, and the commit that writes it explains the change.
 //
+// Every line measures one file of `dist/`: a bundle of its entry, or the stylesheet as it is. Never a sum of files gzipped one by
+// one: a sum counts the code the files share once per file, and grows with the number of modules the build writes.
+//
 // - `core`: the main entry, bundled as a page loads it, with the lazy entries left out. The engine is in it (spec §3.1).
-// - `engine`: the engine entry alone, `@udixio/motion/engine`: its files, gzipped one by one and summed (spec §6.5). The main entry holds these files too.
-// - `states`, `drivers`, `axis-split`, `continuous` and `scope`: what each adds to a page that has the core: the files the core
-//   loads are left out.
-// - `attributes` and the lazy entries below it are bundled alone, as a page loads them: one entry, the other lazy entries left out.
-//   A line never sums files it bundles one by one: a bundle of each would count the code they share twice.
+// - `engine`: the engine entry, `@udixio/motion/engine`, bundled as the core is: the same lazy entries left out.
+// - `states`, `drivers`, `axis-split`, `continuous` and `scope`: what each adds to a page that has the core. Their entry is
+//   bundled with the files the core loads left out, so the figure is what the entry brings with it.
+// - `attributes` and the other lazy entries below it: bundled alone, as a page loads them, with the other lazy entries left out.
+//   Their figure counts the shared code they import, so the figures of entries that share code overlap.
 // - `core-new`: the main entry as `attach`, `defineMotion` and `getBinding`: what the new model weighs, bundled as a page loads it.
+import { realpathSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { staticClosure } from './scripts/dist-closure.mjs';
 
-const dist = fileURLToPath(new URL('./dist/', import.meta.url));
+// esbuild resolves imports to real paths: a dist/ that is a symbolic link is compared where it points.
+const dist = realpathSync(fileURLToPath(new URL('./dist/', import.meta.url)));
 const coreFiles = staticClosure(dist, 'index.js');
 
 /** The lazy entries: a page loads each on first use, so the core's line leaves them out. */
@@ -33,21 +39,28 @@ export const LAZY_ENTRIES = [
 const leftOut = (name) =>
   LAZY_ENTRIES.filter((entry) => entry !== `./${name}.js`);
 
-/** The files of `dist/` that `entry` loads and that `loaded` does not hold, as the paths of a check: the entry, and the chunks only it imports. */
-const addedTo = (entry, loaded) =>
-  staticClosure(dist, entry)
-    .filter((file) => !loaded.includes(file))
-    .map((file) => `dist/${file}`);
-
-/** The files of `dist/` that `entry` loads, as the paths of a check: the entry, and every chunk it imports. */
-const closureOf = (entry) =>
-  staticClosure(dist, entry).map((file) => `dist/${file}`);
-
-/** esbuild copies each entry as it is, so the check gzips the file itself, not a bundle that holds it. */
-const copiedAsIs = (config) => ({
+/**
+ * The esbuild plugin of a line that adds to the core: a relative import that resolves to one of `files` (paths relative to
+ * `dist/`) is external, so the line bundles its entry with the code the core already loads left out.
+ */
+const leavingOut = (files) => (config) => ({
   ...config,
-  bundle: false,
-  loader: { '.js': 'copy' },
+  plugins: [
+    ...(config.plugins ?? []),
+    {
+      name: 'leave-out-core-files',
+      setup(build) {
+        build.onResolve({ filter: /^\.\.?\// }, (args) => {
+          const file = relative(dist, resolve(args.resolveDir, args.path))
+            .split(sep)
+            .join('/');
+          return files.includes(file)
+            ? { path: args.path, external: true }
+            : undefined;
+        });
+      },
+    },
+  ],
 });
 
 export default [
@@ -60,21 +73,26 @@ export default [
   },
   {
     name: 'engine',
-    path: closureOf('engine-entry.js'),
+    path: 'dist/engine-entry.js',
+    import: '*',
     gzip: true,
-    modifyEsbuildConfig: copiedAsIs,
+    ignore: LAZY_ENTRIES,
   },
   {
     name: 'states',
-    path: addedTo('state-entry.js', coreFiles),
+    path: 'dist/state-entry.js',
+    import: '*',
     gzip: true,
-    modifyEsbuildConfig: copiedAsIs,
+    ignore: leftOut('state-entry'),
+    modifyEsbuildConfig: leavingOut(coreFiles),
   },
   {
     name: 'drivers',
-    path: addedTo('driver-entry.js', coreFiles),
+    path: 'dist/driver-entry.js',
+    import: '*',
     gzip: true,
-    modifyEsbuildConfig: copiedAsIs,
+    ignore: leftOut('driver-entry'),
+    modifyEsbuildConfig: leavingOut(coreFiles),
   },
   {
     name: 'attributes',
@@ -85,9 +103,11 @@ export default [
   },
   {
     name: 'axis-split',
-    path: addedTo('axis-split-entry.js', coreFiles),
+    path: 'dist/axis-split-entry.js',
+    import: '*',
     gzip: true,
-    modifyEsbuildConfig: copiedAsIs,
+    ignore: leftOut('axis-split-entry'),
+    modifyEsbuildConfig: leavingOut(coreFiles),
   },
   {
     name: 'core-new',
@@ -156,9 +176,11 @@ export default [
   },
   {
     name: 'continuous',
-    path: addedTo('continuous-entry.js', coreFiles),
+    path: 'dist/continuous-entry.js',
+    import: '*',
     gzip: true,
-    modifyEsbuildConfig: copiedAsIs,
+    ignore: leftOut('continuous-entry'),
+    modifyEsbuildConfig: leavingOut(coreFiles),
   },
   {
     name: 'presets',
@@ -212,8 +234,10 @@ export default [
   },
   {
     name: 'scope',
-    path: addedTo('scope-entry.js', coreFiles),
+    path: 'dist/scope-entry.js',
+    import: '*',
     gzip: true,
-    modifyEsbuildConfig: copiedAsIs,
+    ignore: leftOut('scope-entry'),
+    modifyEsbuildConfig: leavingOut(coreFiles),
   },
 ];

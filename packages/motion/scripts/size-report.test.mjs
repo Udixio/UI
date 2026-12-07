@@ -93,12 +93,3 @@ test('a few bytes of gzip noise are not stale, a real change is', () => {
     true,
   );
 });
-
-test('a line that sums several files copies each one as it is: bundled one by one, the code they share would count twice', () => {
-  for (const { name, path, modifyEsbuildConfig } of lines)
-    if (Array.isArray(path) && path.length > 1)
-      assert.ok(
-        modifyEsbuildConfig,
-        `${name} sums ${path.length} files and would bundle each one alone`,
-      );
-});
