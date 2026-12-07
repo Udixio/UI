@@ -77,6 +77,8 @@ Each is carried into the model spec, as its §9.3, when the sub-step that makes 
 2. **A loop with neither `paused` nor `essential` never throws.** The model's §3.3 and §3.10 say that development
    throws. Ruling 16 came after: a motion given to be played never throws, in any build. The loop is not attached, and
    development reports it once per element (§3.8).
+
+   Dated 2026-12-07 (the pause ruling): the case no longer exists. `essential` is removed, so a loop attaches and plays with `paused` or without it; nothing is reported for it and nothing throws.
 3. **A reservation also names the layout**: `reserveMotion(element, { channels, presence, layout }, owner)`, where the
    model has `{ channels, presence }` (§4). Five controllers reserve the kind `layout` today [Doc: grep of
    `reserveMotion(`], and the layout is "apart": it claims no channel, so no list of channels can refuse it (§5.3).
@@ -509,6 +511,8 @@ bare import and for `defineMotion`, and about 49 kB for `attach`: the amendment 
 <Motion as="span" looping={{ motion: 'breathe', essential: 'shows that the recording runs' }} />
 ```
 
+Dated 2026-12-07 (the pause ruling): the second line no longer compiles, since `essential` is removed. A loop takes a bare motion or `{ motion, paused }`.
+
 ```html
 <span [udxLoop]="{ motion: 'spin', paused: !loading() }">Angular</span>
 <span data-motion-loop="spin" data-motion-loop-paused="false">HTML</span>
@@ -521,6 +525,7 @@ bare import and for `defineMotion`, and about 49 kB for `attach`: the amendment 
 - `loop?: { motion: MotionSource } & ({ paused: boolean } | { essential: string })`. A bare `loop: 'spin'` is a type
   error in the three adapters; at run time, in any syntax, it is **not attached and reported once in development**,
   and never throws (§1.3, deviation 2).
+- Dated 2026-12-07 (the pause ruling): the type above and the 'not attached' rule are reversed. A loop takes a bare motion or `{ motion, paused? }`, with no `essential`; a bare `loop: 'spin'` compiles, attaches and plays, in any syntax.
 - **Mechanism.** The loop is the time driver, "the one driver that reads a timing" (the model, §3.2). It does not fit
   `DriverTrigger.watch`, which gives a progress. So:
   - `ClaimRegistry.drive` takes one more optional argument, the plan of a period. With it the driver's animation runs
@@ -1034,6 +1039,8 @@ is Chromium, Firefox and WebKit. A test replaces with a double only what is outs
 | U8  | The MCP's sections      | The list equals the keys of the bundled manifest.                                                                                                                   | `packages/mcp`, its loader's spec | 5c       |
 | R1  | The cut of `attachment` | `attach.browser.spec.ts`, `attach-play`, `attachment-states` and `triggers/*` pass, unedited; the line caps hold.                                                   | those files; a script test        | 5a       |
 
+Dated 2026-12-07 (the pause ruling): U5 is reversed. `loop: 'spin'` and `{ motion }` compile and attach; `{ motion, paused }` is the object form, and `essential` is not typed.
+
 ### 7.2 Browser, three engines
 
 | #   | Case                                                                                                                                                                                                    | Expected                                                                                                        | File                                      |
@@ -1075,6 +1082,8 @@ is Chromium, Firefox and WebKit. A test replaces with a double only what is outs
 | X1  | The old names, after 5c                                                                                                                                                                                 | No export of the main entry or of an adapter has a name of §5.2's table (a script test over the built `.d.ts`). | `scripts/*.test.mjs` (5c)                 |
 | K1  | A trigger whose `watch` throws at its start, beside a `hover`: at `attach`, at an `update`, with a stop that throws at `detach`; then twenty updates of equal content (added 2026-12-05)                | No call throws; the `hover` holds; one report in development, none in production; `watch` ran once.             | `attach.browser.spec.ts` (5b)             |
 | X2  | `reverse()` on the handle of each of `presence`, `change`, `inView` and a sequence's step                                                                                                               | Each ends on its first keyframe.                                                                                | each trigger's file (5c)                  |
+
+Dated 2026-12-07 (the pause ruling): L3 is reversed. A loop with no `paused`, from HTML, is attached and plays, and reports nothing; `data-motion-loop-paused` holds it as before.
 
 **The parity table** (gate 2/3). One scenario per row, written once in words, and one test per adapter that carries
 its id in its name; a script test fails when a cell has no test.
@@ -1205,6 +1214,8 @@ Written with the code, in the task that changes the behaviour (`AGENTS.md`). Tit
 | `loading-and-weight`, `api`, `roadmap`                                                                           | The entries after the removal; the generated API; step 5/8 done                                                               | each, 5c |
 | The components' pages (Snackbar, Badge, Menu, Progress)                                                          | Their "motion" notes, if a sentence names the mechanism                                                                       | 5c       |
 
+Dated 2026-12-07 (the pause ruling): the `_loop` row no longer lists `essential`: the page shows the object form with `paused`, a bare motion, and `spin`.
+
 - **Three fixture pages** under `fixtures/`, as `step4.astro` is [Doc: `ls`]: `step5-triggers` (5a: one figure per
   trigger of §3, each with its progress trace after a replay, which the maintainer liked, and one reduced-motion
   sentence per figure), `step5-adapters` (5b: one scenario of the parity table, the same card in the four readings side
@@ -1307,6 +1318,8 @@ answer follows it. No default is left open.
    **Recommended: ignored and reported.** Cost: a forgotten `paused` is a console line, not a red screen.
    **Answer (2026-12-03): as recommended.** Such a loop is not attached and is reported once in development; it never
    throws.
+
+   Dated 2026-12-07 (the pause ruling): the case no longer exists. `essential` is removed, and a loop with no `paused` attaches and plays, so nothing is reported and nothing is ignored.
 5. **Three gates, so three looks from you?** (§2.) Gate 1/3 is the one with new things to see (seven triggers, about
    fifteen minutes on one page). Gate 2/3 is syntax: it can be accepted on the parity table without you. Gate 3/3 is
    your components against production. **Recommended: you look at 1/3 and 3/3; 2/3 is accepted on its tests, with the
@@ -1358,6 +1371,7 @@ For his information, with no answer needed:
 - **`pointer`** is a driver with no timeline, which drives nothing before its first progress (2026-12-05). **`loop`** is the time driver: the registry's `drive` takes a period,
   and the loop is a binder of its own that keeps today's guards; a loop that is neither pausable nor essential is
   ignored (not attached), reported once in development, and never throws (question 4, answered). **`spin`** arrives with it.
+  Dated 2026-12-07 (the pause ruling): this is reversed. A loop with no `paused` is attached and plays; `essential` is removed, so no loop is ignored or reported for it.
 - **The layout** keeps its engine and takes `{ timing, interrupt }`; `watch` flushes it; its entry is asked for at the
   first attach of a `layout` trigger, and its WebKit handover offset is a documented limit (2026-12-05). **`stagger`, `split` and
   `shared`** are the element's; one module says where a play goes.

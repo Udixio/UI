@@ -534,6 +534,8 @@ du terrain commun des votes.
 | I29 | Scope | `revert()` pour le registre, `inspect()` pour le diagnostic. | 4/5 |
 | I30 | Faits à vérifier | Vérification par spike avant les choix dépendants : `linear()`, `sibling-index()`, `match-element`, `grid-template-rows`, `requestIdleCallback` (absent de Safari), `getCoalescedEvents`, valeurs M3. | 4/5 |
 
+Dated 2026-12-07 (the pause ruling): the `pause` obligatoire of I08 is reversed, and the `essential` option with it. `restart` and the frozen reduced render stand. A loop declares no pause: its trigger's `paused` option holds it, and so does the handle's `pause()` (`getBinding(el, 'loop')?.handle`). WCAG 2.2.2 is a duty of the page, stated on the accessibility page, not a manifest field.
+
 #### Faits vérifiés (R16, `docs/motion/research/R16-faits-I30.md`)
 
 Confirmés : `linear()` (Baseline widely, seul Chrome 109 manque → repli),
@@ -649,6 +651,8 @@ type CurveTiming = { duration: DurationToken; easing: EasingToken };
 type ReducedRender = 'fade' | 'instant' | 'static' | 'neutral' | 'frozen';
 ```
 
+Dated 2026-12-07 (the pause ruling): `pause` and `reason` are removed from the loop verb, not made optional: the validator refuses them as `unknown_field`. The lines above record the decision of 2026-11-03.
+
 `VisualFrame` (implémenté : `opacity`, `x`, `y`, `scale`, `rotate`) s'étend par
 famille avec des champs **fermés et listés au manifeste** : `scaleX`,
 `scaleY`, `color`, `backgroundColor`, `clipPath`, `blur` ⚑. Aucune propriété
@@ -676,6 +680,8 @@ changement d'état observable ou par `handle.play()`.
 | `layout` | F7, F8, F10 | changement observable de l'élément marqué ou de sa racine de layout : **classe**, attribut `data-*`, enfants ; signalé par l'adaptateur en React, Angular et Svelte | `carry` | `instant` | `spring.default.spatial` |
 | transitions de page (pas un verbe) | F9 | navigation | `restart` | `instant` | `spring.slow.spatial` ⚑ |
 | gestes (pas un verbe) | F18 | pointeur / clavier | `carry` | sans animation de relâchement | `spring.default.spatial` pour le retour vers une cible ; `fast` ou `slow` explicite par composant ⚑ |
+
+Dated 2026-12-07 (the pause ruling): the `+ pause obligatoire` of the loop row is reversed. The loop verb has no pause field: it rests out of view and in a hidden tab by itself, and its trigger's `paused` option holds it.
 
 Rendu réduit `fade` d'une présence (2026-11-18, correction 09c2e940) : seule
 l'opacité s'anime ; tous les autres champs prennent d'un coup l'état de
@@ -1215,6 +1221,8 @@ nature et par élément.
 | `scrub` | preset `parallax` ; `range: 'enter' \| 'cross' \| 'exit' \| 'contain'`, `axis` | `startScrub` : `ViewTimeline` natif (WAAPI, hors fil principal), plages `entry` / `cover` / `exit` / `contain` | parallaxe +100 → 0 → −100 px sur la plage `cover` (Chromium, WebKit) ; Firefox 157 : immobile |
 | `loop` | presets `rotate`, `breathe`, `blink`, plus `shake` (emphase) ; `timing` en courbe seulement ; `pause: 'control' \| 'essential'` (+ `reason`) obligatoire | animation WAAPI à itérations infinies ; pause hors de la vue ; `binding.pause()` / `play()`, `data-motion-paused`, option `paused` / `udxMotionPaused` | en marche, en pause, reprise, en pause hors vue, sur les trois |
 
+Dated 2026-12-07 (the pause ruling): the `pause: 'control' | 'essential'` (+ `reason`) of the loop row is reversed. No preset declares a pause, and the validator refuses one as `unknown_field`.
+
 Règles fixées pendant l'étape 3 (choix de Claude, sur délégation) :
 
 - **`range`** est défini par quatre jetons (`enter`, `cross` par défaut,
@@ -1522,6 +1530,8 @@ Points ouverts (après publication ou à la demande) :
 | F22 | Usage interne | prop `motion` = clés `data-motion-<option>` | — | — | M1-R10, I11 |
 | F23 | Outillage IA | manifeste `llms.txt` + JSON, MCP ; types et erreurs dev d'abord, analyse des templates au build en dernier | — | — | M5-R03, M5-R04 |
 | F24 | Boucles | `loop` (`pause` obligatoire) | CSS `animation`, `animation-play-state` | abonné de la frame unique (JS) | I08, §8.0 bis #2 |
+
+Dated 2026-12-07 (the pause ruling): the `pause` obligatoire of F24 is reversed, with I08. A loop has no pause declaration; the page holds it with the trigger's `paused` option, or with the handle's `pause()`.
 
 #### Points ⚑ — statut (2026-11-05)
 
