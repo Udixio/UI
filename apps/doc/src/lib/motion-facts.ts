@@ -54,8 +54,16 @@ type SizeReport = {
   node: string;
   entries: Record<string, number>;
   adapters: Record<'react' | 'angular' | 'svelte', number>;
+  plainPage: { requests: number; bytes: number; gzipBytes: number };
 };
 const report = sizeReport as SizeReport;
+
+/**
+ * What a page without a bundler loads on the reference page of the measure, which maps the main entry, presets and layout: the
+ * files those entries load at once, one file per module, as requests, raw bytes and gzipped bytes. These are not a bundle's
+ * figures, and a page that maps fewer entries loads fewer files: the loading page says why.
+ */
+export const PLAIN_PAGE: SizeReport['plainPage'] = report.plainPage;
 
 /** The measured gzipped size of an entry, in bytes, by its name in `size-report.json`. */
 function measuredOf(name: string): number {
