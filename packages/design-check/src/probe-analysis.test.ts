@@ -532,6 +532,21 @@ describe('findingLines', () => {
     ]);
   });
 
+  it('prints the motion-planned-seen INFO findings, and no other INFO finding', () => {
+    expect(
+      findingLines([
+        {
+          level: 'INFO',
+          kind: 'motion-planned-seen',
+          message: 'section 1: the plan says loop seen: 1 element',
+        },
+        { level: 'INFO', kind: 'k', message: 'w: d' },
+      ]),
+    ).toEqual([
+      'INFO motion-planned-seen section 1: the plan says loop seen: 1 element',
+    ]);
+  });
+
   it('leaves out the INFO findings', () => {
     expect(
       findingLines([{ level: 'INFO', kind: 'k', message: 'w: d' }]),

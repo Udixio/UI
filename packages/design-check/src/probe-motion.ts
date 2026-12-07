@@ -349,8 +349,13 @@ const TIMELINE_NAMES: Partial<Record<TimelineKind, string>> = {
   view: 'view timeline',
 };
 
-/** One line per animation, for the report. */
-export function animationLine(animation: AnimationEntry): string {
+/**
+ * One line per animation, for the report. The notes (such as "ran in view", see probe-motion-seen.ts) follow its state.
+ */
+export function animationLine(
+  animation: AnimationEntry,
+  notes: readonly string[] = [],
+): string {
   const parts = [
     place(animation.selector, animation.section),
     animation.type + (animation.name ? ' ' + animation.name : ''),
@@ -364,6 +369,7 @@ export function animationLine(animation: AnimationEntry): string {
     animation.delay ? 'delay ' + animation.delay + 'ms' : null,
     TIMELINE_NAMES[animation.timeline] ?? null,
     animation.state,
+    ...notes,
   ].filter(Boolean);
   const shown = animation.keyframes.slice(0, KEYFRAMES_IN_LINE);
   const left = animation.keyframes.length - shown.length;

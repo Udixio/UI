@@ -11,7 +11,7 @@
 // - below the first viewport, what starts when the section is scrolled into view counts as an appear as well as a
 //   reveal, and a planned appear that nothing shows there is not missing: it is asked for an interaction instead.
 // The other verbs (emphasize, layout, disappear) need an interaction, so they are never missing: they are noted.
-import { createFinding, type Finding } from './finding';
+import { createFinding, PLANNED_SEEN_KIND, type Finding } from './finding';
 import type { MotionPlan, MotionVerb } from './motion-plan';
 import { describeAnimation } from './probe-motion';
 import type { AnimationEntry, MotionReport, SectionInfo } from './probe-page';
@@ -217,6 +217,99 @@ export function comparePlannedMotion(observation: PlanObservation): Finding[] {
         'motion-plan-missing',
         'section ' + section.index,
         'plan.md has no Motion line for this section',
+      ),
+    ];
+  });
+}
+
+// The animations that show a verb the plan lists, in a section: the ones judgeSection counts as that verb.
+function animationsSeenAs(
+  verb: MotionVerb,
+  seen: SectionSeen,
+): readonly AnimationEntry[] {
+  switch (verb) {
+    case 'loop':
+      return seen.loops;
+    // Below the first viewport, what starts on scroll is an appear as well as a reveal (see judgeSection).
+    case 'appear':
+      return seen.below ? seen.started : seen.loaded;
+    case 'reveal':
+      return seen.started;
+    case 'scrub':
+      return seen.scrubs;
+    default:
+      return [];
+  }
+}
+
+// The elements that animations are on: an element counts once, however many of its animations it has. An animation that
+// targets no element (its path is empty) is an element of its own.
+function elementsOf(animations: readonly AnimationEntry[]): number {
+  const paths = new Set(
+    animations
+      .filter((animation) => animation.path !== '')
+      .map((animation) => animation.path),
+  );
+  return (
+    paths.size + animations.filter((animation) => animation.path === '').length
+  );
+}
+
+// What a verb seen says in the line: its elements, and the scroll when it showed it. The verb's name comes first only when
+// the line names several verbs ("reveal seen on 2 elements"): with one, the line already says which verb it is.
+function seenClause(
+  verb: MotionVerb,
+  animations: readonly AnimationEntry[],
+  loadEnd: number,
+  named: boolean,
+): string {
+  const elements = elementsOf(animations);
+  const scrolled = animations.some(
+    (animation) =>
+      animation.firstSeen > loadEnd ||
+      SCRUB_TIMELINES.includes(animation.timeline),
+  );
+  return (
+    (named ? verb + ' ' : '') +
+    'seen on ' +
+    elements +
+    (elements === 1 ? ' element' : ' elements') +
+    (scrolled ? ', with the scroll' : '')
+  );
+}
+
+/**
+ * The planned verbs the probe sees, section by section: one INFO motion-planned-seen per section whose line plans a verb
+ * that the section shows. The line names the verbs seen, in the plan's order, and says for each one how many elements show
+ * it and whether the scroll showed it (an animation first seen after the load window, or a scrub), as in "the plan says
+ * appear, reveal: appear seen on 1 element; reveal seen on 2 elements, with the scroll". A verb that is missing or not
+ * checked is not named: its own finding says so. It is separate from comparePlannedMotion, which judges what is missing or
+ * not planned.
+ */
+export function seenPlannedMotion(observation: PlanObservation): Finding[] {
+  const { plan, sections } = observation;
+  return sections.flatMap((section) => {
+    const planned = plan.sections.get(section.index);
+    if (planned === undefined) return [];
+    const seen = seenIn(section, observation);
+    const found = [...new Set(planned)].flatMap((verb) => {
+      const animations = animationsSeenAs(verb, seen);
+      return animations.length > 0 ? [{ verb, animations }] : [];
+    });
+    if (found.length === 0) return [];
+    const named = found.length > 1;
+    const clauses = found.map(({ verb, animations }) =>
+      seenClause(verb, animations, seen.loadEnd, named),
+    );
+    return [
+      createFinding(
+        'INFO',
+        PLANNED_SEEN_KIND,
+        'section ' + section.index,
+        'the plan says ' +
+          found.map(({ verb }) => verb).join(', ') +
+          ': ' +
+          clauses.join('; '),
       ),
     ];
   });
