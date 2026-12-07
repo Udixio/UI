@@ -3,8 +3,7 @@
 // (spec §6.6): a change of weight shows in its diff, and the commit that writes it explains the change.
 //
 // - `core`: the main entry, bundled as a page loads it, with the lazy entries left out. The engine is in it (spec §3.1).
-// - `engine`: the engine entry alone, `@udixio/motion/engine`: its files, gzipped one by one and summed (spec §6.5). The chunk names
-//   carry a hash, so those files are read from `dist/` when the check runs. The main entry holds these files too.
+// - `engine`: the engine entry alone, `@udixio/motion/engine`: its files, gzipped one by one and summed (spec §6.5). The main entry holds these files too.
 // - `states`, `drivers`, `attributes`, `axis-split`, `continuous` and `scope`: what each adds to a page that has the core: the files the core
 //   loads are left out.
 // - `core-new`: the main entry as `attach`, `defineMotion` and `getBinding`: what the new model weighs, bundled as a page loads it.
@@ -17,15 +16,15 @@ const coreFiles = staticClosure(dist, 'index.js');
 /** The lazy entries: a page loads each on first use, so the core's line leaves them out. */
 export const LAZY_ENTRIES = [
   './layout.js',
-  './value.js',
-  './sequence.js',
-  './gesture.js',
-  './text.js',
-  './continuous.js',
-  './states.js',
-  './drivers.js',
-  './attributes.js',
-  './axis-split.js',
+  './value-entry.js',
+  './sequence-entry.js',
+  './gesture-entry.js',
+  './text-entry.js',
+  './continuous-entry.js',
+  './state-entry.js',
+  './driver-entry.js',
+  './attributes-entry.js',
+  './axis-split-entry.js',
 ];
 
 /** The lazy entries a line leaves out, other than its own: size-limit bundles a dynamic import, and a page loads each lazy entry on first use. */
@@ -59,31 +58,31 @@ export default [
   },
   {
     name: 'engine',
-    path: closureOf('engine.js'),
+    path: closureOf('engine-entry.js'),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
   },
   {
     name: 'states',
-    path: addedTo('states.js', coreFiles),
+    path: addedTo('state-entry.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
   },
   {
     name: 'drivers',
-    path: addedTo('drivers.js', coreFiles),
+    path: addedTo('driver-entry.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
   },
   {
     name: 'attributes',
-    path: addedTo('attributes.js', coreFiles),
+    path: addedTo('attributes-entry.js', coreFiles),
     gzip: true,
-    ignore: leftOut('attributes'),
+    ignore: leftOut('attributes-entry'),
   },
   {
     name: 'axis-split',
-    path: addedTo('axis-split.js', coreFiles),
+    path: addedTo('axis-split-entry.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
   },
@@ -112,49 +111,49 @@ export default [
   },
   {
     name: 'value',
-    path: 'dist/value.js',
+    path: 'dist/value-entry.js',
     import: '*',
     gzip: true,
-    ignore: leftOut('value'),
+    ignore: leftOut('value-entry'),
   },
   {
     name: 'sequence',
-    path: 'dist/sequence.js',
+    path: 'dist/sequence-entry.js',
     import: '*',
     gzip: true,
-    ignore: leftOut('sequence'),
+    ignore: leftOut('sequence-entry'),
   },
   {
     name: 'gesture',
-    path: 'dist/gesture.js',
+    path: 'dist/gesture-entry.js',
     import: '*',
     gzip: true,
-    ignore: leftOut('gesture'),
+    ignore: leftOut('gesture-entry'),
   },
   {
     name: 'text',
-    path: 'dist/text.js',
+    path: 'dist/text-entry.js',
     import: '*',
     gzip: true,
-    ignore: leftOut('text'),
+    ignore: leftOut('text-entry'),
   },
   {
     name: 'svg',
-    path: 'dist/svg.js',
+    path: 'dist/svg-entry.js',
     import: '*',
     gzip: true,
-    ignore: leftOut('svg'),
+    ignore: leftOut('svg-entry'),
   },
   {
     name: 'animate',
-    path: 'dist/animate.js',
+    path: 'dist/animate-entry.js',
     import: '*',
     gzip: true,
-    ignore: leftOut('animate'),
+    ignore: leftOut('animate-entry'),
   },
   {
     name: 'continuous',
-    path: addedTo('continuous.js', coreFiles),
+    path: addedTo('continuous-entry.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
   },
@@ -210,7 +209,7 @@ export default [
   },
   {
     name: 'scope',
-    path: addedTo('scope.js', coreFiles),
+    path: addedTo('scope-entry.js', coreFiles),
     gzip: true,
     modifyEsbuildConfig: copiedAsIs,
   },
