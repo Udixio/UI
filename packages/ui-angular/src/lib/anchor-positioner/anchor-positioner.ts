@@ -67,7 +67,7 @@ export class AnchorPositioner implements OnDestroy {
   // Nothing is rendered in place until the browser has mounted the component:
   // the server markup and the first client render hold no floating content,
   // as the React adapter renders nothing before its portal mounts.
-  private readonly mounted = signal(false);
+  protected readonly mounted = signal(false);
 
   private controller?: AnchorPositionerController;
   private isPortaled = false;
