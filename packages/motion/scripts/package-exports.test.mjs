@@ -17,6 +17,13 @@ const defaultConditions = (entry) => {
   return conditions;
 };
 
+/**
+ * Whether the static closure of a built entry, as dist-closure follows it, reaches the main entry: an entry that imports only shared
+ * chunks must not.
+ */
+const reachesMainEntry = (entry) =>
+  closureOf(fileURLToPath(new URL('dist/', root)), entry).includes('index.js');
+
 test('file URL paths preserve spaces for Rollup', () => {
   const location = join(process.cwd(), 'directory with spaces', 'index.js');
   assert.equal(fileURLToPath(pathToFileURL(location)), location);
@@ -667,6 +674,11 @@ test('the text entry imports only shared chunks, and the core holds none of the 
     ...text.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
   ].map((match) => match[1]);
   assert.ok(imports.length > 0);
+  assert.equal(
+    reachesMainEntry('text-entry.js'),
+    false,
+    'text entry loads the main entry',
+  );
   for (const file of imports) {
     assert.notEqual(
       file,
@@ -709,16 +721,19 @@ test('svg entry point is public in both export maps', () => {
 });
 
 test('the svg entry imports anime.js and its svg subpath, and the main entry holds no morph', async () => {
-  const svg = await readFile(new URL('dist/svg-entry.js', root), 'utf8');
   // The svg entry re-exports the morph module, which holds the import of the subpath: the subpath is in its static closure.
   const loaded = await staticClosure('dist/svg-entry.js');
   assert.ok(
     loaded.some((code) => /from ["']animejs\/svg["']/.test(code)),
     'the svg entry does not import animejs/svg',
   );
-  assert.doesNotMatch(svg, /Can't morph a|function morphTo/);
+  // The morph module holds the error text of the morph: the svg entry reaches it, and the main entry never does.
+  assert.ok(
+    loaded.some((code) => /morph needs the path/.test(code)),
+    'the svg entry does not hold the morph code',
+  );
   for (const code of await staticClosure('dist/index.js'))
-    assert.doesNotMatch(code, /morphTo|scratchPath/);
+    assert.doesNotMatch(code, /morph needs the path|morphTo|scratchPath/);
 });
 
 test('every types path of both export maps names a declaration file of the build', async () => {
@@ -786,6 +801,11 @@ test('the animate entry imports only shared chunks, never the main entry', async
     ...animate.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
   ].map((match) => match[1]);
   assert.ok(imports.length > 0);
+  assert.equal(
+    reachesMainEntry('animate-entry.js'),
+    false,
+    'animate entry loads the main entry',
+  );
   for (const file of imports) {
     assert.notEqual(
       file,
@@ -878,6 +898,11 @@ test('the continuous entry imports only shared chunks, and hands its functions t
     ...continuous.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
   ].map((match) => match[1]);
   assert.ok(imports.length > 0);
+  assert.equal(
+    reachesMainEntry('continuous-entry.js'),
+    false,
+    'continuous entry loads the main entry',
+  );
   for (const file of imports) {
     assert.notEqual(
       file,
@@ -920,6 +945,11 @@ test('the scope entry imports only shared chunks, never the main entry', async (
     ...scope.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
   ].map((match) => match[1]);
   assert.ok(imports.length > 0);
+  assert.equal(
+    reachesMainEntry('scope-entry.js'),
+    false,
+    'scope entry loads the main entry',
+  );
   for (const file of imports) {
     assert.notEqual(
       file,
@@ -1266,6 +1296,11 @@ test('the states entry imports only shared chunks, never the main entry, and pre
     ...states.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
   ].map((match) => match[1]);
   assert.ok(imports.length > 0);
+  assert.equal(
+    reachesMainEntry('state-entry.js'),
+    false,
+    'state entry loads the main entry',
+  );
   for (const file of imports) {
     assert.notEqual(
       file,
@@ -1338,6 +1373,11 @@ test('the drivers entry imports only shared chunks, never the main entry, and ma
     ...drivers.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
   ].map((match) => match[1]);
   assert.ok(imports.length > 0);
+  assert.equal(
+    reachesMainEntry('driver-entry.js'),
+    false,
+    'driver entry loads the main entry',
+  );
   for (const file of imports) {
     assert.notEqual(
       file,
@@ -1444,6 +1484,11 @@ test('the attributes entry imports only shared chunks, never the main entry, and
   const imports = [
     ...attributes.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
   ].map((match) => match[1]);
+  assert.equal(
+    reachesMainEntry('attributes-entry.js'),
+    false,
+    'attributes entry loads the main entry',
+  );
   for (const file of imports) {
     assert.notEqual(
       file,

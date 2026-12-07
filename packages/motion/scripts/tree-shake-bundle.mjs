@@ -223,21 +223,34 @@ async function bundleWithWebpack({ dir, entry, out, conditions }) {
     }
   };
   index(json.modules.filter((group) => group.orphan !== true));
-  const pathsOf = (items) =>
+  const namesOf = (items) =>
     flattenModules(items)
       .flatMap((item) => flattenModules([placed.get(item.identifier) ?? item]))
       .map((module) => module.nameForCondition)
       .filter((path) => path !== undefined);
   return json.chunks
     .filter((chunk) => chunk.files.some((name) => name.endsWith('.js')))
-    .map((chunk) => ({
-      file: join(
-        out,
-        chunk.files.find((name) => name.endsWith('.js')),
-      ),
-      initial: chunk.initial,
-      modules: pathsOf(chunk.modules ?? []),
-    }));
+    .map((chunk) => {
+      const items = chunk.modules ?? [];
+      // The modules a concatenation holds are nested under the module it is concatenated into, in the stats of dependentModules: those
+      // that the chunk does not list on its own are the concatenated ones.
+      const listedOnTheirOwn = items
+        .map((item) => placed.get(item.identifier) ?? item)
+        .map((module) => module.nameForCondition)
+        .filter((path) => path !== undefined);
+      const concatenated = namesOf(
+        items.flatMap((item) => item.modules ?? []),
+      ).filter((path) => !listedOnTheirOwn.includes(path));
+      return {
+        file: join(
+          out,
+          chunk.files.find((name) => name.endsWith('.js')),
+        ),
+        initial: chunk.initial,
+        modules: namesOf(items),
+        concatenated,
+      };
+    });
 }
 
 /** The stats modules and the modules nested in them (a concatenated module lists the modules it holds). */
@@ -351,8 +364,8 @@ async function makeProject(development) {
  * @param {string} bundler - One of BUNDLERS.
  * @param {string} source - The module source, a scenario of SCENARIOS.
  * @param {{ development?: boolean }} [options] - `development` bundles dist/development/ with the development condition.
- * @returns {Promise<{ files: { name: string, code: string, initial: boolean, modules: string[] }[], keptAtOnce: string[], kept: string[], gzip: number, dir: string, dispose: () => Promise<void> }>}
- *   `keptAtOnce` and `kept` are module names of the files the entry loads at once, and of every file; `gzip` is the initial files,
+ * @returns {Promise<{ files: { name: string, code: string, initial: boolean, modules: string[] }[], keptAtOnce: string[], concatenatedAtOnce: string[], kept: string[], gzip: number, dir: string, dispose: () => Promise<void> }>}
+ *   `keptAtOnce` and `kept` are module names of the files the entry loads at once, and of every file; `concatenatedAtOnce` are the names of those files' modules that the stats list only inside a concatenated module (webpack; empty for the other bundlers); `gzip` is the initial files,
  *   each minified by esbuild, concatenated and gzipped at level 9.
  */
 export async function bundleScenario(
@@ -394,6 +407,7 @@ export async function bundleScenario(
       code: readFileSync(chunk.file, 'utf8'),
       initial: chunk.initial,
       modules: names(chunk.modules),
+      concatenated: names(chunk.concatenated ?? []),
     }));
     const initial = files.filter((file) => file.initial);
     const minified = await Promise.all(
@@ -406,6 +420,7 @@ export async function bundleScenario(
     return {
       files,
       keptAtOnce: unique(initial.flatMap((file) => file.modules)),
+      concatenatedAtOnce: unique(initial.flatMap((file) => file.concatenated)),
       kept: unique(files.flatMap((file) => file.modules)),
       gzip: gzipSync(Buffer.from(minified.join('')), { level: 9 }).length,
       dir,
