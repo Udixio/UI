@@ -36,7 +36,7 @@ import type {
   PageSize,
   ProbeWindow,
   SectionInfo,
-  HiddenReasons,
+  PathReadings,
   Visibility,
 } from './probe-page';
 import {
@@ -51,9 +51,13 @@ import {
 import { measureTabHeights, type TabHeightRecord } from './tab-heights';
 
 export const FOCUS_STOPS = 15;
-// The sampling window of --motion, counted from the start of the load, and the short pass under reduced motion.
+// The sampling window of --motion, counted from the start of the load. The pass under reduced motion waits the same window,
+// so that both passes read the page at the same time. The visibility is read once the finite animations of the changed
+// elements have ended, for at most VISIBILITY_SETTLE_MS: a finite animation longer than that is read as it is.
 export const MOTION_WINDOW_MS = 6000;
-export const REDUCED_WINDOW_MS = 1500;
+// The most the visibility waits past the window for finite animations to end: the window's own length, so that a page that
+// still plays after it costs at most one more window per pass. An animation still running at the cap is read as it is.
+export const VISIBILITY_SETTLE_MS = MOTION_WINDOW_MS;
 // The wait at each position of the scroll pass: what a reveal starts there, and the frames after the scroll.
 export const REVEAL_WAIT_MS = 800;
 
@@ -110,11 +114,21 @@ const changingPaths = (report: MotionReport): string[] => [
   ),
 ];
 
-// Why each of these elements is hidden right now, or null when it shows (see visibilityOf in probe-page.ts).
-const readVisibility = (page: Page, paths: string[]): Promise<HiddenReasons> =>
+// What each of these elements is right now: why it is hidden (null when it shows), and which element it is (see visibilityOf
+// in probe-page.ts).
+const readVisibility = (page: Page, paths: string[]): Promise<PathReadings> =>
   page.evaluate(
     (list) => (window as ProbeWindow).__probe!.visibilityOf(list),
     paths,
+  );
+
+// Waits for the finite animations of these elements, and of their ancestors, to end, for at most VISIBILITY_SETTLE_MS, so that
+// the visibility is read at the end of what plays (see settleVisibility in probe-page.ts).
+const settleVisibility = (page: Page, paths: string[]): Promise<unknown> =>
+  page.evaluate(
+    (wait) =>
+      (window as ProbeWindow).__probe!.settleVisibility(wait.paths, wait.capMs),
+    { paths, capMs: VISIBILITY_SETTLE_MS },
   );
 
 // After a Tab, the focus has scrolled the block of the control into view, and a reveal of that block starts a frame or two
@@ -259,7 +273,7 @@ export async function measure(
   } as Measures;
   // The elements the animations change, and where they are hidden at the end of the normal pass (see the reduced pass).
   let changed: string[] = [];
-  let revealedHidden: HiddenReasons = {};
+  let revealedReadings: PathReadings = {};
   // The first load's animations are sampled first, before anything scrolls or reloads the page.
   if (motion) {
     await timed('motion window', () => waitForPageTime(page, MOTION_WINDOW_MS));
@@ -268,7 +282,8 @@ export async function measure(
       scrollPass(page, viewport, section),
     );
     changed = changingPaths(result.reveal);
-    revealedHidden = await readVisibility(page, changed);
+    await settleVisibility(page, changed);
+    revealedReadings = await readVisibility(page, changed);
   }
   await timed('scroll through', () => scrollThroughPage(page, viewport.height));
   result.size = await page.evaluate(() =>
@@ -355,11 +370,12 @@ export async function measure(
     await timed('reduced motion pass', async () => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await reload();
-      await waitForPageTime(page, REDUCED_WINDOW_MS);
+      await waitForPageTime(page, MOTION_WINDOW_MS);
       // The reduced pass scrolls through the page as the normal pass does: what reveals on scroll is seen under it too.
       result.reduced = await scrollPass(page, viewport, section);
+      await settleVisibility(page, changed);
       result.visibility = {
-        revealed: revealedHidden,
+        revealed: revealedReadings,
         reduced: await readVisibility(page, changed),
       };
     });

@@ -1,7 +1,12 @@
 // The relations of the DOM paths the sampler gives elements, judged without a browser.
 import { it } from 'vitest';
 import assert from 'node:assert/strict';
-import { areSiblings, isRelated, parentPathOf } from './probe-paths';
+import {
+  areSiblings,
+  followsInDocument,
+  isRelated,
+  parentPathOf,
+} from './probe-paths';
 
 const banner =
   'html > body:nth-child(2) > section:nth-child(1) > div:nth-child(1)';
@@ -30,4 +35,24 @@ it('two paths are siblings when they share their parent path', () => {
   assert.equal(areSiblings(banner, otherSection), false);
   assert.equal(areSiblings(banner, section), false);
   assert.equal(areSiblings('html', 'html'), false);
+});
+
+it('a path follows another when its element comes after it in the document, and is not inside it', () => {
+  assert.equal(followsInDocument(card, banner), true);
+  assert.equal(followsInDocument(banner, card), false);
+  assert.equal(followsInDocument(card + ' > span:nth-child(1)', banner), true);
+  assert.equal(followsInDocument(otherSection, banner), true);
+  assert.equal(followsInDocument(section, banner), false);
+  assert.equal(
+    followsInDocument(banner + ' > span:nth-child(1)', banner),
+    false,
+  );
+  assert.equal(followsInDocument(banner, banner), false);
+});
+
+it('compares the places among the siblings as numbers: the tenth follows the ninth', () => {
+  const ninth = section + ' > div:nth-child(9)';
+  const tenth = section + ' > div:nth-child(10)';
+  assert.equal(followsInDocument(tenth, ninth), true);
+  assert.equal(followsInDocument(ninth, tenth), false);
 });
