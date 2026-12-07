@@ -119,7 +119,7 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
   <Code data-code={presetImports} data-language="ts" />
 
   <h2 id="the-presets">The presets</h2>
-  <p>Most presets are a motion with one verb. The four that have none, <code>grow</code>, <code>dip</code>, <code>trace</code> and <code>spin</code>, are named by a state, a presence, a scroll, a loop trigger or a call. The table gives what each one does.</p>
+  <p>Most presets are a motion with one verb. The four that have none, <code>grow</code>, <code>dip</code>, <code>trace</code> and <code>spin</code>, are named by a state, a presence, a scroll, a loop trigger or a call. The table gives what each one does. A spec without a verb takes the same forms of <code>x</code> and <code>y</code> as one with a verb: a <code>calc()</code> or a <code>var()</code> is refused in both.</p>
   <div class="overflow-x-auto">
     <table>
       <thead><tr><th>Preset</th><th>Verb</th><th>Effect</th></tr></thead>
@@ -143,7 +143,7 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
   <p>The spec has three fields:</p>
   <ul>
     <li>
-      <code>verb</code> is one of the seven verbs: <DocLink href="/motion/how-it-works#verbs">How it works</DocLink> lists them, with what triggers
+      <code>verb</code> is one of the six verbs: <DocLink href="/motion/how-it-works#verbs">How it works</DocLink> lists them, with what triggers
       each one and how it ends.
     </li>
     <li>
@@ -151,6 +151,7 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
       <code>y</code>, <code>scale</code>, <code>scaleX</code>, <code>scaleY</code> and <code>rotate</code>. <code>scale</code> scales
       both axes. A frame sets either <code>scale</code>, or <code>scaleX</code> and <code>scaleY</code>: a frame
       that sets both is refused, in every build. <code>draw</code> and <code>along</code> are for shapes and paths, see <DocLink href="/motion/svg">SVG</DocLink>.
+      <code>x</code> and <code>y</code> take a number, in px, or a number and a unit such as <code>-50%</code> or <code>2rem</code>; a <code>calc()</code> or a <code>var()</code> is refused.
       A layout motion takes no keyframes.
     </li>
     <li>

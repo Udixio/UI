@@ -1,4 +1,4 @@
-import type { VisualFrame } from '../contract.js';
+import type { NumericVisualFrame } from '../contract.js';
 import {
   dispatchMotionEnd,
   dispatchMotionStart,
@@ -67,7 +67,7 @@ export function flightOwnOf({ flight, handle }: Item): OwnTransform | null {
 
 /** The fields of a flight from its first and last frames, with the velocity it starts with (zero from rest). */
 function fieldMotions(
-  [from, to]: [VisualFrame, VisualFrame],
+  [from, to]: [NumericVisualFrame, NumericVisualFrame],
   velocity: Velocity | null,
 ): Record<Field, FieldMotion> {
   const field = (name: Field): FieldMotion => ({
@@ -89,12 +89,12 @@ function sampleFlight(
   fields: Record<Field, FieldMotion>,
   seconds: number,
   steps: number,
-): VisualFrame[] {
+): NumericVisualFrame[] {
   const samples = FIELDS.map((name) =>
     sampleSpring(params, fields[name], seconds, steps),
   );
   return Array.from({ length: steps + 1 }, (_, i) => {
-    const frame: VisualFrame = {};
+    const frame: NumericVisualFrame = {};
     FIELDS.forEach((name, index) => {
       frame[name] = samples[index][i];
     });
@@ -107,7 +107,7 @@ function sampleFlight(
  * field is interpolated between the two keyframes around that instant, as the browser interpolates them.
  */
 export function ownAt(
-  keyframes: readonly VisualFrame[],
+  keyframes: readonly NumericVisualFrame[],
   progress: number,
 ): OwnTransform {
   const last = keyframes.length - 1;
@@ -185,19 +185,21 @@ function linearFnOf(easing: string): ((progress: number) => number) | null {
 }
 
 /** The frames of a move from the rest state to itself: it only carries a velocity. */
-export function restFrames(rest: OwnTransform): [VisualFrame, VisualFrame] {
+export function restFrames(
+  rest: OwnTransform,
+): [NumericVisualFrame, NumericVisualFrame] {
   const frame = { x: rest.x, y: rest.y, scaleX: rest.sx, scaleY: rest.sy };
   return [frame, frame];
 }
 
 /** `steps + 1` frames from one frame to the other, at the progress `progress(i)` of each sample; the last one is exactly the end. */
 function sampleBetween(
-  [from, to]: [VisualFrame, VisualFrame],
+  [from, to]: [NumericVisualFrame, NumericVisualFrame],
   progress: (i: number) => number,
   steps: number,
-): VisualFrame[] {
+): NumericVisualFrame[] {
   return Array.from({ length: steps + 1 }, (_, i) => {
-    const frame: VisualFrame = {};
+    const frame: NumericVisualFrame = {};
     const e = progress(i);
     for (const name of FIELDS) {
       const start = from[name] ?? 0;
@@ -224,7 +226,7 @@ function flightParamsOf(
 
 /** The `borderRadius` of each keyframe of a sampled move: the radii divided by the stretch of the keyframe, which is one at rest. */
 function cornerStylesOf(
-  keyframes: VisualFrame[],
+  keyframes: NumericVisualFrame[],
   rest: OwnTransform,
   radii: Radii,
 ): Array<Record<string, string>> {

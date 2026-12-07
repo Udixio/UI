@@ -397,3 +397,16 @@ describe('clearedChannelsOf', () => {
     expect([...clearedChannelsOf({ marginTop: 'auto' })]).toEqual([]);
   });
 });
+
+describe('a percentage of x', () => {
+  it('is written by the WAAPI provider too, which a loop plays', () => {
+    expect(frameToKeyframe({ x: '-50%' })).toEqual({ translate: '-50% 0px' });
+    expect(frameToKeyframe({ x: -200 })).toEqual({ translate: '-200px 0px' });
+  });
+  it('is written as the translate of the frame, as it is written', () => {
+    const frames = [{ x: '0%' }, { x: '-50%' }];
+    expect(
+      toWaapiKeyframes(frames, channelsOf(frames), NEUTRAL_AXIS_BASE),
+    ).toEqual([{ translate: '0% 0px' }, { translate: '-50% 0px' }]);
+  });
+});

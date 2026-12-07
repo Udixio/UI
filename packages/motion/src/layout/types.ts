@@ -1,4 +1,4 @@
-import type { MotionHandle, VisualFrame } from '../contract.js';
+import type { MotionHandle, NumericVisualFrame } from '../contract.js';
 import type { MotionEndDetail } from '../events.js';
 import type { Timing } from '../tokens.js';
 import type { Box, OwnTransform } from '../flip.js';
@@ -64,7 +64,7 @@ export interface Item {
   // The frames and easing of the move in flight of a keyed element, with the reference its boxes are relative to: they tell
   // where it is on the screen once it is detached. Null at rest, and for an element with no shared identity.
   path: {
-    frames: VisualFrame[];
+    frames: NumericVisualFrame[];
     easing: string;
     reference: HTMLElement;
   } | null;
@@ -83,7 +83,7 @@ export interface Scope {
 export interface PlannedMove {
   element: HTMLElement;
   item: Item;
-  frames: [VisualFrame, VisualFrame];
+  frames: [NumericVisualFrame, NumericVisualFrame];
   velocity: Velocity | null;
   disabled: boolean;
   scale: number;
@@ -125,7 +125,7 @@ export const CONTENT_DEPTH = 3;
  * the samples of a sampled move, and `baseProgress` the progress of its move without velocity at each of them.
  */
 export interface Playback {
-  keyframes: VisualFrame[];
+  keyframes: NumericVisualFrame[];
   duration: number;
   easing: string;
   flight: Flight | null;

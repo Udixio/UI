@@ -6,6 +6,8 @@ import {
 } from './keyframes.js';
 import { motionManifestBase } from './manifest-contract.js';
 import {
+  lengthHint,
+  lengthIssueOf,
   timingIssues,
   validateMotionDocument,
   type MotionValidationCode,
@@ -106,6 +108,11 @@ function fractionFrameFields(): readonly string[] {
   return motionManifestBase.constraints.fractionVisualFields;
 }
 
+/** The frame fields that take a length: a number (px), or a string of a number and one of the units of the contract. */
+function lengthFrameFields(): readonly string[] {
+  return motionManifestBase.constraints.lengthVisualFields;
+}
+
 /** Whether a value is a keyframe offset: a finite number from 0 to 1. */
 function isOffset(value: unknown): value is number {
   return (
@@ -120,7 +127,7 @@ function isOffset(value: unknown): value is number {
 function frameIssues(
   frame: unknown,
   path: string,
-  add: (path: string, code: MotionValidationCode) => void,
+  add: (path: string, code: MotionValidationCode, hint?: string) => void,
 ): void {
   if (!isRecord(frame)) {
     add(path, 'type');
@@ -138,6 +145,10 @@ function frameIssues(
       if (typeof value !== 'number') add(`${path}/${key}`, 'type');
       else if (!Number.isFinite(value) || value < 0 || value > 1)
         add(`${path}/${key}`, 'invalid_value');
+    } else if (lengthFrameFields().includes(key)) {
+      if (value === null) continue; // as every channel: a null writes nothing
+      const issue = lengthIssueOf(value);
+      if (issue !== undefined) add(`${path}/${key}`, issue, lengthHint(key));
     } else if (typeof value === 'number') {
       if (!Number.isFinite(value)) add(`${path}/${key}`, 'invalid_value');
     } else if (value !== null && typeof value !== 'string')
@@ -165,7 +176,11 @@ type VerblessIssueCode =
   | 'spring-timing'
   | 'needs-loop';
 /** Records a problem of a spec without a verb at its path. */
-type IssueAdder = (path: string, code: VerblessIssueCode) => void;
+type IssueAdder = (
+  path: string,
+  code: VerblessIssueCode,
+  hint?: string,
+) => void;
 
 /** Whether a timing is a curve: an object that is not a free spring. Its parts are checked by `timingIssues`. */
 function isCurveInput(value: unknown): boolean {
@@ -236,8 +251,8 @@ function namesWritten(key: string, written: ReadonlySet<string>): boolean {
  */
 export function validateVerblessSpec(spec: unknown): readonly string[] {
   const issues: string[] = [];
-  const add: IssueAdder = (path, code) => {
-    issues.push(`${path}: ${code}`);
+  const add: IssueAdder = (path, code, hint) => {
+    issues.push(`${path}: ${code}` + (hint === undefined ? '' : ': ' + hint));
   };
   if (!isRecord(spec)) {
     add('/spec', 'type');
@@ -335,7 +350,10 @@ function legacyIssues(spec: unknown): string[] {
   });
   return result.valid
     ? []
-    : result.errors.map(({ path, code }) => `${path}: ${code}`);
+    : result.errors.map(
+        ({ path, code, hint }) =>
+          `${path}: ${code}` + (hint === undefined ? '' : ': ' + hint),
+      );
 }
 
 /**

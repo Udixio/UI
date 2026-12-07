@@ -43,6 +43,8 @@ function buildManifestBase() {
         'loop',
         'layout',
       ],
+      // The old verbs the new model refuses: a motion that takes one is unread, with the reason of its verb (read-motion.ts).
+      refusedVerbs: ['disappear'],
       springs: [
         'spring.fast.spatial',
         'spring.fast.effects',
@@ -79,6 +81,24 @@ function buildManifestBase() {
         'along',
       ],
       deferredVisualFields: ['color', 'backgroundColor', 'clipPath', 'blur'],
+      // The units a length takes after its number: x and y take a number (px), or a number and one of these units.
+      lengthUnits: [
+        'px',
+        '%',
+        'em',
+        'rem',
+        'vw',
+        'vh',
+        'vmin',
+        'vmax',
+        'svw',
+        'svh',
+        'lvw',
+        'lvh',
+        'dvw',
+        'dvh',
+        'ch',
+      ],
     },
     envelope: { required: ['version', 'spec'] },
     spec: {
@@ -144,6 +164,8 @@ function buildManifestBase() {
       finiteVisualValues: true,
       // The fractions of a shape drawn (`draw`) or travelled along its path (`along`): from 0 to 1.
       fractionVisualFields: ['draw', 'along'],
+      // The visual fields that take a length: a number (px), or a string of a number and one of the units of domains.lengthUnits.
+      lengthVisualFields: ['x', 'y'],
     },
     // What each verb does when its definition sets no option: the default of each option the verb takes, and the verb's fixed
     // trigger, interruption and render under reduced motion. `reduced` is listed for every verb: `spec.reducedValues` names the
@@ -241,3 +263,7 @@ export type ManifestEasingToken = EasingToken;
 export type ManifestCurveTiming = CurveTiming;
 export type ManifestReduced = Domain<'reduced'>;
 export type ManifestVisualField = Domain<'visualFields'>;
+export type ManifestLengthUnit = Domain<'lengthUnits'>;
+export type ManifestLength = `${number}${ManifestLengthUnit}`;
+export type ManifestLengthField =
+  (typeof motionManifestBase.constraints.lengthVisualFields)[number];

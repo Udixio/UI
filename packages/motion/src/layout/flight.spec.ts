@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { VisualFrame } from '../contract.js';
+import type { NumericVisualFrame } from '../contract.js';
 import { springEasing } from '../spring-easing.js';
 import { waapiTarget } from '../test-utils/waapi-target.js';
 import { playbackOf } from './flight.js';
@@ -8,7 +8,7 @@ import type { Item, PlannedMove, Velocity } from './types.js';
 /** A planned move of an element with a free spring as its timing, from rest or with a velocity. */
 function moveOf(stiffness: number, velocity: Velocity | null): PlannedMove {
   const { target } = waapiTarget();
-  const frames: [VisualFrame, VisualFrame] = [
+  const frames: [NumericVisualFrame, NumericVisualFrame] = [
     { x: 0, y: 0, scaleX: 1, scaleY: 1 },
     { x: 0, y: 100, scaleX: 1, scaleY: 1 },
   ];

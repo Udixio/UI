@@ -1055,12 +1055,12 @@ export const HTML_GROUP = {
       need: 'tokens',
     },
     {
-      name: 'motion-[name], motion-none',
+      name: 'motion-<trigger>-[name], motion-<trigger>-none',
       kind: 'tailwind',
       on: 'any element',
       value: 'a motion name',
       description:
-        'Tailwind utilities from @udixio/tailwind that set --udx-motion, with any variant: md:motion-[fade] fades from md up, hover:motion-none turns it off on hover.',
+        'Tailwind utilities from @udixio/tailwind that set the motion of one trigger, with any variant: md:motion-in-view-[fade-on-view] plays that motion on view from md up, and hover:motion-in-view-none turns the in-view trigger off on hover. `motion-none` is the live switch of the generic motion, with any variant, and `motion-[name]` is the legacy writing: it sets `--udx-motion`, the motion of each trigger in place of its own.',
       equivalent: [],
       need: 'per-breakpoint',
     },

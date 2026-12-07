@@ -110,3 +110,24 @@ describe('animejs easing validation', () => {
     }
   });
 });
+
+describe('animejs refuses a length string on x or y, as it refuses scaleX', () => {
+  it.each([{ x: '-50%' }, { y: '1rem' }] as const)('throws a RangeError before reading style or starting an animation: %o', (frame) => {
+    const target = document.createElement('div');
+    target.style.setProperty('opacity', '0.4', 'important');
+    document.body.append(target);
+    const before = target.getAttribute('style');
+    const active = animejsProvider.activeCount();
+    const computed = vi.spyOn(window, 'getComputedStyle');
+    try {
+      expect(() => animejsProvider.animate({ target, keyframes: [{ x: 0 }, frame], timing: { duration: 1000, easing: 'linear' } })).toThrow(RangeError);
+      expect(computed).not.toHaveBeenCalled();
+      expect(target.getAttribute('style')).toBe(before);
+      expect(animejsProvider.activeCount()).toBe(active);
+      expect(document.getAnimations()).toHaveLength(0);
+    } finally {
+      computed.mockRestore();
+      target.remove();
+    }
+  });
+});

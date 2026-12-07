@@ -39,6 +39,7 @@ defineMotion('card-enter', {
 ```
 
 - The name is kebab-case; reserved names are rejected.
+- `x` and `y` take a number, in px, or a number and a unit, such as `-50%` or `2rem`: a `calc()` or a `var()` is refused, with a verb or without one.
 - Verbs: `appear` (enters through the keyframes; its exit is given as `presence: { exit }`),
   `emphasize` (plays the keyframes forward on each replay), `layout`
   (moves with the layout, see [Layout](#layout)), `reveal` (plays when the element

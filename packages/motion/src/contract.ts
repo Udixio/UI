@@ -1,5 +1,15 @@
-import type { ManifestVisualField } from './manifest-contract.js';
-export type VisualFrame = Partial<Record<ManifestVisualField, number>>;
+import type {
+  ManifestLength,
+  ManifestLengthField,
+  ManifestVisualField,
+} from './manifest-contract.js';
+/** The visual values of a frame that are numbers: what a layout computes, in px, degrees, or a fraction. */
+export type NumericVisualFrame = Partial<Record<ManifestVisualField, number>>;
+/** The visual values of a frame: a number for each field, and for x and y a length too, a number (px) or a string such as '-50%'. */
+export type VisualFrame = Partial<
+  Record<Exclude<ManifestVisualField, ManifestLengthField>, number>
+> &
+  Partial<Record<ManifestLengthField, number | ManifestLength>>;
 /** An element a motion moves: an HTML element, or an SVG element (a shape can draw its stroke, a path can morph). */
 export type MotionElement = HTMLElement | SVGElement;
 /** `iterations` defaults to 1; `Infinity` repeats forever. Only the WAAPI provider takes another count than 1. */

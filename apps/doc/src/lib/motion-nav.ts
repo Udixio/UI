@@ -132,7 +132,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     hints: [],
     summary:
-      'Define, attach, trigger, play: the parts of the library, its seven verbs, what an element can carry, and the words the rest of the documentation uses.',
+      'Define, attach, trigger, play: the parts of the library, its six verbs, what an element can carry, and the words the rest of the documentation uses.',
     related: ['choosing-an-api', 'getting-started'],
   },
   {

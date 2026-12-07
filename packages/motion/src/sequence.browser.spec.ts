@@ -398,3 +398,19 @@ it('a step at an offset of 100 ms, at a motion scale of 2, starts at 200 ms once
   expect(end).toBeCloseTo(800, 0);
   expect(endOf(binding.handle as MotionHandle)).toBeCloseTo(end, 0);
 });
+
+it('reveal: a step out of view holds its first frame, whose x is a percentage, painted inline', async () => {
+  const percent = defineSequence('seq-percent-x', {
+    verb: 'reveal',
+    steps: { title: { keyframes: [{ opacity: 0, x: '-50%' }, { opacity: 1, x: '0%' }] } },
+  });
+  page.append(spacer());
+  const root = document.createElement('section');
+  root.dataset.motion = 'seq-percent-x';
+  const title = step('title', 200);
+  root.append(title);
+  page.append(root, spacer());
+  bindTo(root, percent);
+  await twoFrames();
+  expect(title.style.translate).toBe('-50%');
+});

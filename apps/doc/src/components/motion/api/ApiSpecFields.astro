@@ -9,11 +9,13 @@ import { optionDocs } from '@/lib/motionDocs';
 const domains = manifest.domains as unknown as Record<string, readonly string[]>;
 const verbs = manifest.verbs as unknown as Record<string, { keyframes: string; options: string[] }>;
 const spec = manifest.spec as unknown as { required: string[]; optional: string[] };
+// The verbs a motion takes: the old verbs the new model refuses (refusedVerbs, which readMotion reads in read-motion.ts) are left out.
+const READABLE_VERBS = domains.verbs!.filter((verb) => !domains.refusedVerbs!.includes(verb));
 
 /** The two required fields, which optionDocs does not hold: they are not options. */
 const OWN: Record<string, { values: string; description: string }> = {
-  verb: { values: domains.verbs!.join(' · '), description: 'What the motion does; it sets its trigger, its default timing and the options it takes.' },
-  keyframes: { values: `frames of ${domains.visualFields!.join(' · ')}`, description: 'The frames the motion plays, at least one. A layout takes none (omit them, or give an empty list): it moves between two measured boxes.' },
+  verb: { values: READABLE_VERBS.join(' · '), description: 'What the motion does; it sets its trigger, its default timing and the options it takes.' },
+  keyframes: { values: `frames of ${domains.visualFields!.join(' · ')}`, description: 'The frames the motion plays, at least one. A layout takes none (omit them, or give an empty list): it moves between two measured boxes. x and y take a number in px, or a number and a unit such as -50% or 2rem; a calc() or a var() is refused.' },
 };
 const OTHER_VALUES: Record<string, string> = {
   timing: 'spring.* token, or a curve { duration, easing }',
@@ -23,13 +25,13 @@ const OTHER_VALUES: Record<string, string> = {
 
 const rows = [...spec.required, ...spec.optional].map((name) => {
   const takenBy = Object.entries(verbs)
-    .filter(([, verb]) => name === 'verb' || name === 'keyframes' || verb.options.includes(name))
+    .filter(([verb, entry]) => READABLE_VERBS.includes(verb) && (name === 'verb' || name === 'keyframes' || entry.options.includes(name)))
     .map(([verb]) => verb);
   const own = OWN[name];
   const description = own?.description ?? optionDocs[name];
   if (description === undefined) throw new Error(`ApiSpecFields: no description for the field "${name}"`);
   const values = own?.values ?? OTHER_VALUES[name] ?? (domains[name] ?? []).join(' · ');
-  return { name, required: spec.required.includes(name), values, verbs: takenBy.length === Object.keys(verbs).length ? 'all' : takenBy.join(', '), description };
+  return { name, required: spec.required.includes(name), values, verbs: takenBy.length === READABLE_VERBS.length ? 'all' : takenBy.join(', '), description };
 });
 ---
 <div>

@@ -20,6 +20,7 @@ export const animejsProvider: MotionProvider = {
     if (styles) throw new RangeError('Unsupported by this provider: styles');
     if (Array.isArray(keyframes) && keyframes.some((frame) => frame?.scaleX !== undefined || frame?.scaleY !== undefined)) throw new RangeError('Unsupported by this provider: scaleX/scaleY');
     if (Array.isArray(keyframes) && keyframes.some((frame) => frame?.draw !== undefined || frame?.along !== undefined)) throw new RangeError('Unsupported by this provider: draw/along');
+    if (Array.isArray(keyframes) && keyframes.some((frame) => typeof frame?.x === 'string' || typeof frame?.y === 'string')) throw new RangeError('Unsupported by this provider: length');
     if (commit === false) throw new RangeError('Unsupported by this provider: commit');
     if (timing.iterations !== undefined && timing.iterations !== 1) throw new RangeError('Unsupported by this provider: iterations');
     const ease = animejsEase(timing.easing);

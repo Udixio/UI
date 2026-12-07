@@ -699,3 +699,64 @@ test('Per breakpoint: the four readings name inView and the two utilities, and n
   assert.doesNotMatch(page, /same kind/);
   assert.match(page, /still serves the old writing/);
 });
+
+test('Loop band: each reading is one strip of logos looping from 0% to -50% as a loop verb, its copy hidden and inert, and its pause control hidden under reduced motion', () => {
+  const readings = Object.fromEntries(
+    FOUR_READINGS.map((framework) => [
+      framework,
+      read(FILES[framework]('motion-loop-band')),
+    ]),
+  );
+  for (const [framework, source] of Object.entries(readings)) {
+    assert.match(
+      source,
+      /logo-band/,
+      `${framework}: the band is not the logo-band motion`,
+    );
+    assert.match(
+      source,
+      /x: '-50%'/,
+      `${framework}: the band does not travel -50%`,
+    );
+    assert.match(
+      source,
+      /verb: 'loop'/,
+      `${framework}: the band is not a loop verb`,
+    );
+    assert.match(
+      source,
+      /pause: 'control'/,
+      `${framework}: the band states no pause control`,
+    );
+    assert.match(
+      source,
+      /motion-reduce:hidden/,
+      `${framework}: the pause control is not hidden under reduced motion`,
+    );
+    assert.doesNotMatch(
+      source,
+      /looping=|udxLoop|data-motion-loop|No verb here/,
+      `${framework}: the band is still the verbless loop`,
+    );
+  }
+  assert.match(readings.html, /<div data-motion="logo-band"/);
+  assert.match(readings.html, /data-motion-paused/);
+  assert.match(readings.html, /aria-hidden="true"\s+inert/);
+  assert.match(readings.react, /name="logo-band"/);
+  assert.match(readings.react, /paused=\{paused\}/);
+  assert.match(readings.react, /className="motion-reduce:hidden"/);
+  assert.match(readings.react, /aria-hidden=\{copy \? 'true' : undefined\}/);
+  assert.match(readings.angular, /udxMotion="logo-band"/);
+  assert.match(readings.angular, /\[udxMotionPaused\]="paused\(\)"/);
+  assert.match(readings.angular, /\[attr\.inert\]="copy \? '' : null"/);
+  assert.match(readings.angular, /<udx-button\s+class="motion-reduce:hidden"/);
+  assert.match(
+    readings.svelte,
+    /motion\('logo-band', \(\) => \(\{ paused \}\)\)/,
+  );
+  assert.match(readings.svelte, /inert=\{copy\}/);
+  assert.match(readings.svelte, /<Button\s+class="motion-reduce:hidden"/);
+  const loopPage = read('pages/motion/_loop.astro');
+  assert.match(loopPage, /<MotionUsage name="motion-loop-band"/);
+  assert.doesNotMatch(loopPage, /takes numbers/);
+});

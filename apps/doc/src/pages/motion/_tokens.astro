@@ -211,7 +211,9 @@ const TABLES = [
   <h2 id="name-a-token-in-a-motion">Name a token in a motion</h2>
   <p>
     A motion names its timing in one of two ways. Use a spring token, such as <code>timing: 'spring.fast.spatial'</code>. Or use a duration
-    token and an easing token, such as <code>timing: &#123; duration: 'duration.medium2', easing: 'easing.standard' &#125;</code>.
+    token and an easing token, such as <code>timing: &#123; duration: 'duration.medium2', easing: 'easing.standard' &#125;</code>. The longest duration token is <code>duration.extraLong4</code>, 1000&nbsp;ms. A decoration loop
+    outlasts the scale by nature, so its duration is written in milliseconds, as the band of logos in <DocLink href="/motion/loop">Loops</DocLink>
+    is.
   </p>
   <ForFramework>
     <p slot="html">

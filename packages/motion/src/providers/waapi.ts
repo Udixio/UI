@@ -1,11 +1,14 @@
 import type { MotionHandle, MotionProvider, VisualFrame } from '../contract.js';
 import { alongDistance, drawStyle } from '../svg-fields.js';
+import { lengthOf } from '../length.js';
 
 /** The WAAPI keyframe of a frame. `along` moves the element on its offset path; `draw` dashes a shape (callers keep it to shapes). */
 export function frameToKeyframe(frame: VisualFrame): Keyframe {
   return {
     ...(frame.opacity !== undefined && { opacity: frame.opacity }),
-    ...((frame.x !== undefined || frame.y !== undefined) && { translate: `${frame.x ?? 0}px ${frame.y ?? 0}px` }),
+    ...((frame.x !== undefined || frame.y !== undefined) && {
+      translate: `${lengthOf(frame.x ?? 0)} ${lengthOf(frame.y ?? 0)}`,
+    }),
     ...(frame.scale !== undefined && { scale: String(frame.scale) }),
     ...(frame.scale === undefined && (frame.scaleX !== undefined || frame.scaleY !== undefined) && { scale: `${frame.scaleX ?? 1} ${frame.scaleY ?? 1}` }),
     ...(frame.rotate !== undefined && { rotate: `${frame.rotate}deg` }),

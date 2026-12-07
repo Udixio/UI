@@ -19,6 +19,9 @@
       "loop",
       "layout"
     ],
+    "refusedVerbs": [
+      "disappear"
+    ],
     "springs": [
       "spring.fast.spatial",
       "spring.fast.effects",
@@ -115,6 +118,23 @@
       "backgroundColor",
       "clipPath",
       "blur"
+    ],
+    "lengthUnits": [
+      "px",
+      "%",
+      "em",
+      "rem",
+      "vw",
+      "vh",
+      "vmin",
+      "vmax",
+      "svw",
+      "svh",
+      "lvw",
+      "lvh",
+      "dvw",
+      "dvh",
+      "ch"
     ]
   },
   "envelope": {
@@ -249,6 +269,10 @@
     "fractionVisualFields": [
       "draw",
       "along"
+    ],
+    "lengthVisualFields": [
+      "x",
+      "y"
     ]
   },
   "defaults": {

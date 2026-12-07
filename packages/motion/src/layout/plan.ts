@@ -1,6 +1,16 @@
-import type { VisualFrame } from '../contract.js';
-import { parseOwnTransform, toVisualBox, type Box, type OwnTransform } from '../flip.js';
-import { isStretched, liveContentBoxes, type ContentPlan, type Stretch } from '../project.js';
+import type { NumericVisualFrame } from '../contract.js';
+import {
+  parseOwnTransform,
+  toVisualBox,
+  type Box,
+  type OwnTransform,
+} from '../flip.js';
+import {
+  isStretched,
+  liveContentBoxes,
+  type ContentPlan,
+  type Stretch,
+} from '../project.js';
 import { velocityOf } from './flight.js';
 import { borderBoxOf, ownOf, radiiOf, referenceOf, unitOf } from './measure.js';
 import type { Change, ContentNode, Item, Scope, Velocity } from './types.js';
@@ -11,13 +21,25 @@ export function isNegligible(velocity: Velocity | null): boolean {
 }
 
 /** Whether a move changes the size of its element: a scale ratio off one by more than 1 %, on one axis at least. */
-export function resizes([from, to]: [VisualFrame, VisualFrame]): boolean {
-  return Math.abs((from.scaleX ?? 1) / (to.scaleX ?? 1) - 1) > 0.01 || Math.abs((from.scaleY ?? 1) / (to.scaleY ?? 1) - 1) > 0.01;
+export function resizes([from, to]: [
+  NumericVisualFrame,
+  NumericVisualFrame,
+]): boolean {
+  return (
+    Math.abs((from.scaleX ?? 1) / (to.scaleX ?? 1) - 1) > 0.01 ||
+    Math.abs((from.scaleY ?? 1) / (to.scaleY ?? 1) - 1) > 0.01
+  );
 }
 
 /** Whether a move changes the size of its element by more than 3 % on one axis: its px corner radii are then kept round. */
-export function stretchesCorners([from, to]: [VisualFrame, VisualFrame]): boolean {
-  return isStretched({ x: (from.scaleX ?? 1) / (to.scaleX ?? 1), y: (from.scaleY ?? 1) / (to.scaleY ?? 1) });
+export function stretchesCorners([from, to]: [
+  NumericVisualFrame,
+  NumericVisualFrame,
+]): boolean {
+  return isStretched({
+    x: (from.scaleX ?? 1) / (to.scaleX ?? 1),
+    y: (from.scaleY ?? 1) / (to.scaleY ?? 1),
+  });
 }
 
 /** Whether a carried velocity moves the scale of its element, which a content plan must then follow. */

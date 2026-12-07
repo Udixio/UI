@@ -978,6 +978,7 @@ menu's `transformOrigin` applies to `scale` as to `transform` [Hyp: CSS Transfor
   the bundled manifest and fails when the list and the file differ, so that it cannot lag again. The tools that read
   `domains.verbs` or `spec.*Verbs` are found by search at the task and updated; `bundled/doc-src` and
   `bundled/motion-manifest.json` are regenerated last.
+- Dated 2026-12-07: `domains.refusedVerbs`, `domains.lengthUnits` and `constraints.lengthVisualFields` are transitional, kept by step 5 until version 2 replaces them; `lengthUnits` goes to `constraints` in version 2, beside `lengthVisualFields`, which it qualifies.
 
 ---
 
