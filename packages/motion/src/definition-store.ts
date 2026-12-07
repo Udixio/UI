@@ -1,6 +1,7 @@
 // The defined motions of the page, and the canonical form of a spec. No validator lives in this module: the presets register
 // through it alone, so that their entry does not bundle one. `define-motion.ts` checks a spec, then registers it here.
 import type { StyleKeyframe } from './keyframes.js';
+import { listenerSet, subscribe } from './listener-list.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
 import type { MotionDocument } from './manifest-validation.js';
 import { isRecord } from './record.js';
@@ -56,17 +57,39 @@ export interface MotionRef<
 
 type Listener = (ref: MotionRef) => void;
 
-const DEFINITIONS = Symbol.for('udixio.motion.definitions.preview.1');
-const LISTENERS = Symbol.for('udixio.motion.definition-listeners.preview.1');
-const SPEC_KEYS: readonly string[] = [
-  ...motionManifestBase.spec.required,
-  ...motionManifestBase.spec.optional,
-];
-const reservedNames: readonly string[] = motionManifestBase.reserved.names;
-const reservedMotionNames: readonly string[] =
-  motionManifestBase.reserved.motionNames;
-const reservedPrefixes: readonly string[] =
-  motionManifestBase.reserved.prefixes;
+const DEFINITIONS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.definitions.preview.1',
+);
+const LISTENERS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.definition-listeners.preview.1',
+);
+const ENGINE_LISTENERS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.definition-engine-listeners.preview.1',
+);
+const SPEC_KEYS = /* @__PURE__ */ specKeys();
+
+/** The keys a spec may hold: its required and its optional ones, in the manifest order. */
+function specKeys(): readonly string[] {
+  return [
+    ...motionManifestBase.spec.required,
+    ...motionManifestBase.spec.optional,
+  ];
+}
+
+/** The motion names the manifest reserves. */
+function reservedNames(): readonly string[] {
+  return motionManifestBase.reserved.names;
+}
+
+/** The names a motion may not take, per the manifest. */
+function reservedMotionNames(): readonly string[] {
+  return motionManifestBase.reserved.motionNames;
+}
+
+/** The prefixes a motion name may not start with, per the manifest. */
+function reservedPrefixes(): readonly string[] {
+  return motionManifestBase.reserved.prefixes;
+}
 
 /** Registries live on globalThis so that every copy of the package shares them. */
 const shared = globalThis as unknown as Record<symbol, unknown>;
@@ -76,9 +99,14 @@ function definitions(): Map<string, MotionRef> {
   return shared[DEFINITIONS] as Map<string, MotionRef>;
 }
 
+/** The listeners of `onMotionDefined`, told after the engine's. */
 function listeners(): Set<Listener> {
-  shared[LISTENERS] ??= new Set<Listener>();
-  return shared[LISTENERS] as Set<Listener>;
+  return listenerSet<Listener>(LISTENERS);
+}
+
+/** The listeners of `onMotionDefinedFirst`: the engine's own, told before the others. */
+function engineListeners(): Set<Listener> {
+  return listenerSet<Listener>(ENGINE_LISTENERS);
 }
 
 /** Throw a `TypeError` when `name` is not kebab-case or is reserved; `what` names it in the message. */
@@ -86,8 +114,8 @@ export function assertName(name: string, what = 'Motion name'): void {
   if (!NAME_PATTERN.test(name))
     throw new TypeError(`${what} "${name}" must be kebab-case`);
   if (
-    reservedNames.includes(name) ||
-    reservedPrefixes.some((prefix) => name.startsWith(prefix))
+    reservedNames().includes(name) ||
+    reservedPrefixes().some((prefix) => name.startsWith(prefix))
   )
     throw new TypeError(`${what} "${name}" is reserved`);
 }
@@ -99,7 +127,7 @@ export function assertName(name: string, what = 'Motion name'): void {
  */
 export function assertMotionName(name: string): void {
   assertName(name);
-  if (reservedMotionNames.includes(name))
+  if (reservedMotionNames().includes(name))
     throw new TypeError(`Motion name "${name}" is reserved`);
 }
 
@@ -240,7 +268,8 @@ export function register<N extends string>(
   }
   const ref = Object.freeze({ name, spec: validated });
   registry.set(name, ref);
-  for (const listener of [...listeners()]) {
+  // The engine's listeners first: the attachments that wait for this motion are bound before a page's listener is told.
+  for (const listener of [...engineListeners(), ...listeners()]) {
     try {
       listener(ref);
     } catch (error) {
@@ -286,9 +315,15 @@ export function definedMotions(): readonly string[] {
 
 /** Call `listener` for each newly defined motion; returns an unsubscribe function. */
 export function onMotionDefined(listener: Listener): () => void {
-  const set = listeners();
-  set.add(listener);
-  return () => {
-    set.delete(listener);
-  };
+  return subscribe(listeners(), listener);
+}
+
+/**
+ * Call `listener` for each newly defined motion, before the listeners of `onMotionDefined`. Only the engine subscribes to it, so that
+ * the attachments waiting for a motion are bound before any page's listener is told. No entry exports it.
+ * @param listener - Receives the reference of the motion.
+ * @returns The function that unsubscribes it.
+ */
+export function onMotionDefinedFirst(listener: Listener): () => void {
+  return subscribe(engineListeners(), listener);
 }

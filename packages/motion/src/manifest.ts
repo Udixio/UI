@@ -38,14 +38,19 @@ function builtInTriggers() {
 }
 
 /** Experimental JSON contract; it does not register or execute motion. */
-export const motionManifest = freezeDeep({
-  ...motionManifestBase,
-  // The facts of the new model, copied: the runtime reads the tables they come from in their own modules.
-  triggers: builtInTriggers(),
-  claimLevels: { ...CLAIM_LEVELS },
-  spatialProperties: [...SPATIAL_PROPERTIES],
-  axisProperties: Object.entries(AXIS_PROPERTIES).map(([axis, property]) => ({
-    axis,
-    ...property,
-  })),
-} as const);
+export const motionManifest = /* @__PURE__ */ buildMotionManifest();
+
+/** Builds the manifest: its base, and the facts of the triggers, the claim levels and the axes. */
+function buildMotionManifest() {
+  return freezeDeep({
+    ...motionManifestBase,
+    // The facts of the new model, copied: the runtime reads the tables they come from in their own modules.
+    triggers: builtInTriggers(),
+    claimLevels: { ...CLAIM_LEVELS },
+    spatialProperties: [...SPATIAL_PROPERTIES],
+    axisProperties: Object.entries(AXIS_PROPERTIES).map(([axis, property]) => ({
+      axis,
+      ...property,
+    })),
+  } as const);
+}

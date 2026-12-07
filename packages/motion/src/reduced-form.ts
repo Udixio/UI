@@ -19,7 +19,10 @@ export interface ReducedPlan {
   readonly set: StyleKeyframe | null;
 }
 
-const WORDS: ReadonlyMap<string, ReducedForm> = new Map<string, ReducedForm>([
+const WORDS: ReadonlyMap<string, ReducedForm> = /* @__PURE__ */ new Map<
+  string,
+  ReducedForm
+>([
   ['fade', 'fade'],
   ['end', 'end'],
   ['start', 'start'],

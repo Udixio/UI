@@ -12,7 +12,7 @@ export { createMotionPolicy };
  * at any time. To follow its changes, prefer `watchMotionPolicy`; `retain`, `subscribe` and `release` are the store's
  * lease, for code that manages it by hand.
  */
-export const motionPolicy = createMotionPolicy();
+export const motionPolicy = /* @__PURE__ */ createMotionPolicy();
 
 /**
  * Call `onChange(reduced)` with the current policy at once, then each time it changes: the document attribute and the

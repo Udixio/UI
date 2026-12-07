@@ -33,7 +33,7 @@ export interface Repeat {
 }
 
 /** The repeat of a play that runs once, forward. */
-export const NO_REPEAT: Repeat = Object.freeze({
+export const NO_REPEAT: Repeat = /* @__PURE__ */ Object.freeze({
   iterations: 1,
   alternate: false,
 });
@@ -259,7 +259,7 @@ export function waapiSupport(
 
 /** The most routes kept: an inline spec may compute its params at each render, so the least recently used route goes first. */
 const TIMING_ROUTE_CACHE = 64;
-const waapiTimings = boundedCache<
+const waapiTimings = /* @__PURE__ */ boundedCache<
   string,
   { duration: number; easing: string } | null
 >(TIMING_ROUTE_CACHE);

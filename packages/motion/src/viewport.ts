@@ -211,7 +211,7 @@ function dropWatch(watch: Watch): void {
 }
 
 /** The overflow values that clip without scrolling: a motion cannot scroll its element back into a box that hides it. */
-const NON_SCROLLING = new Set(['hidden', 'clip']);
+const NON_SCROLLING = /* @__PURE__ */ new Set(['hidden', 'clip']);
 
 /**
  * Whether an ancestor with this style is the containing block of an element at `position`: a transform, a perspective or a

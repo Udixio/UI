@@ -79,20 +79,32 @@ export interface MotionRegistry {
 export type MotionName = keyof MotionRegistry | (string & {});
 
 /** The keys of a spec without a verb: its keyframes, and its timing, timingBy, delay, iterations, alternate and reduced form. */
-const VERBLESS_KEYS: readonly string[] = [
-  ...motionManifestBase.verbless.required,
-  ...motionManifestBase.verbless.optional,
-];
+const VERBLESS_KEYS = /* @__PURE__ */ verblessKeys();
+
+/** The keys a spec without a verb may hold: its required and its optional ones. */
+function verblessKeys(): readonly string[] {
+  return [
+    ...motionManifestBase.verbless.required,
+    ...motionManifestBase.verbless.optional,
+  ];
+}
+
 /** The easing tokens of the manifest: an `easing.*` name that is not one of them is refused. */
-const EASING_TOKENS: readonly string[] = motionManifestBase.domains.easings;
+function easingTokens(): readonly string[] {
+  return motionManifestBase.domains.easings;
+}
+
 /** The params of a free spring. */
 const SPRING_PARAM_KEYS: readonly string[] = ['dampingRatio', 'stiffness'];
 /** The reduced forms of a spec without a verb; the old words `instant` and `static` are read by `readMotion` only. */
-const VERBLESS_REDUCED: readonly string[] =
-  motionManifestBase.verbless.reducedValues;
+function verblessReduced(): readonly string[] {
+  return motionManifestBase.verbless.reducedValues;
+}
+
 /** The frame fields that are fractions, from 0 to 1, as the manifest checks them (`constraints.fractionVisualFields`). */
-const FRACTION_FRAME_FIELDS: readonly string[] =
-  motionManifestBase.constraints.fractionVisualFields;
+function fractionFrameFields(): readonly string[] {
+  return motionManifestBase.constraints.fractionVisualFields;
+}
 
 /** Whether a value is a keyframe offset: a finite number from 0 to 1. */
 function isOffset(value: unknown): value is number {
@@ -121,7 +133,7 @@ function frameIssues(
     if (key === 'offset') {
       if (typeof value !== 'number') add(`${path}/${key}`, 'type');
       else if (!isOffset(value)) add(`${path}/${key}`, 'invalid_value');
-    } else if (FRACTION_FRAME_FIELDS.includes(key)) {
+    } else if (fractionFrameFields().includes(key)) {
       if (value === null) continue; // as every channel: a null writes nothing
       if (typeof value !== 'number') add(`${path}/${key}`, 'type');
       else if (!Number.isFinite(value) || value < 0 || value > 1)
@@ -277,7 +289,7 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
     else if (typeof easing !== 'string') add(`${path}/easing`, 'type');
     else if (
       easing === '' ||
-      (easing.startsWith('easing.') && !EASING_TOKENS.includes(easing))
+      (easing.startsWith('easing.') && !easingTokens().includes(easing))
     )
       add(`${path}/easing`, 'invalid_value');
   };
@@ -308,7 +320,7 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
   if (spec.alternate !== undefined && typeof spec.alternate !== 'boolean')
     add('/spec/alternate', 'type');
   if (typeof spec.reduced === 'string') {
-    if (!VERBLESS_REDUCED.includes(spec.reduced))
+    if (!verblessReduced().includes(spec.reduced))
       add('/spec/reduced', 'invalid_value');
   } else if (spec.reduced !== undefined)
     frameIssues(spec.reduced, '/spec/reduced', add);

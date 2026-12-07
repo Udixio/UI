@@ -1,7 +1,12 @@
-// What a trigger name resolves to (spec §3.5): a binder the engine registered, a built-in state or driver its entry registered, or a
-// trigger the app defined. An attachment binds the trigger of each name through here; `attachment.ts` registers the built-in ones.
+// What a trigger name resolves to (spec §3.5): a binder, a built-in state or driver its entry registered, or a trigger the app defined.
+// An attachment binds the trigger of each name through here. The engine's own binders are a table in this module (spec §3.1.1): a
+// binder registered at run time is found first, then the table; the other built-in triggers are registered by their modules.
 import { builtInFactsOf } from './built-in-triggers.js';
 import type { BuiltInBinder } from './binders/shared.js';
+import { bindChange } from './binders/change.js';
+import { bindInView } from './binders/in-view.js';
+import { bindLayout } from './binders/layout.js';
+import { presenceTrigger } from './triggers/presence.js';
 import {
   resolveTrigger,
   type DriverTrigger,
@@ -12,8 +17,26 @@ import {
 /** The built-in states and drivers other than the presence, by name, as the modules that hold them register them. */
 const builtIns = new Map<string, StateTrigger | DriverTrigger>();
 
-/** The binders of the built-in triggers that the engine binds itself, by name: the presence, and the engine's own triggers. */
+/** The binders registered at run time, by name: the lazy triggers, such as `loop`, as their entry registers them. */
 const binders = new Map<string, BuiltInBinder>();
+
+/**
+ * The engine's own binders, by name: the presence, and the triggers the engine binds itself. Its entries are declared functions, so an
+ * import cycle cannot leave one unset. A name is read from the table's own keys only.
+ */
+const ENGINE_BINDERS: Readonly<Record<string, BuiltInBinder>> = {
+  presence: presenceTrigger,
+  change: bindChange,
+  'in-view': bindInView,
+  layout: bindLayout,
+};
+
+/** The binder a name resolves to: one registered at run time first, then the engine's table. */
+function binderOf(name: string): BuiltInBinder | undefined {
+  const registered = binders.get(name);
+  if (registered !== undefined) return registered;
+  return Object.hasOwn(ENGINE_BINDERS, name) ? ENGINE_BINDERS[name] : undefined;
+}
 
 /** What a trigger name resolves to: a binder of the engine, a built-in state or driver, or a trigger the app defined. */
 export type Definition =
@@ -35,18 +58,18 @@ export function addBinder(name: string, binder: BuiltInBinder): void {
 }
 
 /**
- * Whether a built-in trigger has its binder registered: a binder of the engine, or a state or a driver of its entry. A trigger whose binder
- * is not registered yet takes no legacy kind, and binds nothing (spec §5.1).
+ * Whether a built-in trigger has its binder: a binder of the engine, or a state or a driver of its entry. A trigger whose binder is not
+ * registered yet takes no legacy kind, and binds nothing (spec §5.1).
  * @param name - The built-in trigger.
  * @returns Whether the trigger can be bound now.
  */
 export function hasBuiltInDefinition(name: string): boolean {
-  return binders.has(name) || builtIns.has(name);
+  return binderOf(name) !== undefined || builtIns.has(name);
 }
 
 /** The binders and the defined triggers a name resolves to, once it is defined. */
 export function definitionOf(name: string): Definition | undefined {
-  const binder = binders.get(name);
+  const binder = binderOf(name);
   if (binder !== undefined) return { binder };
   const builtIn = builtIns.get(name);
   if (builtIn !== undefined) return { builtIn };

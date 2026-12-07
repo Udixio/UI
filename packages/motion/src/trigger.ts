@@ -1,5 +1,6 @@
 import type { MotionElement } from './contract.js';
 import { BUILT_IN_TRIGGERS, CLAIM_LEVELS } from './built-in-triggers.js';
+import { listenerSet, subscribe } from './listener-list.js';
 import { NAME_PATTERN } from './manifest-contract.js';
 import type { ReducedForm } from './reduced-form.js';
 
@@ -71,56 +72,80 @@ export type Trigger = EventTrigger | StateTrigger | DriverTrigger;
 export { BUILT_IN_FACTS, type TriggerFacts } from './built-in-triggers.js';
 
 /** The level and the default reduced form of a defined trigger, by its contract. */
-export const DEFINED_TRIGGER_FACTS: Readonly<
+export const DEFINED_TRIGGER_FACTS = /* @__PURE__ */ definedTriggerFacts();
+
+/** The level and the reduced form of each defined trigger contract. */
+function definedTriggerFacts(): Readonly<
   Record<Trigger['contract'], { level: number; reduced: ReducedForm }>
-> = {
-  event: { level: CLAIM_LEVELS.event, reduced: 'none' },
-  state: { level: CLAIM_LEVELS.state, reduced: 'end' },
-  driver: { level: CLAIM_LEVELS.driver, reduced: 'none' },
-};
+> {
+  return {
+    event: { level: CLAIM_LEVELS.event, reduced: 'none' },
+    state: { level: CLAIM_LEVELS.state, reduced: 'end' },
+    driver: { level: CLAIM_LEVELS.driver, reduced: 'none' },
+  };
+}
 
 /** The built-in trigger names: those of the markup, which `BUILT_IN_TRIGGERS` lists, and `manual`, the play of `attach`. All are reserved. */
-const BUILT_IN_NAMES = [...BUILT_IN_TRIGGERS, 'manual'] as const;
+const BUILT_IN_NAMES = /* @__PURE__ */ builtInNames();
+
+/** The built-in trigger names: those of the markup, then `manual`. */
+function builtInNames() {
+  return [...BUILT_IN_TRIGGERS, 'manual'] as const;
+}
 
 /** The words a trigger name may not be: the built-in names, the words the package writes after `data-motion-`, and the words of its CSS variables. */
-export const RESERVED_TRIGGER_WORDS: readonly string[] = [
-  ...BUILT_IN_NAMES,
-  'value',
-  'gesture',
-  'step',
-  'box',
-  'phase',
-  'policy',
-  'scope',
-  'shared',
-  'stagger',
-  'split',
-  'state',
-  'states',
-  'restore-focus',
-  'dragging',
-  'scale',
-  'enter',
-  'exit',
-  'paused',
-];
+export const RESERVED_TRIGGER_WORDS = /* @__PURE__ */ reservedTriggerWords();
+
+/** The words a trigger name may not be. */
+function reservedTriggerWords(): readonly string[] {
+  return [
+    ...BUILT_IN_NAMES,
+    'value',
+    'gesture',
+    'step',
+    'box',
+    'phase',
+    'policy',
+    'scope',
+    'shared',
+    'stagger',
+    'split',
+    'state',
+    'states',
+    'restore-focus',
+    'dragging',
+    'scale',
+    'enter',
+    'exit',
+    'paused',
+  ];
+}
 
 /** The prefixes a trigger name may not start with: each built-in name and `-` (the space of its options), the state names, and the prefixes of the CSS variables. */
-export const RESERVED_TRIGGER_PREFIXES: readonly string[] = [
-  ...BUILT_IN_NAMES.map((name) => `${name}-`),
-  'state-',
-  'axis-',
-  'duration-',
-  'easing-',
-  'spring-',
-  'distance-',
-  'stagger-',
-  'value-',
-];
+export const RESERVED_TRIGGER_PREFIXES =
+  /* @__PURE__ */ reservedTriggerPrefixes();
 
-const TRIGGERS = Symbol.for('udixio.motion.triggers.preview.1');
-const TRIGGER_LISTENERS = Symbol.for(
+/** The prefixes a trigger name may not start with. */
+function reservedTriggerPrefixes(): readonly string[] {
+  return [
+    ...BUILT_IN_NAMES.map((name) => `${name}-`),
+    'state-',
+    'axis-',
+    'duration-',
+    'easing-',
+    'spring-',
+    'distance-',
+    'stagger-',
+    'value-',
+  ];
+}
+
+const TRIGGERS = /* @__PURE__ */ Symbol.for('udixio.motion.triggers.preview.1');
+const TRIGGER_LISTENERS = /* @__PURE__ */ Symbol.for(
   'udixio.motion.trigger-listeners.preview.1',
+);
+const TRIGGER_ENGINE_LISTENERS = /* @__PURE__ */ Symbol.for(
+  'udixio.motion.trigger-engine-listeners.preview.1',
 );
 const CONTRACTS: readonly string[] = ['event', 'state', 'driver'];
 
@@ -134,9 +159,14 @@ function definitions(): Map<string, Trigger> {
   return shared[TRIGGERS] as Map<string, Trigger>;
 }
 
+/** The listeners of `onTriggerDefined`, told after the engine's. */
 function listeners(): Set<Listener> {
-  shared[TRIGGER_LISTENERS] ??= new Set<Listener>();
-  return shared[TRIGGER_LISTENERS] as Set<Listener>;
+  return listenerSet<Listener>(TRIGGER_LISTENERS);
+}
+
+/** The listeners of `onTriggerDefinedFirst`: the engine's own, told before the others. */
+function engineListeners(): Set<Listener> {
+  return listenerSet<Listener>(TRIGGER_ENGINE_LISTENERS);
 }
 
 /**
@@ -201,6 +231,7 @@ export function defineTrigger<N extends string>(name: N, trigger: Trigger): N {
       `Trigger "${name}" has a contract outside ${CONTRACTS.join(', ')}`,
     );
   definitions().set(name, trigger);
+  for (const listener of engineListeners()) listener(name);
   for (const listener of listeners()) listener(name);
   return name;
 }
@@ -228,8 +259,15 @@ export function definedTriggers(): string[] {
  * @returns The function that unsubscribes it.
  */
 export function onTriggerDefined(listener: Listener): () => void {
-  listeners().add(listener);
-  return () => {
-    listeners().delete(listener);
-  };
+  return subscribe(listeners(), listener);
+}
+
+/**
+ * Call `listener` with the name of each trigger defined from now on, before the listeners of `onTriggerDefined`. Only the engine
+ * subscribes to it, so that the attachments waiting for a trigger are bound before any page's listener is told. No entry exports it.
+ * @param listener - Receives the name.
+ * @returns The function that unsubscribes it.
+ */
+export function onTriggerDefinedFirst(listener: Listener): () => void {
+  return subscribe(engineListeners(), listener);
 }

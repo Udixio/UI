@@ -7,8 +7,8 @@ import { presencePhaseOf } from './presence-state.js';
  */
 export const SHARED_WINDOW = 600;
 
-/** Delay before a forgotten holder's memory is deleted: the window, with a margin so that a recall at its edge still finds it. */
-const EXPIRY = SHARED_WINDOW + 50;
+/** The margin, in ms, that a forgotten holder's memory outlives its window, so that a recall at the edge of the window still finds it. */
+const EXPIRY_MARGIN = 50;
 
 /** A box in page coordinates: the viewport rect plus the scroll offsets of its window. */
 export interface PageBox {
@@ -145,7 +145,7 @@ export function createSharedRegistry(document: Document, development: boolean) {
       const timer = setTimeout(() => {
         if (memories.get(key) === memory && !isHolder(element))
           memories.delete(key);
-      }, EXPIRY);
+      }, SHARED_WINDOW + EXPIRY_MARGIN);
       // A pending deletion never keeps a Node process alive (unit tests); browsers return a number, which has no unref.
       (timer as { unref?: () => void }).unref?.();
       memory.timer = timer;

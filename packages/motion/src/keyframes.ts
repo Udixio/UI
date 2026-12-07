@@ -17,7 +17,7 @@ export type StyleKeyframe = Record<string, string | number | null> & {
 export type Channel = string;
 
 /** The sizes an `auto` is measured to pixels for, since WAAPI cannot interpolate to `auto`; a frame that holds one clears its channel. */
-export const AUTO_SIZES: ReadonlySet<string> = new Set([
+export const AUTO_SIZES: ReadonlySet<string> = /* @__PURE__ */ new Set([
   'width',
   'height',
   'inline-size',
@@ -28,7 +28,7 @@ export const AUTO_SIZES: ReadonlySet<string> = new Set([
 export { SPATIAL_PROPERTIES } from './spatial-properties.js';
 
 /** The channels a key writes: a shorthand claims its axes, `draw` its two dash properties, `along` its offset distance. */
-const CHANNELS_BY_KEY = new Map<string, readonly Channel[]>([
+const CHANNELS_BY_KEY = /* @__PURE__ */ new Map<string, readonly Channel[]>([
   ['x', ['x']],
   ['y', ['y']],
   ['scaleX', ['scaleX']],
@@ -40,7 +40,7 @@ const CHANNELS_BY_KEY = new Map<string, readonly Channel[]>([
 ]);
 
 /** The CSS property each axis channel writes. */
-const PROPERTY_BY_CHANNEL = new Map<string, string>([
+const PROPERTY_BY_CHANNEL = /* @__PURE__ */ new Map<string, string>([
   ['x', 'translate'],
   ['y', 'translate'],
   ['scaleX', 'scale'],
@@ -48,7 +48,7 @@ const PROPERTY_BY_CHANNEL = new Map<string, string>([
 ]);
 
 /** The keyframe fields that are not properties: `offset` places a keyframe, `easing` times the interval after it. */
-const NOT_READ = new Set(['offset', 'easing']);
+const NOT_READ = /* @__PURE__ */ new Set(['offset', 'easing']);
 
 /** The camelCase property in CSS names; a custom property keeps its name. */
 export const cssName = (key: string): string =>
