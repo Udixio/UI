@@ -1,6 +1,6 @@
 /**
- * The "Reduced motion" scene: Hide and Show play the card's presence, Move plays the pill's layout, and Pause holds the
- * loop. The readout states what the policy does at this moment, read from the document: its attribute
+ * The "Reduced motion" scene: Hide and Show play the card's presence, Move plays the pill's layout, and the dot breathes
+ * by itself, a loop that the policy stops. The readout states what the policy does at this moment, read from the document: its attribute
  * (`data-motion-policy`) and the scale it gives (`--udx-motion-scale`), which the system setting sets too. It follows the
  * Reduce motion button of the rail as it writes the attribute. Markup: `Policy.astro`; controls: `PolicyControls.tsx`, which
  * render the state this scene publishes (`sceneState.ts`). The hero of /motion/accessibility.
@@ -9,26 +9,32 @@ import { createSceneState } from './sceneState';
 import type { PolicyState } from './PolicyControls';
 
 const FULL = 'Full motion: the card slides, the pill glides, the dot breathes.';
-const REDUCED = 'Reduced motion: the card fades, the pill jumps, the dot holds still.';
+const REDUCED =
+  'Reduced motion: the card fades, the pill jumps, the dot holds still.';
 
 export function mount(root: HTMLElement): () => void {
   const card = root.querySelector<HTMLElement>('[data-policy-card]');
   const row = root.querySelector<HTMLElement>('[data-policy-row]');
   const pill = root.querySelector<HTMLElement>('[data-policy-pill]');
-  const loop = root.querySelector<HTMLElement>('[data-policy-loop]');
   const readout = root.querySelector<HTMLElement>('[data-policy-readout]');
   if (!card || !row || !pill) return () => {};
-  let paused = false;
-  const state = createSceneState<PolicyState>(root, () => ({ visible: !card.hidden, paused }));
+  const state = createSceneState<PolicyState>(root, () => ({
+    visible: !card.hidden,
+  }));
 
   // The scale the document gives: 0 under reduced motion, whether the rail's button or the system asks for it.
   const sync = () => {
     if (!readout) return;
-    const scale = getComputedStyle(document.documentElement).getPropertyValue('--udx-motion-scale').trim();
+    const scale = getComputedStyle(document.documentElement)
+      .getPropertyValue('--udx-motion-scale')
+      .trim();
     readout.textContent = scale === '0' ? REDUCED : FULL;
   };
   const observer = new MutationObserver(sync);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion-policy'] });
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-motion-policy'],
+  });
   const query = window.matchMedia('(prefers-reduced-motion: reduce)');
   query.addEventListener('change', sync);
   sync();
@@ -42,15 +48,7 @@ export function mount(root: HTMLElement): () => void {
       state.publish();
       return;
     }
-    if (target.closest('[data-policy-move]')) {
-      row.toggleAttribute('data-end');
-      return;
-    }
-    if (loop && target.closest('[data-policy-pause]')) {
-      paused = !paused;
-      loop.toggleAttribute('data-motion-paused', paused);
-      state.publish();
-    }
+    if (target.closest('[data-policy-move]')) row.toggleAttribute('data-end');
   };
   root.addEventListener('click', onClick);
 
