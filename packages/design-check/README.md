@@ -14,7 +14,7 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 | `probe`           | The page's layout, controls, contrast, focus and motion, at each width.                                                                   |
 | `look`            | Screenshots at every width, in light and dark, with the page checks of each.                                                              |
 | `shot`            | A PNG of the page, of one section, or of each tab panel.                                                                                  |
-| `copy`            | The repetition and the meta copy of the rendered page.                                                                                    |
+| `copy`            | The repetition, the repeated figures and the meta copy of the rendered page.                                                              |
 | `docs`            | A documentation page, printed as markdown.                                                                                                |
 | `doctor`          | What is wired and what is missing: node, browser, project, server, docs.                                                                  |
 | `install-browser` | Downloads a Chromium for the checks, only when no browser is installed.                                                                   |
@@ -144,7 +144,7 @@ A WARN that the project keeps as it is, for a reason, goes in `.udixio/design.js
 - A WARN that an entry accepts prints as `INFO accepted <kind> <place>: <reason>` (`check` prints one line per entry in its summary instead), is not counted as a warning and changes no exit code. The first entry that matches gives the reason.
 - A WARN that is still printed is followed, once per kind, by the entry that accepts it: `accept: add { "kind": "<kind>", "reason": "<reason>" } to the "accept" list of .udixio/design.json`. The project writes the reason. Only this list accepts a finding: a reason written in another file, such as a plan or a report, does not.
 - A FAIL is never accepted.
-- `lint`, `probe`, `look`, `theme`, `copy` and `doctor` apply the list, and `check` applies it through its stages. `copy` has two kinds of its own: the WARN `weak-heading` (a heading that is neither a statement nor an answer) and `meta-copy` (a heading or a list item that describes the mock-up).
+- `lint`, `probe`, `look`, `theme`, `copy` and `doctor` apply the list, and `check` applies it through its stages. `copy` has four kinds of its own: the WARN `weak-heading` (a heading that is neither a statement nor an answer), `meta-copy` (a heading or a list item that describes the mock-up), `repeated-figure` (a figure that a heading writes and its section writes again, such as a rate given in a heading and in the text under it) and `repeated-in-section` (a segment of a section that restates one of its headings: the second should add to the heading, not restate it). `copy` compares sentences and headings in two ways: across sections, a repeated claim is a FAIL that breaks the gate; within one section, only a segment that restates one of its headings is compared, and it is the WARN `repeated-in-section`. Two other segments of one section, such as parallel items or the rows of a table, are never compared.
 
 To silence a lint rule on one line of source, comment that line instead (see Lint). An accepted finding is for a finding of the page or of the theme, which has no line to comment.
 

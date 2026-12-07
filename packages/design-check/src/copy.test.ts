@@ -109,7 +109,7 @@ describe('copy on a page', () => {
       );
       expect(code, stdout).toBe(EXIT_FINDINGS);
       expect(stdout).toMatch(/sections: 2 \(hero, plans\)/);
-      expect(stdout).toMatch(/\(d\) repeated claims: 1/);
+      expect(stdout).toMatch(/\(f\) repeated claims: 1/);
       expect(stdout).toMatch(/\[hero\] "Tout votre argent au même endroit/);
       expect(stdout).toMatch(/\[plans\] "Nos services": generic/);
     },
@@ -125,7 +125,73 @@ describe('copy on a page', () => {
 <section id="plans"><h2>Des tarifs lisibles pour chaque équipe</h2><p>Aucun frais caché sur les paiements.</p></section>`),
       );
       expect(code, stdout).toBe(EXIT_OK);
-      expect(stdout).toMatch(/\(d\) repeated claims: 0/);
+      expect(stdout).toMatch(/\(f\) repeated claims: 0/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reports a segment that restates a heading of its section as WARN advice: the exit code stays 0',
+    async () => {
+      const { code, stdout } = await copy(
+        main(
+          '<section id="hero"><h1>Tout votre argent au même endroit, enfin.</h1><p>Tout votre argent au même endroit pour les équipes.</p></section>',
+        ),
+      );
+      expect(code, stdout).toBe(EXIT_OK);
+      expect(stdout).toMatch(/\(e\) WARN repeated in section.*: 1/);
+      expect(stdout).toMatch(
+        /\[hero\] "Tout votre argent au même endroit pour les équipes\.": restates the heading "Tout votre argent au même endroit, enfin\."/,
+      );
+      expect(stdout).toMatch(/\(f\) repeated claims: 0/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reads a heading that a line break splits as a heading, line by line',
+    async () => {
+      const { code, stdout } = await copy(
+        main(
+          '<section id="hero"><h2>Un établissement de paiement agréé,<br>disponible toute l\'année.</h2><p>Un établissement de paiement agréé, disponible toute l\'année, pour chaque virement.</p></section>',
+        ),
+      );
+      expect(code, stdout).toBe(EXIT_OK);
+      expect(stdout).toMatch(/\(e\) WARN repeated in section.*: 2/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'counts the figure of a heading inside a call to action on both sides',
+    async () => {
+      const { code, stdout } = await copy(
+        main(
+          '<section id="hero"><a href="#x"><h3>99,98 % de disponibilité</h3></a><p>Soit 99,98 % l\'an dernier.</p></section>',
+        ),
+      );
+      expect(code, stdout).toBe(EXIT_OK);
+      expect(stdout).toMatch(/\(d\) WARN repeated figures.*: 1/);
+      expect(stdout).toMatch(
+        /\[hero\] "99,98 %": in the heading "99,98 % de disponibilité"/,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reports a figure of a heading written again in its section as advice: the exit code stays 0',
+    async () => {
+      const { code, stdout } = await copy(
+        main(
+          '<section id="hero"><h1>Disponible à 99,98 % du temps</h1><p>Un établissement agréé, 99,98 % de disponibilité l\'an dernier.</p></section>',
+        ),
+      );
+      expect(code, stdout).toBe(EXIT_OK);
+      expect(stdout).toMatch(/\(d\) WARN repeated figures.*: 1/);
+      expect(stdout).toMatch(
+        /\[hero\] "99,98 %": in the heading "Disponible à 99,98 % du temps"/,
+      );
     },
     TIMEOUT_MS,
   );
