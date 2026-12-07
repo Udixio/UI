@@ -23,7 +23,7 @@ Seven steps, in order. Read [user-gates.md](references/user-gates.md) before ste
 - **Honest facts.** Facts about the company (prices, certifications, legal status, performance, guarantees, dates) are never invented, rounded up or compared with a competitor. One the user did not give gets no candidate and no `assumed` value: it goes to the missing-facts choices (`user-gates.md`). No real company is named or imitated.
 - **Motion.** `@udixio/motion` only, and content is visible without motion. Read the `motion` skill before planning or building any motion. The page's motions are agreed once, as the `Motion <n>:` lines of `plan.md` (step 2), never one question per animation; a motion those lines do not list is a change of form and waits for the user's yes.
 - **Judgement.** Beyond the steps and their exits, the design is yours; the facts of the user's business are not: they are asked (step 1). This file is not a form to fill.
-- **Working alone.** With a user present, steps 2 and 4 wait for their yes. Told to work alone, an exit or a gate that needs the user's words holds with `assumed` items: write in `plan.md` what you decided for them in steps 1 and 2, each marked `assumed`, and go on. A fact about the company is never assumed: the missing-facts defaults apply. The step 4 gate is never assumed: it ends your turn.
+- **Working alone.** With a user present, steps 2 and 4 wait for their yes. Told to work alone, an exit or a gate that needs the user's words holds with labelled items, written in `plan.md` in steps 1 and 2: `assumed`, your stand-in for a fact about the buyers; `chosen for you`, a choice you made for them. Then go on. A fact about the company takes neither: the missing-facts defaults apply. The step 4 gate is never assumed: it ends your turn.
 
 ## Start
 
@@ -43,7 +43,7 @@ Ask in rounds as [user-gates.md](references/user-gates.md) describes: a precise 
 - for each kind of buyer, their problem and what changes for them;
 - for each thing sold, the outcome for the buyer;
 - the visitor's first two doubts and the proof held for each, or `none yet`;
-- the claim and the headline, and the words to avoid;
+- the claim and the headline, and the words to avoid, if any;
 - the steps by which a customer starts, and the one a visitor must take on the page.
 
 A fact neither answered nor `asked, not answered` keeps the step open. A choice never does: left to you, it is `chosen for you`. Every reference they named is in your hands as a link, a capture or a chosen shape.
@@ -109,7 +109,7 @@ Before writing, diff the page against `plan.md` section by section, and `SAMPLES
 2. where to look first, starting with what they asked for, and how each of their corrections was applied;
 3. every deviation from `plan.md`: dropped, merged, added or changed, one line each with its reason;
 4. every sample item, by section, to replace before publishing, and the company facts left without a value;
-5. each of the visitor's first doubts the page leaves unanswered, and every `asked, not answered` and `assumed` item; when you worked alone, that the page's argument rests on assumed facts;
+5. each of the visitor's first doubts the page leaves unanswered, and every item labelled `asked, not answered`, `assumed` or `chosen for you`; when you worked alone, that the page's argument rests on assumed facts;
 6. what they must provide next, what you know is still weak, in the content and in the design, and a line `Motion proposals:` naming each entry of `.udixio/motion-proposals.md` (`motion` skill), or `none`;
 7. the last `check` output with the widths it read as printed, every entry of the `accept` list with its reason and, for a place on the page, the path of its capture, and a mandatory line `Docs gaps:`: what you had to guess or read elsewhere, or `none`.
 
