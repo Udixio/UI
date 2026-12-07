@@ -200,7 +200,9 @@ first `attach`, and nothing in the path of a binding is asynchronous. The four p
    meaning for the lazy entries (`loop`, from the `drivers` entry) and the last registration still wins;
    `hasBuiltInDefinition` reads both. The four top-level `registerBuiltInBinder` calls go, and `attach.ts` no longer
    registers the presence. The table names functions that are declared (`function`), so that an import cycle cannot
-   leave one of its cells unset when the table is made.
+   leave one of its cells unset when the table is made. **Amended 2026-12-07 (plan of group T, decision K1):** the table lives
+   in `trigger-definitions.ts`, beside the lookup that reads it; in `attachment.ts` it would form an import cycle. The location
+   named above is superseded.
 2. _The retry of the waiting triggers subscribes on the first wait, and still runs first._ `retryWaiting` is
    subscribed to the definitions of motions and of triggers by the one function that adds a slot to `waiting`, in the
    same synchronous call, before the slot is added; that function is the only writer of `waiting`. A definition made
