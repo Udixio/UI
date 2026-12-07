@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isZeroLength, lengthOf } from './length.js';
+import { isZeroLength, lengthNumberOf, lengthOf } from './length.js';
 
 describe('the length of a frame', () => {
   it('writes a number in px, and a string as written', () => {
@@ -20,4 +20,14 @@ describe('the length of a frame', () => {
       expect(isZeroLength(value)).toBe(false);
     },
   );
+});
+
+describe('the number of a length string', () => {
+  it.each([['-2.5px', -2.5], ['1e2%', 100], ['.5rem', 0.5], ['+3.vw', 3]])('reads the number of %s as %s', (value, number) => {
+    expect(lengthNumberOf(value)).toBe(number);
+  });
+
+  it.each(['10PX', 'calc(1px)', '10 px', '50', '1e999px', 'var(--a)', ''])('does not read %j as a length', (value) => {
+    expect(lengthNumberOf(value)).toBeUndefined();
+  });
 });

@@ -9,6 +9,7 @@ import { SPATIAL_PROPERTIES } from './keyframes.js';
 import { motionManifest, timingIssues, validateMotionDocument } from './manifest.js';
 import { validateVerblessSpec } from './define-motion.js';
 import { AXIS_PROPERTIES } from './engine-entry.js';
+import { motionManifestBase } from './manifest-contract.js';
 
 const valid = (verb = 'appear') => ({
   version: 1,
@@ -529,6 +530,9 @@ describe('a length for x and y', () => {
       ['calc(50% + 2px)', 'invalid_value'],
       ['auto', 'invalid_value'],
       ['10foo', 'invalid_value'],
+      ['10PX', 'invalid_value'],
+      ['calc(1px)', 'invalid_value'],
+      ['1e999px', 'invalid_value'],
       [NaN, 'invalid_value'],
       [true, 'type'],
       [null, 'type'],
@@ -543,6 +547,10 @@ describe('a length for x and y', () => {
         'x takes a number (px), or a number and one of the units px, %, em',
       );
     }
+  });
+  it('takes every unit of the contract, with a number', () => {
+    for (const unit of motionManifestBase.domains.lengthUnits)
+      expect(validateMotionDocument(withX(`-2.5${unit}`)).valid, unit).toBe(true);
   });
   it('takes a percentage on a loop, with a curve and its pause control', () => {
     expect(
@@ -564,5 +572,11 @@ describe('a length for x and y', () => {
     expect(validateVerblessSpec({ keyframes: [{ x: 'calc(10px)' }] })).toEqual([
       '/spec/keyframes/0/x: invalid_value: x takes a number (px), or a number and one of the units px, %, em, rem, vw, vh, vmin, vmax, svw, svh, lvw, lvh, dvw, dvh, ch',
     ]);
+  });
+  it('refuses a function on a verbless x or y, as it does on a spec with a verb', () => {
+    for (const x of ['var(--a)', 'calc()'] as const)
+      expect(validateVerblessSpec({ keyframes: [{ x }] })).toEqual([
+        expect.stringMatching(/^\/spec\/keyframes\/0\/x: invalid_value: x takes a number \(px\)/),
+      ]);
   });
 });

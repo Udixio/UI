@@ -10,6 +10,7 @@ import {
   motionManifestBase,
   NAME_PATTERN,
 } from './manifest-contract.js';
+import { lengthNumberOf } from './length.js';
 
 type FrameValues = {
   [K in ManifestVisualField]: K extends ManifestLengthField
@@ -20,21 +21,6 @@ type Frame = {
   [K in ManifestVisualField]: Required<Pick<FrameValues, K>> &
     Partial<Pick<FrameValues, Exclude<ManifestVisualField, K>>>;
 }[ManifestVisualField];
-
-/**
- * A length after its number: one of the units of the contract, and no calc(). Built on first use, so that the module does nothing
- * at its top level.
- */
-let lengthRegExp: RegExp | undefined;
-function lengthPattern(): RegExp {
-  if (lengthRegExp === undefined)
-    lengthRegExp = new RegExp(
-      '^[+-]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][+-]?[0-9]+)?(' +
-        motionManifestBase.domains.lengthUnits.join('|') +
-        ')$',
-    );
-  return lengthRegExp;
-}
 
 /** What a length field takes, as a refusal names it: a number (px), or a number and one of the units of the contract. */
 export function lengthHint(field: string): string {
@@ -52,7 +38,7 @@ export function lengthIssueOf(
   if (typeof value === 'number')
     return Number.isFinite(value) ? undefined : 'invalid_value';
   if (typeof value !== 'string') return 'type';
-  return lengthPattern().test(value) ? undefined : 'invalid_value';
+  return lengthNumberOf(value) === undefined ? 'invalid_value' : undefined;
 }
 type Common = {
   timing?: ManifestSpringRef | CurveTiming;
