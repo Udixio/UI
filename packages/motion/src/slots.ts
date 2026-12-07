@@ -12,7 +12,9 @@ export { reportNoBox, reportReserved } from './ignored-report.js';
 export { bindings, names };
 
 /** The outcome of a presence that has nothing to wait for: already settled, and shared. */
-export const settled = Promise.resolve<'finished' | 'cancelled'>('finished');
+export const settled = /* @__PURE__ */ Promise.resolve<
+  'finished' | 'cancelled'
+>('finished');
 
 /** The name a binding was made from, if it was made from a defined motion. */
 export function nameOf(binding: MotionBinding): string | undefined {

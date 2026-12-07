@@ -11,14 +11,19 @@ import type { MotionElement } from './contract.js';
 import type { ClaimingVerb, LegacyClaimer } from './legacy-claims.js';
 
 /** The level of the claim of each verb that claims (spec §5.1), typed on the six verbs so that no other verb falls through to a level. */
-export const LEVEL_OF_VERB: Readonly<Record<ClaimingVerb, number>> = {
-  appear: CLAIM_LEVELS.presence,
-  disappear: CLAIM_LEVELS.presence,
-  emphasize: CLAIM_LEVELS.event,
-  reveal: CLAIM_LEVELS.event,
-  scrub: CLAIM_LEVELS.driver,
-  loop: CLAIM_LEVELS.driver,
-};
+export const LEVEL_OF_VERB = /* @__PURE__ */ levelOfVerb();
+
+/** The claim level of each verb of the legacy claims. */
+function levelOfVerb(): Readonly<Record<ClaimingVerb, number>> {
+  return {
+    appear: CLAIM_LEVELS.presence,
+    disappear: CLAIM_LEVELS.presence,
+    emphasize: CLAIM_LEVELS.event,
+    reveal: CLAIM_LEVELS.event,
+    scrub: CLAIM_LEVELS.driver,
+    loop: CLAIM_LEVELS.driver,
+  };
+}
 
 /**
  * Claims properties of an element for something that animates them outside the registry, until the returned release is called: the

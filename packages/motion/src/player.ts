@@ -80,7 +80,7 @@ interface StateTweenSlot {
 }
 
 /** The slot of the state tween: on globalThis, as the registries are, so that every copy of the package shares one slot. */
-const STATE_TWEEN = Symbol.for('udixio.motion.state-tween.2');
+const STATE_TWEEN = /* @__PURE__ */ Symbol.for('udixio.motion.state-tween.2');
 
 /** The slot, created on first use. */
 function slotOf(): StateTweenSlot {

@@ -2,7 +2,7 @@
 // pushes the elements around it. Pure functions over the report, so they are tested without a browser.
 import { createFinding, type Finding } from './finding';
 import { place } from './probe-motion';
-import { isRelated } from './probe-paths';
+import { followsInDocument, isRelated } from './probe-paths';
 import type { AnimationEntry, MotionReport } from './probe-page';
 
 // A box that moves by this many px or less has not moved: sub-pixel rounding, and the snapping of glyphs when a size
@@ -10,9 +10,10 @@ import type { AnimationEntry, MotionReport } from './probe-page';
 export const LAYOUT_SHIFT_MIN_PX = 2;
 
 // The properties of the layout, named as the keyframes name them (camelCase, as the Web Animations API gives them): the
-// sizes, the margins, the paddings, the offsets, the font size, the line height, the gaps, the flex basis and the grid tracks.
+// sizes (the minimum and the maximum ones too), the margins, the paddings, the offsets (the logical insets too), the border widths,
+// the font size, the line height, the gaps, the flex basis and the grid tracks.
 const LAYOUT_PROPERTY =
-  /^(width|height|(margin|padding)(Top|Right|Bottom|Left|Block|Inline)?|top|right|bottom|left|inset(Block|Inline)?|fontSize|lineHeight|gap|rowGap|columnGap|gridRowGap|gridColumnGap|flexBasis|grid(Template|Auto)(Columns|Rows))$/;
+  /^(width|height|(min|max)(Width|Height)|(margin|padding)(Top|Right|Bottom|Left|Block|Inline)?|top|right|bottom|left|inset(Block|Inline)?(Start|End)?|border(Top|Right|Bottom|Left)Width|fontSize|lineHeight|gap|rowGap|columnGap|gridRowGap|gridColumnGap|flexBasis|grid(Template|Auto)(Columns|Rows))$/;
 
 const isLayoutProperty = (name: string): boolean =>
   LAYOUT_PROPERTY.test(
@@ -50,9 +51,10 @@ const movedBy = (
 
 /**
  * The elements that the layout-changing animations push: for each animated element, one finding when an element of its
- * section that is neither animated, nor inside an animated element, nor an ancestor of one, is further than
- * LAYOUT_SHIFT_MIN_PX from where it was before the first shift the browser reported for it while the animation ran (and
- * where it is when the report is read). Transforms never count. One finding per animated element.
+ * section that follows it in the document, and that is neither animated, nor inside an animated element, nor an ancestor of
+ * one, is further than LAYOUT_SHIFT_MIN_PX from where it was before the first shift the browser reported for it while the
+ * animation was in its active phase and in the flow of the layout (and where it is when the report is read). Transforms
+ * never count. One finding per animated element.
  */
 export function layoutShiftFindings(
   report: Pick<MotionReport, 'animations' | 'layoutShifts' | 'shiftedAt'>,
@@ -75,9 +77,13 @@ export function layoutShiftFindings(
     if (animation.section === null) continue;
     const before = new Map<string, [number, number]>();
     for (const shift of report.layoutShifts) {
-      if (!shift.running.includes(path)) continue;
+      // Only a shift while the animation moved its element in the flow of the layout counts (see activeAt in probe-page.ts).
+      if (!shift.active.some((active) => active.path === path && active.inFlow))
+        continue;
       for (const source of shift.sources) {
         if (source.section !== animation.section) continue;
+        // In the flow, an element moves the ones after it in the document, never the ones before it.
+        if (!followsInDocument(source.path, path)) continue;
         if (animatedPaths.some((animated) => isRelated(source.path, animated)))
           continue;
         if (!before.has(source.path)) before.set(source.path, source.before);

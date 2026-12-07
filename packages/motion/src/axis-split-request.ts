@@ -25,7 +25,12 @@ export function requestAxisSplit(): void {
 }
 
 /** The keys of a `timingBy` that name an axis of a split property. */
-const AXIS_KEYS: ReadonlySet<string> = new Set(['x', 'y', 'scaleX', 'scaleY']);
+const AXIS_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set([
+  'x',
+  'y',
+  'scaleX',
+  'scaleY',
+]);
 
 /**
  * The listener of the definitions: a motion defined with its axes timed apart asks for the entry at its definition (spec §4.1, ruling 23).

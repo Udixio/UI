@@ -123,7 +123,14 @@ export type SpringSupport = { linear: boolean; fallback: boolean };
 /** A complete spring timing pair, in milliseconds, and its selected source. */
 export type ResolvedSpring = { duration: number; easing: string; source: 'linear' | 'fallback' };
 
-const springRefs = 'spring.fast.spatial,spring.fast.effects,spring.default.spatial,spring.default.effects,spring.slow.spatial,spring.slow.effects'.split(',');
+const springRefs = /* @__PURE__ */ springRefList();
+
+/** The spring references of the tokens, in their order. */
+function springRefList() {
+  return 'spring.fast.spatial,spring.fast.effects,spring.default.spatial,spring.default.effects,spring.slow.spatial,spring.slow.effects'.split(
+    ',',
+  );
+}
 
 /** The spring token a valid reference names, for a scheme. */
 function springToken(ref: SpringRef, scheme: MotionScheme | undefined): SpringToken {

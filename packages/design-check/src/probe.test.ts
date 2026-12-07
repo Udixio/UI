@@ -13,6 +13,7 @@ import {
   EXIT_USAGE,
 } from './exit-codes';
 import { defaultProbeWidths, parseProbeArgs, runProbe } from './probe';
+import { MOTION_WINDOW_MS, VISIBILITY_SETTLE_MS } from './probe-measure';
 import { startTestServer, type TestServer } from './test-support/page-server';
 import { recordIo, type RecordedIo } from './test-support/command-io';
 import { launchBrowser } from './test-support/browser';
@@ -1330,6 +1331,72 @@ describe('probe --motion warns about a motion that moves the layout', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'gives nothing for a late block that moves the text, beside a banner that is out of the flow',
+    async () => {
+      // The banner grows out of the flow for 3 s. At 1 s a timer, not an animation, makes the block above the text taller:
+      // only the text moves, and the banner that is out of the flow moves nothing by its size.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { position: relative; padding: 24px; box-sizing: border-box; height: 400px } .late { height: 0px } .banner { position: absolute; top: 0; left: 0; right: 0; background: #333; height: 0px; animation: grow 3000ms ease-out both } @keyframes grow { from { height: 0px } to { height: 120px } }</style></head><body>' +
+        '<section><div class="late"></div><div class="banner"></div><p>Text under the late block</p></section>' +
+        '<script>setTimeout(function () { document.querySelector(".late").style.height = "80px"; }, 1000);</script></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-layout-shift');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a late block that moves the text while a banner below it waits out its delay',
+    async () => {
+      // The banner starts to grow only after 10 s: at 1 s, when the block above it moves the banner and the text, it has
+      // not started to move anything.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 400px } .late { height: 0px } .banner { background: #333; height: 0px; animation: grow 600ms ease-out 10s both } @keyframes grow { from { height: 0px } to { height: 120px } }</style></head><body>' +
+        '<section><div class="late"></div><div class="banner"></div><p>Text under the late block</p></section>' +
+        '<script>setTimeout(function () { document.querySelector(".late").style.height = "80px"; }, 1000);</script></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('motion-layout-shift');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'warns about a height that is the sixth of the changed properties of its animation',
+    async () => {
+      // The properties of the keyframes come in the order the browser keeps them: the height is past the fourth, and the sampler keeps it.
+      const SIX_STYLE =
+        '<style>' +
+        BANNER_BASE +
+        ' .banner { background: #333; height: 0px; animation: grow 600ms ease-out 300ms both } @keyframes grow { from { background-color: #000; border-radius: 0px; box-shadow: none; color: #000; filter: none; height: 0px } to { background-color: #fff; border-radius: 8px; box-shadow: 0 0 2px #000; color: #fff; filter: blur(1px); height: 120px } }</style>';
+      const { stdout, io } = await probe(
+        bannerPage(SIX_STYLE, '<div class="banner"></div>'),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'WARN motion-layout-shift div.banner (section 1): height 0px -> 120px pushes 1 element by up to 120px: animate a transform, or reserve the space',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives no loop-offscreen for a loop on an element with no box: it is neither in the viewport nor out of it',
+    async () => {
+      // A loop that Web Animations runs on an element with display none: the element has no box, so it is not out of view.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 1200px } .hidden { display: none }</style></head><body><section><p>Text</p><div class="hidden"></div></section><section><p>Second</p></section>' +
+        '<script>document.querySelector(".hidden").animate([{ transform: "translateX(0px)" }, { transform: "translateX(300px)" }], { duration: 1000, iterations: Infinity });</script></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('loop-offscreen');
+    },
+    TIMEOUT_MS,
+  );
 });
 
 // A card that fades up in the normal pass; under reduced motion the author removes the animation and forgets the reveal.
@@ -1413,6 +1480,230 @@ describe('probe --motion checks what the reduced motion pass shows', () => {
         'WARN reduced-motion div.reveal.in (section 2): fade 600ms played with prefers-reduced-motion: reduce',
       );
       expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for an appear delayed by 2 s that ends visible in both passes',
+    async () => {
+      // The appear holds its first value (opacity 0) until its steps end at 3 s of the load. The reduced pass reads the
+      // card at about 2.3 s, inside that hold; the normal pass reads it after the window, once it has ended.
+      const { stdout, io } = await probe(
+        cardPage(
+          '.appear { opacity: 0; animation: appear 1000ms steps(1, end) 2s both } @keyframes appear { from { opacity: 0 } to { opacity: 1 } }',
+          '<section><div class="appear">Appears late</div></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a path that holds another element in the reduced pass, when the second load inserts one before the target',
+    async () => {
+      // Only the reduced load gets the note, before the card: the path of the card then finds the note, which is hidden.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box } .card { background: #333; color: #fff; padding: 12px; animation: fadeUp 600ms ease-out both } .note { opacity: 0 } @keyframes fadeUp { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }</style></head><body>' +
+        '<section><div class="card">Card</div></section><section><p>Second</p></section>' +
+        '<script>if (matchMedia("(prefers-reduced-motion: reduce)").matches) { const note = document.createElement("div"); note.className = "note"; note.textContent = "Hidden note"; document.querySelector("section").prepend(note); }</script>' +
+        '</body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'fails a reveal that a page script skips under the preference: the class it adds does not make another element',
+    async () => {
+      // The script adds "in" when the card enters the view, and does nothing under the preference: the reduced pass reads
+      // the same card, hidden, with another class list. A class is what a reveal changes, so it does not tell elements apart.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } .card { opacity: 0 } .card.in { animation: fadeUp 600ms ease-out both } @keyframes fadeUp { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }</style></head><body>' +
+        '<section><div class="card">Card</div></section><section><p>Second</p></section>' +
+        '<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { const io = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add("in"); }); document.querySelectorAll(".card").forEach((el) => io.observe(el)); }</script>' +
+        '</body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden div.card.in (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'fails a textless image block whose class a page script adds in the normal pass only: with no text, the image tells it apart',
+    async () => {
+      // The script adds "in" when the block enters the view, and does nothing under the preference: the reduced pass reads the
+      // same block, hidden, with another class list. Its image is in both passes, so it is the same element.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } .shot { opacity: 0 } .shot.in { animation: fadeUp 600ms ease-out both } img { display: block; width: 160px; height: 90px } @keyframes fadeUp { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }</style></head><body>' +
+        '<section><div class="shot"><img alt="Product screenshot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></section><section><p>Second</p></section>' +
+        '<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { const io = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add("in"); }); document.querySelectorAll(".shot").forEach((el) => io.observe(el)); }</script>' +
+        '</body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden div.shot.in (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'fails an image that an animation reveals, left at opacity 0 under reduced motion: a picture is content, with no text',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.shot { animation: fadeUp 600ms ease-out both } @media (prefers-reduced-motion: reduce) { .shot { animation: none; opacity: 0 } } img { display: block; width: 160px; height: 90px }',
+          '<section><div class="shot"><img alt="Product screenshot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden div.shot (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'fails an icon button with no text, revealed by an animation and left at opacity 0 under reduced motion: a control is content',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.icon { width: 32px; height: 32px; animation: fadeUp 600ms ease-out both } @media (prefers-reduced-motion: reduce) { .icon { animation: none; opacity: 0 } }',
+          '<section><button class="icon" aria-label="Close"></button></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden button.icon (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a block of text in an aria-hidden element: it is decoration, so its loss is no content lost',
+    async () => {
+      const { stdout, io } = await probe(
+        cardPage(
+          '.deco { animation: fadeUp 600ms ease-out both } @media (prefers-reduced-motion: reduce) { .deco { animation: none; opacity: 0 } }',
+          '<section><div class="deco" aria-hidden="true">Big decorative word</div></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a block that a script reveals late in the window, when the reduced pass reads it at the same time',
+    async () => {
+      // The script adds "in" at 5 s of the load, in both passes. The reduced pass reads at the end of the same window, so it
+      // sees the reveal too: a reduced window that ends before 5 s finds the block still hidden.
+      const { stdout, io } = await probe(
+        cardPage(
+          '.late { opacity: 0 } .late.in { animation: fadeUp 300ms ease-out both }',
+          '<section><div class="late">Late text</div></section><script>setTimeout(() => document.querySelector(".late").classList.add("in"), 5000);</script>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  // The two settle pins start their appear half way from the window to the end of the settle's cap (see probe-measure.ts), and
+  // let it last a second. A pass that does not settle reads at the window plus its scroll pass, about a second on this page: the
+  // appear is still ahead of that read by a couple of seconds, which a slower machine does not eat, and it ends inside the cap.
+  const APPEAR_START_MS = MOTION_WINDOW_MS + VISIBILITY_SETTLE_MS / 2;
+  const APPEAR_MS = 1000;
+
+  it(
+    'fails an appear that ends after the window and that the reduced form leaves hidden: the normal pass waits for it to end',
+    async () => {
+      // The appear starts after the window. Read at the window, the normal pass finds the block at opacity 0; once the appear has
+      // ended it is visible, and the reduced form, with no animation, leaves it hidden.
+      const { stdout, io } = await probe(
+        cardPage(
+          `.appear { opacity: 0; animation: appear ${APPEAR_MS}ms linear ${APPEAR_START_MS}ms both } @keyframes appear { from { opacity: 0 } to { opacity: 1 } } @media (prefers-reduced-motion: reduce) { .appear { animation: none } }`,
+          '<section><div class="appear">Appears late</div></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'FAIL reduced-motion-hidden div.appear (section 1): invisible with prefers-reduced-motion: reduce (opacity 0), visible without',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for an appear that ends after the window in both passes: the reduced pass waits for it too',
+    async () => {
+      // The same appear in both passes, ending after the window. A reduced pass that read at the window would find the block hidden.
+      const { stdout, io } = await probe(
+        cardPage(
+          `.appear { opacity: 0; animation: appear ${APPEAR_MS}ms linear ${APPEAR_START_MS}ms both } @keyframes appear { from { opacity: 0 } to { opacity: 1 } }`,
+          '<section><div class="appear">Appears late</div></section>',
+        ),
+        ['--motion', '--width', '1440'],
+      );
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a decorative loop that a reduced motion rule hides',
+    async () => {
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } .dot { width: 40px; height: 40px; background: #c33; animation: pulse 1500ms linear infinite alternate } @keyframes pulse { from { opacity: 1 } to { opacity: 0.4 } } @media (prefers-reduced-motion: reduce) { .dot { animation: none; opacity: 0 } }</style></head><body><section><div class="dot"></div></section><section><p>Second</p></section></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'gives nothing for a text loop that passes through opacity 0 and that a reduced motion rule hides',
+    async () => {
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } .blink { animation: fade 2000ms linear infinite } @keyframes fade { from { opacity: 1 } to { opacity: 0 } } @media (prefers-reduced-motion: reduce) { .blink { animation: none; opacity: 0 } }</style></head><body><section><div class="blink">Blink</div></section><section><p>Second</p></section></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).not.toContain('reduced-motion-hidden');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reads a page whose element has a tag that is not a valid selector (o:p), and does not fail on it',
+    async () => {
+      // The tag o:p (as Word writes it) makes its path an invalid selector: the lookup of the path must not fail the probe.
+      const html =
+        '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif } section { padding: 24px; box-sizing: border-box; height: 300px } .note { animation: fadeUp 600ms ease-out both } @keyframes fadeUp { from { opacity: 0 } to { opacity: 1 } }</style></head><body><section><o:p class="note">Word note</o:p></section><section><p>Second</p></section></body></html>';
+      const { stdout, io } = await probe(html, ['--motion', '--width', '1440']);
+      expect(stdout, io.err.join(' ')).toContain('(width 1440, light, motion)');
+      expect(stdout).toContain(
+        'WARN reduced-motion o:p.note (section 1): fadeUp 600ms played with prefers-reduced-motion: reduce',
+      );
     },
     TIMEOUT_MS,
   );

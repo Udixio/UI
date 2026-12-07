@@ -111,7 +111,7 @@ const reportedBoxes = new WeakSet<Element>();
  * `data-motion-box="none"`, so that `motion()` binds nothing there. It is `Symbol.for('udixio.motion.box')`, the same in every
  * copy of the package.
  */
-export const MOTION_BOX = Symbol.for('udixio.motion.box');
+export const MOTION_BOX = /* @__PURE__ */ Symbol.for('udixio.motion.box');
 
 /** What a component declares under `MOTION_BOX`: `'none'` when it has no box to give, or a function of its props that says so. */
 export type MotionBoxDeclaration = 'none' | ((props: Record<string, unknown>) => 'none' | undefined);

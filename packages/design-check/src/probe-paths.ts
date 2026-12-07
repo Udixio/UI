@@ -19,3 +19,23 @@ export function areSiblings(a: string, b: string): boolean {
   const parent = parentPathOf(a);
   return a !== b && parent !== '' && parent === parentPathOf(b);
 }
+
+// The place of an element among its siblings: the number in the last step of its path (see pathOf in probe-page.ts).
+const PLACE = /^(.+):nth-child\((\d+)\)$/;
+
+/**
+ * Whether an element comes after another in the document, and is not inside it. The two paths are compared at the first
+ * step where they differ: the element whose place among its siblings is the later one comes after. In the flow of the
+ * layout an element moves the ones after it, and leaves the ones before it where they are.
+ */
+export function followsInDocument(path: string, other: string): boolean {
+  if (isRelated(path, other)) return false;
+  const steps = path.split(SEPARATOR);
+  const otherSteps = other.split(SEPARATOR);
+  const differs = steps.findIndex((step, index) => step !== otherSteps[index]);
+  if (differs < 0 || differs >= otherSteps.length) return false;
+  const place = PLACE.exec(steps[differs]);
+  const otherPlace = PLACE.exec(otherSteps[differs]);
+  if (!place || !otherPlace) return false;
+  return Number(place[2]) > Number(otherPlace[2]);
+}

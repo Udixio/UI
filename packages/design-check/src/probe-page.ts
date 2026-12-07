@@ -168,10 +168,16 @@ export interface ShiftSource {
   before: [number, number];
 }
 
-/** A layout shift the browser reported that no input caused: its time, the paths of the elements whose animations were running then, and what moved. */
+/** An animation in its active phase when a layout shift happened: the path of its element, and whether that element is in the flow of the layout. */
+export interface ActiveAnimation {
+  path: string;
+  inFlow: boolean;
+}
+
+/** A layout shift the browser reported that no input caused: its time, the animations in their active phase then, and what moved. */
 export interface LayoutShift {
   at: number;
-  running: string[];
+  active: ActiveAnimation[];
   sources: ShiftSource[];
 }
 
@@ -185,21 +191,44 @@ interface LayoutShiftEntry extends PerformanceEntry {
   }>;
 }
 
-/** Why each element is hidden at a moment, keyed by its path: the reason, or null when it shows. */
-export type HiddenReasons = Record<string, string | null>;
+/**
+ * Which element is at a path, as a second load can tell it: its tag, the start of its text, and what it holds as content
+ * (see identityOf in installProbe).
+ */
+export interface ElementIdentity {
+  tag: string;
+  text: string;
+  /** An image (img, picture, video, svg, canvas or role img) in it or below it, outside any aria-hidden subtree. */
+  image: boolean;
+  /** A control (a link, a button, a form field, a tabindex or a control role) in it or below it. */
+  control: boolean;
+  /** In an aria-hidden="true" subtree, itself included. */
+  ariaHidden: boolean;
+}
 
-/** Whether the elements that the animations change are hidden at the end of the normal pass, and at the end of the reduced one. */
+/** What an element at a path is at a read: why it is hidden (null when it shows), and which element it is. */
+export interface PathReading {
+  hidden: string | null;
+  element: ElementIdentity;
+}
+
+/** The readings of the paths that were read, keyed by path: a path that finds no element is left out. */
+export type PathReadings = Record<string, PathReading>;
+
+/** The readings of the elements that the animations change, at the end of the normal pass and at the end of the reduced one. */
 export interface Visibility {
-  revealed: HiddenReasons;
-  reduced: HiddenReasons;
+  revealed: PathReadings;
+  reduced: PathReadings;
 }
 
 /** The methods installProbe assigns to window.__probe. */
 export interface PageProbe {
   /** Waits for the frames, then for the animations running on the focused element or its ancestors to end, for at most capMs. */
   settleFocus(frames: number, capMs: number): Promise<void>;
-  /** Why each element at these paths is hidden now, or null when it shows (see hiddenReason in installProbe). */
-  visibilityOf(paths: string[]): HiddenReasons;
+  /** Waits, for at most capMs, for the finite animations of the elements at these paths, and of their ancestors, to end. */
+  settleVisibility(paths: string[], capMs: number): Promise<void>;
+  /** What each element at these paths is now: why it is hidden, or null when it shows, and which element it is (see visibilityOf in installProbe). */
+  visibilityOf(paths: string[]): PathReadings;
   describe(element: Element): string;
   scopeRoot(spec: ScopeSpec): Element | null;
   sectionOf(element: Element): number | null;
@@ -265,7 +294,7 @@ export function installProbe({
   const probe = {} as PageProbe;
   (window as ProbeWindow).__probe = probe;
   const MAX_HEADINGS = 4;
-  const MAX_KEYFRAME_PROPERTIES = 4;
+  const IDENTITY_TEXT_CHARS = 40;
   const round = (value: number): number => Math.round(value * 10) / 10;
   const clean = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
@@ -277,6 +306,15 @@ export function installProbe({
     return element.tagName.toLowerCase() + id + classes.join('');
   };
   probe.describe = describe;
+
+  // The element at a path, or null when there is none: a path that is not a valid selector (a tag such as "o:p") finds none.
+  const elementAt = (path: string): Element | null => {
+    try {
+      return document.querySelector(path);
+    } catch {
+      return null;
+    }
+  };
 
   // The DOM path of an element: from the root down, each element's tag and its place among its siblings, joined by ' > '.
   // It is a CSS selector that finds the element again in another load of the same page.
@@ -883,13 +921,11 @@ export function installProbe({
         (frames.length === 1 ||
           [...properties.values()].some((values) => new Set(values).size > 1)),
       properties: [...properties.keys()],
-      keyframes: [...properties]
-        .slice(0, MAX_KEYFRAME_PROPERTIES)
-        .map(([name, values]) =>
-          values.length > 1
-            ? name + ' ' + values[0] + ' -> ' + String(values.at(-1))
-            : name,
-        ),
+      keyframes: [...properties].map(([name, values]) =>
+        values.length > 1
+          ? name + ' ' + values[0] + ' -> ' + String(values.at(-1))
+          : name,
+      ),
     };
   };
   // The scroll position when the sampler started, and when the window first moved from it (see motionReport).
@@ -907,6 +943,12 @@ export function installProbe({
     element: Element,
     at: number,
   ): void => {
+    // An element with no box (display none) is neither in the viewport nor out of it: no stretch is open while it has none.
+    if (element.getClientRects().length === 0) {
+      entry.inViewOpen = false;
+      entry.offscreenOpen = false;
+      return;
+    }
     const box = element.getBoundingClientRect();
     const met =
       box.right > 0 &&
@@ -998,15 +1040,28 @@ export function installProbe({
   // Layout Instability: the shifts the browser reports that no input caused, with the elements that moved and the
   // animations running at the time (see motionReport). Where the API is missing, there are none.
   const shifts: LayoutShift[] = [];
-  const runningPaths = (): string[] => {
-    const paths: string[] = [];
+  // The animations in their active phase at a time of the timeline, the time a layout shift was reported at: an animation
+  // still waiting out its delay, or one that has ended, moves nothing. Each says whether its element is in the flow of the
+  // layout: one out of it (absolute, fixed) moves no other element by its size.
+  const activeAt = (at: number): ActiveAnimation[] => {
+    const active: ActiveAnimation[] = [];
     for (const animation of document.getAnimations()) {
       const target = targetOf(animation);
-      if (target && animation.playState === 'running')
-        paths.push(pathOf(target));
+      if (!target || animation.startTime === null) continue;
+      const timing = (animation.effect as AnimationEffect).getComputedTiming();
+      const local = (at - Number(animation.startTime)) * animation.playbackRate;
+      const start = Number(timing.delay ?? 0);
+      const span = Number(timing.activeDuration ?? 0);
+      if (local < start || local >= start + span) continue;
+      const { position } = getComputedStyle(target);
+      active.push({
+        path: pathOf(target),
+        inFlow: position !== 'absolute' && position !== 'fixed',
+      });
     }
-    return paths;
+    return active;
   };
+
   if (
     typeof PerformanceObserver === 'function' &&
     PerformanceObserver.supportedEntryTypes?.includes('layout-shift')
@@ -1029,7 +1084,7 @@ export function installProbe({
         if (sources.length > 0)
           shifts.push({
             at: Math.round(entry.startTime),
-            running: runningPaths(),
+            active: activeAt(entry.startTime),
             sources,
           });
       }
@@ -1052,12 +1107,39 @@ export function installProbe({
     if (opacityOf(element) === 0) return 'opacity 0';
     return null;
   };
+  // What an element can hold as content (see holdsContent in probe-motion.ts): an image, and a control.
+  const IMAGE_SELECTOR = 'img, picture, video, svg, canvas, [role="img"]';
+  const CONTROL_SELECTOR =
+    'a, button, input:not([type="hidden"]), select, textarea, [tabindex], [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="textbox"], [role="searchbox"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="menuitem"], [role="tab"]';
+  const inAriaHidden = (element: Element): boolean =>
+    element.closest('[aria-hidden="true"]') !== null;
+  // Which element an element is, as a second load can tell it: its tag, the start of its text, and what it holds, in it or below
+  // it: an image that is not in an aria-hidden subtree, and a control. Whether it is in an aria-hidden subtree tells decoration
+  // apart. The class attribute is left out: a reveal changes it.
+  const identityOf = (element: Element): ElementIdentity => ({
+    tag: element.tagName.toLowerCase(),
+    text: clean(element.textContent ?? '').slice(0, IDENTITY_TEXT_CHARS),
+    image: [element, ...element.querySelectorAll(IMAGE_SELECTOR)].some(
+      (node) => node.matches(IMAGE_SELECTOR) && !inAriaHidden(node),
+    ),
+    control:
+      element.matches(CONTROL_SELECTOR) ||
+      element.querySelector(CONTROL_SELECTOR) !== null,
+    ariaHidden: inAriaHidden(element),
+  });
   probe.visibilityOf = (paths) => {
-    const reasons: HiddenReasons = {};
-    for (const path of paths)
-      reasons[path] = hiddenReason(document.querySelector(path));
-    return reasons;
+    const readings: PathReadings = {};
+    for (const path of paths) {
+      const element = elementAt(path);
+      if (element)
+        readings[path] = {
+          hidden: hiddenReason(element),
+          element: identityOf(element),
+        };
+    }
+    return readings;
   };
+
   // The finite animations running now on an element or on one of its ancestors. A loop is left out: it never ends.
   const finiteRunningOn = (element: Element): Animation[] =>
     document.getAnimations().filter((animation) => {
@@ -1070,6 +1152,23 @@ export function installProbe({
         return false;
       return animation.effect?.getComputedTiming().endTime !== Infinity;
     });
+  // Waits, for at most capMs from the call, for the finite animations running on the elements that elementsOf gives, or on
+  // their ancestors, to end. It is asked again after each end: an animation that starts on the way is waited for too.
+  const settleOn = async (
+    elementsOf: () => Element[],
+    capMs: number,
+  ): Promise<void> => {
+    const started = performance.now();
+    for (;;) {
+      const left = capMs - (performance.now() - started);
+      const running = elementsOf().flatMap(finiteRunningOn);
+      if (left <= 0 || running.length === 0) return;
+      await Promise.race([
+        Promise.allSettled(running.map((animation) => animation.finished)),
+        new Promise<void>((resolve) => setTimeout(resolve, left)),
+      ]);
+    }
+  };
   // Waits for the frames, then for the animations on the focused element and its ancestors to end, for at most capMs. A
   // focus scrolls its block into view, and a reveal of that block starts a little after: the element is read once that has
   // played, and past the cap it is read as it is (see focusOrder in probe-measure.ts).
@@ -1079,18 +1178,23 @@ export function installProbe({
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => resolve()),
       );
-    for (;;) {
-      const element = document.activeElement;
-      const left = capMs - (performance.now() - started);
-      if (!element || left <= 0) return;
-      const running = finiteRunningOn(element);
-      if (running.length === 0) return;
-      await Promise.race([
-        Promise.allSettled(running.map((animation) => animation.finished)),
-        new Promise<void>((resolve) => setTimeout(resolve, left)),
-      ]);
-    }
+    await settleOn(
+      () => (document.activeElement ? [document.activeElement] : []),
+      capMs - (performance.now() - started),
+    );
   };
+  // Waits, for at most capMs, for the finite animations of the elements at these paths, and of their ancestors, to end: the
+  // visibility is then read at the end of what plays (see settleVisibility in probe-measure.ts).
+  probe.settleVisibility = (paths, capMs) =>
+    settleOn(
+      () =>
+        paths.flatMap((path) => {
+          const element = elementAt(path);
+          return element ? [element] : [];
+        }),
+      capMs,
+    );
+
   // What the sampler saw, and the state of each animation now. With a scope, only the animations and elements inside it.
   probe.motionReport = (scopeSpec) => {
     const scope = probe.scopeRoot(scopeSpec);
@@ -1128,7 +1232,7 @@ export function installProbe({
     for (const shift of shifts)
       for (const source of shift.sources) {
         if (source.path in shiftedAt) continue;
-        const element = document.querySelector(source.path);
+        const element = elementAt(source.path);
         if (!element) continue;
         const box = element.getBoundingClientRect();
         shiftedAt[source.path] = [

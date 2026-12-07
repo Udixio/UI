@@ -5,14 +5,17 @@ import {
   abruptReversals,
   analyzeMotion,
   analyzeReducedMotion,
+  analyzeReducedVisibility,
   animationLine,
   isMoving,
+  sameElement,
   shortEasing,
   velocities,
   type SeriesSample,
-  analyzeReducedVisibility,
 } from './probe-motion';
 import type {
+  ElementIdentity,
+  PathReading,
   AnimationEntry,
   MotionReport,
   MotionTrack,
@@ -273,6 +276,24 @@ it('analyzeReducedMotion reports an animation that played and has finished when 
   );
 });
 
+it('animationLine names the first four keyframes of an animation and counts the others', () => {
+  const line = animationLine(
+    animation({
+      keyframes: [
+        'a 0 -> 1',
+        'b 0 -> 1',
+        'c 0 -> 1',
+        'd 0 -> 1',
+        'height 0px -> 120px',
+      ],
+    }),
+  );
+  assert.match(
+    line,
+    /\n {6}keyframes: a 0 -> 1; b 0 -> 1; c 0 -> 1; d 0 -> 1; and 1 more$/,
+  );
+});
+
 it('analyzeReducedMotion does not report an animation that was never seen running, or that lasts no time', () => {
   const unseen = animation({
     state: 'finished',
@@ -297,11 +318,31 @@ it('analyzeReducedMotion does not report an animation that was never seen runnin
 describe('analyzeReducedVisibility: the content lost under prefers-reduced-motion', () => {
   const CARD =
     'html > body:nth-child(2) > section:nth-child(1) > div:nth-child(1)';
+  // What the page reads at a path: the element there, with the start of its text and what it holds as content, and why it is
+  // hidden (null when it shows).
+  const reading = (
+    hidden: string | null,
+    text = 'Card',
+    content: Partial<ElementIdentity> = {},
+  ): PathReading => ({
+    hidden,
+    element: {
+      tag: 'div',
+      text,
+      image: false,
+      control: false,
+      ariaHidden: false,
+      ...content,
+    },
+  });
 
   it('fails an element that an animation changes, visible at the end of the normal pass and hidden at the end of the reduced one', () => {
     const card = animation({ path: CARD, changes: true });
     const findings = analyzeReducedVisibility(
-      { revealed: { [CARD]: null }, reduced: { [CARD]: 'opacity 0' } },
+      {
+        revealed: { [CARD]: reading(null) },
+        reduced: { [CARD]: reading('opacity 0') },
+      },
       [card],
     );
     assert.deepEqual(
@@ -321,31 +362,199 @@ describe('analyzeReducedVisibility: the content lost under prefers-reduced-motio
     const quiet = animation({ path: CARD, changes: false });
     assert.deepEqual(
       analyzeReducedVisibility(
-        { revealed: { [CARD]: null }, reduced: { [CARD]: null } },
+        {
+          revealed: { [CARD]: reading(null) },
+          reduced: { [CARD]: reading(null) },
+        },
         [card],
       ),
       [],
     );
     assert.deepEqual(
       analyzeReducedVisibility(
-        { revealed: { [CARD]: 'opacity 0' }, reduced: { [CARD]: 'opacity 0' } },
+        {
+          revealed: { [CARD]: reading('opacity 0') },
+          reduced: { [CARD]: reading('opacity 0') },
+        },
         [card],
       ),
       [],
     );
     assert.deepEqual(
       analyzeReducedVisibility(
-        { revealed: {}, reduced: { [CARD]: 'opacity 0' } },
+        { revealed: {}, reduced: { [CARD]: reading('opacity 0') } },
         [card],
       ),
       [],
     );
     assert.deepEqual(
       analyzeReducedVisibility(
-        { revealed: { [CARD]: null }, reduced: { [CARD]: 'opacity 0' } },
+        {
+          revealed: { [CARD]: reading(null) },
+          reduced: { [CARD]: reading('opacity 0') },
+        },
         [quiet],
       ),
       [],
     );
+  });
+
+  it('gives nothing for a path that another element holds in the reduced pass, as a second load can put one there', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null, 'Card') },
+          reduced: { [CARD]: reading('opacity 0', 'Hidden note') },
+        },
+        [card],
+      ),
+      [],
+    );
+  });
+
+  it('gives nothing for an element that a loop changes: one reading at one moment says nothing of the end state of a loop', () => {
+    const loop = animation({
+      path: CARD,
+      changes: true,
+      iterations: 'infinite',
+    });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null) },
+          reduced: { [CARD]: reading('opacity 0') },
+        },
+        [loop],
+      ),
+      [],
+    );
+  });
+
+  it('gives nothing for an element without text, a decoration that the reduced form hides and loses no content', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null, '') },
+          reduced: { [CARD]: reading('opacity 0', '') },
+        },
+        [card],
+      ),
+      [],
+    );
+  });
+
+  it('fails an element that holds an image and no text: a picture is content', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null, '', { image: true }) },
+          reduced: { [CARD]: reading('opacity 0', '', { image: true }) },
+        },
+        [card],
+      ).map((finding) => [finding.level, finding.kind]),
+      [['FAIL', 'reduced-motion-hidden']],
+    );
+  });
+
+  it('fails an element that holds a control and no text: an icon button is content', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null, '', { control: true }) },
+          reduced: { [CARD]: reading('opacity 0', '', { control: true }) },
+        },
+        [card],
+      ).map((finding) => [finding.level, finding.kind]),
+      [['FAIL', 'reduced-motion-hidden']],
+    );
+  });
+
+  it('fails an aria-hidden element that holds a control, since the control is content', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: {
+            [CARD]: reading(null, '', { ariaHidden: true, control: true }),
+          },
+          reduced: {
+            [CARD]: reading('opacity 0', '', {
+              ariaHidden: true,
+              control: true,
+            }),
+          },
+        },
+        [card],
+      ).map((finding) => [finding.level, finding.kind]),
+      [['FAIL', 'reduced-motion-hidden']],
+    );
+  });
+
+  it('gives nothing for an aria-hidden element with text and no control: a decoration, its text or not', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: {
+            [CARD]: reading(null, 'Big decorative word', { ariaHidden: true }),
+          },
+          reduced: {
+            [CARD]: reading('opacity 0', 'Big decorative word', {
+              ariaHidden: true,
+            }),
+          },
+        },
+        [card],
+      ),
+      [],
+    );
+  });
+
+  it('gives nothing for a path whose textless element holds an image in one pass and nothing in the other: another element', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null, '', { image: true }) },
+          reduced: { [CARD]: reading('opacity 0', '', { image: false }) },
+        },
+        [card],
+      ),
+      [],
+    );
+  });
+
+  it('fails a textless element that holds an image in both passes: the same element, hidden under the preference', () => {
+    const card = animation({ path: CARD, changes: true });
+    assert.deepEqual(
+      analyzeReducedVisibility(
+        {
+          revealed: { [CARD]: reading(null, '', { image: true }) },
+          reduced: { [CARD]: reading('opacity 0', '', { image: true }) },
+        },
+        [card],
+      ).map((finding) => [finding.level, finding.kind]),
+      [['FAIL', 'reduced-motion-hidden']],
+    );
+  });
+
+  it('takes two readings for the same element when the tag and the start of the text agree, and, with no text, the same image and control', () => {
+    const element = { tag: 'div', text: 'Card', image: false, control: false };
+    assert.equal(sameElement(element, { ...element }), true);
+    assert.equal(
+      sameElement(element, { ...element, text: 'Other card' }),
+      false,
+    );
+    assert.equal(sameElement(element, { ...element, tag: 'p' }), false);
+    // With no text, what the element holds tells it apart from a neighbour of the same tag at the same path.
+    const empty = { tag: 'div', text: '', image: false, control: false };
+    assert.equal(sameElement(empty, { ...empty }), true);
+    assert.equal(sameElement(empty, { ...empty, image: true }), false);
+    assert.equal(sameElement(empty, { ...empty, control: true }), false);
+    assert.equal(sameElement(empty, { ...empty, tag: 'p' }), false);
   });
 });

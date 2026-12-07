@@ -92,3 +92,12 @@ describe('registerBuiltInTrigger', () => {
     );
   });
 });
+
+describe("the engine's lists", () => {
+  it("no entry exports the engine's lists", () => {
+    for (const entry of [main, engineEntry]) {
+      expect('onMotionDefinedFirst' in entry).toBe(false);
+      expect('onTriggerDefinedFirst' in entry).toBe(false);
+    }
+  });
+});
