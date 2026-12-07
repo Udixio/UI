@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ADAPTER_FILES, isStale, measure, reportPath } from './size-report.mjs';
+import { BUNDLERS, MEASURED } from './tree-shake-bundle.mjs';
 
 const committedText = readFileSync(reportPath, 'utf8');
 const committed = JSON.parse(committedText);
@@ -25,6 +26,34 @@ test('size-report.json measures every line of .size-limit.mjs, and the motion pa
   }
 });
 
+test('the report holds the seven scenarios of each bundler and the plain page', () => {
+  assert.deepEqual(Object.keys(committed.treeShaking), BUNDLERS);
+  for (const [bundler, scenarios] of Object.entries(committed.treeShaking)) {
+    assert.deepEqual(Object.keys(scenarios), MEASURED, bundler);
+    for (const bytes of Object.values(scenarios))
+      assert.ok(
+        Number.isInteger(bytes) && bytes > 0,
+        `${bytes} is not a size in bytes`,
+      );
+  }
+  assert.deepEqual(Object.keys(committed.plainPage), [
+    'requests',
+    'bytes',
+    'gzipBytes',
+  ]);
+  for (const count of Object.values(committed.plainPage))
+    assert.ok(
+      Number.isInteger(count) && count > 0,
+      `${count} is not a positive count`,
+    );
+});
+
+test('a report whose plain page asks for another number of files is stale', () => {
+  const other = JSON.parse(committedText);
+  other.plainPage.requests += 1;
+  assert.equal(isStale(committedText, other), true);
+});
+
 test(
   'size-report.json is not stale: measuring the package again gives the committed sizes',
   { timeout: 120_000 },
@@ -41,8 +70,8 @@ test(
 test('a few bytes of gzip noise are not stale, a real change is', () => {
   const name = Object.keys(committed.entries)[0];
   const shifted = (delta) => ({
+    ...committed,
     entries: { ...committed.entries, [name]: committed.entries[name] + delta },
-    adapters: committed.adapters,
   });
   assert.equal(isStale(committedText, shifted(12)), false);
   assert.equal(
@@ -51,8 +80,8 @@ test('a few bytes of gzip noise are not stale, a real change is', () => {
   );
   assert.equal(
     isStale(committedText, {
+      ...committed,
       entries: { ...committed.entries, extra: 100 },
-      adapters: committed.adapters,
     }),
     true,
   );
