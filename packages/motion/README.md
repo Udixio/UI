@@ -378,6 +378,8 @@ The page holds a loop on demand:
   in Svelte's `motion()`, and `data-motion-loop-paused` in HTML. The loop holds while `paused` is `true`, and plays again when it is `false`.
 - From script, `getBinding(element, 'loop')?.handle` has `pause()`, which holds the loop where it is, and `play()`, which runs it again.
   The handle and `paused` set one state: a call of the handle holds or plays the loop until `paused` changes, and that change then applies.
+  The binding is `undefined` until the engine has bound the loop, and the handle is `null` for a loop with no motion: until then, hold the loop
+  with `paused`. A handle kept across a rebind, such as after a change of the motion, is stale and does nothing: read the binding again.
 
 Under reduced motion, or with `--udx-motion: none`, a loop does not play: the element keeps its
 stylesheet state. `--udx-motion-scale` scales its duration, never the distances of its keyframes, and 0 stops it. Its `timing` is a

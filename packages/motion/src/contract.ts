@@ -45,6 +45,10 @@ export type Capability =
 /**
  * The handle of a loop: `pause()` holds it where it is, and `play()` runs it again. The `paused` option stays the source of truth: its
  * next change applies after a call of the handle. Out of view, in a hidden tab or under reduced motion the loop rests whatever it says.
+ *
+ * Read it from `getBinding(element, 'loop')?.handle`. The binding is `undefined` until the engine has bound the loop, and the handle is
+ * `null` for a loop with no motion: until then, hold the loop with `paused`. A handle kept across a rebind (a change of the motion) is
+ * stale: it does nothing, so read the binding again.
  */
 export interface LoopHandle {
   /** Holds the loop where it is, until `play()` or a change of `paused`. */
