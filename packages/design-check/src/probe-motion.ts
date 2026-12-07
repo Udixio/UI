@@ -2,6 +2,7 @@
 // motions are findings. Pure functions over the report, so they are tested without a browser.
 import { createFinding, type Finding } from './finding';
 import type {
+  ElementIdentity,
   AnimationEntry,
   MotionReport,
   TimelineKind,
@@ -214,10 +215,6 @@ export function analyzeMotion(report: MotionReport): Finding[] {
   return findings;
 }
 
-/**
- * The findings of the reduced-motion pass: what still runs when the page is asked for less motion. An animation that
- * moves, resizes or turns something is a failure, one that only fades is a warning.
- */
 // An animation that changes something, lasts, and was seen running at a sample has played: it counts when the report is
 // read after it has finished too, since the reduced pass is judged by what the page did.
 const played = (animation: AnimationEntry): boolean =>
@@ -260,27 +257,67 @@ export function analyzeReducedMotion(
   });
 }
 
+// What tells two readings of an element apart: its tag, the start of its text, and, when it has no text, what it holds.
+type Telltale = Pick<ElementIdentity, 'tag' | 'text' | 'image' | 'control'>;
+
+/**
+ * Whether two readings are of the same element (see identityOf in probe-page.ts): the same tag and start of text, and, when the
+ * element has no text, the same image and control too, since nothing else tells it from a neighbour of its tag. The class
+ * attribute is not compared: a reveal changes it, and a page script may change it in one of the passes only.
+ */
+export const sameElement = (a: Telltale, b: Telltale): boolean =>
+  a.tag === b.tag &&
+  a.text === b.text &&
+  (a.text !== '' || (a.image === b.image && a.control === b.control));
+
+/**
+ * Whether an element holds content a reader would lose: text, an image or a control, in it or below it (see identityOf in
+ * probe-page.ts). An element in an aria-hidden subtree is decoration, and is not judged, unless a control is in it.
+ */
+export const holdsContent = (element: ElementIdentity): boolean => {
+  if (element.ariaHidden && !element.control) return false;
+  return element.text !== '' || element.image || element.control;
+};
+
 /**
  * The content lost under prefers-reduced-motion: an element that an animation changes is visible at the end of the normal
  * pass and hidden at the end of the reduced one (no box, visibility hidden, or opacity 0, on it or inherited): the reduced
- * form left it in its first frame. One finding per element, placed at its first animation.
+ * form left it in its first frame. Both readings must be of the same element (see sameElement): a second load can put
+ * another one at the path. A loop is left out, since one reading at one moment says nothing of its end state, and so is an
+ * element that holds no content (see holdsContent): a decoration loses none. One finding per element, placed at its first
+ * animation.
  */
 export function analyzeReducedVisibility(
   visibility: Visibility,
   animations: readonly AnimationEntry[],
 ): Finding[] {
+  const loops = new Set(
+    animations
+      .filter(
+        (animation) => animation.changes && animation.iterations === 'infinite',
+      )
+      .map((animation) => animation.path),
+  );
   const findings: Finding[] = [];
   const reported = new Set<string>();
   for (const animation of animations) {
     if (
       !animation.changes ||
       animation.path === '' ||
+      loops.has(animation.path) ||
       reported.has(animation.path)
     )
       continue;
     const revealed = visibility.revealed[animation.path];
     const reduced = visibility.reduced[animation.path];
-    if (revealed !== null || reduced === null || reduced === undefined)
+    if (
+      !revealed ||
+      !reduced ||
+      revealed.hidden !== null ||
+      reduced.hidden === null ||
+      !sameElement(revealed.element, reduced.element) ||
+      !holdsContent(revealed.element)
+    )
       continue;
     reported.add(animation.path);
     findings.push(
@@ -289,7 +326,7 @@ export function analyzeReducedVisibility(
         'reduced-motion-hidden',
         place(animation.selector, animation.section),
         'invisible with prefers-reduced-motion: reduce (' +
-          reduced +
+          reduced.hidden +
           '), visible without',
       ),
     );
@@ -302,6 +339,9 @@ export const shortEasing = (easing: string): string =>
   easing.length > MAX_EASING_LENGTH
     ? easing.slice(0, easing.indexOf('(') + 1) + '...)'
     : easing;
+
+// The keyframes a line of the report names: the others are counted, so that a line stays short.
+const KEYFRAMES_IN_LINE = 4;
 
 // The name a scroll or a view timeline gets in a line of the report: the others are not printed.
 const TIMELINE_NAMES: Partial<Record<TimelineKind, string>> = {
@@ -325,9 +365,13 @@ export function animationLine(animation: AnimationEntry): string {
     TIMELINE_NAMES[animation.timeline] ?? null,
     animation.state,
   ].filter(Boolean);
+  const shown = animation.keyframes.slice(0, KEYFRAMES_IN_LINE);
+  const left = animation.keyframes.length - shown.length;
   const keyframes =
-    animation.keyframes.length > 0
-      ? '\n      keyframes: ' + animation.keyframes.join('; ')
+    shown.length > 0
+      ? '\n      keyframes: ' +
+        shown.join('; ') +
+        (left > 0 ? '; and ' + left + ' more' : '')
       : '';
   return parts.join(' | ') + keyframes;
 }
