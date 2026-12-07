@@ -3,33 +3,26 @@ import { Button, Motion } from '@udixio/ui-react';
 import '@udixio/motion/presets';
 
 export function MotionLoopPausedReact() {
-  const [paused, setPaused] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  // The save runs for two seconds: the spinner
+  // turns while it does, then holds still.
+  const save = () => {
+    setLoading(true);
+    setTimeout(() => setLoading(false), 2000);
+  };
 
   return (
-    <div className="group/loop flex flex-col items-start gap-6">
-      {/* The spinner turns on the preset spin, and the button holds it: paused states how the loop is held. */}
+    <Button aria-label="Save" onClick={save}>
+      {/* The loop holds while no save runs. */}
       <Motion
         as="span"
-        looping={{ motion: 'spin', paused }}
-        className="block h-10 w-10 rounded-full border-4 border-primary border-t-transparent"
+        looping={{ motion: 'spin', paused: !loading }}
+        className="mr-2 inline-block h-4 w-4
+          rounded-full border-2 border-current
+          border-t-transparent align-middle"
       />
-      {/*
-        Faint at rest: it shows on hover of the
-        spinner, on keyboard focus, and on a device
-        without hover.
-      */}
-      <Button
-        size="small"
-        label={paused ? 'Play' : 'Pause'}
-        className="opacity-0 transition-opacity
-          duration-[var(--udx-motion-duration-short3)]
-          ease-[var(--udx-motion-easing-standard)]
-          group-hover/loop:opacity-100
-          group-has-[:focus-visible]/loop:opacity-100
-          [@media(hover:none)]:opacity-100
-          motion-reduce:hidden"
-        onClick={() => setPaused((value) => !value)}
-      />
-    </div>
+      Save
+    </Button>
   );
 }

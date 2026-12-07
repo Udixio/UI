@@ -17,9 +17,9 @@ import { MotionLoopReact } from '@/examples/react/motion-loop.tsx';
 import { MotionLoopPausedReact } from '@/examples/react/motion-loop-paused.tsx';
 import { MotionLoopPausedAngular } from '@/examples/angular/motion-loop-paused.ts';
 import MotionLoopPausedSvelte from '@/examples/svelte/motion-loop-paused.svelte';
-import { MotionLoopEssentialReact } from '@/examples/react/motion-loop-essential.tsx';
-import { MotionLoopEssentialAngular } from '@/examples/angular/motion-loop-essential.ts';
-import MotionLoopEssentialSvelte from '@/examples/svelte/motion-loop-essential.svelte';
+import { MotionLoopBarReact } from '@/examples/react/motion-loop-bar.tsx';
+import { MotionLoopBarAngular } from '@/examples/angular/motion-loop-bar.ts';
+import MotionLoopBarSvelte from '@/examples/svelte/motion-loop-bar.svelte';
 import { MotionLoopAngular } from '@/examples/angular/motion-loop.ts';
 import MotionLoopSvelte from '@/examples/svelte/motion-loop.svelte';
 import { MotionLoopBandReact } from '@/examples/react/motion-loop-band.tsx';
@@ -107,7 +107,7 @@ getBinding(beat, 'loop')?.handle?.play();`;
     A spinner sits in a Save button. It turns while the work runs, and holds still otherwise: its loop is paused while nothing is loading
     (<code>paused: !loading</code>).
   </p>
-  <MotionUsage name="motion-loop-paused" layout="split" previewHeight={200}>
+  <MotionUsage name="motion-loop-paused" layout="split" previewHeight={120}>
     <HtmlExample slot="html" name="motion-loop-paused" />
     <MotionLoopPausedReact slot="react" client:visible />
     <MotionLoopPausedAngular slot="angular" client:visible />
@@ -118,11 +118,11 @@ getBinding(beat, 'loop')?.handle?.play();`;
   <p>
     An indeterminate bar is the progress itself: it plays while the work runs.
   </p>
-  <MotionUsage name="motion-loop-essential" layout="split" previewHeight={120}>
-    <HtmlExample slot="html" name="motion-loop-essential" />
-    <MotionLoopEssentialReact slot="react" client:visible />
-    <MotionLoopEssentialAngular slot="angular" client:visible />
-    <MotionLoopEssentialSvelte slot="svelte" client:visible />
+  <MotionUsage name="motion-loop-bar" layout="split" previewHeight={120}>
+    <HtmlExample slot="html" name="motion-loop-bar" />
+    <MotionLoopBarReact slot="react" client:visible />
+    <MotionLoopBarAngular slot="angular" client:visible />
+    <MotionLoopBarSvelte slot="svelte" client:visible />
   </MotionUsage>
 
   <h2 id="scroll-a-band-of-logos">Scroll a band of logos</h2>

@@ -424,7 +424,7 @@ test('On change, In view, Pointer, Loop: each new example has its four files, in
     'motion-in-view',
     'motion-pointer',
     'motion-loop-paused',
-    'motion-loop-essential',
+    'motion-loop-bar',
   ];
   for (const name of names) {
     for (const framework of FOUR_READINGS) {
@@ -495,15 +495,15 @@ test('In view, Pointer, Loop: each trigger names itself in its own syntax in the
     ],
     'motion-loop-paused': [
       /data-motion-loop="spin"/,
-      /looping=\{\{ motion: 'spin', paused \}\}/,
-      /\[udxLoop\]="\{ motion: 'spin', paused: paused\(\) \}"/,
+      /looping=\{\{ motion: 'spin', paused: !loading \}\}/,
+      /\[udxLoop\]="spin\(\)"/,
       /loop: \{ motion: 'spin', paused: false \}/,
     ],
-    'motion-loop-essential': [
-      /data-motion-loop-essential="/,
-      /looping=\{\{ motion: 'run-bar', essential: REASON \}\}/,
-      /\[udxLoop\]="\{ motion: 'run-bar', essential: reason \}"/,
-      /loop: \{ motion: 'run-bar', essential: REASON \}/,
+    'motion-loop-bar': [
+      /data-motion-loop="run-bar"/,
+      /looping="run-bar"/,
+      /udxLoop="run-bar"/,
+      /motion\(\{ loop: 'run-bar' \}\)/,
     ],
   };
   for (const [name, [html, react, angular, svelte]] of Object.entries(
@@ -534,7 +534,7 @@ test('In view, Pointer, Loop: the HTML readings keep their options as attributes
   );
   assert.match(
     read(FILES.html('motion-loop-paused')),
-    /data-motion-loop-paused="false"/,
+    /data-motion-loop-paused="true"/,
   );
 });
 
@@ -543,7 +543,7 @@ test('The four pages name their new examples, each in its own block, with the An
     _emphasis: ['motion-change', 'motion-change-replay'],
     _reveal: ['motion-in-view'],
     _scrub: ['motion-pointer'],
-    _loop: ['motion-loop-paused', 'motion-loop-essential'],
+    _loop: ['motion-loop-paused', 'motion-loop-bar'],
   };
   for (const [page, examples] of Object.entries(pages)) {
     const source = read(`pages/motion/${page}.astro`);
@@ -700,7 +700,7 @@ test('Per breakpoint: the four readings name inView and the two utilities, and n
   assert.match(page, /still serves the old writing/);
 });
 
-test('Loop band: each reading is one strip of logos looping from 0% to -50% as a loop verb, its copy hidden and inert, and its pause control hidden under reduced motion', () => {
+test('Loop band: each reading is one strip of logos looping from 0% to -50% as a loop verb, its copy hidden and inert, and with no control', () => {
   const readings = Object.fromEntries(
     FOUR_READINGS.map((framework) => [
       framework,
@@ -723,39 +723,23 @@ test('Loop band: each reading is one strip of logos looping from 0% to -50% as a
       /verb: 'loop'/,
       `${framework}: the band is not a loop verb`,
     );
-    assert.match(
-      source,
-      /pause: 'control'/,
-      `${framework}: the band states no pause control`,
-    );
-    assert.match(
-      source,
-      /motion-reduce:hidden/,
-      `${framework}: the pause control is not hidden under reduced motion`,
-    );
     assert.doesNotMatch(
       source,
-      /looping=|udxLoop|data-motion-loop|No verb here/,
-      `${framework}: the band is still the verbless loop`,
+      /pause|Pause|<button|udx-button|<Button/,
+      `${framework}: the band has a control`,
     );
   }
-  assert.match(readings.html, /<div data-motion="logo-band"/);
-  assert.match(readings.html, /data-motion-paused/);
-  assert.match(readings.html, /aria-hidden="true"\s+inert/);
-  assert.match(readings.react, /name="logo-band"/);
-  assert.match(readings.react, /paused=\{paused\}/);
-  assert.match(readings.react, /className="[^"]*motion-reduce:hidden"/);
-  assert.match(readings.react, /aria-hidden=\{copy \? 'true' : undefined\}/);
-  assert.match(readings.angular, /udxMotion="logo-band"/);
-  assert.match(readings.angular, /\[udxMotionPaused\]="paused\(\)"/);
-  assert.match(readings.angular, /\[attr\.inert\]="copy \? '' : null"/);
-  assert.match(readings.angular, /<udx-button\s+class="[^"]*motion-reduce:hidden"/);
   assert.match(
-    readings.svelte,
-    /motion\('logo-band', \(\) => \(\{ paused \}\)\)/,
+    readings.html,
+    /data-motion-loop="logo-band"\s+class="flex w-max"/,
   );
+  assert.match(readings.html, /aria-hidden="true"\s+inert/);
+  assert.match(readings.react, /looping="logo-band"/);
+  assert.match(readings.react, /aria-hidden=\{copy \? 'true' : undefined\}/);
+  assert.match(readings.angular, /udxLoop="logo-band"/);
+  assert.match(readings.angular, /\[attr\.inert\]="copy \? '' : null"/);
+  assert.match(readings.svelte, /motion\(\{ loop: 'logo-band' \}\)/);
   assert.match(readings.svelte, /inert=\{copy\}/);
-  assert.match(readings.svelte, /<Button\s+class="[^"]*motion-reduce:hidden"/);
   const loopPage = read('pages/motion/_loop.astro');
   assert.match(loopPage, /<MotionUsage name="motion-loop-band"/);
   assert.doesNotMatch(loopPage, /takes numbers/);

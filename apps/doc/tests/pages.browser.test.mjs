@@ -1730,7 +1730,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-loop-paused holds the spinner on its button, and turns it again, in the four readings`, async () => {
+  test(`${name}: the preview of motion-loop-paused turns its spinner while Save runs, and holds it otherwise, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1744,10 +1744,7 @@ for (const name of browsers) {
         const panel = await previewOf(page, 'motion-loop-paused', framework);
         const spinner = page.locator(`${panel} .border-t-transparent`);
         const handle = await spinner.elementHandle();
-        await page
-          .locator(panel)
-          .getByRole('button', { name: 'Pause', exact: true })
-          .click();
+        // Nothing is saving at first: the spinner holds still.
         await page.waitForFunction(
           (element) => {
             const animations = element.getAnimations();
@@ -1761,7 +1758,7 @@ for (const name of browsers) {
         );
         await page
           .locator(panel)
-          .getByRole('button', { name: 'Play', exact: true })
+          .getByRole('button', { name: 'Save', exact: true })
           .click();
         await page.waitForFunction(
           (element) =>
@@ -1771,6 +1768,15 @@ for (const name of browsers) {
           handle,
           { timeout: 5000 },
         );
+        // The save ends after two seconds: the spinner holds still again.
+        await page.waitForFunction(
+          (element) =>
+            element
+              .getAnimations()
+              .every((animation) => animation.playState === 'paused'),
+          handle,
+          { timeout: 6000 },
+        );
       }
       assert.deepEqual(await errors(), []);
     } finally {
@@ -1778,7 +1784,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: the preview of motion-loop-essential runs its bar for ever, with no control to pause it, in the four readings`, async () => {
+  test(`${name}: the preview of motion-loop-bar runs its bar for ever, with no control to pause it, in the four readings`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -1789,7 +1795,7 @@ for (const name of browsers) {
         await page.goto(base + motionUrl('loop', framework), {
           waitUntil: 'load',
         });
-        const panel = await previewOf(page, 'motion-loop-essential', framework);
+        const panel = await previewOf(page, 'motion-loop-bar', framework);
         const bar = page.locator(`${panel} .w-20`);
         const handle = await bar.elementHandle();
         await page.waitForFunction(

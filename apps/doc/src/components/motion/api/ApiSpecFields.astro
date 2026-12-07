@@ -20,7 +20,6 @@ const OWN: Record<string, { values: string; description: string }> = {
 const OTHER_VALUES: Record<string, string> = {
   timing: 'spring.* token, or a curve { duration, easing }',
   shared: 'a key, as a string',
-  reason: 'a sentence',
 };
 
 const rows = [...spec.required, ...spec.optional].map((name) => {

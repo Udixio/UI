@@ -2,33 +2,27 @@
   import '@udixio/motion/presets';
   import { Button, motion } from '@udixio/ui-svelte';
 
-  // The loop holds while this is true.
-  let paused = $state(false);
+  // The loop holds while no save runs.
+  let loading = $state(false);
+
+  // The save runs for two seconds: the spinner
+  // turns while it does, then holds still.
+  const save = () => {
+    loading = true;
+    setTimeout(() => (loading = false), 2000);
+  };
 </script>
 
-<div class="group/loop flex flex-col items-start gap-6">
-  <!-- The spinner turns on the preset spin, and the button holds it: paused states how the loop is held. -->
+<Button aria-label="Save" onclick={save}>
+  <!-- The loop holds while no save runs. -->
   <span
-    {@attach motion({ loop: { motion: 'spin', paused: false } }, () => ({
-      loop: { paused },
-    }))}
-    class="block h-10 w-10 rounded-full border-4 border-primary border-t-transparent"
+    {@attach motion(
+      { loop: { motion: 'spin', paused: false } },
+      () => ({ loop: { paused: !loading } }),
+    )}
+    class="mr-2 inline-block h-4 w-4
+      rounded-full border-2 border-current
+      border-t-transparent align-middle"
   ></span>
-  <!--
-    Faint at rest: it shows on hover of the
-    spinner, on keyboard focus, and on a device
-    without hover.
-  -->
-  <Button
-    size="small"
-    class="opacity-0 transition-opacity
-      duration-[var(--udx-motion-duration-short3)]
-      ease-[var(--udx-motion-easing-standard)]
-      group-hover/loop:opacity-100
-      group-has-[:focus-visible]/loop:opacity-100
-      [@media(hover:none)]:opacity-100
-      motion-reduce:hidden"
-        label={paused ? 'Play' : 'Pause'}
-    onclick={() => (paused = !paused)}
-  />
-</div>
+  Save
+</Button>
