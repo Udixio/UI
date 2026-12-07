@@ -1,11 +1,7 @@
 <!-- The track holds two strips: the loop moves it from 0 % to -50 %, one strip. The copy is decoration: hidden, and inert. -->
 <div id="band-demo" class="flex w-full flex-col items-start gap-6">
   <div class="w-full overflow-hidden rounded-2xl bg-surface-container-low py-4">
-    <div
-      data-motion-loop="logo-band"
-      data-motion-loop-paused="false"
-      class="flex w-max"
-    >
+    <div data-motion="logo-band" class="flex w-max">
       <div class="flex shrink-0 items-center gap-12 pr-12">
         <span class="whitespace-nowrap text-title-medium text-on-surface"
           >Atlas</span
@@ -24,6 +20,18 @@
         >
         <span class="whitespace-nowrap text-title-medium text-on-surface"
           >Fjord</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Lumen</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Harbor</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Quill</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Sable</span
         >
       </div>
       <div
@@ -49,12 +57,25 @@
         <span class="whitespace-nowrap text-title-medium text-on-surface"
           >Fjord</span
         >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Lumen</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Harbor</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Quill</span
+        >
+        <span class="whitespace-nowrap text-title-medium text-on-surface"
+          >Sable</span
+        >
       </div>
     </div>
   </div>
+  <!-- Under reduced motion the band holds, so its control is hidden there, out of the focus order. -->
   <button
     type="button"
-    class="h-10 rounded-full px-4 text-label-large text-primary"
+    class="motion-reduce:hidden [html[data-motion-policy=reduce]_&]:hidden h-10 rounded-full px-4 text-label-large text-primary"
   >
     Pause
   </button>
@@ -63,22 +84,24 @@
 <script type="module">
   import { connectMotion, defineMotion } from '@udixio/motion';
 
-  // No verb here: x is a percentage, and a verb takes numbers. One cycle lasts 20 s, on a linear curve.
+  // A loop verb: x is a percentage, which a verb takes as a length. One cycle lasts 20 s, on a linear curve.
   defineMotion('logo-band', {
+    verb: 'loop',
     keyframes: [{ x: '0%' }, { x: '-50%' }],
     timing: { duration: 20000, easing: 'easing.linear' },
+    pause: 'control',
   });
   connectMotion();
 
   // The script finds its elements from its own root: the page has other examples.
   const root = document.getElementById('band-demo');
-  const track = root.querySelector('[data-motion-loop]');
+  const band = root.querySelector('[data-motion="logo-band"]');
   const toggle = root.querySelector('button');
   let paused = false;
   toggle.addEventListener('click', () => {
     paused = !paused;
-    // The flag is live: the loop holds while it is "true", and turns again at "false".
-    track.dataset.motionLoopPaused = String(paused);
+    // The flag is live: the loop holds while the attribute is set, and turns again once it is gone.
+    band.toggleAttribute('data-motion-paused', paused);
     toggle.textContent = paused ? 'Play' : 'Pause';
   });
 </script>

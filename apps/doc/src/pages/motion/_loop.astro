@@ -143,8 +143,9 @@ getMotion(beat, 'loop')?.play();`;
   <p>
     A band of logos is a loop that travels one strip of its own. The track holds the strip twice, side by side, and the loop moves the
     track from <code>x: '0%'</code> to <code>x: '-50%'</code>. A percentage is a share of the track itself, which is two strips wide, so
-    the travel is exactly one strip, whatever the size of its logos or its font. The band has no <code>verb</code>: a verb takes
-    numbers, and this travel is a percentage.
+    the travel is exactly one strip, whatever the size of its logos or its font. Each strip must be at least as wide as the box that
+    clips it: repeat the logos until it is. The band is a <code>loop</code> verb with <code>pause: 'control'</code>, and its
+    <code>x</code> takes a length: a number is pixels, and a number with a unit, such as <code>%</code>, is a length in that unit.
   </p>
   <MotionUsage name="motion-loop-band" layout="split" previewHeight={160}>
     <HtmlExample slot="html" name="motion-loop-band" />
@@ -154,10 +155,14 @@ getMotion(beat, 'loop')?.play();`;
   </MotionUsage>
   <p>
     The second strip is a copy of the first, for the seam: it carries <code>aria-hidden="true"</code> and <code>inert</code>, so a screen
-    reader and the keyboard pass over it. The track sits in a box with <code>overflow: hidden</code>, and the loop watches that box, as
-    the note on clipping boxes in How it behaves says. The cycle lasts 20&nbsp;000 ms, past the top duration token, so it is written in
-    milliseconds. The button holds the band with the <code>paused</code> flag, as the spinner does. Under reduced motion the band does
-    not move: it stays at its start, and the button has nothing to hold.
+    reader and the keyboard pass over it. The track sits in a box with <code>overflow: hidden</code>, which clips the strips to the band.
+    The cycle lasts 20&nbsp;000 ms, past the top duration token of 1000&nbsp;ms, so it is written in milliseconds. The button holds the band
+    with the pause flag, as the spinner does: <code>paused</code> in React, Angular and Svelte, <code>data-motion-paused</code> in HTML.
+    Under reduced motion the band does not move, so its control, which would pause nothing, is hidden there:
+    <code>motion-reduce:hidden</code> hides it for the system's setting, and <code>[html[data-motion-policy=reduce]_&amp;]:hidden</code>
+    for the attribute that a page sets, which the site's Reduce motion choice writes too. Both take it out of the focus order with
+    <code>display: none</code>, and the pair is the one the components use. <code>@udixio/tailwind</code> makes
+    <code>motion-reduce:</code> follow the attribute as well, so a stylesheet that loads it needs only the first class.
   </p>
 
   <h2 id="how-it-behaves">How it behaves</h2>
@@ -242,8 +247,10 @@ getMotion(beat, 'loop')?.play();`;
       </p>
       <p>
         A slow drift around a closed path, over a cycle of many seconds, is a loop of keyframes whose cycle is written in
-        milliseconds. Its timing's easing eases the whole cycle as one curve. To ease each segment of the path, give a keyframe its own
-        <code>easing</code>: it applies to the segment that follows that keyframe, and it needs a curve timing.
+        milliseconds. Its timing's easing eases the whole cycle as one curve, for the properties that share its timing group. To
+        ease each segment of the path, give a keyframe its own <code>easing</code>: it applies to the segment that follows that
+        keyframe. That needs a curve timing, and a motion without a verb, since a verb's keyframes take visual fields only. Give the
+        timing <code>easing.linear</code>, so that only the keyframe easings shape the path, and they compose.
       </p>
       <MotionTokens tokens={['easing.standard']} />
     </Fact>

@@ -2,12 +2,25 @@ import { useState } from 'react';
 import { defineMotion } from '@udixio/motion';
 import { Button, Motion } from '@udixio/ui-react';
 
-const logos = ['Atlas', 'Northwind', 'Kelp', 'Orbit', 'Mistral', 'Fjord'];
+const logos = [
+  'Atlas',
+  'Northwind',
+  'Kelp',
+  'Orbit',
+  'Mistral',
+  'Fjord',
+  'Lumen',
+  'Harbor',
+  'Quill',
+  'Sable',
+];
 
-// No verb here: x is a percentage, and a verb takes numbers. One cycle lasts 20 s, on a linear curve.
+// A loop verb: x is a percentage, which a verb takes as a length. One cycle lasts 20 s, on a linear curve.
 defineMotion('logo-band', {
+  verb: 'loop',
   keyframes: [{ x: '0%' }, { x: '-50%' }],
   timing: { duration: 20000, easing: 'easing.linear' },
+  pause: 'control',
 });
 
 // The copy is decoration: hidden, and out of the focus order.
@@ -39,16 +52,19 @@ export function MotionLoopBandReact() {
         {/* The track is as wide as its two strips: -50% of it is one strip. */}
         <Motion
           as="div"
-          looping={{ motion: 'logo-band', paused }}
+          name="logo-band"
+          paused={paused}
           className="flex w-max"
         >
           <Strip />
           <Strip copy />
         </Motion>
       </div>
+      {/* Under reduced motion the band holds, so its control is hidden there, out of the focus order. */}
       <Button
         size="small"
         label={paused ? 'Play' : 'Pause'}
+        className="motion-reduce:hidden [html[data-motion-policy=reduce]_&]:hidden"
         onClick={() => setPaused((value) => !value)}
       />
     </div>

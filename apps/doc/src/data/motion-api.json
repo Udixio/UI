@@ -1801,7 +1801,7 @@
         "kind": "tailwind",
         "on": "any element",
         "value": "a motion name",
-        "description": "Tailwind utilities from @udixio/tailwind that set the motion of one trigger, with any variant: md:motion-in-view-[fade-on-view] plays that motion on view from md up, and hover:motion-in-view-none turns the in-view trigger off on hover. motion-[name] and motion-none still set --udx-motion, the old writing.",
+        "description": "Tailwind utilities from @udixio/tailwind that set the motion of one trigger, with any variant: md:motion-in-view-[fade-on-view] plays that motion on view from md up, and hover:motion-in-view-none turns the in-view trigger off on hover. `motion-none` is the live switch of the generic motion, with any variant, and `motion-[name]` is the legacy writing: it sets `--udx-motion`, the motion of each trigger in place of its own.",
         "equivalent": [],
         "need": "/motion/per-breakpoint",
         "tier": "advanced"
@@ -2370,12 +2370,12 @@
       "source": "packages/motion/src/amplitude.ts",
       "kind": "function",
       "signatures": [
-        "amplitudeOf(frame: VisualFrame, amplitude: number): VisualFrame"
+        "amplitudeOf(frame: NumericVisualFrame, amplitude: number): NumericVisualFrame"
       ],
       "params": [
         {
           "name": "frame",
-          "type": "VisualFrame",
+          "type": "NumericVisualFrame",
           "optional": false,
           "default": null,
           "description": ""
@@ -2389,7 +2389,7 @@
         }
       ],
       "returns": {
-        "type": "VisualFrame",
+        "type": "NumericVisualFrame",
         "description": ""
       },
       "description": "The keyframe at `amplitude` of its distance: `x`, `y` and `rotate` are multiplied by it, and a scale keeps its distance\nfrom 1 (a scale of 2 at an amplitude of 0.5 is 1.5). The other fields are not distances and are kept: an opacity, a\ndrawn shape, a position along a path.\n\nNo longer called; removed at the end of step 5/8.",
@@ -6190,7 +6190,7 @@
       "source": "packages/motion/src/flip.ts",
       "kind": "function",
       "signatures": [
-        "flipFrames(before: Box, after: Box, rest: OwnTransform): [VisualFrame, VisualFrame] | null"
+        "flipFrames(before: Box, after: Box, rest: OwnTransform): [NumericVisualFrame, NumericVisualFrame] | null"
       ],
       "params": [
         {
@@ -6216,7 +6216,7 @@
         }
       ],
       "returns": {
-        "type": "[VisualFrame, VisualFrame] | null",
+        "type": "[NumericVisualFrame, NumericVisualFrame] | null",
         "description": ""
       },
       "description": "Frames that carry the visual box `before` to the visual box at rest `after`, or null when they match within tolerance.",
@@ -10492,6 +10492,14 @@
           "readonly": false,
           "default": null,
           "description": ""
+        },
+        {
+          "name": "hint",
+          "type": "string",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "What a refused value takes, for the fields that name it (`lengthHint`)."
         }
       ],
       "description": "",
@@ -14111,7 +14119,7 @@
       "source": "packages/motion/src/project.ts",
       "kind": "function",
       "signatures": [
-        "sampleContent(plans: readonly ContentPlan[], parentStretchAt: (i: number) => Stretch, progressAt: (i: number) => AxisProgress, steps: number): Array<{ element: HTMLElement; keyframes: VisualFrame[]; styles?: Array<Record<string, string>> }>"
+        "sampleContent(plans: readonly ContentPlan[], parentStretchAt: (i: number) => Stretch, progressAt: (i: number) => AxisProgress, steps: number): Array<{ element: HTMLElement; keyframes: NumericVisualFrame[]; styles?: Array<Record<string, string>>; }>"
       ],
       "params": [
         {
@@ -14144,7 +14152,7 @@
         }
       ],
       "returns": {
-        "type": "Array<{ element: HTMLElement; keyframes: VisualFrame[]; styles?: Array<Record<string, string>> }>",
+        "type": "Array<{ element: HTMLElement; keyframes: NumericVisualFrame[]; styles?: Array<Record<string, string>>; }>",
         "description": ""
       },
       "description": "Keyframes of every node of a content plan, at `steps + 1` uniform instants of its parent's move. `parentStretchAt(i)`\nand `progressAt(i)` give the parent's stretch and the move's progress per axis at instant `i`. The last keyframe of\na node is its rest. Samples are listed parent first, then their children. A box with px radii that is stretched at\nits first instant also gets `styles`: its radii divided by its net stretch at each instant, the rest radii at the end.",
@@ -19230,10 +19238,10 @@
       "source": "packages/motion/src/contract.ts",
       "kind": "type",
       "signatures": [
-        "type VisualFrame = Partial<Record<ManifestVisualField, number>>"
+        "type VisualFrame = Partial<Record<Exclude<ManifestVisualField, ManifestLengthField>, number>> & Partial<Record<ManifestLengthField, number | ManifestLength>>"
       ],
-      "type": "Partial<Record<ManifestVisualField, number>>",
-      "description": "",
+      "type": "Partial<Record<Exclude<ManifestVisualField, ManifestLengthField>, number>> & Partial<Record<ManifestLengthField, number | ManifestLength>>",
+      "description": "The visual values of a frame: a number for each field, and for x and y a length too, a number (px) or a string such as '-50%'.",
       "tags": {},
       "examples": [],
       "group": "play",

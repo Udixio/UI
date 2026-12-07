@@ -2,17 +2,31 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { defineMotion } from '@udixio/motion';
 import { Button, Motion } from '@udixio/ui-angular';
 
-const logos = ['Atlas', 'Northwind', 'Kelp', 'Orbit', 'Mistral', 'Fjord'];
+const logos = [
+  'Atlas',
+  'Northwind',
+  'Kelp',
+  'Orbit',
+  'Mistral',
+  'Fjord',
+  'Lumen',
+  'Harbor',
+  'Quill',
+  'Sable',
+];
 
-// No verb here: x is a percentage, and a verb takes numbers. One cycle lasts 20 s, on a linear curve.
+// A loop verb: x is a percentage, which a verb takes as a length. One cycle lasts 20 s, on a linear curve.
 defineMotion('logo-band', {
+  verb: 'loop',
   keyframes: [{ x: '0%' }, { x: '-50%' }],
   timing: { duration: 20000, easing: 'easing.linear' },
+  pause: 'control',
 });
 
 @Component({
   selector: 'docs-motion-loop-band-angular',
-  standalone: true,
+  // The host is a flex item of the preview: without a width it shrinks to the track, so the band is as wide as its track.
+  host: { class: 'block w-full' },
   imports: [Button, Motion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -22,7 +36,8 @@ defineMotion('logo-band', {
       >
         <!-- The track is as wide as its two strips: -50% of it is one strip. -->
         <div
-          [udxLoop]="{ motion: 'logo-band', paused: paused() }"
+          udxMotion="logo-band"
+          [udxMotionPaused]="paused()"
           class="flex w-max"
         >
           @for (copy of copies; track copy) {
@@ -42,7 +57,9 @@ defineMotion('logo-band', {
           }
         </div>
       </div>
+      <!-- Under reduced motion the band holds, so its control is hidden there, out of the focus order. -->
       <udx-button
+        class="motion-reduce:hidden [html[data-motion-policy=reduce]_&]:hidden"
         size="small"
         [label]="paused() ? 'Play' : 'Pause'"
         (click)="paused.update((value) => !value)"

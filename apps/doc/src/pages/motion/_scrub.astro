@@ -216,8 +216,9 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
   <p>
     A container's scroll has its own ranges: <code>data-motion-scroll-track="container"</code> with <code>scroll</code>, the whole
     scroll of the container, or two offsets along it, such as <code>0%, 50%</code>. In HTML the container is a selector, looked up
-    when the trigger is attached. Where the browser has no view timeline, the trigger measures the scroll position itself, with the
-    same view range names. A scrub does not: it keeps its stylesheet state, as its limits say. The view timeline comes with {firstRelease}.
+    when the trigger is attached. Where the browser has no native timeline for the track, the trigger measures the scroll position
+    itself, with the same view range names. A scrub does not: it keeps its stylesheet state, as its limits say. The native view timeline,
+    which an element's range uses, comes with {firstRelease}.
   </p>
 
   <h2 id="the-pointer-trigger">The pointer trigger</h2>

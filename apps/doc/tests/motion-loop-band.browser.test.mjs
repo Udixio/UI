@@ -12,6 +12,7 @@ const browsers = (process.env.MOTION_BROWSERS ?? 'chromium')
 const FRAMEWORKS = ['react', 'angular', 'svelte', 'html'];
 /** The cycle of the band in milliseconds: its timing in the examples. */
 const CYCLE = 20000;
+const VIEWPORT = { width: 1280, height: 900 };
 
 /** Two frames: the code after them has seen the page painted once. */
 const frames = (page) =>
@@ -41,6 +42,54 @@ async function bringBand(page, framework) {
   await frames(page);
 }
 
+/** The state of the band's loop: its play state, and how many animations its track runs. */
+function loopState(page, selector) {
+  return page.evaluate((selector) => {
+    const track = document.querySelector(selector);
+    const loop = track
+      .getAnimations()
+      .find((item) => item.effect.getTiming().iterations === Infinity);
+    return {
+      playState: loop?.playState ?? null,
+      animations: track.getAnimations().length,
+    };
+  }, selector);
+}
+
+/** Waits until the band's loop is in this play state. */
+function waitForPlayState(page, selector, playState) {
+  return page.waitForFunction(
+    ({ selector, playState }) =>
+      document
+        .querySelector(selector)
+        ?.getAnimations()
+        .find((item) => item.effect.getTiming().iterations === Infinity)
+        ?.playState === playState,
+    { selector, playState },
+  );
+}
+
+/** Whether the band's pause control shows: a control under a hidden ancestor has no box. */
+function controlShows(page, framework) {
+  return page.evaluate((scope) => {
+    const control = [
+      ...document.querySelector(scope).querySelectorAll('button'),
+    ].find((button) => /^(Pause|Play)$/.test(button.textContent.trim()));
+    return control !== undefined && control.getClientRects().length > 0;
+  }, preview(framework));
+}
+
+/** Clicks the band's control that has this label, in one framework's preview. */
+function clickControl(page, framework, label) {
+  return page.evaluate(
+    ({ scope, label }) =>
+      [...document.querySelector(scope).querySelectorAll('button')]
+        .find((button) => button.textContent.trim() === label)
+        .click(),
+    { scope: preview(framework), label },
+  );
+}
+
 /** The band as the page draws it, its loop held by the test: read at its start, a quarter of its cycle and its end. */
 function measureBand({ selector, cycle }) {
   const track = document.querySelector(selector);
@@ -65,6 +114,7 @@ function measureBand({ selector, cycle }) {
   return {
     duration: animation.effect.getTiming().duration,
     width: track.getBoundingClientRect().width,
+    clipWidth: track.parentElement.getBoundingClientRect().width,
     stripWidth: strip.getBoundingClientRect().width,
     copyWidth: copy.getBoundingClientRect().width,
     start,
@@ -77,17 +127,6 @@ function measureBand({ selector, cycle }) {
   };
 }
 
-/** Clicks the React preview's button that has this label. */
-function clickPreviewButton(page, label) {
-  return page.evaluate(
-    ({ scope, label }) =>
-      [...document.querySelector(scope).querySelectorAll('button')]
-        .find((button) => button.textContent.trim() === label)
-        .click(),
-    { scope: preview('react'), label },
-  );
-}
-
 for (const name of browsers) {
   if (!Object.hasOwn(browserTypes, name))
     throw new Error(`Unknown MOTION_BROWSERS entry: ${name}`);
@@ -97,9 +136,7 @@ for (const name of browsers) {
     test(`${name}: the band in ${framework} travels one strip over its cycle, joins at its seam, and its copy is hidden and inert`, async () => {
       const browser = await browserType.launch();
       try {
-        const page = await browser.newPage({
-          viewport: { width: 1280, height: 900 },
-        });
+        const page = await browser.newPage({ viewport: VIEWPORT });
         await page.goto(base + motionUrl('loop', framework), {
           waitUntil: 'load',
         });
@@ -114,6 +151,10 @@ for (const name of browsers) {
         assert.ok(
           Math.abs(band.copyWidth - band.stripWidth) < 1,
           'the copy is not as wide as the strip',
+        );
+        assert.ok(
+          band.stripWidth >= band.clipWidth - 1,
+          `the strip (${band.stripWidth}px) is narrower than the box that clips it (${band.clipWidth}px)`,
         );
         assert.ok(
           Math.abs(band.start.copyFirst - band.start.first - band.stripWidth) <
@@ -140,70 +181,116 @@ for (const name of browsers) {
         await browser.close();
       }
     });
+
+    test(`${name}: the band in ${framework} is one running loop, its pause control holds it, and its play control turns it again`, async () => {
+      const browser = await browserType.launch();
+      try {
+        const page = await browser.newPage({ viewport: VIEWPORT });
+        await page.goto(base + motionUrl('loop', framework), {
+          waitUntil: 'load',
+        });
+        await bringBand(page, framework);
+        const selector = track(framework);
+        assert.deepEqual(
+          await loopState(page, selector),
+          { playState: 'running', animations: 1 },
+          'the band is not one running loop before Pause',
+        );
+        assert.equal(
+          await controlShows(page, framework),
+          true,
+          'the pause control is hidden under the default motion',
+        );
+        await clickControl(page, framework, 'Pause');
+        await waitForPlayState(page, selector, 'paused');
+        await clickControl(page, framework, 'Play');
+        await waitForPlayState(page, selector, 'running');
+      } finally {
+        await browser.close();
+      }
+    });
+
+    test(`${name}: the band in ${framework} under reduced motion has no loop, stays at its start, and its pause control is hidden`, async () => {
+      const browser = await browserType.launch();
+      try {
+        const context = await browser.newContext({
+          viewport: VIEWPORT,
+          reducedMotion: 'reduce',
+        });
+        const page = await context.newPage();
+        await page.goto(base + motionUrl('loop', framework), {
+          waitUntil: 'load',
+        });
+        await page.locator(preview(framework)).first().scrollIntoViewIfNeeded();
+        await page.waitForSelector(track(framework));
+        await page.waitForLoadState('networkidle');
+        await frames(page);
+        const still = await page.evaluate((selector) => {
+          const element = document.querySelector(selector);
+          const style = getComputedStyle(element);
+          return {
+            animations: element.getAnimations().length,
+            translate: style.translate,
+            transform: style.transform,
+          };
+        }, track(framework));
+        assert.equal(still.animations, 0, 'a loop plays under reduced motion');
+        assert.equal(
+          still.translate,
+          'none',
+          'the band is moved under reduced motion',
+        );
+        assert.equal(
+          still.transform,
+          'none',
+          'the band is transformed under reduced motion',
+        );
+        assert.equal(
+          await controlShows(page, framework),
+          false,
+          'the pause control shows under reduced motion',
+        );
+      } finally {
+        await browser.close();
+      }
+    });
+
+    test(`${name}: the band in ${framework} under the page reduce policy stops its loop, and its pause control is hidden`, async () => {
+      const browser = await browserType.launch();
+      try {
+        const context = await browser.newContext({
+          viewport: VIEWPORT,
+          reducedMotion: 'no-preference',
+        });
+        const page = await context.newPage();
+        await page.goto(base + motionUrl('loop', framework), {
+          waitUntil: 'load',
+        });
+        await page.locator(preview(framework)).first().scrollIntoViewIfNeeded();
+        await page.waitForSelector(track(framework));
+        await page.waitForLoadState('networkidle');
+        await waitForPlayState(page, track(framework), 'running');
+        assert.equal(
+          await controlShows(page, framework),
+          true,
+          'the pause control does not show before the page sets its policy',
+        );
+        await page.evaluate(() =>
+          document.documentElement.setAttribute('data-motion-policy', 'reduce'),
+        );
+        await page.waitForFunction(
+          (selector) =>
+            document.querySelector(selector)?.getAnimations().length === 0,
+          track(framework),
+        );
+        assert.equal(
+          await controlShows(page, framework),
+          false,
+          'the pause control shows under the page reduce policy',
+        );
+      } finally {
+        await browser.close();
+      }
+    });
   }
-
-  test(`${name}: the pause button holds the band in React, and the play button turns it again`, async () => {
-    const browser = await browserType.launch();
-    try {
-      const page = await browser.newPage({
-        viewport: { width: 1280, height: 900 },
-      });
-      await page.goto(base + motionUrl('loop', 'react'), { waitUntil: 'load' });
-      await bringBand(page, 'react');
-      const loopState = { selector: track('react') };
-      await clickPreviewButton(page, 'Pause');
-      await page.waitForFunction(
-        ({ selector, state }) =>
-          document
-            .querySelector(selector)
-            ?.getAnimations()
-            .find((item) => item.effect.getTiming().iterations === Infinity)
-            ?.playState === state,
-        { ...loopState, state: 'paused' },
-      );
-      await clickPreviewButton(page, 'Play');
-      await page.waitForFunction(
-        ({ selector, state }) =>
-          document
-            .querySelector(selector)
-            ?.getAnimations()
-            .find((item) => item.effect.getTiming().iterations === Infinity)
-            ?.playState === state,
-        { ...loopState, state: 'running' },
-      );
-    } finally {
-      await browser.close();
-    }
-  });
-
-  test(`${name}: reduced motion: the band stays at its start and no loop plays`, async () => {
-    const browser = await browserType.launch();
-    try {
-      const context = await browser.newContext({
-        viewport: { width: 1280, height: 900 },
-        reducedMotion: 'reduce',
-      });
-      const page = await context.newPage();
-      await page.goto(base + motionUrl('loop', 'react'), { waitUntil: 'load' });
-      await page.locator(preview('react')).first().scrollIntoViewIfNeeded();
-      await page.waitForSelector(track('react'));
-      await page.waitForLoadState('networkidle');
-      await frames(page);
-      const still = await page.evaluate((selector) => {
-        const element = document.querySelector(selector);
-        return {
-          animations: element.getAnimations().length,
-          transform: getComputedStyle(element).transform,
-        };
-      }, track('react'));
-      assert.equal(still.animations, 0, 'a loop plays under reduced motion');
-      assert.equal(
-        still.transform,
-        'none',
-        'the band is moved under reduced motion',
-      );
-    } finally {
-      await browser.close();
-    }
-  });
 }
