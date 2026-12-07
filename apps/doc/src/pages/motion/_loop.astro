@@ -29,38 +29,27 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineSpin = `import { defineMotion } from '@udixio/motion';
 
-// A spinner that turns once a second. pause: 'control' says the page offers a button that holds it.
+// A spinner that turns once a second.
 defineMotion('spin', {
   verb: 'loop',
   keyframes: [{ rotate: 0 }, { rotate: 360 }],
-  pause: 'control',
 });`;
 
-const defineIndeterminate = `import { defineMotion } from '@udixio/motion';
-
-// The bar is the progress itself, so the loop is essential: a paused bar would look finished.
-defineMotion('indeterminate', {
-  verb: 'loop',
-  keyframes: [{ x: -140 }, { x: 340 }],
-  pause: 'essential',
-  reason: 'The bar shows that work is running; a paused bar would look finished.',
-});`;
-
-const pauseFromScript = `import { getMotion } from '@udixio/motion';
+const pauseFromScript = `import { getBinding } from '@udixio/motion';
 
 const beat = document.querySelector<HTMLElement>('#beat')!;
 
-// pause() holds the loop on its current frame, and play() resumes it, clearing the pause.
-getMotion(beat, 'loop')?.pause();
-getMotion(beat, 'loop')?.play();`;
+// The handle of the loop: pause() holds it on its current frame, and play() runs it again.
+getBinding(beat, 'loop')?.handle?.pause();
+getBinding(beat, 'loop')?.handle?.play();`;
 ---
 <MotionPage
   slug="loop"
-  title="Motion: loop, and pause it"
-  description="Loop a motion while its element is in view, and pause it from the page: a loop states how it is paused. In HTML, React, Angular and Svelte."
+  title="Motion: loop"
+  description="Loop a motion while its element is in view, and rest it out of view. In HTML, React, Angular and Svelte."
 >
   <Fragment slot="summary">
-    An element repeats while it is in view, rests out of view, and always states how a visitor can pause it.
+    An element repeats while it is in view, and rests out of view.
   </Fragment>
 
   <h2 id="when-to-use-it">When to use it</h2>
@@ -69,8 +58,7 @@ getMotion(beat, 'loop')?.play();`;
       <Fragment slot="title">verb: 'loop'</Fragment>
       <Fragment slot="when">an element repeats a motion with its own fields: a beat, a spinner, or a bar that is the content.</Fragment>
       <Fragment slot="because">
-        it pauses out of view and in a hidden tab, stays still under reduced motion, and states how a visitor can pause it
-        (WCAG 2.2.2).
+        it pauses by itself out of view and in a hidden tab, and stays still under reduced motion.
       </Fragment>
     </Choice>
     <Choice when="Prefer it when" href="/motion/animate" link="Animate now">
@@ -83,20 +71,18 @@ getMotion(beat, 'loop')?.play();`;
     </Choice>
   </Choices>
 
-  <h2 id="show-an-equalizer-and-pause-it">Show an equalizer, and pause it</h2>
+  <h2 id="show-an-equalizer">Show an equalizer</h2>
   <p>
     Three bars of the player's equalizer, each on its own beat. Each beat is a <DocLink href={glossaryHref('loop')}>loop</DocLink> of its own,
-    because a loop has one curve: one definition, called for each beat with its duration. The button holds all three. At rest the
-    button is faint: it shows when the pointer is over the bars, when it has keyboard focus, and on a device without hover.
+    since a loop has one timing: one definition makes the three, and only the duration changes. The bars play while they are in view.
   </p>
   <ForFramework>
     <p slot="html">
-      Put <code>data-motion</code> on each bar, and call <code>connectMotion()</code> once for the page: the button sets
-      <code>data-motion-paused</code> on the bars.
+      Put <code>data-motion-loop</code> on each bar, with the name of its motion, and call <code>connectMotion()</code> once for the page.
     </p>
-    <p slot="react">Render each bar as a <code>&lt;Motion&gt;</code>, and pass <code>paused</code> from the state of the button.</p>
-    <p slot="angular">Put <code>udxMotion</code> on each bar, and bind <code>[udxMotionPaused]</code> to the state of the button.</p>
-    <p slot="svelte">Attach <code>motion()</code> to each bar, and return <code>paused</code> from its options.</p>
+    <p slot="react">Give each bar a <code>&lt;Motion&gt;</code> with <code>looping</code>, the name of its motion.</p>
+    <p slot="angular">Put <code>udxLoop</code> on each bar, with the name of its motion.</p>
+    <p slot="svelte">Attach <code>motion()</code> to each bar, with <code>loop</code> set to the name of its motion.</p>
   </ForFramework>
   <MotionUsage name="motion-loop" layout="split" previewHeight={160}>
     <HtmlExample slot="html" name="motion-loop" />
@@ -105,23 +91,21 @@ getMotion(beat, 'loop')?.play();`;
     <MotionLoopSvelte slot="svelte" client:visible />
   </MotionUsage>
 
-  <h2 id="pause-it-or-say-why-not">Pause it, or say why it cannot be paused</h2>
+  <h2 id="pause-the-loop">Pause the loop</h2>
   <p>
-    The loop trigger takes its motion with a flag. <code>paused</code> is a live flag: the loop holds while it is <code>true</code>, and
-    turns again at <code>false</code>. <code>essential</code> gives the reason a loop cannot be paused, for a loop that is the content
-    itself. A loop with neither is not attached, and development reports it once.
+    <code>paused</code> is a live flag: the loop holds while it is <code>true</code>, and turns again at <code>false</code>. From script, the
+    handle of the loop pauses it too: see Pause the loop from script, under Variants.
   </p>
   <ForFramework>
-    <p slot="html">Put <code>data-motion-loop</code> on the element, with the name of a motion, and either <code>data-motion-loop-paused</code> with <code>true</code> or <code>false</code>, or <code>data-motion-loop-essential</code> with the reason.</p>
-    <p slot="react">Pass <code>looping</code> to a <code>&lt;Motion&gt;</code>, named <code>looping</code> because <code>loop</code> is a native attribute of media: <code>{'{ motion, paused }'}</code>, or <code>{'{ motion, essential }'}</code> with the reason.</p>
-    <p slot="angular">Put <code>udxLoop</code> on the element, with an object: <code>{'{ motion, paused }'}</code>, or <code>{'{ motion, essential }'}</code> with the reason.</p>
-    <p slot="svelte">Give <code>motion()</code> a <code>loop</code> key: the name of a motion, with <code>paused</code> in the live options, or <code>essential</code> with the reason.</p>
+    <p slot="html">Put <code>data-motion-loop</code> on the element, with the name of a motion, and <code>data-motion-loop-paused</code> with <code>true</code> or <code>false</code>.</p>
+    <p slot="react">Pass <code>looping</code> to a <code>&lt;Motion&gt;</code>: the name of a motion, or <code>{'{ motion, paused }'}</code>. The prop is <code>looping</code>, since <code>loop</code> is a native attribute of media.</p>
+    <p slot="angular">Put <code>udxLoop</code> on the element: the name of a motion, or <code>{'{ motion, paused }'}</code>.</p>
+    <p slot="svelte">Give <code>motion()</code> a <code>loop</code> key: the name of a motion, or <code>{'{ motion, paused }'}</code>. Its live options take <code>loop: {'{ paused }'}</code> to change the flag.</p>
   </ForFramework>
-  <h3 id="hold-a-spinner">Hold a spinner</h3>
+  <h3 id="turn-a-spinner">Turn a spinner while the work runs</h3>
   <p>
-    The preset <code>spin</code> turns its element for ever, on a linear curve. Its button sets <code>paused</code>, and the spinner
-    holds on its frame until the button sets it back. Like the equalizer's, its button is faint until the pointer is over the spinner
-    or the button has keyboard focus.
+    A spinner sits in a Save button. It turns while the work runs, and holds still otherwise: its loop is paused while nothing is loading
+    (<code>paused: !loading</code>).
   </p>
   <MotionUsage name="motion-loop-paused" layout="split" previewHeight={200}>
     <HtmlExample slot="html" name="motion-loop-paused" />
@@ -129,10 +113,10 @@ getMotion(beat, 'loop')?.play();`;
     <MotionLoopPausedAngular slot="angular" client:visible />
     <MotionLoopPausedSvelte slot="svelte" client:visible />
   </MotionUsage>
-  <h3 id="show-an-essential-bar">Show a bar that cannot be paused</h3>
+
+  <h2 id="show-an-indeterminate-bar">Show an indeterminate bar</h2>
   <p>
-    An indeterminate bar is the progress itself: a paused bar would look finished. Its loop is essential, so it gives the reason, and it
-    has no button.
+    An indeterminate bar is the progress itself: it plays while the work runs.
   </p>
   <MotionUsage name="motion-loop-essential" layout="split" previewHeight={120}>
     <HtmlExample slot="html" name="motion-loop-essential" />
@@ -146,7 +130,7 @@ getMotion(beat, 'loop')?.play();`;
     A band of logos is a loop that travels one strip of its own. The track holds the strip twice, side by side, and the loop moves the
     track from <code>x: '0%'</code> to <code>x: '-50%'</code>. A percentage is a share of the track itself, which is two strips wide, so
     the travel is exactly one strip, whatever the size of its logos or its font. Each strip must be at least as wide as the box that
-    clips it: repeat the logos until it is. The band is a <code>loop</code> verb with <code>pause: 'control'</code>, and its
+    clips it: repeat the logos until it is. The band is a <code>loop</code> verb, and its
     <code>x</code> takes a length: a number is pixels, and a number with a unit, such as <code>%</code>, is a length in that unit.
   </p>
   <MotionUsage name="motion-loop-band" layout="split" previewHeight={160}>
@@ -158,13 +142,9 @@ getMotion(beat, 'loop')?.play();`;
   <p>
     The second strip is a copy of the first, for the seam: it carries <code>aria-hidden="true"</code> and <code>inert</code>, so a screen
     reader and the keyboard pass over it. The track sits in a box with <code>overflow: hidden</code>, which clips the strips to the band.
-    The cycle lasts 20&nbsp;000 ms, past the top duration token of 1000&nbsp;ms, so it is written in milliseconds. The button holds the band
-    with the pause flag, as the spinner does: <code>paused</code> in React, Angular and Svelte, <code>data-motion-paused</code> in HTML.
-    Like the other two, its button is faint at rest, and shows on hover of the band, on keyboard focus, and on a device
-    without hover. Under reduced motion the band does not move, so its control, which would pause nothing, is hidden there by
-    <code>motion-reduce:hidden</code>, which takes it out of the focus order with <code>display: none</code>.
-    <code>motion-reduce:</code> follows the page's policy, <code>data-motion-policy</code>, as well as the system's setting:
-    see <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+    The cycle lasts 20&nbsp;000 ms, past the top duration token of 1000&nbsp;ms, so it is written in milliseconds. Under reduced motion
+    the band does not move: <code>motion-reduce:</code> follows the page's policy, <code>data-motion-policy</code>, as well as the system's
+    setting: see <DocLink href="/motion/accessibility">Accessibility</DocLink>.
   </p>
 
   <h2 id="how-it-behaves">How it behaves</h2>
@@ -192,44 +172,27 @@ getMotion(beat, 'loop')?.play();`;
 
   <h3 id="rules">Rules</h3>
   <ul>
-    <li>
-      Every loop states how it is paused: <code>pause: 'control'</code> for decoration, or <code>pause: 'essential'</code> with a
-      <code>reason</code> when the loop is the content.
-    </li>
     <li>A loop has a curve, not a spring: its timing is a curve, and its duration is a token or milliseconds.</li>
-    <li><code>play()</code> resumes a loop that you paused, and clears the pause.</li>
+    <li>The handle's <code>pause()</code> and <code>play()</code> set the state that <code>paused</code> sets too: whichever comes last applies.</li>
   </ul>
 
   <h2 id="variants">Variants</h2>
   <h3 id="define-your-own-loop">Define your own loop</h3>
   <p>
-    Define a motion with the verb <code>loop</code>, and give it keyframes. Its timing is a curve, and its <code>pause</code> says
-    how a visitor can stop it. WCAG 2.2.2 asks that moving content which starts by itself, lasts more than five seconds and runs
-    beside other content can be paused, stopped or hidden, unless it is essential.
+    Define a motion with the verb <code>loop</code>, and give it keyframes. Its timing is a curve. A loop that moves beside other content for more than five seconds needs a way for the visitor to stop it: see <DocLink href="/motion/accessibility#pause-a-loop">Accessibility</DocLink>.
   </p>
   <Code data-code={defineSpin} data-language="ts" />
-  <ul>
-    <li>
-      <code>pause: 'control'</code>: the page offers a control that pauses the loop. It meets WCAG 2.2.2 while it stays in the DOM,
-      focusable and shown on keyboard focus; at rest it may be faint, and it shows on hover of the moving area and stays visible on a
-      device without hover. Use it for decoration, as the presets do.
-    </li>
-    <li>
-      <code>pause: 'essential'</code> with a <code>reason</code>: the loop is the content itself, such as an indeterminate progress
-      bar. The validator requires the reason, and refuses it on a <code>control</code> loop.
-    </li>
-  </ul>
-  <Code data-code={defineIndeterminate} data-language="ts" />
 
   <h3 id="pause-the-loop-from-script">Pause the loop from script</h3>
   <p>
-    From script, in any framework, <code>getMotion(element, 'loop')</code>, from <code>@udixio/motion</code>, returns the binding
-    of the loop. Its <code>pause()</code> holds the loop, and its <code>play()</code> resumes it and clears the pause.
+    From script, in any framework, <code>getBinding(element, 'loop')</code>, from <code>@udixio/motion</code>, returns the binding of the loop.
+    Its <code>handle</code> has <code>pause()</code>, which holds the loop where it is, and <code>play()</code>, which runs it again. The handle and
+    <code>paused</code> set one state: a call of the handle holds or plays the loop until <code>paused</code> changes, and that change then applies.
   </p>
   <Code data-code={pauseFromScript} data-language="ts" />
 
   <h2 id="options">Options</h2>
-  <p>A loop takes a curve as its timing, and states how it is paused with <code>pause</code>. A <code>reason</code> is needed with an essential loop.</p>
+  <p>A loop takes a curve as its timing.</p>
   <MotionOptions verb="loop" />
 
   <h2 id="good-to-know">Good to know</h2>
@@ -237,9 +200,8 @@ getMotion(beat, 'loop')?.play();`;
     <Fact label="Reduced motion">
       <p>
         Under reduced motion (the <DocLink href={glossaryHref('policy')}>policy</DocLink>), or with <code>--udx-motion: none</code>, a loop does
-        not play: the element keeps its stylesheet state. Under reduced motion its pause control is hidden with
-        <code>motion-reduce:hidden</code>, since it would pause nothing. When reduced motion is turned off, the loop starts again, paused if the
-        page has paused it. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+        not play: the element keeps its stylesheet state. When reduced motion is turned off, the loop starts again, and holds if it is paused.
+        See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
       </p>
     </Fact>
     <Fact label="Timing">
@@ -261,27 +223,9 @@ getMotion(beat, 'loop')?.play();`;
     </Fact>
     <Fact label="Limits">
       <ul>
-        <ForFramework as="li">
-          <Fragment slot="html">
-            If you define a loop with <code>pause: 'control'</code>, add a control that sets <code>data-motion-paused</code>
-            on it, or calls <code>pause()</code> on its binding. Without one, the visitor cannot stop the loop.
-          </Fragment>
-          <Fragment slot="react">
-            If you define a loop with <code>pause: 'control'</code>, add a control that sets <code>paused</code> on its
-            <code>&lt;Motion&gt;</code>. Without one, the visitor cannot stop the loop.
-          </Fragment>
-          <Fragment slot="angular">
-            If you define a loop with <code>pause: 'control'</code>, add a control bound to <code>[udxMotionPaused]</code>.
-            Without one, the visitor cannot stop the loop.
-          </Fragment>
-          <Fragment slot="svelte">
-            If you define a loop with <code>pause: 'control'</code>, add a control that sets <code>paused</code> in the
-            options of <code>motion()</code>. Without one, the visitor cannot stop the loop.
-          </Fragment>
-        </ForFramework>
         <li>
-          A control that is faint at rest stays in the DOM and focusable: only a control whose loop reduced motion leaves still is
-          hidden, with <code>motion-reduce:hidden</code>, since <code>display: none</code> takes it out of the focus order.
+          A loop that moves beside other content for more than five seconds needs a way for the visitor to stop it, which the page
+          gives: see <DocLink href="/motion/accessibility#pause-a-loop">Accessibility</DocLink>.
         </li>
         <li>
           If a loop varies its opacity, keep it at three cycles a second or fewer (a duration of 333 ms or more, after the motion

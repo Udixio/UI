@@ -475,7 +475,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
     </Choice>
     <Choice href="/motion/presets" link="Define a motion">
       <Fragment slot="title">defineMotion()</Fragment>
-      <Fragment slot="when">you need other keyframes, another timing, or an option a preset does not set: <code>stagger</code>, <code>origin</code>, <code>exit</code>, <code>repeat</code>, <code>range</code>, an essential loop.</Fragment>
+      <Fragment slot="when">you need other keyframes, another timing, or an option a preset does not set: <code>stagger</code>, <code>origin</code>, <code>exit</code>, <code>repeat</code>, <code>range</code>, or a loop with its own keyframes.</Fragment>
       <Fragment slot="because">a preset is only a definition with a name. Yours works the same way.</Fragment>
     </Choice>
   </Choices>
@@ -499,7 +499,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
     <Choice href="/motion/loop" link="Loop">
       <Fragment slot="title">verb: 'loop'</Fragment>
       <Fragment slot="when">an element spins, breathes or blinks with the motion fields: decoration, or a loop that is the content, such as an indeterminate bar.</Fragment>
-      <Fragment slot="because">it pauses out of view and in a hidden tab, stays still under reduced motion, and states how a visitor pauses it (WCAG 2.2.2).</Fragment>
+      <Fragment slot="because">it pauses by itself out of view and in a hidden tab, and stays still under reduced motion.</Fragment>
     </Choice>
     <Choice href="/motion/animate" link="Animate now">
       <Fragment slot="title">iterations: Infinity</Fragment>

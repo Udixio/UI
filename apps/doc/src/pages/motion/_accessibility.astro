@@ -95,10 +95,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
   <h2 id="pause-a-loop">Pause a loop</h2>
   <p>
-    A loop never ends, so its definition says how it is paused. Use <code>pause: 'control'</code> when the page offers a control that
-    pauses it: the control satisfies WCAG 2.2.2 while it is in the DOM, focusable and shown on keyboard focus, even when it is
-    faint at rest. Use <code>pause: 'essential'</code>, with a <code>reason</code>, when the loop is the content itself. See
-    <DocLink href="/motion/loop">Loop</DocLink>.
+    A loop pauses by itself out of view and in a hidden tab, and does not play under reduced motion. Most loops need nothing more: a spinner or a progress bar that shows work in progress, a motion that ends within five seconds. WCAG 2.2.2 concerns the rest: motion that starts by itself, lasts more than five seconds and runs beside other content, such as a band of logos. For such a page, give the visitor one way to stop it, reachable by keyboard and by touch. It does not need a button of its own: wire the pause to what the page already has, such as a motion setting in its footer or its settings. Hover alone is not enough. See <DocLink href="/motion/loop">Loop</DocLink>.
   </p>
   <ForFramework>
     <p slot="html">Set <code>data-motion-paused</code> on the element to pause its loop. Remove the attribute to play the loop again.</p>
@@ -106,6 +103,10 @@ import { glossaryHref } from '@/lib/motion-glossary';
     <p slot="angular">Bind <code>[udxMotionPaused]</code> to a value: the loop pauses while it is <code>true</code>, and plays again when it is <code>false</code>.</p>
     <p slot="svelte">Pass <code>paused</code> in the options of <code>motion()</code>: the loop pauses while it is <code>true</code>, and plays again when it is <code>false</code>.</p>
   </ForFramework>
+  <p>
+    From script, the handle of the loop, <code>getBinding(element, 'loop')?.handle</code>, pauses it with <code>pause()</code> and resumes it
+    with <code>play()</code>. The page's policy, <code>data-motion-policy</code>, stops every loop.
+  </p>
 
   <h2 id="keep-the-content-readable-and-usable">Keep the content readable and usable</h2>
   <ul>

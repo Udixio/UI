@@ -319,13 +319,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     <code>overflow: hidden</code>, is in view while that box is: a loop finds that box by itself, and
     <code>watchActive(viewedBox(element), onChange)</code> does the same for your timer.
   </p>
-  <p>Anything that moves for more than five seconds also needs a visible pause control (WCAG 2.2.2), which holds the loop:</p>
-  <ForFramework>
-    <p slot="html"><code>data-motion-paused</code> on the element.</p>
-    <p slot="react">the <code>paused</code> prop of <code>&lt;Motion&gt;</code>.</p>
-    <p slot="angular"><code>[udxMotionPaused]</code> on the element.</p>
-    <p slot="svelte">the <code>paused</code> option of <code>motion()</code>.</p>
-  </ForFramework>
+  <p>Anything that moves for more than five seconds beside other content also needs a way for the visitor to stop it. The page wires that to what it already has: see <DocLink href="/motion/accessibility#pause-a-loop">Accessibility</DocLink>.</p>
   <p>See <DocLink href="/motion/loop">Loop</DocLink>.</p>
 
   <h2 id="page-jumps">The page jumps when content enters</h2>
