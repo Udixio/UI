@@ -1,9 +1,9 @@
-<!-- A native button has a box of its own: the motion goes on it. -->
-<button type="button" id="save" data-motion="press" data-motion-state="0">Save</button>
+<!-- A native button has a box of its own: the press moves it. -->
+<button type="button" id="save" data-motion-press="dip">Save</button>
 
 <!-- A wrapper you cannot remove, such as the host of a third-party widget: data-motion-box="child" says it has no box of
      its own, so its motion moves the button inside, and the wrapper keeps the state. -->
-<span id="share" data-motion="press" data-motion-box="child" data-motion-state="0" style="display: contents">
+<span id="share" data-motion-change="shake" data-motion-change-watch="0" data-motion-box="child" style="display: contents">
   <button type="button">Share</button>
 </span>
 
@@ -13,11 +13,11 @@
 
   connectMotion();
 
-  // Each new value of data-motion-state replays the press: on the button itself, and through the wrapper.
-  for (const id of ['save', 'share']) {
-    const host = document.getElementById(id);
-    host.addEventListener('click', () => {
-      host.dataset.motionState = String(Number(host.dataset.motionState) + 1);
-    });
-  }
+  // Each new value of data-motion-change-watch replays the shake, on the wrapper and through it on the button.
+  const share = document.getElementById('share');
+  let shares = 0;
+  share.querySelector('button').addEventListener('click', () => {
+    shares += 1;
+    share.dataset.motionChangeWatch = String(shares);
+  });
 </script>

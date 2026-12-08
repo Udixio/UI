@@ -18,7 +18,7 @@
   <div role="status" class="h-12">
     {#if toast}
       <div
-        {@attach motion('toast')}
+        {@attach motion({ presence: 'toast' })}
         transition:presence
         class="flex min-h-12 items-center gap-2
           rounded bg-inverse-surface py-0.5 ps-4 pe-2

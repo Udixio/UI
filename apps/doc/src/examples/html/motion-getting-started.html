@@ -12,7 +12,7 @@
     <!-- Step 3: attached to its motion by name. -->
     <div
       id="toast"
-      data-motion="toast"
+      data-motion-presence="toast"
       class="flex min-h-12 items-center gap-2 rounded
         bg-inverse-surface py-0.5 ps-4 pe-2
         text-body-medium text-inverse-on-surface"
@@ -39,14 +39,13 @@
 
   // Step 2: the motion, defined once by name.
   defineMotion('toast', {
-    verb: 'appear',
     keyframes: [
       { opacity: 0, y: 16, scale: 0.96 },
       { opacity: 1, y: 0, scale: 1 },
     ],
   });
 
-  // Step 3: binds every element with data-motion.
+  // Step 3: binds each data-motion-presence element.
   connectMotion();
 
   const toast = document.getElementById('toast');

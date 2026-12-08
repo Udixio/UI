@@ -97,7 +97,7 @@ for (const name of browsers) {
         assert.doesNotMatch(article, /· open/);
         assert.doesNotMatch(await page.title(), /verbs/);
         // The verbs have one table, in How it works.
-        assert.equal(await page.locator(`article a[href="${motionUrl('how-it-works', 'svelte')}#verbs"]`).count() > 0, true);
+        assert.equal(await page.locator(`article a[href="${motionUrl('how-it-works', 'svelte')}#triggers"]`).count() > 0, true);
         await context.close();
       });
 

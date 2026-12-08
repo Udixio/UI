@@ -238,7 +238,7 @@ const PLAYS: Record<string, Play> = {
   async 'per-breakpoint'(preview) {
     const phone = mark(preview, 'phone-card');
     const desk = mark(preview, 'desk-card');
-    // The phone slides its card up; the desktop scales it in: one element, one motion per breakpoint.
+    // The phone rises its card; the desktop grows it in: one element, one motion per breakpoint.
     await Promise.all([
       to(phone, [{ opacity: 0, translate: '0 24px' }, { opacity: 1, translate: '0 0' }], DEFAULT),
       to(desk, [{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1 }], DEFAULT),
@@ -433,7 +433,7 @@ export function mountPreviews(root: HTMLElement): () => void {
 
 /**
  * Plays each card once each time it enters the view. The cards that enter together wait in a queue, in visual order (the
- * runtime's `visualRanks`, as a cascade orders its items); the queue starts one every ENTRY_STEP, at most ENTRY_AT_ONCE at a
+ * runtime's `visualRanks`, as a stagger orders its items); the queue starts one every ENTRY_STEP, at most ENTRY_AT_ONCE at a
  * time, and drops a card that leaves the view before its turn.
  */
 function playOnEntry(onEntry: Map<HTMLElement, () => Promise<void> | undefined>): () => void {

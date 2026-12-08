@@ -107,9 +107,9 @@ const card =
   <h2 id="define-a-motion">2. Define a motion</h2>
   <p>
     A <DocLink href={glossaryHref('motion')}>motion</DocLink> has a name. Define it once with <code>defineMotion()</code>: its
-    <DocLink href={glossaryHref('verb')}>verb</DocLink> says when it plays, and its <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>
-    what it moves. <code>appear</code> plays the keyframes when the element enters, and backward when it leaves: the toast
-    rises 16&nbsp;px and grows from 96&nbsp;% as it fades in.
+    <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink> say what it moves. The toast rises 16&nbsp;px and grows from
+    96&nbsp;% as it fades in. Step 3 says when it plays: the <DocLink href={glossaryHref('presence')}>presence</DocLink> plays the
+    keyframes forward when the toast is shown, and backward when it is hidden.
   </p>
   <Code data-code={definition} data-language="ts" />
   <ForFramework>
@@ -138,22 +138,22 @@ const card =
   <h2 id="attach-it">3. Attach it</h2>
   <ForFramework>
     <p slot="html">
-      Put <code>data-motion="toast"</code> on the toast, with <code>hidden</code>, and call <code>connectMotion()</code>
-      once per page: it binds every element with <code>data-motion</code>, now and later. Removing <code>hidden</code> plays
+      Put <code>data-motion-presence="toast"</code> on the toast, with <code>hidden</code>, and call <code>connectMotion()</code>
+      once per page: it binds every element with <code>data-motion-presence</code>, now and later. Removing <code>hidden</code> plays
       the entry; setting it plays the exit, then hides the toast.
     </p>
     <p slot="react">
-      Render the toast as a <code>&lt;Motion name="toast"&gt;</code>, here in a component of its own, and render that
+      Render the toast as a <code>&lt;Motion presence="toast"&gt;</code>, here in a component of its own, and render that
       component with a <code>key</code> inside a <code>&lt;Presence&gt;</code>. When you stop rendering it,
       <code>&lt;Presence&gt;</code> keeps it until its exit has played. There is no runtime to connect: <code>&lt;Motion&gt;</code> binds the element it renders.
     </p>
     <p slot="angular">
-      Put <code>udxMotion="toast"</code> on the toast, inside an <code>&#64;if</code>, and add <code>Motion</code> to the
+      Put <code>udxPresence="toast"</code> on the toast, inside an <code>&#64;if</code>, and add <code>Motion</code> to the
       component's <code>imports</code>. When the condition turns false, Angular keeps the toast until its exit has played.
       There is no runtime to connect: the directive binds its element.
     </p>
     <p slot="svelte">
-      Attach <code>motion('toast')</code> to the toast, add <code>transition:presence</code>, and put it inside an
+      Attach <code>motion({ presence: 'toast' })</code> to the toast, add <code>transition:presence</code>, and put it inside an
       <code>&#123;#if&#125;</code>. When the condition turns false, Svelte keeps the toast until its exit has played. There
       is no runtime to connect: the attachment binds its element.
     </p>
@@ -215,8 +215,8 @@ const card =
     </Fact>
   </GoodToKnow>
   <p>
-    That is the whole of it: a name, a verb and keyframes, attached to an element. The other motions of the library, such as
-    a list that makes room or a player that grows out of its bar, follow the same steps with another verb.
+    That is the whole of it: a name and keyframes, attached to an element by a trigger. The other triggers of the library, such
+    as a change of value, a view or a loop, follow the same steps with another trigger.
   </p>
 
   <section class="not-prose mt-16 border-t border-outline-variant pt-10" aria-labelledby="next">

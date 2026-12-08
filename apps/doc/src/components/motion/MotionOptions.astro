@@ -76,7 +76,7 @@ const springOf = (verb: string, index = 0): string => ((defaults[verb]?.timing a
 /** The spring an exit plays on: the timing of the verb that the unmount trigger fires, which is what an exit is. */
 const exitEntry = Object.values(defaults).find((entry) => entry.trigger === 'unmount');
 const exitSpring = ((exitEntry?.timing as string[] | undefined) ?? [])[0] ?? '';
-/** Without a stagger, a split's pieces cascade at tight (split-play.ts); the elements that enter together do not. */
+/** Without a stagger, a split's pieces start one after another at tight (split-play.ts); the elements that enter together do not. */
 const CASCADE = { default: 'tight, in a split' };
 /**
  * What a row says for one verb, where the general sentence of `optionDocs` would be vague for it. Its default comes from the

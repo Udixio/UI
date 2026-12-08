@@ -7,5 +7,5 @@
 
 <Button label="Toggle" onclick={() => (open = !open)} />
 {#if open}
-  <p {@attach motion('fade')} transition:presence>Saved to your library</p>
+  <p {@attach motion({ presence: 'fade' })} transition:presence>Saved to your library</p>
 {/if}

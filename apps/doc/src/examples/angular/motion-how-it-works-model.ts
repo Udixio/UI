@@ -4,7 +4,6 @@ import { Button, Motion } from '@udixio/ui-angular';
 
 // 1. Define, once, in a module: the motion is registered under its name, for the whole page.
 defineMotion('toast-in', {
-  verb: 'appear',
   keyframes: [
     { opacity: 0, y: 16 },
     { opacity: 1, y: 0 },
@@ -24,10 +23,10 @@ defineMotion('toast-in', {
         (click)="saved.set(!saved())"
       />
       <div role="status">
-        <!-- 2. Attach: udxMotion binds the motion to its element. -->
+        <!-- 2. Attach: udxPresence binds the motion to its element. -->
         <!-- 3. Trigger: @if adds it, and its entry plays; Angular removes it once its exit has played. -->
         @if (saved()) {
-          <p udxMotion="toast-in">Saved to your library</p>
+          <p udxPresence="toast-in">Saved to your library</p>
         }
       </div>
     </div>

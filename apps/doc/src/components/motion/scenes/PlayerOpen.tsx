@@ -20,7 +20,7 @@ export function PlayerOpen() {
     <div ref={ref} className="absolute top-3 right-3 z-1" data-player-caption>
       <Presence>
         {!state.open && (
-          <Motion key="open" name="fade" restoreFocus={toClose}>
+          <Motion key="open" presence={{ enter: 'fade', restoreFocus: toClose }}>
             {/* One of the two is displayed, by the width of the page (the root page's container). */}
             <span className="contents @max-[560px]/motion-root:hidden">
               <Button

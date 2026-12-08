@@ -29,14 +29,14 @@
       href={linked ? '#fixture-link' : undefined}
       label={saves === 0 ? 'Save' : `Saved ${saves}×`}
       onclick={() => (saves += 1)}
-      {@attach motion('press', () => ({ state: saves }))}
+      {@attach motion({ change: 'dip' }, () => ({ change: { watch: saves } }))}
     />
     <Button size="small" variant="text" label={linked ? 'Make it a button' : 'Make it a link'} onclick={() => (linked = !linked)} />
   </div>
   <!-- The entry and the exit play on the Card's root: a transition cannot sit on a component, so the Card stays, hidden. -->
   <div class="flex flex-col items-start gap-4" data-fixture-part="appear">
     <Button size="small" variant="tonal" label={shown ? 'Hide the card' : 'Show the card'} onclick={() => (shown = !shown)} />
-    <Card variant="elevated" class="w-full max-w-xs p-4" hidden={!shown} {@attach motion('slide', () => ({ present: shown }))}>
+    <Card variant="elevated" class="w-full max-w-xs p-4" hidden={!shown} {@attach motion({ presence: 'rise' }, () => ({ present: shown }))}>
       <p class="text-title-medium text-on-surface">Weekly report</p>
       <p class="mt-1 text-body-medium text-on-surface-variant">Ready to share.</p>
     </Card>
@@ -44,7 +44,7 @@
   <!-- Closed from the server HTML on: the Card's root is hidden, and it is the one that moves. -->
   <div class="flex flex-col items-start gap-4" data-fixture-part="closed">
     <Button size="small" variant="tonal" label={open ? 'Close the details' : 'Open the details'} onclick={() => (open = !open)} />
-    <Card variant="filled" class="w-full max-w-xs p-4" hidden={!open} {@attach motion('slide', () => ({ present: open }))}>
+    <Card variant="filled" class="w-full max-w-xs p-4" hidden={!open} {@attach motion({ presence: 'rise' }, () => ({ present: open }))}>
       <p class="text-title-medium text-on-surface" data-fixture-details>Delivery details</p>
       <p class="mt-1 text-body-medium text-on-surface-variant">Ships in two days.</p>
     </Card>
@@ -55,22 +55,26 @@
       label="Code"
       bind:value={code}
       errorText={invalid ? 'Not this code' : undefined}
-      {@attach motion('shake', () => ({ state: refusals }))}
+      {@attach motion({ change: 'shake' }, () => ({ change: { watch: refusals } }))}
     />
     <Button type="submit" size="small" variant="outlined" label="Check" />
   </form>
-  <!-- Step B: the Snackbar holds its presence, so "fade" is ignored (development names Snackbar); the "press" plays. -->
+  <!-- Step B: the Snackbar holds its presence, so "fade" is ignored (development names Snackbar); the change plays. -->
   <div class="flex flex-col items-start gap-4" data-fixture-part="refused">
     <div class="flex flex-wrap gap-2">
       <Button size="small" variant="tonal" label={notified ? 'Dismiss' : 'Notify'} onclick={() => (notified = !notified)} />
       <Button size="small" variant="text" label="Pulse" onclick={() => (pulses += 1)} />
     </div>
-    <Snackbar bind:open={notified} message="Draft saved" {@attach motion('fade press', () => ({ state: pulses }))} />
+    <Snackbar
+      bind:open={notified}
+      message="Draft saved"
+      {@attach motion({ presence: 'fade', change: 'dip' }, () => ({ change: { watch: pulses } }))}
+    />
     <p class="text-body-small text-on-surface-variant">
       Development: <code>"fade" ignored: Snackbar already holds a presence on this element</code>.
     </p>
     <!-- Step E: the menu is in the top layer and the trigger is the author's: the root has no box to give. -->
-    <ContextMenu accessibleLabel="Draft actions" {@attach motion('press')}>
+    <ContextMenu accessibleLabel="Draft actions" {@attach motion({ press: 'dip' })}>
       {#snippet trigger()}<Button size="small" variant="outlined" label="Right-click me" />{/snippet}
       <MenuItem label="Rename" />
     </ContextMenu>
