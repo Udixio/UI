@@ -29,6 +29,7 @@
     onEnd,
     transient = FADE_PRESENCE,
     panelOpen = true,
+    panelFlow,
     authorEnter,
     withCard = false,
     cardOpen,
@@ -45,6 +46,7 @@
     onEnd?: (event: MotionEndEvent) => void;
     transient?: Triggers & Target;
     panelOpen?: boolean;
+    panelFlow?: 'keep' | 'release';
     authorEnter?: boolean;
     withCard?: boolean;
     cardOpen?: boolean;
@@ -86,7 +88,7 @@
   data-testid="panel"
   hidden={!panelOpen}
   {@attach motion(
-    { presence: { enter: 'fade', enterOnAttach: authorEnter } },
+    { presence: { enter: 'fade', enterOnAttach: authorEnter, flow: panelFlow } },
     () => ({ present: panelOpen }),
   )}
 >

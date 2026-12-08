@@ -978,6 +978,83 @@ describe('motion(what, live) with the real core', () => {
       });
     });
 
+    describe('the flow of a presence, on the panel of the fixture', () => {
+      it('flow release takes the panel out of the flow as its exit starts, and it stays out until it is shown again', async () => {
+        const { rerender } = render(Fixture, {
+          props: { triggers: {}, panelOpen: true, panelFlow: 'release' },
+        });
+        flushSync();
+        const panel = screen.getByTestId('panel');
+        await vi.waitFor(() =>
+          expect(getBinding(panel, 'presence')).toBeDefined(),
+        );
+        expect(panel.style.position).toBe('');
+
+        await rerender({
+          triggers: {},
+          panelOpen: false,
+          panelFlow: 'release',
+        });
+        flushSync();
+        await vi.waitFor(() => expect(panel.style.position).toBe('absolute'));
+
+        await rerender({ triggers: {}, panelOpen: true, panelFlow: 'release' });
+        flushSync();
+        await vi.waitFor(() => expect(panel.style.position).toBe(''));
+      });
+    });
+
+    describe('the flow of a presence, on the transient element of transition:presence', () => {
+      it('flow release takes the removed element out of the flow as its exit starts, and it stays in the page until the exit has played', async () => {
+        render(Fixture, {
+          props: {
+            triggers: {},
+            transient: { presence: { enter: 'fade', flow: 'release' } },
+          },
+        });
+        flushSync();
+        toggleTransient();
+        const transient = screen.getByTestId('transient');
+        await vi.waitFor(() =>
+          expect(getBinding(transient, 'presence')?.handle).toBeTruthy(),
+        );
+        expect(transient.style.position).toBe('');
+
+        // Removed: the exit starts, the element leaves the flow, and it stays in the page while its exit plays.
+        toggleTransient();
+        await vi.waitFor(() =>
+          expect(transient.style.position).toBe('absolute'),
+        );
+        expect(transient.isConnected).toBe(true);
+        await vi.waitFor(() => expect(transient.isConnected).toBe(false), {
+          timeout: 3000,
+        });
+      });
+
+      it('a removed element given no flow stays in the flow while its exit plays', async () => {
+        const starts = eventsOf('motion-start');
+        render(Fixture, { props: { triggers: {} } });
+        flushSync();
+        toggleTransient();
+        const transient = screen.getByTestId('transient');
+        await vi.waitFor(() =>
+          expect(getBinding(transient, 'presence')?.handle).toBeTruthy(),
+        );
+
+        toggleTransient();
+        await vi.waitFor(() =>
+          expect(
+            starts.seen.some(
+              ({ target, detail }) =>
+                target === transient && detail.phase === 'exit',
+            ),
+          ).toBe(true),
+        );
+        expect(transient.isConnected).toBe(true);
+        expect(transient.style.position).toBe('');
+      });
+    });
+
     describe('A6: the first element shown by a click plays its entry', () => {
       it('has its presence binding and its motion-start in the task of the click', () => {
         const starts = eventsOf('motion-start');

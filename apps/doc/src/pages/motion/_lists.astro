@@ -170,6 +170,10 @@ const listRows = [
   <p>
     A leaving item stays where it is until its exit has played, then it is removed, and the items below it move up.
   </p>
+  <p>
+    <code>flow</code> sets how a leaving item moves its neighbours. <code>keep</code>, the default, keeps the item where it is until its exit has played. <code>release</code> takes it out of the flow when the exit starts, so that the items around it close the gap while it fades. It is an option of the presence:
+    <ApiName html={'data-motion-presence="list-item" data-motion-presence-flow="release"'} react={'presence={{ enter: \'list-item\', flow: \'release\' }}'} angular={'[udxPresence]="{ enter: \'list-item\', flow: \'release\' }"'} svelte="presence: { enter: 'list-item', flow: 'release' }" />.
+  </p>
 
   <h2 id="options">Options</h2>
   <p>These options are the element's: they set the stagger of the items that show together.</p>
@@ -201,6 +205,7 @@ const listRows = [
           <Fragment slot="svelte">If a parent block removes the item, Svelte plays no transition: put <code>transition:presence</code> on the element that its own <code>&amp;#123;#each&amp;#125;</code> block adds and removes.</Fragment>
         </ForFramework>
         <li>If more than eight items enter together at <code>normal</code>, the ninth and the later ones start together, 400 ms after the first: the stagger is capped at 400 ms.</li>
+        <li>If an item sets <code>flow: 'release'</code> on a list that is not positioned, the leaving item is placed against an ancestor that is: add <code>relative</code> to the list.</li>
         <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
       </ul>
     </Fact>

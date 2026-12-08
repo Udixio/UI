@@ -49,9 +49,10 @@ export const BUILT_IN_OPTIONS: Readonly<
   Record<MarkupTrigger, readonly string[]>
 > = MARKUP_OPTIONS;
 
-/** The words of the enumerated options that no manifest domain gives: the end of a play, and the axes of a pointer. */
+/** The words of the enumerated options that no manifest domain gives: the end of a play, the axes of a pointer, and the flow of an exit. */
 const AT_END = ['release', 'keep'] as const;
 const POINTER_AXES = ['x', 'y'] as const;
+const PRESENCE_FLOW = ['keep', 'release'] as const;
 
 /** The targets: an element whose only attributes are targets has no trigger, and reads as nothing (spec §3.10). */
 const TARGET_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set([
@@ -332,6 +333,7 @@ function presenceOf(element: Element, report: Report, entering: boolean) {
     enterOnAttach:
       flagOf(element, 'presence-enter-on-attach', report) ?? entering,
     restoreFocus: restoreTargetOf(element, report),
+    flow: choiceOf(element, 'presence-flow', PRESENCE_FLOW, report),
   };
 }
 

@@ -83,6 +83,12 @@ const presenceRows = [
     default: 'none',
     description: 'Where focus goes when the element leaves with focus inside it, read when the exit starts.',
   },
+  {
+    name: 'flow',
+    values: 'keep or release',
+    default: 'keep',
+    description: 'What the neighbours of the element do when its exit starts. keep leaves it in the flow until the exit has played; release takes it out of the flow as the exit starts, so they close the gap while it fades, and puts it back once it is shown again. The parent needs position: relative. Under reduced motion it stays in the flow.',
+  },
 ];
 ---
 <MotionPage

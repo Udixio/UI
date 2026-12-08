@@ -365,7 +365,8 @@
         "enter",
         "exit",
         "enterOnAttach",
-        "restoreFocus"
+        "restoreFocus",
+        "flow"
       ],
       "reduced": "fade"
     },

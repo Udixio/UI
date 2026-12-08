@@ -48,6 +48,7 @@ describe('attributeNames', () => {
       'data-motion-presence',
       'data-motion-presence-exit',
       'data-motion-presence-enter-on-attach',
+      'data-motion-presence-flow',
       'data-motion-hover',
       'data-motion-hover-hold',
       'data-motion-press',
@@ -210,6 +211,33 @@ describe('readTriggerAttributes', () => {
     expect(messages[0]).toContain(
       'data-motion-presence-enter-on-attach="maybe"',
     );
+  });
+
+  it('reads presence-flow as keep or release, and reports any other word', () => {
+    const presence = { 'data-motion-presence': 'trig-rise' };
+    expect(
+      readTriggerAttributes(
+        markup({ ...presence, 'data-motion-presence-flow': 'release' }),
+        nothing,
+      )?.presence,
+    ).toMatchObject({ flow: 'release' });
+    expect(
+      readTriggerAttributes(
+        markup({ ...presence, 'data-motion-presence-flow': 'keep' }),
+        nothing,
+      )?.presence,
+    ).toMatchObject({ flow: 'keep' });
+    const messages: string[] = [];
+    const read = readTriggerAttributes(
+      markup({ ...presence, 'data-motion-presence-flow': 'sideways' }),
+      nothing,
+      { report: (message) => messages.push(message) },
+    );
+    expect(
+      (read?.presence as { flow?: unknown } | undefined)?.flow,
+    ).toBeUndefined();
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('data-motion-presence-flow="sideways"');
   });
 
   it('reads hover and press by their motion names', () => {
