@@ -5,7 +5,7 @@ import { presencePhaseOf } from '../presence-state.js';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
 import '../engine-entry.js';
-import { setPresentByHidden } from '../hidden-presence.js';
+import { releaseHiddenHold, setPresentByHidden } from '../hidden-presence.js';
 import { defineTrigger } from '../trigger.js';
 import {
   expectNoJump,
@@ -847,5 +847,318 @@ describe('presence: the reduced path', () => {
       'finished',
       false,
     ]);
+  });
+});
+
+describe('presence: the hidden attribute, and a host with no box (spec §3.5, §4.4)', () => {
+  let sheet: HTMLStyleElement;
+
+  beforeEach(() => {
+    sheet = document.createElement('style');
+    // `.sheet-contents` does not yield to [hidden], as a plain author rule; `.yielding` does, as Udixio hosts do.
+    sheet.textContent =
+      '.sheet-contents { display: contents; } .yielding:not([hidden]) { display: contents; }';
+    document.head.append(sheet);
+  });
+
+  afterEach(() => {
+    sheet.remove();
+    delete document.documentElement.dataset.motionPolicy;
+  });
+
+  /** A host with no box by `how`, around one box of 200 × 80 px. */
+  function declaredHost(
+    how: 'style' | 'option' | 'attribute',
+    className = '',
+  ): { host: HTMLElement; box: HTMLElement } {
+    const host = document.createElement('span');
+    if (how === 'style') host.style.display = 'contents';
+    else host.className = className || 'sheet-contents';
+    if (how === 'attribute') host.setAttribute('data-motion-box', 'child');
+    host.innerHTML =
+      '<article style="display:block;width:200px;height:80px">Weekly report</article>';
+    root.append(host);
+    return { host, box: host.querySelector('article')! };
+  }
+
+  /** Whether a box is drawn: it has a size on the page. */
+  const drawn = (box: Element): boolean =>
+    box.getBoundingClientRect().height > 0;
+
+  const fadeOutExit = { enter: 'pres-rise', exit: 'pres-fade-out' } as const;
+
+  it('hidden: an exit ended by setPresentByHidden is displayed and inert while it plays, then hidden with no inline display', async () => {
+    const el = element();
+    el.textContent = 'Content';
+    const att = attached(attach(el, { presence: fadeOutExit }));
+    await getBinding(el, 'presence')?.handle?.finished;
+    const done = setPresentByHidden(el, false, [att]);
+    expect(el.hidden).toBe(true);
+    expect(getComputedStyle(el).display).toBe('block');
+    expect(el.hasAttribute('inert')).toBe(true);
+    expect(el.dataset.motionPhase).toBe('exit');
+    expect(await done).toBe('finished');
+    expect(el.style.display).toBe('');
+    expect(getComputedStyle(el).display).toBe('none');
+  });
+
+  it('hidden: an element shown again through its hidden attribute plays its entry', async () => {
+    const el = element();
+    el.hidden = true;
+    const att = attached(attach(el, { presence: fadeOutExit, present: false }));
+    expect(getComputedStyle(el).display).toBe('none');
+    const done = setPresentByHidden(el, true, [att]);
+    expect(el.hidden).toBe(false);
+    expect(el.hasAttribute('inert')).toBe(false);
+    expect(el.dataset.motionPhase).toBe('enter');
+    expect(await done).toBe('finished');
+    expect(el.dataset.motionPhase).toBe('rest');
+    expect(opacityOf(el)).toBe(1);
+  });
+
+  it('hidden: shown again during its exit, the held display goes back and the exit is cancelled', async () => {
+    const el = element();
+    el.style.display = 'flex';
+    const att = attached(attach(el, { presence: fadeOutExit }));
+    await getBinding(el, 'presence')?.handle?.finished;
+    const exit = setPresentByHidden(el, false, [att]);
+    expect(el.style.getPropertyPriority('display')).toBe('important');
+    const entry = setPresentByHidden(el, true, [att]);
+    expect(el.style.display).toBe('flex');
+    expect(el.style.getPropertyPriority('display')).toBe('');
+    expect(await exit).toBe('cancelled');
+    expect(await entry).toBe('finished');
+    expect(getComputedStyle(el).display).toBe('flex');
+  });
+
+  it('hidden: the value an author gave hidden is kept after the exit', async () => {
+    const el = element();
+    const att = attached(attach(el, { presence: fadeOutExit }));
+    await getBinding(el, 'presence')?.handle?.finished;
+    el.setAttribute('hidden', 'until-found');
+    expect(await setPresentByHidden(el, false, [att])).toBe('finished');
+    expect(el.getAttribute('hidden')).toBe('until-found');
+  });
+
+  it('hidden: an element with no presence motion bound is hidden at once', async () => {
+    const el = element();
+    const att = attached(attach(el, {}));
+    expect(await setPresentByHidden(el, false, [att])).toBe('finished');
+    expect(el.hidden).toBe(true);
+    expect(el.style.display).toBe('');
+    expect(getComputedStyle(el).display).toBe('none');
+  });
+
+  it('hidden: releaseHiddenHold gives the held display back, and the element is displayed as hidden says', async () => {
+    const el = element();
+    const att = attached(attach(el, { presence: fadeOutExit }));
+    await getBinding(el, 'presence')?.handle?.finished;
+    void setPresentByHidden(el, false, [att]);
+    releaseHiddenHold(el);
+    expect(el.style.display).toBe('');
+    expect(getComputedStyle(el).display).toBe('none');
+  });
+
+  it("hidden: an author who sets hidden just before the exit gets the exit on the element's own display", async () => {
+    const el = element();
+    const att = attached(attach(el, { presence: fadeOutExit }));
+    await getBinding(el, 'presence')?.handle?.finished;
+    el.hidden = true;
+    const done = setPresentByHidden(el, false, [att]);
+    expect(getComputedStyle(el).display).toBe('block');
+    expect(el.getClientRects().length).toBeGreaterThan(0);
+    expect(el.getAnimations().length).toBeGreaterThan(0);
+    expect(el.dataset.motionPhase).toBe('exit');
+    expect(await done).toBe('finished');
+    expect(el.style.display).toBe('');
+    expect(getComputedStyle(el).display).toBe('none');
+  });
+
+  it('hidden: an author who removes hidden just before the entry gets it from the hidden state, so nothing flashes', async () => {
+    const el = element();
+    el.hidden = true;
+    const att = attached(attach(el, { presence: fadeOutExit, present: false }));
+    el.hidden = false;
+    const done = setPresentByHidden(el, true, [att]);
+    expect(el.dataset.motionPhase).toBe('enter');
+    expect(opacityOf(el)).toBeLessThan(0.05);
+    expect(await done).toBe('finished');
+    expect(opacityOf(el)).toBe(1);
+  });
+
+  for (const how of ['style', 'option', 'attribute'] as const) {
+    it(`host with no box declared by its ${how}: its entry marks the host, not the box, and animates the box`, async () => {
+      const { host, box } = declaredHost(how);
+      const att = attached(
+        attach(host, { presence: fadeOutExit }, { boxless: how === 'option' }),
+      );
+      expect(host.dataset.motionPhase).toBe('enter');
+      expect(box.hasAttribute('data-motion-phase')).toBe(false);
+      expect(box.getAnimations().length).toBeGreaterThan(0);
+      expect(host.getAnimations()).toHaveLength(0);
+      await getBinding(host, 'presence')?.handle?.finished;
+      expect(host.dataset.motionPhase).toBe('rest');
+      expect(box.hasAttribute('data-motion-phase')).toBe(false);
+      att.detach();
+    });
+  }
+
+  for (const how of ['style', 'option', 'attribute'] as const) {
+    it(`host with no box declared by its ${how}: its exit makes the host inert and exiting, and moves the box`, async () => {
+      const { host, box } = declaredHost(how);
+      const att = attached(
+        attach(host, { presence: fadeOutExit }, { boxless: how === 'option' }),
+      );
+      await getBinding(host, 'presence')?.handle?.finished;
+      const leaving = att.setPresent(false);
+      expect(host.dataset.motionPhase).toBe('exit');
+      expect(host.hasAttribute('inert')).toBe(true);
+      expect(box.hasAttribute('inert')).toBe(false);
+      expect(box.hasAttribute('data-motion-phase')).toBe(false);
+      // inert on a host with no box reaches what it contains.
+      box.tabIndex = -1;
+      box.focus();
+      expect(document.activeElement).not.toBe(box);
+      expect(box.getAnimations().length).toBeGreaterThan(0);
+      expect(host.getAnimations()).toHaveLength(0);
+      expect(await leaving).toBe('finished');
+      expect(getComputedStyle(box).opacity).toBe('0');
+      att.detach();
+      expect(host.hasAttribute('data-motion-phase')).toBe(false);
+      expect(host.hasAttribute('inert')).toBe(false);
+      expect(box.style.opacity).toBe('');
+    });
+  }
+
+  it('host with no box absent from the start is marked exit and inert, and its box waits in its exited frame', () => {
+    const { host, box } = declaredHost('attribute');
+    attached(attach(host, { presence: fadeOutExit, present: false }));
+    expect(host.dataset.motionPhase).toBe('exit');
+    expect(host.hasAttribute('inert')).toBe(true);
+    expect(box.hasAttribute('inert')).toBe(false);
+    expect(getComputedStyle(box).opacity).toBe('0');
+  });
+
+  it('host with no box the server marked present keeps its phase on the host, and its box binds settled', () => {
+    const { host, box } = declaredHost('attribute');
+    host.dataset.motionPhase = 'rest';
+    attached(attach(host, { presence: fadeOutExit }));
+    expect(box.getAnimations()).toHaveLength(0);
+    expect(host.dataset.motionPhase).toBe('rest');
+    expect(box.hasAttribute('data-motion-phase')).toBe(false);
+  });
+
+  it('focus inside the box of a host with no box keeps the host focusable until it leaves, and restoreFocus moves it out before the host is inert', async () => {
+    const { host, box } = declaredHost('attribute');
+    box.innerHTML = '<button type="button">Inside</button>';
+    const outside = document.createElement('button');
+    root.append(outside);
+    const att = attached(
+      attach(host, {
+        presence: { ...fadeOutExit, restoreFocus: outside },
+      }),
+    );
+    await getBinding(host, 'presence')?.handle?.finished;
+    box.querySelector('button')!.focus();
+    const leaving = att.setPresent(false);
+    expect(document.activeElement).toBe(outside);
+    expect(host.hasAttribute('inert')).toBe(true);
+    expect(await leaving).toBe('finished');
+  });
+
+  it('a hidden host with no box is not drawn before any script runs, when its rule yields to [hidden]', () => {
+    const { host, box } = declaredHost('attribute', 'yielding');
+    host.hidden = true;
+    expect(getComputedStyle(host).display).toBe('none');
+    expect(drawn(box)).toBe(false);
+  });
+
+  for (const [label, how, className] of [
+    ['its own style (display: contents inline)', 'style', ''],
+    [
+      'a stylesheet rule that does not yield to [hidden]',
+      'attribute',
+      'sheet-contents',
+    ],
+    ['a stylesheet rule that yields to [hidden]', 'attribute', 'yielding'],
+  ] as const) {
+    it(`hidden on a host with no box by ${label}: drawn while its exit plays, then not drawn, and drawn again with its entry`, async () => {
+      const { host, box } = declaredHost(how, className);
+      const inline = host.style.getPropertyValue('display');
+      const att = attached(attach(host, { presence: fadeOutExit }));
+      await getBinding(host, 'presence')?.handle?.finished;
+      const leaving = setPresentByHidden(host, false, [att]);
+      expect(host.hidden).toBe(true);
+      expect(host.dataset.motionPhase).toBe('exit');
+      expect(box.hasAttribute('hidden')).toBe(false);
+      expect(drawn(box)).toBe(true);
+      expect(getComputedStyle(host).display).toBe('contents');
+      expect(await leaving).toBe('finished');
+      // The exit has ended: the host is display: none, whatever its own display says.
+      expect(getComputedStyle(host).display).toBe('none');
+      expect(drawn(box)).toBe(false);
+
+      const entering = setPresentByHidden(host, true, [att]);
+      expect(host.hidden).toBe(false);
+      // Its own display is given back as it was.
+      expect(host.style.getPropertyValue('display')).toBe(inline);
+      expect(getComputedStyle(host).display).toBe('contents');
+      expect(drawn(box)).toBe(true);
+      expect(host.dataset.motionPhase).toBe('enter');
+      expect(box.getAnimations().length).toBeGreaterThan(0);
+      expect(await entering).toBe('finished');
+      expect(host.dataset.motionPhase).toBe('rest');
+    });
+  }
+
+  it('releaseHiddenHold gives a hidden host with no box its own display back', async () => {
+    const { host } = declaredHost('style');
+    const att = attached(attach(host, { presence: fadeOutExit }));
+    await getBinding(host, 'presence')?.handle?.finished;
+    await setPresentByHidden(host, false, [att]);
+    expect(host.style.display).toBe('none');
+    releaseHiddenHold(host);
+    expect(host.style.display).toBe('contents');
+  });
+
+  it('under reduced motion, a host with no box fades its box out and is then not drawn; shown again, its state is on the host', async () => {
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    const { host, box } = declaredHost('attribute');
+    const att = attached(attach(host, { presence: fadeOutExit }));
+    expect(await setPresentByHidden(host, false, [att])).toBe('finished');
+    expect(drawn(box)).toBe(false);
+    expect(host.hasAttribute('inert')).toBe(true);
+    expect(box.style.translate).toBe('');
+    expect(await setPresentByHidden(host, true, [att])).toBe('finished');
+    expect(drawn(box)).toBe(true);
+    expect(host.dataset.motionPhase).toBe('rest');
+    expect(host.hasAttribute('inert')).toBe(false);
+    expect(box.hasAttribute('data-motion-phase')).toBe(false);
+    expect(getComputedStyle(box).opacity).toBe('1');
+  });
+
+  it('releasing a hover of an attachment keeps the phase of its presence on the element', async () => {
+    const { host } = declaredHost('attribute');
+    const att = attached(
+      attach(host, { presence: 'pres-rise', hover: 'pres-fade-out' }),
+    );
+    await getBinding(host, 'presence')?.handle?.finished;
+    att.update({ presence: 'pres-rise' });
+    expect(getBinding(host, 'hover')).toBeUndefined();
+    expect(host.dataset.motionPhase).toBe('rest');
+  });
+
+  it('a reserved presence kind refuses the presence trigger, and binds it at the next update once the reservation is released', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = element();
+    const release = reserveMotion(el, 'presence', 'Toast');
+    const att = attached(attach(el, { presence: 'pres-rise' }));
+    expect(getBinding(el, 'presence')).toBeUndefined();
+    release();
+    att.update({ presence: 'pres-rise' });
+    expect(getBinding(el, 'presence')).toBeDefined();
+    expect(messagesWith(error, 'Toast already holds a presence')).toHaveLength(
+      1,
+    );
   });
 });

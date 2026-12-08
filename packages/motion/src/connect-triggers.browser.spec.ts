@@ -480,6 +480,31 @@ describe('the scanner of the trigger attributes', () => {
     await until(() => getBinding(el, 'presence')?.active === true);
   });
 
+  it('a presence on a declared host with no box: its first child is the box, and hidden puts the state on the host and the pixels on the box', async () => {
+    connect();
+    const host = markup(
+      '<p data-motion-presence="trig-rise" data-motion-box="child"><b>box</b></p>',
+    );
+    const box = host.querySelector('b') as HTMLElement;
+    root.append(host);
+    await Promise.resolve();
+    // The entry plays on the box; the host, which has no box, animates nothing.
+    expect(getComputedStyle(box).opacity).toBe('0');
+    expect(host.getAnimations()).toHaveLength(0);
+    await until(() => getBinding(host, 'presence')?.active === true);
+    host.setAttribute('hidden', '');
+    await until(() => getBinding(host, 'presence')?.active === false);
+    // The state is on the host: inert while the exit plays on the box, and the box is not drawn once the exit has ended.
+    expect(host.hasAttribute('inert')).toBe(true);
+    expect(box.getAnimations().length).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(box.getClientRects().length).toBe(0), {
+      timeout: 3000,
+    });
+    host.removeAttribute('hidden');
+    await until(() => getBinding(host, 'presence')?.active === true);
+    expect(box.getClientRects().length).toBeGreaterThan(0);
+  });
+
   it("an element inserted into a scanner that started empty is at its entry's first keyframe one microtask later", async () => {
     connect();
     const item = markup('<li data-motion-presence="trig-rise">item</li>');
