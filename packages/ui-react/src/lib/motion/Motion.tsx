@@ -15,20 +15,16 @@ import {
 import {
   MOTION_BOX,
   type GestureRef,
+  type Live,
   type MotionBoxDeclaration,
   type MotionElement,
   type MotionEndEvent,
-  type MotionSource,
   type MotionStartEvent,
   type SequenceStepName,
   type Target,
   type Triggers,
 } from '@udixio/motion';
-import {
-  useMotion,
-  type MotionControls,
-  type UseMotionOptions,
-} from '../hooks/useMotion';
+import { useMotion, type MotionControls } from '../hooks/useMotion';
 import {
   useMotionGesture,
   type UseMotionGestureHandlers,
@@ -52,13 +48,6 @@ export type MotionTag =
 /** The props `Motion` adds to the props of its element. */
 export interface MotionOwnProps {
   /**
-   * The motion of the element: a defined name, a definition, or a list of them. A string of names separated by spaces is
-   * several names, so `name="inbox reflow"` holds a presence and a layout. One motion of each kind: of two names of one
-   * kind, the first listed is bound and the other is ignored, reported in development. Optional: an element that holds only
-   * a gesture takes none.
-   */
-  name?: MotionSource | readonly MotionSource[];
-  /**
    * Whether the element is present: it enters when this turns true and exits when it turns false. Given, the element stays in
    * the DOM: it is rendered `hidden` while absent, from the server HTML on, it stays displayed while its exit plays, and it is
    * shown again with its entry, as an HTML element with `hidden` and `data-motion` is. Its content, links and text stay
@@ -70,14 +59,14 @@ export interface MotionOwnProps {
    */
   present?: boolean;
   /**
-   * Each change of this value calls `play()` without a kind: the first listed motion that is not a presence plays. So
-   * `<Motion name="reflow" state={wide} style={{ width }}>` moves once the new width is applied. With `states`, the value
-   * names the app states that are active, and a change plays nothing: each state's motion runs while it is listed.
+   * The app states of the element: a name, a list of names (its falsy entries name none), or null. Each state listed in `states`
+   * plays its motion while it is listed. A change of this value plays nothing by itself: a replay is `play({ trigger })` of
+   * `motionRef`.
    */
-  state?: unknown;
+  state?: Live['state'];
   /**
-   * The controls of the element's motions: `play(what?)`, `getBinding(kind?)` and `binding(trigger)`, as `useMotion` returns
-   * them. `ref` stays the element.
+   * The controls of the element's motions: `play(what?)` and `binding(trigger)`, as `useMotion` returns them. `ref` stays the
+   * element.
    */
   motionRef?: Ref<MotionControls>;
   /**
@@ -125,22 +114,8 @@ export interface MotionOwnProps {
   onMotionStart?: (event: MotionStartEvent) => void;
   /** Called when a transition of the element ends, with the `motion-end` event dispatched on the rendered element. */
   onMotionEnd?: (event: MotionEndEvent) => void;
-  /** Treats the element as already in place: no entry. Default: true when hydrating server content. */
-  settled?: boolean;
   /** The shared identity of the element: a layout motion morphs from the place of another element that held the same key. */
   shared?: string;
-  /**
-   * Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the
-   * author too. Ignored without a loop.
-   */
-  paused?: boolean;
-  /**
-   * Where focus goes when an exit starts, or a swipe of `gesture` flies out, with focus inside the element (WCAG 2.4.3): an
-   * element, or a function that gives one then. `false` leaves focus where it is. Without it, an exit keeps the element
-   * focusable until focus leaves it, and a swipe sends focus to the next sibling with the same gesture, else the previous
-   * one, else the parent.
-   */
-  restoreFocus?: UseMotionOptions['restoreFocus'] | false;
   /**
    * A gesture of `@udixio/motion`, bound to the same element: a drag, a swipe or a reorder, with its keyboard alternative.
    * Its events are the `onMotion*` props here, `udxDragEnd`, `udxSwipe` and `udxReorder` in Angular, and `onDragEnd`,
@@ -172,8 +147,6 @@ export type MotionProps<T extends MotionTag = 'div'> = MotionOwnProps &
 
 /** A gesture that is not given: its hook is called, and binds nothing, since its `ref` is never attached. */
 const NO_GESTURE = '';
-/** No motion: an element that holds only a gesture, or nothing, binds no motion. */
-const NO_MOTIONS: readonly MotionSource[] = [];
 
 /**
  * Attaches an element to a ref, and returns what detaches it: the cleanup of a callback ref, else the call with `null`, as
@@ -197,20 +170,20 @@ function attachRef<T>(
 }
 
 /**
- * Renders an element that holds a motion of `@udixio/motion`: `name` is what `useMotion` takes, and the element is `as` (a
- * `div` by default) with the props it takes. The motion binds to that element, and a `gesture` binds to the same element, so
- * one element can hold a presence, a layout and a gesture without merging refs. `present` plays the entry and the exit of
+ * Renders an element that holds motions of `@udixio/motion`: its triggers are the props (`presence`, `hover`, `layout`...), and the
+ * element is `as` (a `div` by default) with the props it takes. The triggers bind to that element, and a `gesture` binds to the same
+ * element, so one element can hold a presence, a layout and a gesture without merging refs. `present` plays the entry and the exit of
  * an element that stays in the DOM, `hidden` while absent; a `Presence` removes a child that leaves, once its exit has played.
  *
  * @example
  * ```tsx
- * <Motion as="li" name="rise">{title}</Motion>
+ * <Motion as="li" presence="rise">{title}</Motion>
  * ```
  *
  * @example
  * ```tsx
  * // A submenu that stays in the DOM, hidden while closed: its links are in the server HTML.
- * <Motion as="ul" name="fade" present={open}>{links}</Motion>
+ * <Motion as="ul" presence="fade" present={open}>{links}</Motion>
  * ```
  *
  * @example
@@ -224,7 +197,7 @@ function attachRef<T>(
  * // A row that follows its neighbours, and is reordered by a drag or by the keyboard.
  * <Motion
  *   as="li"
- *   name="reflow"
+ *   layout
  *   gesture="reorder-row"
  *   onMotionReorder={(event) => {
  *     event.preventDefault();
@@ -237,16 +210,16 @@ function attachRef<T>(
  *
  * @example
  * ```tsx
- * // A panel whose width changes: the change of `state` moves it once the new width is applied.
- * <Motion name="reflow" state={wide} style={{ width: wide ? 480 : 240 }} />
+ * // A panel whose width changes: the change of its width moves it once the new width is applied.
+ * <Motion layout={{ watch: wide }} style={{ width: wide ? 480 : 240 }} />
  * ```
  *
  * @example
  * ```tsx
  * // A replay from a control: `motionRef` gives the controls, `ref` the element.
  * const controls = useRef<MotionControls>(null);
- * <Motion name="press" motionRef={controls}>…</Motion>
- * <Button label="Replay" onClick={() => controls.current?.play()} />
+ * <Motion change={{ motion: 'dip', watch: count }} motionRef={controls}>…</Motion>
+ * <Button label="Replay" onClick={() => controls.current?.play({ trigger: 'change' })} />
  * ```
  *
  * @example
@@ -259,15 +232,12 @@ function attachRef<T>(
  * ```
  *
  * @devx
- * - `state` and `motionRef` play the motions as `useMotion` does: `play(kind?)` plays the binding of a kind, or without one
- *   the first listed motion that is not a presence.
+ * - `motionRef`'s `play({ trigger })` replays a trigger that replays, such as `change`; a change of `state` plays nothing.
  * - Inside a `Presence`, the presence is the child's: a child that is removed plays its exit before it leaves.
  * - Transient UI (toasts, dialogs, list items) is rendered conditionally, in a `Presence`; navigation and content take
  *   `present`, so that they stay in the DOM.
  * - Without `present`, the element's own `hidden` prop is left to the author.
  * @limitations
- * - `name` is the motion of the element, so the element's own `name` attribute cannot be set with this component: a `ref` sets
- *   it.
  * - The element must take a `ref` that is a DOM element, as with `useMotion`.
  */
 export function Motion<T extends MotionTag = 'div'>(
@@ -275,15 +245,11 @@ export function Motion<T extends MotionTag = 'div'>(
 ): ReactNode {
   const {
     as: tag = 'div',
-    name = NO_MOTIONS,
     present = true,
     state,
     motionRef,
     sequenceStep,
-    settled,
     shared,
-    paused,
-    restoreFocus,
     presence,
     hover,
     press,
@@ -312,13 +278,9 @@ export function Motion<T extends MotionTag = 'div'>(
   const inChild = child?.present ?? true;
 
   const motion = useMotion<MotionElement>({
-    name,
     present: present && inChild,
     state,
-    settled,
     shared,
-    paused,
-    restoreFocus: restoreFocus === false ? undefined : restoreFocus,
     presence,
     hover,
     press,
@@ -338,19 +300,14 @@ export function Motion<T extends MotionTag = 'div'>(
   });
   useImperativeHandle(
     motionRef,
-    () => ({
-      play: motion.play,
-      getBinding: motion.getBinding,
-      binding: motion.binding,
-    }),
-    [motion.play, motion.getBinding, motion.binding],
+    () => ({ play: motion.play, binding: motion.binding }),
+    [motion.play, motion.binding],
   );
   const gestured = gesture !== undefined;
   const drag = useMotionGesture<HTMLElement>(gesture ?? NO_GESTURE, {
     onDragEnd: onMotionDragEnd,
     onSwipe: onMotionSwipe,
     onReorder: onMotionReorder,
-    restoreFocus,
   });
 
   // The motions of a child report to its Presence whether their exits have played: the child goes once they all have.

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { useMotion } from '../lib/index.js';
 
 function Panel({ present }: { present: boolean }) {
-  const panel = useMotion('fade', { present });
+  const panel = useMotion({ presence: 'fade', present });
   return panel.mounted && <div ref={panel.ref}>Content</div>;
 }
 

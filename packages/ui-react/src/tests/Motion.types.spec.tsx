@@ -73,7 +73,14 @@ function typeChecks() {
   const hover = <Motion hover="dip" />;
   const pressed = <Motion as={Button} press="dip" label="Save" />;
   const link = <Motion as="a" href="/" hover="lift" />;
+  // @ts-expect-error `name` is not a prop: a motion is a trigger, such as `presence` or `hover`
   const named = <Motion name="reflow" hover="lift" />;
+  // @ts-expect-error `settled` is not a prop: the presence takes `enterOnAttach: false`
+  const settled = <Motion settled hover="lift" />;
+  // @ts-expect-error `paused` is not a prop: the loop takes it, as `looping={{ motion, paused }}`
+  const paused = <Motion paused hover="lift" />;
+  // @ts-expect-error `restoreFocus` is not a prop: the presence takes it, as `presence={{ restoreFocus }}`
+  const restoreFocus = <Motion restoreFocus={null} />;
   const ended = <Motion onMotionEnd={(event) => event.detail.outcome} />;
   // @ts-expect-error a hover is a motion, not a number
   const badHover = <Motion hover={5} />;
@@ -87,6 +94,7 @@ function typeChecks() {
   const objectRef: typeof object.ref = object.ref;
   const objectMounted: boolean = object.mounted;
   const objectBinding: MotionControls['binding'] = object.binding;
+  // @ts-expect-error the source form is gone: useMotion takes its triggers in one object
   const source = useMotion('fade', { present: true });
   // @ts-expect-error the object form takes its triggers in one argument
   const misplaced = useMotion({ presence: 'rise' }, { present: true });
