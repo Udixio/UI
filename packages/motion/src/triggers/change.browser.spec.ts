@@ -4,7 +4,7 @@
  * `play({ trigger: 'change' })` replays the play (ruling 22: its handle reverses).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { attach, getBinding, type Attachment } from '../attach.js';
+import { attach, type Attachment } from '../attach.js';
 import { getMotion, motion } from '../bind.js';
 import { defineMotion } from '../define-motion.js';
 import { reserveMotion } from '../slots.js';
