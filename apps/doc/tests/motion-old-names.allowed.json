@@ -100,10 +100,6 @@
     ],
     "apps/doc/src/components/motion/scenes/PlayerControls.tsx": ["data-motion"],
     "apps/doc/src/components/motion/scenes/PlayerOpen.tsx": ["name-prop"],
-    "apps/doc/src/components/motion/scenes/Policy.astro": [
-      "data-motion",
-      "old-preset"
-    ],
     "apps/doc/src/components/motion/scenes/PresetSpecimen.astro": [
       "data-motion",
       "old-preset"
@@ -176,12 +172,6 @@
       "old-preset",
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-loop-band.ts": ["verb"],
-    "apps/doc/src/examples/angular/motion-loop.ts": ["verb"],
-    "apps/doc/src/examples/angular/motion-policy.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
     "apps/doc/src/examples/angular/motion-presence-flag.ts": [
       "old-preset",
       "udx-motion"
@@ -204,15 +194,12 @@
       "udx-motion"
     ],
     "apps/doc/src/examples/angular/motion-reveal.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-scrub.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-shared-elements.ts": [
       "old-preset",
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-svg.ts": ["udx-motion", "verb"],
     "apps/doc/src/examples/angular/motion-text.ts": ["udx-motion", "verb"],
     "apps/doc/src/examples/angular/motion-toast.ts": ["verb"],
-    "apps/doc/src/examples/angular/motion-tokens.ts": ["udx-motion", "verb"],
     "apps/doc/src/examples/angular/motion-troubleshooting-layout.ts": [
       "old-preset",
       "udx-motion"
@@ -268,12 +255,6 @@
       "old-api",
       "old-preset"
     ],
-    "apps/doc/src/examples/html/motion-loop-band.html": ["verb"],
-    "apps/doc/src/examples/html/motion-loop.html": ["verb"],
-    "apps/doc/src/examples/html/motion-policy.html": [
-      "data-motion",
-      "old-preset"
-    ],
     "apps/doc/src/examples/html/motion-presence-flag.html": [
       "old-preset",
       "settled"
@@ -301,7 +282,6 @@
       "old-preset"
     ],
     "apps/doc/src/examples/html/motion-reveal.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-scrub.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-sequences-intro.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-sequences-timeline.html": [
       "data-motion"
@@ -311,9 +291,7 @@
       "old-preset"
     ],
     "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
-    "apps/doc/src/examples/html/motion-svg.html": ["data-motion", "verb"],
     "apps/doc/src/examples/html/motion-text.html": ["data-motion", "verb"],
-    "apps/doc/src/examples/html/motion-tokens.html": ["data-motion", "verb"],
     "apps/doc/src/examples/html/motion-troubleshooting-layout.html": [
       "data-motion",
       "old-preset"
@@ -387,12 +365,6 @@
       "old-preset"
     ],
     "apps/doc/src/examples/react/motion-lists.tsx": ["name-prop", "old-preset"],
-    "apps/doc/src/examples/react/motion-loop-band.tsx": ["verb"],
-    "apps/doc/src/examples/react/motion-loop.tsx": ["verb"],
-    "apps/doc/src/examples/react/motion-policy.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
     "apps/doc/src/examples/react/motion-presence-flag.tsx": [
       "name-prop",
       "old-preset"
@@ -421,15 +393,12 @@
       "old-preset"
     ],
     "apps/doc/src/examples/react/motion-reveal.tsx": ["name-prop"],
-    "apps/doc/src/examples/react/motion-scrub.tsx": ["name-prop"],
     "apps/doc/src/examples/react/motion-shared-elements.tsx": [
       "name-prop",
       "old-preset"
     ],
-    "apps/doc/src/examples/react/motion-svg.tsx": ["name-prop", "verb"],
     "apps/doc/src/examples/react/motion-text.tsx": ["name-prop", "verb"],
     "apps/doc/src/examples/react/motion-toast.ts": ["verb"],
-    "apps/doc/src/examples/react/motion-tokens.tsx": ["name-prop", "verb"],
     "apps/doc/src/examples/react/motion-troubleshooting-layout.tsx": [
       "name-prop",
       "old-preset"
@@ -491,12 +460,6 @@
       "motion-string",
       "old-preset"
     ],
-    "apps/doc/src/examples/svelte/motion-loop-band.svelte": ["verb"],
-    "apps/doc/src/examples/svelte/motion-loop.svelte": ["verb"],
-    "apps/doc/src/examples/svelte/motion-policy.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
     "apps/doc/src/examples/svelte/motion-presence-flag.svelte": [
       "motion-string",
       "old-preset"
@@ -523,7 +486,6 @@
       "old-preset"
     ],
     "apps/doc/src/examples/svelte/motion-reveal.svelte": ["motion-string"],
-    "apps/doc/src/examples/svelte/motion-scrub.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-sequences-intro.svelte": ["settled"],
     "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte": [
       "settled"
@@ -532,16 +494,11 @@
       "motion-string",
       "old-preset"
     ],
-    "apps/doc/src/examples/svelte/motion-svg.svelte": ["motion-string", "verb"],
     "apps/doc/src/examples/svelte/motion-text.svelte": [
       "motion-string",
       "verb"
     ],
     "apps/doc/src/examples/svelte/motion-toast.ts": ["verb"],
-    "apps/doc/src/examples/svelte/motion-tokens.svelte": [
-      "motion-string",
-      "verb"
-    ],
     "apps/doc/src/examples/svelte/motion-troubleshooting-layout.svelte": [
       "motion-string",
       "old-preset"
@@ -557,10 +514,6 @@
     "apps/doc/src/lib/motion-glossary.ts": ["old-api", "old-preset", "settled"],
     "apps/doc/src/lib/motion-nav.ts": ["old-preset"],
     "apps/doc/src/lib/motionDocs.ts": ["old-preset", "spec-field"],
-    "apps/doc/src/pages/motion/_accessibility.astro": [
-      "spec-field",
-      "udx-motion"
-    ],
     "apps/doc/src/pages/motion/_animate.astro": ["old-preset"],
     "apps/doc/src/pages/motion/_choosing-an-api.astro": [
       "data-motion",
@@ -614,8 +567,6 @@
       "udx-motion",
       "verb"
     ],
-    "apps/doc/src/pages/motion/_loop.astro": ["verb"],
-    "apps/doc/src/pages/motion/_per-breakpoint.astro": ["old-css"],
     "apps/doc/src/pages/motion/_presence.astro": [
       "data-motion",
       "motion-string",
@@ -643,13 +594,6 @@
       "udx-motion",
       "verb"
     ],
-    "apps/doc/src/pages/motion/_scrub.astro": [
-      "data-motion",
-      "motion-string",
-      "old-api",
-      "udx-motion",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_sequences.astro": ["old-preset", "settled"],
     "apps/doc/src/pages/motion/_shared-elements.astro": [
       "data-motion",
@@ -658,18 +602,11 @@
       "udx-motion",
       "verb"
     ],
-    "apps/doc/src/pages/motion/_svg.astro": ["data-motion", "old-api", "verb"],
     "apps/doc/src/pages/motion/_text.astro": [
       "data-motion",
       "old-api",
       "old-preset",
       "verb"
-    ],
-    "apps/doc/src/pages/motion/_tokens.astro": [
-      "data-motion",
-      "motion-string",
-      "old-preset",
-      "udx-motion"
     ],
     "apps/doc/src/pages/motion/_troubleshooting.astro": [
       "motion-string",

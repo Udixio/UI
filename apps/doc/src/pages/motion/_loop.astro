@@ -27,13 +27,16 @@ import { MotionLoopBandAngular } from '@/examples/angular/motion-loop-band.ts';
 import MotionLoopBandSvelte from '@/examples/svelte/motion-loop-band.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
 
-const defineSpin = `import { defineMotion } from '@udixio/motion';
+const defineTurn = `import { defineMotion } from '@udixio/motion';
 
 // A spinner that turns once a second.
-defineMotion('spin', {
-  verb: 'loop',
+defineMotion('turn', {
   keyframes: [{ rotate: 0 }, { rotate: 360 }],
 });`;
+
+const loopRows = [
+  { name: 'paused', values: 'true · false', default: 'false', description: 'Holds the loop while true, and plays it again at false. A live option: a change applies, and a value read again without a change does not undo a call of the handle.' },
+];
 
 const pauseFromScript = `import { getBinding } from '@udixio/motion';
 
@@ -55,7 +58,7 @@ getBinding(beat, 'loop')?.handle?.play();`;
   <h2 id="when-to-use-it">When to use it</h2>
   <Choices size="compact">
     <Choice lead href="/motion/choosing-an-api#loops" link="Compare in Choosing an API">
-      <Fragment slot="title">verb: 'loop'</Fragment>
+      <Fragment slot="title">loop: 'turn'</Fragment>
       <Fragment slot="when">an element repeats a motion with its own fields: a beat, a spinner, or a bar that is the content.</Fragment>
       <Fragment slot="because">
         it pauses by itself out of view and in a hidden tab, and stays still under reduced motion.
@@ -128,9 +131,9 @@ getBinding(beat, 'loop')?.handle?.play();`;
   <h2 id="scroll-a-band-of-logos">Scroll a band of logos</h2>
   <p>
     A band of logos is a loop that travels one strip of its own. The track holds the strip twice, side by side, and the loop moves the
-    track from <code>x: '0%'</code> to <code>x: '-50%'</code>. A percentage is a share of the track itself, which is two strips wide, so
+    track from <code>x: 0</code> to <code>x: '-50%'</code>. A percentage is a share of the track itself, which is two strips wide, so
     the travel is exactly one strip, whatever the size of its logos or its font. Each strip must be at least as wide as the box that
-    clips it: repeat the logos until it is. The band is a <code>loop</code> verb, and its
+    clips it: repeat the logos until it is. The band is a <code>loop</code>, and its
     <code>x</code> takes a length: a number is pixels, and a number with a unit, such as <code>%</code>, is a length in that unit.
   </p>
   <MotionUsage name="motion-loop-band" layout="split" previewHeight={160}>
@@ -182,9 +185,9 @@ getBinding(beat, 'loop')?.handle?.play();`;
   <h2 id="variants">Variants</h2>
   <h3 id="define-your-own-loop">Define your own loop</h3>
   <p>
-    Define a motion with the verb <code>loop</code>, and give it keyframes. Its timing is a curve. A loop that moves beside other content for more than five seconds needs a way for the visitor to stop it: see <DocLink href="/motion/accessibility#pause-a-loop">Accessibility</DocLink>.
+    Define a motion with keyframes, and give its timing a curve. Then loop it by its name, with <code>loop: 'turn'</code>. A loop that moves beside other content for more than five seconds needs a way for the visitor to stop it: see <DocLink href="/motion/accessibility#pause-a-loop">Accessibility</DocLink>.
   </p>
-  <Code data-code={defineSpin} data-language="ts" />
+  <Code data-code={defineTurn} data-language="ts" />
 
   <h3 id="pause-the-loop-from-script">Pause the loop from script</h3>
   <p>
@@ -201,7 +204,7 @@ getBinding(beat, 'loop')?.handle?.play();`;
 
   <h2 id="options">Options</h2>
   <p>A loop takes a curve as its timing.</p>
-  <MotionOptions verb="loop" />
+  <MotionOptions rows={loopRows} caption="Options of the loop" />
 
   <h2 id="good-to-know">Good to know</h2>
   <GoodToKnow>
@@ -224,7 +227,7 @@ getBinding(beat, 'loop')?.handle?.play();`;
         A slow drift around a closed path, over a cycle of many seconds, is a loop of keyframes whose cycle is written in
         milliseconds. Its timing's easing eases the whole cycle as one curve, for the properties that share its timing group. To
         ease each segment of the path, give a keyframe its own <code>easing</code>: it applies to the segment that follows that
-        keyframe. That needs a curve timing, and a motion without a verb, since a verb's keyframes take visual fields only. Give the
+        keyframe. That needs a curve timing. Give the
         timing <code>easing.linear</code>, so that only the keyframe easings shape the path, and they compose.
       </p>
       <MotionTokens tokens={['easing.standard']} />

@@ -5,7 +5,6 @@
 
   // The check is drawn once, when it enters the view.
   defineMotion('check-draw', {
-    verb: 'reveal',
     keyframes: [{ draw: 0 }, { draw: 1 }],
     timing: {
       duration: 'duration.extraLong1',
@@ -40,7 +39,7 @@
       aria-hidden="true"
     >
       <path
-        {@attach motion('check-draw')}
+        {@attach motion({ inView: 'check-draw' })}
         d="M44 24A20 20 0 1 1 4 24A20 20 0 1 1 44 24Z M16 25L22 31L33 19"
       />
     </svg>

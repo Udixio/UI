@@ -8,7 +8,7 @@
 import { createSceneState } from './sceneState';
 import type { PolicyState } from './PolicyControls';
 
-const FULL = 'Full motion: the card slides, the pill glides, the dot breathes.';
+const FULL = 'Full motion: the card rises, the pill glides, the dot breathes.';
 const REDUCED =
   'Reduced motion: the card fades, the pill jumps, the dot holds still.';
 

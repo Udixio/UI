@@ -15,18 +15,18 @@ import { glossaryHref } from '@/lib/motion-glossary';
 <MotionPage
   slug="accessibility"
   title="Motion: reduced motion and accessibility"
-  description="The reduced-motion policy of @udixio/motion, what each verb shows under it, and the focus, pause and reading rules that the runtime keeps."
+  description="The reduced-motion policy of @udixio/motion, what each trigger shows under it, and the focus, pause and reading rules that the runtime keeps."
 >
-  <h2 id="what-each-verb-shows">What each verb shows under reduced motion</h2>
+  <h2 id="what-each-trigger-shows">What each trigger shows under reduced motion</h2>
   <p>Under reduced motion, or with <code>--udx-motion: none</code> on the element or an ancestor, each part of the library shows the following.</p>
   <div class="overflow-x-auto">
     <table>
-      <thead><tr><th>Verb</th><th>Under reduced motion</th></tr></thead>
+      <thead><tr><th>Trigger</th><th>Under reduced motion</th></tr></thead>
       <tbody>
-        <tr><td><code>appear</code></td><td>A short opacity fade. An exit with <code>exit: 'out-of-flow'</code> is in place.</td></tr>
-        <tr><td><code>emphasize</code></td><td>Not animated: the element applies its end frame.</td></tr>
-        <tr><td><code>reveal</code></td><td>The element is shown at once, unless its definition sets another <code>reduced</code> value.</td></tr>
-        <tr><td><code>scrub</code></td><td>The element stays still; the scroll link is stopped.</td></tr>
+        <tr><td><code>presence</code></td><td>A short opacity fade, unless the motion names another reduced form.</td></tr>
+        <tr><td><code>change</code></td><td>Not animated: the element applies its end frame.</td></tr>
+        <tr><td><code>inView</code></td><td>The element is shown at once, unless its motion sets another <code>reduced</code> value.</td></tr>
+        <tr><td><code>scroll</code></td><td>The element stays still; the scroll link is stopped.</td></tr>
         <tr><td><code>loop</code></td><td>The loop does not play: the element keeps its stylesheet state.</td></tr>
         <tr><td><code>layout</code></td><td>The new layout applies at once.</td></tr>
         <tr><td>Gestures</td><td>The release is written at once, with no glide.</td></tr>
@@ -52,7 +52,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
     absent attribute, <code>auto</code>, or an unknown value follows the system.
   </p>
   <p>
-    The document stylesheet defines <code>--udx-motion-scale</code>: 1 by default, and 0 under the reduced policy, which is the reduced form of a motion: it shows its reduced frame at once, and a scrub starts nothing. The inline transitions of the components, such as a navigation rail item or a chip, follow it too: under the reduced policy they change at once. The Reduce motion
+    The document stylesheet defines <code>--udx-motion-scale</code>: 1 by default, and 0 under the reduced policy, which is the reduced form of a motion: it shows its reduced frame at once, and a scroll motion starts nothing. The inline transitions of the components, such as a navigation rail item or a chip, follow it too: under the reduced policy they change at once. The Reduce motion
     button of the navigation rail writes the attribute for the whole documentation site. The stage below reads the scale, and says what
     it changes.
   </p>
@@ -84,9 +84,9 @@ import { glossaryHref } from '@/lib/motion-glossary';
       Set <code>data-motion-restore-focus</code> to a CSS selector. It is looked up when the exit starts, and it must match an element
       outside the one that leaves.
     </p>
-    <p slot="react">Pass <code>restoreFocus</code> to <code>&lt;Motion&gt;</code>: an element, or a function that returns one when the exit starts.</p>
-    <p slot="angular">Bind <code>[udxMotionRestoreFocus]</code> to an element, or to a function that returns one when the exit starts.</p>
-    <p slot="svelte">Pass <code>restoreFocus</code> in the options of <code>motion()</code>: an element, or a function that returns one when the exit starts.</p>
+    <p slot="react">Pass <code>restoreFocus</code> in the <code>presence</code> of <code>&lt;Motion&gt;</code>: an element, or a function that returns one when the exit starts.</p>
+    <p slot="angular">Bind <code>[udxPresence]</code> to an object with a <code>restoreFocus</code>: an element, or a function that returns one when the exit starts.</p>
+    <p slot="svelte">Pass <code>restoreFocus</code> in the <code>presence</code> option of <code>motion()</code>: an element, or a function that returns one when the exit starts.</p>
   </ForFramework>
   <p>
     The example below keeps a card's presence, sends its focus to the toggle when the card leaves, and shows an element that stays still.
@@ -124,14 +124,14 @@ import { glossaryHref } from '@/lib/motion-glossary';
   <MotionOptions
     caption="The option reduced, in a definition"
     rows={[
-      { name: 'reduced', values: 'fade · instant · static · neutral · frozen', default: 'by verb: fade, instant, static, neutral or frozen', description: 'What the motion shows under reduced motion, named in the definition.' },
+      { name: 'reduced', values: 'fade · instant · static · neutral · frozen', default: 'by trigger: fade, instant, static, neutral or frozen', description: 'What the motion shows under reduced motion, named in the definition.' },
     ]}
   />
   <h3 id="on-an-element">On an element: <code>--udx-motion</code></h3>
   <MotionOptions
     caption="The CSS variable --udx-motion, on an element"
     rows={[
-      { name: '--udx-motion', values: 'none · a defined motion of the same kind', default: 'the motion of the element', description: 'The motion an element plays in place of its own. none holds the end state, whatever the policy.' },
+      { name: '--udx-motion', values: 'none · a defined motion', default: 'the motion of the element', description: 'The motion an element plays in place of its own. none holds the end state, whatever the policy.' },
     ]}
   />
   <h3 id="on-the-document">On the document: <code>data-motion-policy</code></h3>
@@ -190,7 +190,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
         <tr class="border-t border-outline-variant align-top">
           <th scope="row" class="px-4 py-3 text-left font-normal">A trigger of your own</th>
           <td class="px-4 py-3 text-body-medium text-on-surface-variant">
-            Its kind decides: an event does not move, a state shows its end frame, a driver does not move.
+            Its contract decides: an event does not move, a state shows its end frame, a driver does not move.
           </td>
         </tr>
       </tbody>

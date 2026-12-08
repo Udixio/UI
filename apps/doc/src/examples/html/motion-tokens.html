@@ -1,14 +1,20 @@
 <!-- A motion names its timing by token: a spring, or a curve of a duration and an easing. -->
-<div id="panel" data-motion="panel-in">Moves on a spring</div>
-<div id="banner" data-motion="banner-in">Fades on a curve</div>
-<button type="button" id="toggle" aria-expanded="true" aria-controls="panel banner">Hide</button>
+<div id="panel" data-motion-presence="panel-in">Moves on a spring</div>
+<div id="banner" data-motion-presence="banner-in">Fades on a curve</div>
+<button
+  type="button"
+  id="toggle"
+  aria-expanded="true"
+  aria-controls="panel banner"
+>
+  Hide
+</button>
 
 <script type="module">
   import { connectMotion, defineMotion } from '@udixio/motion';
 
   // A spring token: the fast spatial spring moves the panel.
   defineMotion('panel-in', {
-    verb: 'appear',
     keyframes: [
       { opacity: 0, y: 24 },
       { opacity: 1, y: 0 },
@@ -18,7 +24,6 @@
 
   // A curve: a duration token and an easing token, in place of a spring.
   defineMotion('banner-in', {
-    verb: 'appear',
     keyframes: [{ opacity: 0 }, { opacity: 1 }],
     timing: { duration: 'duration.medium2', easing: 'easing.standard' },
   });

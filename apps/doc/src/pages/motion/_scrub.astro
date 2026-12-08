@@ -24,7 +24,7 @@ import { DEGRADATIONS, FEATURES } from '@/lib/motion-facts';
 // The view timeline, from motion-facts: the first release of each engine that has it, and the oldest supported browsers
 // that lack it, with the releases that lack it.
 const timeline = FEATURES.find((feature) => feature.name === 'view timeline');
-if (timeline === undefined) throw new Error('scrub: "view timeline" is not a feature of motion-facts');
+if (timeline === undefined) throw new Error('scroll: "view timeline" is not a feature of motion-facts');
 const join = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 const firstRelease = join((['Chrome', 'Firefox', 'Safari'] as const).map((engine) => `${engine} ${timeline.first[engine]}`));
 const withoutTimeline = join(
@@ -39,9 +39,7 @@ const defineDriftIn = `import { defineMotion } from '@udixio/motion';
 
 // The card fades in and rises as it enters the viewport, and plays backward when the page scrolls back.
 defineMotion('drift-in', {
-  verb: 'scrub',
   keyframes: [{ opacity: 0, y: 48 }, { opacity: 1, y: 0 }],
-  range: 'enter',
 });`;
 const pointerHtml = `<!-- The card turns as the pointer moves across it, from its left edge to its right. -->
 <div
@@ -93,6 +91,13 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
   alt=""
   {@attach motion({ scroll: { motion: 'parallax', range: 'cover' } })}
 />`;
+
+const scrollRows = [
+  { name: 'range', values: 'cover · contain · entry · exit · entry-crossing · exit-crossing · two offsets', default: 'cover', description: 'The part of the view the keyframes span, from the first position to the last.' },
+  { name: 'axis', values: 'block · inline', default: 'block', description: 'The axis the scroll runs along: inline follows the horizontal scroll of a row.' },
+  { name: 'track', values: 'element · container', default: 'element', description: 'Whether the progress reads the view of the element, or the scroll of its container, which takes a range of scroll or two offsets.' },
+  { name: 'container', values: 'an element, or in HTML a selector', description: 'The scroller the progress reads, when the track is a container.' },
+];
 ---
 <MotionPage
   slug="scrub"
@@ -106,7 +111,7 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
   <h2 id="when-to-use-it">When to use it</h2>
   <Choices size="compact">
     <Choice lead href="/motion/choosing-an-api#scroll" link="Compare in Choosing an API">
-      <Fragment slot="title">verb: 'scrub'</Fragment>
+      <Fragment slot="title">scroll: {'{ motion, range }'}</Fragment>
       <Fragment slot="when">an element moves with the scroll position, forward and backward, such as a parallax.</Fragment>
       <Fragment slot="because">
         its crossing of the viewport drives its <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>, so the scroll alone sets how
@@ -114,7 +119,7 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
       </Fragment>
     </Choice>
     <Choice when="Prefer it when" href="/motion/reveal" link="In view">
-      <Fragment slot="title">verb: 'reveal'</Fragment>
+      <Fragment slot="title">inView: {'{ motion, once }'}</Fragment>
       <Fragment slot="when">the element should play once as it enters the view, at its own pace.</Fragment>
       <Fragment slot="because">its timing plays it, so scrolling faster does not make it faster.</Fragment>
     </Choice>
@@ -128,13 +133,13 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
   <h2 id="move-a-card-against-the-scroll">Move a card against the scroll</h2>
   <p>
     Two cards of the player move against the scroll as they cross the viewport. Each takes the
-    <DocLink href={glossaryHref('preset')}>preset</DocLink> <code>parallax</code>: a scrub from 48 px below its place to 48 px above it.
+    <DocLink href={glossaryHref('preset')}>preset</DocLink> <code>parallax</code>: a motion from 48 px below its place to 48 px above it, played by the scroll.
   </p>
   <ForFramework>
-    <p slot="html">Put <code>data-motion="parallax"</code> on each card, and call <code>connectMotion()</code> once for the page.</p>
-    <p slot="react">Render each card as a <code>&lt;Motion&gt;</code> with <code>name="parallax"</code>.</p>
-    <p slot="angular">Put <code>udxMotion="parallax"</code> on each card, and add <code>Motion</code> to the component's <code>imports</code>.</p>
-    <p slot="svelte">Attach <code>motion('parallax')</code> to each card, with <code>&#123;&#64;attach&#125;</code>.</p>
+    <p slot="html">Put <code>data-motion-scroll="parallax"</code> on each card, and call <code>connectMotion()</code> once for the page.</p>
+    <p slot="react">Render each card as a <code>&lt;Motion&gt;</code> with <code>scroll="parallax"</code>.</p>
+    <p slot="angular">Put <code>udxScroll="parallax"</code> on each card, and add <code>Motion</code> to the component's <code>imports</code>.</p>
+    <p slot="svelte">Attach <code>motion({"{ scroll: 'parallax' }"})</code> to each card, with <code>&#123;&#64;attach&#125;</code>.</p>
   </ForFramework>
   <MotionUsage name="motion-scrub" layout="split" previewHeight={264}>
     <HtmlExample slot="html" name="motion-scrub" />
@@ -146,13 +151,13 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>
   <p>
-    Nothing starts a scrub: the scroll does. The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the crossing of the viewport,
+    Nothing starts a scroll motion: the scroll does. The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the crossing of the viewport,
     and the keyframes follow the scroll position: they play forward as the element comes in, and backward when the page scrolls
     back.
   </p>
 
   <h3 id="from-the-view-to-the-scroll">From the view to the scroll</h3>
-  <Steps label="The life of a scrub">
+  <Steps label="The life of a scroll motion">
     <Step title="Before the view">Before the element enters the viewport, the first keyframe holds.</Step>
     <Step title="Crossing">
       The keyframes play as the element crosses the viewport: forward as the page scrolls down, backward as it scrolls back up.
@@ -160,32 +165,30 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
     <Step title="After the view">After the element leaves the viewport, the last keyframe holds.</Step>
   </Steps>
   <p>
-    A scrub has no timing and no spring, so each scroll position gives exactly one frame. The page cannot replay a scrub: scrolling
+    A scroll motion has no timing and no spring, so each scroll position gives exactly one frame. The page cannot replay a scroll motion: scrolling
     is the only thing that moves it.
   </p>
 
   <h3 id="rules">Rules</h3>
   <ul>
     <li>
-      A scrub moves the motion fields: <code>opacity</code>, <code>x</code>, <code>y</code>, <code>scale</code>,
+      A scroll motion moves the motion fields: <code>opacity</code>, <code>x</code>, <code>y</code>, <code>scale</code>,
       <code>scaleX</code>, <code>scaleY</code> and <code>rotate</code>. A colour or a width follows the scroll through a
       <DocLink href="/motion/values">scroll value</DocLink>.
     </li>
-    <li>
-      An element holds one <DocLink href={glossaryHref('view motion')}>view motion</DocLink>: a <DocLink href="/motion/reveal">reveal</DocLink> and a
-      scrub exclude each other.
-    </li>
-    <li><code>play()</code> does nothing on a scrub: the scroll drives it, and development warns once.</li>
+    <li><code>play()</code> does nothing on a scroll motion: the scroll drives it, and development warns once.</li>
   </ul>
 
   <h2 id="variants">Variants</h2>
-  <h3 id="define-your-own-scrub">Define your own scrub</h3>
+  <h3 id="define-your-own-scrub">Define your own scroll motion</h3>
   <p>
-    Define a motion with the <DocLink href={glossaryHref('verb')}>verb</DocLink> <code>scrub</code>, and give it keyframes. Its
-    <code>range</code> chooses the part of the scroll the keyframes span: <code>enter</code> (the element entering the viewport),
-    <code>cross</code> (the default: its crossing of the viewport), <code>exit</code> (leaving it), or <code>contain</code> (its
-    containment in the viewport). Then attach it by its name, as you would a preset.
+    Define a motion with its keyframes, and no verb. Then attach it by its name to the scroll trigger, as you would a preset. Its
+    <code>range</code> chooses the part of the view its keyframes span: <code>entry</code> (the element entering the viewport),
+    <code>cover</code> (the default: its crossing of the viewport), <code>exit</code> (leaving it), or <code>contain</code> (its
+    containment in the viewport). In React: <code>{"scroll={{ motion: 'drift-in', range: 'entry' }}"}</code>.
   </p>
+  <p>
+
   <Code data-code={defineDriftIn} data-language="ts" />
 
   <h3 id="read-the-scroll-as-a-number">Read the scroll as a number</h3>
@@ -196,8 +199,7 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
     The scroll trigger links an element to its place in the view: its motion plays forward as the element crosses the viewport,
     and backward when the page scrolls back. Its range is the part of the view the motion spans: one of the six view ranges
     (<code>cover</code>, <code>contain</code>, <code>entry</code>, <code>exit</code>, <code>entry-crossing</code>,
-    <code>exit-crossing</code>), or two offsets, such as <code>entry 0%, cover 50%</code>. The scrub's words differ: where a scrub says <code>cross</code> and <code>enter</code>, this trigger says
-    <code>cover</code> and <code>entry</code>, and it refuses the scrub's words.
+    <code>exit-crossing</code>), or two offsets, such as <code>entry 0%, cover 50%</code>.
   </p>
   <ForFramework>
     <Fragment slot="html">
@@ -217,7 +219,7 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
     A container's scroll has its own ranges: <code>data-motion-scroll-track="container"</code> with <code>scroll</code>, the whole
     scroll of the container, or two offsets along it, such as <code>0%, 50%</code>. In HTML the container is a selector, looked up
     when the trigger is attached. Where the browser has no native timeline for the track, the trigger measures the scroll position
-    itself, with the same view range names. A scrub does not: it keeps its stylesheet state, as its limits say. The native view timeline,
+    itself, with the same view range names. The native view timeline,
     which an element's range uses, comes with {firstRelease}.
   </p>
 
@@ -260,33 +262,31 @@ const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
 
   <h2 id="options">Options</h2>
   <p>
-    A scrub takes <code>range</code>, to choose the part of the scroll its keyframes span, and <code>axis</code>, to follow the
-    horizontal scroll of a row.
+    The scroll trigger takes <code>range</code>, to choose the part of the view its keyframes span, <code>axis</code>, to follow the
+    horizontal scroll of a row, and <code>track</code>, to read the scroll of a container instead of the view of the element.
   </p>
-  <MotionOptions verb="scrub" />
+  <MotionOptions rows={scrollRows} caption="Options of the scroll trigger" />
 
   <h2 id="good-to-know">Good to know</h2>
   <GoodToKnow>
     <Fact label="Reduced motion">
       <p>
-        Under reduced motion (the <DocLink href={glossaryHref('policy')}>policy</DocLink>), a scrub stays still: the element keeps its
+        Under reduced motion (the <DocLink href={glossaryHref('policy')}>policy</DocLink>), a scroll motion stays still: the element keeps its
         stylesheet state. Turning reduced motion on stops the scroll link, and turning it off links the scroll again at the
         current position. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
       </p>
     </Fact>
     <Fact label="Timing">
       <p>
-        A scrub has no timing and no spring to choose. <code>--udx-motion-scale</code> never changes its distances, and a scale of
-        <code>0</code> is its reduced form: the scrub starts nothing, and the element stays in its stylesheet state. The scale is read when the scrub starts.
+        A scroll motion has no timing and no spring to choose. <code>--udx-motion-scale</code> never changes its distances, and a scale of
+        <code>0</code> is its reduced form: the scroll motion starts nothing, and the element stays in its stylesheet state. The scale is read when the scroll starts.
       </p>
     </Fact>
     <Fact label="Limits">
       <ul>
         <li>
-          If the browser has no view timeline, the element keeps its stylesheet state at every scroll position: write the state you
-          want in the stylesheet. Call <code>supportsViewTimeline()</code>, from <code>@udixio/motion/continuous</code>, to tell
-          whether the browser has one. The view timeline comes with {firstRelease}. Among the oldest supported browsers,
-          {withoutTimeline} have none.
+          Where the browser has no view timeline, the trigger measures the scroll itself, one read per frame, so the motion still follows
+          the scroll. The view timeline comes with {firstRelease}. Among the oldest supported browsers, {withoutTimeline} have none.
         </li>
         <li>
           If the browser refuses the scroll link, the element keeps its stylesheet state too. In a development build, the refusal

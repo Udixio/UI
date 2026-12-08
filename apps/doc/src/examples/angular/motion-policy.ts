@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Button, Motion } from '@udixio/ui-angular';
 import '@udixio/motion/presets';
 
@@ -9,14 +15,16 @@ import '@udixio/motion/presets';
   imports: [Button, Motion],
   template: `
     <div class="flex flex-col items-start gap-4">
-      <udx-button size="small" [aria-expanded]="open()" [label]="open() ? 'Hide' : 'Show'" (click)="open.set(!open())" />
+      <udx-button
+        size="small"
+        [aria-expanded]="open()"
+        [label]="open() ? 'Hide' : 'Show'"
+        (click)="open.set(!open())"
+      />
       @if (open()) {
-        <div
-          udxMotion="slide"
-          [udxMotionRestoreFocus]="restoreFocus"
-        >Saved</div>
+        <div [udxPresence]="presence">Saved</div>
       }
-      <div udxMotion="slide" class="motion-none">Shown at once</div>
+      <div udxPresence="rise" class="motion-none">Shown at once</div>
     </div>
   `,
 })
@@ -26,5 +34,9 @@ export class MotionPolicyAngular {
   private readonly toggle = viewChild.required(Button, { read: ElementRef });
 
   // The toggle is a Button: focus goes to the native button inside it, the element that takes focus.
-  protected readonly restoreFocus = (): HTMLElement | null => this.toggle().nativeElement.querySelector('button');
+  protected readonly presence = {
+    enter: 'rise' as const,
+    restoreFocus: (): HTMLElement | null =>
+      this.toggle().nativeElement.querySelector('button'),
+  };
 }

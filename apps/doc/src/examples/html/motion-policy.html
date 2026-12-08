@@ -2,12 +2,10 @@
 <button type="button" id="hide" aria-expanded="true" aria-controls="card">
   Hide
 </button>
-<div
-  id="card"
-  data-motion="slide"
-  data-motion-restore-focus="#hide"
->Saved</div>
-<div data-motion="slide" class="motion-none">Shown at once</div>
+<div id="card" data-motion-presence="rise" data-motion-restore-focus="#hide">
+  Saved
+</div>
+<div data-motion-presence="rise" class="motion-none">Shown at once</div>
 
 <script type="module">
   import { connectMotion } from '@udixio/motion';
