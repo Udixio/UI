@@ -34,7 +34,11 @@ it('[Review Focus 2] a layout motion destroyed before the engine loads never fol
   const row = byId('row');
   const box = byId('box');
   expect(layoutEngine()).toBeUndefined();
-  const attachment: Attachment = attach(box, { layout: true }, { development: true });
+  const attachment: Attachment = attach(
+    box,
+    { layout: true },
+    { development: true },
+  );
   attachment.detach();
   await loadLayoutEngine();
   expect(layoutEngine()).toBeDefined();

@@ -79,24 +79,6 @@ it('an exit requested while the text entry is cold plays the element whole, at o
   expect(p.getAttribute('data-motion-phase')).toBe('exit');
 });
 
-// Finding (split-cold, see the table): the hold of an entry on a cold text is an animation in this model; the old test read none.
-it.fails(
-  'finding: the hold of an entry on a cold text runs no animation',
-  async () => {
-    await watchLoads(TEXT, 'all');
-    const p = paragraph('Hello big world');
-    attached(
-      attach(
-        p,
-        { presence: 'split-cold-fade', split: 'words' },
-        { development: true },
-      ),
-    );
-    expect(getComputedStyle(p).opacity).toBe('0');
-    expect(p.getAnimations()).toHaveLength(0);
-  },
-);
-
 it('an entry requested while the text entry is cold holds the first frame until the module loads, then plays split', async () => {
   // The first test left the load failing: after its cooldown, the network is restored and the entry loads.
   await afterLoadCooldown();

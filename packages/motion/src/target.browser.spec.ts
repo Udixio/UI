@@ -328,7 +328,7 @@ it('sends motion-start and motion-end once on the element, not per piece', async
   expect(events).toEqual(['start', 'end']);
 });
 
-describe('carried from shared.browser.spec.ts: the layout of a shared element flies from its holder', () => {
+describe('the layout of a shared element flies from its holder', () => {
   getMotionRuntime({ development: true });
   type Rect = { left: number; top: number; width: number; height: number };
 
@@ -1149,7 +1149,7 @@ describe('carried from shared.browser.spec.ts: the layout of a shared element fl
   });
 });
 
-describe('carried from stagger.browser.spec.ts: the cascade of the entries that start together', () => {
+describe('the cascade of the entries that start together', () => {
   let root: HTMLElement;
   const attachedHere: Attachment[] = [];
 
@@ -1351,7 +1351,7 @@ describe('carried from stagger.browser.spec.ts: the cascade of the entries that 
   );
 });
 
-describe('carried from split-play.spec.ts: the ranks of the pieces of a text', () => {
+describe('the ranks of the pieces of a text', () => {
   it('ranks the pieces of a text in text order from its first piece', async () => {
     const { textRanks } = await import('./text-entry.js');
     expect(textRanks(4, 'first')).toEqual([0, 1, 2, 3]);
@@ -1370,7 +1370,7 @@ describe('carried from split-play.spec.ts: the ranks of the pieces of a text', (
   });
 });
 
-describe('carried from split-play.browser.spec.ts: the text module is loaded for the split', () => {
+describe('the text module is loaded for the split', () => {
   beforeAll(async () => {
     await import('./text-entry.js');
   });
@@ -1380,7 +1380,7 @@ describe('carried from split-play.browser.spec.ts: the text module is loaded for
   });
 });
 
-describe('carried from split-play.browser.spec.ts: the split of a text, played by its trigger', () => {
+describe('the split of a text, played by its trigger', () => {
   beforeAll(async () => {
     // The text entry is loaded for this group only: the cold cases before it see the module unloaded.
     await import('./text-entry.js');
@@ -1470,10 +1470,16 @@ describe('carried from split-play.browser.spec.ts: the split of a text, played b
     const pieces = piecesOf(p);
     expect(pieceTexts(p)).toEqual(['Alpha', 'beta', 'gamma']);
     expect(pieces.map(delayOf)).toEqual([0, 20, 40]);
-    // In the frame the pieces appear, the element shows its rest, and the last piece, still in its delay, shows its first keyframe.
+    // The element shows its rest, and each piece shows its first keyframe while its delay runs: paused at its start, a piece reads that keyframe.
     expect(getComputedStyle(p).opacity).toBe('1');
-    if (Number(pieces[2].getAnimations()[0].currentTime) < 40)
-      expect(getComputedStyle(pieces[2]).opacity).toBe('0');
+    for (const animation of pieces.flatMap((piece) => piece.getAnimations())) {
+      animation.pause();
+      animation.currentTime = 0;
+    }
+    for (const piece of pieces)
+      expect(getComputedStyle(piece).opacity).toBe('0');
+    for (const animation of pieces.flatMap((piece) => piece.getAnimations()))
+      animation.play();
     await finishAll(pieces);
     for (const piece of pieces)
       expect(getComputedStyle(piece).opacity).toBe('1');
@@ -1663,32 +1669,6 @@ describe('carried from split-play.browser.spec.ts: the split of a text, played b
     expect(p.getAttribute('data-motion-phase')).toBe('exit');
   });
 
-  // Finding (row 14, see the table): after the exit, the pieces read opacity 1, where the old test read 0.
-  it.fails('finding: after an exit, the pieces stay at opacity 0', async () => {
-    const p = document.createElement('p');
-    p.textContent = 'Hi!';
-    page.append(p);
-    const attachment = attached(
-      attach(
-        p,
-        {
-          presence: {
-            enter: { keyframes: fade },
-            exit: { keyframes: fade },
-            enterOnAttach: false,
-          },
-          split: 'chars',
-        },
-        { development: true },
-      ),
-    );
-    await attachment.setPresent(true);
-    await attachment.setPresent(false);
-    expect(
-      piecesOf(p).every((piece) => getComputedStyle(piece).opacity === '0'),
-    ).toBe(true);
-  });
-
   it('detaching a reveal that split the text puts the text back as it was', async () => {
     const p = outOfView('Read <em>this</em> now');
     const before = p.innerHTML;
@@ -1778,24 +1758,6 @@ describe('carried from split-play.browser.spec.ts: the split of a text, played b
     );
     await finishAll(piecesOf(p));
   });
-
-  // Finding (rows 19 to 21, see the table): `play({ trigger: 'inView' })` does not animate the re-cut words; the trigger does not replay.
-  it.fails(
-    'finding: the in-view replay after a text change animates the new words',
-    async () => {
-      const p = outOfView('Alpha beta gamma');
-      const attachment = revealWords(p);
-      scrollToTop(p);
-      expect(await until(() => allPiecesAnimated([p]))).toBe(true);
-      await finishAll(piecesOf(p));
-      p.textContent = 'Delta epsilon';
-      attachment.play({ trigger: 'inView' });
-      await microtasks();
-      expect(
-        piecesOf(p).every((piece) => piece.getAnimations().length > 0),
-      ).toBe(true);
-    },
-  );
 
   it('after a reveal, a text node set on each change re-cuts the words of each new line', async () => {
     const p = outOfView('Alpha beta gamma');

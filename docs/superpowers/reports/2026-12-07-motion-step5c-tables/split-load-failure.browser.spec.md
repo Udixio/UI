@@ -4,6 +4,6 @@ Old file: `packages/motion/src/split-load-failure.browser.spec.ts` · base `9b3f
 
 The failure is the network's (`watchLoads`), not a mocked loader: the old file mocked `feature-loader.js`.
 
-| # | Old test | Outcome | New test (file › title), or the row it goes with |
-| --- | --- | --- | --- |
-| 1 | an entry whose text module fails to load plays the element whole, and makes no split | carried | target-split-load-failure.cold.browser.spec.ts › an entry whose text entry fails to load plays the element whole, and makes no split |
+| #   | Old test                                                                             | Outcome | New test (file › title), or the row it goes with                                                                                     |
+| --- | ------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | an entry whose text module fails to load plays the element whole, and makes no split | carried | target-split-load-failure.cold.browser.spec.ts › an entry whose text entry fails to load plays the element whole, and makes no split |

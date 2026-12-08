@@ -1,14 +1,15 @@
-import './engine-entry.js';
-import './axis-split-entry.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { animateStyle } from './animate.js';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
+import './engine-entry.js';
+// The split per axis is warm in this file: its entry is loaded before the first call.
+import './axis-split-entry.js';
 import { driversModule } from './feature-loader.js';
 import { trace } from './presets.js';
-import { type MotionHandle } from './contract.js';
-import { type SpringParams } from './spring.js';
+import type { MotionHandle } from './contract.js';
+import type { SpringParams } from './spring.js';
 import {
   animationOf,
   curveOracle,
@@ -16,7 +17,6 @@ import {
   springOracle,
 } from './test-utils/oracle.js';
 import { connectMotion } from './connect.js';
-// The split per axis is warm in this file: its entry is loaded before the first call.
 
 // The params and the durations are literals, never read from the code under test: the params of spring.default.spatial are those of
 // scripts/spring-source.json (expressive, index 1), and its settle time is the one of spring-data.generated.ts at a scale of 1.
@@ -1015,15 +1015,15 @@ async function until(done: () => boolean, cap = 300): Promise<boolean> {
   return done();
 }
 
-describe('carried from svg.browser.spec.ts: connectMotion, the layout and the split on SVG', () => {
-  defineMotion('svg-carried-fade', {
+describe('connectMotion, the layout and the split on SVG', () => {
+  defineMotion('svg-fade', {
     keyframes: [{ opacity: 0 }, { opacity: 1 }],
   });
 
   it('binds the presence named by data-motion-presence on an SVG element', async () => {
     const circle = shape('circle', {
       ...CIRCLE,
-      'data-motion-presence': 'svg-carried-fade',
+      'data-motion-presence': 'svg-fade',
     });
     const disconnect = connectMotion({ root });
     try {
@@ -1035,35 +1035,31 @@ describe('carried from svg.browser.spec.ts: connectMotion, the layout and the sp
     }
   });
 
-  // Finding (svg, see the table): the layout is bound on an SVG element here; the old model skipped it with one development error.
-  it.fails(
-    'finding: skips a layout named on an SVG element, with one development error',
-    async () => {
-      const error = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => undefined);
-      const circle = shape('circle', { ...CIRCLE, 'data-motion-layout': '' });
-      const disconnect = connectMotion({ root, development: true });
-      try {
-        await frames(3);
-        expect(getBinding(circle, 'layout')).toBeUndefined();
-        expect(error).toHaveBeenCalledTimes(1);
-      } finally {
-        disconnect();
-      }
-    },
-  );
+  it('skips a layout named on an SVG element, with one development warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const circle = shape('circle', { ...CIRCLE, 'data-motion-layout': '' });
+    const disconnect = connectMotion({ root, development: true });
+    try {
+      await frames(3);
+      expect(getBinding(circle, 'layout')?.active).toBe(false);
+      expect(getBinding(circle, 'layout')?.handle).toBeNull();
+      expect(circle.getAnimations()).toHaveLength(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      disconnect();
+    }
+  });
 
-  // Finding (svg, see the table): a layout attached by hand on an SVG element does not throw here; the old model refused it.
-  it.fails(
-    'finding: refuses a layout attached by hand on an SVG element',
-    () => {
-      const circle = shape('circle', CIRCLE);
-      expect(() => attached(attach(circle, { layout: true }))).toThrow(
-        TypeError,
-      );
-    },
-  );
+  it('attaching a layout to an SVG element binds nothing, warns once, and does not throw', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const circle = shape('circle', CIRCLE);
+    expect(() =>
+      attached(attach(circle, { layout: true }, { development: true })),
+    ).not.toThrow();
+    expect(getBinding(circle, 'layout')?.active).toBe(false);
+    expect(getBinding(circle, 'layout')?.handle).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
 
   it('plays a split on an SVG text whole, with no piece and one development warning', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -1080,7 +1076,7 @@ describe('carried from svg.browser.spec.ts: connectMotion, the layout and the sp
     attached(
       attach(
         text,
-        { presence: 'svg-carried-fade', split: 'chars' },
+        { presence: 'svg-fade', split: 'chars' },
         { development: true },
       ),
     );

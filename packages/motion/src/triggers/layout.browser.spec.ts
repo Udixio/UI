@@ -585,7 +585,7 @@ describe('an update that changes watch with the timing re-attaches the layout wi
   });
 });
 
-describe('carried from layout.browser.spec.ts: the layout trigger flies an element as the old verb did', () => {
+describe('the layout trigger flies an element', () => {
   type Rect = { left: number; top: number; width: number; height: number };
 
   /** A layout trigger of an element, read through the element at each access: its flight in progress, and its detach. */
@@ -2326,7 +2326,7 @@ describe('carried from layout.browser.spec.ts: the layout trigger flies an eleme
     return attachment;
   }
 
-  it('a new presence that is leaving is busy for the layout, as a legacy exit is: a container change gives it no move', async () => {
+  it('a new presence that is leaving is busy for the layout: a container change gives it no move', async () => {
     page(css() + stackCss, stackMarkup);
     const stack = byId('stack');
     const layoutA = bindTo(byId('a'));
@@ -2450,7 +2450,7 @@ describe('carried from layout.browser.spec.ts: the layout trigger flies an eleme
   });
 });
 
-describe('carried from layout-held-state.browser.spec.ts: the layout flies a card that holds a hover or a press', () => {
+describe('the layout flies a card that holds a hover or a press', () => {
   /** The layout trigger of an element, read at each access: its flight in progress, and its detach. */
   interface Bound {
     /** The flight in progress of the element's layout, or null when none has started. */
@@ -3558,7 +3558,7 @@ describe('carried from layout-held-state.browser.spec.ts: the layout flies a car
   });
 });
 
-describe('carried from layout-loader.browser.spec.ts: the engine loads once', () => {
+describe('the engine loads once', () => {
   it('loadLayoutEngine() called again resolves at once, and keeps the same engine', async () => {
     const first = loadLayoutEngine();
     const second = loadLayoutEngine();
