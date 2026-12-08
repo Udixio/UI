@@ -1539,18 +1539,17 @@ describe('presence: the holds, the focus and the calls of an exit (carried from 
   it('an exit keeps its element in place: it stays where it is, and its neighbours do not move', async () => {
     const column = document.createElement('div');
     root.append(column);
-    const items = [0, 1, 2].map(() => {
-      const item = document.createElement('div');
-      item.style.height = '40px';
-      item.style.marginBottom = '8px';
-      column.append(item);
-      return item;
-    });
-    const [first, second, third] = items as [
-      HTMLElement,
-      HTMLElement,
-      HTMLElement,
-    ];
+    const item = (): HTMLElement => {
+      const element = document.createElement('div');
+      element.style.height = '40px';
+      element.style.marginBottom = '8px';
+      column.append(element);
+      return element;
+    };
+    const first = item();
+    const second = item();
+    const third = item();
+    const items = [first, second, third];
     const att = attached(
       attach(first, {
         presence: { enter: 'pres-rise', exit: 'pres-fade-out' },
