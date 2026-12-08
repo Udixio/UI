@@ -11,8 +11,8 @@ import '@udixio/motion/presets';
     <form (submit)="submit($event)" class="flex flex-col items-start gap-4">
       <!-- The motion goes on the component itself: the shake moves the whole field, not only its input. -->
       <udx-text-field
-        udxMotion="shake"
-        [udxMotionState]="refusals()"
+        udxChange="shake"
+        [udxChangeWatch]="refusals()"
         label="PIN"
         [value]="code()"
         (valueChange)="code.set($event)"
@@ -25,7 +25,7 @@ import '@udixio/motion/presets';
 export class MotionEmphasisShakeAngular {
   protected readonly code = signal('');
   protected readonly invalid = signal(false);
-  // Each refusal is a new value of the state, and the field shakes.
+  // Each refusal is a new value of the watched count, and the field shakes.
   protected readonly refusals = signal(0);
 
   protected submit(event: Event): void {

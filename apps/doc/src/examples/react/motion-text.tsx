@@ -2,11 +2,8 @@ import { useState } from 'react';
 import { defineMotion } from '@udixio/motion';
 import { Button, Motion } from '@udixio/ui-react';
 
-// Each word rises and fades in, in turn. A line plays again when it becomes the current one.
+// headline: each word rises and fades in, in turn, each time its line is shown.
 defineMotion('headline', {
-  verb: 'reveal',
-  split: 'words',
-  reduced: 'fade',
   keyframes: [
     { opacity: 0, y: 12 },
     { opacity: 1, y: 0 },
@@ -24,16 +21,15 @@ export function MotionTextReact() {
 
   return (
     <div className="flex flex-col items-start gap-4">
-      {/* One paragraph per line: the others stay hidden, and their words are not rewritten. */}
+      {/* One paragraph per line: the others are hidden, and their words are not rewritten. */}
       {LINES.map((text, index) => (
         <Motion
           key={text}
           as="p"
-          name="headline"
-          state={line === index}
-          className={
-            index === line ? 'text-headline-medium text-on-surface' : 'hidden'
-          }
+          presence={{ enter: 'headline', exit: 'none' }}
+          split="words"
+          present={index === line}
+          className="text-headline-medium text-on-surface"
         >
           {text}
         </Motion>

@@ -24,29 +24,39 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
 const defineListItem = `import { defineMotion } from '@udixio/motion';
 
-// Items that enter together start one step apart, from the first one. A leaving item is taken out of the flow,
-// so the items around it close the gap while it fades.
+// A list item rises as it enters, from its first frame to its last.
 defineMotion('list-item', {
-  verb: 'appear',
   keyframes: [{ opacity: 0, y: 16 }, { opacity: 1, y: 0 }],
-  stagger: 'normal',
-  origin: 'first',
-  exit: 'out-of-flow',
 });`;
+
+const listRows = [
+  {
+    name: 'step',
+    values: 'tight, normal or loose',
+    default: 'none: no stagger',
+    description: 'The step between the elements that show together: tight is 20 ms, normal 50 ms, loose 100 ms. The steps are capped at 400 ms in all.',
+  },
+  {
+    name: 'origin',
+    values: 'first, last or center',
+    default: 'first',
+    description: 'Where the stagger starts: first, the default, last, or center, which starts in the middle and spreads both ways.',
+  },
+];
 ---
 <MotionPage
   slug="lists"
   title="Motion: make a list appear"
-  description="Items added together cascade in visual order; a leaving item lets its neighbours close the gap. In HTML, React, Angular and Svelte."
+  description="Items added together enter in visual order; a leaving item is removed, and the items below it close the gap. In HTML, React, Angular and Svelte."
 >
   <Fragment slot="summary">
-    Items added together cascade in visual order; a leaving item lets its neighbours close the gap.
+    Items added together enter in visual order; a leaving item is removed once its exit has played, and the items below it close the gap.
   </Fragment>
 
   <h2 id="when-to-use-it">When to use it</h2>
   <Choices size="compact">
-    <Choice lead href="/motion/choosing-an-api#cascade" link="Compare in Choosing an API">
-      <Fragment slot="title"><ApiName html={'data-motion="cascade reflow"'} react={'<Motion name="cascade reflow">'} angular={'udxMotion="cascade reflow"'} svelte="motion('cascade reflow')" /></Fragment>
+    <Choice lead href="/motion/choosing-an-api" link="Compare in Choosing an API">
+      <Fragment slot="title"><ApiName html={'data-motion-presence + data-motion-stagger'} react={'<Motion presence stagger>'} angular={'udxPresence + udxMotionStagger'} svelte="presence + stagger" /></Fragment>
       <Fragment slot="when">the items of a list enter and leave together: a queue, search results.</Fragment>
       <Fragment slot="because">they enter one after another, in visual order, and a leaving item lets the others close the gap.</Fragment>
     </Choice>
@@ -66,15 +76,15 @@ defineMotion('list-item', {
 
   <h2 id="add-three-tracks-to-the-queue">Add three tracks to the queue</h2>
   <p>
-    The queue keeps five tracks. Adding three makes them cascade in at the bottom, and the three oldest leave from the top:
-    the tracks below them close the gap. The <DocLink href={glossaryHref('stagger')}>stagger</DocLink> sets the step between the three
+    The queue keeps five tracks. Adding three makes them enter at the bottom, and the three oldest leave from the top: the
+    tracks below them close the gap. The <DocLink href={glossaryHref('stagger')}>stagger</DocLink> sets the step between the three
     that enter together.
   </p>
   <ForFramework>
-    <p slot="html">Set <code>data-motion="cascade reflow"</code> on each track, and insert several in one task: they cascade in. Set <code>hidden</code> on a track to remove it: its exit plays first.</p>
-    <p slot="react">Render each track as a <code>&lt;Motion as="li" name="cascade reflow"&gt;</code> inside one <code>&lt;Presence&gt;</code>, and add several in one render: they cascade in.</p>
-    <p slot="angular">Put <code>udxMotion="cascade reflow"</code> on each track of an <code>&#64;for</code>, and add several in one change: they cascade in.</p>
-    <p slot="svelte">Attach <code>motion('cascade reflow')</code> and <code>transition:presence</code> to each track of an <code>&#123;#each&#125;</code>, and add several in one update: they cascade in.</p>
+    <p slot="html">Set <code>data-motion-presence="rise"</code>, <code>data-motion-layout</code> and <code>data-motion-stagger="normal"</code> on each track, and insert several in one task: they enter in turn. Set <code>hidden</code> on a track to remove it: its exit plays first.</p>
+    <p slot="react">Render each track as a <code>&lt;Motion as="li" presence="rise" layout stagger="normal"&gt;</code> inside one <code>&lt;Presence&gt;</code>, and add several in one render: they enter in turn.</p>
+    <p slot="angular">Put <code>udxPresence="rise"</code>, <code>udxLayout</code> and <code>udxMotionStagger="normal"</code> on each track of an <code>&amp;#64;for</code>, and add several in one change: they enter in turn.</p>
+    <p slot="svelte">Give each track <code>{'{@attach motion({ presence: \'rise\', layout: true, stagger: \'normal\' })}'}</code> and <code>transition:presence</code> in an <code>&amp;#123;#each&amp;#125;</code>, and add several in one update: they enter in turn.</p>
   </ForFramework>
   <MotionUsage name="motion-lists" layout="split" previewHeight={[640, 584]}>
     <HtmlExample slot="html" name="motion-lists" />
@@ -85,15 +95,15 @@ defineMotion('list-item', {
 
   <h2 id="stagger-the-elements">Stagger the elements that show together</h2>
   <p>
-    <code>stagger</code> is a prop of the element: the elements that show or hide in the same task cascade in visual order, one step after the
-    other. The step is <code>tight</code>, <code>normal</code> or <code>loose</code>. In React, <code>{'stagger={{ step: \'tight\', origin: \'center\' }}'}</code>
-    starts the cascade in the middle; in HTML the step is the only option.
+    <code>stagger</code> is a prop of the element: the elements that show or hide in the same task start in visual order, one step
+    after the other. The step is <code>tight</code>, <code>normal</code> or <code>loose</code>. In React, <code>{'stagger={{ step: \'tight\', origin: \'center\' }}'}</code>
+    starts the steps in the middle; in HTML the step is the only option.
   </p>
   <ForFramework>
-    <p slot="html">Put <code>data-motion-stagger="normal"</code> on each item, beside its <code>data-motion-presence</code>: the items whose <code>hidden</code> changes in one task cascade.</p>
-    <p slot="react">Give each <code>&lt;Motion&gt;</code> the <code>stagger</code> prop, beside its <code>presence</code>: the items whose <code>present</code> changes together cascade.</p>
-    <p slot="angular">Put <code>udxPresence="rise"</code> and <code>udxMotionStagger="normal"</code> on each item, and bind <code>[udxMotionPresent]</code> to whether the items are shown: the items whose presence changes together cascade.</p>
-    <p slot="svelte">Give each item <code>presence: 'rise'</code> and <code>stagger: 'normal'</code> in <code>motion()</code>, with <code>present</code> in its getter: the items whose <code>present</code> changes together cascade.</p>
+    <p slot="html">Put <code>data-motion-stagger="normal"</code> on each item, beside its <code>data-motion-presence</code>: the items whose <code>hidden</code> changes in one task start in turn.</p>
+    <p slot="react">Give each <code>&lt;Motion&gt;</code> the <code>stagger</code> prop, beside its <code>presence</code>: the items whose <code>present</code> changes together start in turn.</p>
+    <p slot="angular">Put <code>udxPresence="rise"</code> and <code>udxMotionStagger="normal"</code> on each item, and bind <code>[udxMotionPresent]</code> to whether the items are shown: the items whose presence changes together start in turn.</p>
+    <p slot="svelte">Give each item <code>presence: 'rise'</code> and <code>stagger: 'normal'</code> in <code>motion()</code>, with <code>present</code> in its getter: the items whose <code>present</code> changes together start in turn.</p>
   </ForFramework>
   <MotionUsage name="motion-stagger" layout="split" previewHeight={[300, 300]}>
     <HtmlExample slot="html" name="motion-stagger" />
@@ -101,22 +111,22 @@ defineMotion('list-item', {
     <MotionStaggerAngular slot="angular" client:visible />
     <MotionStaggerSvelte slot="svelte" client:visible />
   </MotionUsage>
-  <p>Hiding them cascades their exits in the same order. A single item shown alone plays at once.</p>
+  <p>Hiding them plays their exits in the same order. A single item shown alone plays at once.</p>
 
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>
   <ForFramework>
-    <p slot="html">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the insertion: an element with <code>data-motion</code> inserted in the list plays its entry. Setting <code>hidden</code> plays its exit.</p>
+    <p slot="html">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the insertion: an element with <code>data-motion-presence</code> inserted in the list plays its entry. Setting <code>hidden</code> plays its exit.</p>
     <p slot="react">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the render: a track rendered in the <code>&lt;Presence&gt;</code> plays its entry, and a track you remove from your state plays its exit.</p>
-    <p slot="angular">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&#64;for</code>: a track added to the list plays its entry, and a track removed from it plays its exit.</p>
-    <p slot="svelte">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&#123;#each&#125;</code>: a track added to the array plays its entry, and a track removed from it plays its exit.</p>
+    <p slot="angular">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&amp;#64;for</code>: a track added to the list plays its entry, and a track removed from it plays its exit.</p>
+    <p slot="svelte">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&amp;#123;#each&amp;#125;</code>: a track added to the array plays its entry, and a track removed from it plays its exit.</p>
   </ForFramework>
 
   <h3 id="from-entry-to-gone">From entry to gone</h3>
   <Steps label="The life of a list item">
-    <Step title="Entry" state="entering">The entry plays, one step after the item before it in the cascade.</Step>
-    <Step title="At rest" state="present">The item lets go of its inline styles: your classes apply again (<DocLink href={glossaryHref('at rest')}>at rest</DocLink>).</Step>
-    <Step title="Exit" state="exiting">The exit plays, and the item is <code>inert</code>: it can no longer be clicked or focused.</Step>
+    <Step title="Entry" state="enter">The entry plays, one step after the item before it in the stagger.</Step>
+    <Step title="At rest" state="rest">The item lets go of its inline styles: your classes apply again (<DocLink href={glossaryHref('at rest')}>at rest</DocLink>).</Step>
+    <Step title="Exit" state="exit">The exit plays, and the item is <code>inert</code>: it can no longer be clicked or focused.</Step>
     <Step title="Gone">
       <ForFramework as="span" slot="state">
         <Fragment slot="html">hidden</Fragment>
@@ -136,7 +146,7 @@ defineMotion('list-item', {
   <h3 id="rules">Rules</h3>
   <ul>
     <li>
-      The items that enter in the same change cascade in visual order; an item that enters alone plays at once.
+      The items that enter in the same change enter in visual order; an item that enters alone plays at once.
     </li>
     <li>
       Put the <DocLink href={glossaryHref('presence')}>presence</DocLink> and the layout on the item itself, not on a wrapper inside it:
@@ -148,37 +158,29 @@ defineMotion('list-item', {
   </ul>
 
   <h2 id="variants">Variants</h2>
-  <h3 id="set-the-stagger-and-the-exit">Set the stagger and the exit</h3>
+  <h3 id="give-each-item-its-own-motion">Give each item its own motion</h3>
   <p>
-    Define your own list item with <code>defineMotion()</code> when the cascade or the exit must differ from the preset. Its
-    <code>stagger</code> sets the step between the items that enter together: <code>tight</code> (20 ms),
-    <code>normal</code> (50 ms) or <code>loose</code> (100 ms). The steps are capped at 400 ms in all.
-  </p>
-  <p>
-    <code>origin</code> sets where the cascade starts: <code>first</code>, the default, <code>last</code>, or
-    <code>center</code>, which starts in the middle and spreads both ways.
-  </p>
-  <p>
-    <code>exit</code> sets how a leaving item moves its neighbours. <code>in-place</code>, the default, keeps the item where
-    it is until its exit has played. <code>out-of-flow</code> takes it out of the flow when the exit starts, so the items
-    around it close the gap while it fades.
+    Define your own list item with <code>defineMotion()</code> when its entry must differ from the preset. Then give each item
+    the name of your motion as its presence, and keep the stagger on the element:
   </p>
   <Code data-code={defineListItem} data-language="ts" />
   <p>
-    Then give each item the name of your motion, in place of <code>cascade</code>:
-    <ApiName html={'data-motion="list-item reflow"'} react={'name="list-item reflow"'} angular={'udxMotion="list-item reflow"'} svelte="motion('list-item reflow')" />.
+    <ApiName html={'data-motion-presence="list-item" data-motion-stagger="normal"'} react={'presence="list-item" stagger="normal"'} angular={'udxPresence="list-item" udxMotionStagger="normal"'} svelte="presence: 'list-item', stagger: 'normal'" />.
+  </p>
+  <p>
+    A leaving item stays where it is until its exit has played, then it is removed, and the items below it move up.
   </p>
 
   <h2 id="options">Options</h2>
-  <p>These options apply to a list item defined with the verb <code>appear</code>. <code>split</code> cuts text, so it is left out here.</p>
-  <MotionOptions verb="appear" omit={['split']} />
+  <p>These options are the element's: they set the stagger of the items that show together.</p>
+  <MotionOptions rows={listRows} caption="Stagger options and their defaults" />
 
   <h2 id="good-to-know">Good to know</h2>
   <GoodToKnow>
     <Fact label="Reduced motion">
       <ul>
-        <li>A new item is a short fade, and the items that enter together fade in together: the cascade has no delays.</li>
-        <li>A leaving item fades in place, whatever <code>exit</code> says: it does not leave the flow.</li>
+        <li>A new item is a short fade, and the items that enter together fade in together: the stagger has no delays.</li>
+        <li>A leaving item fades out, and the items below it close the gap once it is removed.</li>
         <li>Set <code>--udx-motion: none</code> on the list to show the end state at once.</li>
       </ul>
     </Fact>
@@ -186,7 +188,7 @@ defineMotion('list-item', {
       <p>
         A new item moves in on the <DocLink href={glossaryHref('spatial and effects springs')}>default spatial spring</DocLink>, and fades
         in on the default effects spring. A leaving item plays its exit on the default effects spring, and its neighbours
-        follow it on the default spatial spring. The steps of the cascade come from the stagger token, and the document scale multiplies its delays.
+        follow it on the default spatial spring. The steps of the stagger come from the stagger token, and the document scale multiplies its delays.
       </p>
       <MotionTokens tokens={['spring.default.spatial', 'spring.default.effects', 'stagger.normal']} />
     </Fact>
@@ -195,11 +197,10 @@ defineMotion('list-item', {
         <ForFramework as="li">
           <Fragment slot="html">If you remove an item from the DOM, it goes at once, with no exit: set <code>hidden</code> instead.</Fragment>
           <Fragment slot="react">If you stop rendering the <code>&lt;Presence&gt;</code> itself, its items go at once, with no exit: keep it rendered, and put the condition inside it.</Fragment>
-          <Fragment slot="angular">If an item is a child component, Angular does not wait for its exit when it removes the child: put <code>udxMotion</code> on the child's host element, in the parent's template.</Fragment>
-          <Fragment slot="svelte">If a parent block removes the item, Svelte plays no transition: put <code>transition:presence</code> on the element that its own <code>&#123;#each&#125;</code> block adds and removes.</Fragment>
+          <Fragment slot="angular">If an item is a child component, Angular does not wait for its exit when it removes the child: put <code>udxPresence</code> on the child's host element, in the parent's template.</Fragment>
+          <Fragment slot="svelte">If a parent block removes the item, Svelte plays no transition: put <code>transition:presence</code> on the element that its own <code>&amp;#123;#each&amp;#125;</code> block adds and removes.</Fragment>
         </ForFramework>
-        <li>If more than eight items enter together at <code>normal</code>, the ninth and the later ones start together, 400 ms after the first: the cascade is capped at 400 ms.</li>
-        <li>If you use <code>exit: 'out-of-flow'</code> on a list that is not positioned, the leaving item is placed against an ancestor that is: add <code>relative</code> to the list.</li>
+        <li>If more than eight items enter together at <code>normal</code>, the ninth and the later ones start together, 400 ms after the first: the stagger is capped at 400 ms.</li>
         <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
       </ul>
     </Fact>

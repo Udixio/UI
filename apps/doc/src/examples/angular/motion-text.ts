@@ -1,12 +1,9 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { Button, Motion } from '@udixio/ui-angular';
 import { defineMotion } from '@udixio/motion';
+import { Button, Motion } from '@udixio/ui-angular';
 
-// Each word rises and fades in, in turn. A line plays again when it becomes the current one.
+// headline: each word rises and fades in, in turn, each time its line is shown.
 defineMotion('headline', {
-  verb: 'reveal',
-  split: 'words',
-  reduced: 'fade',
   keyframes: [
     { opacity: 0, y: 12 },
     { opacity: 1, y: 0 },
@@ -26,12 +23,12 @@ const LINES = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col items-start gap-4">
-      <!-- One paragraph per line: the others stay hidden, and their words are not rewritten. -->
+      <!-- One paragraph per line: the others are hidden, and their words are not rewritten. -->
       @for (text of lines; track text; let index = $index) {
         <p
-          udxMotion="headline"
-          [udxMotionState]="line() === index"
-          [class.hidden]="line() !== index"
+          [udxPresence]="{ enter: 'headline', exit: 'none' }"
+          udxMotionSplit="words"
+          [udxMotionPresent]="line() === index"
           class="text-headline-medium text-on-surface"
         >
           {{ text }}

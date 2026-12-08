@@ -1,13 +1,18 @@
-<!-- A PIN field that shakes when the code is refused: each refusal is a new value of data-motion-state. -->
+<!-- A PIN field that shakes when the code is refused: each refusal is a new value of data-motion-change-watch. -->
 <form id="pin" class="flex flex-col items-start gap-4">
   <input
     id="code"
-    data-motion="shake"
-    data-motion-state="0"
+    data-motion-change="shake"
+    data-motion-change-watch="0"
     aria-label="PIN"
     class="h-12 rounded-lg bg-surface-container-high px-4 text-body-large text-on-surface"
   />
-  <button type="submit" class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary">Check</button>
+  <button
+    type="submit"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Check
+  </button>
 </form>
 
 <script type="module">
@@ -27,7 +32,7 @@
       return;
     }
     code.setAttribute('aria-invalid', 'true');
-    // The new state replays the shake.
-    code.dataset.motionState = String(++refusals);
+    // The new value of the watched attribute replays the shake.
+    code.dataset.motionChangeWatch = String(++refusals);
   });
 </script>

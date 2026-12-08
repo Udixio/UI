@@ -2,7 +2,15 @@ import { useState } from 'react';
 import { Button, Motion, Presence } from '@udixio/ui-react';
 import '@udixio/motion/presets';
 
-const TRACKS = ['Night drive', 'Glass city', 'Low tide', 'Harbour', 'Afterglow', 'Halfway', 'Paper moon'];
+const TRACKS = [
+  'Night drive',
+  'Glass city',
+  'Low tide',
+  'Harbour',
+  'Afterglow',
+  'Halfway',
+  'Paper moon',
+];
 
 type Track = { id: number; title: string };
 
@@ -22,7 +30,7 @@ export function MotionListsReact() {
       lastId += 1;
       return { id: lastId, title: TRACKS[lastId % TRACKS.length] };
     });
-    // Added in one render at the bottom: the three cascade in, and past five the oldest leave from the top.
+    // Added in one render at the bottom: the three enter in turn, and past five the oldest leave from the top.
     setQueue((list) => [...list, ...three].slice(-5));
   };
 
@@ -37,7 +45,9 @@ export function MotionListsReact() {
             <Motion
               key={track.id}
               as="li"
-              name="cascade reflow"
+              presence="rise"
+              layout
+              stagger="normal"
               className="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
             >
               {track.title}

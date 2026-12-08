@@ -9,10 +9,14 @@ export function Card() {
 
   return (
     <div className="flex flex-col items-start gap-4">
-      <Button size="small" label="Toggle the card" onClick={() => setOpen((value) => !value)} />
+      <Button
+        size="small"
+        label="Toggle the card"
+        onClick={() => setOpen((value) => !value)}
+      />
       <Presence>
         {open && (
-          <Motion key="card" as="section" name="slide">
+          <Motion key="card" as="section" presence="fade">
             <h3>The card</h3>
             <p>It leaves with its exit, then React removes it.</p>
           </Motion>

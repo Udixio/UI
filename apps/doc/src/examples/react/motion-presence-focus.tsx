@@ -20,8 +20,16 @@ export function Filters() {
       <Presence>
         {open && (
           // Focus is on Close: the exit moves it to the Filters button before the panel turns inert.
-          <Motion key="filters" name="fade" restoreFocus={() => opener.current}>
-            <Button size="small" variant="text" label="Close" onClick={() => setOpen(false)} />
+          <Motion
+            key="filters"
+            presence={{ enter: 'fade', restoreFocus: () => opener.current }}
+          >
+            <Button
+              size="small"
+              variant="text"
+              label="Close"
+              onClick={() => setOpen(false)}
+            />
           </Motion>
         )}
       </Presence>

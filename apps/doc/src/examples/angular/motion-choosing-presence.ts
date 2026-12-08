@@ -23,14 +23,19 @@ import '@udixio/motion/presets';
       <!-- Transient: @if removes the toast once its exit has played. -->
       <div aria-live="polite">
         @if (saved()) {
-          <div udxMotion="slide" class="flex items-center gap-2">
+          <div udxPresence="rise" class="flex items-center gap-2">
             Saved to your library
-            <udx-button size="small" variant="text" label="Dismiss" (click)="saved.set(false)" />
+            <udx-button
+              size="small"
+              variant="text"
+              label="Dismiss"
+              (click)="saved.set(false)"
+            />
           </div>
         }
       </div>
       <!-- Content: no @if. The panel stays in the DOM, hidden while closed, so its text is in the server HTML. -->
-      <div id="details-angular" udxMotion="fade" [udxMotionPresent]="open()">
+      <div id="details-angular" udxPresence="fade" [udxMotionPresent]="open()">
         Recorded live in 1977, remastered in 2019.
       </div>
     </div>

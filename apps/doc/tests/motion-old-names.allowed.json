@@ -137,16 +137,6 @@
     "apps/doc/src/examples/angular/motion-choosing-component.ts": [
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-choosing-presence.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-choosing-replay.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-emphasis-shake.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-emphasis.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-fixture-components.ts": [
       "old-preset",
       "udx-motion"
@@ -172,22 +162,9 @@
       "old-preset",
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-lists.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
     "apps/doc/src/examples/angular/motion-loop-band.ts": ["verb"],
     "apps/doc/src/examples/angular/motion-loop.ts": ["verb"],
     "apps/doc/src/examples/angular/motion-policy.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-presence-flag.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-presence-focus.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-presence.ts": [
       "old-preset",
       "udx-motion"
     ],
@@ -203,21 +180,16 @@
       "old-preset",
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-reveal.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-scrub.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-shared-elements.ts": [
       "old-preset",
       "udx-motion"
     ],
     "apps/doc/src/examples/angular/motion-svg.ts": ["udx-motion", "verb"],
-    "apps/doc/src/examples/angular/motion-text.ts": ["udx-motion", "verb"],
     "apps/doc/src/examples/angular/motion-toast.ts": ["verb"],
     "apps/doc/src/examples/angular/motion-tokens.ts": ["udx-motion", "verb"],
     "apps/doc/src/examples/angular/motion-troubleshooting-layout.ts": [
       "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-troubleshooting-presence-child.ts": [
       "udx-motion"
     ],
     "apps/doc/src/examples/angular/motion-troubleshooting-stretched.ts": [
@@ -227,17 +199,6 @@
     "apps/doc/src/examples/html/motion-choosing-component.html": [
       "data-motion"
     ],
-    "apps/doc/src/examples/html/motion-choosing-presence.html": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/html/motion-choosing-replay.html": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/html/motion-emphasis-shake.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-emphasis.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-fixture-step3.html": ["old-api"],
     "apps/doc/src/examples/html/motion-gesture.html": [
       "data-motion",
@@ -263,23 +224,9 @@
       "data-motion",
       "old-preset"
     ],
-    "apps/doc/src/examples/html/motion-lists.html": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
     "apps/doc/src/examples/html/motion-loop-band.html": ["verb"],
     "apps/doc/src/examples/html/motion-loop.html": ["verb"],
     "apps/doc/src/examples/html/motion-policy.html": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/html/motion-presence-flag.html": [
-      "old-preset",
-      "settled"
-    ],
-    "apps/doc/src/examples/html/motion-presence-focus.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-presence.html": [
       "data-motion",
       "old-preset"
     ],
@@ -300,7 +247,6 @@
       "old-api",
       "old-preset"
     ],
-    "apps/doc/src/examples/html/motion-reveal.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-scrub.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-sequences-intro.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-sequences-timeline.html": [
@@ -312,14 +258,10 @@
     ],
     "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
     "apps/doc/src/examples/html/motion-svg.html": ["data-motion", "verb"],
-    "apps/doc/src/examples/html/motion-text.html": ["data-motion", "verb"],
     "apps/doc/src/examples/html/motion-tokens.html": ["data-motion", "verb"],
     "apps/doc/src/examples/html/motion-troubleshooting-layout.html": [
       "data-motion",
       "old-preset"
-    ],
-    "apps/doc/src/examples/html/motion-troubleshooting-presence-child.html": [
-      "data-motion"
     ],
     "apps/doc/src/examples/html/motion-troubleshooting-stretched.html": [
       "data-motion",
@@ -327,19 +269,6 @@
     ],
     "apps/doc/src/examples/react/carousel-gallery.tsx": ["old-preset"],
     "apps/doc/src/examples/react/motion-choosing-component.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-choosing-presence.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-choosing-replay.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-emphasis-shake.tsx": ["name-prop"],
-    "apps/doc/src/examples/react/motion-emphasis.tsx": [
       "name-prop",
       "old-preset"
     ],
@@ -386,19 +315,9 @@
       "name-prop",
       "old-preset"
     ],
-    "apps/doc/src/examples/react/motion-lists.tsx": ["name-prop", "old-preset"],
     "apps/doc/src/examples/react/motion-loop-band.tsx": ["verb"],
     "apps/doc/src/examples/react/motion-loop.tsx": ["verb"],
     "apps/doc/src/examples/react/motion-policy.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-presence-flag.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-presence-focus.tsx": ["name-prop"],
-    "apps/doc/src/examples/react/motion-presence.tsx": [
       "name-prop",
       "old-preset"
     ],
@@ -420,21 +339,15 @@
       "name-prop",
       "old-preset"
     ],
-    "apps/doc/src/examples/react/motion-reveal.tsx": ["name-prop"],
     "apps/doc/src/examples/react/motion-scrub.tsx": ["name-prop"],
     "apps/doc/src/examples/react/motion-shared-elements.tsx": [
       "name-prop",
       "old-preset"
     ],
     "apps/doc/src/examples/react/motion-svg.tsx": ["name-prop", "verb"],
-    "apps/doc/src/examples/react/motion-text.tsx": ["name-prop", "verb"],
     "apps/doc/src/examples/react/motion-toast.ts": ["verb"],
     "apps/doc/src/examples/react/motion-tokens.tsx": ["name-prop", "verb"],
     "apps/doc/src/examples/react/motion-troubleshooting-layout.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-troubleshooting-presence-child.tsx": [
       "name-prop",
       "old-preset"
     ],
@@ -448,18 +361,6 @@
       "motion-string",
       "old-api"
     ],
-    "apps/doc/src/examples/svelte/motion-choosing-presence.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-choosing-replay.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-emphasis-shake.svelte": [
-      "motion-string"
-    ],
-    "apps/doc/src/examples/svelte/motion-emphasis.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-fixture-components.svelte": [
       "motion-string",
       "old-preset"
@@ -487,24 +388,9 @@
       "motion-string",
       "old-preset"
     ],
-    "apps/doc/src/examples/svelte/motion-lists.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
     "apps/doc/src/examples/svelte/motion-loop-band.svelte": ["verb"],
     "apps/doc/src/examples/svelte/motion-loop.svelte": ["verb"],
     "apps/doc/src/examples/svelte/motion-policy.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-presence-flag.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-presence-focus.svelte": [
-      "motion-string"
-    ],
-    "apps/doc/src/examples/svelte/motion-presence.svelte": [
       "motion-string",
       "old-preset"
     ],
@@ -522,7 +408,6 @@
       "motion-string",
       "old-preset"
     ],
-    "apps/doc/src/examples/svelte/motion-reveal.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-scrub.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-sequences-intro.svelte": ["settled"],
     "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte": [
@@ -533,10 +418,6 @@
       "old-preset"
     ],
     "apps/doc/src/examples/svelte/motion-svg.svelte": ["motion-string", "verb"],
-    "apps/doc/src/examples/svelte/motion-text.svelte": [
-      "motion-string",
-      "verb"
-    ],
     "apps/doc/src/examples/svelte/motion-toast.ts": ["verb"],
     "apps/doc/src/examples/svelte/motion-tokens.svelte": [
       "motion-string",
@@ -545,9 +426,6 @@
     "apps/doc/src/examples/svelte/motion-troubleshooting-layout.svelte": [
       "motion-string",
       "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-troubleshooting-presence-child.svelte": [
-      "motion-string"
     ],
     "apps/doc/src/examples/svelte/motion-troubleshooting-stretched.svelte": [
       "motion-string",
@@ -568,15 +446,6 @@
       "old-api",
       "old-preset",
       "spec-field",
-      "udx-motion",
-      "verb"
-    ],
-    "apps/doc/src/pages/motion/_emphasis.astro": [
-      "data-motion",
-      "motion-string",
-      "name-prop",
-      "old-api",
-      "old-preset",
       "udx-motion",
       "verb"
     ],
@@ -605,41 +474,13 @@
       "udx-motion",
       "verb"
     ],
-    "apps/doc/src/pages/motion/_lists.astro": [
-      "data-motion",
-      "motion-string",
-      "name-prop",
-      "old-preset",
-      "spec-field",
-      "udx-motion",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_loop.astro": ["verb"],
     "apps/doc/src/pages/motion/_per-breakpoint.astro": ["old-css"],
-    "apps/doc/src/pages/motion/_presence.astro": [
-      "data-motion",
-      "motion-string",
-      "old-mark",
-      "old-preset",
-      "settled",
-      "udx-motion",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_presets.astro": [
       "data-motion",
       "motion-string",
       "name-prop",
       "old-preset",
-      "udx-motion",
-      "verb"
-    ],
-    "apps/doc/src/pages/motion/_reveal.astro": [
-      "data-motion",
-      "motion-string",
-      "name-prop",
-      "old-api",
-      "old-preset",
-      "spec-field",
       "udx-motion",
       "verb"
     ],
@@ -659,12 +500,6 @@
       "verb"
     ],
     "apps/doc/src/pages/motion/_svg.astro": ["data-motion", "old-api", "verb"],
-    "apps/doc/src/pages/motion/_text.astro": [
-      "data-motion",
-      "old-api",
-      "old-preset",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_tokens.astro": [
       "data-motion",
       "motion-string",

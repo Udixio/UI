@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Button, Motion } from '@udixio/ui-angular';
 import '@udixio/motion/presets';
 
@@ -20,8 +26,13 @@ import '@udixio/motion/presets';
       />
       @if (open()) {
         <!-- Focus is on Close: the exit moves it to the Filters button before the panel turns inert. -->
-        <div udxMotion="fade" [udxMotionRestoreFocus]="openerButton">
-          <udx-button size="small" variant="text" label="Close" (click)="open.set(false)" />
+        <div [udxPresence]="{ enter: 'fade', restoreFocus: openerButton }">
+          <udx-button
+            size="small"
+            variant="text"
+            label="Close"
+            (click)="open.set(false)"
+          />
         </div>
       }
     </div>
@@ -32,5 +43,6 @@ export class Filters {
   private readonly opener = viewChild.required('opener', { read: ElementRef });
 
   // The opener is a Button: focus goes to the native button inside it, the element that takes focus.
-  protected readonly openerButton = (): HTMLButtonElement | null => this.opener().nativeElement.querySelector('button');
+  protected readonly openerButton = (): HTMLButtonElement | null =>
+    this.opener().nativeElement.querySelector('button');
 }

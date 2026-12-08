@@ -27,7 +27,9 @@ type Track = { id: number; title: string };
       <!-- Angular keeps a leaving track on the page until its exit has played, then removes it. -->
       @for (item of queue(); track item.id) {
         <li
-          udxMotion="cascade reflow"
+          udxPresence="rise"
+          udxLayout
+          udxMotionStagger="normal"
           class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
         >
           {{ item.title }}
@@ -51,7 +53,7 @@ export class MotionListsAngular {
       this.lastId += 1;
       return { id: this.lastId, title: TRACKS[this.lastId % TRACKS.length] };
     });
-    // Added in one change at the bottom: the three cascade in, and past five the oldest leave from the top.
+    // Added in one change at the bottom: the three enter in turn, and past five the oldest leave from the top.
     this.queue.update((list) => [...list, ...three].slice(-5));
   }
 }

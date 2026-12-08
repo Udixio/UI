@@ -6,7 +6,7 @@
   let invalid = $state(false);
   let refusals = $state(0);
 
-  // Only 1234 is accepted: each refusal is a new value of state, and the field shakes.
+  // Only 1234 is accepted: each refusal is a new value of the watched count, and the field shakes.
   function submit(event: SubmitEvent) {
     event.preventDefault();
     invalid = code !== '1234';
@@ -20,7 +20,7 @@
     label="PIN"
     bind:value={code}
     errorText={invalid ? 'Wrong PIN' : undefined}
-    {@attach motion('shake', () => ({ state: refusals }))}
+    {@attach motion({ change: 'shake' }, () => ({ change: { watch: refusals } }))}
   />
   <Button type="submit" size="small" label="Check" />
 </form>

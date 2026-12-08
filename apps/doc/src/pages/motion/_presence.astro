@@ -27,7 +27,6 @@ const ownMotion = `import { defineMotion } from '@udixio/motion';
 
 // Enters through its keyframes, and leaves through them backward.
 defineMotion('toast', {
-  verb: 'appear',
   keyframes: [
     { opacity: 0, y: 16, scale: 0.96 },
     { opacity: 1, y: 0, scale: 1 },
@@ -58,6 +57,33 @@ const exitSvelte = `<li
 >
   …
 </li>`;
+
+const presenceRows = [
+  {
+    name: 'enter',
+    values: 'a motion',
+    default: 'none: no entry',
+    description: 'The entry, played when the element is shown: attached, or present turns true.',
+  },
+  {
+    name: 'exit',
+    values: 'a motion, or none',
+    default: 'the entry, backward',
+    description: 'The exit, played when the element is hidden: present turns false, or it is removed. none leaves at once.',
+  },
+  {
+    name: 'enterOnAttach',
+    values: 'true or false',
+    default: 'true',
+    description: 'Whether an element that is present when it is attached plays its entry. false for content the page painted before it was attached.',
+  },
+  {
+    name: 'restoreFocus',
+    values: 'an element, or a function that returns one',
+    default: 'none',
+    description: 'Where focus goes when the element leaves with focus inside it, read when the exit starts.',
+  },
+];
 ---
 <MotionPage
   slug="presence"
@@ -72,7 +98,7 @@ const exitSvelte = `<li
   <h2 id="when-to-use-it">When to use it</h2>
   <Choices size="compact">
     <Choice lead href="/motion/choosing-an-api#remove-or-keep" link="Compare in Choosing an API">
-      <Fragment slot="title"><ApiName html={'data-motion + hidden'} react="<Presence> + <Motion>" angular="@if + udxMotion" svelte="{#if} + transition:presence" /></Fragment>
+      <Fragment slot="title"><ApiName html={'data-motion-presence + hidden'} react="presence + <Presence>" angular="udxPresence + @if" svelte="presence + transition:presence" /></Fragment>
       <Fragment slot="when">an element enters the page and leaves it: a toast, a dialog, a panel, a message.</Fragment>
       <Fragment slot="because">its exit plays before it is gone, nobody can click it while it leaves, and under reduced motion it fades instead of moving.</Fragment>
     </Choice>
@@ -95,14 +121,14 @@ const exitSvelte = `<li
   <p>
     Save a track: a toast says so, and leaves by itself four seconds later, or at once when you press Undo. Its
     <DocLink href={glossaryHref('entry and exit')}>entry and its exit</DocLink> are the
-    <DocLink href={glossaryHref('preset')}>preset</DocLink> <code>slide</code>: it rises 24 px as it fades in, and goes back down as
+    <DocLink href={glossaryHref('preset')}>preset</DocLink> <code>rise</code>: it rises 24 px as it fades in, and goes back down as
     it fades out.
   </p>
   <ForFramework>
-    <p slot="html">Set <code>hidden</code> on the toast and its exit plays, then it is hidden. Remove <code>hidden</code> and its entry plays. <code>connectMotion()</code> watches the attribute for every element with <code>data-motion</code>.</p>
-    <p slot="react">Render the toast as a <code>&lt;Motion&gt;</code> inside a <code>&lt;Presence&gt;</code>. When you stop rendering it, <code>&lt;Presence&gt;</code> keeps it until its exit has played, then React removes it.</p>
-    <p slot="angular">Put <code>udxMotion</code> on the toast, inside an <code>&#64;if</code>, and add <code>Motion</code> to the component's <code>imports</code>. When the condition turns false, Angular keeps the toast until its exit has played, then removes it.</p>
-    <p slot="svelte">Attach <code>motion()</code> to the toast and add <code>transition:presence</code>, inside an <code>&#123;#if&#125;</code>. When the condition turns false, Svelte keeps the toast until its exit has played, then removes it.</p>
+    <p slot="html">Set <code>hidden</code> on the toast and its exit plays, then it is hidden. Remove <code>hidden</code> and its entry plays. <code>connectMotion()</code> watches the attribute for every element with <code>data-motion-presence</code>.</p>
+    <p slot="react">Render the toast as a <code>&lt;Motion&gt;</code> with <code>presence="rise"</code> inside a <code>&lt;Presence&gt;</code>. When you stop rendering it, <code>&lt;Presence&gt;</code> keeps it until its exit has played, then React removes it.</p>
+    <p slot="angular">Put <code>udxPresence</code> on the toast, inside an <code>&amp;#64;if</code>, and add <code>Motion</code> to the component's <code>imports</code>. When the condition turns false, Angular keeps the toast until its exit has played, then removes it.</p>
+    <p slot="svelte">Attach <code>motion()</code> with <code>presence</code> to the toast and add <code>transition:presence</code>, inside an <code>&amp;#123;#if&amp;#125;</code>. When the condition turns false, Svelte keeps the toast until its exit has played, then removes it.</p>
   </ForFramework>
   <MotionUsage name="motion-presence" layout="split" previewHeight={208}>
     <HtmlExample slot="html" name="motion-presence" />
@@ -114,17 +140,17 @@ const exitSvelte = `<li
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>
   <ForFramework>
-    <p slot="html">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is <code>hidden</code>: removing it plays the entry, and so does inserting an element; setting it plays the exit. An element on the page when <code>connectMotion()</code> runs is <DocLink href={glossaryHref('settled')}>settled</DocLink>: it plays no entry.</p>
-    <p slot="react">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is rendering: a <code>&lt;Motion&gt;</code> child of <code>&lt;Presence&gt;</code> plays its entry when you render it, and its exit when you stop. Give each child a <code>key</code>: that is how <code>&lt;Presence&gt;</code> knows which one left. Content the server rendered is <DocLink href={glossaryHref('settled')}>settled</DocLink> when React hydrates it: it plays no entry.</p>
-    <p slot="angular">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&#64;if</code>: when it turns true the element plays its entry, and when it turns false, its exit. Content the server rendered is <DocLink href={glossaryHref('settled')}>settled</DocLink> when Angular hydrates it: it plays no entry.</p>
-    <p slot="svelte">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&#123;#if&#125;</code>: when it turns true the element plays its entry, and when it turns false, its exit. Svelte settles the server content it hydrates, so it plays no entry. An element that a script inserts plays its entry, and <code>settled: true</code> in the options of <code>motion()</code> keeps an element that is already in place from playing it (<DocLink href={glossaryHref('settled')}>settled</DocLink>).</p>
+    <p slot="html">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is <code>hidden</code>: removing it plays the entry, and so does inserting an element; setting it plays the exit. An element on the page when <code>connectMotion()</code> runs plays no entry: the page painted it.</p>
+    <p slot="react">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is rendering: a <code>&lt;Motion&gt;</code> child of <code>&lt;Presence&gt;</code> plays its entry when you render it, and its exit when you stop. Give each child a <code>key</code>: that is how <code>&lt;Presence&gt;</code> knows which one left. Content the server rendered plays no entry when React hydrates it.</p>
+    <p slot="angular">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&amp;#64;if</code>: when it turns true the element plays its entry, and when it turns false, its exit. Content the server rendered plays no entry when Angular hydrates it.</p>
+    <p slot="svelte">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&amp;#123;#if&amp;#125;</code>: when it turns true the element plays its entry, and when it turns false, its exit. Svelte plays no entry for the server content it hydrates. An element that a script inserts plays its entry, and <code>enterOnAttach: false</code> in the presence keeps an element that is already in place from playing it.</p>
   </ForFramework>
 
   <h3 id="from-entry-to-exit">From entry to exit</h3>
   <Steps label="The life of a presence">
-    <Step title="Entry" state="entering">The entry plays from the first keyframe to the last.</Step>
-    <Step title="At rest" state="present">The motion lets go of its inline styles: your classes apply again (<DocLink href={glossaryHref('at rest')}>at rest</DocLink>).</Step>
-    <Step title="Exit" state="exiting">The exit plays backward. The element is <code>inert</code>: it can no longer be clicked or focused.</Step>
+    <Step title="Entry" state="enter">The entry plays from the first keyframe to the last.</Step>
+    <Step title="At rest" state="rest">The motion lets go of its inline styles: your classes apply again (<DocLink href={glossaryHref('at rest')}>at rest</DocLink>).</Step>
+    <Step title="Exit" state="exit">The exit plays backward. The element is <code>inert</code>: it can no longer be clicked or focused.</Step>
     <Step title="Gone">
       <ForFramework as="span" slot="state">
         <Fragment slot="html">hidden</Fragment>
@@ -142,20 +168,17 @@ const exitSvelte = `<li
   </Steps>
   <p>
     If you show the element again during its exit, its entry starts from where the exit is: nothing jumps. The runtime
-    writes the state in <code>data-motion-presence</code>. Style it with Tailwind, such as
-    <code>data-[motion-presence=exiting]:pointer-events-none</code>, and do not set it yourself.
+    writes the phase to <code>data-motion-phase</code>: <code>enter</code>, <code>rest</code> or <code>exit</code>. Style it with Tailwind, such as
+    <code>data-[motion-phase=exit]:pointer-events-none</code>, and do not set it yourself.
   </p>
 
   <h3 id="rules">Rules</h3>
   <ul>
     <li>
-      An element holds one presence: one motion of each <DocLink href={glossaryHref('kind')}>kind</DocLink>. Of two presence names on
-      one element, such as <ApiName html={'data-motion="fade slide"'} react={'name="fade slide"'} angular={'udxMotion="fade slide"'} svelte="motion('fade slide')" />, the first is bound and development reports the other.
+      An element holds one presence, and one value of it: a presence with an entry and an exit is written as one value, <ApiName html={'data-motion-presence="rise" data-motion-presence-exit="fade"'} react={'presence={{ enter: \'rise\', exit: \'fade\' }}'} angular={'[udxPresence]="{ enter: \'rise\', exit: \'fade\' }"'} svelte="presence: { enter: 'rise', exit: 'fade' }" />.
     </li>
     <li>
-      A Udixio component that shows and hides itself, such as Snackbar, Menu or SideSheet, holds its own presence
-      (a <DocLink href={glossaryHref('reserved kind')}>reserved kind</DocLink>): a presence you put on it is ignored. Time it with its
-      own <code>motion</code> prop. That is why this toast is a plain element.
+      A Udixio component that shows and hides itself, such as Snackbar, Menu or SideSheet, holds its own presence: a presence you put on it is ignored. Time it with its own <code>motion</code> prop. That is why this toast is a plain element.
     </li>
     <li>
       If focus is inside the element when it leaves, the browser drops it once the element is <code>inert</code>: name
@@ -167,21 +190,20 @@ const exitSvelte = `<li
   <h3 id="keep-the-element-in-the-dom">Keep the element in the DOM</h3>
   <ForFramework>
     <Fragment slot="html">
-      <p>In HTML, the element always stays in the DOM: <code>hidden</code> hides it once its exit has played. To drive it from JavaScript instead, bind it with <code>motion()</code> and call <code>setPresent()</code>, which resolves to <code>'finished'</code>, or to <code>'cancelled'</code> when a later call took over. After its exit, the element is transparent and <code>inert</code>, and keeps its space: set <code>hidden</code> once <code>setPresent(false)</code> has resolved to take it out of the layout.</p>
+      <p>In HTML, the element always stays in the DOM: <code>hidden</code> hides it once its exit has played. To drive it from JavaScript instead, attach it with <code>attach()</code> and call <code>setPresent()</code> on the attachment, which resolves to <code>'finished'</code>, or to <code>'cancelled'</code> when a later call took over. After its exit, the element is transparent and <code>inert</code>, and keeps its space: set <code>hidden</code> once <code>setPresent(false)</code> has resolved to take it out of the layout.</p>
     </Fragment>
     <p slot="react">For a menu or an accordion answer, whose links and text must stay in the server HTML, pass <code>present</code> to <code>&lt;Motion&gt;</code> instead of rendering it with a condition. Its exit plays when <code>present</code> turns false, then <code>hidden</code> hides it; its entry plays when it turns true. It is rendered <code>hidden</code> from the server render on, and it needs no <code>&lt;Presence&gt;</code>.</p>
-    <p slot="angular">For a menu or an accordion answer, whose links and text must stay in the server HTML, bind <code>[udxMotionPresent]</code> instead of using <code>&#64;if</code>. Its exit plays when it turns false, then <code>hidden</code> hides the element; its entry plays when it turns true. Angular sets <code>hidden</code> from the first render, so the server HTML hides a closed element.</p>
-    <p slot="svelte">For a menu or an accordion answer, whose links and text must stay in the server HTML, pass <code>present</code> in the options of <code>motion()</code> instead of using <code>&#123;#if&#125;</code>. Its exit plays when it turns false, then <code>hidden</code> hides the element. The server runs no attachment, so write <code>hidden=&#123;!open&#125;</code> on the element as well.</p>
+    <p slot="angular">For a menu or an accordion answer, whose links and text must stay in the server HTML, bind <code>[udxMotionPresent]</code> instead of using <code>&amp;#64;if</code>. Its exit plays when it turns false, then <code>hidden</code> hides the element; its entry plays when it turns true. Angular sets <code>hidden</code> from the first render, so the server HTML hides a closed element.</p>
+    <p slot="svelte">For a menu or an accordion answer, whose links and text must stay in the server HTML, pass <code>present</code> in the getter of <code>motion()</code> instead of using <code>&amp;#123;#if&amp;#125;</code>. Its exit plays when it turns false, then <code>hidden</code> hides the element. The server runs no attachment, so write <code>hidden=&amp;#123;!open&amp;#125;</code> on the element as well.</p>
   </ForFramework>
   <MotionUsage name="motion-presence-flag" live={false} />
 
   <h3 id="use-your-own-motion">Use your own motion</h3>
   <p>
-    Any presence preset works by its name: <code>fade</code>, <code>slide</code> or <code>scale</code>. For other
-    <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>, define your own motion with the
-    <DocLink href={glossaryHref('verb')}>verb</DocLink> <code>appear</code>: it enters through its keyframes and leaves through them
-    backward. Then name it as you name a preset:
-    <ApiName html={'data-motion="toast"'} react={'name="toast"'} angular={'udxMotion="toast"'} svelte="motion('toast')" />.
+    Any presence preset works by its name: <code>fade</code>, <code>rise</code> or <code>grow</code>. For other
+    <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>, define your own motion with <code>defineMotion()</code>: it enters
+    through its keyframes and leaves through them backward. Then name it as you name a preset:
+    <ApiName html={'data-motion-presence="toast"'} react={'presence="toast"'} angular={'udxPresence="toast"'} svelte="presence: 'toast'" />.
   </p>
   <Code data-code={ownMotion} data-language="ts" />
   <p>
@@ -195,9 +217,9 @@ const exitSvelte = `<li
   </p>
   <ForFramework>
     <p slot="html">Set <code>data-motion-restore-focus</code> to a CSS selector: it is looked up when the exit starts, and it must match an element outside the one that leaves.</p>
-    <p slot="react">Pass <code>restoreFocus</code> to <code>&lt;Motion&gt;</code>: an element, or a function that returns one when the exit starts, such as the button that opened the panel.</p>
-    <p slot="angular">Bind <code>[udxMotionRestoreFocus]</code> to an element, or to a function that returns one when the exit starts, such as the button that opened the panel.</p>
-    <p slot="svelte">Pass <code>restoreFocus</code> in the options of <code>motion()</code>: an element, or a function that returns one when the exit starts, such as the button that opened the panel.</p>
+    <p slot="react">Put <code>restoreFocus</code> in the <code>presence</code> option: an element, or a function that returns one when the exit starts, such as the button that opened the panel.</p>
+    <p slot="angular">Put <code>restoreFocus</code> in the presence object, <code>[udxPresence]="{ enter: 'fade', restoreFocus: openerButton }"</code>: an element, or a function that returns one when the exit starts, such as the button that opened the panel.</p>
+    <p slot="svelte">Put <code>restoreFocus</code> in the presence option of <code>motion()</code>: an element, or a function that returns one when the exit starts, such as the button that opened the panel.</p>
   </ForFramework>
   <MotionUsage name="motion-presence-focus" live={false} />
   <p>If you name no target, the element stays focusable until focus leaves it or the exit ends, and development warns you once.</p>
@@ -237,26 +259,24 @@ const exitSvelte = `<li
       A <code>Presence</code> has no engine to wait for: a <code>Motion</code> that a button mounts on a click plays its entry at that click.
     </p>
     <p slot="angular">
-      An <code>&#64;if</code> has no engine to wait for either: an element that a button adds through <code>&#64;if</code> plays its entry at that click.
+      An <code>&amp;#64;if</code> has no engine to wait for either: an element that a button adds through <code>&amp;#64;if</code> plays its entry at that click.
     </p>
     <p slot="svelte">
-      A <code>&#123;#if&#125;</code> has no engine to wait for either: an element that a button adds through <code>&#123;#if&#125;</code> plays its entry at that click.
+      A <code>&amp;#123;#if&amp;#125;</code> has no engine to wait for either: an element that a button adds through <code>&amp;#123;#if&amp;#125;</code> plays its entry at that click.
     </p>
   </ForFramework>
   <p>
     While it is in a presence, the element writes its phase to <code>data-motion-phase</code>: <code>enter</code>,
-    <code>rest</code> or <code>exit</code>. A legacy presence keeps its own marks in <code>data-motion-presence</code>
-    (<code>entering</code>, <code>present</code>, <code>exiting</code>): each writing has its own mark.
+    <code>rest</code> or <code>exit</code>. The phase is the mark of the presence only, so a hover never changes it.
   </p>
 
   <h2 id="options">Options</h2>
   <p>
-    A presence of your own takes the verb <code>appear</code>, which enters through its keyframes and leaves backward, and an
-    exit of its own as <code>presence: &#123; exit &#125;</code>. Both take these options.
-    <code>stagger</code> and <code>origin</code>, for elements that follow one another, are on
-    <DocLink href="/motion/lists#options">Lists</DocLink>, and <code>split</code> on <DocLink href="/motion/text#options">Text</DocLink>.
+    A presence takes its entry and its exit, each a motion, and two options of its own. Its entry and exit take the timing of
+    the motion they play. <DocLink href="/motion/lists#options">Lists</DocLink> has the options of the element that
+    <code>stagger</code> and <code>origin</code> set, and <DocLink href="/motion/text#options">Text</DocLink> the one that <code>split</code> sets.
   </p>
-  <MotionOptions verb="appear" omit={['stagger', 'origin', 'split']} />
+  <MotionOptions rows={presenceRows} caption="Presence options and their defaults" />
 
   <h2 id="good-to-know">Good to know</h2>
   <GoodToKnow>
@@ -270,8 +290,8 @@ const exitSvelte = `<li
     </Fact>
     <Fact label="Timing">
       <p>
-        Without a <code>timing</code>, an entry moves on the default spatial spring and fades on the default effects
-        spring (<DocLink href={glossaryHref('spatial and effects springs')}>spatial and effects</DocLink>), and an exit plays on the
+        Without a <code>timing</code>, an entry moves on the default spatial spring and fades on the default effects spring
+        (<DocLink href={glossaryHref('spatial and effects springs')}>spatial and effects</DocLink>), and an exit plays on the
         default effects spring.
       </p>
       <MotionTokens tokens={['spring.default.spatial', 'spring.default.effects']} />
@@ -281,11 +301,11 @@ const exitSvelte = `<li
         <ForFramework as="li">
           <Fragment slot="html">If you remove the element from the DOM, it goes at once, with no exit: set <code>hidden</code> instead.</Fragment>
           <Fragment slot="react">If you stop rendering the <code>&lt;Presence&gt;</code> itself, its children go at once: keep it rendered, and put the condition inside it.</Fragment>
-          <Fragment slot="angular">If the element that leaves is in a child component's template, Angular does not wait for its exit: put <code>udxMotion</code> on the child's host element, in the parent's template.</Fragment>
+          <Fragment slot="angular">If the element that leaves is in a child component's template, Angular does not wait for its exit: put <code>udxPresence</code> on the child's host element, in the parent's template.</Fragment>
           <Fragment slot="svelte">If a parent block removes the element, Svelte plays no transition: put <code>transition:presence</code> on the element that its own block adds and removes.</Fragment>
         </ForFramework>
         <ForFramework as="li">
-          <Fragment slot="react">If a child of <code>&lt;Presence&gt;</code> holds no <code>&lt;Motion&gt;</code>, it leaves at once: put the motion on the element that plays the exit.</Fragment>
+          <Fragment slot="react">If a child of <code>&lt;Presence&gt;</code> holds no <code>&lt;Motion&gt;</code>, it leaves at once: put the presence on the element that plays the exit.</Fragment>
         </ForFramework>
         <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
       </ul>

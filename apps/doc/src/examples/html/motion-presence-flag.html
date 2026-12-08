@@ -1,22 +1,32 @@
 <!-- A card bound in JavaScript: setPresent plays its exit, and the card stays in the page. -->
-<button type="button" id="saved-toggle" aria-expanded="true" aria-controls="saved">Hide</button>
+<button
+  type="button"
+  id="saved-toggle"
+  aria-expanded="true"
+  aria-controls="saved"
+>
+  Hide
+</button>
 
 <div id="saved">Saved to your library</div>
 
 <script type="module">
-  import { motion } from '@udixio/motion';
+  import { attach } from '@udixio/motion';
   import '@udixio/motion/presets';
 
   const toggle = document.getElementById('saved-toggle');
-  // The card is already on the page: settled skips its entry.
-  const binding = motion(document.getElementById('saved'), 'slide', { settled: true });
+  // The card is already on the page: enterOnAttach false, so it plays no entry.
+  const card = attach(document.getElementById('saved'), {
+    presence: { enter: 'rise', enterOnAttach: false },
+  });
+  let present = true;
 
   toggle.addEventListener('click', async () => {
-    const present = !binding.present;
+    present = !present;
     toggle.textContent = present ? 'Hide' : 'Show';
     toggle.setAttribute('aria-expanded', String(present));
     // 'finished', or 'cancelled' when a later call took over. It never rejects.
-    const result = await binding.setPresent(present);
+    const result = await card.setPresent(present);
     console.log(result);
   });
 </script>

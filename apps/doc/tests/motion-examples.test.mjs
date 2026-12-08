@@ -540,7 +540,11 @@ test('In view, Pointer, Loop: the HTML readings keep their options as attributes
 
 test('Loop: the spinner of motion-loop-paused is hidden while nothing loads, in the four readings', () => {
   for (const framework of FOUR_READINGS) {
-    assert.match(read(FILES[framework]('motion-loop-paused')), /hidden/, framework);
+    assert.match(
+      read(FILES[framework]('motion-loop-paused')),
+      /hidden/,
+      framework,
+    );
   }
 });
 
@@ -749,4 +753,104 @@ test('Loop band: each reading is one strip of logos looping from 0% to -50% as a
   const loopPage = read('pages/motion/_loop.astro');
   assert.match(loopPage, /<MotionUsage name="motion-loop-band"/);
   assert.doesNotMatch(loopPage, /takes numbers/);
+});
+
+test('Presence, emphasis, reveal, lists and text: each example names its new trigger in the four readings', () => {
+  const expectations = {
+    'motion-presence': {
+      html: [/data-motion-presence="rise"/],
+      react: [/presence="rise"/],
+      angular: [/udxPresence="rise"/],
+      svelte: [/presence: 'rise'/],
+    },
+    'motion-presence-flag': {
+      html: [/attach\(/],
+      react: [/presence="rise"/, /present=\{open\}/],
+      angular: [/udxPresence="rise"/],
+      svelte: [/presence: 'rise'/],
+    },
+    'motion-presence-focus': {
+      html: [/data-motion-presence="fade"/, /data-motion-restore-focus=/],
+      react: [/presence=\{\{ enter: 'fade', restoreFocus/],
+      angular: [/\[udxPresence\]="\{ enter: 'fade', restoreFocus/],
+      svelte: [/presence: \{ enter: 'fade', restoreFocus/],
+    },
+    'motion-troubleshooting-presence-child': {
+      html: [/data-motion-presence="fade"/],
+      react: [/presence="fade"/],
+      angular: [/<docs-panel[^>]*udxPresence="fade"/],
+      svelte: [/presence: 'fade'/],
+    },
+    'motion-choosing-presence': {
+      html: [/data-motion-presence="rise"/, /data-motion-presence="fade"/],
+      react: [/presence="rise"/, /presence="fade"/],
+      angular: [/udxPresence="rise"/, /udxPresence="fade"/],
+      svelte: [/presence: 'rise'/, /presence: 'fade'/],
+    },
+    'motion-choosing-replay': {
+      html: [/data-motion-press="dip"/, /data-motion-layout-watch=/],
+      react: [/press="dip"/, /layout=\{\{ watch: wide \}\}/],
+      angular: [/udxPress="dip"/, /\[udxLayoutWatch\]="wide\(\)"/],
+      svelte: [/press: 'dip'/, /layout: \{ watch: wide \}/],
+    },
+    'motion-emphasis': {
+      html: [/data-motion-change="like-pop"/, /data-motion-change-watch=/],
+      react: [/change=\{\{ motion: 'like-pop', watch: likes \}\}/],
+      angular: [/udxChange="like-pop"/, /\[udxChangeWatch\]="likes\(\)"/],
+      svelte: [/change: 'like-pop'/, /change: \{ watch: likes \}/],
+    },
+    'motion-emphasis-shake': {
+      html: [/data-motion-change="shake"/],
+      react: [/change=\{\{ motion: 'shake', watch: refusals \}\}/],
+      angular: [/udxChange="shake"/, /\[udxChangeWatch\]="refusals\(\)"/],
+      svelte: [/change: 'shake'/, /change: \{ watch: refusals \}/],
+    },
+    'motion-reveal': {
+      html: [/data-motion-in-view="rise"/],
+      react: [/inView="rise"/],
+      angular: [/udxInView="rise"/],
+      svelte: [/inView: 'rise'/],
+    },
+    'motion-lists': {
+      html: [
+        /data-motion-presence="rise"/,
+        /data-motion-layout/,
+        /data-motion-stagger="normal"/,
+      ],
+      react: [/presence="rise"/, /\blayout\b/, /stagger="normal"/],
+      angular: [
+        /udxPresence="rise"/,
+        /udxLayout\b/,
+        /udxMotionStagger="normal"/,
+      ],
+      svelte: [/presence: 'rise'/, /layout: true/, /stagger: 'normal'/],
+    },
+    'motion-text': {
+      html: [/data-motion-presence="headline"/, /data-motion-split="words"/],
+      react: [
+        /presence=\{\{ enter: 'headline', exit: 'none' \}\}/,
+        /split="words"/,
+      ],
+      angular: [
+        /\[udxPresence\]="\{ enter: 'headline', exit: 'none' \}"/,
+        /udxMotionSplit="words"/,
+      ],
+      svelte: [
+        /presence: \{ enter: 'headline', exit: 'none' \}/,
+        /split: 'words'/,
+      ],
+    },
+  };
+  for (const [name, readings] of Object.entries(expectations)) {
+    for (const framework of ['html', 'react', 'angular', 'svelte']) {
+      const path = FILES[framework](name);
+      assert.ok(existsSync(new URL(path, root)), path + ' is missing');
+      for (const pattern of readings[framework])
+        assert.match(
+          read(path),
+          pattern,
+          path + ' does not name its new trigger',
+        );
+    }
+  }
 });
