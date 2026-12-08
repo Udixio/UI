@@ -3,7 +3,7 @@
 Old file: `packages/motion/src/named-motion.browser.spec.ts`, base `2ee06c74` (`test/motion-5c-10-bind`). 9 tests: carried 8, removed 1, finding 0.
 Count check: `grep -cE "^\s*(it|test)(\.each)?\("` on the old file gives 9.
 
-Outcomes: **carried** (a test of the new model asserts the same behaviour; the carrier is named as `file › title`); **removed** (the behaviour goes with a row of spec §5.2, named by its number); **finding** (neither: the row is for the maintainer's ruling, see the findings below). A row that has a carrier and a removed part takes the outcome of its distinctive claim, and the other part is named in the row.
+Outcomes: **carried** (a test of the new model asserts the same behaviour; the carrier is named as `file › title`), or carried by a task that is not written yet (named as `Task N`, with no test yet); **removed** (the behaviour goes with a row of spec §5.2, or with a decision of the orchestrator, which the row names); **finding** (none is left: the orchestrator decided each finding, see the decisions below). A row that has a carrier and a removed part takes the outcome of its distinctive claim, and the other part is named in the row.
 
 §5.2 rows, as numbered in the table of `docs/superpowers/specs/2026-12-03-motion-step5-design.md`: 1 bind API (`motion()`, `motionWhenDefined`, `playListed`, `getMotion`, `DeferredMotion`…), 4 verb and kinds (`verb`, `MotionKind`, `kindOf`, `isPresenceVerb`, `validateMotionSpec` for a verb), 6 `continuous.ts` and `@udixio/motion/continuous`.
 
