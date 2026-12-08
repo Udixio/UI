@@ -45,6 +45,8 @@ export interface Extent {
  * bottom of the viewport, to the one where its bottom edge reaches the top. Both ends are clamped to the page, which
  * scrolls from 0 to its height less the viewport's. A distance that needs more than MAX_SCROLL_FRAMES positions takes
  * longer steps, so that the first and the last are still taken. A page, or a section, that does not scroll is one position.
+ * The positions are rounded to whole pixels, and a position that rounding makes equal to the one before is dropped: a
+ * position is framed once.
  */
 export function filmstripPositions(
   pageHeight: number,
@@ -57,12 +59,29 @@ export function filmstripPositions(
   const { top, bottom } = extent ?? { top: 0, bottom: pageHeight };
   const first = clamp(top - viewportHeight);
   const distance = clamp(bottom) - first;
-  if (distance <= 0) return [first];
+  if (distance <= 0) return [Math.round(first)];
   const steps = Math.min(
     MAX_SCROLL_FRAMES - 1,
     Math.ceil(distance / (viewportHeight * SCROLL_STEP_RATIO)),
   );
-  return Array.from({ length: steps + 1 }, (_, index) =>
+  const positions = Array.from({ length: steps + 1 }, (_, index) =>
     Math.round(first + (distance * index) / steps),
   );
+  return positions.filter(
+    (position, index) => index === 0 || position !== positions[index - 1],
+  );
+}
+
+/**
+ * Why a scroll filmstrip has one position, or none, to frame: the page cannot scroll, or the section is one position on a
+ * page that scrolls. ofSection tells the two apart: a page without a section is never a section that does not scroll.
+ */
+export function noScrollReason(
+  pageHeight: number,
+  viewportHeight: number,
+  ofSection: boolean,
+): string {
+  return ofSection && pageHeight > viewportHeight
+    ? 'the section does not scroll'
+    : 'the page does not scroll';
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   filmstripPositions,
   MAX_SCROLL_FRAMES,
+  noScrollReason,
   SCROLL_OVERLAP_PX,
   SCROLL_STEP_RATIO,
   scrollSteps,
@@ -33,6 +34,37 @@ describe('scrollSteps: the tops the scroll pass stops at', () => {
     const gaps = tops.slice(1).map((top, index) => top - tops[index]);
     expect(gaps.slice(0, -1)).toEqual(gaps.slice(0, -1).map(() => STEP));
     expect(gaps[gaps.length - 1]).toBeLessThanOrEqual(STEP);
+  });
+});
+
+describe('filmstripPositions: rounding', () => {
+  const VIEW = 800;
+
+  it('does not give two equal positions after rounding: a fractional section a fraction of a pixel tall is one position', () => {
+    expect(filmstripPositions(4000, VIEW, { top: 0.1, bottom: 0.3 })).toEqual([
+      0,
+    ]);
+  });
+
+  it('rounds the positions of a fractional section, each taken once, the first and the last at its ends', () => {
+    expect(
+      filmstripPositions(4000, VIEW, { top: 1000.4, bottom: 1500.6 }),
+    ).toEqual([200, 386, 572, 758, 943, 1129, 1315, 1501]);
+  });
+});
+
+describe('noScrollReason: why a scroll filmstrip has no second frame', () => {
+  const VIEW = 800;
+
+  it('says the page does not scroll when the page cannot, with or without a section', () => {
+    expect(noScrollReason(600, VIEW, false)).toBe('the page does not scroll');
+    expect(noScrollReason(600, VIEW, true)).toBe('the page does not scroll');
+  });
+
+  it('says the section does not scroll for a section that is one position on a page that scrolls', () => {
+    expect(noScrollReason(4000, VIEW, true)).toBe(
+      'the section does not scroll',
+    );
   });
 });
 

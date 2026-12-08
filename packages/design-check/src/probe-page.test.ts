@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { launchBrowser } from './test-support/browser';
-import { captureFilmstrip, stripHtml } from './filmstrip';
+import { captureFilmstrip } from './filmstrip';
+import { stripHtml } from './filmstrip-stitch';
 import { TOP_LEVEL_SELECTOR } from './page-checks';
 import {
   installProbe,

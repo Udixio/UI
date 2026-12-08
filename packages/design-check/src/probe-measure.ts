@@ -26,7 +26,7 @@ import {
 } from './page-checks';
 import { labelPlace } from './finding-label';
 import { scrollThroughPage } from './capture';
-import { scrollSteps } from './probe-scroll';
+import { scrollSteps, type Extent } from './probe-scroll';
 import { usualHeightOf, type SectionSpec, type Viewport } from './page-session';
 import type { FocusStop, StateMeasures } from './probe-analysis';
 import type {
@@ -201,12 +201,12 @@ async function sectionContrast(
   }
 }
 
-// The bounds of the scroll pass in page pixels: the whole page, or the box of the section it is asked for (a section that
-// is not there is an empty extent).
-async function extentOf(
+// The bounds of the scroll pass in page pixels: the whole page, or the box of the section it is asked for. Null when the
+// section is not one of the page's sections. The scroll filmstrip reads the same bounds (filmstrip-scroll.ts).
+export async function extentOf(
   page: Page,
   section: SectionSpec | null,
-): Promise<{ top: number; bottom: number }> {
+): Promise<Extent | null> {
   if (section === null) {
     const size = await page.evaluate(() =>
       (window as ProbeWindow).__probe!.pageSize(),
@@ -217,7 +217,7 @@ async function extentOf(
     (spec) => (window as ProbeWindow).__probe!.sections(spec),
     section,
   );
-  if (!found) return { top: 0, bottom: 0 };
+  if (!found) return null;
   return { top: found.box.y, bottom: found.box.y + found.box.height };
 }
 
@@ -234,7 +234,11 @@ async function scrollPass(
     (window as ProbeWindow).__probe!.holdSampling(true),
   );
   try {
-    const { top, bottom } = await extentOf(page, section);
+    // A section that is not on the page is an empty extent: one position, at the top.
+    const { top, bottom } = (await extentOf(page, section)) ?? {
+      top: 0,
+      bottom: 0,
+    };
     for (const position of scrollSteps(top, bottom, viewport.height)) {
       await page.evaluate(
         (y) => window.scrollTo({ top: y, behavior: 'instant' }),

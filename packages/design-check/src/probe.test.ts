@@ -822,7 +822,7 @@ describe('probe --motion --filmstrip writes a scroll filmstrip beside the load o
   );
 
   it(
-    'says a section that does not scroll has no scroll filmstrip',
+    'says the page does not scroll when a section is named on a page that fits its viewport',
     async () => {
       const { stdout } = await probe(SHORT_PAGE, [
         '--motion',
@@ -833,7 +833,7 @@ describe('probe --motion --filmstrip writes a scroll filmstrip beside the load o
         '1',
       ]);
       expect(stdout.split('\n')).toContain(
-        'scroll filmstrip: none, the section does not scroll',
+        'scroll filmstrip: none, the page does not scroll',
       );
     },
     TIMEOUT_MS,
@@ -854,6 +854,153 @@ describe('probe --motion --filmstrip writes a scroll filmstrip beside the load o
         'scroll filmstrip: none, no section 9',
       );
       await expect(stat(lookFile('filmstrip-scroll.png'))).rejects.toThrow();
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// FILMSTRIP_PAGE with a hidden section after its last one: a --section that names it finds no box.
+const HIDDEN_SECTION_PAGE = FILMSTRIP_PAGE.replace(
+  '</body>',
+  '<section id="hidden" style="display:none">Hidden</section></body>',
+);
+
+// The gradient page of the contrast test, on a page three viewports tall: its section is scrolled through, so the scroll
+// strip is taken, and the contrast finding of the section stays in the report.
+const TALL_GRADIENT_PAGE = GRADIENT_SECTION_PAGE.replace(
+  '</body>',
+  '<section id="tall" style="height:2000px"></section></body>',
+);
+
+// Three viewports tall, its middle section changes colour as it is scrolled (a scroll-linked animation, on its view
+// timeline): red, then the section that goes from red to blue while it passes through the viewport, then blue.
+const SCROLL_LINKED_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  section { height: 100vh; box-sizing: border-box }
+  #red { background: #f00 }
+  #ramp { animation: ramp linear both; animation-timeline: view() }
+  @keyframes ramp { from { background: #f00 } to { background: #00f } }
+  #blue { background: #00f }
+</style></head><body>
+<section id="red"></section>
+<section id="ramp"></section>
+<section id="blue"></section>
+</body></html>`;
+
+describe('probe --filmstrip and --motion: the strips that cannot be taken, and the motion they frame', () => {
+  let browser: Browser;
+  beforeAll(async () => {
+    browser = await launchBrowser();
+  });
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  it(
+    'writes the load filmstrip alone without --motion: no scroll filmstrip, and no line for it',
+    async () => {
+      const { stdout } = await probe(FILMSTRIP_PAGE, [
+        '--filmstrip',
+        '--width',
+        '1440',
+      ]);
+      const lines = stdout.split('\n');
+      expect(lines).toContain('filmstrip: ' + lookFile('filmstrip.png'));
+      expect(lines.some((line) => line.startsWith('scroll filmstrip'))).toBe(
+        false,
+      );
+      await expect(stat(lookFile('filmstrip-scroll.png'))).rejects.toThrow();
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'says a --section that names an element with no box has no scroll filmstrip',
+    async () => {
+      const { stdout } = await probe(HIDDEN_SECTION_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+        '--section',
+        '#hidden',
+      ]);
+      expect(stdout.split('\n')).toContain(
+        'scroll filmstrip: none, the section has no box',
+      );
+      await expect(stat(lookFile('filmstrip-scroll.png'))).rejects.toThrow();
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'removes the scroll filmstrip an earlier run left, when this run writes none',
+    async () => {
+      const { stdout } = await probe(
+        SHORT_PAGE,
+        ['--motion', '--filmstrip', '--width', '1440'],
+        { '.udixio/look/filmstrip-scroll.png': 'an earlier run' },
+      );
+      expect(stdout.split('\n')).toContain(
+        'scroll filmstrip: none, the page does not scroll',
+      );
+      await expect(stat(lookFile('filmstrip-scroll.png'))).rejects.toThrow();
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'keeps the findings and the exit code when a strip cannot be written, and says why in its line',
+    async () => {
+      const { code, io, stdout } = await probe(
+        TALL_GRADIENT_PAGE,
+        ['--motion', '--filmstrip', '--width', '1440', '--section', '2'],
+        {
+          // A directory where each strip goes: nothing can be written there.
+          '.udixio/look/filmstrip.png/kept': 'a directory',
+          '.udixio/look/filmstrip-scroll.png/kept': 'a directory',
+        },
+      );
+      expect(code, io.err.join('\n')).toBe(EXIT_FINDINGS);
+      expect(stdout).toMatch(
+        /FAIL pixel-contrast page \(section 2\): .*"Lost in the grey" in h2#lost/,
+      );
+      const lines = stdout.split('\n');
+      expect(
+        lines.some((line) =>
+          line.startsWith('filmstrip: none, could not be taken: '),
+        ),
+      ).toBe(true);
+      expect(
+        lines.some((line) =>
+          line.startsWith('scroll filmstrip: none, could not be taken: '),
+        ),
+      ).toBe(true);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'frames the scroll-linked animation at the positions it plays: its intermediate frames differ',
+    async () => {
+      await probe(SCROLL_LINKED_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+      ]);
+      const scroll = lookFile('filmstrip-scroll.png');
+      // The nine frames are at 0, 225, ... 1800 px. A frame is read about 454 px down its viewport, so the animated section
+      // is under the point from 446 px to 1346 px: the frames at 450, 675, 900 and 1125 px show it, each in another colour.
+      const colours: number[][] = [];
+      for (let index = 0; index < 9; index++)
+        colours.push(await frameColour(browser, scroll, index));
+      expect(colourName(colours[0])).toBe('red');
+      expect(colourName(colours[8])).toBe('blue');
+      const playing = new Set(
+        colours.slice(2, 6).map((colour) => colour.join(',')),
+      );
+      expect(playing.size).toBe(4);
     },
     TIMEOUT_MS,
   );

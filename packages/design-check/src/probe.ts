@@ -38,7 +38,9 @@ import {
 } from './page-session';
 import { LOOK_DIR } from './paths';
 import { openProbedPage, withProjectPage } from './project-page';
-import { captureFilmstrip, captureScrollFilmstrip } from './filmstrip';
+import { captureFilmstrip } from './filmstrip';
+import { captureScrollFilmstrip } from './filmstrip-scroll';
+import { takeStrip } from './filmstrip-stitch';
 import {
   analyzePage,
   analyzeStates,
@@ -197,29 +199,36 @@ async function readWidth(
     { ...target, width, dark: options.dark, browser },
     async (context) => {
       const measured = await measure(context, options);
-      if (filmstrip !== null)
-        await timed('filmstrip', () =>
-          onProbedPage(browser, { width, dark: options.dark }, (page) =>
-            captureFilmstrip(page, {
-              url: context.url,
-              section: options.section,
-              outFile: filmstrip,
-            }),
-          ),
-        );
-      const scrollFilmstrip =
+      // A strip that cannot be taken is said in its report line: the findings and the exit code are the measurement's.
+      const loadStrip =
+        filmstrip === null
+          ? null
+          : await timed('filmstrip', () =>
+              takeStrip(filmstrip, () =>
+                onProbedPage(browser, { width, dark: options.dark }, (page) =>
+                  captureFilmstrip(page, {
+                    url: context.url,
+                    section: options.section,
+                    outFile: filmstrip,
+                  }),
+                ),
+              ),
+            );
+      const scrollStrip =
         scrollPath === null
           ? null
           : await timed('scroll filmstrip', () =>
-              onProbedPage(browser, { width, dark: options.dark }, (page) =>
-                captureScrollFilmstrip(page, {
-                  url: context.url,
-                  section: options.section,
-                  outFile: scrollPath,
-                }),
+              takeStrip(scrollPath, () =>
+                onProbedPage(browser, { width, dark: options.dark }, (page) =>
+                  captureScrollFilmstrip(page, {
+                    url: context.url,
+                    section: options.section,
+                    outFile: scrollPath,
+                  }),
+                ),
               ),
             );
-      return { measured, scrollFilmstrip };
+      return { measured, filmstrip: loadStrip, scrollFilmstrip: scrollStrip };
     },
   );
   const measures: Measures = value.measured;
@@ -261,7 +270,7 @@ async function readWidth(
     projectDir: target.projectDir,
     measures,
     findings,
-    filmstrip,
+    filmstrip: value.filmstrip,
     scrollFilmstrip: value.scrollFilmstrip,
     traces: measures.motion ? traceReport(measures.motion) : null,
   };
