@@ -182,8 +182,8 @@ function attachedPresence(
  * handle has a duration, the getter says 1 ms.
  *
  * ```svelte
- * {#if open}<div {@attach motion('slide')} transition:presence>…</div>{/if}
- * {#if open}<li {@attach motion(['fade', 'reflow'])} transition:presence>…</li>{/if}
+ * {#if open}<div {@attach motion({ presence: 'rise' })} transition:presence>…</div>{/if}
+ * {#if open}<li {@attach motion({ presence: 'fade', layout: true })} transition:presence>…</li>{/if}
  * ```
  */
 export function presence(
