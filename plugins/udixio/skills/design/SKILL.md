@@ -104,7 +104,7 @@ Sample content, where the user chose it: realistic and clearly fictional, marked
 
 ## 7. Report
 
-Before writing, diff the page against the content file and `plan.md` section by section, and `SAMPLES.md` against the code. Then one message, describing what is on the page and not what you intended:
+Before writing, diff the page against the content file and `plan.md` section by section, and `SAMPLES.md` against the code. Whatever you are about to list as weak and can fix in one try, inside what is agreed, is fixed first, and `check` run again: the report holds what is left. Then one message, describing what is on the page and not what you intended:
 
 1. how to open the page, and that it has a dark version that follows the device;
 2. where to look first, starting with what they asked for, and how each of their corrections was applied;
