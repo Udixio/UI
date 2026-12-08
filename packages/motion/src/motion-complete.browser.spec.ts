@@ -16,6 +16,7 @@ import {
   expectFollows,
   springOracle,
 } from './test-utils/oracle.js';
+import { connectMotion } from './connect.js';
 
 // The params and the durations are literals, never read from the code under test: the params of spring.default.spatial are those of
 // scripts/spring-source.json (expressive, index 1), and its settle time is the one of spring-data.generated.ts at a scale of 1.
@@ -1013,3 +1014,90 @@ async function until(done: () => boolean, cap = 300): Promise<boolean> {
     );
   return done();
 }
+
+describe('connectMotion, the layout and the split on SVG', () => {
+  defineMotion('svg-fade', {
+    keyframes: [{ opacity: 0 }, { opacity: 1 }],
+  });
+
+  it('binds the presence named by data-motion-presence on an SVG element', async () => {
+    const circle = shape('circle', {
+      ...CIRCLE,
+      'data-motion-presence': 'svg-fade',
+    });
+    const disconnect = connectMotion({ root });
+    try {
+      expect(
+        await until(() => getBinding(circle, 'presence') !== undefined),
+      ).toBe(true);
+    } finally {
+      disconnect();
+    }
+  });
+
+  it('skips a layout named on an SVG element, with one development warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const circle = shape('circle', { ...CIRCLE, 'data-motion-layout': '' });
+    const disconnect = connectMotion({ root, development: true });
+    try {
+      await frames(3);
+      expect(getBinding(circle, 'layout')?.active).toBe(false);
+      expect(getBinding(circle, 'layout')?.handle).toBeNull();
+      expect(circle.getAnimations()).toHaveLength(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      disconnect();
+    }
+  });
+
+  it('attaching a layout to an SVG element binds nothing, warns once, and does not throw', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const circle = shape('circle', CIRCLE);
+    expect(() =>
+      attached(attach(circle, { layout: true }, { development: true })),
+    ).not.toThrow();
+    expect(getBinding(circle, 'layout')?.active).toBe(false);
+    expect(getBinding(circle, 'layout')?.handle).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays a split on an SVG text whole, with no piece and one development warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('width', '200');
+    svg.setAttribute('height', '200');
+    svg.setAttribute('viewBox', '0 0 200 200');
+    const text = document.createElementNS(SVG_NS, 'text');
+    text.setAttribute('x', '10');
+    text.setAttribute('y', '50');
+    text.textContent = 'Hello';
+    svg.append(text);
+    root.append(svg);
+    attached(
+      attach(
+        text,
+        { presence: 'svg-fade', split: 'chars' },
+        { development: true },
+      ),
+    );
+    expect(await until(() => getComputedStyle(text).opacity === '1')).toBe(
+      true,
+    );
+    expect(text.querySelector('[data-udx-piece]')).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("under reduced motion, a trace sets its stroke at once: no animation writes the dash, and the stroke is the shape's", async () => {
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    try {
+      const path = shape('path', PATH);
+      attached(attach(path, { presence: 'trace' }));
+      expect(await until(() => path.getAnimations().length > 0)).toBe(true);
+      for (const animation of path.getAnimations())
+        expect(keysWritten(animation)).not.toContain('stroke-dashoffset');
+      expect(getComputedStyle(path).strokeDashoffset).toBe('0px');
+    } finally {
+      delete document.documentElement.dataset.motionPolicy;
+    }
+  });
+});

@@ -436,6 +436,56 @@ export function resolveContextMenuPosition(
   };
 }
 
+interface ScrollEntry {
+  readonly element: Element;
+  readonly top: number;
+  readonly left: number;
+}
+
+const SCROLLABLE_OVERFLOW = ['auto', 'scroll', 'overlay', 'hidden'];
+
+/** The parent in the flat tree, crossing a shadow root to its host. */
+function parentInFlatTree(element: Element): Element | null {
+  return (
+    element.parentElement ??
+    (element.parentNode as Partial<ShadowRoot> | null)?.host ??
+    null
+  );
+}
+
+function isScrollable(element: Element, view: Window | null): boolean {
+  if (!view) return false;
+  const { overflowX, overflowY } = view.getComputedStyle(element);
+  return (
+    SCROLLABLE_OVERFLOW.includes(overflowX) ||
+    SCROLLABLE_OVERFLOW.includes(overflowY)
+  );
+}
+
+/** Records the offsets, now, of the document's scroller and of each scrolling ancestor of the trigger. */
+function recordScrollEntries(
+  trigger: Element,
+  documentScroller: Element,
+): ScrollEntry[] {
+  const view = trigger.ownerDocument.defaultView;
+  const entries: ScrollEntry[] = [];
+  const record = (element: Element) =>
+    entries.push({
+      element,
+      top: element.scrollTop,
+      left: element.scrollLeft,
+    });
+  record(documentScroller);
+  for (
+    let element: Element | null = trigger;
+    element;
+    element = parentInFlatTree(element)
+  ) {
+    if (isScrollable(element, view)) record(element);
+  }
+  return entries;
+}
+
 /** Connects focus restoration and outside dismissal for a context menu popup. */
 export function createContextMenuController({
   root,
@@ -462,7 +512,24 @@ export function createContextMenuController({
     }
     onDismiss();
   };
-  const handleScroll = () => onDismiss();
+  // A scroll event is dispatched a frame after the scroll: one that moved the page before the menu opened must not close it.
+  const documentScroller =
+    ownerDocument.scrollingElement ?? ownerDocument.documentElement;
+  const scrollEntries = recordScrollEntries(trigger, documentScroller);
+  const handleScroll = (event: Event) => {
+    const scroller =
+      event.target === ownerDocument ? documentScroller : event.target;
+    const entry = scrollEntries.find(
+      (candidate) => candidate.element === scroller,
+    );
+    if (
+      entry &&
+      (entry.element.scrollTop !== entry.top ||
+        entry.element.scrollLeft !== entry.left)
+    ) {
+      onDismiss();
+    }
+  };
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !menu.contains(event.target as Node)) return;
     event.preventDefault();

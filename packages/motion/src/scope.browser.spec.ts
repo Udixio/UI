@@ -350,3 +350,28 @@ describe('the attachments of the engine under the root', () => {
     expect(card.style.scale).toBe('');
   });
 });
+
+it('revert detaches every attachment under the root and its descendants, and leaves the attachments outside it (attach)', () => {
+  const inside = element();
+  const nested = element(inside);
+  const outside = element(page);
+  attach(inside, { presence: 'scope-enter' });
+  attach(nested, { hover: 'scope-lift' });
+  const kept = attach(outside, { presence: 'scope-dip' });
+  revert(section);
+  expect(attachmentsOf(inside)).toHaveLength(0);
+  expect(attachmentsOf(nested)).toHaveLength(0);
+  expect(getBinding(outside, 'presence')).toBeDefined();
+  kept.detach();
+});
+
+it('inspect is read-only: the page and its attachments are the same after it (attach)', () => {
+  const target = element();
+  const attachment = attach(target, { presence: 'scope-enter' });
+  const before = section.outerHTML;
+  const count = attachmentsOf(target).length;
+  inspect(section);
+  expect(section.outerHTML).toBe(before);
+  expect(attachmentsOf(target)).toHaveLength(count);
+  attachment.detach();
+});
