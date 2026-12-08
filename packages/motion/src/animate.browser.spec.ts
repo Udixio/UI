@@ -6,7 +6,7 @@ import { CLAIM_LEVELS, claimsOf } from './claims.js';
 import type { MotionHandle } from './contract.js';
 import { defineMotion } from './define-motion.js';
 import { shake } from './presets.js';
-import { resolveWaapiTiming } from './play.js';
+import { resolveWaapiTiming } from './timing-plan.js';
 import { SPRING_EASING_TOLERANCE } from './spring-easing.js';
 import {
   curveOracle,
@@ -507,44 +507,44 @@ describe('animateStyle', () => {
     expect(String(warn.mock.calls[0][0])).toContain('s5-gone');
   });
 
-it('plays a name, a definition and an inline spec alike, and a name once it is defined', async () => {
-  const timing = { duration: 40, easing: 'linear' } as const;
-  const fade = defineMotion('s5-alike-fade', {
-    keyframes: { opacity: 0.5 },
-    timing,
-  });
-  const [byName, byRef, byInline] = [
-    mountElement(),
-    mountElement(),
-    mountElement(),
-  ];
-  const plays = [
-    animateStyle(byName, 's5-alike-fade'),
-    animateStyle(byRef, fade),
-    animateStyle(byInline, { keyframes: { opacity: 0.5 }, timing }),
-  ];
-  for (const element of [byName, byRef, byInline])
-    element.getAnimations()[0].finish();
-  expect(await Promise.all(plays.map((play) => play.finished))).toEqual([
-    'finished',
-    'finished',
-    'finished',
-  ]);
-  for (const element of [byName, byRef, byInline])
-    expect(getComputedStyle(element).opacity).toBe('0.5');
+  it('plays a name, a definition and an inline spec alike, and a name once it is defined', async () => {
+    const timing = { duration: 40, easing: 'linear' } as const;
+    const fade = defineMotion('s5-alike-fade', {
+      keyframes: { opacity: 0.5 },
+      timing,
+    });
+    const [byName, byRef, byInline] = [
+      mountElement(),
+      mountElement(),
+      mountElement(),
+    ];
+    const plays = [
+      animateStyle(byName, 's5-alike-fade'),
+      animateStyle(byRef, fade),
+      animateStyle(byInline, { keyframes: { opacity: 0.5 }, timing }),
+    ];
+    for (const element of [byName, byRef, byInline])
+      element.getAnimations()[0].finish();
+    expect(await Promise.all(plays.map((play) => play.finished))).toEqual([
+      'finished',
+      'finished',
+      'finished',
+    ]);
+    for (const element of [byName, byRef, byInline])
+      expect(getComputedStyle(element).opacity).toBe('0.5');
 
-  // A name defined later waits for its definition: nothing is written until it is defined, and then it plays.
-  const later = mountElement();
-  const waiting = animateStyle(later, 's5-alike-later');
-  await nextFrame();
-  expect(later.getAnimations()).toHaveLength(0);
-  expect(getComputedStyle(later).opacity).toBe('1');
-  defineMotion('s5-alike-later', { keyframes: { opacity: 0.25 }, timing });
-  expect(later.getAnimations()).toHaveLength(1);
-  later.getAnimations()[0].finish();
-  expect(await waiting.finished).toBe('finished');
-  expect(getComputedStyle(later).opacity).toBe('0.25');
-});
+    // A name defined later waits for its definition: nothing is written until it is defined, and then it plays.
+    const later = mountElement();
+    const waiting = animateStyle(later, 's5-alike-later');
+    await nextFrame();
+    expect(later.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(later).opacity).toBe('1');
+    defineMotion('s5-alike-later', { keyframes: { opacity: 0.25 }, timing });
+    expect(later.getAnimations()).toHaveLength(1);
+    later.getAnimations()[0].finish();
+    expect(await waiting.finished).toBe('finished');
+    expect(getComputedStyle(later).opacity).toBe('0.25');
+  });
 
   it('a defined motion whose keyframe easing a spring timing of the call refuses is unread: nothing plays, one report, no throw', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

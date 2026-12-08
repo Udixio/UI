@@ -1825,7 +1825,7 @@ describe('a built-in listener that fails: the trigger it was told of is released
 
 defineMotion('box-fade', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 
-describe('attach: the box of an element with no box (step C, spec §4.4)', () => {
+describe('attach: the box of an element with no box (spec §4.4)', () => {
   let sheet: HTMLStyleElement;
 
   beforeEach(() => {
@@ -2075,6 +2075,23 @@ describe('attach: the box of an element with no box (step C, spec §4.4)', () =>
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('a box marked none on the child of a host with no box: nothing attaches, and development reports it once', () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const host = boxlessElement(
+      '<i aria-hidden="true"></i><b data-motion-box="none">portal</b>',
+    );
+    entry(host);
+    expect(host.querySelector('b')!.getAnimations()).toHaveLength(0);
+    expect(host.querySelector('i')!.getAnimations()).toHaveLength(0);
+    expect(getBinding(host, 'presence')).toBeUndefined();
+    const reports = error.mock.calls.filter(([message]) =>
+      String(message).includes('has no box to give (data-motion-box="none")'),
+    );
+    expect(reports).toHaveLength(1);
+  });
+
   it('a presence on the box and an animateStyle on another property of it run together', () => {
     const div = element();
     entry(div);
@@ -2098,15 +2115,23 @@ describe('attach: the box of an element with no box (step C, spec §4.4)', () =>
     vi.stubGlobal('__MOTION_CHECKS__', false);
     const read = vi.spyOn(window, 'getComputedStyle');
     try {
+      // The three signals: the element's own style, the boxless option, and data-motion-box="child" on the element.
+      attached(
+        attach(boxlessElement('<b></b>'), {
+          triggers: { 'attach-ping': 'box-fade' },
+        }),
+      );
       attached(
         attach(
           sheetElement('<b></b>'),
-          { 'attach-ping': 'box-fade' },
+          { triggers: { 'attach-ping': 'box-fade' } },
           { boxless: true },
         ),
       );
       attached(
-        attach(boxlessElement('<b></b>'), { 'attach-ping': 'box-fade' }),
+        attach(sheetElement('<b></b>', true), {
+          triggers: { 'attach-ping': 'box-fade' },
+        }),
       );
       expect(read).not.toHaveBeenCalled();
     } finally {

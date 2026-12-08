@@ -1,6 +1,6 @@
 # animate.browser.spec.ts (step 5c, Task 11)
 
-Old file: `packages/motion/src/animate.browser.spec.ts` · base `5591f63d` (feat/anime) · removed with 1 · total 1 (grep count 55) (this file also holds the engine's own tests, animateStyle and createSpring: they stay, drive no old model and get no row; 56 tests now, 55 at the base)
+Old file: `packages/motion/src/animate.browser.spec.ts` · base `5591f63d` (feat/anime) · removed with 1 · total 1 (grep count at the base: 55) (this file also holds the engine's own tests, animateStyle and createSpring: they stay, drive no old model and get no row; 56 tests now)
 
 | #   | Old test                                                                                                                                                   | Outcome      | New test (file › title), or the row it goes with                                                                                                                                                                                                                                                          |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
