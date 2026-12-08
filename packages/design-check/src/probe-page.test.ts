@@ -491,8 +491,8 @@ it('filmstrip stitches frames of the first viewport into one PNG', async () => {
 it('stripHtml has one labelled tile per frame', () => {
   const html = stripHtml(
     [
-      { time: 0, png: Buffer.from('a') },
-      { time: 510, png: Buffer.from('b') },
+      { label: '0 ms', png: Buffer.from('a') },
+      { label: '510 ms', png: Buffer.from('b') },
     ],
     { columns: 4, tileWidth: 400 },
   );

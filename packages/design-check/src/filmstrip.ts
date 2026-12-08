@@ -3,7 +3,12 @@
 // section, that section scrolled into view once the page has loaded.
 import { writeFile } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
-import { gotoPage, MOBILE_MAX_WIDTH, type SectionSpec } from './page-session';
+import {
+  gotoPage,
+  MOBILE_MAX_WIDTH,
+  type SectionSpec,
+  type Viewport,
+} from './page-session';
 import type { ProbeWindow } from './probe-page';
 
 export const FRAMES = 8;
@@ -16,9 +21,9 @@ const PHONE_COLUMNS = 8;
 const TILE_GAP = 4;
 const STITCH_HEIGHT = 400;
 
-/** One frame of the strip: the time it was taken, in milliseconds from the start of the frames, and its PNG. */
+/** One frame of the strip: its label (the time it was taken, or the scroll position it was taken at), and its PNG. */
 export interface Frame {
-  time: number;
+  label: string;
   png: Buffer;
 }
 
@@ -44,12 +49,12 @@ export function stripHtml(
 ): string {
   const tiles = frames
     .map(
-      ({ time, png }) =>
+      ({ label, png }) =>
         '<figure><img src="data:image/png;base64,' +
         png.toString('base64') +
         '"><figcaption>' +
-        time +
-        ' ms</figcaption></figure>',
+        label +
+        '</figcaption></figure>',
     )
     .join('');
   return (
@@ -98,8 +103,20 @@ export async function captureFilmstrip(
     const wait = start + index * interval - Date.now();
     if (wait > 0) await page.waitForTimeout(wait);
     const time = Date.now() - start;
-    taken.push({ time, png: await page.screenshot() });
+    taken.push({ label: time + ' ms', png: await page.screenshot() });
   }
+  await writeStrip(page, taken, viewport, outFile);
+  return outFile;
+}
+
+// Stitches the frames into the PNG of the strip, written to outFile: the grid of stripHtml, screenshotted by a page of
+// the same context. The columns follow the width of the viewport the frames were taken at.
+async function writeStrip(
+  page: Page,
+  frames: readonly Frame[],
+  viewport: Viewport,
+  outFile: string,
+): Promise<void> {
   const columns = viewport.width < MOBILE_MAX_WIDTH ? PHONE_COLUMNS : COLUMNS;
   const tileWidth = Math.floor(STRIP_WIDTH / columns) - TILE_GAP;
   const stitcher = await page.context().newPage();
@@ -108,7 +125,7 @@ export async function captureFilmstrip(
       width: STRIP_WIDTH,
       height: STITCH_HEIGHT,
     });
-    await stitcher.setContent(stripHtml(taken, { columns, tileWidth }));
+    await stitcher.setContent(stripHtml(frames, { columns, tileWidth }));
     await stitcher.waitForFunction(() =>
       [...document.images].every((image) => image.complete),
     );
@@ -116,7 +133,6 @@ export async function captureFilmstrip(
   } finally {
     await stitcher.close();
   }
-  return outFile;
 }
 
 // Brings the page to the point the frames start from (see captureFilmstrip): the start of its load, or, with a section,
