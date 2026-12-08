@@ -711,7 +711,7 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
   });
 
   describe('A10: on a Udixio component: the host carries the state, the root the pixels', () => {
-    it('absent, the host is hidden and inert while its exit plays, and the claims are on the root', async () => {
+    it('absent, the host is hidden and inert while its exit plays, and the root holds the claims', async () => {
       const fixture = TestBed.createComponent(CardPresenceHost);
       renderNow(fixture);
       const host = fixture.nativeElement.querySelector(
@@ -1530,7 +1530,7 @@ describe('the new model: presence, layout, split and the Udixio hosts', () => {
     fixture.destroy();
   });
 
-  it('a presence on a component declared with no box is attached to its host, which gets no inline style', () => {
+  it('a presence on a component declared with no box binds the host, which gets no inline style', () => {
     const fixture = TestBed.createComponent(DeclaredBoxHost);
     renderNow(fixture);
     const host = fixture.nativeElement.querySelector(
@@ -1557,7 +1557,7 @@ describe('the new model: presence, layout, split and the Udixio hosts', () => {
     fixture.destroy();
   });
 
-  it('a change on udx-text-field binds its root, and not its input', () => {
+  it('a change on udx-text-field binds the host, and not its input', () => {
     const fixture = TestBed.createComponent(TextFieldChangeHost);
     renderNow(fixture);
     const host = fixture.nativeElement.querySelector(

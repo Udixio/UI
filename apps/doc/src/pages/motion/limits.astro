@@ -50,7 +50,7 @@ import MotionPage from '@/components/MotionPage.astro';
   <h2>Scroll and scopes</h2>
   <ul>
     <li>If the visitor scrolls while <code>scrollTo</code> runs, the scroll stops where it is: start it again when you need it.</li>
-    <li>If the browser has no view timeline, a scroll link does not follow the scroll, and the element keeps its stylesheet state: keep that state as the fallback. See <DocLink href="/motion/scrub">Scroll</DocLink>.</li>
+    <li>If the browser has no view timeline, a scroll link measures the scroll itself, one read per frame, so the element still follows the scroll. See <DocLink href="/motion/scrub">Scroll</DocLink>.</li>
   </ul>
 
   <h2>Layout and shared elements</h2>

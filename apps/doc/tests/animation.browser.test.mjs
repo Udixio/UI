@@ -677,7 +677,7 @@ for (const name of browsers) {
         await principle
           .locator('[role="tabpanel"]:not([hidden])')
           .textContent(),
-        /udxMotion="fade"/,
+        /udxPresence="fade"/,
       );
       await principle.getByRole('tab', { name: 'HTML', exact: true }).click();
       assert.equal(await install(), 'npm i @udixio/motion');

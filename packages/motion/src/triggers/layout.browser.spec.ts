@@ -325,7 +325,7 @@ describe('the layout trigger flies an element when its box moves (spec §3.9)', 
     );
   });
 
-  it('[Y3] a change of shared while attached: the element flies from the box of the holder of its new key, not of the old', async () => {
+  it('[Y5] a change of shared while attached: the element flies from the box of the holder of its new key, not of the old', async () => {
     page(
       '<div class="list" id="list"><div class="thumb" id="old"></div><div class="thumb" id="new"></div></div><div class="detail" id="detail"><div class="card" id="b"></div></div>',
       `
