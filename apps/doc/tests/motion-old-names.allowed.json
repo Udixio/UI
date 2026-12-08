@@ -137,7 +137,6 @@
     "apps/doc/src/data/pages/theme/sub-themes.mdx": ["old-preset"],
     "apps/doc/src/examples/angular/carousel-gallery.ts": ["old-preset"],
     "apps/doc/src/examples/angular/carousel-navigation.ts": ["old-preset"],
-    "apps/doc/src/examples/angular/motion-presets.ts": ["udx-motion"],
     "apps/doc/src/examples/html/motion-presets.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
     "apps/doc/src/examples/react/carousel-gallery.tsx": ["old-preset"],

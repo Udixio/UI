@@ -17,9 +17,9 @@ import '@udixio/motion/presets';
         [label]="open() ? 'Hide' : 'Show'"
         (click)="open.set(!open())"
       />
-      <!-- The press goes on the Button's own tag, and moves its <button>. -->
+      <!-- The dip goes on the Button's own tag, and moves its <button>. -->
       <udx-button
-        udxChange="press"
+        udxChange="dip"
         [udxChangeWatch]="saves()"
         size="small"
         variant="tonal"
@@ -32,6 +32,6 @@ import '@udixio/motion/presets';
 export class MotionPresetsAngular {
   // The card is in the template while `open` is true; Angular keeps it until its exit has played.
   protected readonly open = signal(true);
-  // Each new value of the count replays the press.
+  // Each new value of the count replays the dip.
   protected readonly saves = signal(0);
 }
