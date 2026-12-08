@@ -711,7 +711,6 @@
   },
   "presets": {
     "blink": {
-      "verb": "loop",
       "keyframes": [
         {
           "opacity": 1
@@ -729,7 +728,6 @@
       }
     },
     "breathe": {
-      "verb": "loop",
       "keyframes": [
         {
           "scale": 1
@@ -746,20 +744,6 @@
         "easing": "easing.standard"
       }
     },
-    "cascade": {
-      "verb": "appear",
-      "keyframes": [
-        {
-          "opacity": 0,
-          "y": 24
-        },
-        {
-          "opacity": 1,
-          "y": 0
-        }
-      ],
-      "stagger": "normal"
-    },
     "dip": {
       "keyframes": [
         {
@@ -767,19 +751,7 @@
         }
       ]
     },
-    "draw": {
-      "verb": "appear",
-      "keyframes": [
-        {
-          "draw": 0
-        },
-        {
-          "draw": 1
-        }
-      ]
-    },
     "fade": {
-      "verb": "appear",
       "keyframes": [
         {
           "opacity": 0
@@ -802,7 +774,6 @@
       ]
     },
     "parallax": {
-      "verb": "scrub",
       "keyframes": [
         {
           "y": 48
@@ -810,29 +781,9 @@
         {
           "y": -48
         }
-      ],
-      "range": "cross"
-    },
-    "press": {
-      "verb": "emphasize",
-      "keyframes": [
-        {
-          "scale": 1
-        },
-        {
-          "scale": 0.96
-        },
-        {
-          "scale": 1
-        }
       ]
     },
-    "reflow": {
-      "verb": "layout",
-      "keyframes": []
-    },
     "rise": {
-      "verb": "reveal",
       "keyframes": [
         {
           "opacity": 0,
@@ -842,39 +793,9 @@
           "opacity": 1,
           "y": 0
         }
-      ],
-      "stagger": "normal"
-    },
-    "rotate": {
-      "verb": "loop",
-      "keyframes": [
-        {
-          "rotate": 0
-        },
-        {
-          "rotate": 360
-        }
-      ],
-      "timing": {
-        "duration": "duration.extraLong4",
-        "easing": "easing.linear"
-      }
-    },
-    "scale": {
-      "verb": "appear",
-      "keyframes": [
-        {
-          "opacity": 0,
-          "scale": 0.8
-        },
-        {
-          "opacity": 1,
-          "scale": 1
-        }
       ]
     },
     "shake": {
-      "verb": "emphasize",
       "keyframes": [
         {
           "x": 0
@@ -899,19 +820,6 @@
         "duration": "duration.medium4",
         "easing": "easing.linear"
       }
-    },
-    "slide": {
-      "verb": "appear",
-      "keyframes": [
-        {
-          "opacity": 0,
-          "y": 24
-        },
-        {
-          "opacity": 1,
-          "y": 0
-        }
-      ]
     },
     "spin": {
       "keyframes": [
@@ -1627,19 +1535,12 @@
       "exports": [
         "blink",
         "breathe",
-        "cascade",
         "dip",
-        "draw",
         "fade",
         "grow",
         "parallax",
-        "press",
-        "reflow",
         "rise",
-        "rotate",
-        "scale",
         "shake",
-        "slide",
         "spin",
         "trace"
       ]
