@@ -1249,6 +1249,36 @@ class SplitChangeHost {
   readonly shown = signal(true);
 }
 
+// The layout of a keyed element, whose key changes while it is attached.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `<div data-testid="el" udxLayout [udxMotionShared]="key()"></div>`,
+})
+class SharedKeyHost {
+  readonly key = signal<string | undefined>('pic');
+}
+
+// A change replays its motion; the element's width is the one the render gave it.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `<div
+    data-testid="el"
+    udxChange="parity-pulse"
+    [udxChangeWatch]="width()"
+    [style.width.px]="width()"
+    (udxMotionStart)="widths.push(widthAt($event))"
+  ></div>`,
+})
+class ChangeWidthHost {
+  readonly width = signal(100);
+  readonly widths: string[] = [];
+  widthAt(event: MotionStartEvent): string {
+    return (event.target as HTMLElement).style.width;
+  }
+}
+
 // A host declared with no box by its own data-motion-box, as a Udixio component declares it.
 @Component({
   selector: 'parity-declared-box',
@@ -1444,6 +1474,34 @@ describe('the new model: presence, layout, split and the Udixio hosts', () => {
     await settle();
 
     expect(element.isConnected).toBe(false);
+    fixture.destroy();
+  });
+
+  it('a changed udxMotionShared is read by the attached layout: its attachment and its layout binding are kept', async () => {
+    const fixture = TestBed.createComponent(SharedKeyHost);
+    renderNow(fixture);
+    const element = elementOf(fixture);
+    await waitFor(() => getBinding(element, 'layout') !== undefined);
+    const [attachment] = attachmentsOf(element);
+    const binding = getBinding(element, 'layout');
+
+    fixture.componentInstance.key.set('frame');
+    renderNow(fixture);
+
+    expect(attachmentsOf(element)[0]).toBe(attachment);
+    expect(getBinding(element, 'layout')).toBe(binding);
+    fixture.destroy();
+  });
+
+  it('a change replays after the render: the motion starts when the element already has its new width', () => {
+    const fixture = TestBed.createComponent(ChangeWidthHost);
+    renderNow(fixture);
+    expect(fixture.componentInstance.widths).toEqual([]);
+
+    fixture.componentInstance.width.set(300);
+    renderNow(fixture);
+
+    expect(fixture.componentInstance.widths).toEqual(['300px']);
     fixture.destroy();
   });
 
