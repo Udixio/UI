@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
 import { reserveMotion } from '../slots.js';
@@ -749,4 +749,84 @@ it('once false: an element that leaves the root through the bottom band, where i
   );
   await frames(60);
   expect(starts.count).toBe(1);
+});
+
+// The in-view trigger under reduced motion turned on while it runs, a cascade by rank, a cascade destroyed before its batch, and the
+// reverse of its play (X2).
+describe('in-view: reduced motion, cascade and reverse', () => {
+  /** Scrolls the document so that the element is at the top of the viewport. */
+  function toTop(el: Element): void {
+    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY);
+  }
+
+  it('under reduced motion turned on while it runs, the motion jumps to its end', async () => {
+    const element = item();
+    attached(attach(element, { inView: 'iv-rise' }));
+    await frames(4);
+    toTop(element);
+    await frames(4);
+    expect(element.getAnimations()).toHaveLength(2);
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await frames(3);
+    expect(element.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(element).opacity).toBe('1');
+  });
+
+  it('a cascade of items that enter the view together delays each by its rank, capped at 400 ms', async () => {
+    const list = Array.from({ length: 20 }, () => item());
+    for (const el of list)
+      attached(attach(el, { inView: 'iv-rise', stagger: 'normal' }));
+    await frames(2);
+    toTop(list[0]);
+    await frames(2);
+    expect(
+      list.map((el) => el.getAnimations()[0]?.effect?.getTiming().delay),
+    ).toEqual(list.map((_, index) => Math.min(index * 50, 400)));
+  });
+
+  it('a cascade destroyed before its batch runs: no animation starts, and every item is visible', async () => {
+    const list = Array.from({ length: 20 }, () => item());
+    const attachments = list.map((el) =>
+      attached(attach(el, { inView: 'iv-rise', stagger: 'normal' })),
+    );
+    await frames(2);
+    // The batch of the cascade is held back instead of running in the microtask.
+    const held: Array<() => void> = [];
+    const spy = vi
+      .spyOn(window, 'queueMicrotask')
+      .mockImplementation((callback) => {
+        held.push(callback);
+      });
+    toTop(list[0]);
+    await frames(2);
+    spy.mockRestore();
+    expect(held.length).toBeGreaterThan(0);
+    expect(list.every((el) => el.getAnimations().length === 0)).toBe(true);
+    for (const attachment of attachments) attachment.detach();
+    for (const run of held) run();
+    await frames(2);
+    expect(list.every((el) => el.getAnimations().length === 0)).toBe(true);
+    for (const el of list) {
+      expect(getComputedStyle(el).opacity).toBe('1');
+      expect(el.style.opacity).toBe('');
+    }
+  });
+
+  it('reverse() on the handle of an in-view play ends on its first keyframe (X2)', async () => {
+    const element = item();
+    attached(attach(element, { inView: { motion: 'iv-rise', atEnd: 'keep' } }));
+    await frames(4);
+    toTop(element);
+    await frames(4);
+    const handle = getBinding(element, 'in-view')!.handle!;
+    handle.pause();
+    handle.seek(handle.duration / 2);
+    handle.reverse();
+    // The end of a reversed play is its time 0, which is the first keyframe: played from there it ends on it (as animate.browser's S11).
+    handle.seek(0);
+    handle.play();
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(element).opacity).toBe('0');
+    expect(getComputedStyle(element).translate).toBe('0px 24px');
+  });
 });
