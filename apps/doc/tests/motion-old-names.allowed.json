@@ -79,6 +79,26 @@
       "file": "apps/doc/src/pages/motion/_gestures.astro",
       "id": "udx-motion",
       "reason": "spec 3.8: a gesture keeps its own restoreFocus input (udxMotionRestoreFocus on the gesture directive); the pattern reads it as the old Motion input"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-intro.html",
+      "id": "data-motion",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-timeline.html",
+      "id": "data-motion",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-intro.svelte",
+      "id": "settled",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte",
+      "id": "settled",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
     }
   ],
   "pending": {
@@ -237,10 +257,6 @@
     "apps/doc/src/examples/html/motion-principle.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-reveal.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-scrub.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-sequences-intro.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-sequences-timeline.html": [
-      "data-motion"
-    ],
     "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
     "apps/doc/src/examples/html/motion-svg.html": ["data-motion", "verb"],
     "apps/doc/src/examples/html/motion-text.html": ["data-motion", "verb"],
@@ -377,10 +393,6 @@
     "apps/doc/src/examples/svelte/motion-principle.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-reveal.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-scrub.svelte": ["motion-string"],
-    "apps/doc/src/examples/svelte/motion-sequences-intro.svelte": ["settled"],
-    "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte": [
-      "settled"
-    ],
     "apps/doc/src/examples/svelte/motion-svg.svelte": ["motion-string", "verb"],
     "apps/doc/src/examples/svelte/motion-text.svelte": [
       "motion-string",
