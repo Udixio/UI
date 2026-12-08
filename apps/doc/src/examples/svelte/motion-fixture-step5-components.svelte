@@ -3,6 +3,7 @@
   hides it. The figure it shows is its prop. Not a documentation example.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { Badge, Button, ContextMenu, Icon, MenuItem, ProgressIndicator, Snackbar } from '@udixio/ui-svelte';
   import { iInbox } from '@udixio/icons-rounded-400/inbox';
   import type { FixtureComponent } from '../../components/motion/step5-components';
@@ -10,7 +11,7 @@
   let { component }: { component: FixtureComponent } = $props();
 
   let open = $state(false);
-  let shown = $state(component === 'badge' ? false : true);
+  let shown = $state(untrack(() => component !== 'badge'));
 </script>
 
 {#if component === 'snackbar'}

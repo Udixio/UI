@@ -1,6 +1,7 @@
 // The step 5c fixture of the components (spec §8, D2 and D11): the Snackbar, the Badge, the Menu and the two progress indicators, in the
 // React, Angular and Svelte readings. Each figure plays and replays, says its reduced-motion sentence, and reads as the baseline in each
-// engine. The baseline is written by the orchestrator with MOTION_COMPONENTS_BASELINE=write, one engine at a time, and compared without it.
+// engine. The baseline is written by the orchestrator with MOTION_COMPONENTS_BASELINE=write, one engine at a time, and compared without
+// it; MOTION_COMPONENTS_BASELINE_FILE gives another file to write and compare (a scratch copy).
 // Run against the site: MOTION_BROWSERS=chromium MOTION_DOC_URL=http://localhost:4322 node --test tests/motion-step5-components.browser.test.mjs
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,13 +11,15 @@ import {
   COMPONENTS,
   PROGRESS,
   READINGS,
+  START_MS,
+  SURFACE,
   animatingWithin,
   controlOf,
   figureOf,
+  firstDifference,
   hydrated,
   readComponent,
   runningIn,
-  sameReadings,
 } from './components-readings.mjs';
 
 const base = process.env.MOTION_DOC_URL ?? 'http://localhost:4322';
@@ -25,14 +28,14 @@ const browserTypes = { chromium, firefox, webkit };
 const browsers = (process.env.MOTION_BROWSERS ?? 'chromium')
   .split(',')
   .map((name) => name.trim());
-const BASELINE = new URL(
-  './fixtures/step5-components-baseline.json',
-  import.meta.url,
-);
+const BASELINE =
+  process.env.MOTION_COMPONENTS_BASELINE_FILE ??
+  new URL('./fixtures/step5-components-baseline.json', import.meta.url);
 const writing = process.env.MOTION_COMPONENTS_BASELINE === 'write';
-/** How long a figure has to start an animation after its trigger, in ms. */
-const START_MS = 3000;
-/** How long a reduced-motion figure is watched for an animation after its trigger, in ms. */
+/**
+ * How long a reduced-motion figure is watched for an animation after its trigger, in ms. An absence shows only once the time has passed,
+ * so this clock wait is by design; the other waits of the file are for an animation of the component.
+ */
 const QUIET_MS = 1200;
 
 /**
@@ -70,34 +73,21 @@ const SHOWN = {
 };
 
 /**
- * The trigger of a phase in a figure, with real input: a click on the control (which also focuses it). The menu opens from the keyboard
- * (Shift+F10, as ContextMenu documents) and closes with Escape.
+ * The trigger of a phase in a figure, with real input. A toggle opens and closes with a click on its control. The menu opens from the
+ * keyboard, Shift+F10 as ContextMenu documents it, after its control has taken focus; it closes with Escape from its first item.
  */
 async function trigger(page, component, figure, phase) {
-  const control = controlOf(figure);
   if (component === 'menu') {
-    if (phase === 'close') {
-      // Escape closes the menu from inside it: focus its first item first.
-      const item = figure.locator('[role="menu"] [role="menuitem"]').first();
-      if ((await item.count()) > 0) await item.focus();
-      await page.keyboard.press('Escape');
-      return;
-    }
-    // ContextMenu listens for the key once its island has mounted its effects: the key is pressed again until the menu shows.
-    for (let attempt = 0; attempt < 5; attempt++) {
-      if (await SHOWN.menu(figure)) return;
-      await control.click();
-      // The pointer is moved off the trigger before the key: with it over the trigger, the menu opened by the key closed again in
-      // the browser checks, within about 200 ms.
-      await page.mouse.move(2, 2);
+    if (phase === 'open') {
+      await controlOf(figure).focus();
       await page.keyboard.press('Shift+F10');
-      if (await settles(() => SHOWN.menu(figure), true, 1000)) return;
+    } else {
+      await figure.locator('[role="menu"] [role="menuitem"]').first().focus();
+      await page.keyboard.press('Escape');
     }
-    throw new Error(
-      'the menu of ' + 'a figure' + ' does not open with Shift+F10',
-    );
+    return;
   }
-  await control.click();
+  await controlOf(figure).click();
 }
 
 /** Resolves true once the check gives the expected value, false after the time (in ms): a state of the DOM lands a frame after its input. */
@@ -122,7 +112,8 @@ async function openPage(browser, { reduced = false } = {}) {
     'the fixture page ' + PAGE + ' answers 200',
   );
   await hydrated(page, page.locator('body'));
-  // The islands hydrate their effects a moment after their markup: a key or a click that comes earlier is lost.
+  // The islands mount their controllers a moment after their markup, and a click that comes earlier is lost: a settle, not a wait for
+  // an animation.
   await page.waitForTimeout(500);
   return { context, page };
 }
@@ -143,43 +134,46 @@ for (const name of browsers) {
           const { context, page } = await openPage(browser);
           try {
             const figure = figureOf(page, component, reading);
-            // Each play is watched from before its trigger: a short exit (the menu's) ends within a few frames.
-            const playing = async (phase) => {
-              const watch = animatingWithin(figure, START_MS);
+            const surface = SURFACE[component];
+            // The play is watched from before its trigger, on the component's own surface: the control's ripple does not count.
+            const playedBy = async (phase) => {
+              const watch = animatingWithin(figure, surface, START_MS);
               await trigger(page, component, figure, phase);
               return watch;
             };
             if (PROGRESS.includes(component)) {
-              // A progress indicator runs from its mount: it plays, is hidden, and plays again when it is shown.
+              // A progress indicator plays from its mount, is hidden (it leaves no motion behind), and plays again when shown.
               assert.ok(
-                await animatingWithin(figure, START_MS),
+                await animatingWithin(figure, surface, START_MS),
                 component + ' in ' + reading + ' plays',
               );
+              await trigger(page, component, figure, 'close');
               assert.ok(
-                await playing('close'),
+                await settles(() => SHOWN[component](figure), false),
                 component + ' in ' + reading + ' is hidden',
               );
               assert.ok(
-                await playing('open'),
+                await playedBy('open'),
                 component + ' in ' + reading + ' replays',
               );
               return;
             }
             assert.ok(
-              await playing('open'),
+              await playedBy('open'),
               component + ' in ' + reading + ' plays on open',
             );
-            await page.waitForTimeout(1200);
+            // The open has ended before the close is asked, so the close plays from the open's end.
+            assert.ok(
+              await settles(() => runningIn(figure, surface), 0),
+              component + ' in ' + reading + ' ends its open',
+            );
             if (component === 'menu')
               assert.ok(
                 await SHOWN.menu(figure),
-                component +
-                  ' in ' +
-                  reading +
-                  ' is still open before its close',
+                component + ' in ' + reading + ' is open before its close',
               );
             assert.ok(
-              await playing('close'),
+              await playedBy('close'),
               component + ' in ' + reading + ' plays on close',
             );
           } finally {
@@ -190,11 +184,48 @@ for (const name of browsers) {
     }
 
     for (const reading of READINGS) {
+      it(
+        'a menu opened from the keyboard stays open when its focus scrolls its trigger into view (F9) in ' +
+          reading,
+        async () => {
+          const { context, page } = await openPage(browser);
+          try {
+            const figure = figureOf(page, 'menu', reading);
+            assert.equal(
+              await page.evaluate(() => window.scrollY),
+              0,
+              'the page starts at the top',
+            );
+            // Focus scrolls the trigger into view; Shift+F10 follows at once, so the scroll event lands after the menu has opened.
+            await controlOf(figure).focus();
+            await page.keyboard.press('Shift+F10');
+            assert.ok(
+              await settles(() => SHOWN.menu(figure), true, 1000),
+              'the menu of the keyboard opens in ' + reading,
+            );
+            await page.waitForTimeout(600);
+            assert.ok(
+              await SHOWN.menu(figure),
+              'the menu of ' + reading + ' is still open after 600 ms',
+            );
+            assert.ok(
+              (await page.evaluate(() => window.scrollY)) > 0,
+              'the focus scrolled the trigger, so the scroll event was pending',
+            );
+          } finally {
+            await context.close();
+          }
+        },
+      );
+    }
+
+    for (const reading of READINGS) {
       for (const component of COMPONENTS) {
         it(component + ' says its reduced sentence in ' + reading, async () => {
           const { context, page } = await openPage(browser, { reduced: true });
           try {
             const figure = figureOf(page, component, reading);
+            const surface = SURFACE[component];
             const sentence = await figure
               .locator('[data-step5c-reduced]')
               .textContent();
@@ -223,7 +254,7 @@ for (const name of browsers) {
               );
               await page.waitForTimeout(QUIET_MS);
               assert.equal(
-                await runningIn(figure),
+                await runningIn(figure, surface),
                 0,
                 component + ' in ' + reading + ' runs no animation on open',
               );
@@ -238,7 +269,7 @@ for (const name of browsers) {
             }
             await page.waitForTimeout(QUIET_MS);
             assert.equal(
-              await runningIn(figure),
+              await runningIn(figure, surface),
               0,
               component +
                 ' in ' +
@@ -293,17 +324,20 @@ for (const name of browsers) {
       );
       for (const reading of READINGS) {
         for (const component of COMPONENTS) {
-          assert.ok(
-            sameReadings(
-              current[reading][component],
-              expected[reading][component],
-            ),
+          const difference = firstDifference(
+            current[reading][component],
+            expected[reading][component],
+          );
+          assert.equal(
+            difference,
+            null,
             component +
               ' in ' +
               reading +
               ' in ' +
               name +
-              ' reads as the baseline',
+              ' reads as the baseline: ' +
+              difference,
           );
         }
       }

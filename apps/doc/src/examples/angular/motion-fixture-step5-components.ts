@@ -117,7 +117,7 @@ import type { FixtureComponent } from '../../components/motion/step5-components'
   `,
 })
 export class MotionFixtureStep5ComponentsAngular {
-  readonly component = input.required<FixtureComponent>();
+  readonly component = input<FixtureComponent>();
   protected readonly open = signal(false);
   protected readonly shown = signal(true);
   protected readonly badgeShown = signal(false);

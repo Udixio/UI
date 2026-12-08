@@ -1,8 +1,9 @@
 ---
 // Test fixture, not linked from the navigation (motion-nav.ts), kept out of the search index and the sitemap (the /motion/fixtures/
 // filter of astro.config.ts, and noindex): the step 5c components (spec §8, D11), in the React, Angular and Svelte readings. Each figure
-// is an island, hydrated on load (a display: contents island is not reported as in view, and the menu's never hydrated on view); its sentence says what the component does under reduced motion. The browser test is
-// tests/motion-step5-components.browser.test.mjs, and the baseline of its readings is tests/fixtures/step5-components-baseline.json.
+// is an island, hydrated on load (a display: contents island is not reported as in view, and the menu's never hydrated on view); its
+// sentence says what the component does under reduced motion. The browser test is tests/motion-step5-components.browser.test.mjs, and
+// the baseline of its readings is tests/fixtures/step5-components-baseline.json.
 import MotionPage from '@/components/MotionPage.astro';
 import { FIXTURE_COMPONENTS, type FixtureComponent } from '@/components/motion/step5-components';
 import { MotionFixtureStep5ComponentsReact } from '@/examples/react/motion-fixture-step5-components.tsx';
