@@ -5,6 +5,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { ConfigInterface } from '@udixio/theme';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,7 +16,10 @@ const DOC_SRC = path.join(REPO_ROOT, 'apps/doc/src');
 const THEME_TS = path.join(REPO_ROOT, 'apps/doc/theme.config.ts');
 const THEME_JSON = path.join(REPO_ROOT, 'apps/doc/theme.config.json');
 const UI_SRC = path.join(REPO_ROOT, 'packages/ui-react/src');
-const MOTION_MANIFEST = path.join(REPO_ROOT, 'packages/motion/motion-manifest.json');
+const MOTION_MANIFEST = path.join(
+  REPO_ROOT,
+  'packages/motion/motion-manifest.json',
+);
 
 // Targets for bundled assets
 const DIST_BUNDLED = path.join(PKG_ROOT, 'dist/bundled');
@@ -100,7 +104,7 @@ interface ThemeSnapshot {
 }
 
 async function snapshotTheme(): Promise<void> {
-  let configModule: { default?: unknown } | null = null;
+  let configModule: { default?: ConfigInterface } | null = null;
 
   // Try to import the theme config
   try {
@@ -123,18 +127,11 @@ async function snapshotTheme(): Promise<void> {
     return;
   }
 
-  const config = configModule.default as {
-    sourceColor: string | ((context: unknown) => string | unknown);
-    contrastLevel?: number;
-    isDark?: boolean;
-    variant?: { name: string };
-    palettes?: Record<string, string>;
-  };
+  const config: ConfigInterface = configModule.default;
 
   // Use the @udixio/theme loader to generate complete tokens
   try {
     const { loader } = await import('@udixio/theme');
-    const { hexFromArgb } = await import('@material/material-color-utilities');
 
     // Generate light mode colors
     const apiLight = await loader(
@@ -148,37 +145,26 @@ async function snapshotTheme(): Promise<void> {
       false,
     );
 
-    // Extract colors - getAll() returns a Map, not an object
+    // Extract colors - colors.getAll() returns a ReadonlyMap of Color.
     const extractColors = (
       api: typeof apiLight,
     ): Record<string, { hex: string; tone: number }> => {
       const colors: Record<string, { hex: string; tone: number }> = {};
-      const allColors = api.colors.getAll();
-      // Handle both Map and plain object
-      const entries =
-        allColors instanceof Map
-          ? allColors.entries()
-          : Object.entries(allColors);
-      for (const [name, color] of entries) {
+      for (const [name, color] of api.colors.getAll()) {
         colors[name] = {
-          hex: color.getHex(),
-          tone: color.getTone(),
+          hex: color.hex,
+          tone: color.tone,
         };
       }
       return colors;
     };
 
-    // Extract palettes - getAll() may return a Map or object
+    // Extract palettes - palettes.getAll() returns a record of Palette.
     const extractPalettes = (
       api: typeof apiLight,
     ): Record<string, { hue: number; chroma: number }> => {
       const palettes: Record<string, { hue: number; chroma: number }> = {};
-      const allPalettes = api.palettes.getAll();
-      const entries =
-        allPalettes instanceof Map
-          ? allPalettes.entries()
-          : Object.entries(allPalettes);
-      for (const [name, palette] of entries) {
+      for (const [name, palette] of Object.entries(api.palettes.getAll())) {
         palettes[name] = {
           hue: palette.hue,
           chroma: palette.chroma,
@@ -189,7 +175,7 @@ async function snapshotTheme(): Promise<void> {
 
     const snapshot: ThemeSnapshot = {
       config: {
-        sourceColor: hexFromArgb(apiLight.context.sourceColor.toInt()),
+        sourceColor: apiLight.context.sourceColor.hex,
         contrastLevel: config.contrastLevel ?? 0,
         isDark: config.isDark ?? false,
         variant: config.variant?.name ?? 'tonal-spot',
@@ -215,7 +201,10 @@ async function snapshotTheme(): Promise<void> {
     // Fallback to raw config export
     const fallback = {
       config: {
-        sourceColor: typeof config.sourceColor === 'string' ? config.sourceColor : 'unknown',
+        sourceColor:
+          typeof config.sourceColor === 'string'
+            ? config.sourceColor
+            : 'unknown',
         contrastLevel: config.contrastLevel ?? 0,
         isDark: config.isDark ?? false,
         variant: 'unknown',
@@ -259,7 +248,9 @@ async function snapshotMotion() {
 }
 
 async function main() {
-  console.log('[snapshot] Bundling docs, theme, components index and motion manifest...');
+  console.log(
+    '[snapshot] Bundling docs, theme, components index and motion manifest...',
+  );
   await ensureDir(DIST_BUNDLED);
   await ensureDir(SRC_BUNDLED);
   await snapshotDocs();
