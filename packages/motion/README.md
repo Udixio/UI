@@ -142,7 +142,7 @@ card.detach(); // ends every trigger, and leaves nothing on the element
 
 | Trigger    | Contract         | Plays or holds when                                                                                                 | Options                                                                | Reduced form |
 | ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------ |
-| `presence` | event, two slots | `enter`: the element is attached, or `present` turns true. `exit`: `present` turns false, or the element is removed | `enter`, `exit`, `flow`, `enterOnAttach`, `restoreFocus`               | `fade`       |
+| `presence` | event, two slots | `enter`: the element is attached, or `present` turns true. `exit`: `present` turns false, or the element is removed | `enter`, `exit`, `enterOnAttach`, `restoreFocus`                       | `fade`       |
 | `change`   | event            | the value `watch` changes                                                                                           | `watch`, `interrupt`, `atEnd`                                          | `none`       |
 | `inView`   | event            | the element enters the view; before that it waits in the motion's first keyframe                                    | `once`, `root`, `margin`, `amount`, `axis`, `playWhenVisible`, `atEnd` | `end`        |
 | `hover`    | state            | a pointer that can hover is over the element                                                                        | `hold`                                                                 | `end`        |
@@ -152,7 +152,7 @@ card.detach(); // ends every trigger, and leaves nothing on the element
 | `scroll`   | driver           | always: the progress of the element through the view, or the scroll of a container                                  | `track`, `container`, `range`, `axis`                                  | `none`       |
 | `pointer`  | driver           | always: the place of the pointer over an area, on one axis                                                          | `area`, `axis`                                                         | `none`       |
 | `loop`     | driver (time)    | always, while it is in view, the tab is shown and it is not paused                                                  | `paused`                                                               | `none`       |
-| `layout`   | apart            | the element's box changes, or `watch` changes, or a neighbour's presence changes the flow                           | `timing`, `watch`, `interrupt`                                         | `none`       |
+| `layout`   | apart            | the element's box changes, or `watch` changes                                                                       | `timing`, `watch`, `interrupt`                                         | `none`       |
 | manual     | event            | `attachment.play(motion)`, or a replay of a trigger that replays                                                    | `atEnd`                                                                | `end`        |
 
 The three contracts say what a trigger does with its motion:
@@ -169,7 +169,6 @@ The three contracts say what a trigger does with its motion:
 
 - `{ enter, exit }` gives each its motion. The exit is written apart, and plays from rest to gone.
 - `{ exit }` alone is an element with no entry. `{ enter, exit: 'none' }` leaves at once.
-- `flow: 'release'` takes the leaving element out of the flow when its exit starts, so that its neighbours close the gap while it fades. The default, `'keep'`, keeps it in place until its exit has ended. The parent must be positioned (`position: relative`) for `'release'`.
 - `enterOnAttach: false` asks for no entry when an element that is present is attached: the content the page painted before it. It is `true` by default; an update that adds the presence plays no entry.
 - `restoreFocus` names where focus goes when the exit starts with focus inside the element; see [Presence state](#presence-state).
 
@@ -304,8 +303,6 @@ A list item names its presence, so that it enters and leaves, and its layout, so
 </Presence>
 ```
 
-`Presence` keeps a leaving item rendered until its exit has played; the items below it close the gap then. In HTML, `data-motion-presence-flow="release"` takes the leaving item out of the flow when its exit starts, when the list is positioned.
-
 ### Shared element
 
 Two elements that carry the same `shared` key are one thing for the eye. When one of them appears while the other is gone, it starts from the other's last position and size and travels to its own place. A thumbnail that opens into a detail card is the typical case:
@@ -338,7 +335,6 @@ The markup gives each trigger an attribute: `data-motion-<trigger>` holds the mo
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `data-motion-presence`                                 | the motion of the entry, played when the element is shown, and the exit when it is hidden                         |
 | `data-motion-presence-exit`                            | the motion of the exit, or `none`                                                                                 |
-| `data-motion-presence-flow`                            | `release` or `keep`: whether the leaving element leaves the flow when its exit starts (`keep` by default)         |
 | `data-motion-presence-enter-on-attach`                 | `true` or `false`: whether attaching a present element plays its entry (`true` by default)                        |
 | `data-motion-restore-focus`                            | a selector: where focus goes when the element exits with focus inside it                                          |
 | `data-motion-hover`                                    | the motion held while the pointer is over the element                                                             |
@@ -407,7 +403,7 @@ on the main thread. A hold is not free, and no sentence of this documentation sa
 ### animateStyle
 
 `animateStyle(element, what, options)`, from `@udixio/motion/animate`, plays keyframes on one element as a manual play: an event of
-level 8, owned by the component that reserves the element and otherwise by `animateStyle`. Among events the last one started holds
+level 8, owned by `animateStyle`. Among events the last one started holds
 a channel, so a call keeps the other channels of an earlier call. Its options are:
 
 - `timing`, `timingBy`, `delay`, `iterations` (a whole number, or `Infinity` for a loop), `alternate` and `reduced`, as in a
@@ -956,42 +952,9 @@ no `display: contents` while it is absent):
 </div>
 ```
 
-### A component's own animations: reserved channels
+### No box to give
 
-A component that animates its own element reserves what it animates there, with `reserveMotion(element, { channels, presence, layout }, owner)`, from `@udixio/motion` or `@udixio/motion/animate`. It returns a `release()`:
-
-```ts
-import { attach, reserveMotion } from '@udixio/motion';
-
-const reserved = reserveMotion(
-  panel,
-  { presence: true, channels: ['opacity', 'scale'] },
-  'Snackbar',
-);
-const own = attach(
-  panel,
-  { presence: SNACKBAR_PRESENCE, present: open },
-  { reservation: reserved },
-);
-// when the component is destroyed:
-own.detach();
-reserved.release();
-```
-
-What an app author sees:
-
-```tsx
-<Motion as={Snackbar} hover="lift" />   {/* plays: "lift" writes y, which the snackbar does not animate */}
-<Motion as={Snackbar} presence="rise" /> {/* refused: "rise" ignored: Snackbar already holds the presence of this element */}
-<Motion as={Snackbar} hover="grow" />   {/* refused: "grow" ignored: Snackbar animates scale on this element */}
-```
-
-- A trigger whose motion writes a reserved channel (a shorthand names its channels: `scale` is `scaleX` and `scaleY`), a `presence` on a reserved presence, or a `layout` on a reserved layout, is **not bound, whole**. Development reports it once per element and trigger, with the owner's name. A trigger bound before the reservation is detached, and reported the same way.
-- An attachment made with `{ reservation }` is the component's own. **A manual play is never refused**: `animateStyle` is how a component animates what it reserves, and an author who calls it on a component's element writes over it knowingly.
-- Each component reserves the channels it animates on an element an author can reach (its root, or its motion box). The Udixio components reserve them in their shared controllers: the presence and the opacity and scale of a Menu or a Snackbar, the presence and layout of a Search or a Tooltip, the presence of a TabPanel, the layout and width of a NavigationRail, and the presence and layout of a FabMenu and its actions.
-- What tells an author that two things write one channel is the refusal above, for a component, and `inspect()`, which lists the claims per channel, for his own code.
-
-**No box to give.** `data-motion-box="none"` on an element says it has no box to give: a component whose surface is in a
+`data-motion-box="none"` on an element says it has no box to give: a component whose surface is in a
 portal or the top layer (a Tooltip, a modal SideSheet, an AnchorPositioner, a ContextMenu). A motion bound there binds nothing,
 and development says so, pointing to the component's own `motion` prop. Without it, the motion would move the component's
 anchor or nothing at all. React's `<Motion as={X}>` renders its wrapper with it when the component declares
