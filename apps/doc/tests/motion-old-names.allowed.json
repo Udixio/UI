@@ -594,20 +594,6 @@
     "docs/motion/research/R9-tournoi/votes/tour3-J5.md": ["old-preset"],
     "docs/motion/research/S1-spike-rapport.md": ["old-api", "old-preset"],
     "docs/motion/research/S2-spike-rapport.md": ["old-api", "old-preset"],
-    "packages/motion/README.md": [
-      "data-motion",
-      "motion-string",
-      "name-prop",
-      "old-api",
-      "old-css",
-      "old-mark",
-      "old-preset",
-      "settled",
-      "spec-field",
-      "step-prop",
-      "udx-motion",
-      "verb"
-    ],
     "packages/tailwind/README.md": ["data-motion", "old-css", "old-preset"],
     "packages/ui-svelte/README.md": ["motion-string", "old-preset"]
   }
