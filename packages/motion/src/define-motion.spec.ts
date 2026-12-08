@@ -13,7 +13,10 @@ import {
   assertName,
   type VerblessSpec,
 } from './define-motion.js';
-import { readMotion } from './engine-entry.js';
+import { registerBuiltInTrigger } from './attachment.js';
+import * as mainEntry from './index.js';
+import { readMotion } from './read-motion.js';
+import { defineTrigger } from './trigger.js';
 import { backwardsOf } from './keyframes.js';
 import { motionManifest, type MotionDocument } from './manifest.js';
 import { dip, grow, press } from './presets.js';
@@ -70,28 +73,36 @@ describe('defineMotion', () => {
 
   it('returns the same reference for an identical redefinition', () => {
     const first = defineMotion('same-card', spec);
-    expect(defineMotion('same-card', { ...spec, keyframes: [{ opacity: 0 }, { opacity: 1 }] })).toBe(first);
+    expect(
+      defineMotion('same-card', {
+        ...spec,
+        keyframes: [{ opacity: 0 }, { opacity: 1 }],
+      }),
+    ).toBe(first);
   });
 
   it('throws an Error naming the motion when the spec differs', () => {
     defineMotion('different-card', spec);
     expect(() =>
-      defineMotion('different-card', { verb: 'appear', keyframes: [{ opacity: 0.5 }] }),
+      defineMotion('different-card', {
+        verb: 'appear',
+        keyframes: [{ opacity: 0.5 }],
+      }),
     ).toThrow(/different-card/);
   });
 
   it('keeps the registry on globalThis under the shared symbol', () => {
     const ref = defineMotion('shared-card', spec);
-    const registry = (globalThis as unknown as Record<symbol, Map<string, unknown>>)[
-      Symbol.for('udixio.motion.definitions.preview.1')
-    ];
+    const registry = (
+      globalThis as unknown as Record<symbol, Map<string, unknown>>
+    )[Symbol.for('udixio.motion.definitions.preview.1')];
     expect(registry).toBeInstanceOf(Map);
     expect(registry?.get('shared-card')).toBe(ref);
   });
 
   it('notifies listeners for each new definition until unsubscribed', () => {
     const seen: string[] = [];
-    const unsubscribe = onMotionDefined(ref => seen.push(ref.name));
+    const unsubscribe = onMotionDefined((ref) => seen.push(ref.name));
     defineMotion('listened-one', spec);
     unsubscribe();
     defineMotion('listened-two', spec);
@@ -99,12 +110,14 @@ describe('defineMotion', () => {
   });
 
   it('calls the other listeners and keeps the definition when a listener throws', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const called: string[] = [];
     const unsubscribeThrowing = onMotionDefined(() => {
       throw new Error('listener failure');
     });
-    const unsubscribeSecond = onMotionDefined(ref => called.push(ref.name));
+    const unsubscribeSecond = onMotionDefined((ref) => called.push(ref.name));
     const ref = defineMotion('isolated-listener', spec);
     unsubscribeThrowing();
     unsubscribeSecond();
@@ -119,7 +132,9 @@ describe('defineMotion', () => {
     defineMotion('ordered-second', spec);
     const names = definedMotions();
     expect(names).toContain('ordered-first');
-    expect(names.indexOf('ordered-second')).toBeGreaterThan(names.indexOf('ordered-first'));
+    expect(names.indexOf('ordered-second')).toBeGreaterThan(
+      names.indexOf('ordered-first'),
+    );
   });
 });
 
@@ -147,10 +162,16 @@ describe('validateMotionSpec', () => {
 
   it('rejects a frame that mixes scale with scaleX or scaleY', () => {
     expect(() =>
-      validateMotionSpec({ verb: 'appear', keyframes: [{ scale: 1, scaleX: 2 }] }),
+      validateMotionSpec({
+        verb: 'appear',
+        keyframes: [{ scale: 1, scaleX: 2 }],
+      }),
     ).toThrow(TypeError);
     expect(() =>
-      validateMotionSpec({ verb: 'appear', keyframes: [{ scale: 1, scaleY: 2 }] }),
+      validateMotionSpec({
+        verb: 'appear',
+        keyframes: [{ scale: 1, scaleY: 2 }],
+      }),
     ).toThrow('/spec/keyframes/0: conflict');
   });
 
@@ -205,12 +226,18 @@ describe('validateMotionSpec identity', () => {
   it('returns the same canonical object for structurally equal specs written in another key order', () => {
     const first = validateMotionSpec({
       verb: 'appear',
-      keyframes: [{ opacity: 0, y: 16 }, { opacity: 1, y: 0 }],
+      keyframes: [
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0 },
+      ],
       stagger: 'normal',
     });
     const second = validateMotionSpec({
       stagger: 'normal',
-      keyframes: [{ y: 16, opacity: 0 }, { y: 0, opacity: 1 }],
+      keyframes: [
+        { y: 16, opacity: 0 },
+        { y: 0, opacity: 1 },
+      ],
       verb: 'appear',
     });
     expect(second).toBe(first);
@@ -226,22 +253,34 @@ describe('layout motions', () => {
 
   it('treats an explicit empty keyframes array as the same definition', () => {
     const first = defineMotion('layout-same', { verb: 'layout' });
-    expect(defineMotion('layout-same', { verb: 'layout', keyframes: [] })).toBe(first);
+    expect(defineMotion('layout-same', { verb: 'layout', keyframes: [] })).toBe(
+      first,
+    );
   });
 
   it('rejects non-empty keyframes on a layout spec at /spec/keyframes', () => {
     expect(() =>
-      defineMotion('layout-keyed', { verb: 'layout', keyframes: [{ x: 1 }] } as never),
+      defineMotion('layout-keyed', {
+        verb: 'layout',
+        keyframes: [{ x: 1 }],
+      } as never),
     ).toThrow('/spec/keyframes: unsupported');
   });
 
   it('accepts interrupt on a layout spec and keeps it', () => {
-    expect(defineMotion('layout-interrupt', { verb: 'layout', interrupt: 'restart' }).spec.interrupt).toBe('restart');
+    expect(
+      defineMotion('layout-interrupt', { verb: 'layout', interrupt: 'restart' })
+        .spec.interrupt,
+    ).toBe('restart');
   });
 
   it('still rejects interrupt on an appear spec', () => {
     expect(() =>
-      defineMotion('appear-interrupt', { verb: 'appear', keyframes: [{ opacity: 1 }], interrupt: 'carry' } as never),
+      defineMotion('appear-interrupt', {
+        verb: 'appear',
+        keyframes: [{ opacity: 1 }],
+        interrupt: 'carry',
+      } as never),
     ).toThrow('/spec/interrupt: unsupported');
   });
 });
@@ -249,28 +288,52 @@ describe('layout motions', () => {
 describe('split', () => {
   it('accepts split on appear, disappear and reveal, and keeps it', () => {
     expect(
-      defineMotion('split-enter', { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }], split: 'chars' }).spec,
+      defineMotion('split-enter', {
+        verb: 'appear',
+        keyframes: [{ opacity: 0 }, { opacity: 1 }],
+        split: 'chars',
+      }).spec,
     ).toMatchObject({ split: 'chars' });
     expect(
-      defineMotion('split-leave', { verb: 'disappear', keyframes: [{ opacity: 1 }, { opacity: 0 }], split: 'lines' }).spec,
+      defineMotion('split-leave', {
+        verb: 'disappear',
+        keyframes: [{ opacity: 1 }, { opacity: 0 }],
+        split: 'lines',
+      }).spec,
     ).toMatchObject({ split: 'lines' });
     expect(
-      defineMotion('split-reveal', { verb: 'reveal', keyframes: [{ opacity: 0 }, { opacity: 1 }], split: 'words' }).spec,
+      defineMotion('split-reveal', {
+        verb: 'reveal',
+        keyframes: [{ opacity: 0 }, { opacity: 1 }],
+        split: 'words',
+      }).spec,
     ).toMatchObject({ split: 'words' });
   });
 
   it('refuses split on emphasize with a TypeError at its own path', () => {
     expect(() =>
-      defineMotion('split-emphasis', { verb: 'emphasize', keyframes: [{ scale: 1 }], split: 'words' } as never),
+      defineMotion('split-emphasis', {
+        verb: 'emphasize',
+        keyframes: [{ scale: 1 }],
+        split: 'words',
+      } as never),
     ).toThrow(TypeError);
     expect(() =>
-      defineMotion('split-emphasis', { verb: 'emphasize', keyframes: [{ scale: 1 }], split: 'words' } as never),
+      defineMotion('split-emphasis', {
+        verb: 'emphasize',
+        keyframes: [{ scale: 1 }],
+        split: 'words',
+      } as never),
     ).toThrow('/spec/split: unsupported');
   });
 
   it('rejects a split outside its domain', () => {
     expect(() =>
-      defineMotion('split-sentences', { verb: 'appear', keyframes: [{ opacity: 1 }], split: 'sentences' } as never),
+      defineMotion('split-sentences', {
+        verb: 'appear',
+        keyframes: [{ opacity: 1 }],
+        split: 'sentences',
+      } as never),
     ).toThrow('/spec/split: invalid_value');
   });
 });
@@ -304,10 +367,16 @@ describe('stagger and origin', () => {
 
   it('refuses stagger and origin on layout and emphasize at their own paths', () => {
     expect(() =>
-      defineMotion('stagger-layout', { verb: 'layout', stagger: 'tight' } as never),
+      defineMotion('stagger-layout', {
+        verb: 'layout',
+        stagger: 'tight',
+      } as never),
     ).toThrow('/spec/stagger: unsupported');
     expect(() =>
-      defineMotion('origin-layout', { verb: 'layout', origin: 'first' } as never),
+      defineMotion('origin-layout', {
+        verb: 'layout',
+        origin: 'first',
+      } as never),
     ).toThrow('/spec/origin: unsupported');
     expect(() =>
       defineMotion('stagger-emphasis', {
@@ -339,23 +408,44 @@ describe('stagger and origin', () => {
 describe('exit', () => {
   it('accepts exit on appear and disappear and keeps it', () => {
     expect(
-      defineMotion('exit-enter', { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }], exit: 'out-of-flow' }).spec,
+      defineMotion('exit-enter', {
+        verb: 'appear',
+        keyframes: [{ opacity: 0 }, { opacity: 1 }],
+        exit: 'out-of-flow',
+      }).spec,
     ).toMatchObject({ exit: 'out-of-flow' });
     expect(
-      defineMotion('exit-leave', { verb: 'disappear', keyframes: [{ opacity: 1 }, { opacity: 0 }], exit: 'in-place' }).spec,
+      defineMotion('exit-leave', {
+        verb: 'disappear',
+        keyframes: [{ opacity: 1 }, { opacity: 0 }],
+        exit: 'in-place',
+      }).spec,
     ).toMatchObject({ exit: 'in-place' });
   });
 
   it('refuses exit on layout and emphasize at /spec/exit', () => {
-    expect(() => defineMotion('exit-layout', { verb: 'layout', exit: 'in-place' } as never)).toThrow('/spec/exit: unsupported');
     expect(() =>
-      defineMotion('exit-emphasis', { verb: 'emphasize', keyframes: [{ scale: 1 }], exit: 'in-place' } as never),
+      defineMotion('exit-layout', {
+        verb: 'layout',
+        exit: 'in-place',
+      } as never),
+    ).toThrow('/spec/exit: unsupported');
+    expect(() =>
+      defineMotion('exit-emphasis', {
+        verb: 'emphasize',
+        keyframes: [{ scale: 1 }],
+        exit: 'in-place',
+      } as never),
     ).toThrow('/spec/exit: unsupported');
   });
 
   it('rejects an exit value outside its domain', () => {
     expect(() =>
-      defineMotion('exit-vanish', { verb: 'appear', keyframes: [{ opacity: 1 }], exit: 'vanish' } as never),
+      defineMotion('exit-vanish', {
+        verb: 'appear',
+        keyframes: [{ opacity: 1 }],
+        exit: 'vanish',
+      } as never),
     ).toThrow('/spec/exit: invalid_value');
   });
 });
@@ -377,18 +467,27 @@ describe('motion manifest without trigger', () => {
 
 describe('shared identity', () => {
   it('accepts shared on a layout and keeps it in the canonical spec', () => {
-    const ref = defineMotion('shared-card-move', { verb: 'layout', shared: 'card' });
+    const ref = defineMotion('shared-card-move', {
+      verb: 'layout',
+      shared: 'card',
+    });
     expect(ref.spec.shared).toBe('card');
   });
 
   it('refuses shared on an appear at /spec/shared', () => {
     expect(() =>
-      validateMotionSpec({ verb: 'appear', keyframes: [{ opacity: 0 }], shared: 'card' }),
+      validateMotionSpec({
+        verb: 'appear',
+        keyframes: [{ opacity: 0 }],
+        shared: 'card',
+      }),
     ).toThrow(/\/spec\/shared: unsupported/);
   });
 
   it('refuses a key that is not kebab-case at /spec/shared', () => {
-    expect(() => validateMotionSpec({ verb: 'layout', shared: 'Not Kebab' })).toThrow(/\/spec\/shared: invalid_value/);
+    expect(() =>
+      validateMotionSpec({ verb: 'layout', shared: 'Not Kebab' }),
+    ).toThrow(/\/spec\/shared: invalid_value/);
   });
 
   it('defineShared returns its name and refuses a name that is not kebab-case', () => {
@@ -402,7 +501,10 @@ describe('reveal, scrub and loop motions', () => {
     expect(
       validateMotionSpec({
         verb: 'reveal',
-        keyframes: [{ opacity: 0, y: 24 }, { opacity: 1, y: 0 }],
+        keyframes: [
+          { opacity: 0, y: 24 },
+          { opacity: 1, y: 0 },
+        ],
         repeat: 'once',
         axis: 'block',
         stagger: 'normal',
@@ -410,66 +512,219 @@ describe('reveal, scrub and loop motions', () => {
         timing: 'spring.default.spatial',
         reduced: 'fade',
       }),
-    ).toMatchObject({ verb: 'reveal', repeat: 'once', axis: 'block', stagger: 'normal', origin: 'first' });
+    ).toMatchObject({
+      verb: 'reveal',
+      repeat: 'once',
+      axis: 'block',
+      stagger: 'normal',
+      origin: 'first',
+    });
     expect(
       validateMotionSpec({
         verb: 'reveal',
         keyframes: [{ opacity: 0 }],
         timing: { duration: 'duration.medium2', easing: 'easing.standard' },
       }),
-    ).toMatchObject({ timing: { duration: 'duration.medium2', easing: 'easing.standard' } });
+    ).toMatchObject({
+      timing: { duration: 'duration.medium2', easing: 'easing.standard' },
+    });
   });
 
   it('refuses exit, shared, interrupt and range on a reveal at their own paths', () => {
-    expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], exit: 'in-place' } as never)).toThrow('/spec/exit: unsupported');
-    expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], shared: 'card' } as never)).toThrow('/spec/shared: unsupported');
-    expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], interrupt: 'carry' } as never)).toThrow('/spec/interrupt: unsupported');
-    expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], range: 'cross' } as never)).toThrow('/spec/range: unsupported');
-    expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], pause: 'control' } as never)).toThrow('/spec/pause: unknown_field');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'reveal',
+        keyframes: [{ opacity: 0 }],
+        exit: 'in-place',
+      } as never),
+    ).toThrow('/spec/exit: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'reveal',
+        keyframes: [{ opacity: 0 }],
+        shared: 'card',
+      } as never),
+    ).toThrow('/spec/shared: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'reveal',
+        keyframes: [{ opacity: 0 }],
+        interrupt: 'carry',
+      } as never),
+    ).toThrow('/spec/interrupt: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'reveal',
+        keyframes: [{ opacity: 0 }],
+        range: 'cross',
+      } as never),
+    ).toThrow('/spec/range: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'reveal',
+        keyframes: [{ opacity: 0 }],
+        pause: 'control',
+      } as never),
+    ).toThrow('/spec/pause: unknown_field');
   });
 
   it('rejects a repeat outside its domain at /spec/repeat', () => {
-    expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], repeat: 'twice' } as never)).toThrow('/spec/repeat: invalid_value');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'reveal',
+        keyframes: [{ opacity: 0 }],
+        repeat: 'twice',
+      } as never),
+    ).toThrow('/spec/repeat: invalid_value');
   });
 
   it('accepts a scrub with its range and axis, and refuses a timing of either kind', () => {
-    expect(validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 48 }, { y: -48 }], range: 'cross', axis: 'inline' })).toMatchObject({
+    expect(
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 48 }, { y: -48 }],
+        range: 'cross',
+        axis: 'inline',
+      }),
+    ).toMatchObject({
       range: 'cross',
       axis: 'inline',
     });
-    expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], timing: 'spring.default.spatial' })).toThrow('/spec/timing: unsupported');
     expect(() =>
-      validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], timing: { duration: 'duration.medium2', easing: 'easing.standard' } }),
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        timing: 'spring.default.spatial',
+      }),
+    ).toThrow('/spec/timing: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        timing: { duration: 'duration.medium2', easing: 'easing.standard' },
+      }),
     ).toThrow('/spec/timing: unsupported');
   });
 
   it('refuses repeat, stagger, origin, exit and interrupt on a scrub at their own paths', () => {
-    expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], repeat: 'once' } as never)).toThrow('/spec/repeat: unsupported');
-    expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], stagger: 'normal' } as never)).toThrow('/spec/stagger: unsupported');
-    expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], origin: 'first' } as never)).toThrow('/spec/origin: unsupported');
-    expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], exit: 'in-place' } as never)).toThrow('/spec/exit: unsupported');
-    expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], interrupt: 'carry' } as never)).toThrow('/spec/interrupt: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        repeat: 'once',
+      } as never),
+    ).toThrow('/spec/repeat: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        stagger: 'normal',
+      } as never),
+    ).toThrow('/spec/stagger: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        origin: 'first',
+      } as never),
+    ).toThrow('/spec/origin: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        exit: 'in-place',
+      } as never),
+    ).toThrow('/spec/exit: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        interrupt: 'carry',
+      } as never),
+    ).toThrow('/spec/interrupt: unsupported');
   });
 
   it('refuses reduced on a scrub, a loop and a layout, which follow reduced motion their own way', () => {
-    expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], reduced: 'neutral' } as never)).toThrow('/spec/reduced: unsupported');
-    expect(() => validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], reduced: 'frozen' } as never)).toThrow('/spec/reduced: unsupported');
-    expect(() => validateMotionSpec({ verb: 'layout', reduced: 'instant' } as never)).toThrow('/spec/reduced: unsupported');
-    expect(() => defineMotion('scrub-refused-reduced', { verb: 'scrub', keyframes: [{ y: 1 }], reduced: 'neutral' } as never)).toThrow('/spec/reduced: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        reduced: 'neutral',
+      } as never),
+    ).toThrow('/spec/reduced: unsupported');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'loop',
+        keyframes: [{ opacity: 1 }],
+        reduced: 'frozen',
+      } as never),
+    ).toThrow('/spec/reduced: unsupported');
+    expect(() =>
+      validateMotionSpec({ verb: 'layout', reduced: 'instant' } as never),
+    ).toThrow('/spec/reduced: unsupported');
+    expect(() =>
+      defineMotion('scrub-refused-reduced', {
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        reduced: 'neutral',
+      } as never),
+    ).toThrow('/spec/reduced: unsupported');
     expect(resolveMotion('scrub-refused-reduced')).toBeUndefined();
   });
 
   it('takes a reduced render only from the values its verb renders, and refuses the others', () => {
-    expect(validateMotionSpec({ verb: 'appear', keyframes: [{ opacity: 0 }], reduced: 'instant' })).toMatchObject({ reduced: 'instant' });
-    expect(validateMotionSpec({ verb: 'emphasize', keyframes: [{ scale: 1 }], reduced: 'static' })).toMatchObject({ reduced: 'static' });
-    expect(() => validateMotionSpec({ verb: 'appear', keyframes: [{ opacity: 0 }], reduced: 'static' } as never)).toThrow('/spec/reduced: invalid_value');
-    expect(() => validateMotionSpec({ verb: 'emphasize', keyframes: [{ scale: 1 }], reduced: 'instant' } as never)).toThrow('/spec/reduced: invalid_value');
-    expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], reduced: 'frozen' } as never)).toThrow('/spec/reduced: invalid_value');
+    expect(
+      validateMotionSpec({
+        verb: 'appear',
+        keyframes: [{ opacity: 0 }],
+        reduced: 'instant',
+      }),
+    ).toMatchObject({ reduced: 'instant' });
+    expect(
+      validateMotionSpec({
+        verb: 'emphasize',
+        keyframes: [{ scale: 1 }],
+        reduced: 'static',
+      }),
+    ).toMatchObject({ reduced: 'static' });
+    expect(() =>
+      validateMotionSpec({
+        verb: 'appear',
+        keyframes: [{ opacity: 0 }],
+        reduced: 'static',
+      } as never),
+    ).toThrow('/spec/reduced: invalid_value');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'emphasize',
+        keyframes: [{ scale: 1 }],
+        reduced: 'instant',
+      } as never),
+    ).toThrow('/spec/reduced: invalid_value');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'reveal',
+        keyframes: [{ opacity: 0 }],
+        reduced: 'frozen',
+      } as never),
+    ).toThrow('/spec/reduced: invalid_value');
   });
 
   it('rejects a range or an axis outside its domain', () => {
-    expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], range: 'middle' } as never)).toThrow('/spec/range: invalid_value');
-    expect(() => validateMotionSpec({ verb: 'scrub', keyframes: [{ y: 1 }], axis: 'diagonal' } as never)).toThrow('/spec/axis: invalid_value');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        range: 'middle',
+      } as never),
+    ).toThrow('/spec/range: invalid_value');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'scrub',
+        keyframes: [{ y: 1 }],
+        axis: 'diagonal',
+      } as never),
+    ).toThrow('/spec/axis: invalid_value');
   });
 
   it('accepts a loop with a curve timing, and needs no pause', () => {
@@ -479,21 +734,43 @@ describe('reveal, scrub and loop motions', () => {
         keyframes: [{ rotate: 0 }, { rotate: 360 }],
         timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
       }),
-    ).toMatchObject({ timing: { duration: 'duration.extraLong4', easing: 'easing.linear' } });
+    ).toMatchObject({
+      timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
+    });
   });
 
   it('refuses a pause or a reason on a loop, at its own path: the trigger holds the loop', () => {
-    expect(() => validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control' } as never)).toThrow('/spec/pause: unknown_field');
-    expect(() => validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], reason: 'Not needed.' } as never)).toThrow('/spec/reason: unknown_field');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'loop',
+        keyframes: [{ opacity: 1 }],
+        pause: 'control',
+      } as never),
+    ).toThrow('/spec/pause: unknown_field');
+    expect(() =>
+      validateMotionSpec({
+        verb: 'loop',
+        keyframes: [{ opacity: 1 }],
+        reason: 'Not needed.',
+      } as never),
+    ).toThrow('/spec/reason: unknown_field');
   });
 
   it('refuses a spring timing on a loop, and pause on a reveal', () => {
     expect(() =>
-      validateMotionSpec({ verb: 'loop', keyframes: [{ opacity: 1 }], timing: 'spring.default.spatial' } as never),
+      validateMotionSpec({
+        verb: 'loop',
+        keyframes: [{ opacity: 1 }],
+        timing: 'spring.default.spatial',
+      } as never),
     ).toThrow('/spec/timing: unsupported');
-    expect(() => validateMotionSpec({ verb: 'reveal', keyframes: [{ opacity: 0 }], pause: 'control' } as never)).toThrow(
-      '/spec/pause: unknown_field',
-    );
+    expect(() =>
+      validateMotionSpec({
+        verb: 'reveal',
+        keyframes: [{ opacity: 0 }],
+        pause: 'control',
+      } as never),
+    ).toThrow('/spec/pause: unknown_field');
   });
 
   it('classifies reveal and scrub as view motions, loop as a loop motion', () => {
@@ -520,9 +797,15 @@ describe('a motion without a verb', () => {
       [{}, '/spec/keyframes: required'],
       [{ keyframes: [] }, '/spec/keyframes: empty'],
       [{ keyframes: [{}] }, '/spec/keyframes/0: empty'],
-      [{ keyframes: { opacity: 0 }, stagger: 'normal' }, '/spec/stagger: unknown_field'],
+      [
+        { keyframes: { opacity: 0 }, stagger: 'normal' },
+        '/spec/stagger: unknown_field',
+      ],
       [{ keyframes: { opacity: 0 }, delay: -1 }, '/spec/delay: invalid_value'],
-      [{ keyframes: { opacity: 0 }, timing: 'spring.nope' }, '/spec/timing: invalid_value'],
+      [
+        { keyframes: { opacity: 0 }, timing: 'spring.nope' },
+        '/spec/timing: invalid_value',
+      ],
       [
         { keyframes: { opacity: 0, offset: 1.5 } },
         '/spec/keyframes/offset: invalid_value',
@@ -533,8 +816,12 @@ describe('a motion without a verb', () => {
       ],
     ];
     for (const [spec, issue] of invalid) {
-      expect(() => defineMotion('verbless-invalid', spec as never)).toThrow(TypeError);
-      expect(() => defineMotion('verbless-invalid', spec as never)).toThrow(issue);
+      expect(() => defineMotion('verbless-invalid', spec as never)).toThrow(
+        TypeError,
+      );
+      expect(() => defineMotion('verbless-invalid', spec as never)).toThrow(
+        issue,
+      );
     }
   });
 });
@@ -898,10 +1185,18 @@ describe('a motion without a verb: the complete spec', () => {
 describe('a spec with a verb', () => {
   it('is validated by the old validator, which refuses what the old model refuses', () => {
     expect(
-      defineMotion('legacy-stagger', { verb: 'appear', keyframes: [{ opacity: 1 }], stagger: 'normal' }).spec,
+      defineMotion('legacy-stagger', {
+        verb: 'appear',
+        keyframes: [{ opacity: 1 }],
+        stagger: 'normal',
+      }).spec,
     ).toMatchObject({ stagger: 'normal' });
     expect(() =>
-      defineMotion('legacy-interrupt', { verb: 'appear', keyframes: [{ opacity: 1 }], interrupt: 'carry' } as never),
+      defineMotion('legacy-interrupt', {
+        verb: 'appear',
+        keyframes: [{ opacity: 1 }],
+        interrupt: 'carry',
+      } as never),
     ).toThrow('/spec/interrupt: unsupported');
   });
 });
@@ -923,11 +1218,18 @@ describe('reserved trigger words', () => {
     'change',
     'none',
   ])('refuses %s as a motion name', (name) => {
-    expect(() => defineMotion(name, { keyframes: { opacity: 0 } })).toThrow(`"${name}" is reserved`);
+    expect(() => defineMotion(name, { keyframes: { opacity: 0 } })).toThrow(
+      `"${name}" is reserved`,
+    );
   });
 
   it('still defines press, which is reserved only at step 5/8', () => {
-    expect(defineMotion('press', { verb: 'emphasize', keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }] })).toBe(press);
+    expect(
+      defineMotion('press', {
+        verb: 'emphasize',
+        keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+      }),
+    ).toBe(press);
   });
 });
 
@@ -942,7 +1244,12 @@ describe('inline specs and the presets without a verb', () => {
   it('defines grow and dip as motions without a verb', () => {
     expect(resolveMotion('grow')).toBe(grow);
     expect(resolveMotion('dip')).toBe(dip);
-    expect(grow.spec).toEqual({ keyframes: [{ opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1 }] });
+    expect(grow.spec).toEqual({
+      keyframes: [
+        { opacity: 0, scale: 0.8 },
+        { opacity: 1, scale: 1 },
+      ],
+    });
     expect(dip.spec).toEqual({ keyframes: [{ scale: 0.96 }] });
   });
 });
@@ -976,7 +1283,9 @@ describe('reserved words: motion names, shared identities and sequences', () => 
   it.each(MOTION_LIST)(
     'lets a sequence be named %s: a sequence name is checked by assertName alone',
     (word) => {
-      const steps = { steps: { title: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } } };
+      const steps = {
+        steps: { title: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+      };
       expect(defineSequence(word, steps).name).toBe(word);
     },
   );
@@ -985,12 +1294,16 @@ describe('reserved words: motion names, shared identities and sequences', () => 
     'still refuses %s as a shared identity and as a motion name',
     (word) => {
       expect(() => defineShared(word)).toThrow(`"${word}" is reserved`);
-      expect(() => defineMotion(word, { keyframes: { opacity: 0 } })).toThrow(`"${word}" is reserved`);
+      expect(() => defineMotion(word, { keyframes: { opacity: 0 } })).toThrow(
+        `"${word}" is reserved`,
+      );
     },
   );
 
   it('names the motion list in the refusal of a motion name, and leaves assertName to the eight words', () => {
-    expect(() => assertMotionName('hover')).toThrow('Motion name "hover" is reserved');
+    expect(() => assertMotionName('hover')).toThrow(
+      'Motion name "hover" is reserved',
+    );
     expect(() => assertName('hover')).not.toThrow();
   });
 });
@@ -1006,11 +1319,19 @@ describe('the checks of a motion without a verb', () => {
       }),
     ).not.toThrow();
     const refused: [unknown, string][] = [
-      [{ keyframes: { translate: '0px 0px', x: 3 } }, '/spec/keyframes: conflict'],
-      [{ keyframes: [{ opacity: 0 }, { scale: 2, scaleX: 3 }] }, '/spec/keyframes/1: conflict'],
+      [
+        { keyframes: { translate: '0px 0px', x: 3 } },
+        '/spec/keyframes: conflict',
+      ],
+      [
+        { keyframes: [{ opacity: 0 }, { scale: 2, scaleX: 3 }] },
+        '/spec/keyframes/1: conflict',
+      ],
     ];
     for (const [spec, issue] of refused) {
-      expect(() => defineMotion('verbless-refused', spec as never)).toThrow(issue);
+      expect(() => defineMotion('verbless-refused', spec as never)).toThrow(
+        issue,
+      );
     }
   });
 
@@ -1049,10 +1370,14 @@ describe('the checks of a motion without a verb', () => {
 
   it('accepts a null draw or along, which writes nothing as the null of any other channel', () => {
     expect(() =>
-      defineMotion('verbless-null-draw', { keyframes: [{ draw: 0 }, { draw: null }] }),
+      defineMotion('verbless-null-draw', {
+        keyframes: [{ draw: 0 }, { draw: null }],
+      }),
     ).not.toThrow();
     expect(() =>
-      defineMotion('verbless-null-along', { keyframes: { along: null, opacity: 1 } }),
+      defineMotion('verbless-null-along', {
+        keyframes: { along: null, opacity: 1 },
+      }),
     ).not.toThrow();
   });
 
@@ -1087,5 +1412,31 @@ describe('specIssuesOf', () => {
     for (const value of [null, undefined, 3, 'a string', []]) {
       expect(specIssuesOf(value)).toEqual(['/spec: type']);
     }
+  });
+});
+
+describe('the main entry of the engine', () => {
+  it('exports defineTrigger, resolveTrigger, onTriggerDefined, the trigger tables and readMotion', () => {
+    expect(mainEntry.defineTrigger).toBe(defineTrigger);
+    expect(typeof mainEntry.resolveTrigger).toBe('function');
+    expect(typeof mainEntry.onTriggerDefined).toBe('function');
+    expect(mainEntry.BUILT_IN_FACTS).toBeDefined();
+    expect(mainEntry.DEFINED_TRIGGER_FACTS).toBeDefined();
+    expect(mainEntry.RESERVED_TRIGGER_WORDS).toBeDefined();
+    expect(mainEntry.RESERVED_TRIGGER_PREFIXES).toBeDefined();
+    expect(mainEntry.readMotion).toBe(readMotion);
+  });
+});
+
+describe('registerBuiltInTrigger', () => {
+  it('takes a name the model reserves for a built-in trigger, and refuses any other name', () => {
+    const trigger = {
+      contract: 'state' as const,
+      watch: () => () => undefined,
+    };
+    expect(() => registerBuiltInTrigger('focus', trigger)).not.toThrow();
+    expect(() => registerBuiltInTrigger('not-reserved', trigger)).toThrow(
+      TypeError,
+    );
   });
 });

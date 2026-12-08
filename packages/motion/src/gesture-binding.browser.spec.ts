@@ -1598,7 +1598,7 @@ function declaredHost(how: 'style' | 'option' | 'attribute'): {
   box: HTMLElement;
 } {
   const host = document.createElement('span');
-  if (how === 'style') host.style.display = 'contents';
+  host.style.display = 'contents';
   if (how === 'attribute') host.dataset.motionBox = 'child';
   host.innerHTML =
     '<article style="display:block;width:200px;height:80px">Weekly report</article>';
