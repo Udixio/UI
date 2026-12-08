@@ -2111,6 +2111,102 @@ describe('attach: the box of an element with no box (spec §4.4)', () => {
     );
   });
 
+  it('a root swapped under an element with no box takes its trigger: the new root plays no entry, and the old root is released', async () => {
+    const host = boxlessElement('<button type="button">Save</button>');
+    const first = host.querySelector('button')!;
+    const att = attached(attach(host, { presence: 'box-fade' }));
+    await getBinding(host, 'presence')?.handle?.finished;
+    const binding = getBinding(host, 'presence');
+    const link = document.createElement('a');
+    link.textContent = 'Save';
+    first.replaceWith(link);
+    await nextFrame();
+    // The binding moves to the new root: it is the same binding, and the new root plays no entry, as the element keeps its state.
+    expect(getBinding(host, 'presence')).toBe(binding);
+    expect(link.getAnimations()).toHaveLength(0);
+    expect(host.dataset.motionPhase).toBe('rest');
+    expect(claimsOf(first).claims()).toHaveLength(0);
+    // The exit plays on the new root.
+    const leaving = att.setPresent(false);
+    expect(link.getAnimations().length).toBeGreaterThan(0);
+    expect(await leaving).toBe('finished');
+  });
+
+  it('a root rendered later under an element with no box, and no child yet, takes its trigger settled', async () => {
+    const empty = boxlessElement('');
+    const att = attached(attach(empty, { presence: 'box-fade' }));
+    const button = document.createElement('button');
+    empty.append(button);
+    await nextFrame();
+    expect(button.getAnimations()).toHaveLength(0);
+    expect(empty.getAnimations()).toHaveLength(0);
+    const leaving = att.setPresent(false);
+    expect(button.getAnimations().length).toBeGreaterThan(0);
+    expect(empty.getAnimations()).toHaveLength(0);
+    expect(await leaving).toBe('finished');
+  });
+
+  it('a root swapped under an element declared with no box by its option, or by its attribute, takes its trigger', async () => {
+    for (const declared of ['option', 'attribute'] as const) {
+      const host =
+        declared === 'attribute'
+          ? sheetElement('<button type="button">Go</button>', true)
+          : sheetElement('<button type="button">Go</button>');
+      const att = attached(
+        attach(
+          host,
+          { presence: 'box-fade' },
+          { boxless: declared === 'option' },
+        ),
+      );
+      await getBinding(host, 'presence')?.handle?.finished;
+      const next = document.createElement('a');
+      host.firstElementChild!.replaceWith(next);
+      await nextFrame();
+      expect(next.getAnimations()).toHaveLength(0);
+      const leaving = att.setPresent(false);
+      expect(next.getAnimations().length).toBeGreaterThan(0);
+      expect(await leaving).toBe('finished');
+    }
+  });
+
+  it('a change inside the root that is not a new root keeps the bindings where they are', async () => {
+    const host = boxlessElement('<button type="button">Save</button>');
+    const button = host.querySelector('button')!;
+    const att = attached(attach(host, { presence: 'box-fade' }));
+    const binding = getBinding(host, 'presence');
+    button.textContent = 'Saved';
+    button.append(document.createElement('span'));
+    await nextFrame();
+    expect(getBinding(host, 'presence')).toBe(binding);
+    const leaving = att.setPresent(false);
+    expect(button.getAnimations().length).toBeGreaterThan(0);
+    expect(await leaving).toBe('finished');
+  });
+
+  it('the development option of an attachment reaches the reports of its box: false reports nothing, true reports once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    attached(
+      attach(
+        boxlessElement('<i></i><b></b>'),
+        { presence: 'box-fade' },
+        { development: false },
+      ),
+    );
+    expect(warn).not.toHaveBeenCalled();
+    attached(
+      attach(
+        boxlessElement('<i></i><b></b>'),
+        { presence: 'box-fade' },
+        { development: true },
+      ),
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain(
+      'several children: mark the box with data-motion-box',
+    );
+  });
+
   it('production finds the box without reading the computed style', () => {
     vi.stubGlobal('__MOTION_CHECKS__', false);
     const read = vi.spyOn(window, 'getComputedStyle');

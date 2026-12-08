@@ -1048,6 +1048,21 @@ describe('presence: the hidden attribute, and a host with no box (spec §3.5, §
     expect(box.hasAttribute('data-motion-phase')).toBe(false);
   });
 
+  it('a root swapped under a host with no box keeps the state on the host: an absent host stays exit and inert, and its new root waits in its exited frame', async () => {
+    const { host, box } = declaredHost('attribute');
+    attached(attach(host, { presence: fadeOutExit, present: false }));
+    const binding = getBinding(host, 'presence');
+    const next = document.createElement('section');
+    next.textContent = 'New root';
+    box.replaceWith(next);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(getBinding(host, 'presence')).toBe(binding);
+    expect(host.dataset.motionPhase).toBe('exit');
+    expect(host.hasAttribute('inert')).toBe(true);
+    expect(next.hasAttribute('data-motion-phase')).toBe(false);
+    expect(getComputedStyle(next).opacity).toBe('0');
+  });
+
   it('focus inside the box of a host with no box keeps the host focusable until it leaves, and restoreFocus moves it out before the host is inert', async () => {
     const { host, box } = declaredHost('attribute');
     box.innerHTML = '<button type="button">Inside</button>';

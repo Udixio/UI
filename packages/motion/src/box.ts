@@ -18,7 +18,10 @@ export function hasNoBox(element: Element, boxless = false): boolean {
   if (declared === 'none') return false;
   if (boxless || declared === 'child') return true;
   // The style attribute first: reading `style` makes the element's style object, which most elements never need.
-  return element.getAttribute('style')?.includes('contents') === true && (element as MotionElement).style.display === 'contents';
+  return (
+    element.getAttribute('style')?.includes('contents') === true &&
+    (element as MotionElement).style.display === 'contents'
+  );
 }
 
 /**
@@ -42,11 +45,32 @@ export function hasNoBox(element: Element, boxless = false): boolean {
  * @param boxless - The `boxless` option of the binding: the element is declared with no box.
  * @returns The element the motion animates.
  */
-export function motionBox(target: MotionElement, boxless = false): MotionElement {
-  const box = declaredBox(target, boxless, __MOTION_CHECKS__ ? reportUnmarked : undefined);
+export function motionBox(
+  target: MotionElement,
+  boxless = false,
+): MotionElement {
+  return boxFor(target, boxless, true);
+}
+
+/**
+ * The box of `motionBox`, with its development reports decided by the caller: an attachment reports as its `development` option says,
+ * and only in a build that keeps the checks (`development: false` silences them, `true` reports them). `motionBox` is this with the
+ * reports of the build.
+ * @param target - The element a motion is bound to.
+ * @param boxless - The `boxless` option of the binding.
+ * @param development - Whether development reports what the walk finds.
+ * @returns The element the motion animates.
+ */
+export function boxFor(
+  target: MotionElement,
+  boxless = false,
+  development: boolean,
+): MotionElement {
+  const report = __MOTION_CHECKS__ && development;
+  const box = declaredBox(target, boxless, report ? reportUnmarked : undefined);
   // A box declared with no box and no child is where the walk stopped, not an undeclared box: its declaration is the one to keep.
   if (
-    __MOTION_CHECKS__ &&
+    report &&
     !hasNoBox(box, box === target && boxless) &&
     !reportedUndeclared.has(box) &&
     box.getAttribute('data-motion-box') !== 'none' &&
@@ -79,13 +103,30 @@ export function declaredBox(
   while (hasNoBox(box, declared)) {
     declared = false;
     // The children are read one by one, not with `:scope >`: a server DOM (the one Angular renders with) may not know that selector.
-    const marked = Array.from(box.children).find(child => child.hasAttribute('data-motion-box'));
-    const next = marked ?? box.firstElementChild;
+    // The nodes a text split puts in an element are its text, never its box.
+    const children = Array.from(box.children).filter(
+      (child) => !isSplitNode(child),
+    );
+    const marked = children.find((child) =>
+      child.hasAttribute('data-motion-box'),
+    );
+    const next = marked ?? children[0];
     if (!next) return box;
-    if (!marked && next.nextElementSibling) onUnmarked?.(box, next);
+    if (!marked && children.length > 1) onUnmarked?.(box, next);
     box = next as MotionElement;
   }
   return box;
+}
+
+/**
+ * Whether an element is a node the text split (`text.ts`) put beside an element's children: its copy and its hidden source. The split
+ * is the engine's own, so the names of its nodes are the ones `text.ts` gives them.
+ */
+function isSplitNode(child: Element): boolean {
+  return (
+    child.hasAttribute('data-udx-split') ||
+    child.hasAttribute('data-udx-split-source')
+  );
 }
 
 /** Development's report of an element with no box whose several children carry no marker, once per element. */
@@ -114,11 +155,15 @@ const reportedBoxes = new WeakSet<Element>();
 export const MOTION_BOX = /* @__PURE__ */ Symbol.for('udixio.motion.box');
 
 /** What a component declares under `MOTION_BOX`: `'none'` when it has no box to give, or a function of its props that says so. */
-export type MotionBoxDeclaration = 'none' | ((props: Record<string, unknown>) => 'none' | undefined);
+export type MotionBoxDeclaration =
+  'none' | ((props: Record<string, unknown>) => 'none' | undefined);
 
 /** An element as a development message names it: its tag, its id and its first classes. */
 export function elementLabel(element: Element): string {
   const id = element.id ? `#${element.id}` : '';
-  const classes = Array.from(element.classList.values()).slice(0, 3).map(name => `.${name}`).join('');
+  const classes = Array.from(element.classList.values())
+    .slice(0, 3)
+    .map((name) => `.${name}`)
+    .join('');
   return `<${element.localName}${id}${classes}>`;
 }

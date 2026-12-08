@@ -23,8 +23,30 @@ export function releaseHiddenHold(target: MotionElement): void {
   const hold = holds.get(target);
   if (!hold) return;
   holds.delete(target);
-  if (hold.value) target.style.setProperty('display', hold.value, hold.priority);
+  if (hold.value)
+    target.style.setProperty('display', hold.value, hold.priority);
   else target.style.removeProperty('display');
+}
+
+/**
+ * The end of an exit under `hidden`, shared by `setPresentByHidden` and the presence trigger, so that an element hidden through its
+ * attribute ends the same whichever path hid it. An element with no box (`natural` is `contents`) is held at `display: none` until it is
+ * shown again, since `hidden` may not win over its own contents; any other element gives back its hold. The layout around it is told.
+ * @param target - The element whose exit has ended.
+ * @param natural - The display the element has of its own, read while it is not hidden.
+ */
+export function endHiddenExit(target: MotionElement, natural: string): void {
+  if (natural === 'contents') {
+    // A hold keeps the author's inline display, given back on show. An exit that started with none (the presence trigger) keeps the one it has now.
+    if (!holds.has(target))
+      holds.set(target, {
+        value: target.style.getPropertyValue('display'),
+        priority: target.style.getPropertyPriority('display'),
+      });
+    target.style.setProperty('display', 'none', 'important');
+  } else releaseHiddenHold(target);
+  // The element is display: none from now on. The style change is not seen by the layout observer, so it is announced.
+  if (isHtmlElement(target)) flushLayoutAround(target);
 }
 
 /**
@@ -67,24 +89,29 @@ export function setPresentByHidden(
   target.removeAttribute('hidden');
   const natural = getComputedStyle(target).display;
   target.setAttribute('hidden', attribute);
-  const hold: Hold = { value: target.style.getPropertyValue('display'), priority: target.style.getPropertyPriority('display') };
+  const hold: Hold = {
+    value: target.style.getPropertyValue('display'),
+    priority: target.style.getPropertyPriority('display'),
+  };
   holds.set(target, hold);
   target.style.setProperty('display', natural, 'important');
-  return settle(motions, false).then(result => {
+  return settle(motions, false).then((result) => {
     if (result !== 'finished' || holds.get(target) !== hold) return result;
-    // An element with no box keeps a hold, of display: none, until it is shown: hidden may not win over its own contents.
-    if (natural === 'contents') target.style.setProperty('display', 'none', 'important');
-    else releaseHiddenHold(target);
-    // The element is display: none from now on. The style change is not seen by the layout observer, so it is announced.
-    if (isHtmlElement(target)) flushLayoutAround(target);
+    endHiddenExit(target, natural);
     return result;
   });
 }
 
 /** The outcome of every motion: one motion's own promise, so that a single exit releases its hold in the same microtask. */
-function settle(motions: readonly PresenceTaker[], present: boolean): Promise<'finished' | 'cancelled'> {
+function settle(
+  motions: readonly PresenceTaker[],
+  present: boolean,
+): Promise<'finished' | 'cancelled'> {
   if (motions.length === 1) return motions[0].setPresent(present);
-  return Promise.all(motions.map(each => each.setPresent(present))).then(outcomes =>
-    outcomes.every(outcome => outcome === 'finished') ? 'finished' : 'cancelled',
+  return Promise.all(motions.map((each) => each.setPresent(present))).then(
+    (outcomes) =>
+      outcomes.every((outcome) => outcome === 'finished')
+        ? 'finished'
+        : 'cancelled',
   );
 }

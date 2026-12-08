@@ -18,6 +18,7 @@ import {
   type PlayTarget,
 } from '../manual-play.js';
 import { flushLayoutAround, isHtmlElement } from '../layout-loader.js';
+import { endHiddenExit, releaseHiddenHold } from '../hidden-presence.js';
 import { AT_ONCE_PLAN, delayedPlan } from '../timing-plan.js';
 import { playOnTarget, wholeOf } from '../target.js';
 import { CLAIM_LEVELS } from '../claims.js';
@@ -181,6 +182,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
    * entry, or with `none`, the element is at rest.
    */
   function enter(): Promise<Outcome> {
+    releaseHiddenHold(element);
     hold?.release();
     hold = undefined;
     held = null;
@@ -245,7 +247,8 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
       held = played;
       if (element.hasAttribute('hidden')) {
         endHold();
-        announce();
+        // The exit ends as the legacy hidden presence ends it (`setPresentByHidden`): an element with no box is held out of the flow.
+        endHiddenExit(element, getComputedStyle(element).display);
       }
     });
     return played.finished;
@@ -296,6 +299,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     hold?.release();
     hold = undefined;
     watchHidden.disconnect();
+    releaseHiddenHold(element);
     writePhase(element, null);
   }
 

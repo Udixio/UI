@@ -13,7 +13,7 @@ import { onMotionDefined, onMotionDefinedFirst } from './definition-store.js';
 import { reducedCauseOf } from './manual-play.js';
 import { playManualOnTarget, releaseCut } from './target.js';
 import { isMotionDevelopment } from './development.js';
-import { elementLabel, motionBox } from './box.js';
+import { boxFor, elementLabel, hasNoBox } from './box.js';
 import { cancelledHandle, deferredHandle } from './compose.js';
 import { bindings } from './kind-bindings.js';
 import { holdAbsent, type InertHold } from './presence-state.js';
@@ -139,12 +139,16 @@ interface Slot {
   exitReading: MotionReading | 'none' | undefined;
   /** Whether the trigger waited for a motion or a definition: an element it binds then is content painted before it was attached. */
   waited: boolean;
-  /** Whether an update added the trigger after the attachment was made: a presence it binds then plays no entry. */
-  readonly late: boolean;
+  /** Whether the trigger was added after the attachment was made, or moved to another box (`moveBox`): a presence it binds then plays no entry. */
+  late: boolean;
   /** The options the binding this slot replaces read last, when an update re-attached it: undefined for a first binding (`TriggerRuntime.previous`). */
   readonly seen: Record<string, unknown> | undefined;
   /** The `setPresent` call that waits for the presence to bind: it resolves with the result of the call that applies. */
   arrival: ((result: 'finished' | 'cancelled') => void) | undefined;
+  /** The trigger the slot was last bound with: its binding reads it, and still does once the trigger is detached. */
+  last: TriggerBinding | undefined;
+  /** The binding of the slot: one object for the slot, which a move to another box keeps (`bindingOf`). */
+  binding: Binding | undefined;
   bound:
     { readonly trigger: TriggerBinding; readonly binding: Binding } | undefined;
   /** Whether the engine's binder binds the trigger: it then reads the presence runtime too (see `runtimeFor`). */
@@ -210,14 +214,20 @@ export function registerBuiltInBinder(
 export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const { element, owner } = record;
   const development = record.options.development ?? isMotionDevelopment();
-  const box = motionBox(element, record.options.boxless);
+  let box = boxFor(element, record.options.boxless, development);
   // A box marked none has no box to give (its surface is elsewhere): nothing attaches to it, and development says so once.
   if (box.getAttribute('data-motion-box') === 'none') {
     if (development)
       reportNoBox(box, motionLabelOf(record.description), elementLabel(box));
     return inertAttachment();
   }
-  const claims = claimsOf(box);
+  // The box the triggers are bound on. A host declared with no box has it followed (`followBox`), so it can change.
+  let claims = claimsOf(box);
+  /** Whether the attachment has a box to act on: false while the box it follows is marked none. */
+  let live = true;
+  /** The description last given: a move to another box binds it again. */
+  let description: Attached = record.description;
+  let boxWatcher: MutationObserver | undefined;
   const slots = new Map<string, Slot>();
   /** The rank of each name, given at its first sight: the key order of the triggers, which `update` keeps. */
   const ranks = new Map<string, number>();
@@ -276,9 +286,41 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     absent = undefined;
   }
 
+  /**
+   * The binding of a slot: made at its first bind, and the same object once its trigger moves to another box. It reads the trigger the slot
+   * is bound with, or the one it was bound with last, so that a binding held past a detach reads what it read.
+   */
+  function bindingOf(slot: Slot): Binding {
+    if (slot.binding !== undefined) return slot.binding;
+    function read<T>(pick: (inner: Binding) => T, unbound: T): T {
+      const trigger = slot.bound?.trigger ?? slot.last;
+      return trigger === undefined ? unbound : pick(trigger.binding);
+    }
+    const binding: Binding = {
+      trigger: slot.name,
+      get contract() {
+        return read((inner) => inner.contract, 'event');
+      },
+      get handle() {
+        return read((inner) => inner.handle, null);
+      },
+      get active() {
+        return read((inner) => inner.active, false);
+      },
+      detach() {
+        // A binding its trigger has left, released or attached again, touches nothing of the trigger that replaced it.
+        if (slot.bound?.binding !== binding) return;
+        if (slots.get(slot.name) === slot) slots.delete(slot.name);
+        detachSlot(slot);
+      },
+    };
+    slot.binding = binding;
+    return binding;
+  }
+
   /** Binds a slot if its trigger, its motions and its name are all here; otherwise it waits, or is reported and not bound. */
   function attempt(slot: Slot): void {
-    if (detached || slot.failed) return;
+    if (detached || slot.failed || !live) return;
     if (slot.bound !== undefined) return reviseBound(slot);
     // The slot waits only while this attempt finds something to wait for: `waitFor` puts it back, and every other outcome leaves it out.
     waiting.delete(slot);
@@ -345,26 +387,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       failSlot(slot, error);
       return;
     }
-    const binding: Binding = {
-      trigger: slot.name,
-      get contract() {
-        return trigger.binding.contract;
-      },
-      get handle() {
-        return trigger.binding.handle;
-      },
-      get active() {
-        return trigger.binding.active;
-      },
-      detach() {
-        // A binding its trigger has left, released or attached again, touches nothing of the trigger that replaced it.
-        if (slot.bound?.binding !== binding) return;
-        if (slots.get(slot.name) === slot) slots.delete(slot.name);
-        detachSlot(slot);
-      },
-    };
     // The started trigger is recorded before its kind is refreshed: a refresh that throws releases it, below.
-    slot.bound = { trigger, binding };
+    slot.last = trigger;
+    slot.bound = { trigger, binding: bindingOf(slot) };
     // A driver that binds nothing (inactive: an unattached loop) holds no name and takes no kind, so that another attachment can bind it.
     if (trigger.binding.contract !== 'driver' || trigger.binding.active) {
       // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
@@ -598,6 +623,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       waited: false,
       late: !attaching,
       arrival: undefined,
+      last: undefined,
+      binding: undefined,
       bound: undefined,
       binder: false,
       failed: false,
@@ -623,6 +650,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
    */
   function update(what: Attached): void {
     if (detached) return;
+    description = what;
     target = targetOf(what);
     appStates = Object.keys(what.states ?? {}).length;
     const next = entriesOf(what, element, development).map(([name, value]) => ({
@@ -678,6 +706,12 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       const presence = slots.get('presence');
       if (presence !== undefined) void presentBound(presence, presentWanted);
     }
+    if (live) syncApps(what);
+    syncHold();
+  }
+
+  /** Brings the app states of the attachment to `what`, on the box it acts on now. */
+  function syncApps(what: Attached): void {
     apps = syncAppStates(apps, what, {
       element,
       box,
@@ -690,7 +724,49 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       },
       returning,
     });
+  }
+
+  /**
+   * The box the element is followed to may have changed: a host declared with no box whose root was swapped, or a root rendered in it. A box
+   * marked none has no box to give, so the attachment lets go of its triggers until a box is there again.
+   */
+  function followBox(): void {
+    if (detached) return;
+    const next = boxFor(element, record.options.boxless, development);
+    if (next.getAttribute('data-motion-box') === 'none') {
+      leaveBox();
+      live = false;
+      return;
+    }
+    if (live && next === box) return;
+    moveBox(next);
+  }
+
+  /**
+   * Moves the attachment to `next`, the box that replaced the one it was on, as the gesture's `switchBox` moves a gesture: every trigger
+   * leaves the old box, its claims with it, and is bound on the new one, its binding object kept. A trigger bound again takes the root in
+   * its state: it plays no entry (`late`), and an absent presence holds its exit at once.
+   */
+  function moveBox(next: MotionElement): void {
+    leaveBox();
+    box = next;
+    claims = claimsOf(next);
+    live = true;
+    for (const slot of slots.values()) slot.late = true;
+    for (const slot of [...slots.values()]) slot.attempt();
+    syncApps(description);
     syncHold();
+  }
+
+  /** Lets go of the box the attachment is on: its triggers stay in their slots, unbound, and its app states, returns and claims end. */
+  function leaveBox(): void {
+    apps?.detach();
+    apps = undefined;
+    for (const handle of returning) handle.cancel();
+    returning.clear();
+    for (const slot of slots.values()) detachSlot(slot);
+    claims.forget(owner);
+    releaseCut(element, owner);
   }
 
   /** Shows or hides the element through the presence trigger: resolves when its entry or its exit has ended, and never rejects. */
@@ -713,6 +789,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   function detach(): void {
     if (detached) return;
     detached = true;
+    boxWatcher?.disconnect();
+    boxWatcher = undefined;
     absent?.release();
     absent = undefined;
     for (const waiting of [...waits]) waiting.handle.cancel();
@@ -764,7 +842,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     what: MotionSource | TriggerReplay,
     options: ManualPlayOptions = {},
   ): MotionHandle {
-    if (detached) return cancelledHandle();
+    if (detached || !live) return cancelledHandle();
     if (isTriggerReplay(what)) return replayTrigger(what.trigger);
     const atEnd = options.atEnd ?? 'keep';
     const reading = readingOf(what);
@@ -852,7 +930,9 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         .sort((a, b) => (ranks.get(a) ?? 0) - (ranks.get(b) ?? 0));
     },
     attachment: record.owner,
-    box,
+    get box() {
+      return box;
+    },
     owner,
   };
   try {
@@ -862,6 +942,11 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     throw error;
   }
   attaching = false;
+  // A host declared with no box is followed: a box rendered in its place, or a root swapped under it, takes the triggers (`followBox`).
+  if (hasNoBox(element, record.options.boxless)) {
+    boxWatcher = new MutationObserver(followBox);
+    boxWatcher.observe(element, { childList: true, subtree: true });
+  }
   listView(element, view);
   return bound;
 }

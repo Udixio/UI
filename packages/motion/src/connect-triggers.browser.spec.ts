@@ -546,6 +546,51 @@ describe('the scanner of the trigger attributes', () => {
     expect(box.getClientRects().length).toBeGreaterThan(0);
   });
 
+  it('a presence on a host with no box that the scanner gave no child: the child rendered later is its box, and hidden ends its exit with the box not drawn', async () => {
+    connect();
+    const host = markup(
+      '<span data-motion-presence="trig-rise" style="display: contents"></span>',
+    );
+    root.append(host);
+    await until(() => getBinding(host, 'presence') !== undefined);
+    const child = document.createElement('b');
+    child.textContent = 'box';
+    host.append(child);
+    await until(() => child.getClientRects().length > 0);
+    host.setAttribute('hidden', '');
+    await until(() => getBinding(host, 'presence')?.active === false);
+    expect(child.getAnimations().length).toBeGreaterThan(0);
+    // The exit has ended: the host is display: none, held inline, so the box it contains is not drawn.
+    await vi.waitFor(() => expect(child.getClientRects().length).toBe(0), {
+      timeout: 3000,
+    });
+    host.removeAttribute('hidden');
+    await until(() => getBinding(host, 'presence')?.active === true);
+    expect(child.getClientRects().length).toBeGreaterThan(0);
+  });
+
+  it('a presence on a host with no box follows a new root the scanner did not bind: hidden ends its exit with the new root not drawn, and shown again it is drawn', async () => {
+    connect();
+    const host = markup(
+      '<span data-motion-presence="trig-rise" style="display: contents"><b>box</b></span>',
+    );
+    root.append(host);
+    await until(() => getBinding(host, 'presence')?.active === true);
+    const next = document.createElement('i');
+    next.textContent = 'new root';
+    host.querySelector('b')!.replaceWith(next);
+    await until(() => next.getClientRects().length > 0);
+    host.setAttribute('hidden', '');
+    await until(() => getBinding(host, 'presence')?.active === false);
+    expect(next.getAnimations().length).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(next.getClientRects().length).toBe(0), {
+      timeout: 3000,
+    });
+    host.removeAttribute('hidden');
+    await until(() => getBinding(host, 'presence')?.active === true);
+    expect(next.getClientRects().length).toBeGreaterThan(0);
+  });
+
   it("an element inserted into a scanner that started empty is at its entry's first keyframe one microtask later", async () => {
     connect();
     const item = markup('<li data-motion-presence="trig-rise">item</li>');
