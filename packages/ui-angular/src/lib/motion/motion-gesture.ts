@@ -93,23 +93,32 @@ function bindGestureWhenDefined(
 })
 export class MotionGesture implements OnDestroy {
   /** The gesture: the name of a defined gesture, or its definition. A change binds the element again. */
-  readonly source = input.required<GestureRef | string>({ alias: 'udxMotionGesture' });
+  readonly source = input.required<GestureRef | string>({
+    alias: 'udxMotionGesture',
+  });
   /**
    * Where focus goes when a swipe flies out with focus inside the host (WCAG 2.4.3): an element, or a function that gives one
    * then; `false` leaves focus where it is. Without one, focus moves to the next sibling with the same gesture, else the
-   * previous one, else the parent. Read when the swipe flies out. The same input as `udxMotion`'s, so one binding serves an
-   * exit and a swipe.
+   * previous one, else the parent. Read when the swipe flies out. An exit of a presence takes its own `restoreFocus`.
    */
-  readonly restoreFocus = input<GestureOptions['restoreFocus']>(undefined, { alias: 'udxMotionRestoreFocus' });
+  readonly restoreFocus = input<GestureOptions['restoreFocus']>(undefined, {
+    alias: 'udxMotionRestoreFocus',
+  });
   /** Emits the release of a drag, once it has come to rest; its `detail` is the offset `{ x, y }` it came to rest at. */
-  readonly dragEnd = output<CustomEvent<{ x: number; y: number }>>({ alias: 'udxDragEnd' });
+  readonly dragEnd = output<CustomEvent<{ x: number; y: number }>>({
+    alias: 'udxDragEnd',
+  });
   /** Emits each swipe, before it flies out. Preventing it keeps the element in place. */
-  readonly swipe = output<CustomEvent<{ direction: 'start' | 'end' }>>({ alias: 'udxSwipe' });
+  readonly swipe = output<CustomEvent<{ direction: 'start' | 'end' }>>({
+    alias: 'udxSwipe',
+  });
   /**
    * Emits each reorder step, before the element moves. `preventDefault()` means you render the step yourself; if nothing is
    * rendered, the step is dropped.
    */
-  readonly reorder = output<CustomEvent<{ from: number; to: number }>>({ alias: 'udxReorder' });
+  readonly reorder = output<CustomEvent<{ from: number; to: number }>>({
+    alias: 'udxReorder',
+  });
 
   private readonly host = inject(ElementRef<HTMLElement>);
   private binding?: GestureBinding;
@@ -130,9 +139,14 @@ export class MotionGesture implements OnDestroy {
           const given = this.restoreFocus();
           return typeof given === 'function' ? given() : given;
         };
-        this.destroyBinding = bindGestureWhenDefined(this.host.nativeElement, source, { restoreFocus }, (binding) => {
-          this.binding = binding;
-        });
+        this.destroyBinding = bindGestureWhenDefined(
+          this.host.nativeElement,
+          source,
+          { restoreFocus },
+          (binding) => {
+            this.binding = binding;
+          },
+        );
       });
     });
   }

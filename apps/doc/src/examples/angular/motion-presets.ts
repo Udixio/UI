@@ -10,13 +10,17 @@ import '@udixio/motion/presets';
   template: `
     <div class="flex flex-col items-start gap-4">
       @if (open()) {
-        <div udxMotion="fade">Fades in and out</div>
+        <div udxPresence="fade">Fades in and out</div>
       }
-      <udx-button size="small" [label]="open() ? 'Hide' : 'Show'" (click)="open.set(!open())" />
+      <udx-button
+        size="small"
+        [label]="open() ? 'Hide' : 'Show'"
+        (click)="open.set(!open())"
+      />
       <!-- The press goes on the Button's own tag, and moves its <button>. -->
       <udx-button
-        udxMotion="press"
-        [udxMotionState]="saves()"
+        udxChange="press"
+        [udxChangeWatch]="saves()"
         size="small"
         variant="tonal"
         label="Save"
