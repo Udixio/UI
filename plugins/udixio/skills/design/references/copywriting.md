@@ -33,9 +33,9 @@ Your own trace is `.udixio/copy/<page>.md`, in English with the copy quoted: the
 
 ## The method, in this order
 
-1. **The angle before any section.** From step 1's facts, write three angles. An angle is the buyer it speaks to, the moment of their work it starts from, the one promise, and what the page shows to prove it. Two angles that give the same first screen are one angle. Recommend one, and say what it gives up.
-2. **A heading is chosen among many.** For the first screen, write at least ten, spread over these starts: the result, the moment the buyer feels it, what they stop doing, what they fear, the proof, what changes for the people the buyer answers to or serves. Then strike:
-   - what a competitor could put on their page unchanged;
+1. **The angle before any section.** From step 1's facts, write three angles. An angle is the buyer it speaks to, the moment of their work it starts from, the one promise, and what the page shows to prove it. Two angles that give the same first screen are one angle. Rank them by what is at stake for the buyer's business, the largest first: money won or lost, customers won or lost, a risk that can stop them, and only then the time or the comfort of a team. The page leads with the largest stake this product truly changes, said to the buyer who decides; a smaller one leads only when nothing larger is true. Recommend one, and say what it gives up.
+2. **A heading is chosen among many.** A first-screen heading is read in one glance: one idea, in about ten words at most; what it cannot hold goes to the lead and to the view. Write at least ten, spread over these starts: the result, the moment the buyer feels it, what they stop doing, what they fear, the proof, what changes for the people the buyer answers to or serves. Then strike:
+   - what a competitor could put on their page unchanged, and what becomes so once a figure or a name set in front of it is taken away: a fact bolted on does not make a general sentence theirs;
    - what is cast in a mould: swap its nouns for another trade's and it still reads, so the reader knows its shape before its words;
    - what states a number, a duration or a comparison the company did not give as a measured fact. A figure or a claim someone else made (a customer in a meeting, a study) is quoted as theirs, never asserted by the page;
    - what the buyer would agree with and learn nothing from.

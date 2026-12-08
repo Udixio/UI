@@ -4,7 +4,7 @@ You design or redesign **one section**, inside what exists: the content file, `p
 
 **The copy test** is in [copywriting.md](copywriting.md): the wording you build is the content file's (`design/content/<page>.md`), word for word, and each line that argues is checked against the test as it is built and again when the built copy is read (Finish). Wording the user agreed is never changed silently: the rewording or cut you would make is put as a question in the message that closes the section, and in the report.
 
-**What is shown**, judged when the content file is written and when the section is built. What a section shows is the proof of what it says: the thing itself, its steps, its before and after, with what the user gave. Words and lists beside it are support. A section that claims and shows nothing of its claim fails, the first screen included: a visitor believes what they see before what they are told. A **view** is what is shown to prove a claim: a part of the product, a document, a result, a place.
+**What is shown**, judged when the content file is written and when the section is built. What a section shows is the proof of what it says: the thing itself, its steps, its before and after, with what the user gave. Words and lists beside it are support. A section that claims and shows nothing of its claim fails, the first screen included: a visitor believes what they see before what they are told. A **view** is what is shown to prove a claim: a part of the product, a document, a result, a place, a person it serves. Its material is chosen like the words: what a buyer who has never seen the product reads fastest, and not the same kind of picture in every section (`motion` skill, `scenes.md`).
 
 ## Why this method
 
